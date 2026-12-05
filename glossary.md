@@ -325,6 +325,7 @@ use the **canonical term**.
 | Exam type | The kind of dose report: Radiography, Fluoroscopy, CT or Fetal dose. | | `DoseReports.ExamTypes` |
 | Worksheet | The fields and calculation for one exam type, showing the working. | Worksheet | `DoseWorksheet`, `DoseCalculator` |
 | MRN | The patient's medical record number. Never written to the audit trail. | MRN | `DoseReports.PatientMRN` |
+| Notification level | A practice-set dose value per exam type that a dose report is flagged against (D240), for example 1 Gy skin dose for Fluoroscopy. Set in Administration; empty by default. *Avoid:* substantial radiation dose level (SRDL; a defined NCRP 168 term with other values), DRL (diagnostic reference level). | Notification level; "No notification level set" | (settings, added with the Dosimetry redesign) |
 
 ## Shielding
 
@@ -525,6 +526,9 @@ use the **canonical term**.
 | Start test | A worklist row's button that opens the unit on the Equipment Manager's Test Results tab. It does not start a test session. | Start test | `WorkAction.StartTest` |
 | Units by modality | The Dashboard panel counting units per unit modality. | Units by modality; "Add units in the Equipment Manager to see the breakdown." | `DashboardViewModel` |
 | Equipment Manager | Page for sites, units and everything recorded about them. | Equipment Manager | `EquipmentManagerViewModel` |
+| Site Workspace | Page that gathers what is stored about one site or one unit (overview, units, tests, follow-ups, dose reports, shielding, documents, contacts), beside the Equipment Manager, which stays the place to edit sites and units (D239). Read-mostly: its actions open the owning page's dialogs. Not the simulation or Sim Med workspaces. | Site Workspace; Open in Site Workspace | `SiteWorkspaceNavigator` (`Services/`); page added with the redesign |
+| Detail pane | The panel after a list page's list that shows the selected row; present only while a row is selected, and it pushes the list narrower (D238). *Avoid:* inspector (Floorplan, Pipeline canvas), side panel. | (the selected item's name) | `Border.Panel.DetailPane`, `DetailPaneWidth` |
+| View switch | A page header's segmented control that shows the same data another way, for example Inbox · Timeline on Follow-ups (D238). One per page. *Avoid:* mode, tab (for these). | View | `Border.Segmented.ViewSwitch` |
 | Unit tab view model | The child view model of one tab of the selected unit, with its own load state and banner. The Reports and Shielding Designs tabs, and the Performance and Reference Comparisons tabs inside Testing, read when first shown for the unit; the Test Results and Images tabs read when the unit is selected. | Test Results, Performance, Reference Comparisons, Images, Reports, Shielding Designs tabs | `UnitTestingViewModel`, `UnitImagesViewModel`, `UnitReportsViewModel`, `UnitDesignsViewModel`; the lazily read Reports, Shielding Designs, Components and Service Log tabs share the base `UnitTabViewModel` |
 | Selected unit details | The values the Unit Details panel shows for the selected unit, as one record; null when no unit is selected. | Unit Details | `SelectedUnitDetails`, `EquipmentManagerViewModel.SelectedUnit` |
 | Client Report Viewer | Read-only Equipment Manager for client accounts, limited to visible sites. | Client Report Viewer | `ClientReportViewerViewModel` |
@@ -946,6 +950,8 @@ Words that mean several things. Always qualify them.
 | board | task board · default board · (page) Boards · (tab) unit pipeline. In `docs/backlog.md` "the board" is the former agent team, not this. |
 | restore | (this computer) restoring a backup of the database (*Restore Backup*, `BackupService.Restore`) · (sync) a delete group coming back when an edit beats the delete · (sync service) restoring the service from its backups (restore drill, restore marker); name which one |
 | column | board column (Boards) · grid column · database column |
+| workspace | Site Workspace (page, D239) · workspace (simulation: Ribbon console, Pipeline canvas …) · workspace (Sim Med: Prepare, Run …) |
+| view | View switch (a page header's segmented control, D238) · a page's view (`XView`, code) · never for a page itself |
 | monitor | patient monitor window (Sim Med) · Mammography (Monitor) reference group (display monitors) |
 | console | instructor console (Sim Med) · Ribbon console, Instrument console (Simulation study workspaces) |
 | trainee | Trainee account (the access level, D163) · trainee on a sim run (Sim Med `SimRunTrainee`, any account or a typed name) |
