@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report canvas options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lato:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm design review for one admin user: clinical, exact, no decoration.
+   IDEA: a printed QC report on a drafting table: the paper is the hero, the app is the frame around it.
+   PICTURE: a working report designer at the top of each option, the sheet rendered with sample data.
+   COLOUR and TYPE: company accent #104378 on white, Inter for the app, Lato for the report (as the PDF).
+   LAYOUT: option rail at left, live designer first, then what changes, trade-offs and how to build. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f8,#0f1419);--panel:light-dark(#ffffff,#171e26);--panel2:light-dark(#f8fafb,#1d2630);
+--ink:light-dark(#141a21,#e6ebf0);--mut:light-dark(#5b6672,#97a3af);--line:light-dark(#dfe4e9,#2a3540);
+--acc:#104378;--acc2:light-dark(#104378,#7fb0e0);--accsoft:light-dark(#e7eef6,#16314c);
+--desk:light-dark(#e3e8ed,#0b1015);--pass:#1e7a46;--fail:#b3261e;--warn:#9a6200}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.top{background:var(--acc);color:#fff;padding:22px max(3vw,16px) 20px}
+.top h1{margin:0 0 6px;font-size:clamp(24px,3vw,34px);line-height:1.1;text-wrap:balance;font-weight:700}
+.top p{margin:0;max-width:900px;color:#d6e3f0}
+.rec{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rec b{background:#fff;color:var(--acc);border-radius:6px;padding:3px 10px;font-size:13px}
+.rec span{color:#e8f0f8;font-size:14px}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;min-height:100vh}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+nav h4{margin:14px 8px 6px;font-size:12px;color:var(--mut);font-weight:600}
+nav a{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3}
+nav a:hover{background:var(--panel2)}
+nav a.on{background:var(--accsoft);color:var(--acc2);font-weight:600}
+nav a i{font-style:normal;flex:none;width:24px;height:24px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700}
+nav a.on i{background:var(--acc);color:#fff;border-color:var(--acc)}
+nav a.star i{background:#fff4d6;color:#7a5200;border-color:#e9cf88}
+main{padding:18px max(2vw,14px) 40px}
+.oh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:4px}
+.oh h2{margin:0;font-size:24px;line-height:1.15}
+.chip{font-size:12px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);background:var(--panel);color:var(--mut);white-space:nowrap}
+.chip.t1{color:#1e6b3e;border-color:#b9dcc6;background:light-dark(#eef8f1,#13261b)}
+.chip.t2{color:#7a5200;border-color:#e9cf88;background:light-dark(#fff8e6,#2a2212)}
+.chip.t3{color:#8a2a68;border-color:#e2b5d3;background:light-dark(#fbeef6,#2a1422)}
+.lead{color:var(--mut);margin:0 0 12px;max-width:980px}
+/* the mock app window */
+.win{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(16,67,120,.07)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.bar .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 10px;font-size:13px;display:inline-flex;gap:6px;align-items:center;min-height:32px}
+.btn:hover{border-color:var(--acc2)}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn svg{width:15px;height:15px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:5px 10px;font-size:13px;min-height:32px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.lbl{font-size:12px;color:var(--mut)}
+.stage{display:grid;grid-template-columns:200px minmax(0,1fr) 250px;height:min(78vh,760px)}
+.stage.wpal{grid-template-columns:240px minmax(0,1fr) 250px}
+.pal,.insp,.outl{overflow:auto;padding:10px;border-right:1px solid var(--line);background:var(--panel)}
+.insp{border-right:0;border-left:1px solid var(--line)}
+.pal h5,.insp h5,.outl h5{margin:10px 2px 6px;font-size:12px;color:var(--mut);font-weight:600}
+.pal h5:first-child{margin-top:2px}
+.pi{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:7px;margin-bottom:5px;font-size:13px;background:var(--panel);cursor:grab;user-select:none;touch-action:none}
+.pi:hover{border-color:var(--acc2);background:var(--accsoft)}
+.pi svg{width:16px;height:16px;color:var(--acc2);flex:none}
+.pi.th{display:block;padding:6px}
+.pi.th .tl{display:flex;gap:6px;align-items:center;font-weight:600;font-size:12px;margin-bottom:4px}
+.pi.th .tv{height:78px;overflow:hidden;background:#fff;border:1px solid #e5e9ee;border-radius:4px;position:relative;pointer-events:none}
+.pi.th .tv>div{zoom:.42;width:500px;padding:14px;color:#1d2430}
+.pi.th .tv:after{content:"";position:absolute;inset:auto 0 0 0;height:22px;background:linear-gradient(transparent,#fff)}
+.cv{overflow:auto;background:var(--desk);position:relative;padding:22px 18px 60px}
+.cv.dual,.cv.spread{display:flex;flex-wrap:wrap;gap:22px;align-content:flex-start;justify-content:center}
+.zoom{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px}
+.zoom button{border:0;background:none;min-width:30px;height:28px;border-radius:5px}
+.zoom button:hover{background:var(--panel2)}
+.insp .f{margin-bottom:10px}
+.insp label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.insp input[type=text],.insp select{width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--panel);font-size:14px}
+.insp .ck{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);margin:0}
+.insp .ck input{width:16px;height:16px}
+.insp .tt{font-weight:600;display:flex;gap:6px;align-items:center;margin:2px 0 10px}
+.insp .tt svg{width:16px;height:16px;color:var(--acc2)}
+.insp .hint{font-size:12px;color:var(--mut);line-height:1.45}
+.kb{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--panel2)}
+/* sheets */
+.sheetbox{margin:0 auto 26px;width:max-content}
+.sheetcap{font-size:12px;color:var(--mut);margin:0 0 6px 2px;display:flex;gap:8px;align-items:center}
+.sheet{width:816px;min-height:1056px;background:#fff;color:#1d2430;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px rgba(10,30,60,.12);padding:57.6px;display:flex;flex-direction:column;position:relative;font:12px/1.4 Lato,"Segoe UI",sans-serif}
+.sheet.fixed{height:1056px;overflow:hidden}
+.hdr,.ftr{position:relative}
+.hdr{margin-bottom:14px}.ftr{margin-top:auto;padding-top:14px}
+.bodyr{position:relative;min-height:60px}
+.bodyr>*{margin-bottom:12px}
+.rep-only .bodyr>*{margin-bottom:12px}
+/* block chrome: paper */
+.blk{position:relative;border-radius:2px;outline:1px dashed transparent;outline-offset:3px;transition:outline-color .12s}
+.blk.hov{outline-color:#7aa2c9}
+.blk.sel{outline:2px solid var(--acc);outline-offset:3px}
+.blk>.tag{display:none;position:absolute;left:-4px;top:-22px;z-index:3;background:var(--acc);color:#fff;font:600 11px/1 Inter,sans-serif;padding:4px 7px;border-radius:4px 4px 0 0;gap:5px;align-items:center;white-space:nowrap;cursor:grab}
+.blk>.tag svg{width:12px;height:12px}
+.blk.hov>.tag,.blk.sel>.tag,.xray .blk>.tag{display:flex}
+.blk.hov:not(.sel)>.tag{background:#5f8bb7}
+.xray .blk{outline:1px solid #9fbbd8;background:rgba(16,67,120,.035)}
+.xray .blk>.tag{background:#9fbbd8;color:#0d2a47}
+.tb{position:absolute;right:-4px;top:-26px;z-index:4;display:flex;background:#fff;border:1px solid #c9d6e3;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.tb button{border:0;background:none;width:26px;height:24px;color:#234;display:grid;place-items:center}
+.tb button:hover{background:#eef3f8}
+.tb svg{width:13px;height:13px}
+.blk.int:after,.card.int:after{content:"Internal";position:absolute;right:0;top:0;font:600 9px/1 Inter,sans-serif;background:#fde8c8;color:#7a4a00;padding:3px 5px;border-radius:0 0 0 4px}
+.dragsrc{opacity:.25}
+.ghost{opacity:.55;outline:2px dashed var(--acc);outline-offset:3px;background:rgba(16,67,120,.04);pointer-events:none}
+.ins{height:0;border-top:3px solid var(--acc);margin:-6px 0 6px!important;position:relative;pointer-events:none}
+.ins:before{content:"";position:absolute;left:-5px;top:-6px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.dragchip{position:fixed;z-index:99;pointer-events:none;background:var(--acc);color:#fff;font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.25);transform:translate(10px,8px)}
+.hid{border:1px dashed #c3ccd6;color:#7a8592;font:italic 11px/1.3 Inter,sans-serif;padding:6px 8px;border-radius:4px;background:repeating-linear-gradient(135deg,#fafbfc 0 6px,#f2f4f6 6px 12px)}
+.pmark{position:absolute;left:-57.6px;right:-57.6px;border-top:1.5px dashed #c0662a;z-index:2;pointer-events:none}
+.pmark span{position:absolute;right:8px;top:-17px;font:600 10px Inter,sans-serif;color:#a4521c;background:#fff6ee;padding:2px 6px;border-radius:4px}
+.cont{font:italic 10px Inter,sans-serif;color:#8a5a2b;background:#fff6ee;border-radius:4px;padding:3px 7px;margin-bottom:8px!important;display:inline-block}
+/* chrome: cards and labels */
+.card{position:relative;background:#fff;border:1px solid #d5dde6;border-radius:8px;overflow:hidden;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.card.hov{border-color:#7aa2c9}
+.ch{display:flex;gap:7px;align-items:center;padding:6px 9px;background:#f4f7fa;border-bottom:1px solid #e3e9ef;font:600 12px Inter,sans-serif;color:#18324d}
+.ch svg{width:14px;height:14px;color:var(--acc)}
+.ch span{font-weight:400;color:#647283;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb{padding:10px 12px}
+.card.lab .ch{border-bottom:0;background:#fff;padding:9px 10px}
+.labcols{display:grid;gap:6px;padding:0 8px 8px}
+.labcols .card{cursor:pointer}
+.sheet.lab{background:#fbfcfd}
+/* outline pane */
+.outl{padding:8px}
+.ol{display:flex;gap:6px;align-items:center;font-size:13px;padding:5px 6px;border-radius:6px;cursor:grab;user-select:none;touch-action:none}
+.ol:hover{background:var(--panel2)}
+.ol.sel{background:var(--accsoft);color:var(--acc2);font-weight:600}
+.ol svg{width:14px;height:14px;color:var(--acc2);flex:none}
+.ol.k{padding-left:26px;cursor:pointer}
+.ol .grip{margin-left:auto;opacity:.4}
+.oldrop>.ins{margin:2px 0!important}
+/* split preview */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;height:100%}
+.split>div{overflow:auto;padding:16px;background:var(--desk)}
+.split>div:first-child{background:var(--panel2);border-right:1px solid var(--line)}
+.split>div:first-child>.card{margin-bottom:8px}
+.split .pv .pb.hl{background:rgba(16,67,120,.08);box-shadow:0 0 0 2px #7aa2c9}
+.split .pv .pb.sel{box-shadow:0 0 0 2px var(--acc)}
+.refresh{font-size:12px;color:var(--mut);margin:0 0 8px;display:flex;gap:6px;align-items:center}
+.refresh .dot{width:8px;height:8px;border-radius:50%;background:var(--pass)}
+.refresh.busy .dot{background:#d39b20;animation:pulse .6s infinite alternate}
+@keyframes pulse{to{opacity:.3}}
+/* redline */
+.rl{position:absolute;pointer-events:none;z-index:6}
+.rl.m{background:repeating-linear-gradient(135deg,rgba(214,76,140,.12) 0 4px,transparent 4px 8px)}
+.rl.box{outline:1px solid #d64c8c}
+.rl.t{font:600 10px Inter,sans-serif;color:#fff;background:#d64c8c;padding:2px 5px;border-radius:3px;white-space:nowrap}
+.rl.g{border-left:1px solid #d64c8c}
+.rl.reg{font:600 10px Inter,sans-serif;color:#b03a72;writing-mode:vertical-rl;transform:rotate(180deg)}
+/* report typography (stands for ReportStyle) */
+.r-title{font-size:21px;font-weight:900;color:#0f2238;line-height:1.15}
+.r-sub{font-size:12.5px;color:#5c6875;margin-top:2px}
+.r-cap{font-size:10.5px;color:#6b7380}
+.r-small{font-size:9.5px;color:#6b7380}
+.r-body{font-size:12px}
+.r-h1{font-size:18px;font-weight:900;color:#0f2238}.r-h2{font-size:14.5px;font-weight:700;color:#0f2238}.r-h3{font-size:12.5px;font-weight:700;color:#0f2238}
+.r-acc{color:#104378!important}.r-mut{color:#6b7380!important}
+.r-rule{border-bottom:1px solid #cfd6de;padding-bottom:3px}
+.r-sec{font-size:12.5px;font-weight:700;color:#104378;margin-bottom:5px;border-bottom:1px solid #cfd6de;padding-bottom:3px}
+.panel{border:1px solid #d6dde5;border-radius:4px;overflow:hidden}
+.panel .pt{background:#104378;color:#fff;font-weight:700;font-size:11px;padding:4px 8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:6px 8px;font-size:11px}
+.kv dt{color:#6b7380}.kv dd{margin:0;color:#1d2430}
+.grid2 .kv{grid-template-columns:1fr 1fr 1fr 1fr;padding:2px 0}
+table.rt{width:100%;border-collapse:collapse;font-size:10.5px}
+.rt th{background:#104378;color:#fff;text-align:left;font-weight:700;padding:4px 6px}
+.rt td{padding:3.5px 6px;border-bottom:1px solid #e6eaef;vertical-align:top}
+.rt tr:nth-child(even) td{background:#f3f6f9}
+.rt td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt tr.grp td{background:#e7eef6!important;font-weight:700;color:#104378}
+.st{font-weight:700;white-space:nowrap}.st.p{color:#1e7a46}.st.f{color:#b3261e}.st.x{color:#8a939d}
+.badge{border:2px solid #1e7a46;color:#1e7a46;border-radius:6px;text-align:center;padding:8px 6px}
+.badge b{display:block;font-size:20px;font-weight:900;letter-spacing:.04em}
+.badge.f{border-color:#b3261e;color:#b3261e}.badge.x{border-color:#9aa3ad;color:#7a8590}
+.badge small{font-size:10px;display:block;margin-top:2px}
+.cols{display:grid;gap:14px;align-items:start}
+.cols>.col>*{margin-bottom:8px}.cols>.col>*:last-child{margin-bottom:0}
+.lh{display:flex;gap:12px;align-items:center;padding-bottom:8px}
+.lh .nm{font-size:15px;font-weight:900;color:#104378}
+.lh .ad{font-size:9.5px;color:#6b7380;line-height:1.35}
+.imgs{display:grid;gap:10px}
+.imgs figure{margin:0}.imgs svg{width:100%;display:block;border-radius:2px}
+.imgs figcaption{font-size:9.5px;color:#6b7380;margin-top:3px}
+.rd{border-bottom:1px solid #e6eaef;padding:4px 0;font-size:10.5px;display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.rd b{font-weight:700}.rd .m{color:#6b7380;grid-column:1/-1}
+.fu{display:flex;gap:8px;font-size:11px;padding:4px 0;border-bottom:1px solid #eef1f4}
+.fu .fl{color:#b3261e;font-weight:700}
+.sig{display:grid;grid-template-columns:1.4fr 1fr;gap:28px;margin-top:8px}
+.sig .ln{border-top:1px solid #1d2430;padding-top:3px;font-size:10.5px;color:#4b5561}
+.sig svg{height:30px;display:block}
+.sig .s2{height:30px}
+.foot{display:flex;justify-content:space-between;font-size:9.5px;color:#7a8592;border-top:1px solid #dfe4e9;padding-top:5px}
+.tok{font:600 10px Inter,sans-serif;background:#e1ecf7;color:#104378;border-radius:3px;padding:0 4px;white-space:nowrap}
+.opt{border-bottom:1px dotted #9ab}
+[contenteditable=true]{outline:2px solid #d39b20;outline-offset:2px;background:#fffbea;cursor:text}
+/* lower info */
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.box h3{margin:0 0 8px;font-size:15px}
+.box ul{margin:0;padding-left:18px}.box li{margin-bottom:5px}
+.box .eff{margin-top:8px;font-size:13px;color:var(--mut)}
+.eng{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.eng .box.rc{border-color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+h2.sec{font-size:20px;margin:34px 0 10px}
+.tbl{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.tbl table{border-collapse:collapse;width:100%;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:12px;color:var(--mut);font-weight:600}
+.tbl tr.r td{background:var(--accsoft)}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+@media(max-width:1100px){.stage,.stage.wpal{grid-template-columns:180px minmax(0,1fr)}.insp{display:none}.cards3,.eng{grid-template-columns:1fr}}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none;display:flex;overflow-x:auto;gap:4px;border-right:0;border-bottom:1px solid var(--line)}nav h4{display:none}nav a{flex:none}
+.stage,.stage.wpal{grid-template-columns:1fr;height:auto}.pal{display:flex;overflow-x:auto;gap:6px;border-right:0;border-bottom:1px solid var(--line)}.pal h5{display:none}.pi{flex:none}.cv{height:70vh}.outl{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Report Templates: a canvas that shows the report</h1>
+  <p>Thirteen ways to turn the designer's block labels into the real report page, drawn with sample data as you drop each block. Each option below is a working mock-up: drag blocks from the palette, click to select, change properties, press <span class="kb" style="color:#fff;border-color:#6d93ba;background:transparent">Delete</span> or <span class="kb" style="color:#fff;border-color:#6d93ba;background:transparent">Ctrl+Z</span>. Your layout carries from option to option.</p>
+  <div class="rec"><b>Recommendation</b><span>C Paper canvas + E Ghost drop + F Sample-data scenarios, drawn by the real QuestPDF block renderers on a built-in sample test session. Then I True page flow.</span></div>
+</header>
+<div class="wrap">
+  <nav id="nav" aria-label="Options"></nav>
+  <main>
+    <div class="oh"><h2 id="oname"></h2><span id="otier" class="chip"></span><span id="oeff" class="chip"></span></div>
+    <p class="lead" id="olead"></p>
+    <div class="win">
+      <div class="bar" id="bar"></div>
+      <div class="stage" id="stage"></div>
+    </div>
+    <p class="note">All names, sites and values are made-up sample data. The mock-up draws blocks in HTML; the app would draw them with the report's own QuestPDF renderers.</p>
+    <div class="cards3">
+      <div class="box"><h3>What changes</h3><ul id="owhat"></ul></div>
+      <div class="box"><h3>Trade-offs</h3><ul id="otrade"></ul></div>
+      <div class="box"><h3>How to build it efficiently</h3><ul id="obuild"></ul><div class="eff" id="oengine"></div></div>
+    </div>
+
+    <h2 class="sec">Three ways to draw a block</h2>
+    <div class="eng">
+      <div class="box rc"><h3>1. Real renderer per block (recommended)</h3><ul>
+        <li>New <code>BlockPreviewRenderer</code> in <code>Services/Reporting</code>: composes one block with its <code>IBlockRenderer</code> in a QuestPDF page of <code>ContinuousSize(body width)</code>, same <code>ReportStyle</code> and fonts.</li>
+        <li><code>GenerateImages</code> gives a PNG; <code>BlockCanvas</code> draws it as the card face. Not used in the repo yet: measure the time per block first.</li>
+        <li>Cache by block JSON + page style + sample scenario + width + zoom. Only changed blocks render again, off the UI thread, through <code>LatestOnly</code>.</li>
+        <li>Pixel-true to the PDF and no second copy of the layout code.</li></ul></div>
+      <div class="box"><h3>2. Whole report, then slice</h3><ul>
+        <li>The existing Preview path: render the full PDF (with <code>RenderOptions.Anchors</code>), rasterise with Docnet, show pages.</li>
+        <li>Block outlines need each block's rectangle on the page; <code>PageMap</code> has only the page today, so this needs a position capture in the renderer.</li>
+        <li>Good for a side preview (B) and real pagination (I), slow for every drop.</li></ul></div>
+      <div class="box"><h3>3. Native Avalonia twins</h3><ul>
+        <li>Draw each of the 20 block types again as Avalonia controls.</li>
+        <li>Fast and easy to edit in place, but two layouts drift apart and every renderer change is made twice.</li>
+        <li>Use only for the in-place text editor of H, never for the whole canvas.</li></ul></div>
+    </div>
+    <div class="box" style="margin-top:14px"><h3>Sample data for every option: a built-in sample test session</h3><ul>
+      <li>New <code>SampleReportContext</code> builds a full <code>ReportContext</code> in memory from a fixed CT annual test (tests, readings, images, follow-ups, history), with no database. The canvas works on an empty database and before any test is done.</li>
+      <li>Scenarios (Typical, All pass, Nothing recorded, Long text) are small changes to that one context. The Preview tab keeps its picker of real Complete test sessions; a chosen real session also feeds the canvas.</li>
+      <li>Replaces the one-line summaries in <code>BlockSummaries</code> as the card text only where a block has no picture yet.</li></ul></div>
+
+    <h2 class="sec">All options side by side</h2>
+    <div class="tbl"><table><thead><tr><th>Option</th><th>What you see while you build</th><th>Engine</th><th>Size</th><th>Risk</th></tr></thead><tbody id="cmp"></tbody></table></div>
+    <p class="note">Sizes are rough guesses: S about a day or two, M under a week, L one to two weeks, XL more. Nothing here changes the template JSON or the PDF renderers.</p>
+  </main>
+</div>
+<div id="meas" style="position:absolute;left:-99999px;top:0;visibility:hidden"></div>
+
+<script>
+{
+/* ---------- icons ---------- */
+const P={type:'M4 7V4h16v3M9 20h6M12 4v16',heading:'M6 4v16M18 4v16M6 12h12',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
+badge:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM8.5 12l2.5 2.5 4.5-5',table:'M3 5h18v14H3zM3 10h18M3 15h18M9 5v14',
+list:'M10 6h11M10 12h11M10 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2',chart:'M3 3v18h18M7 15l4-4 3 3 5-6',
+scatter:'M3 3v18h18M8 15h.01M12 10h.01M16 13h.01M18 7h.01M10 17h.01',images:'M3 5h14v12H3zM7 21h14V9M7 13l3-3 4 4',
+wrench:'M14.7 6.3a4 4 0 0 0 5 5L22 9l-2-2M14.7 6.3L3 18l3 3L17.7 9.3',flag:'M4 22V4h13l-2 4 2 4H4',
+note:'M4 4h16v11l-5 5H4zM15 20v-5h5',pen:'M3 21l4-1L19 8l-3-3L4 17zM14 7l3 3',minus:'M4 12h16',
+move:'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4',scissors:'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.1 15.9M20 20L8.1 8.1',
+columns:'M3 4h18v16H3zM12 4v16',building:'M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 9h1M15 9h1M8 13h1M15 13h1',
+up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',copy:'M8 8h12v12H8zM4 16V4h12',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',undo:'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',redo:'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3'};
+const ic=(n)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]||P.type}"/></svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- sample data (made up) ---------- */
+const TESTS=[['Image quality','CT number accuracy (water)','-1.2','HU','-7 to +7','-0.8',[-1.4,-1.0,-1.2]],
+['Image quality','Image noise, head protocol','4.6','HU','5.5 or less','4.4',[4.5,4.7,4.6]],
+['Image quality','Uniformity (center to edge)','5.4','HU','5.0 or less','3.1',[5.1,5.6,5.4]],
+['Image quality','Low-contrast detectability','6','mm','6 mm or less','6',[6]],
+['Image quality','High-contrast resolution','7','lp/cm','6 or more','7',[7]],
+['Geometry','Slice thickness, 5 mm','5.3','mm','4.5 to 5.5','5.2',[5.3,5.2]],
+['Geometry','Laser alignment','1.0','mm','2.0 or less','1.5',[1.0]],
+['Geometry','Table indexing','0.5','mm','1.0 or less','0.5',[0.5,0.4]],
+['Dosimetry','CTDIvol, adult head','56.8','mGy','80 or less','57.1',[56.8]],
+['Dosimetry','CTDIvol, adult abdomen','14.2','mGy','25 or less','14.6',[14.2]],
+['Dosimetry','CTDIvol, pediatric abdomen','7.9','mGy','20 or less','8.1',[7.9]],
+['Display','Acquisition display (SMPTE)','Visible','','0/5 % and 95/100 % visible','Visible',[]]];
+const SCEN=[['mixed','Typical (1 fail)'],['pass','All pass'],['empty','Nothing recorded'],['long','Long text']];
+function data(sc){
+  let tests=TESTS.map((t,i)=>({n:i+1,sec:t[0],name:t[1],res:t[2],unit:t[3],lim:t[4],prev:t[5],vals:t[6],st:(i===2&&sc!=='pass')?'Fail':'Pass'}));
+  if(sc==='pass'){tests[2].res='3.6';tests[2].vals=[3.5,3.7,3.6]}
+  if(sc==='empty')tests=tests.map(t=>({...t,res:'',vals:[],st:'Not done'}));
+  if(sc==='long'){tests=tests.concat(tests.map((t,i)=>({...t,n:13+i,name:t.name+', repeated after the tube replacement with the second phantom set-up'})));}
+  const fail=tests.filter(t=>t.st==='Fail').length,pass=tests.filter(t=>t.st==='Pass').length,nd=tests.filter(t=>t.st==='Not done').length;
+  const T={'site.name':sc==='long'?'St. Brendan Regional Hospital and Outpatient Imaging Center, East Campus':'St. Brendan Regional Hospital','site.facility':'Imaging Department, Level 2',
+  'unit.label':'GE Revolution EVO','unit.modality':'CT','unit.room':'CT-2','unit.serial':'RV41-77812','unit.localId':'SBR-CT-02',
+  'session.testType':'Annual Performance Evaluation','session.testDate':'Nov 18, 2026','session.testDateLong':'Wednesday, November 18, 2026',
+  'session.physicist':'Dana Whitfield, MS, DABR','session.status':sc==='empty'?'In progress':'Complete','suite.name':'CT Annual (ACR)','suite.version':'4',
+  'session.passCount':pass,'session.failCount':fail,'session.notDoneCount':nd,'session.recordedCount':0,'page.number':'1','page.count':'3'};
+  const notes=sc==='empty'?'':sc==='long'?'The scanner was tested after the tube replacement on November 12. All image quality tests were repeated with the second phantom set-up because the first set-up showed a small tilt.\n\nUniformity at the 3 o\'clock edge was above the limit in all three acquisitions. The service engineer was called on site and will recalibrate the detector before the retest.\n\nDose values are within the practice reference levels for every protocol tested. The display test was done on the acquisition console only; the reading room monitors are tested under a separate program.':
+    sc==='pass'?'All tests passed. Dose values are within the practice reference levels.':'Uniformity at the 3 o\'clock edge was above the limit in all three acquisitions. The service engineer will recalibrate the detector; a retest is booked.';
+  return {sc,tests,T,fail,pass,nd,notes,
+    instr:sc==='empty'?[]:[['RaySafe X2 CT sensor','SN 274331','Calibrated Mar 2, 2026'],['ACR CT phantom (464)','SN 1187','Checked Jan 9, 2026'],['Pencil ion chamber, 10 cm','SN 9902-A','Calibrated Jun 20, 2026']],
+    follow:fail?[['Uniformity above limit','Detector calibration by the vendor, retest of image quality','Open']]:[],
+    imgs:sc==='empty'?[]:[['m1','Module 1: CT number accuracy'],['m3','Module 3: uniformity'],['m4','Module 4: high-contrast resolution'],['m2','Module 2: low-contrast']]};
+}
+let D=data('mixed');
+const fill=(s,showTok)=>{
+  let out=esc(s);
+  out=out.replace(/\[\[(.*?)\]\]/g,(m,inner)=>{ if(showTok)return `<span class="opt">${inner}</span>`;
+    const ks=[...inner.matchAll(/\{([\w.]+)\}/g)].map(x=>x[1]); return ks.every(k=>D.T[k]!==''&&D.T[k]!=null)?inner:''; });
+  return out.replace(/\{([\w.]+)\}/g,(m,k)=>showTok?`<span class="tok">${k}</span>`:esc(D.T[k]??m));
+};
+
+/* ---------- small report pictures ---------- */
+function phantom(kind){
+  let inner='';
+  if(kind==='m1')inner=[[60,45,'#9a9a9a'],[90,60,'#e8e8e8'],[60,85,'#5e5e5e'],[30,60,'#c4c4c4'],[60,60,'#7d7d7d']].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="9" fill="${c[2]}"/>`).join('');
+  if(kind==='m3')inner=`<circle cx="60" cy="60" r="7" fill="none" stroke="#ffd34d" stroke-width="1"/><circle cx="60" cy="27" r="7" fill="none" stroke="#ffd34d"/><circle cx="93" cy="60" r="7" fill="none" stroke="#ff6b5b" stroke-width="1.4"/><circle cx="60" cy="93" r="7" fill="none" stroke="#ffd34d"/><circle cx="27" cy="60" r="7" fill="none" stroke="#ffd34d"/>`;
+  if(kind==='m4')for(let i=0;i<8;i++){const a=i*Math.PI/4,x=60+28*Math.cos(a),y=60+28*Math.sin(a);inner+=`<g transform="translate(${x-6} ${y-6})">${[0,1,2,3].map(j=>`<rect x="${j*3}" y="0" width="${1.6-i*.12}" height="12" fill="#eee"/>`).join('')}</g>`}
+  if(kind==='m2')for(let i=0;i<6;i++){const a=i*Math.PI/3,r=[7,6,5,4,3,2.5][i];inner+=`<circle cx="${60+26*Math.cos(a)}" cy="${60+26*Math.sin(a)}" r="${r}" fill="#a7a7a7"/>`}
+  return `<svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#060606"/><circle cx="60" cy="60" r="50" fill="${kind==='m2'?'#9c9c9c':'#8b8b8b'}"/>${inner}</svg>`;
+}
+function lineChart(vals,lim,h,bar){
+  const W=600,H=h,pad=30,mx=Math.max(lim*1.25,...vals),xs=i=>pad+i*(W-pad-12)/(vals.length-1),ys=v=>H-20-(v/mx)*(H-32);
+  let g=`<line x1="${pad}" x2="${W-10}" y1="${ys(lim)}" y2="${ys(lim)}" stroke="#b3261e" stroke-dasharray="4 3"/><text x="${W-12}" y="${ys(lim)-4}" font-size="10" text-anchor="end" fill="#b3261e">Limit ${lim}</text>`;
+  for(let k=0;k<=4;k++){const v=mx*k/4;g+=`<line x1="${pad}" x2="${W-10}" y1="${ys(v)}" y2="${ys(v)}" stroke="#eef1f4"/><text x="${pad-5}" y="${ys(v)+3}" font-size="9" text-anchor="end" fill="#8a939d">${v.toFixed(1)}</text>`}
+  if(bar){const bw=(W-pad-12)/vals.length*.6;vals.forEach((v,i)=>{g+=`<rect x="${pad+i*(W-pad-12)/vals.length+bw*.3}" y="${ys(v)}" width="${bw}" height="${H-20-ys(v)}" fill="${v>lim?'#b3261e':'#104378'}" rx="1.5"/>`})}
+  else{g+=`<polyline fill="none" stroke="#104378" stroke-width="2" points="${vals.map((v,i)=>xs(i)+','+ys(v)).join(' ')}"/>`+vals.map((v,i)=>`<circle cx="${xs(i)}" cy="${ys(v)}" r="3.2" fill="${v>lim?'#b3261e':'#104378'}"/>`).join('')}
+  const lab=bar?vals.map((v,i)=>`<text x="${pad+(i+.5)*(W-pad-12)/vals.length}" y="${H-6}" font-size="9" text-anchor="middle" fill="#6b7380">${['Head','Abd.','Ped.','Chest','Sinus'][i]||i}</text>`).join(''):vals.map((v,i)=>i%2?'':`<text x="${xs(i)}" y="${H-6}" font-size="9" text-anchor="middle" fill="#8a939d">${['Nov 17','May 18','Nov 18','May 19','Nov 19','May 20','Nov 20','May 21','Nov 21','May 22'][i]||''}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${g}${lab}</svg>`;
+}
+const SIGN='<svg viewBox="0 0 160 34"><path d="M4 26c10-14 18-20 22-16s-8 16-4 16 12-18 18-18-2 14 4 14 10-10 14-10 2 8 8 8 14-12 22-12" fill="none" stroke="#1b3a5c" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+/* ---------- block catalogue (mirrors BlockCatalogue.Entries) ---------- */
+let NID=100;const nid=()=>'b'+(NID++);
+const CAT={
+ heading:{l:'Heading',i:'heading',g:'Text',d:{text:'Section heading',level:2,color:'ink',rule:true}},
+ text:{l:'Text',i:'type',g:'Text',d:{text:'Results apply to the unit on the date of testing.',style:'body',align:'left'}},
+ infoPanel:{l:'Info Panel',i:'info',g:'Panels',d:{title:'Equipment',style:'panel',rows:[['Site','{site.name}'],['Modality','{unit.modality}'],['Make / model','{unit.label}'],['Serial number','{unit.serial}'],['Room','{unit.room}']]}},
+ resultBadge:{l:'Result Badge',i:'badge',g:'Panels',d:{showCounts:false}},
+ instruments:{l:'Instruments',i:'wrench',g:'Panels',d:{title:'Test equipment',hideWhenEmpty:true,style:'list'}},
+ summaryTable:{l:'Summary Table',i:'table',g:'Results',d:{title:'Summary of results',filter:'all',groupBySection:false,statusColor:true}},
+ readings:{l:'Readings',i:'list',g:'Results',d:{title:'Readings',showTargets:true,showCriteria:true,showNotes:true}},
+ chart:{l:'Chart',i:'chart',g:'Results',d:{title:'Uniformity, last 10 test sessions',kind:'history',testId:'3',sessions:10,height:150}},
+ dataChart:{l:'Data Chart',i:'scatter',g:'Results',d:{title:'CTDIvol by protocol (mGy)',kind:'bar',height:150}},
+ keyImages:{l:'Key Images',i:'images',g:'Results',d:{title:'Images',perRow:2,showCaptions:true,hideWhenEmpty:true}},
+ followUps:{l:'Follow-Ups',i:'flag',g:'Sign-off',d:{title:'Follow-ups',filter:'open',hideWhenEmpty:true}},
+ notes:{l:'Notes',i:'note',g:'Sign-off',d:{title:'Notes',hideWhenEmpty:true}},
+ signature:{l:'Signature',i:'pen',g:'Sign-off',d:{showSigned:true}},
+ columns:{l:'Columns',i:'columns',g:'Layout',d:{widths:[1,1]}},
+ rule:{l:'Rule',i:'minus',g:'Layout',d:{color:'muted',thickness:0.75}},
+ spacer:{l:'Spacer',i:'move',g:'Layout',d:{height:12}},
+ pageBreak:{l:'Page Break',i:'scissors',g:'Layout',d:{}},
+ letterhead:{l:'Letterhead',i:'building',g:'Header',d:{}}
+};
+const PRESETS={
+ titleBadge:{l:'Title + Result Badge',i:'columns',make:()=>B('columns',{widths:[3,1]},[[B('text',{text:'{unit.label}',style:'title'}),B('text',{text:'{site.name} · {unit.modality}[[ · Room {unit.room}]]',style:'subtitle'})],[B('resultBadge')]])},
+ twoPanels:{l:'Two Info Panels',i:'columns',make:()=>B('columns',{widths:[1,1]},[[B('infoPanel')],[B('infoPanel',{title:'Test',rows:[['Date','{session.testDateLong}'],['Type','{session.testType}'],['Physicist','{session.physicist}'],['Protocol','{suite.name} (v{suite.version})'],['Results','{session.passCount} pass · {session.failCount} fail · {session.notDoneCount} not done']]})]])}
+};
+function B(type,props={},children=null,tags=[]){if(type==='columns'&&!children)children=[[],[]];return {id:nid(),type,props:{...JSON.parse(JSON.stringify(CAT[type].d)),...props},children,tags}}
+const PROPS={
+ heading:[['text','Text','text'],['level','Level','select',['1','2','3']],['color','Color','select',['ink','accent']],['rule','Rule under it','bool']],
+ text:[['text','Text','text'],['style','Style','select',['body','title','subtitle','caption','small']],['align','Align','select',['left','center','right']]],
+ infoPanel:[['title','Title','text'],['style','Style','select',['panel','grid']]],
+ resultBadge:[['showCounts','Show counts','bool']],
+ instruments:[['title','Title','text'],['hideWhenEmpty','Hide when empty','bool']],
+ summaryTable:[['title','Title','text'],['filter','Filter','select',['all','failed']],['groupBySection','Group by section','bool'],['statusColor','Color the status','bool']],
+ readings:[['title','Title','text'],['showTargets','Show targets','bool'],['showCriteria','Show criteria','bool']],
+ chart:[['title','Title','text'],['kind','Kind','select',['history','passRate']],['testId','Test','select',TESTS.map((t,i)=>String(i+1))],['sessions','Test sessions','select',['4','6','8','10']]],
+ dataChart:[['title','Title','text'],['kind','Kind','select',['bar','line']]],
+ keyImages:[['title','Title','text'],['perRow','Per row','select',['1','2','3']],['showCaptions','Show captions','bool'],['hideWhenEmpty','Hide when empty','bool']],
+ followUps:[['title','Title','text'],['hideWhenEmpty','Hide when empty','bool']],
+ notes:[['title','Title','text'],['hideWhenEmpty','Hide when empty','bool']],
+ signature:[['showSigned','Show signed','bool']],
+ rule:[['color','Color','select',['muted','accent','ink']]],
+ spacer:[['height','Height','select',['6','12','24','48']]],
+ columns:[],pageBreak:[],letterhead:[]
+};
+
+/* ---------- the layout (like standard.json) ---------- */
+let L={
+ header:[B('letterhead'),B('columns',{widths:[1,1]},[[B('text',{text:'MEDICAL PHYSICS TEST REPORT',style:'small'}),B('heading',{text:'{session.testType}',level:3,rule:false})],[B('text',{text:'{site.name} · {unit.label}',align:'right'}),B('text',{text:'{session.testDate} · {session.status}',style:'caption',align:'right'})]]),B('rule')],
+ body:[PRESETS.titleBadge.make(),PRESETS.twoPanels.make(),B('summaryTable'),B('chart'),B('readings',{},null,['internal']),B('keyImages'),B('followUps'),B('notes'),B('signature')],
+ footer:[B('columns',{widths:[1,1]},[[B('text',{text:'{site.name} · {unit.label} · {session.testDate}',style:'small'})],[B('text',{text:'Page {page.number} of {page.count}',style:'small',align:'right'})]])]
+};
+
+/* ---------- renderers: stand-ins for Services/Reporting/Blocks ---------- */
+const empty=(b)=>({notes:!D.notes,keyImages:!D.imgs.length,followUps:!D.follow.length,instruments:!D.instr.length}[b.type]||false)&&b.props.hideWhenEmpty;
+const R={
+ letterhead:()=>`<div class="lh"><svg width="38" height="38" viewBox="0 0 38 38"><rect width="38" height="38" rx="7" fill="#104378"/><path d="M10 28V10l18 18V10" stroke="#fff" stroke-width="3.4" fill="none" stroke-linejoin="round"/></svg><div><div class="nm">Northlake Medical Physics</div><div class="ad">1200 Harbor Way, Suite 400 · Portland, OR 97209<br>(503) 555-0142 · physics@northlake.example</div></div></div>`,
+ heading:(b,x)=>`<div class="tx r-h${b.props.level} ${b.props.color==='accent'?'r-acc':''} ${b.props.rule?'r-rule':''}">${fill(b.props.text,x.tok)}</div>`,
+ text:(b,x)=>{const s=b.props.style,c={title:'r-title',subtitle:'r-sub',caption:'r-cap',small:'r-small',body:'r-body'}[s];
+   return `<div class="tx ${c}" style="text-align:${b.props.align}${s==='small'&&/[A-Z]{5}/.test(b.props.text)?';letter-spacing:.08em;font-weight:700':''}">${fill(b.props.text,x.tok)}</div>`},
+ infoPanel:(b,x)=>{const kv=`<dl class="kv">${b.props.rows.map(r=>`<dt>${esc(r[0])}</dt><dd>${fill(r[1],x.tok)||'—'}</dd>`).join('')}</dl>`;
+   return b.props.style==='grid'?`<div class="grid2"><div class="r-sec">${esc(b.props.title)}</div>${kv}</div>`:`<div class="panel"><div class="pt">${esc(b.props.title)}</div>${kv}</div>`},
+ resultBadge:(b)=>{const k=D.nd===D.tests.length?'x':D.fail?'f':'';return `<div class="badge ${k}"><b>${k==='x'?'NOT DONE':k?'FAIL':'PASS'}</b>${b.props.showCounts?`<small>${D.pass} pass · ${D.fail} fail · ${D.nd} not done</small>`:''}</div>`},
+ instruments:(b)=>`<div class="r-sec">${esc(b.props.title)}</div><table class="rt"><tr><th>Instrument</th><th>Serial</th><th>Calibration</th></tr>${D.instr.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>`,
+ summaryTable:(b)=>{let ts=D.tests;if(b.props.filter==='failed')ts=ts.filter(t=>t.st==='Fail');let last='',rows='';
+   for(const t of ts){if(b.props.groupBySection&&t.sec!==last){rows+=`<tr class="grp"><td colspan="6">${t.sec}</td></tr>`;last=t.sec}
+     const sc=b.props.statusColor?(t.st==='Pass'?'p':t.st==='Fail'?'f':'x'):'';
+     rows+=`<tr><td class="n">${t.n}</td><td>${esc(t.name)}</td><td>${t.sec}</td><td class="n">${t.res?esc(t.res+' '+t.unit):'—'}</td><td>${esc(t.lim)} ${t.unit}</td><td class="st ${sc}">${t.st}</td></tr>`}
+   if(!ts.length)rows=`<tr><td colspan="6" style="color:#6b7380;font-style:italic">No failed tests.</td></tr>`;
+   return `<div class="r-sec">${esc(b.props.title)}</div><table class="rt"><tr><th style="width:24px">#</th><th>Test</th><th>Section</th><th style="text-align:right">Result</th><th>Limits</th><th>Status</th></tr>${rows}</table>`},
+ readings:(b)=>`<div class="r-sec">${esc(b.props.title)}</div>`+D.tests.map(t=>`<div class="rd"><b>${t.n}. ${esc(t.name)}</b><span class="st ${t.st==='Pass'?'p':t.st==='Fail'?'f':'x'}">${t.st}</span><span class="m">${t.vals.length?'Readings '+t.vals.join(', ')+' '+t.unit:'No readings'}${b.props.showTargets&&t.res?' · Mean '+t.res+' '+t.unit:''}${b.props.showCriteria?' · Criteria '+esc(t.lim)+' '+t.unit:''}</span></div>`).join(''),
+ chart:(b)=>{const n=+b.props.sessions,t=D.tests[(+b.props.testId-1)%D.tests.length]||D.tests[0];let vals;
+   if(b.props.kind==='passRate')return `<div class="r-sec">${esc(b.props.title||'Pass rate')}</div>`+lineChart(Array.from({length:Math.min(n,8)},(v,i)=>[100,100,92,100,100,96,100,D.fail?92:100][i]),95,b.props.height,true).replace('Limit 95','Target 95 %');
+   const base=parseFloat(t.prev)||parseFloat(t.res)||3,lim=parseFloat(String(t.lim).match(/[\d.]+/g)?.pop())||base*1.4;
+   vals=Array.from({length:n},(v,i)=>+(Math.abs(base)*(.86+((i*37)%11)/45)).toFixed(1));if(t.res&&!isNaN(parseFloat(t.res)))vals[n-1]=Math.abs(parseFloat(t.res));
+   if(D.sc==='empty')vals=vals.slice(0,n-1);
+   return `<div class="r-sec">${esc(b.props.title)}</div>`+lineChart(vals.length>1?vals:[1,1],lim,b.props.height)},
+ dataChart:(b)=>`<div class="r-sec">${esc(b.props.title)}</div>`+(D.sc==='empty'?`<div class="r-cap" style="padding:30px 0;text-align:center">No values recorded</div>`:lineChart([56.8,14.2,7.9,9.6,22.4],25,b.props.height,b.props.kind==='bar').replace('Limit 25','Reference level 25')),
+ keyImages:(b)=>`<div class="r-sec">${esc(b.props.title)}</div><div class="imgs" style="grid-template-columns:repeat(${b.props.perRow},1fr)">${D.imgs.map(m=>`<figure>${phantom(m[0])}${b.props.showCaptions?`<figcaption>${m[1]}</figcaption>`:''}</figure>`).join('')}</div>`,
+ followUps:(b)=>`<div class="r-sec">${esc(b.props.title)}</div>`+(D.follow.length?D.follow.map(f=>`<div class="fu"><span class="fl">${f[2]}</span><span><b>${f[0]}</b><br>${f[1]}</span></div>`).join(''):`<div class="r-cap">No open follow-ups.</div>`),
+ notes:(b)=>`<div class="r-sec">${esc(b.props.title)}</div><div class="r-body">${esc(D.notes||'No notes.').split('\n\n').map(p=>`<p style="margin:0 0 6px">${p}</p>`).join('')}</div>`,
+ signature:(b)=>`<div class="sig"><div>${b.props.showSigned&&D.sc!=='empty'?SIGN:'<div class="s2"></div>'}<div class="ln">Medical physicist: ${fill('{session.physicist}')}</div>${b.props.showSigned&&D.sc!=='empty'?'<div class="r-small" style="margin-top:2px">Signed electronically on Nov 19, 2026 at 09:14</div>':''}</div><div><div class="s2" style="font-size:11px;padding-top:12px">${D.sc==='empty'?'':'Nov 19, 2026'}</div><div class="ln">Date</div></div></div>`,
+ rule:(b)=>`<div style="border-top:${Math.max(1,b.props.thickness*1.33)}px solid ${{muted:'#cfd6de',accent:'#104378',ink:'#1d2430'}[b.props.color]}"></div>`,
+ spacer:(b)=>`<div style="height:${b.props.height*1.33}px"></div>`,
+ pageBreak:()=>`<div style="border-top:1.5px dashed #9aa6b2;text-align:center;font:600 10px Inter,sans-serif;color:#6b7785;padding-top:2px">Page Break</div>`,
+ columns:(b,x)=>`<div class="cols" style="grid-template-columns:${b.props.widths.map(w=>w+'fr').join(' ')}">${b.children.map((c,i)=>`<div class="col" ${x.col(i)}>${c.length?c.map(k=>x.kid(k)).join(''):'<div class="hid">Empty column</div>'}</div>`).join('')}</div>`
+};
+function summary(b){const p=b.props;switch(b.type){
+ case 'text':case 'heading':return fill(p.text).replace(/<[^>]+>/g,'');case 'infoPanel':return `${p.title} · ${p.rows.length} rows`;
+ case 'summaryTable':return `${p.filter==='failed'?'Failed tests':'All '+D.tests.length+' tests'} · 6 columns`;case 'readings':return `${D.tests.length} tests`;
+ case 'chart':return `History · ${p.sessions} test sessions`;case 'keyImages':return `${D.imgs.length} images · ${p.perRow} per row`;
+ case 'notes':return D.notes?'Session notes':'Session notes (none in sample)';case 'followUps':return `${D.follow.length} open`;
+ case 'columns':return p.widths.join(' : ');case 'signature':return 'Medical physicist, Date';default:return ''}}
+
+/* ---------- options ---------- */
+const OPTS=[
+{id:'rec',k:'★',n:'Recommended: C + E + F',tier:'Recommended',eff:'M then L',cfg:{ghost:1,scen:1},
+ lead:'The paper canvas, ghost drop and sample-data scenarios together. This is the first stage to build; True page flow (I) follows.',
+ what:['The canvas is the report page: every block draws itself with sample data the moment it lands.','While you drag, the block itself appears at the drop point and the page moves out of the way.','Scenario chips switch the sample test session: Typical, All pass, Nothing recorded, Long text.'],
+ trade:['Needs the per-block picture renderer and a sample context first (both reused by later options).','Block chrome (outline, tag, small toolbar) must stay quiet so the page reads as paper.'],
+ build:['Stage 1: SampleReportContext and BlockPreviewRenderer (engine 1), cached PNG per block in BlockCanvas.','Stage 2: BlockCanvas draws pictures instead of card text; hover outline and tag, selection toolbar.','Stage 3: drag preview uses the cached picture of the dragged block at 55 % opacity.','Stage 4: scenario chips beside the zoom bar; a scenario change clears the cache.'],
+ eng:'Engine 1 + sample context'},
+{id:'a',k:'A',n:'Rendered cards',tier:'Simple',eff:'S–M',cfg:{chrome:'cards'},
+ lead:'Keep today\'s cards, but the body of each card is the block drawn with sample data. The label strip stays on top.',
+ what:['Same canvas, same drag and keyboard behaviour as today.','Each card shows the real block under its icon and summary.','Columns show their child cards side by side.'],
+ trade:['Still looks like a stack of cards, not a page: gaps and margins are not true.','Users can\'t judge spacing or the page end.'],
+ build:['Engine 1 gives the card body picture; the card frame stays in BlockCanvas.','No change to LayoutEditor or the inspector.'],eng:'Engine 1'},
+{id:'b',k:'B',n:'Live preview beside the canvas',tier:'Simple',eff:'S',cfg:{layout:'split'},
+ lead:'Keep the label canvas and show the real report next to it. It refreshes by itself shortly after each change; hover and click link the two.',
+ what:['No new drawing code: the Preview pane moves next to the canvas.','Automatic refresh about 0.4 s after the last change.','Hover a card to light up its block in the preview; click a block to select its card.'],
+ trade:['You still build with labels and look sideways to see the result.','A whole-report render for each change: slow on long templates.','Needs block rectangles in the PDF for the highlight.'],
+ build:['Engine 2: ReportPreviewViewModel with a debounced auto refresh (LatestOnly already drops old renders).','Add a position capture to the renderer for the highlight rectangles.','Fall back to the sample context when no Complete test session exists.'],eng:'Engine 2'},
+{id:'c',k:'C',n:'Paper canvas',tier:'Middle',eff:'M',cfg:{},
+ lead:'The canvas becomes the page. Blocks draw as on paper; hover shows a dashed outline and the block name, selection adds a small toolbar.',
+ what:['True margins, gaps, fonts and colours from the page style.','Header and footer drawn on the sheet; the page-end marker shows where the PDF turns the page.','Hidden-when-empty blocks show a hatched stub so you can still select them.'],
+ trade:['Small blocks (Spacer, Rule) are hard to hit: the outline and outline pane help.','Text the picture shows can\'t be edited in place (see H).'],
+ build:['Engine 1 for every block; BlockCanvas lays out pictures at their true heights and keeps today\'s hit testing.','Reuse the page-break markers (PageMap) for the page-end line.'],eng:'Engine 1'},
+{id:'d',k:'D',n:'Rendered / Structure switch',tier:'Middle',eff:'M',cfg:{toggle:1},
+ lead:'The paper canvas plus a switch: Rendered, Structure (today\'s labels on the page) or X-ray (both). Hold Alt to peek at X-ray.',
+ what:['One canvas, three looks of the same layout.','X-ray shows every block\'s edge and name over the real page.','Structure is the fast mode for big re-arranging.'],
+ trade:['One more control to learn.','Three drawings to keep in step.'],
+ build:['Engine 1 for Rendered; today\'s card drawing for Structure; X-ray is the picture plus card frames.','A CanvasLook property on BlockCanvas.'],eng:'Engine 1 + today\'s cards'},
+{id:'e',k:'E',n:'Ghost drop',tier:'Middle',eff:'S on top of C',cfg:{ghost:1},
+ lead:'While you drag, the real block appears where it will land and the page moves to make room. No more guessing from a thin line.',
+ what:['Palette drags show the new block with its default settings and sample data.','Moving a block shows it at the new place and fades the old one.','The page-end marker moves live, so you see what falls to page 2.'],
+ trade:['A big block (Readings) as a ghost moves a lot of page; scroll follows the pointer.','Each palette entry needs a picture ready (cache on first open).'],
+ build:['Engine 1 pictures, pre-rendered for each palette entry when the designer opens.','BlockCanvas inserts a ghost item in its layout pass instead of the drop line.'],eng:'Engine 1'},
+{id:'f',k:'F',n:'Sample-data scenarios',tier:'Middle',eff:'S on top of C',cfg:{scen:1},
+ lead:'Chips switch the sample test session, so you see how the page looks when everything passes, when nothing is recorded or when text is long.',
+ what:['Typical, All pass, Nothing recorded, Long text.','Hide-when-empty blocks drop out (as stubs) in Nothing recorded.','Long text shows wrapping and the page end moving.'],
+ trade:['Scenarios are made up: a real test session still matters before publishing (Preview tab).','A scenario change renders every block again.'],
+ build:['SampleReportContext.Build(scenario): one CT session with four small variations.','Cache key includes the scenario.'],eng:'Sample context'},
+{id:'g',k:'G',n:'Picture palette',tier:'Middle',eff:'S on top of C',cfg:{palette:'thumbs'},
+ lead:'The palette shows a small picture of each block, including presets, so you pick by look instead of by name.',
+ what:['Each entry is a thumbnail drawn with the current sample data.','Presets (Title + Result Badge, Two Info Panels) are easy to spot.','Drag a picture onto the page.'],
+ trade:['Wider palette: less room for the page on small screens.','Thumbnails of small blocks (Spacer, Rule) say little.'],
+ build:['The same Engine 1 pictures at palette width, rendered once per scenario.','BlockPalettePane template gets an Image above the label.'],eng:'Engine 1'},
+{id:'h',k:'H',n:'Edit on the page',tier:'Middle',eff:'M–L',cfg:{inline:1},
+ lead:'Double-click a Text or Heading block to type on the page. Show fields turns sample values back into field chips.',
+ what:['Text and Heading edit in place; Enter or a click away saves.','Show fields displays {tokens} as chips, optional parts underlined.','Insert field adds a token at the caret.'],
+ trade:['In-place editing needs a native text box over the picture (engine 3 for text only).','Fonts must match exactly or the text jumps when editing ends.'],
+ build:['An Avalonia TextBox over the block picture while editing, styled from ReportStyle.','Token chips reuse ReportTokenNames.'],eng:'Engine 1 + a native text editor'},
+{id:'i',k:'I',n:'True page flow',tier:'Advanced',eff:'L',cfg:{paginate:1},
+ lead:'Blocks flow onto real pages as in the PDF: header and footer on every sheet, a block that does not fit moves to the next page.',
+ what:['What you see is the PDF page by page.','Continuation notes say why a block moved.','Page Break blocks start a new sheet.'],
+ trade:['In the PDF tables split by row; the mock-up moves whole blocks. The real one must split pictures too or use engine 2.','More layout work on every change.'],
+ build:['Engine 2 for the page breaks (whole render, PageMap per block, already built) and Engine 1 pictures inside each sheet.','Block rectangles from a position capture to place the split.'],eng:'Engine 1 + Engine 2'},
+{id:'j',k:'J',n:'Outline + paper',tier:'Middle',eff:'M',cfg:{layout:'outline'},
+ lead:'A layers list beside the page, like a drawing program. Small and hidden blocks are easy to find, select and drag in the list.',
+ what:['Header, body and footer as a tree; columns show their children.','Drag rows in the list or blocks on the page.','The palette shrinks to a strip above the list.'],
+ trade:['Three panes plus the inspector: crowded below 1280 px wide.','Two places to drag can confuse.'],
+ build:['A TreeView bound to the draft layout; selection shared with BlockCanvas.','LayoutEditor.Move for drops in the list.'],eng:'Engine 1'},
+{id:'k',k:'K',n:'Redline overlay',tier:'Experimental',eff:'M',cfg:{redline:1},
+ lead:'Design-tool red lines over the page: margins, regions, each block\'s size in inches and the gap to the next block.',
+ what:['Margins shown as hatched bands with their size.','Hover a block for width × height and the space below it.','Header, body and footer labels in the margin.'],
+ trade:['Useful for fine-tuning, noisy for daily work: best as a toggle.','Gaps come from the page style, not from block settings, so you can see them but not drag them.'],
+ build:['Pure drawing on top of C: positions come from the canvas layout pass.','Units from the template page size and margins.'],eng:'Engine 1'},
+{id:'l',k:'L',n:'Page spread',tier:'Experimental',eff:'L',cfg:{paginate:1,spread:1},
+ lead:'Every page at once, zoomed out side by side. Drag blocks between pages to rebalance a long report.',
+ what:['See the whole report shape at a glance.','Drop on any page; the flow updates.','Good for templates of three pages or more.'],
+ trade:['Text is too small to read: a review view, not a building view.','Needs the true page flow of I first.'],
+ build:['I\'s page flow with a smaller zoom and a wrap panel of sheets.','Same drag code; the drop index maps from the sheet to the body list.'],eng:'Engine 1 + Engine 2'},
+{id:'m',k:'M',n:'Client and internal copies',tier:'Experimental',eff:'M',cfg:{layout:'dual'},
+ lead:'Two sheets side by side: the client copy without internal blocks, and the internal copy with them. Tick Internal in the inspector to move a block between them.',
+ what:['See what the client gets while you build.','Internal blocks carry a tag on the internal copy and a stub on the client copy.','Readings is internal in this sample.'],
+ trade:['Two pages at half size: harder to read.','Most templates have few internal blocks.'],
+ build:['Two BlockCanvas instances with a filter on the internal tag; the client copy rule already exists.','Shared picture cache.'],eng:'Engine 1'}
+];
+
+/* ---------- state ---------- */
+let cur=OPTS[0],sel=null,hist=[],fut=[],zoom=0,view='rendered',showTok=false,editing=null,drag=null,refreshT=0;
+const snap=()=>JSON.stringify(L);
+const push=()=>{hist.push(snap());if(hist.length>60)hist.shift();fut=[]};
+function all(list,fn,parent){for(const b of list){fn(b,list,parent);if(b.children)b.children.forEach(c=>all(c,fn,b))}}
+function find(id){let r=null;for(const k of['header','body','footer'])all(L[k],(b,list)=>{if(b.id===id)r={b,list,region:k}});return r}
+const clone=b=>{const c=JSON.parse(JSON.stringify(b));all([c],x=>x.id=nid());return c};
+
+/* ---------- drawing ---------- */
+function blk(b,o,top){
+  const x={tok:showTok&&o.inline,kid:k=>blk(k,o,top&&o.chrome!=='none'),col:i=>top&&o.chrome!=='none'?`data-drop data-col="${b.id}:${i}"`:''};
+  if(o.hideInternal&&b.tags.includes('internal'))return o.chrome==='none'?'':`<div class="blk" data-bid="${b.id}" ${top?'data-top':''}><div class="hid">${CAT[b.type].l} · internal block, left out of the client copy</div></div>`;
+  const isE=empty(b);
+  if(o.chrome==='none')return isE?'':`<div class="pb${b.id===sel?' sel':''}" data-bid="${b.id}">${R[b.type](b,x)}</div>`;
+  const c=CAT[b.type],s=b.id===sel?' sel':'',int=b.tags.includes('internal')&&o.showInt?' int':'';
+  if(o.chrome==='labels'){
+    return `<div class="card lab${s}${int}" data-bid="${b.id}" ${top?'data-top':''}><div class="ch">${ic(c.i)}${c.l}<span>${esc(summary(b))}</span></div>${b.children?`<div class="labcols" style="grid-template-columns:${b.props.widths.map(w=>w+'fr').join(' ')}">${b.children.map(col=>`<div style="display:grid;gap:6px">${col.map(k=>blk(k,o,false)).join('')}</div>`).join('')}</div>`:''}</div>`;
+  }
+  const body=isE?`<div class="hid">${c.l} · hidden when empty: the sample has none</div>`:R[b.type](b,x);
+  if(o.chrome==='cards')return `<div class="card${s}${int}" data-bid="${b.id}" ${top?'data-top':''} style="margin-bottom:10px"><div class="ch">${ic(c.i)}${c.l}<span>${esc(summary(b))}</span></div><div class="cb">${body}</div></div>`;
+  const tb=b.id===sel&&top?`<div class="tb"><button data-act="up" title="Move up (Alt+Up)" aria-label="Move up">${ic('up')}</button><button data-act="down" title="Move down (Alt+Down)" aria-label="Move down">${ic('down')}</button><button data-act="dup" title="Duplicate (Ctrl+D)" aria-label="Duplicate">${ic('copy')}</button><button data-act="del" title="Remove (Delete)" aria-label="Remove">${ic('trash')}</button></div>`:'';
+  return `<div class="blk${s}${int}" data-bid="${b.id}" ${top?'data-top':''}><div class="tag">${top?ic('grip'):''}${ic(c.i)}${c.l}</div>${tb}${body}</div>`;
+}
+function sheet(list,o,off,cap,extra){
+  const hdr=L.header.filter(b=>!(b.type==='letterhead'&&o.pageNo>1)).map(b=>blk(b,o,false)).join(''),ftr=L.footer.map(b=>blk(b,o,false)).join('').replace(/Page 1 of 3/g,`Page ${o.pageNo||1} of ${o.pageCount||1}`);
+  const lab=o.chrome==='labels';
+  return `<div class="sheetbox">${cap?`<div class="sheetcap">${cap}</div>`:''}<div class="sheet${lab?' lab':''}${o.fixed?' fixed':''}" style="zoom:${o.z}" data-sheet>
+   <div class="hdr" data-region="header">${hdr}</div>${extra||''}<div class="bodyr" data-drop data-off="${off}">${list.map(b=>blk(b,o,true)).join('')}</div><div class="ftr" data-region="footer">${ftr}</div></div></div>`;
+}
+function bySheets(){const out=[[]],offs=[0];L.body.forEach((b,i)=>{out[out.length-1].push(b);if(b.type==='pageBreak'&&i<L.body.length-1){out.push([]);offs.push(i+1)}});return {out,offs}}
+function fitZoom(cv,f){const w=(cv?.clientWidth||900)-50;return Math.max(.3,Math.min(1.1,w/816*(f||1)))}
+
+function paginate(o){
+  const m=document.getElementById('meas');
+  m.innerHTML=sheet(L.body,{...o,chrome:'none',z:1});
+  const sh=m.querySelector('[data-sheet]'),hd=sh.querySelector('.hdr').offsetHeight+14,ft=sh.querySelector('.ftr').offsetHeight+14,avail=1056-115.2-hd-ft-4;
+  const els=[...sh.querySelectorAll('.bodyr>[data-bid]')],H={};els.forEach(e=>H[e.dataset.bid]=e.offsetHeight+12);
+  const pages=[{items:[],off:0,cont:false}];let used=0;
+  L.body.forEach((b,i)=>{const h=H[b.id]||0,p=pages[pages.length-1];
+    if(b.type==='pageBreak'){p.items.push(b);pages.push({items:[],off:i+1});used=0;return}
+    if(used+h>avail&&p.items.length){pages.push({items:[b],off:i,cont:true,why:CAT[b.type].l});used=h}else{p.items.push(b);used+=h}});
+  return pages;
+}
+
+function render(){
+  const o=cur.cfg,st=document.getElementById('stage'),oldCv=st.querySelector('.cv,.split>div:last-child'),sc=oldCv?[oldCv.scrollTop,oldCv.scrollLeft]:null;
+  D=data(curScen);
+  const chrome=o.chrome||(o.toggle&&view==='structure'?'labels':'paper');
+  const base={chrome,inline:o.inline,showInt:true};
+  let pal=palette(o),cv='',left='',cls='stage'+(o.palette==='thumbs'?' wpal':'');
+  const cvEl=document.createElement('div');
+  if(o.layout==='split'){
+    cv=`<div class="split"><div><div class="refresh"><b style="font-size:13px;color:var(--ink)">Canvas</b></div>${L.body.map(b=>blk(b,{chrome:'labels'},true)).join('')}</div>
+      <div class="pv"><div class="refresh" id="rf"><span class="dot"></span><span id="rft">Preview up to date</span></div>${sheet(L.body,{chrome:'none',z:zoomVal(.78)},0)}</div></div>`;
+    st.className=cls;st.innerHTML=pal+`<div class="cv" style="padding:0">${cv}</div>`+insp();
+    st.querySelector('.split>div:first-child').setAttribute('data-drop','');st.querySelector('.split>div:first-child').dataset.off=0;
+  } else if(o.layout==='dual'){
+    const z=zoomVal(.5);
+    cv=sheet(L.body,{...base,z,hideInternal:true,showInt:false},0,'<b>Client copy</b> · what the client receives')+sheet(L.body,{...base,z},0,'<b>Internal copy</b> · blocks tagged internal included');
+    st.className=cls;st.innerHTML=pal+`<div class="cv dual">${cv}</div>`+insp();
+  } else if(o.paginate){
+    const pages=paginate(base),z=zoomVal(o.spread?.42:1);
+    cv=pages.map((p,i)=>sheet(p.items,{...base,z,fixed:true,pageNo:i+1,pageCount:pages.length},p.off,`Page ${i+1} of ${pages.length}`,p.cont?`<div class="cont">${p.why} moved here: it does not fit at the end of page ${i}.</div>`:'')).join('');
+    st.className=cls;st.innerHTML=pal+`<div class="cv${o.spread?' spread':''}">${cv}</div>`+insp();
+  } else {
+    const {out,offs}=bySheets(),z=zoomVal(1);
+    cv=out.map((list,i)=>sheet(list,{...base,z},offs[i],out.length>1?`Sheet ${i+1} (Page Break)`:'')).join('');
+    if(o.layout==='outline')left=outline();
+    st.className=cls;st.style.gridTemplateColumns=o.layout==='outline'?'230px minmax(0,1fr) 250px':'';
+    st.innerHTML=(o.layout==='outline'?left:pal)+`<div class="cv${o.toggle&&view==='xray'?' xray':''}">${cv}</div>`+insp();
+  }
+  if(o.layout!=='outline')st.style.gridTemplateColumns='';
+  const ncv=st.querySelector('.cv .split>div:last-child')||st.querySelector('.cv');
+  if(sc&&ncv){ncv.scrollTop=sc[0];ncv.scrollLeft=sc[1]}
+  if(!o.paginate&&o.layout!=='split')requestAnimationFrame(markers);
+  if(o.redline)requestAnimationFrame(redlineStatic);
+  bar();
+}
+function zoomVal(f){if(zoom)return zoom*f;const cv=document.querySelector('#stage .cv')||document.getElementById('stage');const w=(cv.clientWidth||900)-(cur.cfg.layout==='dual'?40:0);
+  return cur.cfg.layout==='dual'?Math.max(.3,Math.min(.62,(w-80)/2/816)):cur.cfg.spread?Math.max(.25,Math.min(.42,(w-80)/3/816)):Math.max(.35,Math.min(1.05,(w-60)/816*f))}
+const zoomBar=()=>`<div class="zoom"><button data-z="fit" title="Fit width">${zoom?Math.round(zoom*100)+' %':'Fit'}</button><button data-z="-" aria-label="Zoom out">−</button><button data-z="+" aria-label="Zoom in">+</button></div>`;
+function markers(){document.querySelectorAll('#stage .pmark').forEach(m=>m.remove());document.querySelectorAll('#stage [data-sheet]').forEach(sh=>{
+  const r=sh.getBoundingClientRect(),k=r.width/816,body=sh.querySelector('.bodyr');if(!body||!k)return;
+  const hd=sh.querySelector('.hdr').offsetHeight+14,ft=sh.querySelector('.ftr').offsetHeight+14,avail=1056-115.2-hd-ft-4;
+  const br=body.getBoundingClientRect();let page=1;
+  for(const e of body.querySelectorAll(':scope>[data-top]')){const er=e.getBoundingClientRect(),bottom=(er.bottom-br.top)/k;
+    if(bottom>avail*page){const m=document.createElement('div');m.className='pmark';m.style.top=((er.top-br.top)/k-6)+'px';m.innerHTML=`<span>Page ${page} ends here in the PDF</span>`;body.appendChild(m);page++}}
+})}
+function redlineStatic(){document.querySelectorAll('#stage .rl').forEach(m=>m.remove());document.querySelectorAll('#stage [data-sheet]').forEach(sh=>{
+  const M=57.6,add=(cls,css,t)=>{const d=document.createElement('div');d.className='rl '+cls;Object.assign(d.style,css);if(t)d.textContent=t;sh.appendChild(d)};
+  add('m',{left:0,top:0,right:0,height:M+'px'});add('m',{left:0,bottom:0,right:0,height:M+'px'});add('m',{left:0,top:M+'px',bottom:M+'px',width:M+'px'});add('m',{right:0,top:M+'px',bottom:M+'px',width:M+'px'});
+  add('t',{left:'50%',top:'20px'},'0.6 in margin');add('t',{left:'6px',top:'50%'},'0.6 in');
+  const k=sh.getBoundingClientRect().width/816,sr=sh.getBoundingClientRect();
+  [['.hdr','Header'],['.bodyr','Body'],['.ftr','Footer']].forEach(([q,n])=>{const e=sh.querySelector(q).getBoundingClientRect();add('reg',{left:'30px',top:((e.top-sr.top)/k)+'px',height:(e.height/k)+'px'},n)});
+})}
+function redlineHover(el){document.querySelectorAll('.rl.dyn').forEach(e=>e.remove());if(!el)return;
+  const sh=el.closest('[data-sheet]');if(!sh)return;const sr=sh.getBoundingClientRect(),k=sr.width/816,r=el.getBoundingClientRect();
+  const add=(cls,css,t)=>{const d=document.createElement('div');d.className='rl dyn '+cls;Object.assign(d.style,css);if(t)d.textContent=t;sh.appendChild(d)};
+  const x=(r.left-sr.left)/k,y=(r.top-sr.top)/k,w=r.width/k,h=r.height/k;
+  add('box',{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  add('t',{left:(x+w-130)+'px',top:(y+h+2)+'px'},`${(w/96).toFixed(2)} × ${(h/96).toFixed(2)} in`);
+  const nx=el.nextElementSibling;if(nx&&nx.dataset.bid){const nr=nx.getBoundingClientRect(),g=(nr.top-r.bottom)/k;add('g',{left:(x+w/2)+'px',top:(y+h)+'px',height:g+'px'});add('t',{left:(x+w/2+4)+'px',top:(y+h+g/2-8)+'px'},`${(g*.75).toFixed(0)} pt`)}
+}
+function palette(o){
+  const groups={};Object.entries(CAT).forEach(([t,c])=>{if(c.g==='Header')return;(groups[c.g]=groups[c.g]||[]).push([t,c])});
+  const item=(key,c,isPre)=>o.palette==='thumbs'?`<div class="pi th" data-pal="${key}" data-pre="${isPre?1:''}"><div class="tl">${ic(c.i)}${c.l}</div><div class="tv"><div>${thumb(key,isPre)}</div></div></div>`:`<div class="pi" data-pal="${key}" data-pre="${isPre?1:''}">${ic(c.i)}${c.l}</div>`;
+  return `<div class="pal"><h5>Presets</h5>${Object.entries(PRESETS).map(([k,c])=>item(k,c,1)).join('')}${Object.entries(groups).map(([g,list])=>`<h5>${g}</h5>${list.map(([t,c])=>item(t,c)).join('')}`).join('')}</div>`;
+}
+function thumb(key,isPre){const b=isPre?PRESETS[key].make():B(key);return blk(b,{chrome:'none'},false)||`<div class="hid">${CAT[b.type].l}</div>`}
+function outline(){
+  const row=(b,top,depth)=>{const c=CAT[b.type];return `<div class="ol${b.id===sel?' sel':''}${depth?' k':''}" data-bid="${b.id}" ${top?'data-top':''} style="${depth>1?'padding-left:'+(10+depth*16)+'px':''}">${ic(c.i)}<span>${c.l}</span><span style="color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(summary(b)).slice(0,22)}</span>${top?`<span class="grip">${ic('grip')}</span>`:''}</div>`+(b.children?b.children.flat().map(k=>row(k,false,depth+1)).join(''):'')};
+  const strip=`<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${['heading','text','summaryTable','chart','keyImages','notes','signature','rule','pageBreak'].map(t=>`<div class="pi" data-pal="${t}" title="${CAT[t].l}" style="margin:0;padding:5px 6px">${ic(CAT[t].i)}</div>`).join('')}</div>`;
+  return `<div class="outl"><h5>Add (drag)</h5>${strip}<h5>Header</h5>${L.header.map(b=>row(b,false,0)).join('')}<h5>Body</h5><div class="oldrop" data-drop data-off="0">${L.body.map(b=>row(b,true,0)).join('')}</div><h5>Footer</h5>${L.footer.map(b=>row(b,false,0)).join('')}</div>`;
+}
+function insp(){
+  const f=sel&&find(sel);
+  if(!f)return `<div class="insp"><h5>Properties</h5><p class="hint">Select a block on the page to change it. Drag from the palette to add one.</p><p class="hint"><span class="kb">Delete</span> remove · <span class="kb">Alt+↑↓</span> move · <span class="kb">Ctrl+D</span> duplicate · <span class="kb">Ctrl+Z</span> undo</p></div>`;
+  const b=f.b,c=CAT[b.type];
+  const fields=(PROPS[b.type]||[]).map(([k,l,kind,ch])=>{const v=b.props[k];
+    if(kind==='bool')return `<div class="f"><label class="ck"><input type="checkbox" data-p="${k}" ${v?'checked':''}>${l}</label></div>`;
+    if(kind==='select')return `<div class="f"><label>${l}</label><select data-p="${k}">${ch.map(x=>`<option ${String(v)===x?'selected':''} value="${x}">${k==='testId'?esc(TESTS[+x-1][1]):x}</option>`).join('')}</select></div>`;
+    return `<div class="f"><label>${l}</label><input type="text" data-p="${k}" value="${esc(v)}"></div>`}).join('');
+  return `<div class="insp"><h5>Properties</h5><div class="tt">${ic(c.i)}${c.l}<span class="chip" style="margin-left:auto">${f.region}</span></div>${fields||'<p class="hint">This block has no settings here.</p>'}
+   <div class="f"><label class="ck"><input type="checkbox" data-tag="internal" ${b.tags.includes('internal')?'checked':''}>Internal (left out of the client copy)</label></div>
+   <p class="hint">The page draws again as you type.</p></div>`;
+}
+let curScen='mixed';
+function bar(){
+  const o=cur.cfg;let h=`<button class="btn" data-u="undo" title="Undo (Ctrl+Z)">${ic('undo')}Undo</button><button class="btn" data-u="redo" title="Redo (Ctrl+Y)">${ic('redo')}Redo</button>`;
+  if(o.scen)h+=`<span class="lbl" style="margin-left:6px">Sample data</span><div class="seg">${SCEN.map(s=>`<button data-sc="${s[0]}" class="${curScen===s[0]?'on':''}">${s[1]}</button>`).join('')}</div>`;
+  if(o.toggle)h+=`<span class="lbl" style="margin-left:6px">Show</span><div class="seg">${[['rendered','Rendered'],['structure','Structure'],['xray','X-ray']].map(v=>`<button data-view="${v[0]}" class="${view===v[0]?'on':''}">${v[1]}</button>`).join('')}</div><span class="lbl">Hold <span class="kb">Alt</span> to peek at X-ray</span>`;
+  if(o.inline)h+=`<button class="btn ${showTok?'on':''}" data-tok>Show fields</button><select class="btn" id="insf" aria-label="Insert field"><option value="">Insert field…</option>${Object.keys(D.T).map(k=>`<option>${k}</option>`).join('')}</select><span class="lbl">Double-click a Text or Heading block to type</span>`;
+  if(o.layout==='split')h+=`<span class="lbl">The preview refreshes by itself; hover a card to find its block</span>`;
+  if(o.redline)h+=`<span class="lbl">Hover a block for its size and the gap below it</span>`;
+  if(o.paginate)h+=`<span class="lbl">Header and footer repeat on every page; blocks that don't fit move on</span>`;
+  h+=`<span class="sp"></span><span class="lbl">${esc(D.T['unit.label'])} (sample)</span>`+(o.layout==='split'?'':zoomBar());
+  document.getElementById('bar').innerHTML=h;
+}
+
+/* ---------- edits ---------- */
+function mutate(fn){push();fn();render()}
+function act(a){const f=sel&&find(sel);if(!f)return;const i=f.list.indexOf(f.b);
+  if(a==='del')mutate(()=>{f.list.splice(i,1);sel=null});
+  if(a==='dup')mutate(()=>{const c=clone(f.b);f.list.splice(i+1,0,c);sel=c.id});
+  if(a==='up'&&i>0)mutate(()=>{f.list.splice(i,1);f.list.splice(i-1,0,f.b)});
+  if(a==='down'&&i<f.list.length-1)mutate(()=>{f.list.splice(i,1);f.list.splice(i+1,0,f.b)});
+  pulse();
+}
+function pulse(){if(cur.cfg.layout!=='split')return;const r=document.getElementById('rf');if(!r)return;r.classList.add('busy');document.getElementById('rft').textContent='Refreshing preview…';clearTimeout(refreshT);refreshT=setTimeout(()=>{const r2=document.getElementById('rf');if(r2){r2.classList.remove('busy');document.getElementById('rft').textContent='Preview up to date'}},420)}
+
+/* ---------- drag and drop (pointer based, so the ghost can be the real block) ---------- */
+const stage=document.getElementById('stage');
+stage.addEventListener('pointerdown',e=>{
+  if(e.button!==0||e.target.closest('.tb,input,select,[contenteditable=true],.zoom'))return;
+  const p=e.target.closest('[data-pal]'),t=e.target.closest('[data-top]');
+  if(!p&&!t)return;
+  drag={x:e.clientX,y:e.clientY,pal:p?.dataset.pal,pre:p?.dataset.pre==='1',bid:p?null:t.dataset.bid,on:false};
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;drag.on=true;document.body.style.userSelect='none';
+    drag.block=drag.pal?(drag.pre?PRESETS[drag.pal].make():B(drag.pal)):find(drag.bid)?.b;if(!drag.block){drag=null;return}
+    drag.chip=document.createElement('div');drag.chip.className='dragchip';drag.chip.textContent=(drag.pre?PRESETS[drag.pal].l:CAT[drag.block.type].l);document.body.appendChild(drag.chip);
+    if(drag.bid)document.querySelectorAll(`#stage [data-bid="${drag.bid}"]`).forEach(x=>x.classList.add('dragsrc'));}
+  drag.chip.style.left=e.clientX+'px';drag.chip.style.top=e.clientY+'px';
+  const under=document.elementFromPoint(e.clientX,e.clientY),zone=under?.closest('#stage [data-drop]');
+  if(!zone){clearInd();drag.zone=null;return}
+  if(zone&&zone.dataset.col&&(['pageBreak','columns'].includes(drag.block.type))){clearInd();drag.zone=null;return}
+  const kids=[...zone.querySelectorAll(':scope>[data-top]')];let idx=kids.length;
+  for(let i=0;i<kids.length;i++){const r=kids[i].getBoundingClientRect();if(e.clientY<r.top+r.height/2){idx=i;break}}
+  if(drag.zone===zone&&drag.idx===idx)return;
+  drag.zone=zone;drag.idx=idx;clearInd();
+  let ind;
+  if(cur.cfg.ghost&&!zone.classList.contains('oldrop')){ind=document.createElement('div');ind.innerHTML=blk(drag.block,{chrome:zone.closest('.sheet.lab')?'labels':'paper'},false);ind=ind.firstElementChild||document.createElement('div');ind.classList.add('ghost');ind.removeAttribute('data-bid');}
+  else{ind=document.createElement('div');ind.className='ins'}
+  ind.dataset.ind='1';zone.insertBefore(ind,kids[idx]||null);
+  autoScroll(e);
+});
+function autoScroll(e){const cv=document.querySelector('#stage .cv');if(!cv)return;const r=cv.getBoundingClientRect();if(e.clientY>r.bottom-50)cv.scrollTop+=18;if(e.clientY<r.top+50)cv.scrollTop-=18}
+const clearInd=()=>document.querySelectorAll('[data-ind]').forEach(x=>x.remove());
+window.addEventListener('pointerup',e=>{
+  if(!drag)return;const d=drag;drag=null;document.body.style.userSelect='';
+  if(!d.on){const t=e.target.closest('#stage [data-bid]');if(t){sel=t.dataset.bid;render();}return}
+  d.chip.remove();clearInd();document.querySelectorAll('.dragsrc').forEach(x=>x.classList.remove('dragsrc'));
+  if(!d.zone)return;
+  let target=L.body,gi=(+d.zone.dataset.off||0)+d.idx;
+  if(d.zone.dataset.col){const [pid,ci]=d.zone.dataset.col.split(':');target=find(pid).b.children[+ci];gi=d.idx}
+  mutate(()=>{if(d.bid){const f=find(d.bid);const from=f.list.indexOf(f.b);f.list.splice(from,1);if(f.list===target&&from<gi)gi--}
+    target.splice(Math.max(0,Math.min(gi,target.length)),0,d.block);sel=d.block.id});
+  pulse();
+});
+stage.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(a){act(a.dataset.act);return}
+  const z=e.target.closest('[data-z]');if(z){const v=z.dataset.z,c=zoom||zoomVal(1);zoom=v==='fit'?0:Math.max(.3,Math.min(1.6,c+(v==='+'?.1:-.1)));render();return}
+  if(e.target.closest('.cv')&&!e.target.closest('[data-bid]')&&!drag&&sel&&!e.target.closest('.zoom')){sel=null;render()}
+});
+stage.addEventListener('mouseover',e=>{const t=e.target.closest('#stage [data-bid]');document.querySelectorAll('#stage .hov,#stage .hl').forEach(x=>x.classList.remove('hov','hl'));
+  if(t){t.classList.add('hov');if(cur.cfg.layout==='split')document.querySelectorAll(`#stage .pv [data-bid="${t.dataset.bid}"]`).forEach(x=>x.classList.add('hl'))}
+  if(cur.cfg.redline)redlineHover(t&&t.matches('[data-top]')?t:null)});
+stage.addEventListener('input',e=>{const p=e.target.dataset.p,f=sel&&find(sel);if(!p||!f)return;
+  if(e.target.type==='text'){f.b.props[p]=e.target.value;clearTimeout(stage._t);stage._t=setTimeout(()=>{const pos=e.target.selectionStart;render();const n=stage.querySelector(`[data-p="${p}"]`);if(n){n.focus();n.setSelectionRange(pos,pos)}pulse()},120)}});
+stage.addEventListener('change',e=>{const f=sel&&find(sel);if(!f)return;const p=e.target.dataset.p;
+  if(e.target.dataset.tag){mutate(()=>{const t=f.b.tags;t.includes('internal')?t.splice(t.indexOf('internal'),1):t.push('internal')});return}
+  if(!p||e.target.type==='text')return;
+  mutate(()=>{let v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(['level','perRow','sessions','height'].includes(p))v=+v;f.b.props[p]=v});pulse()});
+stage.addEventListener('dblclick',e=>{if(!cur.cfg.inline)return;const t=e.target.closest('[data-bid]'),f=t&&find(t.dataset.bid);if(!f||!['text','heading'].includes(f.b.type))return;
+  const tx=t.querySelector('.tx');if(!tx)return;editing=f.b;tx.textContent=f.b.props.text;tx.contentEditable='true';tx.focus();
+  const end=()=>{if(editing!==f.b)return;editing=null;const v=tx.textContent;if(v!==f.b.props.text)mutate(()=>f.b.props.text=v);else render()};
+  tx.addEventListener('blur',end,{once:true});tx.addEventListener('keydown',k=>{if(k.key==='Enter'){k.preventDefault();tx.blur()}if(k.key==='Escape'){tx.textContent=f.b.props.text;tx.blur()}})});
+document.getElementById('bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.z){const v=b.dataset.z,c=zoom||zoomVal(1);zoom=v==='fit'?0:Math.max(.3,Math.min(1.6,c+(v==='+'?.1:-.1)));render();return}
+  if(b.dataset.sc){curScen=b.dataset.sc;render()}
+  if(b.dataset.view){view=b.dataset.view;render()}
+  if('tok' in b.dataset){showTok=!showTok;render()}
+  if(b.dataset.u)undo(b.dataset.u==='redo')});
+document.getElementById('bar').addEventListener('change',e=>{if(e.target.id==='insf'&&e.target.value){const v='{'+e.target.value+'}';e.target.value='';
+  const ed=document.querySelector('[contenteditable=true]');if(ed){ed.focus();document.execCommand('insertText',false,v)}else if(sel){const f=find(sel);if(f&&'text' in f.b.props)mutate(()=>f.b.props.text+=' '+v)}}});
+function undo(redo){const from=redo?fut:hist,to=redo?hist:fut;if(!from.length)return;to.push(snap());L=JSON.parse(from.pop());if(sel&&!find(sel))sel=null;render()}
+let altOn=false;
+window.addEventListener('keydown',e=>{
+  if(e.key==='Alt'&&cur.cfg.toggle&&!altOn){altOn=true;document.querySelector('#stage .cv')?.classList.add('xray');e.preventDefault()}
+  if(e.target.closest('input,select,textarea,[contenteditable=true]'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey)}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();undo(true)}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&sel){e.preventDefault();act('dup')}
+  else if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();act('del')}
+  else if(e.altKey&&e.key==='ArrowUp'){e.preventDefault();act('up')}
+  else if(e.altKey&&e.key==='ArrowDown'){e.preventDefault();act('down')}
+  else if(e.key==='Escape'&&sel){sel=null;render()}
+});
+window.addEventListener('keyup',e=>{if(e.key==='Alt'&&altOn){altOn=false;if(view!=='xray')document.querySelector('#stage .cv')?.classList.remove('xray')}});
+
+/* ---------- page shell ---------- */
+function nav(){const tiers=[['Recommended',['rec']],['Simple',['a','b']],['Middle',['c','d','e','f','g','h','j']],['Advanced',['i']],['Experimental',['k','l','m']]];
+  document.getElementById('nav').innerHTML=tiers.map(([t,ids])=>`<h4>${t}</h4>`+ids.map(id=>{const o=OPTS.find(x=>x.id===id);return `<a href="#opt-${o.id}" class="${o===cur?'on':''} ${o.id==='rec'?'star':''}"><i>${o.k}</i><span>${o.id==='rec'?'Paper canvas, ghost drop and sample data':o.n}</span></a>`}).join('')).join('');}
+function show(){const id=(location.hash.match(/^#opt-(\w+)$/)||[])[1];cur=OPTS.find(o=>o.id===id)||OPTS[0];zoom=0;
+  document.getElementById('oname').textContent=(cur.k==='★'?'':cur.k+'. ')+cur.n;
+  const t=document.getElementById('otier');t.textContent=cur.tier;t.className='chip '+({Simple:'t1',Middle:'',Advanced:'t2',Experimental:'t3',Recommended:'t2'}[cur.tier]||'');
+  document.getElementById('oeff').textContent='Size '+cur.eff;document.getElementById('olead').textContent=cur.lead;
+  const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+  document.getElementById('owhat').innerHTML=li(cur.what);document.getElementById('otrade').innerHTML=li(cur.trade);document.getElementById('obuild').innerHTML=li(cur.build);
+  document.getElementById('oengine').textContent='Engine: '+cur.eng;
+  if(!cur.cfg.scen)curScen='mixed';
+  nav();render();}
+document.getElementById('cmp').innerHTML=OPTS.map(o=>`<tr class="${o.id==='rec'?'r':''}"><td><a href="#opt-${o.id}">${o.k}. ${esc(o.n)}</a></td><td>${esc(o.lead)}</td><td>${esc(o.eng)}</td><td style="white-space:nowrap">${o.eff}</td><td>${{Simple:'Low',Middle:'Low–medium',Advanced:'Medium',Experimental:'Medium',Recommended:'Low–medium'}[o.tier]}</td></tr>`).join('');
+window.addEventListener('hashchange',()=>{show();scrollTo({top:0})});
+let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!zoom)render()},150)}).observe(document.querySelector('main'));
+show();
+if(document.fonts)document.fonts.ready.then(()=>render());
+}
+</script>
+</body>
+</html>
