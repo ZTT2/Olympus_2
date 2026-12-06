@@ -32,7 +32,7 @@ public sealed class RoomImage(int width, int height)
 }
 
 /// <summary>
-/// A small software renderer for the scanner room (D272): triangles with a depth buffer, so whatever is nearer hides what is behind
+/// A small software renderer for the scanner room (D273): triangles with a depth buffer, so whatever is nearer hides what is behind
 /// (the table in the bore, the patient under the gantry's covers); smooth shading with a key and a fill light; lasers that land on any
 /// surface they cross; optional cut-aways and supersampling. Pure and deterministic; rows are drawn in parallel bands.
 /// </summary>

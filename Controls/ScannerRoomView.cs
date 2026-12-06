@@ -17,7 +17,7 @@ using Vector = Avalonia.Vector;
 namespace Olympus_2.Controls;
 
 /// <summary>
-/// The CT room for the scanner console (D258, drawn in 3D since D272): the room (drag to turn it, wheel to zoom, double-click to reset),
+/// The CT room for the scanner console (D258, drawn in 3D since D273): the room (drag to turn it, wheel to zoom, double-click to reset),
 /// the view down the bore, and the side and top alignment views with the gantry cut open. A depth-buffered render of
 /// <see cref="CtRoomScene"/> from the console's state, so the table and patient go into the bore and lasers land on the patient. A scene
 /// with its own fixed palette (like the image canvases), so it reads the same in both themes.

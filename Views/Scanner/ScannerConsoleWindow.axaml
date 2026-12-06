@@ -17,7 +17,7 @@
     <!-- The scanner console (D258): the room on the left (isometric, down the bore, side, top), the gantry panel and readouts on the
          right. F11 fills the screen (scanner mode); Esc leaves it. Never disposes its view model. -->
     <shadUi:Window.Styles>
-        <!-- The console's cards keep the page padding, so titles and readouts do not touch the card edge (D272) -->
+        <!-- The console's cards keep the page padding, so titles and readouts do not touch the card edge (D273) -->
         <Style Selector="Border.Panel">
             <Setter Property="Padding" Value="{DynamicResource SectionPadding}" />
         </Style>

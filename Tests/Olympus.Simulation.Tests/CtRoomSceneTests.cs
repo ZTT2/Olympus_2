@@ -4,7 +4,7 @@ using Olympus.Simulation.Geometry.Scanner.Room;
 
 namespace Olympus.Simulation.Tests;
 
-/// <summary>The 3D scanner room (D272): the patient lies on the table and goes into the bore, and the renderer hides what is behind.</summary>
+/// <summary>The 3D scanner room (D273): the patient lies on the table and goes into the bore, and the renderer hides what is behind.</summary>
 public class CtRoomSceneTests
 {
     private static readonly CtTableSpec Spec = CtTableSpec.Generic;

@@ -69,27 +69,27 @@ public sealed class SimRadVoxelPhantoms
     /// <summary>
     /// The female whole-body phantom (D231), vertex to mid-thigh (42 × 27 × 105 cm, 0.832 × 0.832 × 0.7 mm, 120 kV): head, face and neck down
     /// to T5 from CQ500 CT-6 (thin plain, non-contrast), thoracic inlet to mid-thigh from RATIC patient 60724 (50 F, healthy, portal venous,
-    /// arms up), joined rigidly on T3-T6 with a 15 mm blend at the thoracic inlet; supports stripped, NLM h 0.8 above 1.3 px. @2: @1 cut the head to the neck's width (65 mm either side of the spine), so its right side was flat; the allowed width now widens 1:1 above C6 to 120 mm. @3 (D233): the arms-up torso's shoulders, axillae and upper-arm stumps, cut flat at its top and at its source's field edge, are clipped to the rib cage + 30 mm per side with an elliptical outline, sloping 25° up to the neck (75 mm from the spine) at the torso's top; no shoulder cap. @4 (D234): one smooth outline over torso and head scan alike (rib cage + 30 mm smoothed over ~70 mm; width and depth narrowing 1.35 mm per mm to the neck, 75 and 60 mm from its centre, at the torso's top, opening 1:1 above mid-neck), so films show no step at the neck and no jagged chest wall; tissue it cuts gets a 1.5 mm skin over fat. @5 (D235): the outline stays 25 mm clear of every lung (on @4 it cut the head scan's lung apices, which sit 26 mm lateral of the torso's, open to the air: dark lines across the upper left lung on films); one shoulder line from mid-neck (58 mm from the spine at z 20) down to the chest at 0.77 mm per mm, inside the head scan's field; a 50 mm torso/head-scan blend (z −100 to −50) and no arm removal. A female
+    /// arms up), joined rigidly on T3-T6 with a 15 mm blend at the thoracic inlet; supports stripped, NLM h 0.8 above 1.3 px. @2: @1 cut the head to the neck's width (65 mm either side of the spine), so its right side was flat; the allowed width now widens 1:1 above C6 to 120 mm. @3 (D233): the arms-up torso's shoulders, axillae and upper-arm stumps, cut flat at its top and at its source's field edge, are clipped to the rib cage + 30 mm per side with an elliptical outline, sloping 25° up to the neck (75 mm from the spine) at the torso's top; no shoulder cap. @4 (D234): one smooth outline over torso and head scan alike (rib cage + 30 mm smoothed over ~70 mm; width and depth narrowing 1.35 mm per mm to the neck, 75 and 60 mm from its centre, at the torso's top, opening 1:1 above mid-neck), so films show no step at the neck and no jagged chest wall; tissue it cuts gets a 1.5 mm skin over fat. @5 (D235): the outline stays 25 mm clear of every lung (on @4 it cut the head scan's lung apices, which sit 26 mm lateral of the torso's, open to the air: dark lines across the upper left lung on films); one shoulder line from mid-neck (58 mm from the spine at z 20) down to the chest at 0.77 mm per mm, inside the head scan's field; a 50 mm torso/head-scan blend (z −100 to −50) and no arm removal. @6 (D272): rebuilt like the man (D261): the two outlines morph through the blend, the shoulders carry up from the torso's top slice inside a rounded outline (smoothed in-plane, bone fading over 70 mm), her lungs go on as narrowing domes, the head scan's own neck is never cut by the outline, and the shoulder line runs 3 mm per mm; @5 had a hard step at her torso's top on films and notches in her neck. A female
     /// patient's CT studies all take their range from it.
     /// </summary>
-    // TODO(D231): upload female-whole-5.ovox and its two label files to the ZTT2/olympus-data "phantoms" release (with README rows: CQ500
+    // TODO(D231): host female-whole-6.ovox and its two label files to the ZTT2/olympus-data "phantoms" release (with README rows: CQ500
     // CC BY-NC-SA 4.0, RSNA non-commercial research licence). Until then the URLs answer 404 and the files are copied in by hand.
-    public static readonly SimRadPhantomFile Person = new("female-whole-60724-cq6", 5, "female-whole-5.ovox",
-        "1ef8834e7743ea45292166a20618d357fa61e069b055857f43f9db3b7f3a68ae", 100_266_060,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-5.ovox"),
+    public static readonly SimRadPhantomFile Person = new("female-whole-60724-cq6", 6, "female-whole-6.ovox",
+        "0e7aee9e2d8bfa821dd78ffae56e2db502d9201f51ff0be311eac6a4c95acced", 101_302_012,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-6.ovox"),
         "CQ500 (qure.ai) scan CT-6, CC BY-NC-SA 4.0 (head and neck), and RSNA 2023 Abdominal Trauma Detection (RATIC) patient 60724, "
         + "RSNA research agreement, non-commercial use (chest, abdomen, pelvis and thighs)");
 
     /// <summary><see cref="Person"/>'s organ labels (D231): 114 TotalSegmentator v2 "total" classes on the 1.5 mm grid, as <see cref="BodyOrganLabels"/>.</summary>
-    public static readonly SimRadPhantomFile PersonOrganLabels = new("female-whole-5-labels", 1, "female-whole-5.labels15.nii.gz",
-        "1e7503bbdbea5f72215b18d1772aab388806cade1f81fe66f15f90b109f3fa49", 989_379,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-5.labels15.nii.gz"),
+    public static readonly SimRadPhantomFile PersonOrganLabels = new("female-whole-6-labels", 1, "female-whole-6.labels15.nii.gz",
+        "725154cad54c160dafcb54a40534e9fefe0221e2e0c706ed79c3b7fb0c814cb8", 993_293,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-6.labels15.nii.gz"),
         "TotalSegmentator v2 organ labels of " + Person.Source);
 
     /// <summary>The class names of <see cref="PersonOrganLabels"/>.</summary>
-    public static readonly SimRadPhantomFile PersonOrganClasses = new("female-whole-5-labels-classes", 1, "female-whole-5.labels15.classes.json",
+    public static readonly SimRadPhantomFile PersonOrganClasses = new("female-whole-6-labels-classes", 1, "female-whole-6.labels15.classes.json",
         "c7fbb62777d34f72d9399a4f3842e5224719bd115d8ea2eda2722e3315e854a0", 2_855,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-5.labels15.classes.json"),
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/female-whole-6.labels15.classes.json"),
         PersonOrganLabels.Source);
 
     /// <summary>
@@ -100,26 +100,26 @@ public sealed class SimRadVoxelPhantoms
     /// inside a rounded outline (a superellipse whose half-width falls from his 215 mm to the neck's 60 mm over 70 mm), its bone fading to
     /// muscle over the same rise; his lungs outside the head scan's field go on above the torso's top as domes that narrow 1 mm per mm of rise (the lateral apices end first); no rib-cage clamp (no arms in the scan to clip), the lung-safe outline with a 3 mm per mm shoulder line;
     /// the two slice steps the join leaves (mid-blend and the torso's top) softened with a 1.75 mm blur along z, so films show no line there.
-    /// @1 carried the shoulders up flat and clipped them to the rib cage + 30 mm: boxy shoulders and a step on films. A male patient's CT,
+    /// @1 carried the shoulders up flat and clipped them to the rib cage + 30 mm: boxy shoulders and a step on films. @3 (D272): the head scan's own neck is never cut by the outline (@2 cut his jaw flat and notched his neck), and the shoulder cap is smoothed in-plane (5 mm, bone 2.5 mm) so films show fewer vertical streaks. A male patient's CT,
     /// films and body MR all come from it.
     /// </summary>
-    // TODO(D261): upload male-whole-2.ovox and its two label files to the ZTT2/olympus-data "phantoms" release, as for the female one.
-    public static readonly SimRadPhantomFile Man = new("male-whole-23275-cq6", 2, "male-whole-2.ovox",
-        "a3f190ad9141ec0253a479a2c618b9586f0eb0d7953cfaeeb67aa2bf82e4a115", 131_034_757,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-2.ovox"),
+    // TODO(D261): host male-whole-3.ovox and its two label files to the ZTT2/olympus-data "phantoms" release, as for the female one.
+    public static readonly SimRadPhantomFile Man = new("male-whole-23275-cq6", 3, "male-whole-3.ovox",
+        "1c6a051f3abe9192f7443cdbe9477600a9a3bdda25d2aafc3571b0fa59a50312", 132_290_555,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-3.ovox"),
         "CQ500 (qure.ai) scan CT-6, CC BY-NC-SA 4.0 (head and neck), and RSNA 2023 Abdominal Trauma Detection (RATIC) patient 23275, "
         + "RSNA research agreement, non-commercial use (chest, abdomen, pelvis and thighs)");
 
     /// <summary><see cref="Man"/>'s organ labels (D261): 114 TotalSegmentator v2 "total" classes on the 1.5 mm grid, as <see cref="PersonOrganLabels"/>.</summary>
-    public static readonly SimRadPhantomFile ManOrganLabels = new("male-whole-2-labels", 1, "male-whole-2.labels15.nii.gz",
-        "da8e435857cbcf99ced2649f1e5d578af43bca93dd9f0b1ff62b20e7a701c686", 1_349_393,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-2.labels15.nii.gz"),
+    public static readonly SimRadPhantomFile ManOrganLabels = new("male-whole-3-labels", 1, "male-whole-3.labels15.nii.gz",
+        "080b03aa8507136e34f1551a332d21234eb6a14acd976da35f398fcf909512df", 1_344_260,
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-3.labels15.nii.gz"),
         "TotalSegmentator v2 organ labels of " + Man.Source);
 
     /// <summary>The class names of <see cref="ManOrganLabels"/>.</summary>
-    public static readonly SimRadPhantomFile ManOrganClasses = new("male-whole-2-labels-classes", 1, "male-whole-2.labels15.classes.json",
+    public static readonly SimRadPhantomFile ManOrganClasses = new("male-whole-3-labels-classes", 1, "male-whole-3.labels15.classes.json",
         "3e8dc3ebbafec52664320c6a00312a7fbb93eb2c6fdf43f1809fca255ddb42ee", 2_900,
-        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-2.labels15.classes.json"),
+        new Uri("https://github.com/ZTT2/olympus-data/releases/download/phantoms/male-whole-3.labels15.classes.json"),
         ManOrganLabels.Source);
 
     /// <summary>
