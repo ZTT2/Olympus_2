@@ -1,0 +1,318 @@
+<!-- The Protocols tab of a CT or MR unit (the clinical-protocols decision, console explorer layout): a scope switch (this
+     unit, the site library, the whole site) that really filters, the body figure that filters by region and drops the
+     region's protocols, the explorer tree (region, protocol, series lines) and the selected protocol's pane: Details, Edit
+     (inline form), History and Across site. Nothing scrolls sideways; on a narrow window the pane drops below the tree. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.UnitProtocolsPanel"
+             x:DataType="vm:UnitProtocolsViewModel">
+    <UserControl.Styles>
+        <Style Selector="TreeView.Protocols TreeViewItem" x:DataType="vm:ProtocolTreeNode">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+        </Style>
+        <Style Selector="TextBlock.TreeGroup">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+
+        <!-- Scope switch and actions · search and Show retired -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding KeepsProtocols}">
+            <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                <Border Classes="Segmented ViewSwitch" ToolTip.Tip="Show">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <RadioButton Classes="Segment" GroupName="ProtocolScope" Content="This unit" IsChecked="{Binding IsUnitScope}"
+                                     ToolTip.Tip="Only this unit's protocols" />
+                        <RadioButton Classes="Segment" GroupName="ProtocolScope" Content="Site library" IsChecked="{Binding IsLibraryScope}"
+                                     ToolTip.Tip="The site's shared protocols: pick one to use it on this unit" />
+                        <RadioButton Classes="Segment" GroupName="ProtocolScope" Content="Whole site" IsChecked="{Binding IsSiteScope}"
+                                     ToolTip.Tip="The site library and every unit's protocols" />
+                    </StackPanel>
+                </Border>
+                <Button Classes="Primary" IsVisible="{Binding CanEdit}" Command="{Binding AddProtocolCommand}" ToolTip.Tip="{Binding AddTip}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="{Binding AddText}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding CopyFromUnitCommand}"
+                        ToolTip.Tip="Copy another unit's protocols to this unit as drafts">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Copy" />
+                        <TextBlock Text="Copy from unit…" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanStartFromModel}" Command="{Binding StartFromModelCommand}"
+                        ToolTip.Tip="Add the ACR protocols the unit's reference model records, as drafts">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="BookOpen" />
+                        <TextBlock Text="Start from reference model" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                <TextBox Width="220" PlaceholderText="Search protocols" Text="{Binding SearchText}" Classes="Search" />
+                <CheckBox Content="Show retired" IsChecked="{Binding ShowRetired}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ACR accreditation protocols: what each is mapped to on this unit -->
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding AcrChips}" IsVisible="{Binding IsUnitScope}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AcrMappingChip">
+                    <controls:StatusBadge Kind="{Binding Kind}" Text="{Binding Text}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Figure · explorer · pane -->
+        <Grid Grid.Row="2" x:Name="Body" ColumnDefinitions="Auto,*,1.5*" RowDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}"
+              RowSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding KeepsProtocols}">
+
+            <!-- The figure: patient switch, the body, the region filter -->
+            <Border Grid.Column="0" Classes="Panel" IsVisible="{Binding ShowFigure}" VerticalAlignment="Top">
+                <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="10">
+                    <Border Classes="Segmented" HorizontalAlignment="Center" ToolTip.Tip="Patient">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <RadioButton Classes="Segment" GroupName="ProtocolPatient" Content="Adult" IsChecked="{Binding IsAdult}" />
+                            <RadioButton Classes="Segment" GroupName="ProtocolPatient" Content="Child" IsChecked="{Binding IsChild}" />
+                            <RadioButton Classes="Segment" GroupName="ProtocolPatient" Content="All" IsChecked="{Binding IsAnyPatient}" />
+                        </StackPanel>
+                    </Border>
+                    <controls:BodyRegionMap x:Name="Figure" Width="280" Height="470"
+                                            Counts="{Binding RegionCounts}" Items="{Binding MapItems}"
+                                            SelectedRegion="{Binding Region, Mode=TwoWay}" PickCommand="{Binding PickCommand}"
+                                            AutomationProperties.Name="Body regions" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Hint" Text="{Binding RegionText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Button Grid.Column="1" Classes="Ghost Small" Content="Clear" IsVisible="{Binding HasRegion}" Command="{Binding ClearRegionCommand}"
+                                ToolTip.Tip="Show every region" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- The explorer: region, protocol, series lines -->
+            <Grid Grid.Column="1" x:Name="TreeColumn" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceXs}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="{Binding ScopeTitle}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding CountText}" />
+                </Grid>
+                <TreeView Grid.Row="1" Classes="Protocols" ItemsSource="{Binding Tree}" SelectedItem="{Binding SelectedNode}"
+                          IsVisible="{Binding HasProtocols}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          AutomationProperties.Name="Protocols">
+                    <TreeView.ItemTemplate>
+                        <TreeDataTemplate x:DataType="vm:ProtocolTreeNode" ItemsSource="{Binding Children}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Border Grid.Column="0" Classes="ValueChip" IsVisible="{Binding HasBadge}" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Badge}" FontWeight="SemiBold" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           ToolTip.Tip="{Binding Title}"
+                                           Classes.TreeGroup="{Binding IsGroup}" Classes.Hint="{Binding IsSeriesLine}" />
+                                <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Meta}" VerticalAlignment="Center" />
+                            </Grid>
+                        </TreeDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
+                <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoProtocols}">
+                    <LucideIcon Kind="ListChecks" />
+                    <TextBlock Text="{Binding EmptyText}" />
+                    <TextBlock Text="{Binding EmptyHint}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- The selected protocol -->
+            <Border Grid.Column="2" x:Name="Pane" Classes="Panel">
+                <Grid>
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding ShowNothingSelected}">
+                        <LucideIcon Kind="MousePointerClick" />
+                        <TextBlock Text="Pick a protocol" />
+                        <TextBlock Text="Pick one in the list, or click a body region to see its protocols." />
+                    </StackPanel>
+
+                    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}" Margin="14"
+                          IsVisible="{Binding HasSelected}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="SectionTitle" Text="{Binding SelectedTitle}" TextWrapping="Wrap" />
+                            <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding CloseDetailCommand}" ToolTip.Tip="Close">
+                                <LucideIcon Kind="X" />
+                            </Button>
+                        </Grid>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding SelectedChips}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AcrMappingChip">
+                                    <controls:StatusBadge Kind="{Binding Kind}" Text="{Binding Text}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Actions on the selected protocol -->
+                        <WrapPanel Grid.Row="2" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
+                                   IsVisible="{Binding CanEdit}">
+                            <Button Classes="Primary Small" IsVisible="{Binding CanUseHere}" Command="{Binding UseHereCommand}"
+                                    ToolTip.Tip="Give this unit a copy of the site protocol: it follows the library until you change a value">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="CopyPlus" />
+                                    <TextBlock Text="{Binding UseHereText}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline Small" IsVisible="{Binding CanMarkReviewed}" Command="{Binding MarkReviewedCommand}"
+                                    ToolTip.Tip="Record that the protocol was reviewed today">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="CircleCheck" />
+                                    <TextBlock Text="Mark reviewed" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline Small" IsVisible="{Binding CanChange}" Command="{Binding DuplicateProtocolCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Files" />
+                                    <TextBlock Text="Duplicate" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline Small" IsVisible="{Binding CanMoveToLibrary}" Command="{Binding MoveToLibraryCommand}"
+                                    ToolTip.Tip="Share it: the site's other units can then use it">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Library" />
+                                    <TextBlock Text="Move to site library" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline Small" IsVisible="{Binding CanFollowLibrary}" Command="{Binding FollowLibraryCommand}"
+                                    ToolTip.Tip="Drop this unit's own values and take the site library's">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Undo2" />
+                                    <TextBlock Text="Follow site library" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline Small" IsVisible="{Binding CanUseOnAllUnits}" Command="{Binding UseOnAllUnitsCommand}"
+                                    ToolTip.Tip="Give every unit of the site that doesn't use it a copy">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Layers" />
+                                    <TextBlock Text="Use on all units" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Destructive Small IconButton" IsVisible="{Binding CanChange}" Command="{Binding DeleteProtocolCommand}"
+                                    ToolTip.Tip="Delete the protocol">
+                                <LucideIcon Kind="Trash" />
+                            </Button>
+                        </WrapPanel>
+
+                        <TabControl Grid.Row="3" Classes="SubTabs" SelectedIndex="{Binding PaneIndex}">
+                            <TabItem Header="Details">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedSourceText}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedDoseSentence}" IsVisible="{Binding SelectedHasDose}" />
+                                        <ItemsControl ItemsSource="{Binding SelectedFacts}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:DetailRow">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ListRowMargin}">
+                                                        <TextBlock Grid.Column="0" Classes="FieldLabel" TextWrapping="Wrap" Width="{DynamicResource DetailLabelWidth}"
+                                                                   Text="{Binding Label}" />
+                                                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Value}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="GroupLabel" Text="{Binding SeriesHeading}" />
+                                            <ItemsControl ItemsSource="{Binding SelectedSeries}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" Margin="{DynamicResource ListRowMargin}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedReviewText}" />
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding SelectedHasNotes}">
+                                            <TextBlock Classes="GroupLabel" Text="NOTES" />
+                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedNotes}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </TabItem>
+
+                            <TabItem Header="Edit" IsVisible="{Binding HasInlineEditor}">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                    <views:ClinicalProtocolForm DataContext="{Binding InlineEditor}" Margin="{DynamicResource ScrollGutterMargin}" />
+                                </ScrollViewer>
+                            </TabItem>
+
+                            <TabItem Header="History">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ChangesSinceReview}" IsVisible="{Binding HasChangesSinceReview}" />
+                                        <ItemsControl ItemsSource="{Binding History}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ProtocolHistoryLine">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                                        <StackPanel Grid.Column="0" Width="140">
+                                                            <TextBlock Classes="Body" Text="{Binding When}" />
+                                                            <TextBlock Classes="Hint" Text="{Binding Who}" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="2">
+                                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding What}" />
+                                                            <controls:StatusBadge Kind="Warning" Text="Since last review" IsVisible="{Binding SinceReview}"
+                                                                                  HorizontalAlignment="Left" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </TabItem>
+
+                            <TabItem Header="Across site">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AcrossSiteHint}" />
+                                        <ItemsControl ItemsSource="{Binding AcrossSite}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ProtocolAcrossSiteLine">
+                                                    <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                                          Margin="{DynamicResource ListRowMargin}">
+                                                        <TextBlock Classes="ItemTitle" Text="{Binding UnitText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                                   Classes.TreeGroup="{Binding IsThisUnit}" />
+                                                        <controls:StatusBadge Grid.Column="1" Kind="{Binding StateClass}" Text="{Binding StateText}" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="2" Classes="Outline Small" Content="Use here" IsVisible="{Binding CanUse}"
+                                                                Command="{Binding $parent[UserControl].((vm:UnitProtocolsViewModel)DataContext).UseOnUnitCommand}"
+                                                                CommandParameter="{Binding}" ToolTip.Tip="Give this unit a copy of the site protocol" />
+                                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="Hint" TextWrapping="Wrap" Text="{Binding Values}"
+                                                                   IsVisible="{Binding Values, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding ShowNotForUnit}">
+            <LucideIcon Kind="ListChecks" />
+            <TextBlock Text="Protocols are kept for CT and MR units" />
+        </StackPanel>
+    </Grid>
+</UserControl>

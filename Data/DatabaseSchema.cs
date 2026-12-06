@@ -146,6 +146,7 @@ public static class DatabaseSchema
         TestManager.CreateTables();
         ReportDeliveries.CreateTables();
         ServiceCalls.CreateTables();
+        ClinicalProtocols.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
         PracticeBrandManager.CreateTables();
