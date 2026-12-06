@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Report canvas options</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lato:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a calm design review for one admin user: clinical, exact, no decoration.
    IDEA: a printed QC report on a drafting table: the paper is the hero, the app is the frame around it.
    PICTURE: a working report designer at the top of each option, the sheet rendered with sample data.
-   COLOUR and TYPE: company accent #104378 on white, Inter for the app, Lato for the report (as the PDF).
+   COLOUR and TYPE: company accent #104378 on white, Inter for the app, Montserrat for the report (as the CT template).
    LAYOUT: option rail at left, live designer first, then what changes, trade-offs and how to build. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f6f8,#0f1419);--panel:light-dark(#ffffff,#171e26);--panel2:light-dark(#f8fafb,#1d2630);
@@ -90,7 +90,7 @@ main{padding:18px max(2vw,14px) 40px}
 /* sheets */
 .sheetbox{margin:0 auto 26px;width:max-content}
 .sheetcap{font-size:12px;color:var(--mut);margin:0 0 6px 2px;display:flex;gap:8px;align-items:center}
-.sheet{width:816px;min-height:1056px;background:#fff;color:#1d2430;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px rgba(10,30,60,.12);padding:57.6px;display:flex;flex-direction:column;position:relative;font:12px/1.4 Lato,"Segoe UI",sans-serif}
+.sheet{width:816px;min-height:1056px;background:#fff;color:#1d2430;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px rgba(10,30,60,.12);padding:57.6px;display:flex;flex-direction:column;position:relative;font:11.5px/1.4 Montserrat,"Segoe UI",sans-serif}
 .sheet.fixed{height:1056px;overflow:hidden}
 .hdr,.ftr{position:relative}
 .hdr{margin-bottom:14px}.ftr{margin-top:auto;padding-top:14px}
