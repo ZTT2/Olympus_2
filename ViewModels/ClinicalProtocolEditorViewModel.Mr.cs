@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -40,9 +40,9 @@ public partial class ClinicalProtocolEditorViewModel
     private static IReadOnlyDictionary<string, string?> WithUnitFieldStrength(IReadOnlyDictionary<string, string?> values, Units? unit)
     {
         if (unit?.ReferenceModelID is not { } id) return values;
-        var tesla = ReferenceDataManager.GetReferenceModel(id)?.Values.GetValueOrDefault(MrValues.FieldStrength);
+        var tesla = ReferenceDataManager.GetReferenceModel(id)?.Values.GetValueOrDefault(ConsoleValues.FieldStrength);
         if (tesla.NullIfBlank() is null) return values;
-        return new Dictionary<string, string?>(values, StringComparer.OrdinalIgnoreCase) { [MrValues.FieldStrength] = tesla };
+        return new Dictionary<string, string?>(values, StringComparer.OrdinalIgnoreCase) { [ConsoleValues.FieldStrength] = tesla };
     }
 
     private void StartMr(IReadOnlyList<IReadOnlyDictionary<string, string?>> series, bool isNew)
@@ -61,7 +61,7 @@ public partial class ClinicalProtocolEditorViewModel
             MrScanList.Add(NewMrScan(new MrScan(new Dictionary<string, string?>
                 { ["label"] = "localizer", ["family"] = MrParameters.SpoiledGre, ["orientation"] = "3-plane" })));
         SelectedMrScan = MrScanList.FirstOrDefault();
-        foreach (var f in Fields.Where(f => f.Field.Key == MrValues.FieldStrength))
+        foreach (var f in Fields.Where(f => f.Field.Key == ConsoleValues.FieldStrength))
             f.PropertyChanged += OnFieldStrengthChanged;
     }
 
@@ -81,7 +81,7 @@ public partial class ClinicalProtocolEditorViewModel
         }
     }
 
-    private string? FieldStrength() => Fields.FirstOrDefault(f => f.Field.Key == MrValues.FieldStrength)?.EffectiveValue;
+    private string? FieldStrength() => Fields.FirstOrDefault(f => f.Field.Key == ConsoleValues.FieldStrength)?.EffectiveValue;
 
     private MrScanEditor NewMrScan(MrScan? scan) => new(scan, MrCards.For(MrLayout), FieldStrength, () => OnPropertyChanged(nameof(MrTotalText)));
 
@@ -169,7 +169,7 @@ public partial class ClinicalProtocolEditorViewModel
     {
         get
         {
-            var times = MrScanList.Select(s => MrParameters.ScanSeconds(new MrValues(s.ToScan().Values))).OfType<(double Seconds, bool Estimate)>().ToList();
+            var times = MrScanList.Select(s => MrParameters.ScanSeconds(new ConsoleValues(s.ToScan().Values))).OfType<(double Seconds, bool Estimate)>().ToList();
             if (times.Count == 0) return "";
             return $"Total {MrParameters.Clock(times.Sum(t => t.Seconds))} over {MrScanList.Count.Plural("scan")}" +
                    (times.Any(t => t.Estimate) || times.Count < MrScanList.Count ? " (some times estimated or missing)" : "");

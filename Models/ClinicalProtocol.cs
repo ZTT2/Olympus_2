@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Olympus_2.Data;
@@ -265,7 +265,7 @@ public static class ClinicalProtocolFields
         new ReferenceField("position", "Patient position", "Set-up", ReferenceFieldKind.Choice,
             Choices: new[] { "Head first supine", "Feet first supine", "Head first prone", "Feet first prone" }),
         new ReferenceField("sarMode", "SAR mode", "Safety", ReferenceFieldKind.Choice, Choices: new[] { "Normal", "First level" }),
-        new ReferenceField(MrValues.FieldStrength, "Field strength", "Set-up", ReferenceFieldKind.Number, "T",
+        new ReferenceField(ConsoleValues.FieldStrength, "Field strength", "Set-up", ReferenceFieldKind.Number, "T",
             Hint: "the protocol's magnet, e.g. 1.5 (Philips water-fat shift needs it)")
     };
 

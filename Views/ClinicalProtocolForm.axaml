@@ -1,4 +1,4 @@
-<!-- The clinical protocol form: general fields, the protocol values, the CT dose check, the CT scans (each with its technique and
+﻿<!-- The clinical protocol form: general fields, the protocol values, the CT dose check, the CT scans (each with its technique and
      its recons) or the MR sequence table, and notes. Shown by the Add/Duplicate dialog (ClinicalProtocolEditorView) and by the Protocols tab's Edit pane.
      The table always fits its width (WeightedRow): it never scrolls sideways. -->
 <UserControl xmlns="https://github.com/avaloniaui"
@@ -37,7 +37,7 @@
             </DataTemplate>
 
             <!-- One value on an MR console card: label, control, unit, as the console lays it out. It hides when the console would. -->
-            <DataTemplate x:Key="MrFieldTemplate" x:DataType="vm:MrParamEditor">
+            <DataTemplate x:Key="MrFieldTemplate" x:DataType="vm:ConsoleParamEditor">
                 <StackPanel Spacing="2" IsVisible="{Binding IsShown}" ToolTip.Tip="{Binding Tip}">
                     <Grid ColumnDefinitions="5*,6*,48" ColumnSpacing="{DynamicResource SpaceXs}">
                         <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -315,12 +315,12 @@
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:MrCardView">
+                            <DataTemplate x:DataType="vm:ConsoleCardView">
                                 <TextBlock Text="{Binding Name}" />
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Spacing="{DynamicResource SpaceSm}" DataContext="{Binding SelectedCard}" x:DataType="vm:MrCardView">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" DataContext="{Binding SelectedCard}" x:DataType="vm:ConsoleCardView">
                         <ListBox Classes="MrCards SubTabs" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" IsVisible="{Binding HasSubTabs}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Sub-tabs">
                             <ListBox.ItemsPanel>
@@ -329,13 +329,13 @@
                                 </ItemsPanelTemplate>
                             </ListBox.ItemsPanel>
                             <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:MrTabView">
+                                <DataTemplate x:DataType="vm:ConsoleTabView">
                                     <TextBlock Text="{Binding Name}" />
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <!-- The sub-tab's values in the console's two columns -->
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}" DataContext="{Binding SelectedTab}" x:DataType="vm:MrTabView">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}" DataContext="{Binding SelectedTab}" x:DataType="vm:ConsoleTabView">
                             <ItemsControl ItemsSource="{Binding Left}" ItemTemplate="{StaticResource MrFieldTemplate}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>

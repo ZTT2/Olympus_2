@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -149,7 +149,7 @@ public class MrProtocolTests
         var ti = editor.Editors["ti"];
         ti.Text = "abc";
         Assert.True(editor.HasMistakes);
-        editor.Editors["prep"].SelectedOption = MrParamEditor.NotSet;
+        editor.Editors["prep"].SelectedOption = ConsoleParamEditor.NotSet;
         Assert.Equal((false, null), (ti.IsShown, ti.Error));
         Assert.Null(editor.Validate());
         Assert.Equal("2500", editor.ToScan()["ti"]);

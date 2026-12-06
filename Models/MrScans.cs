@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -128,7 +128,7 @@ public static partial class MrScans
     // ------------------------------------------------------------------ totals and text
 
     /// <summary>The scan's time in seconds (recorded, else estimated) and whether it is an estimate.</summary>
-    public static (double Seconds, bool Estimate)? Time(MrScan scan) => MrParameters.ScanSeconds(new MrValues(scan.Values));
+    public static (double Seconds, bool Estimate)? Time(MrScan scan) => MrParameters.ScanSeconds(new ConsoleValues(scan.Values));
 
     /// <summary>The protocol's total scan time in minutes (each scan's recorded time, else its estimate), or null when none is known.</summary>
     public static double? TotalMinutes(ClinicalProtocol p)

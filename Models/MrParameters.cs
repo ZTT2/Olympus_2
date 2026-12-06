@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -6,49 +6,11 @@ using Olympus_2.Data;
 
 namespace Olympus_2.Models;
 
-/// <summary>How an MR parameter is entered: a number, words, a pick from a list, a switch, or a time (m:ss).</summary>
-public enum MrParamKind
+/// <summary>An MR scan's values (and the protocol's field strength): the MR consoles' own rules for what the scan is.</summary>
+public sealed partial class ConsoleValues
 {
-    Number,
-    Text,
-    Choice,
-    Toggle,
-    Duration
-}
-
-/// <summary>
-/// One parameter of an MR scan (glossary: MR scan), stored once in physical units whatever the console (the MR scans
-/// decision): TR in ms, slice gap in mm, pixel bandwidth in Hz/px. Each console's card layout (<see cref="MrCards"/>) shows it
-/// in its own words and units. A parameter only one make's consoles have names that <see cref="Vendor"/>.
-/// </summary>
-public sealed record MrParam(string Key, string Label, MrParamKind Kind = MrParamKind.Number, string? Unit = null,
-    IReadOnlyList<string>? Choices = null, string? Hint = null)
-{
-    /// <summary>Only this make's consoles have it (Siemens, GE or Philips); null for every console.</summary>
-    public string? Vendor { get; init; }
-
-    /// <summary>Shown only when this holds for the scan's values (TI only with an inversion pulse, as the consoles do); null: always.</summary>
-    public Func<MrValues, bool>? ShowWhen { get; init; }
-}
-
-/// <summary>A scan's values as typed so far (and the protocol's field strength), for the show/hide rules and the unit conversions.</summary>
-public sealed class MrValues
-{
+    /// <summary>The protocol's field strength in T, given to each MR scan's values (the Philips water-fat shift needs it).</summary>
     public const string FieldStrength = "fieldStrength";
-
-    private readonly IReadOnlyDictionary<string, string?> _values;
-
-    public MrValues(IReadOnlyDictionary<string, string?> values) => _values = values;
-
-    public string? this[string key] => _values.TryGetValue(key, out var v) ? v.NullIfBlank() : null;
-
-    public double? Num(string key) => ReferenceModelSchema.TryParseNumber(this[key], out var n) ? n : null;
-
-    public bool Is(string key, params string[] any) => this[key] is { } v && any.Any(a => string.Equals(a, v, StringComparison.OrdinalIgnoreCase));
-
-    public bool On(string key) => Is(key, MrParameters.On);
-
-    // ------------------------------------------------------------------ what the scan is (the consoles' own rules)
 
     public bool IsTse => Is("family", MrParameters.Tse, MrParameters.SingleShotTse, MrParameters.Tse3D);
     public bool IsEpi => Is("family", MrParameters.EpiDiffusion, MrParameters.Epi);
@@ -90,17 +52,17 @@ public static class MrParameters
     public const string NonSelIr = "Non-selective IR";
     public const string FatSat = "Fat sat (CHESS)";
 
-    private static readonly Func<MrValues, bool> Tse2 = v => v.IsTse;
-    private static readonly Func<MrValues, bool> Not3D = v => !v.Is3D;
+    private static readonly Func<ConsoleValues, bool> Tse2 = v => v.IsTse;
+    private static readonly Func<ConsoleValues, bool> Not3D = v => !v.Is3D;
 
-    public static readonly IReadOnlyList<MrParam> All = new MrParam[]
+    public static readonly IReadOnlyList<ConsoleParam> All = new ConsoleParam[]
     {
         // Routine and geometry
-        new("label", "Scan name", MrParamKind.Text, Hint: "as on the console, e.g. t2_tse_sag"),
-        new("family", "Sequence", MrParamKind.Choice, Choices: Families),
-        new("dimension", "Dimension", MrParamKind.Choice, Choices: new[] { "2D", "3D" }),
-        new("orientation", "Orientation", MrParamKind.Choice, Choices: new[] { "Transversal", "Sagittal", "Coronal", "Oblique", "3-plane" }),
-        new("phaseDir", "Phase enc. dir.", MrParamKind.Choice, Choices: new[] { "A >> P", "P >> A", "R >> L", "L >> R", "H >> F", "F >> H" }),
+        new("label", "Scan name", ConsoleParamKind.Text, Hint: "as on the console, e.g. t2_tse_sag"),
+        new("family", "Sequence", ConsoleParamKind.Choice, Choices: Families),
+        new("dimension", "Dimension", ConsoleParamKind.Choice, Choices: new[] { "2D", "3D" }),
+        new("orientation", "Orientation", ConsoleParamKind.Choice, Choices: new[] { "Transversal", "Sagittal", "Coronal", "Oblique", "3-plane" }),
+        new("phaseDir", "Phase enc. dir.", ConsoleParamKind.Choice, Choices: new[] { "A >> P", "P >> A", "R >> L", "L >> R", "H >> F", "F >> H" }),
         new("slices", "Slices", Hint: "per slab for 3D"),
         new("sliceThickness", "Slice thickness", Unit: "mm"),
         new("gap", "Slice gap", Unit: "mm") { ShowWhen = Not3D },
@@ -108,103 +70,103 @@ public static class MrParameters
         new("fovPhase", "FoV phase", Unit: "%"),
         new("phaseOversampling", "Phase oversampling", Unit: "%"),
         new("concatenations", "Concatenations") { ShowWhen = Not3D },
-        new("multiSliceMode", "Multi-slice mode", MrParamKind.Choice, Choices: new[] { "Interleaved", "Sequential", "Single shot" }) { ShowWhen = Not3D, Vendor = "Siemens" },
-        new("autoAlign", "Auto alignment", MrParamKind.Text, Hint: "e.g. Head > Brain"),
-        new("coilElements", "Coil elements", MrParamKind.Text, Hint: "e.g. HE1-4;NE1"),
-        new("ta", "Scan time", MrParamKind.Duration, Hint: "m:ss, as the console shows it"),
+        new("multiSliceMode", "Multi-slice mode", ConsoleParamKind.Choice, Choices: new[] { "Interleaved", "Sequential", "Single shot" }) { ShowWhen = Not3D, Vendor = "Siemens" },
+        new("autoAlign", "Auto alignment", ConsoleParamKind.Text, Hint: "e.g. Head > Brain"),
+        new("coilElements", "Coil elements", ConsoleParamKind.Text, Hint: "e.g. HE1-4;NE1"),
+        new("ta", "Scan time", ConsoleParamKind.Duration, Hint: "m:ss, as the console shows it"),
 
         // Contrast
         new("tr", "TR", Unit: "ms"),
-        new("te", "TE", MrParamKind.Text, "ms", Hint: "ms, or e.g. Min Full"),
+        new("te", "TE", ConsoleParamKind.Text, "ms", Hint: "ms, or e.g. Min Full"),
         new("echoes", "Echoes"),
-        new("prep", "Magn. preparation", MrParamKind.Choice, Choices: new[] { "None", SliceIr, NonSelIr, "Saturation recovery", "T2 prep" }),
+        new("prep", "Magn. preparation", ConsoleParamKind.Choice, Choices: new[] { "None", SliceIr, NonSelIr, "Saturation recovery", "T2 prep" }),
         new("ti", "TI", Unit: "ms") { ShowWhen = v => v.HasInversion },
-        new("freezeSuppressed", "Freeze suppressed tissue", MrParamKind.Toggle) { ShowWhen = v => v.HasInversion, Vendor = "Siemens" },
+        new("freezeSuppressed", "Freeze suppressed tissue", ConsoleParamKind.Toggle) { ShowWhen = v => v.HasInversion, Vendor = "Siemens" },
         new("td", "TD", Unit: "ms") { ShowWhen = Tse2, Vendor = "Siemens" },
         new("flip", "Flip angle", Unit: "°"),
-        new("restoreMagn", "Driven equilibrium", MrParamKind.Toggle) { ShowWhen = Tse2 },
-        new("mtc", "Magnetisation transfer", MrParamKind.Toggle),
-        new("fatSup", "Fat suppression", MrParamKind.Choice, Choices: new[] { "None", FatSat, "SPAIR", "STIR", "Water excitation", "Dixon" }),
-        new("fatSatMode", "Fat sat. mode", MrParamKind.Choice, Choices: new[] { "Weak", "Strong" }) { ShowWhen = v => v.Is("fatSup", FatSat), Vendor = "Siemens" },
-        new("waterSup", "Water suppr.", MrParamKind.Choice, Choices: new[] { "None", "Water sat." }) { Vendor = "Siemens" },
+        new("restoreMagn", "Driven equilibrium", ConsoleParamKind.Toggle) { ShowWhen = Tse2 },
+        new("mtc", "Magnetisation transfer", ConsoleParamKind.Toggle),
+        new("fatSup", "Fat suppression", ConsoleParamKind.Choice, Choices: new[] { "None", FatSat, "SPAIR", "STIR", "Water excitation", "Dixon" }),
+        new("fatSatMode", "Fat sat. mode", ConsoleParamKind.Choice, Choices: new[] { "Weak", "Strong" }) { ShowWhen = v => v.Is("fatSup", FatSat), Vendor = "Siemens" },
+        new("waterSup", "Water suppr.", ConsoleParamKind.Choice, Choices: new[] { "None", "Water sat." }) { Vendor = "Siemens" },
         new("averages", "Averages"),
-        new("averagingMode", "Averaging mode", MrParamKind.Choice, Choices: new[] { "Long term", "Short term" }) { Vendor = "Siemens" },
+        new("averagingMode", "Averaging mode", ConsoleParamKind.Choice, Choices: new[] { "Long term", "Short term" }) { Vendor = "Siemens" },
         new("measurements", "Measurements", Hint: "dynamic repeats"),
         new("pauseAfterMeas", "Pause after meas.", Unit: "s") { ShowWhen = v => v.Num("measurements") > 1 },
-        new("reconstruction", "Reconstruction", MrParamKind.Choice, Choices: new[] { "Magnitude", "Phase", "Magnitude and phase", "Real" }),
+        new("reconstruction", "Reconstruction", ConsoleParamKind.Choice, Choices: new[] { "Magnitude", "Phase", "Magnitude and phase", "Real" }),
 
         // Resolution
         new("baseRes", "Base resolution", Hint: "read matrix"),
         new("phaseRes", "Phase resolution", Unit: "%"),
         new("sliceRes", "Slice resolution", Unit: "%") { ShowWhen = v => v.Is3D, Vendor = "Siemens" },
-        new("partialFourier", "Phase partial Fourier", MrParamKind.Choice, Choices: new[] { Off, "7/8", "6/8", "5/8", "4/8" }),
-        new("interpolation", "Interpolation", MrParamKind.Toggle),
-        new("parallel", "Parallel imaging", MrParamKind.Choice, Choices: new[] { "None", "k-space (GRAPPA)", "Image (SENSE)", "Compressed sensing" }),
+        new("partialFourier", "Phase partial Fourier", ConsoleParamKind.Choice, Choices: new[] { Off, "7/8", "6/8", "5/8", "4/8" }),
+        new("interpolation", "Interpolation", ConsoleParamKind.Toggle),
+        new("parallel", "Parallel imaging", ConsoleParamKind.Choice, Choices: new[] { "None", "k-space (GRAPPA)", "Image (SENSE)", "Compressed sensing" }),
         new("accel", "Acceleration factor") { ShowWhen = v => v["parallel"] is { } p && p != "None" },
         new("refLines", "Reference lines") { ShowWhen = v => v.Is("parallel", "k-space (GRAPPA)"), Vendor = "Siemens" },
-        new("intensityCorr", "Intensity correction", MrParamKind.Toggle),
-        new("distortionCorr", "Distortion correction", MrParamKind.Choice, Choices: new[] { Off, "2D", "3D" }),
-        new("imageFilter", "Image filter", MrParamKind.Toggle) { Vendor = "Siemens" },
-        new("normalize", "Normalize", MrParamKind.Toggle) { Vendor = "Siemens" },
-        new("b1Filter", "B1 filter", MrParamKind.Toggle) { Vendor = "Siemens" },
-        new("unfiltered", "Unfiltered images", MrParamKind.Toggle)
-            { ShowWhen = v => v.On("imageFilter") || v.On("normalize") || v.On("b1Filter") || v.On("intensityCorr"), Vendor = "Siemens" },
-        new("rawFilter", "Raw filter", MrParamKind.Toggle) { Vendor = "Siemens" },
-        new("ellipticalFilter", "Elliptical filter", MrParamKind.Toggle) { Vendor = "Siemens" },
+        new("intensityCorr", "Intensity correction", ConsoleParamKind.Toggle),
+        new("distortionCorr", "Distortion correction", ConsoleParamKind.Choice, Choices: new[] { Off, "2D", "3D" }),
+        new("imageFilter", "Image filter", ConsoleParamKind.Toggle) { Vendor = "Siemens" },
+        new("normalize", "Normalize", ConsoleParamKind.Toggle) { Vendor = "Siemens" },
+        new("b1Filter", "B1 filter", ConsoleParamKind.Toggle) { Vendor = "Siemens" },
+        new("unfiltered", "Unfiltered images", ConsoleParamKind.Toggle)
+            { ShowWhen = v => v.IsOn("imageFilter") || v.IsOn("normalize") || v.IsOn("b1Filter") || v.IsOn("intensityCorr"), Vendor = "Siemens" },
+        new("rawFilter", "Raw filter", ConsoleParamKind.Toggle) { Vendor = "Siemens" },
+        new("ellipticalFilter", "Elliptical filter", ConsoleParamKind.Toggle) { Vendor = "Siemens" },
 
         // Geometry: saturation
-        new("specialSat", "Special sat.", MrParamKind.Choice, Choices: new[] { "None", "Parallel F", "Parallel H", "Parallel F and H" }) { Vendor = "Siemens" },
+        new("specialSat", "Special sat.", ConsoleParamKind.Choice, Choices: new[] { "None", "Parallel F", "Parallel H", "Parallel F and H" }) { Vendor = "Siemens" },
         new("satRegions", "Saturation bands", Hint: "how many"),
 
         // System
-        new("positioningMode", "Positioning mode", MrParamKind.Choice, Choices: new[] { "ISO", "FIX", "REF" }) { Vendor = "Siemens" },
-        new("coilCombine", "Coil combine mode", MrParamKind.Choice, Choices: new[] { "Adaptive Combine", "Sum of Squares" }) { Vendor = "Siemens" },
-        new("shim", "Shim", MrParamKind.Choice, Choices: new[] { "Default", "Patient", "Volume" }),
-        new("noPhaseWrap", "No Phase Wrap", MrParamKind.Toggle) { Vendor = "GE" },
-        new("tailoredRf", "Tailored RF", MrParamKind.Toggle) { ShowWhen = Tse2, Vendor = "GE" },
-        new("foldOverSuppression", "Fold-over suppression", MrParamKind.Toggle) { Vendor = "Philips" },
+        new("positioningMode", "Positioning mode", ConsoleParamKind.Choice, Choices: new[] { "ISO", "FIX", "REF" }) { Vendor = "Siemens" },
+        new("coilCombine", "Coil combine mode", ConsoleParamKind.Choice, Choices: new[] { "Adaptive Combine", "Sum of Squares" }) { Vendor = "Siemens" },
+        new("shim", "Shim", ConsoleParamKind.Choice, Choices: new[] { "Default", "Patient", "Volume" }),
+        new("noPhaseWrap", "No Phase Wrap", ConsoleParamKind.Toggle) { Vendor = "GE" },
+        new("tailoredRf", "Tailored RF", ConsoleParamKind.Toggle) { ShowWhen = Tse2, Vendor = "GE" },
+        new("foldOverSuppression", "Fold-over suppression", ConsoleParamKind.Toggle) { Vendor = "Philips" },
 
         // Physio
-        new("trigger", "Trigger", MrParamKind.Choice, Choices: new[] { "None", "ECG", "Pulse", "Respiratory", "ECG retrospective" }),
+        new("trigger", "Trigger", ConsoleParamKind.Choice, Choices: new[] { "None", "ECG", "Pulse", "Respiratory", "ECG retrospective" }),
         new("triggerDelay", "Trigger delay", Unit: "ms") { ShowWhen = v => v["trigger"] is { } t && t != "None" },
-        new("respControl", "Respiratory control", MrParamKind.Choice, Choices: new[] { Off, "Breath-hold", "Navigator", "Bellows trigger", "Respiratory compensation" }),
-        new("flowComp", "Flow compensation", MrParamKind.Choice, Choices: new[] { "No", "Yes", "Read", "Slice", "Read and slice" }),
+        new("respControl", "Respiratory control", ConsoleParamKind.Choice, Choices: new[] { Off, "Breath-hold", "Navigator", "Bellows trigger", "Respiratory compensation" }),
+        new("flowComp", "Flow compensation", ConsoleParamKind.Choice, Choices: new[] { "No", "Yes", "Read", "Slice", "Read and slice" }),
 
         // Inline (Siemens: images made on the scanner)
-        new("subtract", "Subtract", MrParamKind.Toggle) { Vendor = "Siemens" },
-        new("stdDev", "StdDev", MrParamKind.Toggle) { Vendor = "Siemens" },
-        new("mip", "MIP", MrParamKind.Toggle),
-        new("saveOriginal", "Save original images", MrParamKind.Toggle)
-            { ShowWhen = v => v.On("subtract") || v.On("stdDev") || v.On("mip"), Vendor = "Siemens" },
-        new("composing", "Inline composing", MrParamKind.Toggle) { Vendor = "Siemens" },
-        new("diffMaps", "Diffusion maps", MrParamKind.Choice, Choices: new[] { "None", "ADC", "ADC and trace", "ADC, trace and FA" }) { ShowWhen = v => v.IsDiffusion },
+        new("subtract", "Subtract", ConsoleParamKind.Toggle) { Vendor = "Siemens" },
+        new("stdDev", "StdDev", ConsoleParamKind.Toggle) { Vendor = "Siemens" },
+        new("mip", "MIP", ConsoleParamKind.Toggle),
+        new("saveOriginal", "Save original images", ConsoleParamKind.Toggle)
+            { ShowWhen = v => v.IsOn("subtract") || v.IsOn("stdDev") || v.IsOn("mip"), Vendor = "Siemens" },
+        new("composing", "Inline composing", ConsoleParamKind.Toggle) { Vendor = "Siemens" },
+        new("diffMaps", "Diffusion maps", ConsoleParamKind.Choice, Choices: new[] { "None", "ADC", "ADC and trace", "ADC, trace and FA" }) { ShowWhen = v => v.IsDiffusion },
 
         // Sequence
         new("bwPixel", "Bandwidth", Unit: "Hz/px"),
         new("echoSpacing", "Echo spacing", Unit: "ms") { ShowWhen = v => v.IsTse || v.IsEpi },
         new("etl", "Turbo factor", Hint: "echo train length") { ShowWhen = Tse2 },
         new("epiFactor", "EPI factor") { ShowWhen = v => v.IsEpi },
-        new("rfPulse", "RF pulse type", MrParamKind.Choice, Choices: new[] { "Normal", "Fast", "Low SAR" }) { Vendor = "Siemens" },
-        new("gradientMode", "Gradient mode", MrParamKind.Choice, Choices: new[] { "Normal", "Fast", "Whisper" }) { Vendor = "Siemens" },
+        new("rfPulse", "RF pulse type", ConsoleParamKind.Choice, Choices: new[] { "Normal", "Fast", "Low SAR" }) { Vendor = "Siemens" },
+        new("gradientMode", "Gradient mode", ConsoleParamKind.Choice, Choices: new[] { "Normal", "Fast", "Whisper" }) { Vendor = "Siemens" },
 
         // Diffusion (a card of its own on the consoles, only for diffusion scans)
-        new("diffMode", "Diffusion mode", MrParamKind.Choice, Choices: new[] { "3-scan trace", "4-scan trace", "Orthogonal", "Tensor (DTI)" }) { ShowWhen = v => v.IsDiffusion },
+        new("diffMode", "Diffusion mode", ConsoleParamKind.Choice, Choices: new[] { "3-scan trace", "4-scan trace", "Orthogonal", "Tensor (DTI)" }) { ShowWhen = v => v.IsDiffusion },
         new("diffDirections", "Diffusion directions") { ShowWhen = v => v.IsDiffusion },
-        new("bValues", "b-values", MrParamKind.Text, "s/mm²", Hint: "e.g. 0, 500, 1000") { ShowWhen = v => v.IsDiffusion },
+        new("bValues", "b-values", ConsoleParamKind.Text, "s/mm²", Hint: "e.g. 0, 500, 1000") { ShowWhen = v => v.IsDiffusion },
 
-        new("notes", "Notes", MrParamKind.Text)
+        new("notes", "Notes", ConsoleParamKind.Text)
     };
 
-    private static readonly Dictionary<string, MrParam> ByKey = All.ToDictionary(p => p.Key, StringComparer.OrdinalIgnoreCase);
+    public static readonly ConsoleCatalogue Catalogue = new(All);
 
-    public static MrParam Get(string key) => ByKey[key];
+    public static ConsoleParam Get(string key) => Catalogue.Get(key);
 
-    public static bool Has(string key) => ByKey.ContainsKey(key);
+    public static bool Has(string key) => Catalogue.Has(key);
 
     // ------------------------------------------------------------------ what the header shows
 
     /// <summary>The scan time: the one recorded (as the console showed it), else an estimate from TR and the phase lines (2D and 3D Cartesian scans only).</summary>
-    public static (double Seconds, bool Estimate)? ScanSeconds(MrValues v)
+    public static (double Seconds, bool Estimate)? ScanSeconds(ConsoleValues v)
     {
         if (v.Num("ta") is { } ta) return (ta, false);
         if (v.IsEpi || v.Is("family", SingleShotTse) || v.Num("tr") is not { } tr || v.Num("baseRes") is not { } baseRes) return null;
@@ -222,25 +184,13 @@ public static class MrParameters
     }
 
     /// <summary>"3:29".</summary>
-    public static string Clock(double seconds)
-    {
-        var s = (int)Math.Round(seconds);
-        return $"{s / 60}:{s % 60:00}";
-    }
+    public static string Clock(double seconds) => ConsoleText.Clock(seconds);
 
     /// <summary>Reads "3:29" (m:ss) or a number of minutes ("3.5") as seconds; null when it is neither.</summary>
-    public static double? ParseClock(string? text)
-    {
-        var t = text?.Trim();
-        if (string.IsNullOrEmpty(t)) return null;
-        if (t.Split(':') is [var m, var s] && int.TryParse(m, NumberStyles.None, CultureInfo.InvariantCulture, out var min)
-                                            && int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out var sec) && sec < 60)
-            return min * 60 + sec;
-        return NumberText.ParseTyped(t, CultureInfo.CurrentCulture).Value is { } minutes && minutes >= 0 ? Math.Round(minutes * 60) : null;
-    }
+    public static double? ParseClock(string? text) => ConsoleText.ParseClock(text);
 
     /// <summary>The acquired voxel, read × phase × slice: "0.8 × 1.0 × 3.0 mm", or null without FoV, base resolution and slice thickness.</summary>
-    public static string? VoxelText(MrValues v)
+    public static string? VoxelText(ConsoleValues v)
     {
         if (v.Num("fovRead") is not { } fov || v.Num("baseRes") is not { } baseRes || baseRes <= 0 || v.Num("sliceThickness") is not { } slice) return null;
         var read = fov / baseRes;
@@ -249,5 +199,5 @@ public static class MrParameters
     }
 
     /// <summary>A number as stored: a point, at most three decimals.</summary>
-    public static string Stored(double value) => Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture);
+    public static string Stored(double value) => ConsoleText.Stored(value);
 }
