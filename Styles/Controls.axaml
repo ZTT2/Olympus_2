@@ -198,11 +198,25 @@
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="LetterSpacing" Value="1" />
     </Style>
+    <!-- Heading over a group of rows, fields or tests (a modality group, a test section): body size, bold, full foreground,
+         so it stands apart from the muted hints and the regular-weight content under it -->
     <Style Selector=":is(TextBlock).GroupLabel">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <!-- GroupHeading: a band behind a GroupLabel that starts a group of list rows or test cards (an accent edge on a light
+         tint of the primary colour), so the groups of a long list are easy to find -->
+    <Style Selector="Border.GroupHeading">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource GroupHeadingEdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource GroupHeadingPadding}" />
+    </Style>
+    <Style Selector="Border.GroupHeading :is(TextBlock).GroupLabel">
+        <Setter Property="Margin" Value="0" />
     </Style>
     <Style Selector=":is(TextBlock).Body">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />

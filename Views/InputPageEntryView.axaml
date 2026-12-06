@@ -48,7 +48,10 @@
         </views:PageCellTemplateSelector>
     </UserControl.Resources>
     <StackPanel Classes="StackSm">
-        <TextBlock Classes="GroupLabel" Text="{Binding Name}" />
+        <!-- The page's name: a banded heading, so each page of the Data Entry tab stands apart from the tables under it -->
+        <Border Classes="GroupHeading">
+            <TextBlock Classes="GroupLabel" Text="{Binding Name}" TextWrapping="Wrap" />
+        </Border>
         <!-- The page's test is marked Not performed: its page is locked, and this says why -->
         <TextBlock Classes="Hint" IsVisible="{Binding HasNotPerformedNote}" Text="{Binding NotPerformedNote}" />
         <ItemsControl ItemsSource="{Binding Tables}">

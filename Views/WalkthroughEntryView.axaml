@@ -19,8 +19,10 @@
     </UserControl.Styles>
 
     <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource RowGapMd}">
-        <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding IsFirstInSection}"
+        <Border Classes="GroupHeading" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding IsFirstInSection}">
+            <TextBlock Classes="GroupLabel" TextWrapping="Wrap"
                    Text="{Binding SectionHeader}" />
+        </Border>
         <Border Classes="Panel Padded">
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">

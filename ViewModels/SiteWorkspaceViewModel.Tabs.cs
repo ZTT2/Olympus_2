@@ -21,7 +21,7 @@ public sealed partial class SiteWorkspaceViewModel
     public BulkObservableCollection<WorkspaceTab> Tabs { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel))]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter))]
     private WorkspaceTab? _selectedTab;
 
     public bool IsOverview => SelectedTab?.Kind == WorkspaceTabKind.Overview;
@@ -97,7 +97,64 @@ public sealed partial class SiteWorkspaceViewModel
 
     partial void OnDetailChanged(WorkspaceDetail? value) => OnPropertyChanged(nameof(HasDetail));
 
-    partial void OnSelectedRowChanged(WorkspaceRow? value) => Detail = value is null ? null : _detailFor(value.Key);
+    // A group heading line is not a record: it opens no details pane.
+    partial void OnSelectedRowChanged(WorkspaceRow? value) => Detail = value is null || value.IsGroupHeader ? null : _detailFor(value.Key);
+
+    // ------------------------------------------------------------------ the Units tab's modality drop-down
+
+    private bool _settingUnitModalities;
+
+    /// <summary>"All modalities", then the modalities of the site's units (the groups of the Units tab).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsUnitModalityFilter))]
+    private IReadOnlyList<string> _unitModalityOptions = new[] { AllModalities };
+
+    /// <summary>The modality the Units tab shows; <see cref="AllModalities"/> for every group.</summary>
+    [ObservableProperty] private string _unitModalityFilter = AllModalities;
+
+    /// <summary>The drop-down shows on the Units tab of a site with units of more than one modality.</summary>
+    public bool ShowsUnitModalityFilter => SelectedTab?.Kind == WorkspaceTabKind.Units && UnitModalityOptions.Count > 2;
+
+    partial void OnUnitModalityFilterChanged(string value)
+    {
+        if (_settingUnitModalities) return;
+        if (string.IsNullOrEmpty(value))
+        {
+            UnitModalityFilter = AllModalities;
+            return;
+        }
+
+        if (_record is not { } r || SelectedTab?.Kind != WorkspaceTabKind.Units) return;
+        var keep = SelectedRow?.Key;
+        BuildList(r, WorkspaceTabKind.Units);
+        OnPropertyChanged(nameof(HasNoRows));
+        SelectedRow = keep is null ? null : Rows.FirstOrDefault(x => x.Key == keep);
+    }
+
+    /// <summary>Another record opens on all modalities.</summary>
+    private void ResetUnitModalityFilter()
+    {
+        _settingUnitModalities = true;
+        try { UnitModalityFilter = AllModalities; }
+        finally { _settingUnitModalities = false; }
+    }
+
+    /// <summary>Sets the drop-down's choices; a modality the site no longer has goes back to all modalities.</summary>
+    private void SetUnitModalityOptions(IReadOnlyList<string> options)
+    {
+        if (options.SequenceEqual(UnitModalityOptions, StringComparer.CurrentCultureIgnoreCase)) return;
+        var chosen = UnitModalityFilter;
+        _settingUnitModalities = true;
+        try
+        {
+            UnitModalityOptions = options;
+            UnitModalityFilter = options.FirstOrDefault(o => string.Equals(o, chosen, StringComparison.CurrentCultureIgnoreCase)) ?? AllModalities;
+        }
+        finally
+        {
+            _settingUnitModalities = false;
+        }
+    }
 
     /// <summary>Closes the details pane (Escape, the pane's close button): the row is no longer selected.</summary>
     [RelayCommand]
@@ -148,14 +205,26 @@ public sealed partial class SiteWorkspaceViewModel
         switch (kind)
         {
             case WorkspaceTabKind.Units:
-                SetList("Units", $"{r.Units.Count.Plural("unit")} · sorted by next due",
+                // The units under a heading per modality (as in the sidebar tree), each group sorted by next due; the
+                // modality drop-down shows one group.
+                var unitGroups = r.Units.GroupBy(d => GroupOf(d.Unit), StringComparer.CurrentCultureIgnoreCase)
+                    .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).ToList();
+                SetUnitModalityOptions(unitGroups.Select(g => g.Key).Prepend(AllModalities).ToList());
+                var shownGroups = unitGroups.Where(g => UnitModalityFilter == AllModalities
+                                                        || string.Equals(g.Key, UnitModalityFilter, StringComparison.CurrentCultureIgnoreCase)).ToList();
+                var shownCount = shownGroups.Sum(g => g.Count());
+                var unitSummary = shownCount == r.Units.Count
+                    ? $"{r.Units.Count.Plural("unit")} · {unitGroups.Count.Plural("modality", "modalities")} · sorted by next due"
+                    : $"{shownCount} of {r.Units.Count.Plural("unit")} · sorted by next due";
+                SetList("Units", unitSummary,
                     new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Room", 90), new WorkspaceColumn("Next due", 180), new WorkspaceColumn("Open", 60) },
-                    r.Units.Select(d => new WorkspaceRow(UnitKey(d.Unit), Units.MakeModelLabel(d.Unit), UnitSubtitle(d.Unit), new[]
+                    shownGroups.SelectMany(g => g.OrderBy(d => d.NextDue ?? DateTime.MinValue).ThenBy(d => Units.MakeModelLabel(d.Unit), StringComparer.CurrentCultureIgnoreCase)
+                        .Select(d => new WorkspaceRow(UnitKey(d.Unit), Units.MakeModelLabel(d.Unit), UnitSubtitle(d.Unit), new[]
                     {
                         new WorkspaceCell(d.Unit.Room ?? "—"),
                         WorkspaceCell.Badge(DueBadge(d).Kind, DueBadge(d).Text),
                         OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("—")
-                    })),
+                    })).Prepend(WorkspaceRow.GroupHeader(g.Key, g.Count().Plural("unit")))),
                     key => UnitDetail(r, key), "No units yet", "Add a unit to this site.", "Select a unit to see a summary. Open its record for the full history.");
                 break;
 
@@ -259,11 +328,9 @@ public sealed partial class SiteWorkspaceViewModel
     internal static string ReportKey(WorkspaceReport r) => "r" + r.Report.Id;
     internal static string DocumentKey(SiteDocument d) => "doc" + d.Id;
 
-    private static string UnitSubtitle(Units unit) => string.Join(" · ", new[]
-    {
-        Modalities.Normalize(unit.Modality) ?? unit.Modality,
-        string.IsNullOrWhiteSpace(unit.SerialNumber) ? null : $"S/N {unit.SerialNumber}"
-    }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    /// <summary>A unit row's second line: its serial number (the modality is the group heading above it).</summary>
+    private static string UnitSubtitle(Units unit) =>
+        string.IsNullOrWhiteSpace(unit.SerialNumber) ? string.Empty : $"S/N {unit.SerialNumber}";
 
     private static string SessionLine(WorkspaceSession s) =>
         string.Join(" · ", new[] { s.Session.ProtocolName, s.Session.TestType }.Where(x => !string.IsNullOrWhiteSpace(x)));

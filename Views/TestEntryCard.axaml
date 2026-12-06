@@ -24,8 +24,10 @@
     <StackPanel Classes="StackSm GapBottomSm">
         <TextBlock Classes="Hint" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasForEachHeader}"
                    Text="{Binding ForEachHeader}" />
-        <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding ShowSectionHeader}"
+        <Border Classes="GroupHeading" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding ShowSectionHeader}">
+            <TextBlock Classes="GroupLabel" TextWrapping="Wrap"
                    Text="{Binding SectionHeader}" />
+        </Border>
         <Border Classes="Panel Padded">
             <StackPanel Classes="StackSm">
                 <Grid Name="CardRow" ColumnSpacing="{DynamicResource SpaceMd}">

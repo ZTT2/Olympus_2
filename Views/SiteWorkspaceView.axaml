@@ -152,11 +152,39 @@
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
                 <Rectangle Classes="HDivider" />
-                <Border Classes="Callout">
+                <Border Classes="Callout" IsVisible="{Binding HasLines}">
                     <ItemsControl ItemsSource="{Binding Lines}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
                                 <TextBlock Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <!-- Entries (a unit's test history): one line per test, its failures and follow-ups as indented points under it -->
+                <Border Classes="Callout" IsVisible="{Binding HasEntries}">
+                    <ItemsControl ItemsSource="{Binding EntryList}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkspaceEntry">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Text}" TextWrapping="Wrap" TextTrimming="None" />
+                                    <ItemsControl ItemsSource="{Binding Points}" IsVisible="{Binding HasPoints}" Margin="{DynamicResource IndentMd}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Grid.Column="0" Classes="Secondary" Text="•" />
+                                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding}" TextWrapping="Wrap" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -260,6 +288,7 @@
                                      name, its chips and its unit count -->
                                 <Button Classes="StretchRow" Background="Transparent" IsVisible="{Binding IsGroup}" Margin="{DynamicResource IndentMd}"
                                         Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding ToggleTip}">
+                                    <Border Classes="GroupHeading">
                                     <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="2">
                                         <Panel Grid.Column="0" Width="28">
                                             <Panel IsVisible="{Binding CanToggle}" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -281,6 +310,7 @@
                                             </ItemsControl.ItemsPanel>
                                         </ItemsControl>
                                     </Grid>
+                                    </Border>
                                 </Button>
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="2"
                                       IsVisible="{Binding !IsGroup}" Classes.Nested="{Binding IsUnit}">
@@ -441,10 +471,13 @@
                         <!-- Shared size scope: the header keeps a column as wide as the rows' buttons, so the columns line up -->
                         <Grid RowDefinitions="Auto,Auto,*,Auto" Grid.IsSharedSizeScope="True">
                             <Border Grid.Row="0" Classes="PanelHeader">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ListTitle}" />
                                     <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ListSummary}" TextTrimming="CharacterEllipsis" />
-                                    <ContentControl Grid.Column="2" IsVisible="{Binding ListAction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    <ComboBox Grid.Column="2" MinWidth="{DynamicResource ComboMinWidth}" VerticalAlignment="Center" IsVisible="{Binding ShowsUnitModalityFilter}"
+                                              ItemsSource="{Binding UnitModalityOptions}" SelectedItem="{Binding UnitModalityFilter, Mode=TwoWay}"
+                                              ToolTip.Tip="Show the units of one modality" AutomationProperties.Name="Modality" />
+                                    <ContentControl Grid.Column="3" IsVisible="{Binding ListAction, Converter={x:Static ObjectConverters.IsNotNull}}"
                                                     Content="{Binding ListAction}" />
                                 </Grid>
                             </Border>
@@ -468,10 +501,22 @@
                                 <!-- Full-width rows, so a row's columns line up with the header above the list -->
                                 <ListBox.Styles>
                                     <Style Selector="ListBox > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+                                    <!-- A group heading line (a modality on the Units tab) is not a record: it takes no click, hover or focus -->
+                                    <Style Selector="ListBox > ListBoxItem" x:DataType="vm:WorkspaceRow">
+                                        <Setter Property="Focusable" Value="{Binding IsRecord}" />
+                                        <Setter Property="IsHitTestVisible" Value="{Binding IsRecord}" />
+                                    </Style>
                                 </ListBox.Styles>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:WorkspaceRow">
-                                        <Grid ColumnSpacing="{DynamicResource SpaceMd}" MinHeight="40">
+                                        <Panel>
+                                        <Border Classes="GroupHeading" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding IsGroupHeader}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Subtitle}" />
+                                            </Grid>
+                                        </Border>
+                                        <Grid ColumnSpacing="{DynamicResource SpaceMd}" MinHeight="40" IsVisible="{Binding IsRecord}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
@@ -498,6 +543,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                         </Grid>
+                                        </Panel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>

@@ -197,4 +197,88 @@ public class SiteWorkspaceViewModelTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    [AvaloniaFact]
+    public void The_units_tab_groups_units_by_modality_and_its_drop_down_shows_one_group()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, never) = Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site);
+            page.GoTo(WorkspaceTabKind.Units);
+
+            // A heading line per modality, in name order, each followed by its units; the headings open nothing.
+            var modalities = new[] { Modalities.CT, Modalities.XRayRoom }.OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
+            Assert.Equal(modalities, page.Rows.Where(r => r.IsGroupHeader).Select(r => r.Title));
+            Assert.Equal(4, page.Rows.Count);
+            Assert.All(page.Rows.Where(r => r.IsGroupHeader), h => Assert.Equal("1 unit", h.Subtitle));
+            Assert.True(page.ShowsUnitModalityFilter);
+            Assert.Equal(modalities.Prepend(SiteWorkspaceViewModel.AllModalities), page.UnitModalityOptions);
+            page.SelectedRow = page.Rows.First(r => r.IsGroupHeader);
+            Assert.False(page.HasDetail);
+
+            // One modality: its heading and its unit only; the selected unit stays selected while it is shown.
+            page.SelectedRow = page.Rows.Single(r => r.Title == "Siemens Ysio");
+            page.UnitModalityFilter = Modalities.XRayRoom;
+            Assert.Equal(new[] { Modalities.XRayRoom, "Siemens Ysio" }, page.Rows.Select(r => r.Title));
+            Assert.Equal("Siemens Ysio", page.SelectedRow?.Title);
+            Assert.StartsWith("1 of 2 units", page.ListSummary);
+            page.UnitModalityFilter = Modalities.CT;
+            Assert.Equal("GE Revolution", Assert.Single(page.Rows, r => r.IsRecord).Title);
+            Assert.Null(page.SelectedRow);
+
+            // Another record opens on all modalities; the drop-down shows only on the Units tab.
+            page.Show(site, never.id);
+            page.Show(site);
+            page.GoTo(WorkspaceTabKind.Units);
+            Assert.Equal(SiteWorkspaceViewModel.AllModalities, page.UnitModalityFilter);
+            page.GoTo(WorkspaceTabKind.Tests);
+            Assert.False(page.ShowsUnitModalityFilter);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_units_test_history_lists_each_test_with_its_failures_as_points()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, _) = Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site);
+            page.GoTo(WorkspaceTabKind.Units);
+            page.SelectedRow = page.Rows.Single(r => r.Title == "Siemens Ysio");
+
+            var history = Assert.Single(page.Detail!.Sections);
+            Assert.True(history.HasEntries);
+            var entry = Assert.Single(history.EntryList);
+            var session = TestManager.GetSessions(failing.id!.Value).Single();
+            Assert.StartsWith(session.TestDate.ToIsoDay(), entry.Text);
+            Assert.Contains("passed", entry.Text);
+            var failedName = TestManager.GetSession(session.Id!.Value)!.Results.First(r => r.Status == TestStatus.Fail).TestName;
+            var point = Assert.Single(entry.Points);
+            Assert.StartsWith(failedName, point);
+            Assert.EndsWith("follow-up, open", point);
+
+            // A unit with no completed test keeps the plain line.
+            page.SelectedRow = page.Rows.Single(r => r.Title == "GE Revolution");
+            var none = Assert.Single(page.Detail!.Sections);
+            Assert.False(none.HasEntries);
+            Assert.Equal("No completed test in the last 2 years.", Assert.Single(none.Lines));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }
