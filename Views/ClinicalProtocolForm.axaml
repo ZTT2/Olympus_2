@@ -143,9 +143,10 @@
 
         <!-- CT: the scans, as a console lists them; the selected scan's technique and recons below -->
         <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsCt}">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="GroupLabel" Text="SCANS" VerticalAlignment="Center" />
-                <WrapPanel Grid.Column="1" Orientation="Horizontal">
+            <!-- The buttons have a line of their own, so a narrow pane wraps them -->
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <TextBlock Classes="GroupLabel" Text="SCANS" />
+                <WrapPanel Orientation="Horizontal">
                     <Button Classes="Outline Small" Margin="0,0,4,0" Command="{Binding AddScanCommand}" ToolTip.Tip="Add a scan at the end">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Plus" />
@@ -169,7 +170,7 @@
                         <LucideIcon Kind="X" />
                     </Button>
                 </WrapPanel>
-            </Grid>
+            </StackPanel>
             <ListBox ItemsSource="{Binding Scans}" SelectedItem="{Binding SelectedScan}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      AutomationProperties.Name="Scans">
                 <ListBox.ItemsPanel>

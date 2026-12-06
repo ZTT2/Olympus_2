@@ -18,8 +18,13 @@ public sealed partial class SeriesCellEditor : ObservableObject, Controls.IColum
     public SeriesCellEditor(ClinicalProtocolFields.SeriesColumn column, string? value)
     {
         Column = column;
-        _value = column.IsNumber && value is not null ? NumberText.ForDisplay(value, CultureInfo.CurrentCulture) : value;
+        _value = _shown = column.IsNumber && value is not null ? NumberText.ForDisplay(value, CultureInfo.CurrentCulture) : value;
+        _stored = value;
     }
+
+    // A number not typed again is saved exactly as stored (so an unchanged unit copy still matches its library protocol).
+    private readonly string? _shown;
+    private readonly string? _stored;
 
     public ClinicalProtocolFields.SeriesColumn Column { get; }
     public string Header => Column.Header;
@@ -38,7 +43,7 @@ public sealed partial class SeriesCellEditor : ObservableObject, Controls.IColum
 
     /// <summary>What is saved: numbers with a point, blanks as null.</summary>
     public string? Stored => Value.NullIfBlank() is not { } v ? null
-        : Column.IsNumber ? NumberText.NormaliseTyped(v, CultureInfo.CurrentCulture) : v;
+        : Column.IsNumber ? Value == _shown ? _stored.NullIfBlank() : NumberText.NormaliseTyped(v, CultureInfo.CurrentCulture) : v;
 }
 
 /// <summary>One row of the editor's sequence (MR) or recon (CT scan) table.</summary>
@@ -124,14 +129,15 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
         {
             Scans.CollectionChanged += (_, _) => Renumber();
             foreach (var scan in CtScans.Read(series, values)) Scans.Add(NewScan(scan));
-            if (Scans.Count == 0)
+            // (Only a new protocol: an existing one with no scans keeps none until some are added, so a copy still follows its library.)
+            if (Scans.Count == 0 && existing is null)
             {
                 // A new protocol starts as a console's does: a topogram, then a helical scan.
                 Scans.Add(NewScan(Scan(("scanMode", "Topogram"))));
                 Scans.Add(NewScan(Scan(("scanMode", "Helical"))));
             }
 
-            _selectedScan = Scans.FirstOrDefault(s => s.Value("scanMode") != "Topogram") ?? Scans[0];
+            _selectedScan = Scans.FirstOrDefault(s => s.Value("scanMode") != "Topogram") ?? Scans.FirstOrDefault();
             Headers = CtScans.ReconColumns(_unit?.Make).Select(c => new SeriesCellEditor(c, null)).ToList();
             RefreshDose();
         }
@@ -388,7 +394,11 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
         {
             var cells = line.Split('\t');
             var values = new Dictionary<string, string?>();
-            for (var i = 0; i < Math.Min(cells.Length, columns.Count); i++) values[columns[i].Key] = cells[i].Trim();
+            // Pasted numbers are typed text (this computer's decimal mark), stored with a point like any typed number.
+            for (var i = 0; i < Math.Min(cells.Length, columns.Count); i++)
+                values[columns[i].Key] = columns[i].IsNumber && cells[i].Trim() is { Length: > 0 } n
+                    ? NumberText.NormaliseTyped(n, CultureInfo.CurrentCulture)
+                    : cells[i].Trim();
             table.Add(new SeriesRowEditor(columns, values));
         }
 

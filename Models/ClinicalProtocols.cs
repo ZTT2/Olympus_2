@@ -52,6 +52,63 @@ public static class ClinicalProtocols
                                CREATE INDEX IF NOT EXISTS IX_ClinicalProtocols_Site ON ClinicalProtocols(SiteID);
                                CREATE INDEX IF NOT EXISTS IX_ClinicalProtocols_Library ON ClinicalProtocols(LibraryProtocolID);
                                """);
+        ConvertOldCt();
+    }
+
+    /// <summary>
+    /// Moves CT protocols saved before scans (technique on the protocol, one series table) to scans, all in one go, so a
+    /// unit copy is converted against its library protocol as it was: a copy's own technique or own series becomes its own
+    /// scans (only when they differ from the library's). Only the stored format changes, not what a protocol says, so it is
+    /// not audited and the modified date stays. Rows synced from an older version are converted at the next start; until
+    /// then they read the same (<see cref="CtScans.Read(ClinicalProtocol)"/>). Returns how many rows changed.
+    /// </summary>
+    public static int ConvertOldCt()
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var known = ClinicalProtocolFields.For(ClinicalProtocolKind.Ct).Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var rows = Db.Query(transaction, $"{Select} WHERE p.Kind = 'CT'", r => (P: Read(r), Values: r.Str(10), Series: r.Str(11)));
+        var byId = rows.ToDictionary(x => x.P.Id);
+        bool Old(string? values, string? series) =>
+            ReadValues(values).Keys.Any(k => !known.Contains(k))
+            || ReadSeries(series) is { Count: > 0 } s && s.All(row => !row.ContainsKey(CtScans.RowKey));
+
+        var changed = 0;
+        foreach (var (p, values, _) in rows.Where(x => Old(x.Values, x.Series)))
+        {
+            string valuesJson;
+            string? ownSeries;
+            try
+            {
+                if (p.IsCopy && byId.TryGetValue(p.LibraryId!.Value, out var library))
+                {
+                    var own = new SortedDictionary<string, string?>(StringComparer.Ordinal);
+                    foreach (var (key, value) in ReadValues(values).Where(v => known.Contains(v.Key))) own[key] = value ?? "";
+                    valuesJson = JsonSerializer.Serialize(own, Json);
+                    var seriesJson = Check(ClinicalProtocolDraft.From(p)).SeriesJson;
+                    ownSeries = seriesJson == Check(ClinicalProtocolDraft.From(library.P)).SeriesJson ? null : seriesJson;
+                }
+                else
+                {
+                    var c = Check(ClinicalProtocolDraft.From(p));
+                    valuesJson = c.ValuesJson;
+                    ownSeries = c.SeriesJson;
+                }
+            }
+            catch (ArgumentException e)
+            {
+                // A row the checks refuse stays as it is: it still reads as scans, and is converted when it is next saved.
+                Services.LogService.Warn($"Could not convert CT protocol {p.Id} to scans.", e);
+                continue;
+            }
+
+            Db.Execute(transaction, "UPDATE ClinicalProtocols SET ValuesJson = $v, SeriesJson = $s WHERE ID = $id",
+                ("$v", valuesJson), ("$s", ownSeries), ("$id", p.Id));
+            changed++;
+        }
+
+        transaction.Commit();
+        return changed;
     }
 
     // ------------------------------------------------------------------ reading

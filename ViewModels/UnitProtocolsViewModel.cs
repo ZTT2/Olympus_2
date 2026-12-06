@@ -90,9 +90,12 @@ public sealed class ClinicalProtocolRow
     public bool IsFor(string? patientGroup) => patientGroup is null || Protocol.PatientGroup is null or "Any"
         || string.Equals(Protocol.PatientGroup, patientGroup, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The search text: name, region, ACR mapping, notes, coil and kernel.</summary>
+    /// <summary>The search text: name, region, ACR mapping, notes, coil, and (CT) the scans' names and the recons' kernels.</summary>
     public bool Matches(string? query) => string.IsNullOrWhiteSpace(query)
-        || new[] { Protocol.Name, Protocol.BodyRegion, Protocol.AcrProtocol, Protocol.Notes, Protocol["coil"], Protocol["kernel"] }
+        || new[] { Protocol.Name, Protocol.BodyRegion, Protocol.AcrProtocol, Protocol.Notes, Protocol["coil"] }
+            .Concat(Protocol.Kind == ClinicalProtocolKind.Ct
+                ? CtScans.Read(Protocol).SelectMany(s => s.Recons.Select(r => r.TryGetValue("kernel", out var k) ? k : null).Append(s["label"]))
+                : Array.Empty<string?>())
             .Any(t => t?.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) == true);
 }
 

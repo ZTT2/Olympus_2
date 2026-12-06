@@ -212,6 +212,54 @@ public class ClinicalProtocolTests
         Assert.Equal(CtScans.ScanRow, saved.Series[0]["row"]);
         Assert.Equal("120", CtScans.Read(saved)[1]["kvp"]);
         Assert.Equal(4, CtScans.Lines(saved).Count);                                               // 2 scans and the helical scan's 2 recons
+
+        // Only a topogram: the recons after it and the technique go to one new scan, with the protocol's scan mode and recon values.
+        var topogramOnly = CtScans.Read(new[] { Row(("type", "Topogram")), Row(("name", "Axial"), ("type", "reconstruction"), ("slice", "5")) },
+            Row(("kvp", "120"), ("scanMode", "Helical"), ("kernel", "Br40")));
+        Assert.Equal(2, topogramOnly.Count);
+        Assert.Empty(topogramOnly[0].Recons);
+        Assert.Equal(("120", "Helical"), (topogramOnly[1]["kvp"], topogramOnly[1]["scanMode"]));
+        Assert.Equal(("Axial", "5", "Br40"), (topogramOnly[1].Recons[0]["name"], topogramOnly[1].Recons[0]["thickness"], topogramOnly[1].Recons[0]["kernel"]));
+    }
+
+    [AvaloniaFact]
+    public void Old_ct_protocols_are_converted_to_scans_each_copy_against_its_library_as_it_was()
+    {
+        using var db = TestDatabase.Create();
+        var (site, ct1, ct2, _) = Site(db);
+        int Insert(int? unit, int? library, string values, string? series)
+        {
+            using var connection = Db.Open();
+            using var transaction = Db.BeginWrite(connection);
+            var id = (int)Db.Insert(transaction, """
+                                         INSERT INTO ClinicalProtocols (SiteID, UnitID, LibraryProtocolID, Kind, Name, BodyRegion, PatientGroup, Status,
+                                             ValuesJson, SeriesJson, CreatedDate, ModifiedDate)
+                                         VALUES ($s, $u, $l, 'CT', 'Routine Head', 'Head', 'Adult', 'Active', $v, $ser, $now, $now)
+                                         """, ("$s", site.SiteID!.Value), ("$u", unit), ("$l", library), ("$v", values), ("$ser", series), ("$now", DateTime.UtcNow));
+            transaction.Commit();
+            return id;
+        }
+
+        var libraryId = Insert(null, null, """{"kvp":"120","ctdivol":"55","level":"60"}""",
+            """[{"name":"Head","type":"Helical"},{"name":"Axial 5","type":"Reconstruction","slice":"5"}]""");
+        var own = Insert(ct1.id!.Value, libraryId, """{"kvp":"100"}""", null);
+        var follows = Insert(ct2.id!.Value, libraryId, "{}", null);
+
+        Assert.Equal(2, ClinicalProtocols.ConvertOldCt());                                         // the library and the copy with its own kV
+        Assert.Equal(0, ClinicalProtocols.ConvertOldCt());
+        var library = ClinicalProtocols.Find(libraryId)!;
+        Assert.Equal((null, "60", "120"), (library["kvp"], library["level"], CtScans.Read(library)[0]["kvp"]));
+        var copy = ClinicalProtocols.Find(own)!;
+        Assert.Equal((true, "100", 1), (copy.OwnSeries, CtScans.Read(copy)[0]["kvp"], CtScans.Read(copy)[0].Recons.Count));
+        var other = ClinicalProtocols.Find(follows)!;
+        Assert.Equal((false, "120"), (other.DiffersFromLibrary, CtScans.Read(other)[0]["kvp"]));
+
+        // Saved from the editor without a change, a copy still follows its library protocol.
+        var editor = new ClinicalProtocolEditorViewModel(_ => { }, ct2, other.SiteId, other.Kind, other, null, inline: true);
+        Assert.Single(editor.Scans);                                                               // no default scans added to an existing protocol
+        editor.SaveCommand.Execute(null);
+        Assert.Null(editor.ValidationMessage);
+        Assert.False(ClinicalProtocols.Find(follows)!.DiffersFromLibrary);
     }
 
     [Fact]

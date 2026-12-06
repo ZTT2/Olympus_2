@@ -112,13 +112,15 @@ public static class CtScans
 
     /// <summary>
     /// The series table of a protocol saved before scans: each Topogram, Helical, Axial or bolus tracking row is a scan, the
-    /// others are recons of the scan before them; the protocol's technique goes to its first helical or axial scan.
+    /// others are recons of the scan before them (recons after a topogram, or before any scan, go to the main scan). The
+    /// main scan is the first helical or axial one, else a new one; it takes the protocol's technique, and its first recon
+    /// takes the protocol's reconstruction values it lacks.
     /// </summary>
     private static void ReadOld(IReadOnlyList<IReadOnlyDictionary<string, string?>> rows, IReadOnlyDictionary<string, string?> values,
         List<(Dictionary<string, string?> Values, List<IReadOnlyDictionary<string, string?>> Recons)> scans)
     {
-        var acquisitions = new[] { "Topogram", "Helical", "Axial", "Bolus tracking" };
-        var early = new List<IReadOnlyDictionary<string, string?>>();
+        static bool Is(string? type, params string[] any) => any.Any(a => string.Equals(a, type, StringComparison.OrdinalIgnoreCase));
+        var pending = new List<IReadOnlyDictionary<string, string?>>();
         var main = -1;
         foreach (var row in rows)
         {
@@ -126,18 +128,20 @@ public static class CtScans
             var recon = Clean(new Dictionary<string, string?>
             {
                 ["name"] = Get(row, "name"), ["thickness"] = Get(row, "slice"), ["interval"] = Get(row, "interval"),
-                ["kernel"] = Get(row, "kernel"), ["iterative"] = Get(row, "iterative"), ["notes"] = Get(row, "notes")
+                ["kernel"] = Get(row, "kernel"), ["iterative"] = Get(row, "iterative"),
+                ["notes"] = Get(row, "notes") ?? (Is(type, "Reformat") ? "Reformat" : null)
             });
-            if (acquisitions.Contains(type, StringComparer.OrdinalIgnoreCase))
+            if (Is(type, "Topogram", "Helical", "Axial", "Bolus tracking"))
             {
-                scans.Add((Clean(new Dictionary<string, string?> { ["label"] = Get(row, "name"), ["scanMode"] = type }), new()));
-                if (main < 0 && type is "Helical" or "Axial") main = scans.Count - 1;
-                // A scan row with a slice or kernel was its own recon too.
-                if (Get(row, "slice") is not null || Get(row, "kernel") is not null) scans[^1].Recons.Add(recon);
+                var mode = ScanTypes.FirstOrDefault(s => Is(type, s)) ?? type;
+                scans.Add((Clean(new Dictionary<string, string?> { ["label"] = Get(row, "name"), ["scanMode"] = mode }), new()));
+                if (main < 0 && Is(type, "Helical", "Axial")) main = scans.Count - 1;
+                // A scan row with anything beyond its name was its own recon too.
+                if (recon.Keys.Any(k => k != "name")) scans[^1].Recons.Add(recon);
             }
             else if (recon.Count > 0)
             {
-                if (scans.Count == 0) early.Add(recon);
+                if (scans.Count == 0 || Is(scans[^1].Values.GetValueOrDefault("scanMode"), "Topogram")) pending.Add(recon);
                 else scans[^1].Recons.Add(recon);
             }
         }
@@ -149,16 +153,26 @@ public static class CtScans
             ["thickness"] = Get(values, "sliceThickness"), ["interval"] = Get(values, "interval"), ["kernel"] = Get(values, "kernel"),
             ["iterative"] = Get(values, "iterative"), ["dfov"] = Get(values, "dfov")
         });
-        if (technique.Count == 0 && early.Count == 0 && oldRecon.Count == 0) return;
+        var oldMode = Get(values, "scanMode");
+        if (technique.Count == 0 && pending.Count == 0 && oldRecon.Count == 0 && oldMode is null) return;
         if (main < 0)
         {
             scans.Add((Clean(new Dictionary<string, string?>()), new()));
             main = scans.Count - 1;
         }
 
-        foreach (var (key, value) in technique) scans[main].Values.TryAdd(key, value);
-        scans[main].Recons.InsertRange(0, early);
-        if (scans[main].Recons.Count == 0 && oldRecon.Count > 0) scans[main].Recons.Add(oldRecon);
+        var scan = scans[main];
+        foreach (var (key, value) in technique) scan.Values.TryAdd(key, value);
+        if (oldMode is not null) scan.Values.TryAdd("scanMode", ScanTypes.FirstOrDefault(s => Is(oldMode, s)) ?? oldMode);
+        scan.Recons.InsertRange(0, pending);
+        if (oldRecon.Count == 0) return;
+        if (scan.Recons.Count == 0) scan.Recons.Add(oldRecon);
+        else
+        {
+            var first = new Dictionary<string, string?>(scan.Recons[0], StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, value) in oldRecon) first.TryAdd(key, value);
+            scan.Recons[0] = first;
+        }
     }
 
     /// <summary>The scans as series rows: each scan's row, then its recons' rows. Blank values, blank recons and blank scans with no recons are left out.</summary>
