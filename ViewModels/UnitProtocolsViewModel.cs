@@ -62,11 +62,12 @@ public sealed class ClinicalProtocolRow
     /// <summary>The tree's short right-hand text: kV and CTDIvol (CT) or the number of sequences (MR); "not here" for a library protocol the unit lacks.</summary>
     public string Meta => NotHere ? "not here"
         : Protocol.Kind == ClinicalProtocolKind.Ct
-            ? string.Join(" · ", new[] { Protocol["kvp"] is { } kv ? $"{kv} kV" : null, CtdiText.NullIfBlank() }.OfType<string>())
+            ? string.Join(" · ", new[] { CtScans.Read(Protocol).Count.Plural("scan"), CtdiText.NullIfBlank() }.OfType<string>())
             : Protocol.Series.Count == 1 ? "1 seq" : $"{Protocol.Series.Count} seq";
 
     public string PatientText => Protocol.PatientGroup ?? "";
-    public string CtdiText => Protocol["ctdivol"] is { } c ? $"{c} mGy" : "";
+    /// <summary>CT: the highest CTDIvol of the protocol's scans.</summary>
+    public string CtdiText => CtScans.MaxCtdi(Protocol) is { } c ? $"{c.ToString("0.##", CultureInfo.CurrentCulture)} mGy" : "";
     public string ReviewedText => Protocol.ReviewedDate is { } r ? r.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "Never";
 
     /// <summary>The status chip: Review due wins over Active.</summary>
@@ -429,6 +430,7 @@ public sealed partial class UnitProtocolsViewModel : UnitTabViewModel<UnitProtoc
 
     /// <summary>The selected protocol's series or sequences, one line each.</summary>
     public IReadOnlyList<string> SelectedSeries => Selected is not { } s ? Array.Empty<string>()
+        : s.Protocol.Kind == ClinicalProtocolKind.Ct ? CtScans.Lines(s.Protocol)
         : s.Protocol.Series.Select(row => ClinicalProtocolFields.SeriesLine(s.Protocol.Kind, row)).ToList();
 
     public string SelectedReviewText => Selected is not { } s ? ""
@@ -502,7 +504,7 @@ public sealed partial class UnitProtocolsViewModel : UnitTabViewModel<UnitProtoc
     {
         if (e.Field is null) return e.Action == AuditTrail.Created ? $"Added: {e.NewValue}" : e.Action == AuditTrail.Deleted ? $"Deleted: {e.OldValue}" : e.Action;
         var field = e.Field.Replace("Values.", "", StringComparison.Ordinal);
-        return field.EndsWith("Series", StringComparison.Ordinal) || field.EndsWith("Sequences", StringComparison.Ordinal)
+        return field.EndsWith("Series", StringComparison.Ordinal) || field.EndsWith("Scans", StringComparison.Ordinal) || field.EndsWith("Sequences", StringComparison.Ordinal)
             ? $"{field} changed"
             : $"{field}: {e.OldValue ?? "(blank)"} → {e.NewValue ?? "(blank)"}";
     }
@@ -547,7 +549,7 @@ public sealed partial class UnitProtocolsViewModel : UnitTabViewModel<UnitProtoc
     }
 
     private static string KeyValuesText(ClinicalProtocol p) => p.Kind == ClinicalProtocolKind.Ct
-        ? string.Join(" · ", new[] { p["kvp"] is { } kv ? $"{kv} kV" : null, p["ctdivol"] is { } c ? $"{c} mGy" : null }.OfType<string>())
+        ? string.Join(" · ", new[] { CtScans.Read(p).Count.Plural("scan"), CtScans.MaxCtdi(p) is { } c ? $"up to {c.ToString("0.##", CultureInfo.CurrentCulture)} mGy" : null }.OfType<string>())
         : string.Join(" · ", new[] { p["coil"], $"{p.Series.Count.Plural("sequence")}" }.OfType<string>());
 
     // ------------------------------------------------------------------ loading
@@ -681,7 +683,9 @@ public sealed partial class UnitProtocolsViewModel : UnitTabViewModel<UnitProtoc
             foreach (var row in group.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase))
             {
                 var node = new ProtocolTreeNode(row.TreeTitle, row.Meta, false, row, row.Badge, row.BadgeClass);
-                foreach (var line in row.Protocol.Series) node.Children.Add(new ProtocolTreeNode(ClinicalProtocolFields.SeriesLine(row.Protocol.Kind, line), "", false));
+                foreach (var line in row.Protocol.Kind == ClinicalProtocolKind.Ct ? CtScans.Lines(row.Protocol)
+                             : row.Protocol.Series.Select(s => ClinicalProtocolFields.SeriesLine(row.Protocol.Kind, s)).ToList())
+                    node.Children.Add(new ProtocolTreeNode(line, "", false));
                 region.Children.Add(node);
             }
 

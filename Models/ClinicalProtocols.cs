@@ -273,7 +273,9 @@ public static class ClinicalProtocols
         if (old.Kind != draft.Kind) throw new InvalidOperationException("A protocol's kind can't change.");
         var c = Check(old.IsCopy ? draft with { Name = old.Name, BodyRegion = old.BodyRegion, PatientGroup = old.PatientGroup, AcrProtocol = old.AcrProtocol } : draft);
         var changes = new List<(string, string?, string?)> { ("Status", old.Status, c.Status), ("Notes", old.Notes, c.Notes) };
-        foreach (var key in old.Values.Keys.Union(c.Values.Keys, StringComparer.OrdinalIgnoreCase))
+        // Only the values a protocol holds itself now: a CT technique saved on the protocol before scans moves onto its scans (logged as the scans' change).
+        var known = ClinicalProtocolFields.For(c.Kind).Select(f => f.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in old.Values.Keys.Union(c.Values.Keys, StringComparer.OrdinalIgnoreCase).Where(known.Contains))
             changes.Add(($"Values.{key}", old[key].NullIfBlank(), c.Values.TryGetValue(key, out var v) ? v : null));
         var oldSeries = SeriesJson(old.Series);
         if (oldSeries != c.SeriesJson) changes.Add((ClinicalProtocolFields.SeriesName(c.Kind), oldSeries, c.SeriesJson));
@@ -282,13 +284,14 @@ public static class ClinicalProtocols
         {
             var library = Find(transaction, old.LibraryId!.Value)!;
             var own = new SortedDictionary<string, string?>(StringComparer.Ordinal);
-            foreach (var key in library.Values.Keys.Union(c.Values.Keys, StringComparer.OrdinalIgnoreCase))
+            foreach (var key in library.Values.Keys.Union(c.Values.Keys, StringComparer.OrdinalIgnoreCase).Where(known.Contains))
             {
                 var mine = c.Values.TryGetValue(key, out var m) ? m : null;
                 if (!string.Equals(mine, library[key].NullIfBlank(), StringComparison.Ordinal)) own[key] = mine ?? "";   // "" = cleared on this unit
             }
 
-            var ownSeries = c.SeriesJson == SeriesJson(library.Series) ? null : c.SeriesJson;
+            // Compared as saved now (a library protocol saved before scans reads as scans).
+            var ownSeries = c.SeriesJson == Check(ClinicalProtocolDraft.From(library)).SeriesJson ? null : c.SeriesJson;
             // While the library protocol is retired the copy reads as Retired; that is the library's, not the unit's, so keep the unit's own.
             var status = library.IsRetired && c.Status == ClinicalProtocolStatus.Retired ? old.OwnStatus ?? c.Status : c.Status;
             changes[0] = ("Status", old.OwnStatus ?? old.Status, status);
@@ -470,8 +473,12 @@ public static class ClinicalProtocols
         var values = d.Values.Where(kv => known.Contains(kv.Key) && kv.Value.NullIfBlank() is not null)
             .OrderBy(kv => kv.Key, StringComparer.Ordinal)
             .ToDictionary(kv => kv.Key, kv => kv.Value.NullIfBlank(), StringComparer.OrdinalIgnoreCase);
-        var columns = ClinicalProtocolFields.SeriesColumns(d.Kind).Select(c => c.Key).ToList();
-        var series = d.Series
+        // CT: scans and their recons (a protocol saved before scans is turned into scans here, its technique moving onto them).
+        var columns = d.Kind == ClinicalProtocolKind.Ct
+            ? CtScans.RowKeys
+            : ClinicalProtocolFields.SeriesColumns(d.Kind).Select(c => c.Key).ToList();
+        var rows = d.Kind == ClinicalProtocolKind.Ct ? CtScans.ToRows(CtScans.Read(d.Series, d.Values)) : d.Series;
+        var series = rows
             .Select(row => (IReadOnlyDictionary<string, string?>)columns.Where(k => row.TryGetValue(k, out var v) && v.NullIfBlank() is not null)
                 .ToDictionary(k => k, k => row[k].NullIfBlank()))
             .Where(row => row.Count > 0).ToList();
