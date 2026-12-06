@@ -33,6 +33,16 @@ public sealed class SimRadMrBodyEndToEndTests
         {
             Patient = SimPatient.Default with { Sex = man ? PatientSex.Male : PatientSex.Female, WeightKg = 80, HeightCm = man ? 178 : 165 },
         };
+        // OLYMPUS_MR_LIVER=grade,mL (e.g. 3,600): a liver laceration with that much free blood, still bleeding (D264)
+        if (Environment.GetEnvironmentVariable("OLYMPUS_MR_LIVER") is { Length: > 0 } liver)
+        {
+            string[] parts = liver.Split(',');
+            order = order with
+            {
+                Injuries = [new SimImagingInjury(InternalInjuryKind.LiverLaceration, SimOrgan.Liver, null, int.Parse(parts[0], CultureInfo.InvariantCulture), 600,
+                    double.Parse(parts[1], CultureInfo.InvariantCulture), true)],
+            };
+        }
         var sw = Stopwatch.StartNew();
         SimImagingResult? result = await modality.MakeAsync(
             new SimRadJob(order, Olympus.Simulation.Phantoms.Anatomy.AnatomicalPhantom.AdultMale, Path.Combine(Dir, "mri-abdomen_80kg")), ct);

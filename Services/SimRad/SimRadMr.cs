@@ -20,7 +20,7 @@ namespace Olympus_2.Services.SimRad;
 /// gets a hyperacute MCA infarct on the side opposite the weakness (left when no side is known) (<see cref="MrLesions"/>). MR images heads only (the only brain
 /// anatomy); until the brain's files are here an MR order has no images. A woman's abdomen and pelvis or pelvis study (D253, <see cref="BodyRegions"/>) is the 1.5 T
 /// abdomen protocol (<see cref="MrProtocols.Abdomen1p5T"/>) on the whole-body phantom, without its contrast and sized to her, made an MR
-/// model by <see cref="MrBodyModel"/>; a man's has no images until the male whole-body phantom is here.
+/// model by <see cref="MrBodyModel"/>; a man's on the male whole-body phantom (an intersex patient's has no images yet).
 /// </summary>
 public sealed class SimRadMr : ISimRadModality
 {
@@ -102,7 +102,8 @@ public sealed class SimRadMr : ISimRadModality
         {
             LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId} yet; the whole-body phantom is still downloading");
             return null;
-        }        if (!SimRadVoxelRegions.HasLandmarks(labels))
+        }
+        if (!SimRadVoxelRegions.HasLandmarks(labels))
         {
             LogService.Info($"Sim Rad: no MR images for Sim Med order {job.Request.OrderId}; the whole-body phantom's labels lack the region landmarks");
             return null;
@@ -118,7 +119,9 @@ public sealed class SimRadMr : ISimRadModality
     /// <summary>
     /// A body study's MR model (D253): the order's region on the whole-body phantom (<see cref="SimRadVoxelRegions"/>), without its contrast
     /// (<see cref="ContrastPhases"/>, anchored as her CT's body), sized to the patient (<see cref="VoxelBodySize.Fit"/>: the chest's WED for
-    /// a chest study, the abdomen and pelvis's otherwise), on <see cref="BodyModelMm"/> voxels (<see cref="MrBodyModel.FromCt"/>).
+    /// a chest study, the abdomen and pelvis's otherwise), on <see cref="BodyModelMm"/> voxels (<see cref="MrBodyModel.FromCt"/>). An abdomen
+    /// and pelvis study shows the order's liver injuries (D264): CT's painter (<see cref="SimRadCt.BodyInjuriesFor"/>, <see cref="BodyLesions"/>)
+    /// paints them into the sized body and records where it put blood, and that blood becomes hyperacute blood in the MR model.
     /// </summary>
     public static SimRadMrBody BodyModel(CtVoxelVolume person, BodyLabels labels, SimImagingRequest order, CancellationToken cancellationToken = default)
     {
@@ -133,8 +136,11 @@ public sealed class SimRadMr : ISimRadModality
         CtVoxelVolume plain = ContrastPhases.At(slab, slabLabels, ContrastPhase.NonContrast, SimRadCt.PersonAnchorWaterMm(order)).Volume;
         BodySizeResult size = VoxelBodySize.Fit(plain, slabLabels, chest ? BodySizeRegion.Chest : BodySizeRegion.AbdomenPelvis,
             order.Patient.WeightKg, order.Patient.HeightCm);
-        MrHeadModel model = MrBodyModel.FromCt(size.Body, size.Labels, BodyModelMm, lo, hi, cancellationToken: cancellationToken);
-        return new SimRadMrBody(model, lo, hi, size);
+        IReadOnlyList<BodyInjury> injuries = order.Region == SimImagingRegion.AbdomenAndPelvis ? SimRadCt.BodyInjuriesFor(order) : [];
+        PaintedBody? painted = injuries.Count == 0 ? null : BodyLesions.Paint(size.Body, size.Labels, injuries, recordBlood: true);
+        MrHeadModel model = MrBodyModel.FromCt(painted?.Volume ?? size.Body, size.Labels, BodyModelMm, lo, hi, cancellationToken: cancellationToken,
+            blood: painted?.Blood);
+        return new SimRadMrBody(model, lo, hi, size) { ShowsInjuries = painted is not null };
     }
 
     /// <summary>
@@ -153,6 +159,8 @@ public sealed class SimRadMr : ISimRadModality
         return new MrStudyRequest(m, MrProtocols.Abdomen1p5T(slices).Series)
         {
             Seed = Math.Max(1, order.OrderId), CentreMm = centre, FieldMapMm = BodyFieldMapMm,
+            // D264: painted blood is hyperacute (oxygenated) blood, as the head's bleeds
+            Overrides = m.TissueKeys.Contains(MrLesions.ClotCore) ? MrLesions.HyperacuteClot(protocol.FieldTesla) : new Dictionary<string, TissueOverride>(),
         };
     }
 
@@ -169,7 +177,11 @@ public sealed class SimRadMr : ISimRadModality
             $"Simulated MR of a real adult {SimRadCt.PersonWord(order)}'s CT made into MR tissues, before contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
             + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
         text.Append(" Blood shows its own T1 and T2: flow voids and breathing are not simulated.");
-        text.Append(" This patient's injuries, bleeding and lines are not shown yet.");
+        if (body.ShowsInjuries)
+            text.Append(" Shows this patient's liver injury: ").Append(SimRadCt.LiverShownWords(order, ContrastPhase.NonContrast))
+                .Append(". The blood has the MR values of hyperacute (oxygenated) blood, as the head's bleeds (a stand-in for blood a few hours old).")
+                .Append(" Other injuries and lines are not shown yet.");
+        else text.Append(" This patient's injuries, bleeding and lines are not shown yet.");
         text.Append(" Anatomy: ").Append(SimRadCt.PersonFile(order).Source).Append('.');
         return text.ToString();
     }
@@ -279,4 +291,8 @@ public sealed class SimRadMr : ISimRadModality
 }
 
 /// <summary>A body study's MR model (D253) over phantom z <paramref name="ZMinMm"/> to <paramref name="ZMaxMm"/> mm, and how the body was sized.</summary>
-public sealed record SimRadMrBody(MrHeadModel Model, double ZMinMm, double ZMaxMm, BodySizeResult Size);
+public sealed record SimRadMrBody(MrHeadModel Model, double ZMinMm, double ZMaxMm, BodySizeResult Size)
+{
+    /// <summary>True when the order's liver injuries are painted into the model (D264).</summary>
+    public bool ShowsInjuries { get; init; }
+}

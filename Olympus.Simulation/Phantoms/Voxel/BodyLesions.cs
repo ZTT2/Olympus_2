@@ -40,6 +40,12 @@ public sealed record PaintedBody(CtVoxelVolume Volume, IReadOnlyList<BodyInjuryM
     public IReadOnlyList<BlushVoxel> Blush { get; init; } = [];
 
     /// <summary>
+    /// The share of each body voxel (0–255, the volume's layout) that is painted blood: clefts, haematoma, blush and free blood (D264, for MR);
+    /// null unless <see cref="BodyLesions.Paint(CtVoxelVolume, BodyLabels, IReadOnlyList{BodyInjury}, bool)"/> was asked to record it.
+    /// </summary>
+    public byte[]? Blood { get; init; }
+
+    /// <summary>
     /// The painted body's slices <paramref name="k0"/> to <paramref name="k0"/> + <paramref name="count"/> − 1 (<see cref="CtVoxelVolume.Slab"/>)
     /// with the blush voxels inside them, re-indexed to the slab (D231). The measures are the whole body's (their sites stay in its frame).
     /// </summary>
@@ -51,6 +57,7 @@ public sealed record PaintedBody(CtVoxelVolume Volume, IReadOnlyList<BodyInjuryM
         return new PaintedBody(slab, Measures)
         {
             Blush = [.. Blush.Where(b => b.Index >= first && b.Index < end).Select(b => b with { Index = b.Index - first })],
+            Blood = Blood is null ? null : Blood[(int)first..(int)end],
         };
     }
 }
@@ -80,7 +87,13 @@ public static partial class BodyLesions
     /// lacerations first (the first one is the source of any free blood), then haemoperitoneum. No injuries: the body itself comes back,
     /// so its cache keys are unchanged.
     /// </summary>
-    public static PaintedBody Paint(CtVoxelVolume body, BodyLabels labels, IReadOnlyList<BodyInjury> injuries)
+    public static PaintedBody Paint(CtVoxelVolume body, BodyLabels labels, IReadOnlyList<BodyInjury> injuries) => Paint(body, labels, injuries, recordBlood: false);
+
+    /// <summary>
+    /// <see cref="Paint(CtVoxelVolume, BodyLabels, IReadOnlyList{BodyInjury})"/>, and with <paramref name="recordBlood"/> the share of each voxel
+    /// that is painted blood (<see cref="PaintedBody.Blood"/>, D264: MR gives blood its own tissue; CT needs only the CT numbers).
+    /// </summary>
+    public static PaintedBody Paint(CtVoxelVolume body, BodyLabels labels, IReadOnlyList<BodyInjury> injuries, bool recordBlood)
     {
         ArgumentNullException.ThrowIfNull(body);
         ArgumentNullException.ThrowIfNull(labels);
@@ -96,7 +109,7 @@ public static partial class BodyLesions
                 case null:
                     throw new ArgumentException("An injury is missing.", nameof(injuries));
             }
-        var ctx = new BodyContext(body, labels);
+        var ctx = new BodyContext(body, labels) { Blood = recordBlood ? new byte[body.Hu.LongLength] : null };
         var measures = new BodyInjuryMeasure[injuries.Count];
         Vec3? source = null;
         for (int n = 0; n < injuries.Count; n++)
@@ -108,7 +121,7 @@ public static partial class BodyLesions
         for (int n = 0; n < injuries.Count; n++)
             if (injuries[n] is Haemoperitoneum h) measures[n] = PaintHaemoperitoneum(ctx, h, source);
         var painted = new CtVoxelVolume(body.Key, body.Version, body.Nx, body.Ny, body.Nz, body.DxMm, body.DyMm, body.DzMm, body.OriginMm, body.SourceKv, ctx.Hu);
-        return new PaintedBody(painted, measures) { Blush = ctx.Blush };
+        return new PaintedBody(painted, measures) { Blush = ctx.Blush, Blood = ctx.Blood };
     }
 
     /// <summary>
@@ -294,6 +307,17 @@ public static partial class BodyLesions
 
         /// <summary>The contrast blush's voxels painted so far, in painting order (<see cref="PaintedBody.Blush"/>, D219).</summary>
         public List<BlushVoxel> Blush { get; } = [];
+
+        /// <summary>The painted blood share of each voxel (0–255), when recorded (D264); null otherwise.</summary>
+        public byte[]? Blood { get; init; }
+
+        /// <summary>Records that <paramref name="fraction"/> of voxel <paramref name="index"/> is painted blood (the larger share wins).</summary>
+        public void MarkBlood(long index, double fraction)
+        {
+            if (Blood is null || !(fraction > 0)) return;
+            byte b = (byte)Math.Clamp(Math.Round(fraction * 255), 0, 255);
+            if (b > Blood[index]) Blood[index] = b;
+        }
 
         public double VoxelMl => Body.DxMm * Body.DyMm * Body.DzMm / 1000.0;
         public double Edge => Math.Max(Body.DxMm, Math.Max(Body.DyMm, Body.DzMm));
