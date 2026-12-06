@@ -2049,8 +2049,9 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | File | Lines |
 |---|---|
 | [BrainWebModel.cs](#brainwebmodelcs) | 97 |
-| [MrAcquisition.cs](#mracquisitioncs) | 180 |
+| [MrAcquisition.cs](#mracquisitioncs) | 202 |
 | [MrBodyModel.cs](#mrbodymodelcs) | 225 |
+| [MrBreathing.cs](#mrbreathingcs) | 78 |
 | [MrFlow.cs](#mrflowcs) | 51 |
 | [MrHeadModel.cs](#mrheadmodelcs) | 155 |
 | [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 219 |
@@ -2080,7 +2081,7 @@ Reads a BrainWeb normal-brain anatomical model (Aubert-Broche et al., IEEE TMI 2
 
 ### MrAcquisition.cs
 
-`Olympus.Simulation/Physics/Mr/MrAcquisition.cs` · 180 lines
+`Olympus.Simulation/Physics/Mr/MrAcquisition.cs` · 202 lines
 
 One 2D slice acquired on a Cartesian k-space grid from a finer object and reconstructed by the inverse DFT. Readout along x (columns), phase encoding along y (rows). Each phase-encode line has its own acquisition time, and every object voxel contributes m·e^(−(t − t_decay)R)·e^(−i2πΔf(t − t_phase)), which gives k-space truncation, T2/T2* blur of echo trains and the EPI shift along phase encode. Object voxel n sits at (n − N/2)·d, image pixel j at (j − M/2)·FOV/M.
 
@@ -2102,6 +2103,18 @@ A voxel body and its organ labels as an MR head model (D253): labelled voxels ta
 | `FromCt(volume, labels, spacing, zMin, zMax, blood)` | `CtVoxelVolume` (non-contrast), `BodyLabels`, voxel edge and phantom z range (mm), optional painted-blood shares (D264) | `MrHeadModel` | Cubic LPS grid over the body's box (CT number above `GasHu`), 2×2×2 points per voxel; only present tissues get a map. |
 | `TissueOf(labelName)` | TotalSegmentator class | key or null | The class's tissue (bones: their marrow; brain: grey with white; trachea: air); null = by CT number. |
 | `TissueKeys`, `GasHu`, `Version` | — | constants | The 22 tissues a model can hold (with `MrLesions.ClotCore` for painted blood, D264); −500 HU; `mr-body-1`. |
+
+### MrBreathing.cs
+
+`Olympus.Simulation/Physics/Mr/MrBreathing.cs` · 78 lines
+
+A patient breathing freely during a series (D267): front-to-back sine motion, largest at the anterior wall, ghosts along the phase-encode axis.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MrBreathing(period, anterior, posterior)`, `QuietFreeBreathing` | s, mm | record | 3.75 s, 3.2 mm, 0 mm (StatPearls; Jourdan 2021 scaled by Boussuges 2009). |
+| `LineSeconds(series, lines)` | `MrSeries`, phase lines | `double[]` or null | One line per TR, or one shot per TR for echo trains; null for single-shot EPI. |
+| `Weights(fractions, …)`, `ShiftMm(t, phase)` | slice fractions, directions | weights, mm | Each pixel's share of the anterior amplitude (0 outside the body); the wall's shift at a time. |
 
 ### MrFlow.cs
 
@@ -3082,7 +3095,7 @@ Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions ave
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `FlowVoids` (D266: spin-echo washout of flowing blood, `MrFlow`), `Pose` (D257: the centre and directions are in the scanner frame, turned into patient LPS by `ScannerPose.ToPatient`), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
+| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `Breathing` (D267: free-breathing ghosts, `MrBreathing`), `FlowVoids` (D266: spin-echo washout of flowing blood, `MrFlow`), `Pose` (D257: the centre and directions are in the scanner frame, turned into patient LPS by `ScannerPose.ToPatient`), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
 | `Run(request, ct)` | | `MrStudyResult` | Series results with images (rows anterior → posterior, columns right → left), timing, slice centre and normal. |
 | `BrainCentroid(model)` | model | LPS mm | Fraction-weighted centroid of grey and white matter (lesion maps included): the default slice centre; the grid centre when there is no brain. |
 | `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study (with `RowDirection`, `ColumnDirection` for a prescribed slice group). |
