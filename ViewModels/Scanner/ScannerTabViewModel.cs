@@ -193,6 +193,32 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(HasNoScores));
     }
 
+    /// <summary>Error drills (D271): true, each practice exam started gets one planted error to catch (Sim Med's orders never do).</summary>
+    [ObservableProperty] private bool _errorDrills;
+
+    /// <summary>Picks a number from 0 to n − 1 (which error a drill plants). Tests replace it.</summary>
+    public Func<int, int> Pick { get; set; } = Random.Shared.Next;
+
+    /// <summary>The exam with <paramref name="drill"/> planted in it: another patient's wristband, another study's protocol, or a cut-off range.</summary>
+    public static ScannerExam WithDrill(ScannerExam exam, ScannerDrill drill)
+    {
+        ArgumentNullException.ThrowIfNull(exam);
+        switch (drill)
+        {
+            case ScannerDrill.WrongPatient:
+                var other = Practice.FirstOrDefault(p => p.PatientId != exam.PatientId && p.Female == exam.Female)
+                            ?? Practice.First(p => p.PatientId != exam.PatientId);
+                return exam with { Drill = drill, WristbandName = other.PatientName, WristbandId = other.PatientId };
+            case ScannerDrill.WrongProtocol:
+                var (region, study) = exam.Region == BodyRegion.Head ? (BodyRegion.Chest, "CT chest") : (BodyRegion.Head, "CT head without contrast");
+                return exam with { Drill = drill, Region = region, StudyName = study, StudyKey = null, RequestedStudy = exam.StudyName };
+            case ScannerDrill.RangeCutOff:
+                return exam with { Drill = drill };
+            default:
+                return exam;
+        }
+    }
+
     private bool CanStartExam() => SelectedExam is not null;
 
     /// <summary>Opens the scanner console for the selected exam; a Sim Med order's scan goes back to Sim Med.</summary>
@@ -200,6 +226,7 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
     private void StartExam()
     {
         if (SelectedExam is not { } exam) return;
+        if (ErrorDrills && !exam.IsSimMed) exam = WithDrill(exam, (ScannerDrill)(Pick(3) + 1));
         var console = new ScannerConsoleViewModel(exam, phantom: ct => PhantomSource(exam, ct)) { CtNotificationLevels = CtNotificationLevels };
         console.KeepScore = (c, score) => KeepScore(c.Exam, score, c.Plan.DlpMGyCm);
         if (exam.SimMedOrder is { } order)

@@ -142,6 +142,7 @@ public sealed partial class ScannerConsoleViewModel
     private void SnapToStudy()
     {
         var (head, foot) = TargetSpan();
+        if (PlantCutOff(head, foot)) return;
         RangeHeadMm = Math.Max(0, head - 15);
         RangeFootMm = Math.Min(Profile.HeightMm, foot + 15);
     }

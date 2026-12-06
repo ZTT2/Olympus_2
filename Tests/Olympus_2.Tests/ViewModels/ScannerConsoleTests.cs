@@ -603,3 +603,80 @@ public class ScannerScoreTests
         Assert.Null(door.NoteFor(new Olympus_2.Models.SimMed.SimImagingResult("other")));
     }
 }
+
+/// <summary>Error drills (D271): a planted error, the patient check that catches it, and the Safety check part.</summary>
+public class ScannerDrillTests
+{
+    private static ScannerConsoleViewModel Started(ScannerDrill drill, int exam = 1)
+    {
+        using var tab = new ScannerTabViewModel(new Olympus_2.Services.SimRad.SimRadScannerDoor(() => throw new InvalidOperationException()), a => a())
+        {
+            ErrorDrills = true,
+            Pick = _ => (int)drill - 1,
+        };
+        tab.SelectedExam = tab.Worklist[exam];
+        ScannerConsoleViewModel? console = null;
+        tab.ConsoleRequested += (_, c) => console = c;
+        tab.StartExamCommand.Execute(null);
+        return console!;
+    }
+
+    [Fact]
+    public void A_wrong_patient_shows_on_the_wristband_and_reporting_it_stops_the_exam()
+    {
+        var c = Started(ScannerDrill.WrongPatient);
+        Assert.NotEqual(c.Exam.PatientId, c.Exam.WristbandId);
+        Assert.Contains(c.Exam.WristbandId!, c.Exam.WristbandText);
+        ScanScore? kept = null;
+        c.KeepScore = (_, s) => kept = s;
+
+        c.ReportProblemCommand.Execute(ScannerDrill.WrongProtocol);
+        Assert.False(c.IsStopped);
+        Assert.Contains("matches the request", c.Message);
+
+        c.ReportProblemCommand.Execute(ScannerDrill.WrongPatient);
+        Assert.True(c.IsStopped);
+        Assert.False(c.StartScanCommand.CanExecute(null));
+        var part = Assert.Single(kept!.Parts);
+        Assert.Equal(("Safety check", 25), (part.Name, part.Points));
+    }
+
+    [Fact]
+    public void A_wrong_protocol_loads_another_study_than_the_request()
+    {
+        var c = Started(ScannerDrill.WrongProtocol, exam: 0);
+        Assert.Equal("CT head without contrast", c.Exam.RequestText);
+        Assert.Equal("CT chest", c.Exam.StudyName);
+        Assert.Equal(BodyRegion.Chest, c.Exam.Region);
+        var safety = c.ScoreNow().Parts.Last();
+        Assert.Equal(("Safety check", 0), (safety.Name, safety.Points));
+        Assert.Equal(125, c.ScoreNow().Max);
+    }
+
+    [Fact]
+    public void A_cut_off_range_is_planted_once_and_fixing_it_counts_as_caught()
+    {
+        var c = Started(ScannerDrill.RangeCutOff, exam: 2);
+        c.SnapToStudyCommand.Execute(null);
+        var (_, foot) = c.TargetSpan();
+        Assert.True(c.RangeFootMm < foot - 50);
+        Assert.Equal(0, c.ScoreNow().Parts.Last().Points);
+
+        c.SnapToStudyCommand.Execute(null);
+        Assert.True(c.RangeFootMm >= foot);
+        Assert.Equal(25, c.ScoreNow().Parts.Last().Points);
+    }
+
+    [Fact]
+    public void Drills_are_off_by_default_and_a_normal_exam_has_no_safety_part()
+    {
+        using var tab = new ScannerTabViewModel(new Olympus_2.Services.SimRad.SimRadScannerDoor(() => throw new InvalidOperationException()), a => a());
+        Assert.False(tab.ErrorDrills);
+        var c = new ScannerConsoleViewModel(tab.Worklist[1]);
+        Assert.Equal(c.Exam.PatientName + " · " + c.Exam.PatientId, c.Exam.WristbandText);
+        Assert.Equal(c.Exam.StudyName, c.Exam.RequestText);
+        Assert.Equal(4, c.ScoreNow().Parts.Count);
+        c.ReportProblemCommand.Execute(ScannerDrill.WrongPatient);
+        Assert.False(c.IsStopped);
+    }
+}

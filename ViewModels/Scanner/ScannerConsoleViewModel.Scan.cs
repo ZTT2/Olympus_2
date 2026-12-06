@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -24,7 +25,7 @@ public sealed partial class ScannerConsoleViewModel
     public Func<IReadOnlyList<string>, Task>? OpenImages { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartScanCommand), nameof(StopScanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartScanCommand), nameof(StopScanCommand), nameof(ReportProblemCommand))]
     private bool _isScanning;
 
     /// <summary>The folder of the last scan's series, or null.</summary>
@@ -35,7 +36,7 @@ public sealed partial class ScannerConsoleViewModel
 
     public bool HasImages => ImagesFolder is not null;
 
-    private bool CanStartScan() => HasTopogram && !IsScanning;
+    private bool CanStartScan() => HasTopogram && !IsScanning && !IsStopped;
 
     /// <summary>
     /// Start: drives the table to the range's start, then scans the planned range (minutes, on the GPU when there is one). The images are
@@ -68,6 +69,8 @@ public sealed partial class ScannerConsoleViewModel
             Say($"Scan done: {Plan.Images} images, DLP {DlpText}." + (Exam.IsSimMed
                 ? " The images went back to Sim Med, and the patient is off the table."
                 : " Open the images to read them.") + $" Score {score.Total}/{score.Max}.", false);
+            if (score.Parts.FirstOrDefault(p => p.Name == "Safety check") is { Points: 0 } missed)
+                Say($"Scan done, but there was a planted error: {missed.Why} Score {score.Total}/{score.Max}.", true);
         }
         catch (OperationCanceledException)
         {

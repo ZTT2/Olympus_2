@@ -20,8 +20,42 @@ public sealed record ScannerExam(string PatientName, string PatientId, bool Fema
 
     public bool IsSimMed => SimMedOrder is not null;
 
+    /// <summary>The error planted in this exam for the trainee to catch (D271); None for a normal exam.</summary>
+    public ScannerDrill Drill { get; init; }
+
+    /// <summary>What the patient's wristband says (D271): the exam's patient unless a wrong-patient drill swapped it.</summary>
+    public string? WristbandName { get; init; }
+    public string? WristbandId { get; init; }
+
+    /// <summary>The study the referrer asked for (D271): the exam's study unless a wrong-protocol drill loaded another.</summary>
+    public string? RequestedStudy { get; init; }
+
+    public string WristbandText => $"{WristbandName ?? PatientName} · {WristbandId ?? PatientId}";
+    /// <summary>The wristband's name as a wristband prints it ("FAMILY, Given names" from the DICOM name), so it wraps between words.</summary>
+    public string WristbandNameText => PrintedName(WristbandName ?? PatientName);
+
+    private static string PrintedName(string dicomName)
+    {
+        var parts = dicomName.Split('^', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length <= 1 ? dicomName : parts[0] + ", " + string.Join(' ', parts[1..]);
+    }
+    public string WristbandIdText => WristbandId ?? PatientId;
+    public string RequestText => RequestedStudy ?? StudyName;
+
     public string SexText => Female ? "F" : "M";
     public string SizeText => $"{HeightCm.ToString("0", CultureInfo.CurrentCulture)} cm · {WeightKg.ToString("0", CultureInfo.CurrentCulture)} kg";
+}
+
+/// <summary>An error planted in a practice exam for the trainee to catch before the scan (D271).</summary>
+public enum ScannerDrill
+{
+    None,
+    /// <summary>The patient on the table is not the patient of the exam: the wristband says someone else.</summary>
+    WrongPatient,
+    /// <summary>The protocol loaded is for another study than the one the referrer asked for.</summary>
+    WrongProtocol,
+    /// <summary>Snap to study plants a range that stops short of the anatomy.</summary>
+    RangeCutOff,
 }
 
 /// <summary>A patient position as the gantry panel offers it: its DICOM code and value.</summary>

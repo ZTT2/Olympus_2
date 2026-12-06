@@ -51,6 +51,30 @@
             <!-- Gantry panel and readouts -->
             <ScrollViewer Grid.Column="1">
                 <StackPanel Classes="StackMd">
+                    <!-- The patient check (D271): two identifiers and the request against the protocol, before the scan. -->
+                    <Border Classes="Panel">
+                        <StackPanel Classes="StackSm">
+                            <TextBlock Classes="PanelTitle" Text="Patient check" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
+                                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Wristband" VerticalAlignment="Top" />
+                                <StackPanel Grid.Row="0" Grid.Column="1">
+                                    <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Exam.WristbandNameText}" />
+                                    <TextBlock Classes="FieldValue" Text="{Binding Exam.WristbandIdText}" />
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Request" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Exam.RequestText}" />
+                                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Protocol" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Exam.StudyName}" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline" Content="Wrong patient" Command="{Binding ReportProblemCommand}" CommandParameter="{x:Static vm:ScannerDrill.WrongPatient}"
+                                        ToolTip.Tip="Stop the exam: the wristband is not the exam's patient" />
+                                <Button Classes="Outline" Content="Wrong protocol" Command="{Binding ReportProblemCommand}" CommandParameter="{x:Static vm:ScannerDrill.WrongProtocol}"
+                                        ToolTip.Tip="Stop the exam: the protocol loaded is not the study requested" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
                     <Border Classes="Panel">
                         <StackPanel Classes="StackSm">
                             <TextBlock Classes="PanelTitle" Text="Patient position (gantry)" />

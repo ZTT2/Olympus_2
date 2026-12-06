@@ -26,7 +26,7 @@ public sealed partial class ScannerConsoleViewModel
     {
         var (head, foot) = TargetSpan();
         var given = CanUseContrast && UseContrast;
-        return ScanScoring.Score(new ScanScoreInput(
+        var score = ScanScoring.Score(new ScanScoreInput(
             CtTable.CentringErrorMm(Spec, CentringPatient, State),
             PositionWarning is not null,
             head, foot, RangeHeadMm, RangeFootMm,
@@ -34,5 +34,6 @@ public sealed partial class ScannerConsoleViewModel
             given ? ScanPhase : ContrastPhase.NonContrast,
             given,
             IsAboveDoseLevel));
+        return SafetyNow() is { } safety ? new ScanScore([.. score.Parts, safety]) : score;
     }
 }

@@ -97,6 +97,9 @@ public static class ScanScoring
             : new(name, 10, PartMax, "Contrast given, but the timing missed the phase the study wants.");
     }
 
+    /// <summary>The safety-check part of a scan with a planted error (D271): full marks when the trainee caught it, none when not.</summary>
+    public static ScanScorePart Safety(bool caught, string why) => new("Safety check", caught ? PartMax : 0, PartMax, why);
+
     private static ScanScorePart Dose(ScanScoreInput s) => s.AboveDoseLevel
         ? new("Dose", 10, PartMax, "The planned DLP reached the practice's CT notification level.")
         : new("Dose", PartMax, PartMax, "The planned DLP stayed under the practice's CT notification level.");
