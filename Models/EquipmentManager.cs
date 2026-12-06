@@ -236,6 +236,9 @@ public static class EquipmentManager
                                     ServiceContract = $ServiceContract
                                 WHERE ID = $ID
                                 """, parameters);
+        // A unit moved to another site takes its clinical protocols along, off the old site's library.
+        if (before is not null && unit.id is { } movedId && unit.SiteID is { } newSite && before.SiteID != newSite)
+            ClinicalProtocols.MoveUnitToSite(transaction, movedId, newSite);
         if (before is not null)
             AuditTrail.RecordChanges(transaction, UnitEntity, (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {

@@ -109,6 +109,41 @@ public class ClinicalProtocolTests
     }
 
     [Fact]
+    public void A_unit_moved_to_another_site_keeps_its_protocols_off_the_old_library()
+    {
+        using var db = TestDatabase.Create();
+        var (site, ct1, _, _) = Site(db);
+        var (other, _) = db.AddSiteAndUnit("Other Hospital", "SN-2");
+        var libraryId = ClinicalProtocols.AddToLibrary(site.SiteID!.Value, Ct("Routine Head", "Head", ("kvp", "120")));
+        ClinicalProtocols.UseOnUnits(libraryId, new[] { ct1.id!.Value });
+
+        ct1.SiteID = other.SiteID;
+        Assert.True(EquipmentManager.EditUnit(ct1));
+        var moved = Assert.Single(ClinicalProtocols.GetForUnit(ct1.id!.Value));
+        Assert.Equal((ClinicalProtocolScope.UnitOnly, other.SiteID!.Value, "120", 1), (moved.Scope, moved.SiteId, moved["kvp"], moved.Series.Count));
+        ClinicalProtocols.Delete(libraryId);                                                      // the old library going takes nothing of the moved unit
+        Assert.Single(ClinicalProtocols.GetForUnit(ct1.id!.Value));
+        var otherLibrary = ClinicalProtocols.AddToLibrary(site.SiteID!.Value, Ct("Chest", "Chest"));
+        Assert.Throws<InvalidOperationException>(() => ClinicalProtocols.UseOnUnits(otherLibrary, new[] { ct1.id!.Value }));   // not its site now
+    }
+
+    [Fact]
+    public void Editing_a_copy_while_its_library_protocol_is_retired_keeps_the_copys_own_status()
+    {
+        using var db = TestDatabase.Create();
+        var (site, ct1, _, _) = Site(db);
+        var libraryId = ClinicalProtocols.AddToLibrary(site.SiteID!.Value, Ct("Routine Head"));
+        ClinicalProtocols.UseOnUnits(libraryId, new[] { ct1.id!.Value });
+        var library = ClinicalProtocols.Find(libraryId)!;
+        ClinicalProtocols.Update(libraryId, ClinicalProtocolDraft.From(library) with { Status = ClinicalProtocolStatus.Retired });
+        var copy = ClinicalProtocols.GetForUnit(ct1.id!.Value).Single();
+        Assert.True(copy.IsRetired);
+        ClinicalProtocols.Update(copy.Id, ClinicalProtocolDraft.From(copy) with { Notes = "Checked" });
+        ClinicalProtocols.Update(libraryId, ClinicalProtocolDraft.From(library) with { Status = ClinicalProtocolStatus.Active });
+        Assert.Equal(ClinicalProtocolStatus.Active, ClinicalProtocols.Find(copy.Id)!.Status);
+    }
+
+    [Fact]
     public void Review_is_due_after_twelve_months_and_marking_it_reviewed_records_who()
     {
         using var db = TestDatabase.Create();
@@ -285,6 +320,12 @@ public class ClinicalProtocolTests
         client.PickCommand.Execute(client.MapItems.Single().Tag);
         Assert.Null(client.InlineEditor);
         Assert.False(client.CanChange);
+
+        // Retired from the pane while Show retired is off: the pane shows the new status, not the old row.
+        var editor = tab.InlineEditor!;
+        editor.Status = ClinicalProtocolStatus.Retired;
+        editor.SaveCommand.Execute(null);
+        Assert.Equal(ClinicalProtocolStatus.Retired, tab.Selected?.Protocol.Status);
     }
 
     [AvaloniaFact]

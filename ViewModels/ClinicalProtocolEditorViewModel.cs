@@ -25,7 +25,9 @@ public sealed partial class SeriesCellEditor : ObservableObject, Controls.IColum
     public string Header => Column.Header;
     public bool IsChoice => Column.Choices is { Count: > 0 };
     public bool IsText => !IsChoice;
-    public IReadOnlyList<string> Options => Column.Choices ?? Array.Empty<string>();
+    /// <summary>The column's choices, plus a value typed or pasted that is not one of them (so it still shows, and can be changed).</summary>
+    public IReadOnlyList<string> Options => Column.Choices is not { } choices ? Array.Empty<string>()
+        : Value is { Length: > 0 } v && !choices.Contains(v) ? choices.Append(v).ToList() : choices;
 
     /// <summary>The column's share of the table's width (the table always fits; it never scrolls sideways): name and notes get
     /// the room, choices and words a little more than numbers.</summary>

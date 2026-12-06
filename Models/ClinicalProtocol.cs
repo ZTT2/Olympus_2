@@ -89,6 +89,9 @@ public sealed record ClinicalProtocol(
     /// <summary>For a unit copy: the unit keeps its own series instead of the library's.</summary>
     public bool OwnSeries { get; init; }
 
+    /// <summary>For a unit copy: the status stored on the unit's own row (<see cref="Status"/> shows Retired while the library protocol is retired).</summary>
+    public string? OwnStatus { get; init; }
+
     public ClinicalProtocolScope Scope => UnitId is null ? ClinicalProtocolScope.SiteLibrary
         : LibraryId is null ? ClinicalProtocolScope.UnitOnly : ClinicalProtocolScope.UnitCopy;
 

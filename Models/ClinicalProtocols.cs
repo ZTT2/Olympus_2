@@ -89,7 +89,8 @@ public static class ClinicalProtocols
             r.Date(15) ?? DateTime.MinValue)
         {
             OwnKeys = own.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase),
-            OwnSeries = ownSeries is not null
+            OwnSeries = ownSeries is not null,
+            OwnStatus = r.Str(8) ?? ClinicalProtocolStatus.Draft
         };
     }
 
@@ -176,6 +177,7 @@ public static class ClinicalProtocols
                 continue;
             var unitKind = ClinicalProtocolFields.KindFor(Db.Query(transaction, "SELECT Modality FROM Units WHERE ID = $u", r => r.Str(0), ("$u", unitId)).FirstOrDefault());
             if (unitKind != library.Kind) throw new InvalidOperationException("A site protocol can only be used on a unit of its kind.");
+            if (SiteOf(transaction, unitId) != library.SiteId) throw new InvalidOperationException("A site protocol can only be used on a unit of its site.");
             var c = Check(ClinicalProtocolDraft.From(library) with { Notes = null });
             Insert(transaction, SiteOf(transaction, unitId), unitId, libraryId, c, "{}", null, $"{UnitText(transaction, unitId)}, from the site library");
             made++;
@@ -287,8 +289,11 @@ public static class ClinicalProtocols
             }
 
             var ownSeries = c.SeriesJson == SeriesJson(library.Series) ? null : c.SeriesJson;
+            // While the library protocol is retired the copy reads as Retired; that is the library's, not the unit's, so keep the unit's own.
+            var status = library.IsRetired && c.Status == ClinicalProtocolStatus.Retired ? old.OwnStatus ?? c.Status : c.Status;
+            changes[0] = ("Status", old.OwnStatus ?? old.Status, status);
             Db.Execute(transaction, "UPDATE ClinicalProtocols SET Status = $s, ValuesJson = $v, SeriesJson = $ser, Notes = $notes, ModifiedDate = $now WHERE ID = $id",
-                ("$s", c.Status), ("$v", JsonSerializer.Serialize(own, Json)), ("$ser", ownSeries), ("$notes", c.Notes), ("$now", DateTime.UtcNow), ("$id", id));
+                ("$s", status), ("$v", JsonSerializer.Serialize(own, Json)), ("$ser", ownSeries), ("$notes", c.Notes), ("$now", DateTime.UtcNow), ("$id", id));
         }
         else
         {
@@ -384,6 +389,27 @@ public static class ClinicalProtocols
     {
         foreach (var id in Db.Query(transaction, "SELECT ID FROM ClinicalProtocols WHERE UnitID = $u", r => r.GetInt32(0), ("$u", unitId)))
             Delete(transaction, id);
+    }
+
+    /// <summary>
+    /// Inside the unit's own change, when a unit moves to another site: its protocols move with it, and its copies of the old
+    /// site's library protocols become protocols only it has, holding the values and series they showed (the new site's
+    /// library is not the old one's).
+    /// </summary>
+    public static void MoveUnitToSite(SqliteTransaction transaction, int unitId, int newSiteId)
+    {
+        foreach (var p in Db.Query(transaction, $"{Select} WHERE p.UnitID = $u", Read, ("$u", unitId)))
+        {
+            if (p.IsCopy)
+            {
+                var values = p.Values.Where(v => v.Value is not null).ToDictionary(v => v.Key, v => v.Value);
+                Db.Execute(transaction, "UPDATE ClinicalProtocols SET LibraryProtocolID = NULL, ValuesJson = $v, SeriesJson = $ser, ModifiedDate = $now WHERE ID = $id",
+                    ("$v", JsonSerializer.Serialize(values, Json)), ("$ser", SeriesJson(p.Series)), ("$now", DateTime.UtcNow), ("$id", p.Id));
+                AuditTrail.Record(transaction, Entity, Id(p.Id), AuditTrail.Changed, "LibraryProtocolID", Id(p.LibraryId!.Value), null);
+            }
+
+            Db.Execute(transaction, "UPDATE ClinicalProtocols SET SiteID = $s WHERE ID = $id", ("$s", newSiteId), ("$id", p.Id));
+        }
     }
 
     /// <summary>Removes a site's library inside the site's own deletion (its units, and so their copies, are gone first).</summary>
