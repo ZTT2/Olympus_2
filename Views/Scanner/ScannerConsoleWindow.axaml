@@ -5,6 +5,7 @@
                xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
                xmlns:controls="clr-namespace:Olympus_2.Controls"
                xmlns:scanner="clr-namespace:Olympus_2.Views.Scanner"
+               xmlns:geo="clr-namespace:Olympus.Simulation.Geometry.Scanner;assembly=Olympus.Simulation"
                xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
                mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="900"
                x:Class="Olympus_2.Views.Scanner.ScannerConsoleWindow"
@@ -196,6 +197,29 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+                    <!-- The last scan's score (D270): four parts of 25 points, each with why. -->
+                    <Border Classes="Panel" IsVisible="{Binding HasScore}">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="PanelTitle" Text="Scan score" />
+                                <TextBlock Grid.Column="1" Classes="PanelTitle" Text="{Binding ScoreText}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding ScoreParts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="geo:ScanScorePart">
+                                        <Grid ColumnDefinitions="110,60,*" Margin="{DynamicResource InsetRowPadding}">
+                                            <TextBlock Classes="Body" Text="{Binding Name}" />
+                                            <TextBlock Grid.Column="1" Classes="Body" FontWeight="SemiBold">
+                                                <Run Text="{Binding Points}" /><Run Text=" / " /><Run Text="{Binding Max}" />
+                                            </TextBlock>
+                                            <TextBlock Grid.Column="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding Why}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
 
                     <Border Classes="Callout" Classes.Warning="{Binding IsMessageWarning}">
                         <TextBlock TextWrapping="Wrap" Text="{Binding Message}" />

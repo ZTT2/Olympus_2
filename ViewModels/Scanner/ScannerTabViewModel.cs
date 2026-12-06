@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus.Simulation.Geometry.Scanner;
+using Olympus_2.Models.Simulation;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services.SimRad;
 
@@ -116,6 +117,82 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
     public Func<IReadOnlyList<double>> CtNotificationLevels { get; set; } =
         () => Olympus_2.Models.Dosimetry.DoseNotificationLevels.GetAll()[Olympus_2.Models.Dosimetry.DoseReport.Ct];
 
+    /// <summary>Saves a scored scan to the score history (D270) and returns its row. Tests replace it.</summary>
+    public Func<ScannerExam, ScanScore, double, ScanScoreRecord> SaveScore { get; set; } =
+        (exam, score, dlp) => ScanScoreHistory.Add(score, exam.PatientName, exam.StudyName, exam.Source, dlp);
+
+    /// <summary>Reads the scored scans the account may see (D270), newest first. Tests replace it.</summary>
+    public Func<IReadOnlyList<ScanScoreRecord>> LoadScores { get; set; } = () => ScanScoreHistory.Visible();
+
+    /// <summary>The score history (D270): read when Scores is first shown, then kept current as scans finish.</summary>
+    public ObservableCollection<ScanScoreRecord> Scores { get; } = [];
+
+    private bool _scoresLoaded;
+
+    /// <summary>True: the tab shows the score history; false: the worklist.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowWorklist))]
+    private bool _showScores;
+
+    public bool ShowWorklist
+    {
+        get => !ShowScores;
+        set => ShowScores = !value;
+    }
+
+    /// <summary>Why the score history could not be read or written, or null.</summary>
+    [ObservableProperty] private string? _scoresMessage;
+
+    public bool HasNoScores => _scoresLoaded && Scores.Count == 0 && ScoresMessage is null;
+
+    partial void OnShowScoresChanged(bool value)
+    {
+        if (value && !_scoresLoaded) RefreshScores();
+    }
+
+    /// <summary>Reads the score history again.</summary>
+    [RelayCommand]
+    private void RefreshScores()
+    {
+        try
+        {
+            var rows = LoadScores();
+            Scores.Clear();
+            foreach (var r in rows) Scores.Add(r);
+            ScoresMessage = null;
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            ScoresMessage = "The score history could not be read: " + e.Message;
+        }
+        catch (InvalidOperationException e)
+        {
+            ScoresMessage = "The score history could not be read: " + e.Message;
+        }
+        _scoresLoaded = true;
+        OnPropertyChanged(nameof(HasNoScores));
+    }
+
+    /// <summary>Keeps a finished scan's score in the history (D270); a history that can't be written leaves a message, not a crash.</summary>
+    private void KeepScore(ScannerExam exam, ScanScore score, double dlp)
+    {
+        try
+        {
+            var row = SaveScore(exam, score, dlp);
+            if (_scoresLoaded) Scores.Insert(0, row);
+            ScoresMessage = null;
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            ScoresMessage = "The last scan's score could not be saved: " + e.Message;
+        }
+        catch (InvalidOperationException e)
+        {
+            ScoresMessage = "The last scan's score could not be saved: " + e.Message;
+        }
+        OnPropertyChanged(nameof(HasNoScores));
+    }
+
     private bool CanStartExam() => SelectedExam is not null;
 
     /// <summary>Opens the scanner console for the selected exam; a Sim Med order's scan goes back to Sim Med.</summary>
@@ -124,7 +201,10 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
     {
         if (SelectedExam is not { } exam) return;
         var console = new ScannerConsoleViewModel(exam, phantom: ct => PhantomSource(exam, ct)) { CtNotificationLevels = CtNotificationLevels };
-        if (exam.SimMedOrder is { } order) console.Scan = (r, ct) => SimRadScannerScan.RunOrderAsync(order, _door, r, ct);
+        console.KeepScore = (c, score) => KeepScore(c.Exam, score, c.Plan.DlpMGyCm);
+        if (exam.SimMedOrder is { } order)
+            console.Scan = (r, ct) => SimRadScannerScan.RunOrderAsync(order, _door, r, ct,
+                note: console.PendingScore is { } s ? "Scan score " + s.Summary : null);
         ConsoleRequested?.Invoke(this, console);
     }
 

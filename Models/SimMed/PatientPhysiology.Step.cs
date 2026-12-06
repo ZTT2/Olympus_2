@@ -282,6 +282,8 @@ public sealed partial class PatientPhysiology
         Log(result is null ? "Scanned (no simulated images yet): " + o.Study.Name : "Images ready: " + o.Study.Name,
             SimEventKind.Note, SimEventLane.E);
         if (result?.Findings is null && o.Findings is { } fast) Log(fast, SimEventKind.Note, SimEventLane.E);
+        if (result is not null && _imaging is ISimImagingConsole console && console.NoteFor(result) is { } note)
+            Log(note, SimEventKind.Assessed, SimEventLane.E);
     }
 
     private void RunScheduled()

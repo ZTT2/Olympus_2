@@ -181,7 +181,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 16;  // 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
+    public const int Version = 17;  // 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -448,6 +448,10 @@ public static class SyncSchema
                       "No client row filter: a client account pulls only the runs it owns. ScenarioID is cleared when the scenario is deleted."),
             Child("SimMedRunTrainees", "SimMedRuns", "RunID", "ID# RunID>SimMedRuns UserID>?Users Name Role SortOrder", sortKey: "SortOrder",
                 note: "The people on a run: an account when they have one, else a typed name; each with a role."),
+            Root("SimRadScanScores", B,
+                "ID# Uid UserID>?Users TraineeName PatientName StudyName Source Total MaxPoints PartsJson DlpMGyCm ScannedAt",
+                localOnlyRows: "1 = 1",
+                note: "Local only in v1 (D270), like the scanner scans it scores (the simulation cache): one row per scored console scan."),
 
             // ---- group C
             Root("AuditLog", C,

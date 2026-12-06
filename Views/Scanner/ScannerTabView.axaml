@@ -3,15 +3,24 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
+             xmlns:sim="clr-namespace:Olympus_2.Models.Simulation"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:ScannerTabViewModel"
              x:Class="Olympus_2.Views.Scanner.ScannerTabView">
 
     <!-- The Sim Rad page's Scanner tab (D258): the modality worklist, and Start exam to open the scanner console in its own window. -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{x:Static vm:ScannerTabViewModel.Lead}" />
-            <Button Grid.Column="1" Classes="Primary" Command="{Binding StartExamCommand}"
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Border Classes="Segmented" AutomationProperties.Name="View">
+                <StackPanel>
+                    <RadioButton Classes="Segment" GroupName="ScannerView" IsChecked="{Binding ShowWorklist}" Content="Worklist"
+                                 ToolTip.Tip="The exams waiting to be scanned" />
+                    <RadioButton Classes="Segment" GroupName="ScannerView" IsChecked="{Binding ShowScores}" Content="Scores"
+                                 ToolTip.Tip="Each scan's score: positioning, range, contrast timing and dose" />
+                </StackPanel>
+            </Border>
+            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{x:Static vm:ScannerTabViewModel.Lead}" />
+            <Button Grid.Column="2" Classes="Primary" Command="{Binding StartExamCommand}"
                     ToolTip.Tip="Open the scanner console for the selected exam (F11 there for full screen)">
                 <StackPanel Classes="ButtonContent">
                     <LucideIcon Kind="ScanLine" />
@@ -20,7 +29,7 @@
             </Button>
         </Grid>
 
-        <Border Grid.Row="1" Classes="Panel" Padding="{DynamicResource SectionPadding}">
+        <Border Grid.Row="1" Classes="Panel" Padding="{DynamicResource SectionPadding}" IsVisible="{Binding ShowWorklist}">
             <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="PanelTitle" Text="Worklist · CT 1" VerticalAlignment="Center" />
@@ -54,6 +63,50 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+            </Grid>
+        </Border>
+
+        <!-- The score history (D270): each scored scan, newest first; staff see everyone's, a trainee their own. -->
+        <Border Grid.Row="1" Classes="Panel" Padding="{DynamicResource SectionPadding}" IsVisible="{Binding ShowScores}">
+            <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="PanelTitle" Text="Scan scores" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Command="{Binding RefreshScoresCommand}" ToolTip.Tip="Read the score history again">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="RefreshCw" />
+                            <TextBlock Text="Refresh" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <TextBlock Grid.Row="1" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding ScoresMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           Text="{Binding ScoresMessage}" />
+                <Grid Grid.Row="2" ColumnDefinitions="170,200,260,260,90,*" Margin="{DynamicResource InsetRowPadding}">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="When" />
+                    <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Trainee" />
+                    <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Patient" />
+                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Study" />
+                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Score" />
+                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Parts" />
+                </Grid>
+                <Panel Grid.Row="3">
+                    <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding HasNoScores}"
+                               Text="No scored scans yet. Each scan you run at the console gets a score here." />
+                    <ListBox ItemsSource="{Binding Scores}" AutomationProperties.Name="Scan scores" IsVisible="{Binding !HasNoScores}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="sim:ScanScoreRecord">
+                                <Grid ColumnDefinitions="170,200,260,260,90,*">
+                                    <TextBlock Grid.Column="0" Classes="Body" Text="{Binding WhenText}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding TraineeName}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Classes="Body" Text="{Binding PatientName}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="3" Classes="Body" Text="{Binding StudyName}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="4" Classes="Body" FontWeight="SemiBold" Text="{Binding ScoreText}" />
+                                    <TextBlock Grid.Column="5" Classes="Secondary" Text="{Binding PartsText}" TextTrimming="CharacterEllipsis"
+                                               ToolTip.Tip="{Binding PartsText}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Panel>
             </Grid>
         </Border>
     </Grid>

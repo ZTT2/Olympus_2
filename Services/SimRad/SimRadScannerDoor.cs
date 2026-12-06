@@ -37,6 +37,7 @@ public sealed class SimRadScannerDoor : ISimImagingProvider, ISimImagingConsole
     private readonly Func<DateTime> _utcNow;
     private readonly List<SimRadScannerOrder> _waiting = [];
     private readonly object _gate = new();
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<SimImagingResult, string> _notes = new();
 
     /// <summary>A door in front of <paramref name="auto"/> (made when it is first needed).</summary>
     public SimRadScannerDoor(Func<ISimImagingProvider> auto, Func<DateTime>? utcNow = null)
@@ -66,6 +67,8 @@ public sealed class SimRadScannerDoor : ISimImagingProvider, ISimImagingConsole
 
     public bool AtConsole(ImagingStudy study) => IsOpen && study is { Modality: "CT" };
 
+    public string? NoteFor(SimImagingResult result) => result is not null && _notes.TryGetValue(result, out var note) ? note : null;
+
     public Task<SimImagingResult?> MakeImagesAsync(SimImagingRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -78,10 +81,14 @@ public sealed class SimRadScannerDoor : ISimImagingProvider, ISimImagingConsole
         return order.Done;
     }
 
-    /// <summary>Sends the console's images back to Sim Med (null: none) and takes the order off the worklist.</summary>
-    public void Finish(SimRadScannerOrder order, SimImagingResult? result)
+    /// <summary>
+    /// Sends the console's images back to Sim Med (null: none) and takes the order off the worklist; <paramref name="note"/> (the scan score,
+    /// D270) goes in the run log with them.
+    /// </summary>
+    public void Finish(SimRadScannerOrder order, SimImagingResult? result, string? note = null)
     {
         ArgumentNullException.ThrowIfNull(order);
+        if (result is not null && note is not null) _notes.AddOrUpdate(result, note);
         bool removed;
         lock (_gate) removed = _waiting.Remove(order);
         order.Finish(result);

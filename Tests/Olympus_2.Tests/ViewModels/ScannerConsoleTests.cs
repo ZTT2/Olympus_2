@@ -510,3 +510,96 @@ public class ScannerSimMedDoorTests
         Assert.False(door.IsOpen);
     }
 }
+
+/// <summary>The scan score (D270): worked out when the scan starts, shown on the console, kept in the history, and sent to Sim Med.</summary>
+public class ScannerScoreTests
+{
+    [Fact]
+    public async Task A_finished_scan_is_scored_and_kept()
+    {
+        var exam = new ScannerTabViewModel().Worklist[1];
+        var c = new ScannerConsoleViewModel(exam, phantom: _ => ScannerTopogramTestsBlock.Make()) { Scan = (_, _) => Task.FromResult<string?>(@"C:\fake\scan") };
+        ScanScore? kept = null;
+        c.KeepScore = (_, s) => kept = s;
+        c.AutoCentreCommand.Execute(null);
+        for (var i = 0; i < 400 && c.LaserOnText != "chest"; i++) c.NudgeCommand.Execute("In");
+        c.ZeroCommand.Execute(null);
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        Assert.False(c.HasScore);
+
+        await c.StartScanCommand.ExecuteAsync(null);
+
+        Assert.True(c.HasScore);
+        Assert.Same(c.Score, kept);
+        Assert.Equal(4, c.ScoreParts.Count);
+        Assert.Equal(100, c.Score!.Max);
+        Assert.Contains($"Score {c.Score.Total}/100", c.Message);
+    }
+
+    [Fact]
+    public void A_range_snapped_to_the_study_covers_the_anatomy_it_needs()
+    {
+        var c = new ScannerConsoleViewModel(new ScannerTabViewModel().Worklist[2]);
+        c.SnapToStudyCommand.Execute(null);
+        var (head, foot) = c.TargetSpan();
+        Assert.True(c.RangeHeadMm <= head && c.RangeFootMm >= foot);
+        Assert.Equal(25, c.ScoreNow().Parts.Single(p => p.Name == "Range").Points);
+    }
+
+    [Fact]
+    public void The_tab_keeps_a_score_in_the_history_and_shows_it_when_Scores_is_open()
+    {
+        using var tab = new ScannerTabViewModel(new Olympus_2.Services.SimRad.SimRadScannerDoor(() => throw new InvalidOperationException()), a => a());
+        var loads = 0;
+        var saved = new List<Olympus_2.Models.Simulation.ScanScoreRecord>();
+        tab.LoadScores = () => { loads++; return []; };
+        tab.SaveScore = (exam, score, dlp) =>
+        {
+            var row = new Olympus_2.Models.Simulation.ScanScoreRecord(saved.Count + 1, 7, "Trainee", exam.PatientName, exam.StudyName, exam.Source,
+                score.Total, score.Max, score.Parts, dlp, DateTime.UtcNow);
+            saved.Add(row);
+            return row;
+        };
+        ScannerConsoleViewModel? console = null;
+        tab.ConsoleRequested += (_, c) => console = c;
+        tab.StartExamCommand.Execute(null);
+        Assert.Equal(0, loads);
+
+        tab.ShowScores = true;
+        Assert.Equal(1, loads);
+        Assert.True(tab.HasNoScores);
+        Assert.False(tab.ShowWorklist);
+
+        console!.KeepScore!(console, console.ScoreNow());
+        Assert.Single(saved);
+        Assert.Same(saved[0], Assert.Single(tab.Scores));
+        Assert.False(tab.HasNoScores);
+    }
+
+    [Fact]
+    public void A_history_that_cannot_be_written_leaves_a_message()
+    {
+        using var tab = new ScannerTabViewModel(new Olympus_2.Services.SimRad.SimRadScannerDoor(() => throw new InvalidOperationException()), a => a());
+        tab.SaveScore = (_, _, _) => throw new InvalidOperationException("No database.");
+        ScannerConsoleViewModel? console = null;
+        tab.ConsoleRequested += (_, c) => console = c;
+        tab.StartExamCommand.Execute(null);
+        console!.KeepScore!(console, console.ScoreNow());
+        Assert.Contains("could not be saved", tab.ScoresMessage);
+    }
+
+    [Fact]
+    public async Task A_Sim_Med_scan_sends_its_score_to_the_run_log()
+    {
+        var door = new Olympus_2.Services.SimRad.SimRadScannerDoor(() => throw new InvalidOperationException()) { IsOpen = true };
+        var request = new Olympus_2.Models.SimMed.SimImagingRequest(Olympus_2.Models.SimMed.SimImagingContract.Version, 4,
+            Olympus_2.Models.SimMed.ImagingStudies.Find("ct-head")!, Olympus_2.Models.SimMed.SimPatient.Default, 0, 0, [], [], false, false);
+        var pending = door.MakeImagesAsync(request, TestContext.Current.CancellationToken);
+        var order = Assert.Single(door.Waiting);
+        var result = new Olympus_2.Models.SimMed.SimImagingResult("series", null);
+        door.Finish(order, result, "Scan score 80/100");
+        Assert.Same(result, await pending);
+        Assert.Equal("Scan score 80/100", door.NoteFor(result));
+        Assert.Null(door.NoteFor(new Olympus_2.Models.SimMed.SimImagingResult("other")));
+    }
+}

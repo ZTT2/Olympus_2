@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -140,8 +141,7 @@ public sealed partial class ScannerConsoleViewModel
     [RelayCommand]
     private void SnapToStudy()
     {
-        var region = Exam.Region;
-        var (head, foot) = RegionSpan(region);
+        var (head, foot) = TargetSpan();
         RangeHeadMm = Math.Max(0, head - 15);
         RangeFootMm = Math.Min(Profile.HeightMm, foot + 15);
     }
@@ -185,6 +185,23 @@ public sealed partial class ScannerConsoleViewModel
             : $"{RegionName(top.Value)} to {RegionName(bottom.Value)}";
         RefreshDose();
         RefreshTiming();
+    }
+
+    /// <summary>
+    /// The anatomy the study needs, as distances from the vertex (D270): an abdomen and pelvis study both regions, a head and neck study
+    /// both, a trauma series the head to the pelvis, else the exam's region.
+    /// </summary>
+    public (double Head, double Foot) TargetSpan()
+    {
+        BodyRegion[] regions = StudyKey == "ct-trauma" ? [BodyRegion.Head, BodyRegion.Neck, BodyRegion.Chest, BodyRegion.Abdomen, BodyRegion.Pelvis]
+            : Exam.Region switch
+            {
+                BodyRegion.Abdomen => [BodyRegion.Abdomen, BodyRegion.Pelvis],
+                BodyRegion.Neck => [BodyRegion.Head, BodyRegion.Neck],
+                var r => [r],
+            };
+        var spans = regions.Select(RegionSpan).ToList();
+        return (spans.Min(s => s.Head), spans.Max(s => s.Foot));
     }
 
     /// <summary>The span of a body region, as distances from the vertex.</summary>

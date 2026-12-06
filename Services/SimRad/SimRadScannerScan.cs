@@ -52,16 +52,16 @@ public static class SimRadScannerScan
 
     /// <summary>
     /// Scans a Sim Med order at the console (D269): the patient as Sim Med sent them, over the range and in the phase the console planned;
-    /// the images go back to Sim Med through <paramref name="door"/>. Returns the series folder, or null when the phantom is not here (the
+    /// the images go back to Sim Med through <paramref name="door"/>, with <paramref name="note"/> (the scan score, D270) for the run log. Returns the series folder, or null when the phantom is not here (the
     /// order then stays on the worklist, so the scan can be run again).
     /// </summary>
     public static async Task<string?> RunOrderAsync(SimRadScannerOrder order, SimRadScannerDoor door, SimRadScannerScanRequest r,
-        CancellationToken cancellationToken, SimRadCt? ct = null, string? root = null)
+        CancellationToken cancellationToken, SimRadCt? ct = null, string? root = null, string? note = null)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(door);
         var (folder, findings) = await ScanAsync(order.Request, r, cancellationToken, ct, root).ConfigureAwait(false);
-        if (folder is not null) door.Finish(order, new SimImagingResult(folder, findings));
+        if (folder is not null) door.Finish(order, new SimImagingResult(folder, findings), note);
         return folder;
     }
 

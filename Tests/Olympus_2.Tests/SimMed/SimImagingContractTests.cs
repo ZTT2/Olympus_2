@@ -100,6 +100,8 @@ public class SimImagingContractTests
         public PatientPhysiology? Engine { get; set; }
         public bool AtConsole(ImagingStudy study) => study.Modality == "CT";
         public TimeSpan ConsoleTimeout => TimeSpan.FromMinutes(30);
+        public string? Note { get; set; }
+        public string? NoteFor(SimImagingResult result) => result.SeriesReference == "series-1" ? Note : null;
 
         public Task<SimImagingResult?> MakeImagesAsync(SimImagingRequest request, CancellationToken cancellationToken = default)
         {
@@ -114,6 +116,7 @@ public class SimImagingContractTests
         var done = new TaskCompletionSource<SimImagingResult?>();
         var console = new FakeConsole(done);
         var p = Engine(console);
+        console.Note = "Scan score 80/100";
         console.Engine = p;
         var order = p.OrderImaging(ImagingStudies.Find("ct-head")!);
 
@@ -129,6 +132,7 @@ public class SimImagingContractTests
         Run(p, 0.2);
         Assert.Equal(ImagingOrderStatus.ImagesReady, order.Status);
         Assert.Equal("series-1", order.ImagesReference);
+        Assert.Contains(p.Events, e => e.Kind == SimEventKind.Assessed && e.Text == "Scan score 80/100");
     }
 
     [Fact]

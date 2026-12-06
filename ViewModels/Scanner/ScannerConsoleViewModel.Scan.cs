@@ -13,6 +13,9 @@ public sealed partial class ScannerConsoleViewModel
 {
     private CancellationTokenSource? _scanCts;
 
+    /// <summary>The score of the scan running now (worked out when it starts; D270).</summary>
+    public Olympus.Simulation.Geometry.Scanner.ScanScore? PendingScore { get; private set; }
+
     /// <summary>Runs a scan (the app: Sim Rad's CT engine on the whole-body phantom); returns the series folder, or null when it can't.</summary>
     public Func<SimRadScannerScanRequest, CancellationToken, Task<string?>> Scan { get; set; } =
         (r, ct) => SimRadScannerScan.RunAsync(r, ct);
@@ -46,6 +49,8 @@ public sealed partial class ScannerConsoleViewModel
         var zFoot = t.ZOfRow(RowOf(RangeFootMm));
         var request = new SimRadScannerScanRequest(Exam.PatientName, Exam.AgeYears, Exam.Female, Exam.WeightKg, Exam.HeightCm,
             StudyKey, Math.Min(zHead, zFoot), Math.Max(zHead, zFoot), CanUseContrast ? ScanPhase : null);
+        var score = ScoreNow();
+        PendingScore = score;
         _scanCts = new CancellationTokenSource();
         IsScanning = true;
         Say($"Scanning {RangeText} ({Plan.ScanTimeS:0.0} s of exposure; the simulation takes a few minutes). Breathe in… and hold.", false);
@@ -58,9 +63,11 @@ public sealed partial class ScannerConsoleViewModel
                 return;
             }
             ImagesFolder = folder;
+            Score = score;
+            KeepScore?.Invoke(this, score);
             Say($"Scan done: {Plan.Images} images, DLP {DlpText}." + (Exam.IsSimMed
                 ? " The images went back to Sim Med, and the patient is off the table."
-                : " Open the images to read them."), false);
+                : " Open the images to read them.") + $" Score {score.Total}/{score.Max}.", false);
         }
         catch (OperationCanceledException)
         {

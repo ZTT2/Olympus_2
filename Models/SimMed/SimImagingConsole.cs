@@ -15,4 +15,7 @@ public interface ISimImagingConsole
 
     /// <summary>How long the engine waits for the console's images before it records "no images yet".</summary>
     TimeSpan ConsoleTimeout { get; }
+
+    /// <summary>A line for the run log about how the console made <paramref name="result"/> (the scan score, D270), or null.</summary>
+    string? NoteFor(SimImagingResult result);
 }
