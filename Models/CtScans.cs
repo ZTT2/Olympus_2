@@ -221,18 +221,18 @@ public static class CtScans
     /// <summary>The protocol's dose check: its worst scan's (a scan over its level counts more than one below it).</summary>
     public static ClinicalDoseCheck Worst(ClinicalProtocol p)
     {
-        var checks = Read(p).Select(s => p.CheckDose(s["ctdivol"], s["phantom"])).ToList();
+        var checks = Read(p).Where(s => s.IsScan).Select(s => p.CheckDose(s["ctdivol"], s["phantom"])).ToList();
         return checks.OrderByDescending(c => Rank(c.Status)).ThenByDescending(c => c.Ctdi ?? 0).FirstOrDefault() ?? p.CheckDose(null, null);
     }
 
     /// <summary>The highest CTDIvol of the protocol's scans, or null when none is recorded.</summary>
     public static double? MaxCtdi(ClinicalProtocol p) =>
-        Read(p).Select(s => ReferenceModelSchema.TryParseNumber(s["ctdivol"], out var c) ? c : (double?)null).Max();
+        Read(p).Where(s => s.IsScan).Select(s => ReferenceModelSchema.TryParseNumber(s["ctdivol"], out var c) ? c : (double?)null).Max();
 
     /// <summary>The sum of the scans' DLPs, or null when none is recorded.</summary>
     public static double? TotalDlp(ClinicalProtocol p)
     {
-        var dlps = Read(p).Select(s => ReferenceModelSchema.TryParseNumber(s["dlp"], out var d) ? d : (double?)null).OfType<double>().ToList();
+        var dlps = Read(p).Where(s => s.IsScan).Select(s => ReferenceModelSchema.TryParseNumber(s["dlp"], out var d) ? d : (double?)null).OfType<double>().ToList();
         return dlps.Count == 0 ? null : dlps.Sum();
     }
 

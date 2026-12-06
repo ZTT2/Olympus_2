@@ -49,7 +49,7 @@ public sealed partial class ConsoleParamEditor : ObservableObject
 
         Options = options;
         _selectedOption = Stored is null ? NotSet : ShownOf(Stored) ?? NotSet;
-        _isOn = Stored == ConsoleValues.On;
+        _isOn = string.Equals(Stored, ConsoleValues.On, StringComparison.OrdinalIgnoreCase);
     }
 
     public ConsoleEntry Entry { get; }

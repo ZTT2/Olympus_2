@@ -1,4 +1,4 @@
-﻿<!-- The clinical protocol form: general fields, the protocol values, the CT dose check, and the CT or MR scans on the console's
+<!-- The clinical protocol form: general fields, the protocol values, the CT dose check, and the CT or MR scans on the console's
      cards (a CT scan's recon jobs on its Recon card), and notes. Shown by the Add/Duplicate dialog (ClinicalProtocolEditorView) and by the Protocols tab's Edit pane. Nothing scrolls sideways. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

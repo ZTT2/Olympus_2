@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -184,7 +184,8 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
         var preview = Preview();
         foreach (var scan in Scans)
         {
-            var check = preview.CheckDose(scan.Value("ctdivol"), scan.Value("phantom"));
+            // A Contrast or Pause row exposes no one: values left from a scan type it had are not checked.
+            var check = scan.IsExposure ? preview.CheckDose(scan.Value("ctdivol"), scan.Value("phantom")) : preview.CheckDose(null, null);
             scan.DoseChip = check.IsChecked ? check.ChipText : "Not checked";
             scan.DoseClass = ClassOf(check.Status);
             scan.DoseSentence = check.Sentence;

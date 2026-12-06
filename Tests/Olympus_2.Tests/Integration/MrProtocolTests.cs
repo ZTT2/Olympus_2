@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Models;

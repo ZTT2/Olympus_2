@@ -59,11 +59,18 @@ public sealed partial class CtScanEditor : ConsoleForm
         OnPropertyChanged(nameof(IsValueCard));
     }
 
-    /// <summary>The Recon card shows for scans that make images, and for any that has recon jobs.</summary>
+    /// <summary>The Recon card shows for scans that make images, and for any that has a recon job with values.</summary>
     protected override bool Shows(ConsoleCard card, ConsoleValues values) =>
-        base.Shows(card, values) || card.Name == CtCards.ReconCard && ReconJobs is { Count: > 0 };
+        base.Shows(card, values) || card.Name == CtCards.ReconCard && ReconJobs.Any(j => j.ToValues().Values.Any(v => v is not null));
 
-    private CtReconEditor NewRecon(IReadOnlyDictionary<string, string?>? values) => new(values, _reconLayout, _changed);
+    /// <summary>The recon job list pushes null when it is taken down (another scan picked): the open job stays open.</summary>
+    partial void OnSelectedReconChanged(CtReconEditor? oldValue, CtReconEditor? newValue)
+    {
+        if (newValue is null && oldValue is not null && ReconJobs.Contains(oldValue)) SelectedRecon = oldValue;
+    }
+
+    // A job's values decide whether the Recon card stays (a blank job does not keep it on a topogram or contrast row).
+    private CtReconEditor NewRecon(IReadOnlyDictionary<string, string?>? values) => new(values, _reconLayout, () => { Refresh(null); _changed(); });
 
     public void AddRecon()
     {

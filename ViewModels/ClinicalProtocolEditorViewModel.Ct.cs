@@ -162,7 +162,7 @@ public partial class ClinicalProtocolEditorViewModel
     /// </summary>
     private int PasteCtRecons(string text)
     {
-        if (SelectedScan is not { } scan) return 0;
+        if (SelectedScan is not { IsExposure: true } scan) return 0;   // a Contrast or Pause row has no recon jobs
         var columns = CtScans.ReconColumns(null);
         var lines = text.Replace("\r\n", "\n").Split('\n').Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
         var recons = lines.Select(line =>

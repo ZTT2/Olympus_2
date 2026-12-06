@@ -45,8 +45,9 @@ public class CtConsoleCardsTests
         scan.TypeField.SelectedOption = "Topogram";
         Assert.True(scan.Editors["topogramLength"].IsShown);
         Assert.False(scan.Editors["pitch"].IsShown);
-        Assert.Contains(CtCards.ReconCard, Cards(scan));                                           // its jobs stay in sight, to remove or keep
-        Assert.DoesNotContain(CtCards.ReconCard, Cards(Editor(CtCards.Siemens, ("scanMode", CtParameters.Topogram))));   // a new topogram has none
+        Assert.DoesNotContain(CtCards.ReconCard, Cards(scan));                                     // its one blank job does not keep the card
+        scan.ReconJobs[0].Editors["name"].Text = "Lung";
+        Assert.Contains(CtCards.ReconCard, Cards(scan));                                           // a job with values stays in sight, to remove or keep
 
         scan.TypeField.SelectedOption = "CARE Bolus";
         Assert.Contains("Trigger", Cards(scan));
@@ -113,6 +114,26 @@ public class CtConsoleCardsTests
         var saved = scan.ToScan();
         Assert.Equal(("0.55", "312"), (saved.Values["pitch"], saved.Values["refMas"]));
         Assert.Equal("24.37", saved.Recons[0]["dfov"]);
+    }
+
+    [Fact]
+    public void An_old_protocols_ref_mAs_shows_with_no_dose_modulation_set()
+    {
+        var scan = Editor(CtCards.Siemens, ("scanMode", CtParameters.Helical), ("refMas", "250"));
+        Assert.True(scan.Editors["refMas"].IsShown);
+        scan.Editors["tcm"].SelectedOption = "Off";
+        Assert.False(scan.Editors["refMas"].IsShown);
+    }
+
+    [Fact]
+    public void A_scan_turned_into_a_contrast_row_loses_its_recon_card_and_dose_check()
+    {
+        var scan = Editor(CtCards.Siemens, ("scanMode", CtParameters.Helical), ("ctdivol", "30"));
+        Assert.Contains(CtCards.ReconCard, Cards(scan));                                           // its empty first job
+        scan.TypeField.SelectedOption = "Contrast";
+        Assert.DoesNotContain(CtCards.ReconCard, Cards(scan));                                     // an empty job does not keep it
+        Assert.False(scan.ToScan().IsScan);                                                         // so its CTDIvol is not checked or summed
+        Assert.Equal("30", scan.ToScan().Values["ctdivol"]);                                        // but kept, should it go back to a scan
     }
 
     [Fact]

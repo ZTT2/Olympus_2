@@ -1,4 +1,4 @@
-﻿using Avalonia.Headless.XUnit;
+using Avalonia.Headless.XUnit;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;

@@ -24,7 +24,7 @@ public sealed partial class ConsoleValues
     public bool IsExposure => !IsContrastRow && !IsPauseRow;
 
     /// <summary>The tube current follows the patient (CARE Dose4D, Smart mA, SUREExposure, DoseRight...).</summary>
-    public bool IsModulated => this["tcm"] is { } t && t != Off;
+    public bool IsModulated => this["tcm"] is not { } t || t != Off;   // not set: shown, as an old protocol's ref. mAs must be
 }
 
 /// <summary>
