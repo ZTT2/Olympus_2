@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -12,63 +12,10 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One cell of the editor's series (CT) or sequence (MR) table.</summary>
-public sealed partial class SeriesCellEditor : ObservableObject, Controls.IColumnWeight
-{
-    public SeriesCellEditor(ClinicalProtocolFields.SeriesColumn column, string? value)
-    {
-        Column = column;
-        _value = _shown = column.IsNumber && value is not null ? NumberText.ForDisplay(value, CultureInfo.CurrentCulture) : value;
-        _stored = value;
-    }
-
-    // A number not typed again is saved exactly as stored (so an unchanged unit copy still matches its library protocol).
-    private readonly string? _shown;
-    private readonly string? _stored;
-
-    public ClinicalProtocolFields.SeriesColumn Column { get; }
-    public string Header => Column.Header;
-    public bool IsChoice => Column.Choices is { Count: > 0 };
-    public bool IsText => !IsChoice;
-    /// <summary>The column's choices, plus a value typed or pasted that is not one of them (so it still shows, and can be changed).</summary>
-    public IReadOnlyList<string> Options => Column.Choices is not { } choices ? Array.Empty<string>()
-        : Value is { Length: > 0 } v && !choices.Contains(v) ? choices.Append(v).ToList() : choices;
-
-    /// <summary>The column's share of the table's width (the table always fits; it never scrolls sideways): name and notes get
-    /// the room, choices and words a little more than numbers.</summary>
-    public double Weight => Column.Key is "name" or "notes" ? 2.4
-        : Column.Key is "type" or "kernel" or "iterative" or "matrix" or "window" or "plane" ? 1.3 : IsChoice ? 1.1 : 1;
-
-    [ObservableProperty] private string? _value;
-
-    /// <summary>What is saved: numbers with a point, blanks as null.</summary>
-    public string? Stored => Value.NullIfBlank() is not { } v ? null
-        : Column.IsNumber ? Value == _shown ? _stored.NullIfBlank() : NumberText.NormaliseTyped(v, CultureInfo.CurrentCulture) : v;
-}
-
-/// <summary>One row of the editor's sequence (MR) or recon (CT scan) table.</summary>
-public sealed class SeriesRowEditor
-{
-    public SeriesRowEditor(ClinicalProtocolKind kind, IReadOnlyDictionary<string, string?>? values)
-        : this(ClinicalProtocolFields.SeriesColumns(kind), values)
-    {
-    }
-
-    public SeriesRowEditor(IReadOnlyList<ClinicalProtocolFields.SeriesColumn> columns, IReadOnlyDictionary<string, string?>? values)
-    {
-        Cells = columns.Select(c => new SeriesCellEditor(c, values is not null && values.TryGetValue(c.Key, out var v) ? v : null)).ToList();
-    }
-
-    public IReadOnlyList<SeriesCellEditor> Cells { get; }
-
-    public IReadOnlyDictionary<string, string?> ToValues() =>
-        Cells.Where(c => c.Stored is not null).ToDictionary(c => c.Column.Key, c => c.Stored);
-}
-
 /// <summary>
 /// Adds a clinical protocol to a site's library or to a CT or MR unit, or changes one (the clinical-protocols decision): the
 /// general fields, the technique by section (CT: the ACR protocol form's parameters and the practice level; MR: coil,
-/// contrast, position, SAR), and the series or sequences as a table. CT shows the CTDIvol check as values are typed. A
+/// contrast, position, SAR), and the scans on each make's console cards. CT shows the CTDIvol check as values are typed. A
 /// unit's copy of a site protocol keeps the library's name, region, patient group and ACR mapping; what it sets differently
 /// is kept as the unit's own. Shown as a dialog (Add) or inside the Protocols tab's details pane (Edit).
 /// </summary>
@@ -126,26 +73,23 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
             f.PropertyChanged += OnDoseFieldChanged;
 
         var series = from?.Series ?? Array.Empty<IReadOnlyDictionary<string, string?>>();
-        if (kind == ClinicalProtocolKind.Ct)
-        {
-            Scans.CollectionChanged += (_, _) => Renumber();
-            foreach (var scan in CtScans.Read(series, values)) Scans.Add(NewScan(scan));
-            // (Only a new protocol: an existing one with no scans keeps none until some are added, so a copy still follows its library.)
-            if (Scans.Count == 0 && existing is null)
-            {
-                // A new protocol starts as a console's does: a topogram, then a helical scan.
-                Scans.Add(NewScan(Scan(("scanMode", "Topogram"))));
-                Scans.Add(NewScan(Scan(("scanMode", "Helical"))));
-            }
+        if (kind == ClinicalProtocolKind.Ct) StartCt(series, values, existing is null);
+        else StartMr(series, existing is null);
+    }
 
-            _selectedScan = Scans.FirstOrDefault(s => s.Value("scanMode") != "Topogram") ?? Scans.FirstOrDefault();
-            Headers = CtScans.ReconColumns(_unit?.Make).Select(c => new SeriesCellEditor(c, null)).ToList();
-            RefreshDose();
-        }
-        else
+    /// <summary>A site library protocol: the layout of the site's units of this kind when they are all one make, else the plain one.</summary>
+    private string SiteLayout(Func<string?, string> layoutFor, string plain)
+    {
+        try
         {
-            Headers = Array.Empty<SeriesCellEditor>();
-            StartMr(series, existing is null);
+            var layouts = EquipmentManager.GetUnits()
+                .Where(u => u.SiteID == _siteId && ClinicalProtocolFields.KindFor(u.Modality) == Kind)
+                .Select(u => layoutFor(u.Make)).Distinct().ToList();
+            return layouts.Count == 1 ? layouts[0] : plain;
+        }
+        catch (InvalidOperationException)
+        {
+            return plain;   // no database (tests): the plain layout
         }
     }
 
@@ -198,9 +142,6 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
     public IReadOnlyList<ReferenceFieldEditor> Fields { get; }
     public IReadOnlyList<ReferenceFieldSection> Sections { get; }
 
-    /// <summary>CT: the recon table's column headers (cells with no value, for their header text and width).</summary>
-    public IReadOnlyList<SeriesCellEditor> Headers { get; }
-
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))] private string? _validationMessage;
     [ObservableProperty] private string? _nameError;
     [ObservableProperty] private string? _bodyRegionError;
@@ -252,7 +193,7 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
 
     /// <summary>"Total DLP 412 mGy·cm over 3 scans", or blank with none recorded.</summary>
     public string TotalDlpText => IsCt && CtScans.TotalDlp(Preview()) is { } dlp
-        ? $"Total DLP {dlp.ToString("0.#", CultureInfo.CurrentCulture)} mGy·cm over {Scans.Count.Plural("scan")}"
+        ? $"Total DLP {dlp.ToString("0.#", CultureInfo.CurrentCulture)} mGy·cm over {Scans.Count(s => s.IsExposure).Plural("scan")}"
         : "";
 
     private ClinicalProtocolDraft Draft()
@@ -262,74 +203,6 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
         var series = IsCt ? CtScans.ToRows(Scans.Select(s => s.ToScan())) : MrScans.ToRows(MrScanList.Select(s => s.ToScan()));
         return new(Kind, Name, BodyRegion, PatientGroup, Status, AcrKey, values, series, Notes);
     }
-
-    // ------------------------------------------------------------------ scans (CT)
-
-    /// <summary>CT: the protocol's scans in order, each with its technique and recons.</summary>
-    public ObservableCollection<CtScanEditor> Scans { get; } = new();
-
-    /// <summary>CT: the scan shown under the scan list.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelectedScan))] private CtScanEditor? _selectedScan;
-
-    public bool HasSelectedScan => SelectedScan is not null;
-
-    private CtScanEditor NewScan(CtScan? scan) => new(scan, _unit?.Make, RefreshDose);
-
-    private static CtScan Scan(params (string Key, string? Value)[] values) =>
-        new(values.ToDictionary(v => v.Key, v => v.Value, StringComparer.OrdinalIgnoreCase), Array.Empty<IReadOnlyDictionary<string, string?>>());
-
-    private void Renumber()
-    {
-        for (var i = 0; i < Scans.Count; i++) Scans[i].Number = i + 1;
-    }
-
-    [RelayCommand]
-    private void AddScan()
-    {
-        var scan = NewScan(Scan(("scanMode", "Helical")));
-        Scans.Add(scan);
-        SelectedScan = scan;
-        RefreshDose();
-    }
-
-    /// <summary>Adds a copy of the selected scan after it (an expiration scan starts as the inspiration's, with its recons).</summary>
-    [RelayCommand]
-    private void DuplicateScan()
-    {
-        if (SelectedScan is not { } from) return;
-        var scan = NewScan(from.ToScan());
-        Scans.Insert(Scans.IndexOf(from) + 1, scan);
-        SelectedScan = scan;
-        RefreshDose();
-    }
-
-    [RelayCommand]
-    private void RemoveScan()
-    {
-        if (SelectedScan is not { } scan) return;
-        var i = Scans.IndexOf(scan);
-        Scans.Remove(scan);
-        SelectedScan = Scans.Count == 0 ? null : Scans[Math.Min(i, Scans.Count - 1)];
-        RefreshDose();
-    }
-
-    [RelayCommand]
-    private void MoveScanEarlier() => MoveScan(-1);
-
-    [RelayCommand]
-    private void MoveScanLater() => MoveScan(1);
-
-    private void MoveScan(int by)
-    {
-        if (SelectedScan is not { } scan) return;
-        var i = Scans.IndexOf(scan);
-        if (i + by < 0 || i + by >= Scans.Count) return;
-        Scans.Move(i, i + by);
-        SelectedScan = scan;
-    }
-
-    [RelayCommand]
-    private void AddRecon() => SelectedScan?.Recons.Add(new SeriesRowEditor(SelectedScan.Columns, null));
 
     private static string ClassOf(CtdiStatus status) => status switch
     {
@@ -350,53 +223,15 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
             d.Values, d.Series, d.Notes, null, null, DateTime.MinValue);
     }
 
-    // ------------------------------------------------------------------ recon rows (CT)
-
-    /// <summary>The CT scan's recons that hold a row.</summary>
-    private ObservableCollection<SeriesRowEditor>? TableOf(SeriesRowEditor row) => Scans.FirstOrDefault(s => s.Recons.Contains(row))?.Recons;
-
-    [RelayCommand]
-    private void RemoveRow(SeriesRowEditor? row)
-    {
-        if (row is not null) TableOf(row)?.Remove(row);
-    }
-
-    [RelayCommand]
-    private void MoveRowUp(SeriesRowEditor? row)
-    {
-        if (row is null || TableOf(row) is not { } table) return;
-        var i = table.IndexOf(row);
-        if (i > 0) table.Move(i, i - 1);
-    }
-
     /// <summary>
-    /// Adds rows pasted from a spreadsheet to the selected scan's recons (CT), or as MR scans (in the columns of the old
+    /// Adds rows pasted from a spreadsheet as recon jobs of the selected scan (CT), or as MR scans (in the columns of the old
     /// sequence table: plane, sequence, type, TR, TE, TI, flip, ETL, slice, gap, FOV in cm, matrix, NEX, bandwidth in kHz,
     /// time in minutes): one line per row, cells separated by tabs. Returns how many rows were added. An empty first row is replaced.
     /// </summary>
     public int PasteRows(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return 0;
-        if (!IsCt) return PasteMrScans(text);
-        if (SelectedScan is null) return 0;
-        var table = SelectedScan.Recons;
-        var columns = SelectedScan.Columns;
-        var lines = text.Replace("\r\n", "\n").Split('\n').Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
-        if (table.Count == 1 && table[0].ToValues().Count == 0) table.Clear();
-        foreach (var line in lines)
-        {
-            var cells = line.Split('\t');
-            var values = new Dictionary<string, string?>();
-            // Pasted numbers are typed text (this computer's decimal mark), stored with a point like any typed number.
-            for (var i = 0; i < Math.Min(cells.Length, columns.Count); i++)
-                values[columns[i].Key] = columns[i].IsNumber && cells[i].Trim() is { Length: > 0 } n
-                    ? NumberText.NormaliseTyped(n, CultureInfo.CurrentCulture)
-                    : cells[i].Trim();
-            table.Add(new SeriesRowEditor(columns, values));
-        }
-
-        if (table.Count == 0) table.Add(new SeriesRowEditor(columns, null));
-        return lines.Count;
+        return IsCt ? PasteCtRecons(text) : PasteMrScans(text);
     }
 
     // ------------------------------------------------------------------ save
@@ -411,17 +246,17 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
             if (ReferenceModelSchema.Validate(f.Field, f.EffectiveValue) is { } error)
                 return $"{f.Field.Label}: {error}";
         foreach (var scan in Scans)
-            if (scan.Validate() is { } error)
+            if (scan.Validate() is not null)
             {
-                SelectedScan = scan;   // show the scan with the problem
-                return error;
+                SelectedScan = scan;      // show the scan with the problem (it opens on the last scan's card)...
+                return scan.Validate();   // ...then on the card and recon job where the problem is
             }
 
         foreach (var scan in MrScanList)
-            if (scan.Validate() is { } error)
+            if (scan.Validate() is not null)
             {
                 SelectedMrScan = scan;
-                return error;
+                return scan.Validate();
             }
 
         return null;

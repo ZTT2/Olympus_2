@@ -48,7 +48,7 @@ public partial class ClinicalProtocolEditorViewModel
     private void StartMr(IReadOnlyList<IReadOnlyDictionary<string, string?>> series, bool isNew)
     {
         _startingMr = true;
-        MrLayout = _unit is { } u ? MrCards.LayoutFor(u.Make) : SiteLayout();
+        MrLayout = _unit is { } u ? MrCards.LayoutFor(u.Make) : SiteLayout(MrCards.LayoutFor, MrCards.Plain);
         _startingMr = false;
         MrScanList.CollectionChanged += (_, _) =>
         {
@@ -63,22 +63,6 @@ public partial class ClinicalProtocolEditorViewModel
         SelectedMrScan = MrScanList.FirstOrDefault();
         foreach (var f in Fields.Where(f => f.Field.Key == ConsoleValues.FieldStrength))
             f.PropertyChanged += OnFieldStrengthChanged;
-    }
-
-    /// <summary>A site library protocol: the layout of the site's MR units when they are all one make, else the plain one.</summary>
-    private string SiteLayout()
-    {
-        try
-        {
-            var layouts = EquipmentManager.GetUnits()
-                .Where(u => u.SiteID == _siteId && ClinicalProtocolFields.KindFor(u.Modality) == ClinicalProtocolKind.Mr)
-                .Select(u => MrCards.LayoutFor(u.Make)).Distinct().ToList();
-            return layouts.Count == 1 ? layouts[0] : MrCards.Plain;
-        }
-        catch (InvalidOperationException)
-        {
-            return MrCards.Plain;   // no database (tests): the plain layout
-        }
     }
 
     private string? FieldStrength() => Fields.FirstOrDefault(f => f.Field.Key == ConsoleValues.FieldStrength)?.EffectiveValue;

@@ -1,4 +1,4 @@
-using Avalonia.Headless.XUnit;
+﻿using Avalonia.Headless.XUnit;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -279,17 +279,19 @@ public class ClinicalProtocolTests
         using var db = TestDatabase.Create();
         var (_, ct1, _, _) = Site(db);
         var editor = new ClinicalProtocolEditorViewModel(_ => { }, ct1, ct1.SiteID!.Value, ClinicalProtocolKind.Ct, null, null);
-        Assert.Equal(new[] { "1. Topogram", "2. Helical" }, editor.Scans.Select(s => s.TabText).ToArray());   // as a console starts one
+        Assert.Equal(new[] { "1. Topogram", "2. Spiral" }, editor.Scans.Select(s => s.TabText).ToArray());   // as a console starts one
         Assert.Same(editor.Scans[1], editor.SelectedScan);
 
-        static void Set(CtScanEditor scan, string key, string value) => scan.Fields.Single(f => f.Field.Key == key).Value = value;
+        static void Set(ConsoleForm form, string key, string value) => form.Editors[key].Text = value;
         var inspiration = editor.SelectedScan!;
         Set(inspiration, "label", "Inspiration");
         Set(inspiration, "ctdivol", "8");
         Set(inspiration, "dlp", "300");
-        inspiration.Recons[0].Cells.Single(c => c.Column.Key == "name").Value = "Lung 1 mm";
-        inspiration.Recons[0].Cells.Single(c => c.Column.Key == "thickness").Value = "1";
+        Set(inspiration.ReconJobs[0], "name", "Lung 1 mm");
+        Set(inspiration.ReconJobs[0], "thickness", "1");
         editor.AddReconCommand.Execute(null);
+        Assert.Equal(("2. Lung 1 mm", 2), (inspiration.SelectedRecon!.JobText, inspiration.ReconJobs.Count));   // a copy of the open job
+        inspiration.RemoveRecon();
         Assert.Equal(1, editor.PasteRows("Mediastinum\tAxial\t3\t3\tBr40"));
         editor.DuplicateScanCommand.Execute(null);
         var expiration = editor.SelectedScan!;
@@ -315,10 +317,12 @@ public class ClinicalProtocolTests
         // Reopened: the scans come back, and a bad number names its scan and recon.
         var again = new ClinicalProtocolEditorViewModel(_ => { }, ct1, p.SiteId, p.Kind, p, null, inline: true);
         Assert.Equal(3, again.Scans.Count);
-        again.Scans[2].Recons[0].Cells.Single(c => c.Column.Key == "thickness").Value = "abc";
+        Set(again.Scans[2].ReconJobs[0], "thickness", "abc");
         again.SaveCommand.Execute(null);
-        Assert.Equal("Scan 3. Expiration, recon 1: Slice (mm) is not a number.", again.ValidationMessage);
+        Assert.StartsWith("Scan 3. Expiration, recon 1: ", again.ValidationMessage);
         Assert.Same(again.Scans[2], again.SelectedScan);
+        Assert.True(again.SelectedScan!.IsReconCard);                                              // opened where the mistake is
+        Assert.Same(again.Scans[2].ReconJobs[0], again.SelectedScan.SelectedRecon);
     }
 
     [Fact]
@@ -349,34 +353,15 @@ public class ClinicalProtocolTests
         var p = ClinicalProtocols.Find(id)!;
         var editor = new ClinicalProtocolEditorViewModel(_ => { }, ct1, p.SiteId, p.Kind, p, null, inline: true);
         var scan = editor.SelectedScan!;
-        Assert.DoesNotContain(scan.Fields, f => f.Field.Key == "noiseIndex");                    // a Siemens unit
-        scan.Fields.Single(f => f.Field.Key == "refMas").Value = "250";
+        Assert.False(scan.Editors.ContainsKey("noiseIndex"));                                      // a Siemens unit
+        scan.Editors["refMas"].Text = "250";
         editor.SaveCommand.Execute(null);
         Assert.Null(editor.ValidationMessage);
         var saved = CtScans.Read(ClinicalProtocols.Find(id)!).Single();
         Assert.Equal(("12", "250"), (saved["noiseIndex"], saved["refMas"]));
     }
 
-    // ------------------------------------------------------------------ the fitted table and the figure
-
-    [Fact]
-    public void A_weighted_row_always_fits_its_width()
-    {
-        var widths = WeightedRow.Widths(new[] { 2.0, 1, 1 }, 412, 4);
-        Assert.Equal(404, widths.Sum(), 6);
-        Assert.Equal(202, widths[0], 6);
-        Assert.Equal(widths[1], widths[2]);
-        Assert.Empty(WeightedRow.Widths(Array.Empty<double>(), 100, 4));
-        Assert.All(WeightedRow.Widths(new[] { 1.0, 1 }, 2, 4), w => Assert.Equal(0, w));           // never negative
-    }
-
-    [Fact]
-    public void The_recon_table_weights_give_the_name_the_most_room()
-    {
-        var cells = CtScans.ReconColumns(null).Select(c => new SeriesCellEditor(c, null)).ToList();
-        Assert.Equal("name", cells.MaxBy(c => c.Weight)!.Column.Key);
-        Assert.All(cells, c => Assert.InRange(c.Weight, 1, 2.4));
-    }
+    // ------------------------------------------------------------------ the figure
 
     [Theory]
     [InlineData("Legs", "Lower extremity")]

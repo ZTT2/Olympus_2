@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -62,7 +62,7 @@ public sealed class ClinicalProtocolRow
     /// <summary>The tree's short right-hand text: kV and CTDIvol (CT) or the number of sequences (MR); "not here" for a library protocol the unit lacks.</summary>
     public string Meta => NotHere ? "not here"
         : Protocol.Kind == ClinicalProtocolKind.Ct
-            ? string.Join(" · ", new[] { CtScans.Read(Protocol).Count.Plural("scan"), CtdiText.NullIfBlank() }.OfType<string>())
+            ? string.Join(" · ", new[] { CtScans.Read(Protocol).Count(s => s.IsScan).Plural("scan"), CtdiText.NullIfBlank() }.OfType<string>())
             : string.Join(" · ", new[] { MrScans.Read(Protocol).Count.Plural("scan"), Protocol.TotalScanMinutes() is { } m ? MrParameters.Clock(m * 60) : null }.OfType<string>());
 
     public string PatientText => Protocol.PatientGroup ?? "";
@@ -552,7 +552,7 @@ public sealed partial class UnitProtocolsViewModel : UnitTabViewModel<UnitProtoc
     }
 
     private static string KeyValuesText(ClinicalProtocol p) => p.Kind == ClinicalProtocolKind.Ct
-        ? string.Join(" · ", new[] { CtScans.Read(p).Count.Plural("scan"), CtScans.MaxCtdi(p) is { } c ? $"up to {c.ToString("0.##", CultureInfo.CurrentCulture)} mGy" : null }.OfType<string>())
+        ? string.Join(" · ", new[] { CtScans.Read(p).Count(s => s.IsScan).Plural("scan"), CtScans.MaxCtdi(p) is { } c ? $"up to {c.ToString("0.##", CultureInfo.CurrentCulture)} mGy" : null }.OfType<string>())
         : string.Join(" · ", new[] { p["coil"], MrScans.Read(p).Count.Plural("scan"), p.TotalScanMinutes() is { } m ? MrParameters.Clock(m * 60) : null }.OfType<string>());
 
     // ------------------------------------------------------------------ loading

@@ -16,6 +16,9 @@ public sealed record CtScan(IReadOnlyDictionary<string, string?> Values, IReadOn
 
     /// <summary>"Inhale", else the scan type, else "Scan".</summary>
     public string Title => this["label"] ?? this["scanMode"] ?? "Scan";
+
+    /// <summary>A scan, not a Contrast or Pause row of the scan list.</summary>
+    public bool IsScan => this["scanMode"] is not (CtParameters.Contrast or CtParameters.Pause);
 }
 
 /// <summary>
@@ -82,7 +85,8 @@ public static class CtScans
 
     /// <summary>Every key a scan or recon row can hold (any make).</summary>
     public static readonly IReadOnlyList<string> RowKeys =
-        new[] { RowKey }.Concat(Fields(null).Select(f => f.Key)).Concat(ReconColumns(null).Select(c => c.Key)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        new[] { RowKey }.Concat(Fields(null).Select(f => f.Key)).Concat(ReconColumns(null).Select(c => c.Key)).Concat(CtParameters.Keys)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     // ------------------------------------------------------------------ reading and writing
 
@@ -237,6 +241,17 @@ public static class CtScans
     /// <summary>"2. Expiration · Helical · Prone · 120 kV · ref. 90 mAs · 3.1 mGy".</summary>
     public static string ScanLine(CtScan s, int index)
     {
+        // A Contrast row: "3. Contrast · Omnipaque 350 · 80 ml at 4 ml/s"; a Pause row: "5. Pause · 180 s".
+        if (s["scanMode"] == CtParameters.Contrast)
+            return string.Join(" · ", new[]
+            {
+                $"{index + 1}. {s.Title}", s["label"] is not null ? CtParameters.Contrast : null, s["cmName"],
+                s["cmVolume"] is { } ml ? s["cmFlow"] is { } flow ? $"{ml} ml at {flow} ml/s" : $"{ml} ml" : null,
+                s["saline"] == ConsoleValues.On && s["salineVolume"] is { } saline ? $"saline {saline} ml" : null
+            }.Where(p => !string.IsNullOrWhiteSpace(p)));
+        if (s["scanMode"] == CtParameters.Pause)
+            return $"{index + 1}. {s.Title}" + (s["pauseTime"] is { } wait ? $" · {wait} s" : "");
+
         var tube = s["refMas"] is { } r ? $"ref. {r} mAs" : s["ma"] is { } ma ? $"{ma} mA" : s["effectiveMas"] is { } eff ? $"{eff} mAs" : null;
         var parts = new[]
         {
