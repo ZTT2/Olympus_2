@@ -84,8 +84,10 @@ public static partial class MrScans
         foreach (var (from, to) in new[] { ("tr", "tr"), ("te", "te"), ("ti", "ti"), ("flip", "flip"), ("etl", "etl"), ("slice", "sliceThickness"),
                      ("gap", "gap"), ("nex", "averages") })
             v[to] = Get(row, from);
-        if (Number(row, "fov") is { } fovCm) v["fovRead"] = MrParameters.Stored(fovCm * 10);
+        // What can't be read as a number ("24x18", "about 4") is kept in the notes, never dropped.
         var notes = new List<string>();
+        if (Number(row, "fov") is { } fovCm) v["fovRead"] = MrParameters.Stored(fovCm * 10);
+        else if (Get(row, "fov") is { } fovText) notes.Add($"FOV {fovText} cm");
         var matrix = Get(row, "matrix");
         double? baseRes = null;
         if (matrix is not null && MatrixPattern().Match(matrix) is { Success: true } m)
@@ -102,8 +104,11 @@ public static partial class MrScans
             if (baseRes > 0) v["bwPixel"] = MrParameters.Stored(khz * 2000 / baseRes.Value);
             else notes.Add($"Bandwidth ±{Get(row, "bandwidth")} kHz");
         }
+        else if (Get(row, "bandwidth") is { } bwText) notes.Add($"Bandwidth {bwText} kHz");
 
         if (Number(row, "time") is { } minutes) v["ta"] = MrParameters.Stored(Math.Round(minutes * 60));
+        else if (MrParameters.ParseClock(Get(row, "time")) is { } seconds) v["ta"] = MrParameters.Stored(seconds);
+        else if (Get(row, "time") is { } timeText) notes.Add($"Time {timeText}");
         if (notes.Count > 0) v["notes"] = string.Join("; ", notes);
         return new MrScan(Clean(v));
     }

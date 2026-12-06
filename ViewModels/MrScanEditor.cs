@@ -61,7 +61,7 @@ public sealed partial class MrParamEditor : ObservableObject
     public string? Unit => Entry.UnitText;
     public string? Placeholder => IsLocked ? LockText : Entry.Hint ?? Param.Hint;
 
-    /// <summary>The stored name and the console's, when they differ ("SPAIR is stored as SPAIR; GE calls it SPECIAL").</summary>
+    /// <summary>The stored name and the console's, when they differ ("SPAIR is stored as SPAIR; GE calls it ASPIR").</summary>
     public string Tip => Entry.Label is { } own && own != Param.Label ? $"{own} ({Param.Label})" : Param.Label;
 
     public bool IsTextBox => Param.Kind is MrParamKind.Number or MrParamKind.Text or MrParamKind.Duration;
@@ -86,13 +86,32 @@ public sealed partial class MrParamEditor : ObservableObject
     /// <summary>Shows the stored value in the console's unit, for the scan's values as they are now.</summary>
     public void Refresh(MrValues context)
     {
-        if (!IsTextBox || Error is not null) return;
-        var locked = Entry.Convert is { } c && c.Needs.Any(k => context.Num(k) is not { } n || n <= 0);
+        if (!IsTextBox) return;
+        var locked = Entry.Convert is { } c && !c.Ready(context);
         IsLocked = locked;
         LockText = locked ? "Needs " + string.Join(" and ", Entry.Convert!.Needs.Select(NeedName)) : null;
+
+        // A mistyped value keeps its text so it can be put right, unless it is hidden or waits for another value: then the
+        // console shows what is stored again, and the mistake no longer stands in the way of saving.
+        if (Error is not null && IsShown && !locked) return;
+        Error = null;
         _refreshing = true;
         Text = locked ? null : Shown(context);
         _refreshing = false;
+    }
+
+    /// <summary>
+    /// Keeps the value as the console shows it when a value it depends on changes (a GE console keeps ±kHz when the matrix
+    /// changes; a Philips one keeps the voxel size when the FoV does), storing it again. True when what is stored changed.
+    /// </summary>
+    public bool Restate(MrValues context)
+    {
+        if (Entry.Convert is not { } c || Stored is null || Error is not null || IsLocked || !c.Ready(context)) return false;
+        if (Text.NullIfBlank() is not { } shown || NumberText.ParseTyped(shown, CultureInfo.CurrentCulture).Value is not { } v) return false;
+        var value = c.Store(v, context);
+        if (!double.IsFinite(value) || MrParameters.Stored(value) == Stored) return false;
+        Stored = MrParameters.Stored(value);
+        return true;
     }
 
     private static string NeedName(string key) => key == MrValues.FieldStrength ? "the field strength" : MrParameters.Get(key).Label.ToLowerInvariant();
@@ -128,6 +147,9 @@ public sealed partial class MrParamEditor : ObservableObject
                     if (MrParameters.ParseClock(typed) is { } seconds) Stored = MrParameters.Stored(seconds);
                     else Error = $"{Label}: type the time as m:ss, e.g. 3:29.";
                     break;
+                case MrParamKind.Number when Entry.Convert is { } c && !c.Ready(_context()):
+                    Error = $"{Label}: type the {string.Join(" and ", c.Needs.Select(NeedName))} first.";
+                    break;
                 case MrParamKind.Number when Entry.Convert is { } c:
                     var n = NumberText.ParseTyped(typed, CultureInfo.CurrentCulture).Value;
                     var stored = n is { } v ? c.Store(v, _context()) : double.NaN;
@@ -148,6 +170,16 @@ public sealed partial class MrParamEditor : ObservableObject
 
     partial void OnSelectedOptionChanged(string value)
     {
+        if (_refreshing) return;
+        // A list being taken down pushes null into its selection: that is not a choice, so the choice stored shows again.
+        if (value is null)
+        {
+            _refreshing = true;
+            SelectedOption = Stored is null ? NotSet : ShownOf(Stored) ?? Stored;
+            _refreshing = false;
+            return;
+        }
+
         Stored = value == NotSet ? null : _shownToStored.GetValueOrDefault(value, value);
         _changed(this);
     }
@@ -183,6 +215,16 @@ public sealed partial class MrCardView : ObservableObject
     public bool HasSubTabs => Tabs.Count > 1;
 
     [ObservableProperty] private MrTabView? _selectedTab;
+    private bool _keeping;
+
+    // A tab row being taken down (another scan picked) pushes null into its selection: keep the tab that was open.
+    partial void OnSelectedTabChanged(MrTabView? oldValue, MrTabView? newValue)
+    {
+        if (newValue is not null || oldValue is null || _keeping) return;
+        _keeping = true;
+        SelectedTab = oldValue;
+        _keeping = false;
+    }
 
     public override string ToString() => Name;
 }
@@ -236,6 +278,16 @@ public sealed partial class MrScanEditor : ObservableObject
     public ObservableCollection<MrCardView> VisibleCards { get; } = new();
 
     [ObservableProperty] private MrCardView? _selectedCard;
+    private bool _keeping;
+
+    // A card row being taken down (another scan picked) pushes null into its selection: keep the card that was open.
+    partial void OnSelectedCardChanged(MrCardView? oldValue, MrCardView? newValue)
+    {
+        if (newValue is not null || oldValue is null || _keeping || !VisibleCards.Contains(oldValue)) return;
+        _keeping = true;
+        SelectedCard = oldValue;
+        _keeping = false;
+    }
 
     /// <summary>The scan's place in the protocol, from 1.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(TabText))] private int _number;
@@ -255,7 +307,10 @@ public sealed partial class MrScanEditor : ObservableObject
         {
             var v = Context();
             var time = MrParameters.ScanSeconds(v) is { } t ? $"{Layout.TimeLabel} {(t.Estimate ? "≈ " : "")}{MrParameters.Clock(t.Seconds)}" : null;
-            var pat = v["parallel"] is { } p && p != "None" && v["accel"] is { } a ? $"PAT {a}" : null;
+            // In the console's words: "GRAPPA 2", "ASSET 2", "SENSE 2".
+            var pat = v["parallel"] is { } p && p != "None" && v["accel"] is { } a
+                ? $"{Layout.Entry("parallel").Names?.GetValueOrDefault(p) ?? p} {NumberText.ForDisplay(a, CultureInfo.CurrentCulture)}"
+                : null;
             var parts = new[] { time, MrParameters.VoxelText(v) is { } vox ? "Voxel " + vox : null, pat, Layout.FamilyName(v["family"]).NullIfBlank() };
             var text = string.Join(" · ", parts.OfType<string>());
             return text.Length == 0 ? "Type TR and the resolution to see the scan time and voxel size." : text;
@@ -276,6 +331,24 @@ public sealed partial class MrScanEditor : ObservableObject
 
     private void OnChanged(MrParamEditor source)
     {
+        // Values shown in a unit that depends on the one typed keep what the console shows (and again for those that
+        // depend on them: on a Philips console the FoV sets the matrix, which sets the phase voxel).
+        var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { source.Key };
+        var restated = new HashSet<MrParamEditor> { source };
+        if (source.Error is null)
+            for (var more = true; more;)
+            {
+                more = false;
+                foreach (var e in Editors.Values)
+                {
+                    if (restated.Contains(e) || e.Entry.Convert is not { } c || !c.Needs.Any(changed.Contains)) continue;
+                    restated.Add(e);
+                    if (!e.Restate(Context())) continue;
+                    changed.Add(e.Key);
+                    more = true;
+                }
+            }
+
         Refresh(source);
         _changed();
     }
@@ -320,18 +393,22 @@ public sealed partial class MrScanEditor : ObservableObject
         return new MrScan(values);
     }
 
+    /// <summary>Some value shown is typed in a way that can't be stored.</summary>
+    public bool HasMistakes => Editors.Values.Any(e => e.IsShown && e.Error is not null);
+
     /// <summary>The first problem with what is typed in this scan, or null; opens the card that shows it.</summary>
     public string? Validate()
     {
         foreach (var card in VisibleCards)
         foreach (var tab in card.Tabs)
-            if (tab.Left.Concat(tab.Right).FirstOrDefault(e => e.Error is not null) is { } bad)
+            if (tab.Left.Concat(tab.Right).FirstOrDefault(e => e.IsShown && e.Error is not null) is { } bad)
             {
                 SelectedCard = card;
                 card.SelectedTab = tab;
                 return $"Scan {TabText}: {bad.Error}";
             }
 
-        return Editors.Values.FirstOrDefault(e => e.Error is not null) is { } other ? $"Scan {TabText}: {other.Error}" : null;
+        // Only what can be seen and put right counts: the name, sequence and notes above and below the cards.
+        return Above.Append(Notes).FirstOrDefault(e => e.Error is not null) is { } other ? $"Scan {TabText}: {other.Error}" : null;
     }
 }

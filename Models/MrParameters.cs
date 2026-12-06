@@ -211,7 +211,12 @@ public static class MrParameters
         var fourier = v["partialFourier"] is { } pf && pf.Split('/') is [var a, var b] && double.TryParse(a, out var n) && double.TryParse(b, out var d) && d > 0 ? n / d : 1;
         var lines = baseRes * (v.Num("phaseRes") ?? 100) / 100 * (v.Num("fovPhase") ?? 100) / 100 * (1 + (v.Num("phaseOversampling") ?? 0) / 100) * fourier;
         var shots = lines / (v.IsTse ? Math.Max(1, v.Num("etl") ?? 1) : 1) / Math.Max(1, v["parallel"] is { } p && p != "None" ? v.Num("accel") ?? 1 : 1);
-        var repeats = (v.Num("averages") ?? 1) * Math.Max(1, v.Num("measurements") ?? 1) * (v.Is3D ? Math.Max(1, v.Num("slices") ?? 1) : Math.Max(1, v.Num("concatenations") ?? 1));
+        // A 3D scan repeats its phase lines for each partition (slices × slice resolution); an MPRAGE's TR is the time of one
+        // whole inversion shot, which holds all its partitions, so it doesn't.
+        var depth = v.Is("family", Mprage) ? 1
+            : v.Is3D ? Math.Max(1, Math.Ceiling(Math.Max(1, v.Num("slices") ?? 1) * (v.Num("sliceRes") ?? 100) / 100))
+            : Math.Max(1, v.Num("concatenations") ?? 1);
+        var repeats = (v.Num("averages") ?? 1) * Math.Max(1, v.Num("measurements") ?? 1) * depth;
         var seconds = tr / 1000 * Math.Ceiling(shots) * repeats;
         return seconds > 0 && double.IsFinite(seconds) ? (seconds, true) : null;
     }

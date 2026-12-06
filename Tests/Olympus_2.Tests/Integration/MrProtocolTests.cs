@@ -129,7 +129,103 @@ public class MrProtocolTests
         Assert.NotNull(editor.Validate());
     });
 
+    [Fact]
+    public void A_value_whose_unit_needs_another_says_so_instead_of_failing() => InEnglish(() =>
+    {
+        var ge = Editor(MrCards.Ge, Scan(("baseRes", "256"), ("bwPixel", "125")));
+        var bw = ge.Editors["bwPixel"];
+        ge.Editors["baseRes"].Text = "";
+        Assert.Equal((true, null), (bw.IsLocked, bw.Text));
+        bw.Text = "20";                                                                            // no base resolution to convert with
+        Assert.NotNull(bw.Error);
+        Assert.Equal("125", ge.ToScan()["bwPixel"]);
+        Assert.NotNull(ge.Validate());
+    });
+
+    [Fact]
+    public void A_mistake_in_a_value_that_hides_no_longer_stops_saving() => InEnglish(() =>
+    {
+        var editor = Editor(MrCards.Siemens, Scan(("family", MrParameters.Tse), ("prep", MrParameters.SliceIr), ("ti", "2500")));
+        var ti = editor.Editors["ti"];
+        ti.Text = "abc";
+        Assert.True(editor.HasMistakes);
+        editor.Editors["prep"].SelectedOption = MrParamEditor.NotSet;
+        Assert.Equal((false, null), (ti.IsShown, ti.Error));
+        Assert.Null(editor.Validate());
+        Assert.Equal("2500", editor.ToScan()["ti"]);
+    });
+
+    [Fact]
+    public void A_value_shown_in_a_unit_of_another_keeps_what_the_console_shows_when_that_one_changes() => InEnglish(() =>
+    {
+        // GE keeps ±kHz when the matrix changes.
+        var ge = Editor(MrCards.Ge, Scan(("baseRes", "256"), ("bwPixel", "125")));
+        ge.Editors["baseRes"].Text = "512";
+        Assert.Equal(("16", "62.5"), (ge.Editors["bwPixel"].Text, ge.ToScan()["bwPixel"]));
+
+        // Siemens keeps the distance factor when the slice thickness changes.
+        var siemens = Editor(MrCards.Siemens, Scan(("sliceThickness", "5"), ("gap", "1")));
+        siemens.Editors["sliceThickness"].Text = "4";
+        Assert.Equal(("20", "0.8"), (siemens.Editors["gap"].Text, siemens.ToScan()["gap"]));
+
+        // Philips keeps the voxel size when the FoV changes: the matrix follows, and the phase matrix after it.
+        var philips = Editor(MrCards.Philips, Scan(("fovRead", "240"), ("baseRes", "240"), ("phaseRes", "80")));
+        Assert.Equal(("1", "1.25"), (philips.Editors["baseRes"].Text, philips.Editors["phaseRes"].Text));
+        philips.Editors["fovRead"].Text = "300";
+        Assert.Equal(("300", "80"), (philips.ToScan()["baseRes"], philips.ToScan()["phaseRes"]));
+        Assert.Equal(("1", "1.25"), (philips.Editors["baseRes"].Text, philips.Editors["phaseRes"].Text));
+        philips.Editors["baseRes"].Text = "0.9";
+        Assert.Equal("333", philips.ToScan()["baseRes"]);                                          // a matrix is a whole number
+    });
+
+    [Fact]
+    public void A_3d_scan_repeats_for_its_partitions_but_an_mprage_does_not()
+    {
+        // VIBE: 192 lines × 80 slices × 50 % slice resolution = 40 partitions × TR 4 ms = 30.7 s.
+        var vibe = MrScans.Time(Scan(("family", MrParameters.Vibe), ("tr", "4"), ("baseRes", "256"), ("phaseRes", "75"), ("slices", "80"), ("sliceRes", "50")))!.Value;
+        Assert.Equal(30.72, vibe.Seconds, 3);
+        // MPRAGE: TR is one inversion shot holding all partitions: 256 lines × 2.3 s.
+        var mprage = MrScans.Time(Scan(("family", MrParameters.Mprage), ("tr", "2300"), ("baseRes", "256"), ("slices", "176")))!.Value;
+        Assert.Equal(588.8, mprage.Seconds, 3);
+    }
+
+    [Fact]
+    public void A_list_being_taken_down_does_not_clear_the_choice_card_or_tab()
+    {
+        var editor = Editor(MrCards.Siemens, Scan(("family", MrParameters.Tse), ("fatSup", MrParameters.FatSat)));
+        var fat = editor.Editors["fatSup"];
+        var shown = fat.SelectedOption;
+        fat.SelectedOption = null!;
+        Assert.Equal((shown, MrParameters.FatSat), (fat.SelectedOption, editor.ToScan()["fatSup"]));
+        var card = editor.VisibleCards[2];
+        editor.SelectedCard = card;
+        card.SelectedTab = card.Tabs[1];
+        editor.SelectedCard = null;
+        card.SelectedTab = null;
+        Assert.Equal((card, card.Tabs[1]), (editor.SelectedCard, card.SelectedTab));
+    }
+
+    [Fact]
+    public void Each_console_uses_its_own_words_in_the_header_and_for_fat_suppression() => InEnglish(() =>
+    {
+        var values = Scan(("parallel", "Image (SENSE)"), ("accel", "2"));
+        Assert.Contains("ASSET 2", Editor(MrCards.Ge, values).HeaderText);
+        Assert.Contains("SENSE 2", Editor(MrCards.Philips, values).HeaderText);
+        Assert.Contains("GRAPPA 2", Editor(MrCards.Siemens, Scan(("parallel", "k-space (GRAPPA)"), ("accel", "2"))).HeaderText);
+        Assert.Equal("ASPIR", Editor(MrCards.Ge, Scan(("fatSup", "SPAIR"))).Editors["fatSup"].SelectedOption);
+        Assert.DoesNotContain("partialFourier", MrCards.For(MrCards.Ge).Keys);                    // GE uses fractional NEX
+        Assert.Equal("7/8", Editor(MrCards.Ge, Scan(("partialFourier", "7/8"))).ToScan()["partialFourier"]);   // kept, not shown
+    });
+
     // ------------------------------------------------------------------ protocols before scans
+
+    [Fact]
+    public void An_old_row_keeps_what_isnt_a_number_in_the_notes()
+    {
+        var scan = MrScans.FromSequence(new Dictionary<string, string?> { ["fov"] = "24x18", ["bandwidth"] = "wide", ["time"] = "3:30" });
+        Assert.Equal(("FOV 24x18 cm; Bandwidth wide kHz", "210"), (scan["notes"], scan["ta"]));
+        Assert.Equal("Time long", MrScans.FromSequence(new Dictionary<string, string?> { ["time"] = "long" })["notes"]);
+    }
 
     [Fact]
     public void An_old_sequence_row_reads_as_a_scan_in_physical_units()
@@ -201,6 +297,10 @@ public class MrProtocolTests
         editor.SaveCommand.Execute(null);
         Assert.Equal("Scan 3. Sag T1: TR: abc is not a number.", editor.ValidationMessage);
         Assert.Same(editor.MrScanList[2], editor.SelectedMrScan);
+        editor.ValidationMessage = null;
+        editor.MrLayout = MrCards.Ge;                                                             // "abc" would be lost with the cards
+        Assert.Equal((MrCards.Siemens, "abc"), (editor.MrLayout, editor.MrScanList[2].Editors["tr"].Text));
+        Assert.NotNull(editor.ValidationMessage);
         editor.MrScanList[2].Editors["tr"].Text = "500";
         editor.SaveCommand.Execute(null);
         Assert.Null(editor.ValidationMessage);

@@ -92,9 +92,20 @@ public partial class ClinicalProtocolEditorViewModel
     }
 
     /// <summary>Shows every scan on the picked console's cards, keeping the scan and card that were open.</summary>
-    partial void OnMrLayoutChanged(string value)
+    partial void OnMrLayoutChanged(string? oldValue, string newValue)
     {
         if (_startingMr) return;
+        // Text that isn't a value yet would be lost with the old cards: put it right first.
+        if (MrScanList.FirstOrDefault(x => x.HasMistakes) is { } wrong && oldValue is not null)
+        {
+            _startingMr = true;
+            MrLayout = oldValue;
+            _startingMr = false;
+            ValidationMessage = wrong.Validate() ?? $"Scan {wrong.TabText} has a value to put right before the layout changes.";
+            SelectedMrScan = wrong;
+            return;
+        }
+
         var selected = SelectedMrScan is { } s ? MrScanList.IndexOf(s) : -1;
         var card = SelectedMrScan?.SelectedCard;
         var scans = MrScanList.Select(x => x.ToScan()).ToList();

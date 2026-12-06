@@ -11,6 +11,9 @@ namespace Olympus_2.Models;
 /// </summary>
 public sealed record MrConvert(Func<double, MrValues, double> Show, Func<double, MrValues, double> Store, string Format, params string[] Needs)
 {
+    /// <summary>Every value this conversion needs is there (and above zero).</summary>
+    public bool Ready(MrValues v) => Needs.All(k => v.Num(k) is { } n && n > 0);
+
     /// <summary>Fat and water differ by about 3.4 ppm: 144.8 Hz per tesla.</summary>
     private const double FatWaterHzPerTesla = 3.4e-6 * 42.577e6;
 
@@ -29,7 +32,7 @@ public sealed record MrConvert(Func<double, MrValues, double> Show, Func<double,
     public static readonly MrConvert PhilipsWfs = new((hz, v) => FatWaterHzPerTesla * v.Num(MrValues.FieldStrength)!.Value / hz,
         (px, v) => FatWaterHzPerTesla * v.Num(MrValues.FieldStrength)!.Value / px, "0.###", MrValues.FieldStrength);
 
-    public static readonly MrConvert PhilipsVoxelM = new((m, v) => v.Num("fovRead")!.Value / m, (mm, v) => v.Num("fovRead")!.Value / mm, "0.##", "fovRead");
+    public static readonly MrConvert PhilipsVoxelM = new((m, v) => v.Num("fovRead")!.Value / m, (mm, v) => Math.Round(v.Num("fovRead")!.Value / mm), "0.##", "fovRead");
 
     public static readonly MrConvert PhilipsVoxelP = new((pct, v) => v.Num("fovRead")!.Value / (v.Num("baseRes")!.Value * pct / 100),
         (mm, v) => v.Num("fovRead")!.Value / (mm * v.Num("baseRes")!.Value) * 100, "0.##", "fovRead", "baseRes");
