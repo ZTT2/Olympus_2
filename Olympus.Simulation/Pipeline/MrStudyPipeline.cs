@@ -50,6 +50,18 @@ public sealed record MrStudyRequest(MrHeadModel Model, IReadOnlyList<MrSeries> S
     /// </summary>
     public double FieldMapMm { get; init; } = 1.0;
 
+    /// <summary>
+    /// Whether flowing blood washes out of spin echoes (D266, <see cref="MrFlow"/>): the model's plain arterial and venous blood lose the
+    /// share that leaves the slice before the refocusing pulse. Off by default (the head studies' validated images stay as they were).
+    /// </summary>
+    public bool FlowVoids { get; init; }
+
+    /// <summary>
+    /// The patient's breathing during the non-diffusion series (D267, <see cref="MrBreathing"/>), or null for breath-held and triggered
+    /// series (no motion).
+    /// </summary>
+    public MrBreathing? Breathing { get; init; }
+
     /// <summary>Parallelism cap (−1 for all cores).</summary>
     public int MaxDop { get; init; } = -1;
 
@@ -88,7 +100,7 @@ public sealed record MrStudyResult(IReadOnlyList<MrSeriesResult> Series, double 
 /// −3.4 ppm, Hamilton et al. 2011 via the tissue library) in EPI and gradient echoes. Noise follows
 /// <see cref="MrProtocols.ReferenceWhiteMatterSnr"/> scaled by voxel volume, √(samples × averages) and B0. Not modelled: slice
 /// cross-talk, B1 inhomogeneity, coil shading (D20, off by default), flow, motion, Gibbs filtering, multi-peak fat, the
-/// reversible T2′ symmetry of spin-echo EPI (blur uses T2*), readout chemical shift in spin-echo series.
+/// readout chemical shift in spin-echo series.
 /// </summary>
 public static class MrStudyPipeline
 {
@@ -163,7 +175,10 @@ public static class MrStudyPipeline
                 float[] fieldPpm = fieldPpmAt is null ? [] : SampleField(fieldPpmAt, sliceCentre, ex, ey, nu, nv, d, options);
                 foreach (var (series, index) in group)
                 {
-                    Complex[][] images = Acquire(series, tissuesByField[series.FieldTesla], fractions, fieldPpm, nu, nv, d, options);
+                    double[] keep = model.TissueKeys.Select(k => request.FlowVoids && MrFlow.VelocityOf(k) is double v
+                        ? MrFlow.Remaining(MrFlow.IsSpinEcho(series.Kind), series.TeMs, series.SliceThicknessMm, v, normal.Z) : 1.0).ToArray();
+                    Complex[][] images = Acquire(series, tissuesByField[series.FieldTesla], keep, fractions, fieldPpm, nu, nv, d, options,
+                        request.Breathing, ex, ey, HashCode.Combine(request.Seed, index, slice));
                     double sigma = request.Noise ? NoiseSigma(series, tissuesByField) : 0;
                     for (int b = 0; b < images.Length; b++)
                         MrNoise.AddComplexGaussian(images[b], series.ReadoutMatrix, sigma,
@@ -325,7 +340,8 @@ public static class MrStudyPipeline
 
     private static double Rate(double timeMs) => timeMs > 0 ? 1 / timeMs : 0;
 
-    private static Complex[][] Acquire(MrSeries s, MrTissue[] tissues, float[][] fractions, float[] fieldPpm, int nu, int nv, double d, ParallelOptions options)
+    private static Complex[][] Acquire(MrSeries s, MrTissue[] tissues, double[] keep, float[][] fractions, float[] fieldPpm, int nu, int nv, double d, ParallelOptions options,
+        MrBreathing? breathing = null, (double X, double Y, double Z) ex = default, (double X, double Y, double Z) ey = default, int seed = 0)
     {
         int n = nu * nv;
         bool phaseLr = s.PhaseAxis == PhaseEncodeAxis.LeftRight;
@@ -343,7 +359,22 @@ public static class MrStudyPipeline
                 : MrAcquisition.SingleEchoLineTimes(peMatrix, s.TeMs);
         double phaseReference = s.Kind is MrSequenceKind.GradientEcho or MrSequenceKind.SusceptibilityWeighted ? 0 : s.TeMs;
         IReadOnlyList<double> bValues = epi ? s.BValues : [0];
-        var signal = tissues.Select(t => TissueSignal(s, t)).ToArray();
+        // D267: breathing moves the body along the phase-encode axis line by line (not single-shot EPI: one shot per slice)
+        float[] motion = [];
+        double[] shifts = [];
+        if (breathing is not null && !epi)
+        {
+            var pe = phaseLr ? ex : ey;
+            double along = Math.Abs(pe.Y); // the body moves front to back; only that share lies on the phase-encode axis
+            double[]? lineSeconds = MrBreathing.LineSeconds(s, peMatrix);
+            if (lineSeconds is not null && along > 0)
+            {
+                motion = breathing.Weights(fractions, nu, nv, phaseLr, ax, ex, ey, d);
+                double phase = new Random(seed).NextDouble() * 2 * Math.PI;
+                shifts = lineSeconds.Select(t => along * breathing.ShiftMm(t, phase)).ToArray();
+            }
+        }
+        var signal = tissues.Select((t, i) => { var x = TissueSignal(s, t); return (Signal: x.Signal * keep[i], x.RatePerMs); }).ToArray(); // D266: washed-out blood
 
         var images = new Complex[bValues.Count][];
         for (int b = 0; b < bValues.Count; b++)
@@ -387,11 +418,11 @@ public static class MrStudyPipeline
             });
             double fovX = s.ReadoutFovMm, fovY = s.PhaseFovMm;
             Complex[] image = MrAcquisition.Acquire(water, rate, offRes, ax, ay, d, d, roMatrix, peMatrix, fovX, fovY, times, s.TeMs, phaseReference,
-                options.MaxDegreeOfParallelism, options.CancellationToken);
+                options.MaxDegreeOfParallelism, options.CancellationToken, motion, shifts, symmetricDecay: epi);
             if (separateFat && fat.Any(c => c != Complex.Zero))
             {
                 Complex[] fatImage = MrAcquisition.Acquire(fat, rate, fatOffRes, ax, ay, d, d, roMatrix, peMatrix, fovX, fovY, times, s.TeMs, phaseReference,
-                    options.MaxDegreeOfParallelism, options.CancellationToken);
+                    options.MaxDegreeOfParallelism, options.CancellationToken, motion, shifts, symmetricDecay: epi);
                 for (int i = 0; i < image.Length; i++) image[i] += fatImage[i];
             }
             images[b] = image;

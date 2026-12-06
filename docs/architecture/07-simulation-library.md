@@ -2049,8 +2049,10 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | File | Lines |
 |---|---|
 | [BrainWebModel.cs](#brainwebmodelcs) | 97 |
-| [MrAcquisition.cs](#mracquisitioncs) | 180 |
+| [MrAcquisition.cs](#mracquisitioncs) | 202 |
 | [MrBodyModel.cs](#mrbodymodelcs) | 225 |
+| [MrBreathing.cs](#mrbreathingcs) | 78 |
+| [MrFlow.cs](#mrflowcs) | 51 |
 | [MrHeadModel.cs](#mrheadmodelcs) | 155 |
 | [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 219 |
 | [MrLesions.CsfBleed.cs](#mrlesionscsfbleedcs) | 81 |
@@ -2079,7 +2081,7 @@ Reads a BrainWeb normal-brain anatomical model (Aubert-Broche et al., IEEE TMI 2
 
 ### MrAcquisition.cs
 
-`Olympus.Simulation/Physics/Mr/MrAcquisition.cs` · 180 lines
+`Olympus.Simulation/Physics/Mr/MrAcquisition.cs` · 202 lines
 
 One 2D slice acquired on a Cartesian k-space grid from a finer object and reconstructed by the inverse DFT. Readout along x (columns), phase encoding along y (rows). Each phase-encode line has its own acquisition time, and every object voxel contributes m·e^(−(t − t_decay)R)·e^(−i2πΔf(t − t_phase)), which gives k-space truncation, T2/T2* blur of echo trains and the EPI shift along phase encode. Object voxel n sits at (n − N/2)·d, image pixel j at (j − M/2)·FOV/M.
 
@@ -2101,6 +2103,30 @@ A voxel body and its organ labels as an MR head model (D253): labelled voxels ta
 | `FromCt(volume, labels, spacing, zMin, zMax, blood)` | `CtVoxelVolume` (non-contrast), `BodyLabels`, voxel edge and phantom z range (mm), optional painted-blood shares (D264) | `MrHeadModel` | Cubic LPS grid over the body's box (CT number above `GasHu`), 2×2×2 points per voxel; only present tissues get a map. |
 | `TissueOf(labelName)` | TotalSegmentator class | key or null | The class's tissue (bones: their marrow; brain: grey with white; trachea: air); null = by CT number. |
 | `TissueKeys`, `GasHu`, `Version` | — | constants | The 22 tissues a model can hold (with `MrLesions.ClotCore` for painted blood, D264); −500 HU; `mr-body-1`. |
+
+### MrBreathing.cs
+
+`Olympus.Simulation/Physics/Mr/MrBreathing.cs` · 78 lines
+
+A patient breathing freely during a series (D267): front-to-back sine motion, largest at the anterior wall, ghosts along the phase-encode axis.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `MrBreathing(period, anterior, posterior)`, `QuietFreeBreathing` | s, mm | record | 3.75 s, 3.2 mm, 0 mm (StatPearls; Jourdan 2021 scaled by Boussuges 2009). |
+| `LineSeconds(series, lines)` | `MrSeries`, phase lines | `double[]` or null | One line per TR, or one shot per TR for echo trains; null for single-shot EPI. |
+| `Weights(fractions, …)`, `ShiftMm(t, phase)` | slice fractions, directions | weights, mm | Each pixel's share of the anterior amplitude (0 outside the body); the wall's shift at a time. |
+
+### MrFlow.cs
+
+`Olympus.Simulation/Physics/Mr/MrFlow.cs` · 51 lines
+
+Flow voids (D266): spin-echo washout of flowing blood (Bradley 1984).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Remaining(spinEcho, te, thickness, velocity, normalZ)` | ms, mm, mm/s | `double` | 1 − v·\|normalZ\|·(TE/2)/thickness, clamped 0–1; 1 for a gradient echo. |
+| `VelocityOf(modelKey)`, `ArterialVelocityMmPerS`, `VenousVelocityMmPerS` | key | mm/s or null | 465 (Ramaekers 2024) and 184 (J Med Ultrasound 2022) for plain arterial and venous blood. |
+| `IsSpinEcho(kind)` | `MrSequenceKind` | `bool` | SE, TSE, IR-TSE, DWI. |
 
 ### MrHeadModel.cs
 
@@ -2211,6 +2237,7 @@ Series records and the stroke protocols. Every parameter names its source; the o
 | `MrSequenceKind`, `PhaseEncodeAxis` | — | enums | Spin echo, turbo spin echo, IR-TSE (FLAIR), gradient echo, SWI, diffusion EPI; AP or LR phase encoding. |
 | `MrSeries(...)` | name, kind, field, TR, TE, matrices, FOVs, phase axis, slices, thickness, source; init: TI, flip, ETL, echo spacing, gap, b-values, acceleration, fat suppression, averages, `ThreeDimensional`, `UnsourcedParameters` | record | One axial series. `SliceSpacingMm` = thickness + gap. |
 | `MrProtocol(name, field, series)` | — | record | A named set of series. |
+| `MrProtocols.Chest1p5T(coverage)` | chest length (mm) | protocol | D268: Biederer 2012's lung protocol, transverse: T1 3D GRE 4 mm, T2 FS FSE 5 mm, DWI; FOV 400 × 320. |
 | `MrProtocols.Abdomen1p5T(slices)` | slice count | protocol | D253: Agostini 2016 Table 1's 1.5 T liver protocol before contrast (T2 FS FSE, T1 out-of-phase/in-phase SPGR, DWI b 0/50/500), 7 mm slices + 1 mm gap, FOV 380 × 285 (Front Oncol 2021 Table 2); DWI TE and the T2's echo spacing listed as unsourced. |
 | `MrProtocols.Stroke1p5T`, `MrProtocols.Swi3T` | — | protocol, series | 1.5 T stroke protocol (Vitali 2022 Table 1; Parikh 2011; Nandigam 2009; Srivastava 2008, with the T1 SE matrix; MGH EPI printout; turbo factors, echo spacings and phase-encode directions from the UCSF QUEST protocol's Siemens Avanto 1.5 T printouts; readout along the larger FOV, as Siemens states the phase FoV as a percentage of the read FoV) and the 3 T SWI (Nandigam 2009; 67 partitions computed from its acquisition time). Phase encode: T1 SE A>>P (set on the scanner, the usual axial choice; the practice's physicist, D216), SWI R>>L (its 150 mm phase FOV folds the head over least across). Nothing unsourced. |
 | `FatSuppressionResidue`, `ReferenceWhiteMatterSnr` | — | constants | 0.18 (Xu 2020, proxy) and b = 0 SNR 20 (Laganà 2010, a floor). |
@@ -3069,7 +3096,7 @@ Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions ave
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `Pose` (D257: the centre and directions are in the scanner frame, turned into patient LPS by `ScannerPose.ToPatient`), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
+| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `Breathing` (D267: free-breathing ghosts, `MrBreathing`), `FlowVoids` (D266: spin-echo washout of flowing blood, `MrFlow`), `Pose` (D257: the centre and directions are in the scanner frame, turned into patient LPS by `ScannerPose.ToPatient`), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
 | `Run(request, ct)` | | `MrStudyResult` | Series results with images (rows anterior → posterior, columns right → left), timing, slice centre and normal. |
 | `BrainCentroid(model)` | model | LPS mm | Fraction-weighted centroid of grey and white matter (lesion maps included): the default slice centre; the grid centre when there is no brain. |
 | `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study (with `RowDirection`, `ColumnDirection` for a prescribed slice group). |

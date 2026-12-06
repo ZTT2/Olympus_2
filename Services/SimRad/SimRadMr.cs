@@ -42,7 +42,7 @@ public sealed class SimRadMr : ISimRadModality
     public const double BodyFieldMapMm = 3.0;
 
     /// <summary>The regions a body study images (D253): the abdomen protocol's; a chest or whole-body MR has no protocol yet.</summary>
-    public static IReadOnlySet<SimImagingRegion> BodyRegions { get; } = new HashSet<SimImagingRegion> { SimImagingRegion.AbdomenAndPelvis, SimImagingRegion.Pelvis };
+    public static IReadOnlySet<SimImagingRegion> BodyRegions { get; } = new HashSet<SimImagingRegion> { SimImagingRegion.AbdomenAndPelvis, SimImagingRegion.Pelvis, SimImagingRegion.Chest };
 
     private readonly Func<CancellationToken, MrHeadModel?> _head;
     private readonly Func<CtVoxelVolume?> _person;
@@ -151,17 +151,28 @@ public sealed class SimRadMr : ISimRadModality
     {
         ArgumentNullException.ThrowIfNull(body);
         ArgumentNullException.ThrowIfNull(order);
-        MrProtocol protocol = MrProtocols.Abdomen1p5T();
-        double spacing = protocol.Series[0].SliceSpacingMm;
-        int slices = Math.Max(1, (int)Math.Ceiling((body.ZMaxMm - body.ZMinMm) / spacing));
+        double coverage = body.ZMaxMm - body.ZMinMm;
+        MrProtocol protocol = order.Region == SimImagingRegion.Chest ? MrProtocols.Chest1p5T(coverage) // D268
+            : MrProtocols.Abdomen1p5T(Math.Max(1, (int)Math.Ceiling(coverage / MrProtocols.Abdomen1p5T().Series[0].SliceSpacingMm)));
         MrHeadModel m = body.Model;
         var centre = (m.OriginMm.X + (m.Nx - 1) * m.SpacingMm / 2, m.OriginMm.Y + (m.Ny - 1) * m.SpacingMm / 2, (body.ZMinMm + body.ZMaxMm) / 2);
-        return new MrStudyRequest(m, MrProtocols.Abdomen1p5T(slices).Series)
+        return new MrStudyRequest(m, protocol.Series)
         {
-            Seed = Math.Max(1, order.OrderId), CentreMm = centre, FieldMapMm = BodyFieldMapMm,
+            Seed = Math.Max(1, order.OrderId), CentreMm = centre, FieldMapMm = BodyFieldMapMm, FlowVoids = true, // D266
+            Breathing = BreathesFreely(order) ? MrBreathing.QuietFreeBreathing : null, // D267
             // D264: painted blood is hyperacute (oxygenated) blood, as the head's bleeds
             Overrides = m.TissueKeys.Contains(MrLesions.ClotCore) ? MrLesions.HyperacuteClot(protocol.FieldTesla) : new Dictionary<string, TissueOverride>(),
         };
+    }
+
+    /// <summary>
+    /// True when the patient cannot hold their breath or follow breathing commands for the scan (D267): a GCS of 8 or less, the usual line
+    /// for a patient who cannot protect their airway. Their series are free-breathing, with ghosts of the abdominal wall.
+    /// </summary>
+    public static bool BreathesFreely(SimImagingRequest order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return order.Neuro?.Gcs is <= 8;
     }
 
     /// <summary>A body study's findings: whose body, how it was sized, what of this patient is not shown.</summary>
@@ -176,7 +187,9 @@ public sealed class SimRadMr : ISimRadModality
         var text = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
             $"Simulated MR of a real adult {SimRadCt.PersonWord(order)}'s CT made into MR tissues, before contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
             + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
-        text.Append(" Blood shows its own T1 and T2: flow voids and breathing are not simulated.");
+        text.Append(BreathesFreely(order)
+            ? " Flowing blood in the large vessels is dark on the spin-echo series (flow voids). The patient could not hold their breath (GCS 8 or less): the abdominal wall's breathing puts ghosts across the images."
+            : " Flowing blood in the large vessels is dark on the spin-echo series (flow voids). The series are breath-held or triggered, so breathing shows no ghosts.");
         if (body.ShowsInjuries)
             text.Append(" Shows this patient's liver injury: ").Append(SimRadCt.LiverShownWords(order, ContrastPhase.NonContrast))
                 .Append(". The blood has the MR values of hyperacute (oxygenated) blood, as the head's bleeds (a stand-in for blood a few hours old).")
