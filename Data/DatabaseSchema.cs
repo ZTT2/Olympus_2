@@ -169,8 +169,10 @@ public static class DatabaseSchema
 
         if (includeSuites) SuiteSeeder.Run();
 
-        // The built-in reference models (D118) need the AppSettings table the suite step creates; legacy units
-        // whose make and model are among them are linked straight away.
+        // The built-in components (D281) and reference models (D118) need the AppSettings table the suite step
+        // creates; components go first, so the models' link fields resolve. Legacy units whose make and model are
+        // among the models are linked straight away.
+        ReferenceComponentSeeder.Run();
         if (ReferenceModelSeeder.Run() > 0) LinkUnitsToReferenceModels();
     }
 

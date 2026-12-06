@@ -185,8 +185,20 @@ public static class ReferenceComponents
 
     public static ReferenceComponent? GetComponent(int? id) => id is null ? null : GetComponents().FirstOrDefault(c => c.Id == id);
 
-    public static ReferenceComponent? GetComponentByUid(string? uid) =>
-        string.IsNullOrWhiteSpace(uid) ? null : GetComponents().FirstOrDefault(c => string.Equals(c.Uid, uid.Trim(), StringComparison.Ordinal));
+    /// <summary>
+    /// The catalogue entry with this Uid. A built-in model's link holds the computed Uid of a built-in component (D281);
+    /// when the user entered the same kind, make and model before it was seeded, the seed keeps theirs (random Uid), so
+    /// the link falls back to the entry whose computed Uid matches.
+    /// </summary>
+    public static ReferenceComponent? GetComponentByUid(string? uid)
+    {
+        if (string.IsNullOrWhiteSpace(uid)) return null;
+        var key = uid.Trim();
+        var all = GetComponents();
+        return all.FirstOrDefault(c => string.Equals(c.Uid, key, StringComparison.Ordinal))
+               ?? all.FirstOrDefault(c => string.Equals(
+                   SyncStore.Seeded("ReferenceComponents", ReferenceComponentSeeder.KeyOf(c.Kind, c.Make, c.Model)), key, StringComparison.Ordinal));
+    }
 
     /// <summary>Adds a catalogue entry; returns its ID. Throws when the make and model already exist in that catalogue.</summary>
     public static int AddComponent(ReferenceComponent component)

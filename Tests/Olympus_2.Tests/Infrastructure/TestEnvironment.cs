@@ -66,6 +66,7 @@ public static class TestEnvironment
 
         // No built-in reference models (D118): hundreds of them would change what most tests see; ReferenceModelSeederTests turn them on.
         Olympus_2.Models.ReferenceModelSeeder.Enabled = false;
+        Olympus_2.Models.ReferenceComponentSeeder.Enabled = false;
 
         // No built-in practice defaults either: each seeded database would import about 20 MB of practice templates; PracticeDefaultsTests turn them on.
         Olympus_2.Models.Testing.Suites.PracticeDefaults.Enabled = false;

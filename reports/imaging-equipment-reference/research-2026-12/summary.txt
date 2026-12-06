@@ -1,0 +1,8 @@
+Catalogue updated: ReferenceModels\built-in-models.json
+Input files: anodeheat.json, b01.json, b02.json, b03.json, b04.json, b05.json, b06.json, b07.json, b08.json, b09.json, b10.json, b11.json, b12.json, b13.json, b14.json, b15.json, b16.json, b17.json, b18.json, b19.json, b20.json, b21.json, b22.json, b23.json, b24.json, b25.json, b26.json, b27.json, b28.json, b29.json, b30.json, b31.json, b32.json, b33.json, b34.json, b35.json, b36.json, b37.json, b38.json, b39.json, b40.json, b41.json, b42.json, b43.json, b44.json, b45.json, b46.json, b47.json, b48.json, b49.json, ge-leads.json
+Research entries: 926; models filled: 635
+Values applied: 3231; already present and equal: 2376
+Conflicts (not applied): 161; rejects: 54; link names: 9; keys marked unknown: 14272
+Components: 471 added (471 in all), 1006 values filled; links written: 1346
+Catalogue version: 8 -> 9; component catalogue: 9 -> 9
+Reports: Claude outputs\spec-research\apply

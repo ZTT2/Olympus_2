@@ -1,0 +1,1347 @@
+file,id,model,kind,make,component,uid,values given
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PVI-475BT,d109ec09b2c36c82fa8be53a8e144334,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PVT-382BT,c5cca375fd1e27f254f7e5c4a90ce77a,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PVT-482BT,fc42941f1152d48a707e44fc6ce15783,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PVT-674BT,a9f287a96729fe521afa2fbca4833b91,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PST-25BT,9b5de9cbd9fe0da5bbb5802f2352ea55,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PST-30BT,f74128cb7d4d4cf9cad203fe605093eb,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PST-50BT,674e1a8d9447d4db5beff1c6ecb2b221,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PSI-70BT,54ea16c0bf897645ed26b19125401015,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLT-704SBT,0edb17812d375b3b893607b4db15be37,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLT-705BT,c8de1740863e1fa6dee914a886a59f31,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLT-1005BT,a654ef6a253e7ac643afd67412af4646,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLT-1204BT,7f36dc3a8586449cfba29f9ef3aeecb4,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLT-1202BT,efaf4fb33e50381832e88f9248965317,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PVT-781VTE,c0d522c2b8c09242170872073f89f7ff,4
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PC-20M,18ce461fe72276f2b7239808d2a513ca,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PVI-475BX,366ecc62dfc7c4af7fb83e239eac5e8f,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PSI-30BX,6ccd2030cc30672ebd2bc1cc2f41e820,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PSI-50VX,0b1ee373358e4f46319162a67df74f49,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLI-705BX,bc7546af3803b183ccbafa621a53390a,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLI-1205BX,1fe67b42fa861982a07000cf8b8c5a85,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLI-2002BT,57dbe6c7f54aaf9f7aaaba1c0af0550f,5
+b01.json,IM-00413,Canon Medical Systems Aplio i900,Transducer,Canon Medical Systems,PLI-2004BX,388aab35980154c8b1d8eaa85fae9f03,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PVI-475BT,d109ec09b2c36c82fa8be53a8e144334,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PVT-382BT,c5cca375fd1e27f254f7e5c4a90ce77a,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PVT-482BT,fc42941f1152d48a707e44fc6ce15783,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PVT-674BT,a9f287a96729fe521afa2fbca4833b91,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PST-25BT,9b5de9cbd9fe0da5bbb5802f2352ea55,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PST-30BT,f74128cb7d4d4cf9cad203fe605093eb,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PST-50BT,674e1a8d9447d4db5beff1c6ecb2b221,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PSI-70BT,54ea16c0bf897645ed26b19125401015,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLT-704SBT,0edb17812d375b3b893607b4db15be37,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLT-705BT,c8de1740863e1fa6dee914a886a59f31,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLT-1005BT,a654ef6a253e7ac643afd67412af4646,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLT-1204BT,7f36dc3a8586449cfba29f9ef3aeecb4,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLT-1202BT,efaf4fb33e50381832e88f9248965317,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PVT-781VTE,c0d522c2b8c09242170872073f89f7ff,4
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PC-20M,18ce461fe72276f2b7239808d2a513ca,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PVI-475BX,366ecc62dfc7c4af7fb83e239eac5e8f,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PSI-30BX,6ccd2030cc30672ebd2bc1cc2f41e820,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PSI-50VX,0b1ee373358e4f46319162a67df74f49,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLI-705BX,bc7546af3803b183ccbafa621a53390a,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLI-1205BX,1fe67b42fa861982a07000cf8b8c5a85,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLI-2002BT,57dbe6c7f54aaf9f7aaaba1c0af0550f,5
+b01.json,IM-00412,Canon Medical Systems Aplio i800,Transducer,Canon Medical Systems,PLI-2004BX,388aab35980154c8b1d8eaa85fae9f03,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PVI-475BT,d109ec09b2c36c82fa8be53a8e144334,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PVT-382BT,c5cca375fd1e27f254f7e5c4a90ce77a,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PVT-482BT,fc42941f1152d48a707e44fc6ce15783,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PVT-674BT,a9f287a96729fe521afa2fbca4833b91,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PST-25BT,9b5de9cbd9fe0da5bbb5802f2352ea55,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PST-30BT,f74128cb7d4d4cf9cad203fe605093eb,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PST-50BT,674e1a8d9447d4db5beff1c6ecb2b221,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PSI-70BT,54ea16c0bf897645ed26b19125401015,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLT-704SBT,0edb17812d375b3b893607b4db15be37,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLT-705BT,c8de1740863e1fa6dee914a886a59f31,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLT-1005BT,a654ef6a253e7ac643afd67412af4646,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLT-1204BT,7f36dc3a8586449cfba29f9ef3aeecb4,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLT-1202BT,efaf4fb33e50381832e88f9248965317,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PVT-781VTE,c0d522c2b8c09242170872073f89f7ff,4
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PC-20M,18ce461fe72276f2b7239808d2a513ca,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PVI-475BX,366ecc62dfc7c4af7fb83e239eac5e8f,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PSI-30BX,6ccd2030cc30672ebd2bc1cc2f41e820,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PSI-50VX,0b1ee373358e4f46319162a67df74f49,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLI-705BX,bc7546af3803b183ccbafa621a53390a,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLI-1205BX,1fe67b42fa861982a07000cf8b8c5a85,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLI-2002BT,57dbe6c7f54aaf9f7aaaba1c0af0550f,5
+b01.json,IM-00411,Canon Medical Systems Aplio i700,Transducer,Canon Medical Systems,PLI-2004BX,388aab35980154c8b1d8eaa85fae9f03,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PVI-475BT,d109ec09b2c36c82fa8be53a8e144334,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PVT-382BT,c5cca375fd1e27f254f7e5c4a90ce77a,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PVT-482BT,fc42941f1152d48a707e44fc6ce15783,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PVT-674BT,a9f287a96729fe521afa2fbca4833b91,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PST-25BT,9b5de9cbd9fe0da5bbb5802f2352ea55,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PST-30BT,f74128cb7d4d4cf9cad203fe605093eb,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PST-50BT,674e1a8d9447d4db5beff1c6ecb2b221,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PSI-70BT,54ea16c0bf897645ed26b19125401015,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PLT-704SBT,0edb17812d375b3b893607b4db15be37,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PLT-705BT,c8de1740863e1fa6dee914a886a59f31,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PLT-1005BT,a654ef6a253e7ac643afd67412af4646,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PLT-1204BT,7f36dc3a8586449cfba29f9ef3aeecb4,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PLT-1202BT,efaf4fb33e50381832e88f9248965317,5
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PVT-781VTE,c0d522c2b8c09242170872073f89f7ff,4
+b01.json,IM-00410,Canon Medical Systems Aplio i600,Transducer,Canon Medical Systems,PC-20M,18ce461fe72276f2b7239808d2a513ca,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PVT-375BT,b6398fc3bcc44dea1508381ef0cba641,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PVT-382BT,c5cca375fd1e27f254f7e5c4a90ce77a,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PVT-674BT,a9f287a96729fe521afa2fbca4833b91,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PVT-712BT,8b42c88dd8adc2e14c8fba74176a72b6,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PLT-604AT,f4691139407f81642f449f166d2ff8a5,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PLT-704SBT,0edb17812d375b3b893607b4db15be37,4
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PLT-1005BT,a654ef6a253e7ac643afd67412af4646,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PLT-1204BT,7f36dc3a8586449cfba29f9ef3aeecb4,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PST-25BT,9b5de9cbd9fe0da5bbb5802f2352ea55,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PST-30BT,f74128cb7d4d4cf9cad203fe605093eb,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PST-50BT,674e1a8d9447d4db5beff1c6ecb2b221,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PET-512MC,1d99b111d831aa17c7ddbde1bbcc154c,3
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PVT-675MV,fd6c3b0d0987392290e87aeb79aef870,4
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PVT-781VT,dcb644eb9fcf80e54c8b3eead0fbb3b2,3
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PC-50M,68c5d486d4cacbdc2738cb75b32ff752,5
+b01.json,IM-00405,Canon Medical Systems Aplio 500,Transducer,Canon Medical Systems,PLT-1204BX,233df0afef426b6b6b8ffdf582e40e1c,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PVT-375BT,b6398fc3bcc44dea1508381ef0cba641,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PVT-382BT,c5cca375fd1e27f254f7e5c4a90ce77a,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PVT-674BT,a9f287a96729fe521afa2fbca4833b91,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PVT-712BT,8b42c88dd8adc2e14c8fba74176a72b6,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PLT-604AT,f4691139407f81642f449f166d2ff8a5,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PLT-704SBT,0edb17812d375b3b893607b4db15be37,4
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PLT-1005BT,a654ef6a253e7ac643afd67412af4646,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PLT-1204BT,7f36dc3a8586449cfba29f9ef3aeecb4,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PST-25BT,9b5de9cbd9fe0da5bbb5802f2352ea55,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PST-30BT,f74128cb7d4d4cf9cad203fe605093eb,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PST-50BT,674e1a8d9447d4db5beff1c6ecb2b221,5
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PET-512MC,1d99b111d831aa17c7ddbde1bbcc154c,3
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PVT-675MV,fd6c3b0d0987392290e87aeb79aef870,4
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PVT-781VT,dcb644eb9fcf80e54c8b3eead0fbb3b2,3
+b01.json,IM-00404,Canon Medical Systems Aplio 400,Transducer,Canon Medical Systems,PC-50M,68c5d486d4cacbdc2738cb75b32ff752,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PVT-375BT,b6398fc3bcc44dea1508381ef0cba641,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PVT-382BT,c5cca375fd1e27f254f7e5c4a90ce77a,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PVT-674BT,a9f287a96729fe521afa2fbca4833b91,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PVT-712BT,8b42c88dd8adc2e14c8fba74176a72b6,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PLT-604AT,f4691139407f81642f449f166d2ff8a5,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PLT-704SBT,0edb17812d375b3b893607b4db15be37,4
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PLT-1005BT,a654ef6a253e7ac643afd67412af4646,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PLT-1204BT,7f36dc3a8586449cfba29f9ef3aeecb4,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PST-25BT,9b5de9cbd9fe0da5bbb5802f2352ea55,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PST-30BT,f74128cb7d4d4cf9cad203fe605093eb,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PST-50BT,674e1a8d9447d4db5beff1c6ecb2b221,5
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PET-512MC,1d99b111d831aa17c7ddbde1bbcc154c,3
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PVT-675MV,fd6c3b0d0987392290e87aeb79aef870,4
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PVT-781VT,dcb644eb9fcf80e54c8b3eead0fbb3b2,3
+b01.json,IM-00403,Canon Medical Systems Aplio 300,Transducer,Canon Medical Systems,PC-50M,68c5d486d4cacbdc2738cb75b32ff752,5
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,C8x,cd219eeb300413c44d47b205ddf798ce,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,C11x,18201e382a8adb28a57595f0c0df76dd,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,C35x,059cf0eebc4aeab4edfaac5a8c076255,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,rC60xi,2827a8b1f654df3f7a7713da7171d716,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,HFL38xi,7d64ae194eb42e00d37bab828d35dda8,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,HFL50x,f5506717bd4a0438772e7f7c6a21d239,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,HSL25x,a020602b968837e774033c5955cea3b7,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,L25x,62573556c5f21f0ed2a6c26adb66c7af,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,L38xi,33322c2a510e212e59677cb0f2f3d2f2,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,ICTx,8eb5e33c4fbeea8f1a2b6222446cd002,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,P10x,0ab51e456d03e20e889a4a79671a1c8d,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,P11x,8322d53f1e53d4bf8ec35b3823a5b4b2,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,rP19x,e8e7232e443ac9d4dc6e7d5916bc74b9,4
+b02.json,IM-10167,Fujifilm Sonosite Sonosite Edge II,Transducer,Fujifilm Sonosite,TEExi,6cb7c5fac60752a58420bb8cf7cb4b10,3
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,C8x,cd219eeb300413c44d47b205ddf798ce,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,C11x,18201e382a8adb28a57595f0c0df76dd,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,C35x,059cf0eebc4aeab4edfaac5a8c076255,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,rC60xi,2827a8b1f654df3f7a7713da7171d716,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,HFL38xi,7d64ae194eb42e00d37bab828d35dda8,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,HFL50x,f5506717bd4a0438772e7f7c6a21d239,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,HSL25x,a020602b968837e774033c5955cea3b7,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,L25x,62573556c5f21f0ed2a6c26adb66c7af,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,L38xi,33322c2a510e212e59677cb0f2f3d2f2,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,ICTx,8eb5e33c4fbeea8f1a2b6222446cd002,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,P10x,0ab51e456d03e20e889a4a79671a1c8d,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,P11x,8322d53f1e53d4bf8ec35b3823a5b4b2,4
+b02.json,IM-10172,Fujifilm Sonosite Sonosite SII,Transducer,Fujifilm Sonosite,rP19x,e8e7232e443ac9d4dc6e7d5916bc74b9,4
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,C11x,18201e382a8adb28a57595f0c0df76dd,4
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,HFL38x,1a9872a52db1828081c0bf1fc6c7f3c6,4
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,SLAx,99890e624e3ed692582164de4123a86c,4
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,ICTx,8eb5e33c4fbeea8f1a2b6222446cd002,4
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,P10x,0ab51e456d03e20e889a4a79671a1c8d,4
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,P21x,07c7e26e040ddadd06a439f85e189cee,4
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,D2x,892f7e285cad573ae8fcb04320e0d32e,3
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,TEEx,cac06abf96ca0b6a9b43b5ee07b150ca,3
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,C8x,cd219eeb300413c44d47b205ddf798ce,4
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,C60x,84f47fd5ae308c1cf237419e72ee9651,2
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,HFL50x,f5506717bd4a0438772e7f7c6a21d239,3
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,L25x,62573556c5f21f0ed2a6c26adb66c7af,3
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,L38xi,33322c2a510e212e59677cb0f2f3d2f2,3
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,L38x,e0a8cb81db46a4a4e3050869f2bcc3be,2
+b02.json,IM-10166,Fujifilm Sonosite Sonosite Edge,Transducer,Fujifilm Sonosite,P11x,8322d53f1e53d4bf8ec35b3823a5b4b2,3
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,L38xi,33322c2a510e212e59677cb0f2f3d2f2,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,HFL38x,1a9872a52db1828081c0bf1fc6c7f3c6,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,HFL50x,f5506717bd4a0438772e7f7c6a21d239,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,L25x,62573556c5f21f0ed2a6c26adb66c7af,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,C8x,cd219eeb300413c44d47b205ddf798ce,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,C11x,18201e382a8adb28a57595f0c0df76dd,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,C60xi,1887168611ff9fa261c0ad77a8d3a08f,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,ICTx,8eb5e33c4fbeea8f1a2b6222446cd002,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,P21x,07c7e26e040ddadd06a439f85e189cee,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,P10x,0ab51e456d03e20e889a4a79671a1c8d,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,SLAx,99890e624e3ed692582164de4123a86c,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,P11x,8322d53f1e53d4bf8ec35b3823a5b4b2,4
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,TEExi,6cb7c5fac60752a58420bb8cf7cb4b10,3
+b02.json,IM-10169,Fujifilm Sonosite Sonosite M-Turbo,Transducer,Fujifilm Sonosite,D2x,892f7e285cad573ae8fcb04320e0d32e,3
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,C11/8-5,01711322ad0daa21cd0ae680af4ababf,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,C15/4-2,0e92f31927c27297cee15fae33af9a2e,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,C60e/5-2,25873059d7bbf21e7a50c3e85fe7228d,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,C8/8-5,5e20af10fc8db47e476a312380b1461e,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,HFL38/12-5,b0bd2084b479b2a001f990082d95e0f9,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,HST/10-5,90813a0ff2430d5558640ccc2c442d7b,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,L25/10-5,5e77a3eb9284d6b77d76f3924b8d55de,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,L38/10-5,95b6bb04b638d78b2ac846d79d66e46c,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,LAP/10-5,073d6153b502901f972f4c32a45271c2,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,ICT/8-5,be297aac654c6159978acec9fe5105d1,4
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,MPT/7-4,6d11372beb022cb63b15f08c7c8dbeb5,3
+b02.json,IM-10170,Fujifilm Sonosite Sonosite MicroMaxx,Transducer,Fujifilm Sonosite,D2 (2 MHz pencil),9ffcb77454b5875376013fdd7768dacc,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,C11/8-5,01711322ad0daa21cd0ae680af4ababf,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,C15/4-2,0e92f31927c27297cee15fae33af9a2e,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,C60/5-2,a1e37f05e833d96db5900e75dfc4e9b4,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,C8/8-5,5e20af10fc8db47e476a312380b1461e,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,HST/10-5,90813a0ff2430d5558640ccc2c442d7b,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,L25/10-5,5e77a3eb9284d6b77d76f3924b8d55de,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,L38/10-5,95b6bb04b638d78b2ac846d79d66e46c,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,L52/10-5,b50745a451028fc31a0546e161ebdfe1,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,ICT/8-5,be297aac654c6159978acec9fe5105d1,4
+b02.json,IM-10173,Fujifilm Sonosite Sonosite Titan,Transducer,Fujifilm Sonosite,D2 (2 MHz pencil),9ffcb77454b5875376013fdd7768dacc,4
+b02.json,IM-00458,Fujifilm Sonosite Sonosite MT,Transducer,Fujifilm Sonosite,C5-1,10b438098b96a5e71c7c745803c72e40,4
+b02.json,IM-00458,Fujifilm Sonosite Sonosite MT,Transducer,Fujifilm Sonosite,IC10-3,084b83c25917c6d16822c285ecc0e02b,4
+b02.json,IM-00458,Fujifilm Sonosite Sonosite MT,Transducer,Fujifilm Sonosite,L12-3,938d94cd056e529072ba34966ded709c,4
+b02.json,IM-00458,Fujifilm Sonosite Sonosite MT,Transducer,Fujifilm Sonosite,L15-4,a3a3ebf16f5ffe63199493f49b4da6c4,4
+b02.json,IM-00458,Fujifilm Sonosite Sonosite MT,Transducer,Fujifilm Sonosite,L19-5,1fc94be9696dac03f2716f648c8bef35,4
+b02.json,IM-00458,Fujifilm Sonosite Sonosite MT,Transducer,Fujifilm Sonosite,P5-1,4ec60c50b22d032ec63c3aa9c3d4ac5d,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,C5-1,10b438098b96a5e71c7c745803c72e40,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,C10-3,0456f0a89ac9dc0afa6968f5aab0585c,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,L19-5,1fc94be9696dac03f2716f648c8bef35,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,L12-3,938d94cd056e529072ba34966ded709c,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,L15-4,a3a3ebf16f5ffe63199493f49b4da6c4,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,L13-6,9f1815474a2fdc2168dde2c349f6d398,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,P5-1,4ec60c50b22d032ec63c3aa9c3d4ac5d,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,P11-3,adcabfffbebc5306df5301584e5e617d,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,IC10-3,084b83c25917c6d16822c285ecc0e02b,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,T8-3,c88fbf060137c064bbaf60ac39dad493,4
+b02.json,IM-00457,Fujifilm Sonosite Sonosite LX,Transducer,Fujifilm Sonosite,UHF46-20,168bb79160786784d919a2fd42fe124e,3
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,C5-1,10b438098b96a5e71c7c745803c72e40,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,C10-3,0456f0a89ac9dc0afa6968f5aab0585c,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,L19-5,1fc94be9696dac03f2716f648c8bef35,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,L12-3,938d94cd056e529072ba34966ded709c,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,L15-4,a3a3ebf16f5ffe63199493f49b4da6c4,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,L13-6,9f1815474a2fdc2168dde2c349f6d398,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,P5-1,4ec60c50b22d032ec63c3aa9c3d4ac5d,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,P11-3,adcabfffbebc5306df5301584e5e617d,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,IC10-3,084b83c25917c6d16822c285ecc0e02b,4
+b02.json,IM-00459,Fujifilm Sonosite Sonosite PX,Transducer,Fujifilm Sonosite,T8-3,c88fbf060137c064bbaf60ac39dad493,4
+b02.json,IM-10168,Fujifilm Sonosite Sonosite iViz,Transducer,Fujifilm Sonosite,C60v,2257b1841d52e75536cebae370bc4ad7,3
+b02.json,IM-10168,Fujifilm Sonosite Sonosite iViz,Transducer,Fujifilm Sonosite,L25v,804961640e3cdf23fc75bc21d7d8e1d6,4
+b02.json,IM-10168,Fujifilm Sonosite Sonosite iViz,Transducer,Fujifilm Sonosite,L38v,02a4374bbdabbdb6539a3a837464ed36,4
+b02.json,IM-10168,Fujifilm Sonosite Sonosite iViz,Transducer,Fujifilm Sonosite,P21v,2558f7c9eff30206310023a54f6e6b00,4
+b02.json,IM-10171,Fujifilm Sonosite Sonosite NanoMaxx,Transducer,Fujifilm Sonosite,L38n,c54ea9c1368bdaea7f1952d68e2f1839,4
+b02.json,IM-10171,Fujifilm Sonosite Sonosite NanoMaxx,Transducer,Fujifilm Sonosite,L25n,e65e32a0668f355627cfaa67dc87a555,4
+b02.json,IM-10171,Fujifilm Sonosite Sonosite NanoMaxx,Transducer,Fujifilm Sonosite,C11n,e3686840a6387008dfaa9ca359699c17,4
+b02.json,IM-10171,Fujifilm Sonosite Sonosite NanoMaxx,Transducer,Fujifilm Sonosite,C60n,2e8425a1a94ec8addc1f80c5cd502b6a,4
+b02.json,IM-10171,Fujifilm Sonosite Sonosite NanoMaxx,Transducer,Fujifilm Sonosite,P21n,46fc52793064a7a3604985603ac38107,4
+b02.json,IM-10171,Fujifilm Sonosite Sonosite NanoMaxx,Transducer,Fujifilm Sonosite,ICTn,f7dd42a0a95234024426dca9d543ece0,4
+b02.json,IM-00460,Fujifilm Sonosite Sonosite ST,Transducer,Fujifilm Sonosite,C5-1,10b438098b96a5e71c7c745803c72e40,4
+b02.json,IM-00460,Fujifilm Sonosite Sonosite ST,Transducer,Fujifilm Sonosite,C10-3,0456f0a89ac9dc0afa6968f5aab0585c,4
+b02.json,IM-00460,Fujifilm Sonosite Sonosite ST,Transducer,Fujifilm Sonosite,P5-1,4ec60c50b22d032ec63c3aa9c3d4ac5d,4
+b02.json,IM-00460,Fujifilm Sonosite Sonosite ST,Transducer,Fujifilm Sonosite,L12-3,938d94cd056e529072ba34966ded709c,4
+b02.json,IM-00460,Fujifilm Sonosite Sonosite ST,Transducer,Fujifilm Sonosite,L13-6,9f1815474a2fdc2168dde2c349f6d398,4
+b02.json,IM-00460,Fujifilm Sonosite Sonosite ST,Transducer,Fujifilm Sonosite,L15-4,a3a3ebf16f5ffe63199493f49b4da6c4,4
+b02.json,IM-00460,Fujifilm Sonosite Sonosite ST,Transducer,Fujifilm Sonosite,L19-5,1fc94be9696dac03f2716f648c8bef35,4
+b02.json,IM-00460,Fujifilm Sonosite Sonosite ST,Transducer,Fujifilm Sonosite,IC10-3,084b83c25917c6d16822c285ecc0e02b,4
+b02.json,IM-00461,Fujifilm Sonosite Sonosite ST PRO,Transducer,Fujifilm Sonosite,C10-3,0456f0a89ac9dc0afa6968f5aab0585c,4
+b02.json,IM-00461,Fujifilm Sonosite Sonosite ST PRO,Transducer,Fujifilm Sonosite,C5-1,10b438098b96a5e71c7c745803c72e40,4
+b02.json,IM-00461,Fujifilm Sonosite Sonosite ST PRO,Transducer,Fujifilm Sonosite,IC10-3,084b83c25917c6d16822c285ecc0e02b,4
+b02.json,IM-00461,Fujifilm Sonosite Sonosite ST PRO,Transducer,Fujifilm Sonosite,L12-3,938d94cd056e529072ba34966ded709c,4
+b02.json,IM-00461,Fujifilm Sonosite Sonosite ST PRO,Transducer,Fujifilm Sonosite,L15-4,a3a3ebf16f5ffe63199493f49b4da6c4,4
+b02.json,IM-00461,Fujifilm Sonosite Sonosite ST PRO,Transducer,Fujifilm Sonosite,L19-5,1fc94be9696dac03f2716f648c8bef35,4
+b02.json,IM-00461,Fujifilm Sonosite Sonosite ST PRO,Transducer,Fujifilm Sonosite,L13-6,9f1815474a2fdc2168dde2c349f6d398,4
+b02.json,IM-00461,Fujifilm Sonosite Sonosite ST PRO,Transducer,Fujifilm Sonosite,P5-1,4ec60c50b22d032ec63c3aa9c3d4ac5d,4
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PSU-25BT,59df680df881df6de690dc7534fe140a,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PSU-30BT,a0f78de18581990d6592815027cbf236,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PSU-50BT,e80e29e5884bd1c2c990d0bf0fdfc7ac,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PVU-375BT,5dfd283419109dc23d005d19774e3578,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PVU-382BT,1c4662ea1bf4866d7d3732ebc299d289,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PVU-674BT,2562a4458b6b7f03c27be5385ae664ce,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PVU-712BT,c3090b98aa58d6894b5589ff9370bb28,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PLU-704BT,b492fbed54a336e83ccc10da5fb1e0df,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PLU-1005BT,e3a2b3867e4fd462ae18b1c186827f79,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PLU-1204BT,8cf6590b9e0bdffdda2ef110e79a3785,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PVU-745BTF,c6527e9436fa6c5f5cca45e9caf1f612,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PVU-681MVL,d36adb130bd70cfedea2afa33afbce6c,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PET-512MC,1d99b111d831aa17c7ddbde1bbcc154c,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PET-805LA,36a9d9d8db1bb573f3ad2f714699cb4c,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PC-20M,18ce461fe72276f2b7239808d2a513ca,0
+b02.json,IM-00423,Canon Medical Systems Xario 200,Transducer,Canon Medical Systems,PC-50M,68c5d486d4cacbdc2738cb75b32ff752,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PSU-25BT,59df680df881df6de690dc7534fe140a,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PSU-30BT,a0f78de18581990d6592815027cbf236,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PSU-50BT,e80e29e5884bd1c2c990d0bf0fdfc7ac,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PVU-375BT,5dfd283419109dc23d005d19774e3578,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PVU-382BT,1c4662ea1bf4866d7d3732ebc299d289,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PVU-674BT,2562a4458b6b7f03c27be5385ae664ce,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PVU-712BT,c3090b98aa58d6894b5589ff9370bb28,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PLU-704BT,b492fbed54a336e83ccc10da5fb1e0df,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PLU-1005BT,e3a2b3867e4fd462ae18b1c186827f79,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PLU-1204BT,8cf6590b9e0bdffdda2ef110e79a3785,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PVU-745BTF,c6527e9436fa6c5f5cca45e9caf1f612,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PVU-681MVL,d36adb130bd70cfedea2afa33afbce6c,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PET-512MC,1d99b111d831aa17c7ddbde1bbcc154c,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PET-805LA,36a9d9d8db1bb573f3ad2f714699cb4c,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PC-20M,18ce461fe72276f2b7239808d2a513ca,0
+b02.json,IM-00424,Canon Medical Systems Xario 200G,Transducer,Canon Medical Systems,PC-50M,68c5d486d4cacbdc2738cb75b32ff752,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PSU-25BT,59df680df881df6de690dc7534fe140a,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PSU-30BT,a0f78de18581990d6592815027cbf236,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PSU-50BT,e80e29e5884bd1c2c990d0bf0fdfc7ac,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PVU-375BT,5dfd283419109dc23d005d19774e3578,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PVU-382BT,1c4662ea1bf4866d7d3732ebc299d289,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PVU-674BT,2562a4458b6b7f03c27be5385ae664ce,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PVU-712BT,c3090b98aa58d6894b5589ff9370bb28,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PLU-704BT,b492fbed54a336e83ccc10da5fb1e0df,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PLU-1005BT,e3a2b3867e4fd462ae18b1c186827f79,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PLU-1204BT,8cf6590b9e0bdffdda2ef110e79a3785,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PVU-745BTF,c6527e9436fa6c5f5cca45e9caf1f612,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PVU-681MVL,d36adb130bd70cfedea2afa33afbce6c,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PET-512MC,1d99b111d831aa17c7ddbde1bbcc154c,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PET-805LA,36a9d9d8db1bb573f3ad2f714699cb4c,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PC-20M,18ce461fe72276f2b7239808d2a513ca,0
+b02.json,IM-00422,Canon Medical Systems Xario 100G,Transducer,Canon Medical Systems,PC-50M,68c5d486d4cacbdc2738cb75b32ff752,0
+b02.json,IM-00425,Canon Medical Systems Xario XG,Transducer,Canon Medical Systems,PVT-375BT,b6398fc3bcc44dea1508381ef0cba641,0
+b02.json,IM-00425,Canon Medical Systems Xario XG,Transducer,Canon Medical Systems,PVT-661VT,0a05ae054dc3d730c5a6f178c729762b,0
+b02.json,IM-00425,Canon Medical Systems Xario XG,Transducer,Canon Medical Systems,PLT-1202S,399213bde9242decb1fb88b90c3df4c4,0
+b02.json,IM-00425,Canon Medical Systems Xario XG,Transducer,Canon Medical Systems,PST-25BT,9b5de9cbd9fe0da5bbb5802f2352ea55,0
+b02.json,IM-00425,Canon Medical Systems Xario XG,Transducer,Canon Medical Systems,PVT-575MV,846906848a723ac98df4e139d3161cb1,0
+b02.json,IM-00425,Canon Medical Systems Xario XG,Transducer,Canon Medical Systems,PET-510MB,6aad0645ae722acc710e05bc113ab819,0
+b02.json,IM-00425,Canon Medical Systems Xario XG,Transducer,Canon Medical Systems,PC-20M,18ce461fe72276f2b7239808d2a513ca,0
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,C11xp,41248b3960effd6ff2b03d07a442aa6e,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,C35xp,22fa753ecef0025148267f91e3d92f81,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,C60xp,714159e5d13e86f129fe83faa92fbbcb,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,HFL38xp,f3ef78c0ac3618906c24ce18e004d722,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,HFL50xp,30b06beed71874bb87dfd589d4e2a44f,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,HSL25xp,6de18ab36564e1d768cf9d595a7d0b7b,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,ICTxp,35e9e5583d07de3ce7e6ba19da16f7e5,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,L25xp,892fdb2add97623d04690e4c7a52a176,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,L38xp,13b1879c72d41b1c77c3d63105ca3374,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,P10xp,5149a2b2af276c57ed2ebb5f0eefc83b,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,rP19xp,91d9bbb79645830ee9af80b01427a086,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,P21xp,a6e1a8fcd6e299ed870d4e6a76673f09,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,D2xp,697d898d05cfe28805bacc1434b3d5e3,2
+b03.json,IM-10174,Fujifilm Sonosite Sonosite X-Porte,Transducer,Fujifilm Sonosite,TEExp,20c68ff692bfea10f8b329ad6bc5fc4b,3
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,C22K,992d129621df5fe2c97abc25cb2e3da9,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,C251,c0b68ae4033f8dd23ad3c3bb88828ffd,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,C252,b33e571a63d61f1690e9f588f6115b8b,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,C35,8f9093be77866ca95cb423b62a540c12,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,C42,cc0cbe1bb6ece3f5a2ff751e89f8f742,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,L441,393bd53799523644938eb1c88dd5726f,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,L44K,8f6967463da07edda6b34a043abd9847,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,L53K,6e74dca4a016e88d0a238e53281ad885,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,L55,6483e6b787014f16900071454d79b514,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,L64,09d29e6ae7075c37d874bcc321162a75,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,S31,23fe4fcecd397cfd6c3a7c5ebeb5030c,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,S121,48f768317f8dfa211100766cea8b7bbe,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,S42,f5e31c3e0bf91928f2294b358995fc33,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,VC35,b2278d64ff79a807d7a0dc899757db6a,0
+b03.json,IM-00454,Fujifilm ARIETTA 850,Transducer,Fujifilm,VC41V,cd88a31badae81d5277807509ec13f17,0
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,C1-6VN-D,8298b8a14bdc7b2c328bdf2ad9557ae1,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,C2-9VN-D,2b3edf5135498b7c0d7111a2bf0b092e,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,C2-7-D,4cc7aca76a68718ad5d60360d021f8a7,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,C3-10-D,5b4e1200cd4160045535617e418115bc,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,IC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,L2-9-D,8a2a2651da57b4345d3152fac6d31b42,4
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,L2-9VN-D,256d1d0cd01b2ebcf6d3545686e9f0e3,4
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,4
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,4
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,RAB6-D,88324aab6036ffc77314c93379aac2e8,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,RIC5-9-D,1ff0207cf774426e64467de97fc8f17e,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,5
+b04.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,4
+b04.json,IM-00465,GE HealthCare LOGIQ E10s,Transducer,GE HealthCare,12S-D,4cecc7cf46f4f01252ebfb50b3ba4d7f,0
+b04.json,IM-00465,GE HealthCare LOGIQ E10s,Transducer,GE HealthCare,L4-20t-D,d775c1584f3f101fc33f0de008dcb0c4,0
+b04.json,IM-00465,GE HealthCare LOGIQ E10s,Transducer,GE HealthCare,RIC5-9-D,1ff0207cf774426e64467de97fc8f17e,1
+b04.json,IM-00468,GE HealthCare LOGIQ Fortis,Transducer,GE HealthCare,L4-20t-D,d775c1584f3f101fc33f0de008dcb0c4,0
+b04.json,IM-00468,GE HealthCare LOGIQ Fortis,Transducer,GE HealthCare,P8D,3202f4adee0d4dea07eaf37cb9f373cc,0
+b04.json,IM-00468,GE HealthCare LOGIQ Fortis,Transducer,GE HealthCare,L3-9i-D,e4156ec4067369cca566a3f7ac1c136f,0
+b04.json,IM-00468,GE HealthCare LOGIQ Fortis,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+b04.json,IM-00468,GE HealthCare LOGIQ Fortis,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,0
+b04.json,IM-00468,GE HealthCare LOGIQ Fortis,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+b04.json,IM-00468,GE HealthCare LOGIQ Fortis,Transducer,GE HealthCare,L6-24-D,d88f3cd48da499023c9b2547340e9ff3,0
+b04.json,IM-00468,GE HealthCare LOGIQ Fortis,Transducer,GE HealthCare,IC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,C1-6VN-D,8298b8a14bdc7b2c328bdf2ad9557ae1,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,C1-5-D,807807493dc8239357c1591e014b7c4d,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,C2-9VN-D,2b3edf5135498b7c0d7111a2bf0b092e,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,C3-10-D,5b4e1200cd4160045535617e418115bc,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,IC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,M5S-D,69fd5e45164bc8294bf4e85c9f85dcd6,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,S4-10-D,d34b12a9f604a48a42d0209b9a46c0d2,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,2
+b04.json,IM-00466,GE HealthCare LOGIQ E9,Transducer,GE HealthCare,6Tc,ddccf41e5c0b5a1e1ae171f4a573c442,1
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,L4-12t-RS,83315722e65a69d7b0a609beba9c10cd,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,L8-18i-RS,0e219bc28114e4e674f1f35f871a426f,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,L10-22-RS,958297b7d50ddb949c0cc2a0fd54b3b6,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,4
+b04.json,IM-00463,GE HealthCare LOGIQ e,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,3
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,8L-RS,3c9bea58e4e369965a6de98da832e997,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,i12L-RS,8f30c6dda10eab2001f4cd8a462aec24,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,i739-RS,3f4fad53838c1754207756c29f97a104,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,t739-RS,73c9b7ea8cd9b182ab9d29808a55e1db,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,3S-RS,c921e717d8580cd380cd2920476cc564,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,0
+b04.json,IM-10186,GE HealthCare LOGIQ i,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,2
+b04.json,IM-00469,GE HealthCare LOGIQ P10,Transducer,GE HealthCare,E7C8L-RS,2091889fd8459926eb96eb9778eda016,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,L4-12t-RS,83315722e65a69d7b0a609beba9c10cd,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,L10-22-RS,958297b7d50ddb949c0cc2a0fd54b3b6,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,L3-9i-RS,16aa90b243a876792d28a668338e5235,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,BE9CS-RS,6894e980270a8641d7694ad576c6ada8,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,E8CS-RS,ae47e59f97873afc5a00a42e4fabf088,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,RIC5-9A-RS,111b8b0e5d1d075670dd06c909f5f6cf,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,L3-12-RS,8dee7f13d0a87d103cf3c642ed56f6f4,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+b04.json,IM-00471,GE HealthCare LOGIQ P9,Transducer,GE HealthCare,IC9-RS,b7af4f305602bfc002fb7cc025ed2686,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,L4-12t-RS,83315722e65a69d7b0a609beba9c10cd,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,L10-22-RS,958297b7d50ddb949c0cc2a0fd54b3b6,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,L3-9i-RS,16aa90b243a876792d28a668338e5235,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,BE9CS-RS,6894e980270a8641d7694ad576c6ada8,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,E8CS-RS,ae47e59f97873afc5a00a42e4fabf088,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,RIC5-9A-RS,111b8b0e5d1d075670dd06c909f5f6cf,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,L3-12-RS,8dee7f13d0a87d103cf3c642ed56f6f4,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+b04.json,IM-00470,GE HealthCare LOGIQ P7,Transducer,GE HealthCare,IC9-RS,b7af4f305602bfc002fb7cc025ed2686,0
+b04.json,IM-00467,GE HealthCare LOGIQ Focus,Transducer,GE HealthCare,ML6-15-RS,c3c8b7e186cd59002555a3b7cb302150,0
+b04.json,IM-00467,GE HealthCare LOGIQ Focus,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+b04.json,IM-00467,GE HealthCare LOGIQ Focus,Transducer,GE HealthCare,L4-20t-RS,249145982ea0f72a727f86f1f40553b6,0
+b04.json,IM-00467,GE HealthCare LOGIQ Focus,Transducer,GE HealthCare,L3-12-RS,8dee7f13d0a87d103cf3c642ed56f6f4,0
+b04.json,IM-00467,GE HealthCare LOGIQ Focus,Transducer,GE HealthCare,M5Sc-RS,c478affba9f2c72963f4fca8c1586d83,0
+b04.json,IM-00467,GE HealthCare LOGIQ Focus,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+b04.json,IM-10183,GE HealthCare LOGIQ Book,Transducer,GE HealthCare,3C-RS,6719b42bb26c7ece08b9a0480f8c62be,0
+b04.json,IM-10183,GE HealthCare LOGIQ Book,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b04.json,IM-10183,GE HealthCare LOGIQ Book,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+b04.json,IM-10183,GE HealthCare LOGIQ Book,Transducer,GE HealthCare,10LB-RS,4fc9c0e1177d19449e22690b7fab3fb2,0
+b04.json,IM-10183,GE HealthCare LOGIQ Book,Transducer,GE HealthCare,i12L-RS,8f30c6dda10eab2001f4cd8a462aec24,0
+b04.json,IM-10183,GE HealthCare LOGIQ Book,Transducer,GE HealthCare,8L-RS,3c9bea58e4e369965a6de98da832e997,0
+b04.json,IM-10183,GE HealthCare LOGIQ Book,Transducer,GE HealthCare,3S-RS,c921e717d8580cd380cd2920476cc564,0
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,4
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,2
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,C3-10-D,5b4e1200cd4160045535617e418115bc,4
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,4
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,L3-12-D,c657c339b001cd7ba038dc518228d67a,4
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,4
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,3
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,IC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,5
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,3Sp-D,bc3bc0c4c91384a65ff400fedaef2773,4
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,S1-5-D,15e6c8abc21232be379a67f5db1488e2,2
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,RAB6-D,88324aab6036ffc77314c93379aac2e8,4
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,RIC5-9-D,1ff0207cf774426e64467de97fc8f17e,5
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,2
+b05.json,IM-00474,GE HealthCare LOGIQ S8,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,1
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,L8-18i-RS,0e219bc28114e4e674f1f35f871a426f,0
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,L4-20t-RS,249145982ea0f72a727f86f1f40553b6,0
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,ML6-15-RS,c3c8b7e186cd59002555a3b7cb302150,0
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,L10-22-RS,958297b7d50ddb949c0cc2a0fd54b3b6,0
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,L4-12t-RS,83315722e65a69d7b0a609beba9c10cd,0
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,C2-9-RS,92073b78a983344b3043c86f48614656,0
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+b05.json,IM-00476,GE HealthCare Venue,Transducer,GE HealthCare,L12n-RS,9b5f8efe4a10019af3e1d54d56336921,0
+b05.json,IM-00478,GE HealthCare Venue Go,Transducer,GE HealthCare,L8-18i-RS,0e219bc28114e4e674f1f35f871a426f,0
+b05.json,IM-00478,GE HealthCare Venue Go,Transducer,GE HealthCare,L4-20t-RS,249145982ea0f72a727f86f1f40553b6,0
+b05.json,IM-00478,GE HealthCare Venue Go,Transducer,GE HealthCare,ML6-15-RS,c3c8b7e186cd59002555a3b7cb302150,0
+b05.json,IM-00478,GE HealthCare Venue Go,Transducer,GE HealthCare,L10-22-RS,958297b7d50ddb949c0cc2a0fd54b3b6,0
+b05.json,IM-00478,GE HealthCare Venue Go,Transducer,GE HealthCare,L4-12t-RS,83315722e65a69d7b0a609beba9c10cd,0
+b05.json,IM-00478,GE HealthCare Venue Go,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b05.json,IM-00478,GE HealthCare Venue Go,Transducer,GE HealthCare,C2-9-RS,92073b78a983344b3043c86f48614656,0
+b05.json,IM-00478,GE HealthCare Venue Go,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+b05.json,IM-00477,GE HealthCare Venue Fit,Transducer,GE HealthCare,L8-18i-RS,0e219bc28114e4e674f1f35f871a426f,0
+b05.json,IM-00477,GE HealthCare Venue Fit,Transducer,GE HealthCare,L4-20t-RS,249145982ea0f72a727f86f1f40553b6,0
+b05.json,IM-00477,GE HealthCare Venue Fit,Transducer,GE HealthCare,ML6-15-RS,c3c8b7e186cd59002555a3b7cb302150,0
+b05.json,IM-00477,GE HealthCare Venue Fit,Transducer,GE HealthCare,L10-22-RS,958297b7d50ddb949c0cc2a0fd54b3b6,0
+b05.json,IM-00477,GE HealthCare Venue Fit,Transducer,GE HealthCare,L4-12t-RS,83315722e65a69d7b0a609beba9c10cd,0
+b05.json,IM-00477,GE HealthCare Venue Fit,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b05.json,IM-00477,GE HealthCare Venue Fit,Transducer,GE HealthCare,C2-9-RS,92073b78a983344b3043c86f48614656,0
+b05.json,IM-00477,GE HealthCare Venue Fit,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+b05.json,IM-00479,GE HealthCare Venue Sprint,Transducer,GE HealthCare,Vscan Air CL,6cb738b38bc0b6c918ce150cb76c92a8,0
+b05.json,IM-00479,GE HealthCare Venue Sprint,Transducer,GE HealthCare,Vscan Air SL,4653a9784aa72b44eb3610af4c5b7a48,0
+b05.json,IM-00482,GE HealthCare Versana Essential,Transducer,GE HealthCare,C2-5-RS,0d937554488b81fbf5047ff77a965867,5
+b05.json,IM-00482,GE HealthCare Versana Essential,Transducer,GE HealthCare,L5-11-RS,490c91b4ce0e5424b306dd35af446086,4
+b05.json,IM-00482,GE HealthCare Versana Essential,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,5
+b05.json,IM-00482,GE HealthCare Versana Essential,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,5
+b05.json,IM-00482,GE HealthCare Versana Essential,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+b05.json,IM-00482,GE HealthCare Versana Essential,Transducer,GE HealthCare,L6-12-RS,253cc42f9cba5585bd7e723af11cb312,0
+b05.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,0
+b05.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,6Vc-D,da7c0449eaf8ecb5afcb07f83c8867a2,0
+b05.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,4Vc-D,4eaad9f2d466ed81979d8f0a5af291d5,0
+b05.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,6S-D,4fed6b3588d2a92e4e339a0e4bda8be5,0
+b05.json,IM-10195,GE HealthCare Vivid E9,Transducer,GE HealthCare,4V-D,87588b5eb7f1857303101ff802f78603,0
+b05.json,IM-10195,GE HealthCare Vivid E9,Transducer,GE HealthCare,M5S,1a6533e3ecc579e2db53a236df875b2f,0
+b05.json,IM-10195,GE HealthCare Vivid E9,Transducer,GE HealthCare,12S,816d121e4d21207041e46f0c147bb160,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,C3-10-D,5b4e1200cd4160045535617e418115bc,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,12S-D,4cecc7cf46f4f01252ebfb50b3ba4d7f,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,4V-D,87588b5eb7f1857303101ff802f78603,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,iC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,8C,9633ede358b3192d8b1002b488966c95,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,6S-D,4fed6b3588d2a92e4e339a0e4bda8be5,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,6VT-D,45c0390e61e6ea66513252c9e3d38f3d,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+b06.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,P6D,b076eb76bde698e588fe1b03d7716a44,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,C3-10-D,5b4e1200cd4160045535617e418115bc,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,12S-D,4cecc7cf46f4f01252ebfb50b3ba4d7f,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,4V-D,87588b5eb7f1857303101ff802f78603,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,iC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,8C,9633ede358b3192d8b1002b488966c95,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,6S-D,4fed6b3588d2a92e4e339a0e4bda8be5,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,6VT-D,45c0390e61e6ea66513252c9e3d38f3d,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+b06.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,P6D,b076eb76bde698e588fe1b03d7716a44,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,6S-D,4fed6b3588d2a92e4e339a0e4bda8be5,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,12S-D,4cecc7cf46f4f01252ebfb50b3ba4d7f,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,6VT-D,45c0390e61e6ea66513252c9e3d38f3d,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,C1-5-D,807807493dc8239357c1591e014b7c4d,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,C3-10-D,5b4e1200cd4160045535617e418115bc,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,0
+b06.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,iC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,6S-D,4fed6b3588d2a92e4e339a0e4bda8be5,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,12S-D,4cecc7cf46f4f01252ebfb50b3ba4d7f,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,6VT-D,45c0390e61e6ea66513252c9e3d38f3d,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,C1-5-D,807807493dc8239357c1591e014b7c4d,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,C3-10-D,5b4e1200cd4160045535617e418115bc,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,0
+b06.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,iC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,M5Sc-RS,c478affba9f2c72963f4fca8c1586d83,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,6VT-D,45c0390e61e6ea66513252c9e3d38f3d,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,E8Cs-RS,ae47e59f97873afc5a00a42e4fabf088,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,ML6-15-RS,c3c8b7e186cd59002555a3b7cb302150,0
+b06.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,L8-18i-RS,0e219bc28114e4e674f1f35f871a426f,0
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,5
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,5
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,5
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,5
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,5
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,L6-12-RS,253cc42f9cba5585bd7e723af11cb312,0
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,L8-18i-RS,0e219bc28114e4e674f1f35f871a426f,0
+b06.json,IM-00490,GE HealthCare Vivid T8,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,5
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,5
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,5
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,5
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,5
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,L6-12-RS,253cc42f9cba5585bd7e723af11cb312,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,L8-18i-RS,0e219bc28114e4e674f1f35f871a426f,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,E8Cs-RS,ae47e59f97873afc5a00a42e4fabf088,0
+b06.json,IM-00491,GE HealthCare Vivid T9,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,3S-RS,c921e717d8580cd380cd2920476cc564,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,5S-RS,9ec91ef709b304b0767087cd8682441c,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,7S-RS,4e3b150423fbe2fc5fd327911206600f,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,10S-RS,31ae81d66e013757391dceeb36f214b1,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,M4S-RS,508a90e4b2c805b8c44285e25d64c9fe,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,8L-RS,3c9bea58e4e369965a6de98da832e997,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b06.json,IM-10198,GE HealthCare Vivid S5,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,3S-RS,c921e717d8580cd380cd2920476cc564,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,5S-RS,9ec91ef709b304b0767087cd8682441c,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,7S-RS,4e3b150423fbe2fc5fd327911206600f,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,10S-RS,31ae81d66e013757391dceeb36f214b1,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,M4S-RS,508a90e4b2c805b8c44285e25d64c9fe,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,8L-RS,3c9bea58e4e369965a6de98da832e997,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b06.json,IM-10199,GE HealthCare Vivid S6,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,M4S-RS,508a90e4b2c805b8c44285e25d64c9fe,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,3S-RS,c921e717d8580cd380cd2920476cc564,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,5S-RS,9ec91ef709b304b0767087cd8682441c,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,7S-RS,4e3b150423fbe2fc5fd327911206600f,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,10S-RS,31ae81d66e013757391dceeb36f214b1,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,3C-RS,6719b42bb26c7ece08b9a0480f8c62be,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,8L-RS,3c9bea58e4e369965a6de98da832e997,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+b06.json,IM-10196,GE HealthCare Vivid i,Transducer,GE HealthCare,P6D,b076eb76bde698e588fe1b03d7716a44,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,M4S-RS,508a90e4b2c805b8c44285e25d64c9fe,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,3S-RS,c921e717d8580cd380cd2920476cc564,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,5S-RS,9ec91ef709b304b0767087cd8682441c,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,6S-RS,47b95a970954113b7652eed230fe7900,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,7S-RS,4e3b150423fbe2fc5fd327911206600f,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,10S-RS,31ae81d66e013757391dceeb36f214b1,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,3C-RS,6719b42bb26c7ece08b9a0480f8c62be,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,8L-RS,3c9bea58e4e369965a6de98da832e997,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+b06.json,IM-10197,GE HealthCare Vivid q,Transducer,GE HealthCare,P6D,b076eb76bde698e588fe1b03d7716a44,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,RIC5-9-D,1ff0207cf774426e64467de97fc8f17e,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,IC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,RIC6-12-D,de5beb959f55abde1a48eaba4a07747d,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,RIC10-D,8c587b4f53da81edebfa124abb586b1d,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,RAB6-D,88324aab6036ffc77314c93379aac2e8,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,RM7C,5f0273a6a839ae14ff65f7ed6c20348c,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,RSP6-16-D,10a453781b039fc9610664cc0b8a3f8f,0
+b06.json,IM-10201,GE HealthCare Voluson Expert 18,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,RIC5-9-D,1ff0207cf774426e64467de97fc8f17e,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,IC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,RIC10-D,8c587b4f53da81edebfa124abb586b1d,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,RAB6-D,88324aab6036ffc77314c93379aac2e8,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,RSP6-16-D,10a453781b039fc9610664cc0b8a3f8f,0
+b06.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,RIC5-9-D,1ff0207cf774426e64467de97fc8f17e,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,IC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,RIC6-12-D,de5beb959f55abde1a48eaba4a07747d,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,RIC10-D,8c587b4f53da81edebfa124abb586b1d,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,RAB6-D,88324aab6036ffc77314c93379aac2e8,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,RM7C,5f0273a6a839ae14ff65f7ed6c20348c,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,eM6C G3,9caccd09641605ae6624a320a1b3d39d,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,RSP6-16-D,10a453781b039fc9610664cc0b8a3f8f,0
+b06.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,0
+b06.json,IM-00492,GE HealthCare Voluson E10,Transducer,GE HealthCare,eM6C,a80830f24cd12ceefc7e135c9c108d1c,0
+b06.json,IM-00492,GE HealthCare Voluson E10,Transducer,GE HealthCare,eM6C G2,bc74b368835aaf1fc7297121c5b922c4,0
+b06.json,IM-00492,GE HealthCare Voluson E10,Transducer,GE HealthCare,eM6C G3,9caccd09641605ae6624a320a1b3d39d,0
+b06.json,IM-00492,GE HealthCare Voluson E10,Transducer,GE HealthCare,12S-D,4cecc7cf46f4f01252ebfb50b3ba4d7f,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,AB2-7,f1f3eb712899bb35084ec58fe3faf500,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,AC2-5,b1de1ccbda115e662913da030a4fa675,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,RAB2-5,229877bf56a98a9c8069510fc5c21ea5,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,RAB4-8P,4c052d4deafdb042fa1d4707052afa73,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,RAB4-8L,467c9e18aaeb5a5720b8a9333c8a7e04,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,RIC5-9,326d135a0dbe206680e97c6f95e4c927,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,IC5-9,4cc9909c65de7ca4c3766f744c44e47a,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,RNA5-9,9ab370189bfb4bff6ff8203e99815223,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,SP6-12,49243aff4a2f69e7e555efd3262032f6,0
+b06.json,IM-10200,GE HealthCare Voluson 730,Transducer,GE HealthCare,RSP5-12,eafdb102cfd962fa866bd8245ff8a291,0
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,6
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,C1-5-D,807807493dc8239357c1591e014b7c4d,6
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,6
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,RAB6-D,88324aab6036ffc77314c93379aac2e8,6
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,IC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,6
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,RIC5-9-D,1ff0207cf774426e64467de97fc8f17e,6
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,6
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,5
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,5
+b07.json,IM-00502,GE HealthCare Voluson Signature 20,Transducer,GE HealthCare,ML6-15-D,2c8822ea76984a232874fbd3166252b5,5
+b07.json,IM-10203,GE HealthCare Vscan Extend,Transducer,GE HealthCare,G3S,a145f1bb596e7ad86405f1df7377cf6b,5
+b07.json,IM-10203,GE HealthCare Vscan Extend,Transducer,GE HealthCare,G8L,e0ef626969283ebc18d6e9bd56ebdc95,2
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,L18-5,8c3e86f2564714f7b6eaecdf6956f35d,5
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,L10-2,7752d8c89e5e862f4bb1394bad920b4e,5
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,LH20-6,95d36e8643f39964bda126425ab032b9,5
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,LV16-5,18850de61a5882728395c168f86fdf4d,5
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,C6-1X,7d21077b3bab9acf025c81ecc9b43881,6
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,C9-2X,e6987c1bf9c154439384869b4d4fac56,6
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,MC12-3,0d24f37576a108986f69f6e45c8a114c,6
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,E12-3,8fe81e4c75826776deda2a85ac862654,6
+b07.json,IM-10206,Hologic SuperSonic MACH 30,Transducer,Hologic,P5-1X,195470938b915acbacc79e62a402e423,5
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,L18-5,8c3e86f2564714f7b6eaecdf6956f35d,5
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,L10-2,7752d8c89e5e862f4bb1394bad920b4e,5
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,LH20-6,95d36e8643f39964bda126425ab032b9,5
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,LV16-5,18850de61a5882728395c168f86fdf4d,5
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,C6-1X,7d21077b3bab9acf025c81ecc9b43881,6
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,C9-2X,e6987c1bf9c154439384869b4d4fac56,6
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,MC12-3,0d24f37576a108986f69f6e45c8a114c,6
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,E12-3,8fe81e4c75826776deda2a85ac862654,6
+b07.json,IM-10207,Hologic SuperSonic MACH 40,Transducer,Hologic,P5-1X,195470938b915acbacc79e62a402e423,5
+b07.json,IM-00530,Philips Affiniti 30,Transducer,Philips,C6-2,57c1786f8ea4803baf95460671bb9dd8,0
+b07.json,IM-00530,Philips Affiniti 30,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b07.json,IM-00530,Philips Affiniti 30,Transducer,Philips,C9-2,783fc4dd588e165b8d778574509f336a,0
+b07.json,IM-00530,Philips Affiniti 30,Transducer,Philips,3D9-3v,3e9df3ad1990ab196546ec58849ba489,0
+b07.json,IM-00530,Philips Affiniti 30,Transducer,Philips,L12-5,7eba04b73150dfaeb5327be3e9143e18,0
+b07.json,IM-00530,Philips Affiniti 30,Transducer,Philips,L12-3ERGO,2773a03a12c53be613190cbd20e240f3,0
+b07.json,IM-00530,Philips Affiniti 30,Transducer,Philips,mC12-3,cd05d00b68a95c5ef34c8335c27c891c,0
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,C5-1,6f28a562059f83d4ef95bc57b84c6158,1
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,C6-2,57c1786f8ea4803baf95460671bb9dd8,0
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,C9-2,783fc4dd588e165b8d778574509f336a,0
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,mC12-3,cd05d00b68a95c5ef34c8335c27c891c,0
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,L12-3ERGO,2773a03a12c53be613190cbd20e240f3,1
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,L12-4,4bfdb2ec23839c0db31fd23c750ee8ed,0
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,L12-5,7eba04b73150dfaeb5327be3e9143e18,0
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,eL18-4,c7965de2ee93fd9e6e9b02b2d6304cb0,1
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,V9-2,a5d1e2426a605985b27e510761f25269,0
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,S4-2,5614e1b75d21a0aeb25e8dc647c2438c,1
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,mL26-8,87730bf14674348c5e40cbd1f385fe46,1
+b07.json,IM-00531,Philips Affiniti 50,Transducer,Philips,L12-3,78db37eb1b6d0fe5ffc822e076cf9fbc,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,3D9-3v,3e9df3ad1990ab196546ec58849ba489,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,C5-1,6f28a562059f83d4ef95bc57b84c6158,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,C6-2,57c1786f8ea4803baf95460671bb9dd8,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,C8-5,9cdf208fa5e690b7ef2d2e6a3e0a07fe,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,C9-2,783fc4dd588e165b8d778574509f336a,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,C10-3v,08a494b86da38bef077f70a37b693e45,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,eL18-4,c7965de2ee93fd9e6e9b02b2d6304cb0,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,L12-3,78db37eb1b6d0fe5ffc822e076cf9fbc,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,L12-5 50,a24a177196ac6e42ed1ae93bbe221e7b,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,L18-5,977b2dae932172120b0c73993079e9fe,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,S4-2,5614e1b75d21a0aeb25e8dc647c2438c,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,S5-1,e4947637cd16ef3b5d019adb23d8fcc1,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,S7-3t,4f5b8754488f551720ba8c60c921c1f3,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,S12-4,48f0a8289ff01749c910f3a1f43431a8,0
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,V9-2,a5d1e2426a605985b27e510761f25269,1
+b08.json,IM-00532,Philips Affiniti 70,Transducer,Philips,mC7-2,03b86e1b569586e19b9387f739f165d0,1
+b08.json,IM-10208,Philips ClearVue 350,Transducer,Philips,S4-1,e828f5e6efb3fac13b3c83cf91816c28,0
+b08.json,IM-10208,Philips ClearVue 350,Transducer,Philips,C5-2,adc7da765ec924c8c24baa159cb29c70,0
+b08.json,IM-10208,Philips ClearVue 350,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b08.json,IM-10208,Philips ClearVue 350,Transducer,Philips,L12-4,4bfdb2ec23839c0db31fd23c750ee8ed,0
+b08.json,IM-10209,Philips ClearVue 550,Transducer,Philips,S4-1,e828f5e6efb3fac13b3c83cf91816c28,0
+b08.json,IM-10209,Philips ClearVue 550,Transducer,Philips,C5-2,adc7da765ec924c8c24baa159cb29c70,0
+b08.json,IM-10209,Philips ClearVue 550,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b08.json,IM-10209,Philips ClearVue 550,Transducer,Philips,L12-4,4bfdb2ec23839c0db31fd23c750ee8ed,0
+b08.json,IM-10210,Philips ClearVue 850,Transducer,Philips,C5-2,adc7da765ec924c8c24baa159cb29c70,0
+b08.json,IM-10210,Philips ClearVue 850,Transducer,Philips,V6-2,a1a670c03462eac332fadcf0d6c75f0b,0
+b08.json,IM-10210,Philips ClearVue 850,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b08.json,IM-10210,Philips ClearVue 850,Transducer,Philips,3D9-3v,3e9df3ad1990ab196546ec58849ba489,0
+b08.json,IM-10210,Philips ClearVue 850,Transducer,Philips,L12-4,4bfdb2ec23839c0db31fd23c750ee8ed,0
+b08.json,IM-10210,Philips ClearVue 850,Transducer,Philips,L12-5,7eba04b73150dfaeb5327be3e9143e18,0
+b08.json,IM-10210,Philips ClearVue 850,Transducer,Philips,S4-1,e828f5e6efb3fac13b3c83cf91816c28,0
+b08.json,IM-10210,Philips ClearVue 850,Transducer,Philips,D2cwc,121a01a3ace96471f63a95ec72070c63,0
+b08.json,IM-10212,Philips CX50,Transducer,Philips,C5-1,6f28a562059f83d4ef95bc57b84c6158,1
+b08.json,IM-10212,Philips CX50,Transducer,Philips,C10-3v,08a494b86da38bef077f70a37b693e45,1
+b08.json,IM-10212,Philips CX50,Transducer,Philips,C8-5,9cdf208fa5e690b7ef2d2e6a3e0a07fe,1
+b08.json,IM-10212,Philips CX50,Transducer,Philips,L12-5 50,a24a177196ac6e42ed1ae93bbe221e7b,1
+b08.json,IM-10212,Philips CX50,Transducer,Philips,L12-3,78db37eb1b6d0fe5ffc822e076cf9fbc,1
+b08.json,IM-10212,Philips CX50,Transducer,Philips,L15-7io,d11f80e1d7a441137cbbc33dcce48446,1
+b08.json,IM-10212,Philips CX50,Transducer,Philips,S4-2,5614e1b75d21a0aeb25e8dc647c2438c,0
+b08.json,IM-10212,Philips CX50,Transducer,Philips,S5-1,e4947637cd16ef3b5d019adb23d8fcc1,0
+b08.json,IM-10212,Philips CX50,Transducer,Philips,S8-3,387e5b805a82c2fdd84785ad649157f1,0
+b08.json,IM-10212,Philips CX50,Transducer,Philips,S12-4,48f0a8289ff01749c910f3a1f43431a8,0
+b08.json,IM-10212,Philips CX50,Transducer,Philips,X7-2t,e29a768d6c3e6b5c171ecb927b057b9a,1
+b08.json,IM-10212,Philips CX50,Transducer,Philips,X8-2t,3bcbb769b4302764a9ccb5aac77ba2b0,1
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,C5-1,6f28a562059f83d4ef95bc57b84c6158,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,C9-2,783fc4dd588e165b8d778574509f336a,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,C10-3v,08a494b86da38bef077f70a37b693e45,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,L12-3,78db37eb1b6d0fe5ffc822e076cf9fbc,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,L18-5,977b2dae932172120b0c73993079e9fe,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,eL18-4,c7965de2ee93fd9e6e9b02b2d6304cb0,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,S5-1,e4947637cd16ef3b5d019adb23d8fcc1,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,S8-3,387e5b805a82c2fdd84785ad649157f1,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,S12-4,48f0a8289ff01749c910f3a1f43431a8,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,X5-1,0f4672abde0e5bce53b7e8b9c7112236,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,X7-2t,e29a768d6c3e6b5c171ecb927b057b9a,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,X8-2t,3bcbb769b4302764a9ccb5aac77ba2b0,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,XL14-3,c68cd765c067af383bbab90ac1b56c9f,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,3D9-3v,3e9df3ad1990ab196546ec58849ba489,0
+b08.json,IM-10213,Philips EPIQ 5,Transducer,Philips,V9-2,a5d1e2426a605985b27e510761f25269,1
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,C5-1,6f28a562059f83d4ef95bc57b84c6158,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,C9-2,783fc4dd588e165b8d778574509f336a,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,C10-3v,08a494b86da38bef077f70a37b693e45,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,L12-3,78db37eb1b6d0fe5ffc822e076cf9fbc,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,L18-5,977b2dae932172120b0c73993079e9fe,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,eL18-4,c7965de2ee93fd9e6e9b02b2d6304cb0,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,S5-1,e4947637cd16ef3b5d019adb23d8fcc1,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,S8-3,387e5b805a82c2fdd84785ad649157f1,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,S12-4,48f0a8289ff01749c910f3a1f43431a8,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,X5-1,0f4672abde0e5bce53b7e8b9c7112236,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,X7-2t,e29a768d6c3e6b5c171ecb927b057b9a,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,X8-2t,3bcbb769b4302764a9ccb5aac77ba2b0,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,XL14-3,c68cd765c067af383bbab90ac1b56c9f,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,3D9-3v,3e9df3ad1990ab196546ec58849ba489,0
+b08.json,IM-10214,Philips EPIQ 7,Transducer,Philips,V9-2,a5d1e2426a605985b27e510761f25269,1
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,C6-2,57c1786f8ea4803baf95460671bb9dd8,0
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,C8-5,9cdf208fa5e690b7ef2d2e6a3e0a07fe,0
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,L12-3ERGO,2773a03a12c53be613190cbd20e240f3,0
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,eL18-4,c7965de2ee93fd9e6e9b02b2d6304cb0,0
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,mL26-8,87730bf14674348c5e40cbd1f385fe46,0
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,S5-1,e4947637cd16ef3b5d019adb23d8fcc1,0
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,S8-3,387e5b805a82c2fdd84785ad649157f1,0
+b08.json,IM-00540,Philips Flash Ultrasound System 5100 POC,Transducer,Philips,X7-2t,e29a768d6c3e6b5c171ecb927b057b9a,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,C6-2,57c1786f8ea4803baf95460671bb9dd8,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,C8-5,9cdf208fa5e690b7ef2d2e6a3e0a07fe,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,L12-3ERGO,2773a03a12c53be613190cbd20e240f3,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,eL18-4,c7965de2ee93fd9e6e9b02b2d6304cb0,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,mL26-8,87730bf14674348c5e40cbd1f385fe46,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,S5-1,e4947637cd16ef3b5d019adb23d8fcc1,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,S8-3,387e5b805a82c2fdd84785ad649157f1,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,X7-2t,e29a768d6c3e6b5c171ecb927b057b9a,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,C5-1,6f28a562059f83d4ef95bc57b84c6158,0
+b08.json,IM-00541,Philips Flash Ultrasound System 5100 POC Pro,Transducer,Philips,X8-2t,3bcbb769b4302764a9ccb5aac77ba2b0,0
+b09.json,IM-10216,Philips HD15,Transducer,Philips,3D9-3v,3e9df3ad1990ab196546ec58849ba489,1
+b09.json,IM-10216,Philips HD15,Transducer,Philips,BP10-5ec,8d893ceed8584d917c38827180d992eb,1
+b09.json,IM-10216,Philips HD15,Transducer,Philips,C5-2,adc7da765ec924c8c24baa159cb29c70,2
+b09.json,IM-10216,Philips HD15,Transducer,Philips,C6-3,ebe52a598531ef475ab20701331be730,2
+b09.json,IM-10216,Philips HD15,Transducer,Philips,C8-4v,563b8933fb5735a5948c0fa8ed43dfae,1
+b09.json,IM-10216,Philips HD15,Transducer,Philips,C8-5,9cdf208fa5e690b7ef2d2e6a3e0a07fe,2
+b09.json,IM-10216,Philips HD15,Transducer,Philips,D2cwc,121a01a3ace96471f63a95ec72070c63,1
+b09.json,IM-10216,Philips HD15,Transducer,Philips,L12-3,78db37eb1b6d0fe5ffc822e076cf9fbc,2
+b09.json,IM-10216,Philips HD15,Transducer,Philips,L12-5 50mm,e8ded079c2b057f8267ac0384ae60760,2
+b09.json,IM-10216,Philips HD15,Transducer,Philips,L15-7io,d11f80e1d7a441137cbbc33dcce48446,1
+b09.json,IM-10216,Philips HD15,Transducer,Philips,S5-2,d9a10a007c4c6893beb6775ac7f19af6,2
+b09.json,IM-10216,Philips HD15,Transducer,Philips,S7-2omni,8798830d25c03b0a79969b38340f86d3,2
+b09.json,IM-10216,Philips HD15,Transducer,Philips,S8-3,387e5b805a82c2fdd84785ad649157f1,2
+b09.json,IM-10216,Philips HD15,Transducer,Philips,V6-2,a1a670c03462eac332fadcf0d6c75f0b,2
+b09.json,IM-10220,Philips iE33,Transducer,Philips,X5-1,0f4672abde0e5bce53b7e8b9c7112236,3
+b09.json,IM-10221,Philips iU22,Transducer,Philips,L12-5,7eba04b73150dfaeb5327be3e9143e18,1
+b09.json,IM-00542,Philips Lumify,Transducer,Philips,C5-2,adc7da765ec924c8c24baa159cb29c70,6
+b09.json,IM-00542,Philips Lumify,Transducer,Philips,L12-4,4bfdb2ec23839c0db31fd23c750ee8ed,6
+b09.json,IM-00542,Philips Lumify,Transducer,Philips,S4-1,e828f5e6efb3fac13b3c83cf91816c28,6
+b09.json,IM-10223,Philips Sparq,Transducer,Philips,C5-1,6f28a562059f83d4ef95bc57b84c6158,0
+b09.json,IM-10223,Philips Sparq,Transducer,Philips,C6-2,57c1786f8ea4803baf95460671bb9dd8,0
+b09.json,IM-10223,Philips Sparq,Transducer,Philips,C9-4v,1efddc65f73fbc9b32572e411d6818a0,0
+b09.json,IM-10223,Philips Sparq,Transducer,Philips,L12-4,4bfdb2ec23839c0db31fd23c750ee8ed,0
+b09.json,IM-10223,Philips Sparq,Transducer,Philips,L15-7io,d11f80e1d7a441137cbbc33dcce48446,0
+b09.json,IM-10223,Philips Sparq,Transducer,Philips,S4-2,5614e1b75d21a0aeb25e8dc647c2438c,0
+b09.json,IM-10223,Philips Sparq,Transducer,Philips,X7-2t,e29a768d6c3e6b5c171ecb927b057b9a,0
+b09.json,IM-10224,Philips VISIQ,Transducer,Philips,C5-2,adc7da765ec924c8c24baa159cb29c70,4
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,3D2-6ET,94f704273c6f716976bce1d20a0585da,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,3D4-8ET,15dfbab637c7864a9912fecf93680d90,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,3D4-9ES,e16547d5194d96fcae8ac89d1ff1ed10,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,3D5-9EK,bf0316e87cc85cb15cff8d4c770b7b0e,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,V2-6,841d77fe349790354042a7cab90f5418,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,V4-8,362f726ee9d0017fea75b44f365a7edf,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,V5-9,10c1ee15d89e8a0394da8fe9e0c8cd7c,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,V6-12,21c9f7fe933f800973885d0afc3a374a,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,C2-5EL,8b7073cf33a833db0318e7e3a67b2f5e,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,C2-6IC,37fb3021263081b6f1fe59604df344f2,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,C4-9/10ED,fb2d0163a223f27573f098dbd6bebe16,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,ER4-9/10ED,d886d5c0b8c2e405e6b6d2efe28fdebc,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,EV4-9/10ED,1ecd15dc74f3fca01b950cb1c88ae234,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,L4-7EL,6b7cf8ca6bcec3b9ffe2487ca1baae66,0
+b09.json,IM-10225,Samsung Medison Accuvix V20,Transducer,Samsung Medison,L5-12/50EP,566ace7f64f0f643b3aa35a6a4888a07,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,C2-6IC,37fb3021263081b6f1fe59604df344f2,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,C4-9/10ED,fb2d0163a223f27573f098dbd6bebe16,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,ER4-9/10ED,d886d5c0b8c2e405e6b6d2efe28fdebc,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,EV4-9/10ED,1ecd15dc74f3fca01b950cb1c88ae234,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,L3-8,3db169f42d1fbff2c82d817e25858ff4,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,LF5-12,4ebbb148b180eb01bbd38dfb4b7b3230,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,P3-8CA,0b7647fade435d755941aa73537356c6,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,P4-12,bcc246ee6480532b6daaae1da8d30fb7,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,3DC2-6,ec20870ead3dfbf35cf650819c611d70,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,V5-9,10c1ee15d89e8a0394da8fe9e0c8cd7c,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,CW2.0,6b7571943b76b6e9571db0bab2d18242,0
+b09.json,IM-10226,Samsung Medison Accuvix XG,Transducer,Samsung Medison,CW4.0,e72d6750db4e23a1e59f7417c79f9f3f,0
+b09.json,IM-10227,Samsung Medison HM70 EVO,Transducer,Samsung Medison,LA2-9S,be7992e6660c3d9c7df4cc42036019c6,0
+b09.json,IM-10227,Samsung Medison HM70 EVO,Transducer,Samsung Medison,PA3-9B,7011ccc7854d40bb255b1a96694be325,0
+b09.json,IM-10227,Samsung Medison HM70 EVO,Transducer,Samsung Medison,LS6-15,665b8bd2cddbb5ba7f325fbf1f9acaac,0
+b09.json,IM-10227,Samsung Medison HM70 EVO,Transducer,Samsung Medison,PA1-5A,d08da89082e9519081b33c7f67b71266,0
+b09.json,IM-10227,Samsung Medison HM70 EVO,Transducer,Samsung Medison,MMPT3-7,f71b2405a64fe726822ff8b5218ac49f,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,LA3-16AD,f35c560e94a7fb9eabcf58497858001f,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,CA2-8AD,6ebc8e498c098fe534352a7c59e09625,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,CF4-9,62048f1c5a5a6c2004ba853d1370d60d,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,PN2-4,e30592b4dd241a2099a14c41dea0917a,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,EVN4-9,7c652b81f184736a193d77904baa6eca,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,VN4-8,bae0f1fff11f21bb86238d6adf7330d8,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,V5-9,10c1ee15d89e8a0394da8fe9e0c8cd7c,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,DP2B,484efa9e4a3a8aa6a8c318710f7a6967,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,C2-8,6857a0ffb5266dff92aeb3155be67923,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,C2-5,b1a7eae40776698260aca7f71e2ce35b,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,CA2-6BM,387fe96a3b6e9d3a6a8bc4502e719ed3,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,LN5-12,86144f7d089a85013ee693a292abf9c3,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,L5-12/50,ea970a8e6019235955acf535356e040f,0
+b09.json,IM-00544,Samsung Medison HS40,Transducer,Samsung Medison,ER4-9,038b0c84ebcdfd269ee8e4ce07760f4a,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,LA3-14AD,392b5a1c540b9ca9d2defceee3ac9dc9,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,LA3-16A,96239511ae19668c6e2f051b9e26dafd,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,CA1-7AD,4e0fb2de28b11065a9732a54a8ac8587,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,CA2-9AD,bde5e577dcb1b263a9ca19099cecc82d,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,CF4-9,62048f1c5a5a6c2004ba853d1370d60d,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,ER4-9,038b0c84ebcdfd269ee8e4ce07760f4a,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,PA3-8B,5cfb3d800531c1be8632c89c84803667,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,PE2-4,ff03445bf0bff08de057a8af15b68fcf,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,CV1-8AD,2d85ac1e913d49f3f5f3183a39988f82,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,V5-9,10c1ee15d89e8a0394da8fe9e0c8cd7c,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,CW6.0,cc15d3f13e1f6f10e2b4d53fea43d78b,0
+b09.json,IM-10229,Samsung Medison HS50,Transducer,Samsung Medison,DP2B,484efa9e4a3a8aa6a8c318710f7a6967,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,LA3-14AD,392b5a1c540b9ca9d2defceee3ac9dc9,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,LA2-9A,d5fd80ce2032322f284f35bc91606e6d,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,LA3-16AI,2fc5d059c3ac1bae52ada17bea85466a,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,LA4-18BD,e4d2aea777aeb0f1f65b5d7cc4a470e2,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,LA3-16A,96239511ae19668c6e2f051b9e26dafd,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,CA1-7AD,4e0fb2de28b11065a9732a54a8ac8587,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,CA2-9AD,bde5e577dcb1b263a9ca19099cecc82d,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,CF4-9,62048f1c5a5a6c2004ba853d1370d60d,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,EA2-11B,e3e07e2eaaa9e3d366c46a9b2c617eed,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,PA1-5A,d08da89082e9519081b33c7f67b71266,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,PA3-8B,5cfb3d800531c1be8632c89c84803667,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,CV1-8AD,2d85ac1e913d49f3f5f3183a39988f82,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,V5-9,10c1ee15d89e8a0394da8fe9e0c8cd7c,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,CW6.0,cc15d3f13e1f6f10e2b4d53fea43d78b,0
+b09.json,IM-10230,Samsung Medison HS60,Transducer,Samsung Medison,DP2B,484efa9e4a3a8aa6a8c318710f7a6967,0
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,CA1-7A,0e8750eb1f32b3084a16e344bca07e19,1
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,CA2-8A,a1b58e5f0172a69fe74e0c7e8a586437,1
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,CF4-9,62048f1c5a5a6c2004ba853d1370d60d,1
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,CA3-10A,18bf6ef20a8def77d60d948a677b3274,1
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,L3-12A,e83dc8bdba35112acb7332201305ab5f,1
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,LA3-16A,96239511ae19668c6e2f051b9e26dafd,1
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,LA2-9A,d5fd80ce2032322f284f35bc91606e6d,1
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,LM4-15B,08df695595e57e031d2e10edfb816a17,1
+b10.json,IM-10231,Samsung Medison HS70A,Transducer,Samsung Medison,EA2-11B,e3e07e2eaaa9e3d366c46a9b2c617eed,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,CA1-7A,0e8750eb1f32b3084a16e344bca07e19,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,CA3-10A,18bf6ef20a8def77d60d948a677b3274,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,CA2-8A,a1b58e5f0172a69fe74e0c7e8a586437,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,CF4-9,62048f1c5a5a6c2004ba853d1370d60d,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,LA4-18A,5c94670cbed6296779b1fc3f3eb3a654,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,LA3-16A,96239511ae19668c6e2f051b9e26dafd,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,LM4-15B,08df695595e57e031d2e10edfb816a17,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,LA2-9A,d5fd80ce2032322f284f35bc91606e6d,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,L3-12A,e83dc8bdba35112acb7332201305ab5f,1
+b10.json,IM-10233,Samsung Medison RS80 EVO,Transducer,Samsung Medison,EA2-11B,e3e07e2eaaa9e3d366c46a9b2c617eed,1
+b10.json,IM-10234,Samsung Medison RS80A,Transducer,Samsung Medison,CA1-7A,0e8750eb1f32b3084a16e344bca07e19,0
+b10.json,IM-10234,Samsung Medison RS80A,Transducer,Samsung Medison,CA2-8A,a1b58e5f0172a69fe74e0c7e8a586437,0
+b10.json,IM-10234,Samsung Medison RS80A,Transducer,Samsung Medison,CF4-9,62048f1c5a5a6c2004ba853d1370d60d,0
+b10.json,IM-10234,Samsung Medison RS80A,Transducer,Samsung Medison,CA3-10A,18bf6ef20a8def77d60d948a677b3274,0
+b10.json,IM-10234,Samsung Medison RS80A,Transducer,Samsung Medison,L3-12A,e83dc8bdba35112acb7332201305ab5f,0
+b10.json,IM-10234,Samsung Medison RS80A,Transducer,Samsung Medison,LA3-16A,96239511ae19668c6e2f051b9e26dafd,0
+b10.json,IM-10234,Samsung Medison RS80A,Transducer,Samsung Medison,LA2-9A,d5fd80ce2032322f284f35bc91606e6d,0
+b10.json,IM-10234,Samsung Medison RS80A,Transducer,Samsung Medison,LM4-15B,08df695595e57e031d2e10edfb816a17,0
+b10.json,IM-10236,Samsung Medison SonoAce R7,Transducer,Samsung Medison,C2-5,b1a7eae40776698260aca7f71e2ce35b,0
+b10.json,IM-10236,Samsung Medison SonoAce R7,Transducer,Samsung Medison,C2-8,6857a0ffb5266dff92aeb3155be67923,0
+b10.json,IM-10236,Samsung Medison SonoAce R7,Transducer,Samsung Medison,C4-9,2938c8a9bd28690992a22d4a3c99269c,0
+b10.json,IM-10236,Samsung Medison SonoAce R7,Transducer,Samsung Medison,L3-8,3db169f42d1fbff2c82d817e25858ff4,0
+b10.json,IM-10236,Samsung Medison SonoAce R7,Transducer,Samsung Medison,EV4-9,d48b50d1fc3ed6db4277bef8b7876865,0
+b10.json,IM-10236,Samsung Medison SonoAce R7,Transducer,Samsung Medison,ER4-9,038b0c84ebcdfd269ee8e4ce07760f4a,0
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,C5-2,fe0fcf40b5b207d68b4f42887aeb59eb,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,CX5-2,74e42191ee9a43c73e1a8acf4c71953b,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,CH6-2,02a455dff66a9dadad9ec0c5e86cf999,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,CH4-1,98e2eae32615b0e0b37d9bdccd767b7e,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,VF7-3,4d90515345642f1d40dba662575e88cf,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,VFX9-4,f503f5c3e4de3c47184045af47f8c735,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,VF10-5,580942509f47e1205c2c414a6bfc343c,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,PX4-1,d26cff16c6abf105504ecfceaee78255,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,PH4-1,ab4fd0a9d9e90335b4317012f181c1b1,1
+b10.json,IM-10237,Siemens Healthineers ACUSON Antares,Transducer,Siemens Healthineers,P10-4,124c481f78f1b89c37471b6f9a6c31b1,1
+b10.json,IM-00552,Siemens Healthineers ACUSON Freestyle,Transducer,Siemens Healthineers,L8-3,798e68d3b1dd51ab792cbac2fa37ddf1,1
+b10.json,IM-00552,Siemens Healthineers ACUSON Freestyle,Transducer,Siemens Healthineers,L13-5,9e9d255b5b78f4aa25c0047f216d5fed,1
+b10.json,IM-00552,Siemens Healthineers ACUSON Freestyle,Transducer,Siemens Healthineers,L17-5,53f69a9a877045421f7b3026f9136a05,1
+b10.json,IM-00552,Siemens Healthineers ACUSON Freestyle,Transducer,Siemens Healthineers,C5-2,fe0fcf40b5b207d68b4f42887aeb59eb,1
+b10.json,IM-00553,Siemens Healthineers ACUSON Juniper,Transducer,Siemens Healthineers,14L4,52a56c880272255b6a499d4a168cee7f,0
+b10.json,IM-00553,Siemens Healthineers ACUSON Juniper,Transducer,Siemens Healthineers,5C1,8760693f764da0059e3fbdcc7d566a0e,0
+b10.json,IM-00553,Siemens Healthineers ACUSON Juniper,Transducer,Siemens Healthineers,L10-5v,7241e03cbd341a2b8b824c8cd330f79f,0
+b10.json,IM-00553,Siemens Healthineers ACUSON Juniper,Transducer,Siemens Healthineers,P4-2,b4e30b516963a5c2c74de1ef3ce9bb24,0
+b10.json,IM-00554,Siemens Healthineers ACUSON Maple,Transducer,Siemens Healthineers,14L4a,3a24d2768c79b287b6feb4dbf83a534a,0
+b10.json,IM-00554,Siemens Healthineers ACUSON Maple,Transducer,Siemens Healthineers,5C1a,06f9fe51dcd173726d607e2d253c9535,0
+b10.json,IM-00554,Siemens Healthineers ACUSON Maple,Transducer,Siemens Healthineers,C5-2v,0563d25b8f712a72aa25a9236668ac56,0
+b11.json,IM-00556,Siemens Healthineers ACUSON NX3,Transducer,Siemens Healthineers,VF12-4,e38f288094c6f0eac60f2638c4040b45,0
+b11.json,IM-00556,Siemens Healthineers ACUSON NX3,Transducer,Siemens Healthineers,CH5-2,c93a81771f3481821474a0de27ba3d25,0
+b11.json,IM-00556,Siemens Healthineers ACUSON NX3,Transducer,Siemens Healthineers,VF16-5,591dca79cdb3522efeef5d686ee124b7,0
+b11.json,IM-00556,Siemens Healthineers ACUSON NX3,Transducer,Siemens Healthineers,EC10-5w,fa709a9e3afc905f27a861eead98ccff,0
+b11.json,IM-00556,Siemens Healthineers ACUSON NX3,Transducer,Siemens Healthineers,BP10-3,2d7d45cde62c6cfc0bc89129dbfea8b1,0
+b11.json,IM-00557,Siemens Healthineers ACUSON Origin,Transducer,Siemens Healthineers,Z6T,71f7d8db3d38fd475e50477e77096e86,0
+b11.json,IM-00557,Siemens Healthineers ACUSON Origin,Transducer,Siemens Healthineers,5Z1,c618c75a17511d388820f9b05bad38c7,0
+b11.json,IM-00557,Siemens Healthineers ACUSON Origin,Transducer,Siemens Healthineers,AcuNav Lumos 4D ICE,d01cb0233abe5a557aaac667e2c2e0f3,0
+b11.json,IM-00559,Siemens Healthineers ACUSON Redwood,Transducer,Siemens Healthineers,9C2,39207115e07433c620df14eef0256c1e,0
+b11.json,IM-00559,Siemens Healthineers ACUSON Redwood,Transducer,Siemens Healthineers,5C1,8760693f764da0059e3fbdcc7d566a0e,0
+b11.json,IM-00559,Siemens Healthineers ACUSON Redwood,Transducer,Siemens Healthineers,5V1,624c8654b4e7f0cbd6bfebfa6664defc,0
+b11.json,IM-00559,Siemens Healthineers ACUSON Redwood,Transducer,Siemens Healthineers,4V1,b8b4e66a71a79c779fc9d2109f8c077e,0
+b11.json,IM-00559,Siemens Healthineers ACUSON Redwood,Transducer,Siemens Healthineers,8V3,ac701ab12a9bb45b919149cb0783389d,0
+b11.json,IM-00559,Siemens Healthineers ACUSON Redwood,Transducer,Siemens Healthineers,9VE4,340adb588e44c58dfaa9d826361ee58d,0
+b11.json,IM-00560,Siemens Healthineers ACUSON S2000,Transducer,Siemens Healthineers,CW2,56cf2364333190af9643e5d98a41f935,0
+b11.json,IM-00560,Siemens Healthineers ACUSON S2000,Transducer,Siemens Healthineers,CW5,5a544162651b01e573f94d61c5a3eeea,0
+b11.json,IM-00560,Siemens Healthineers ACUSON S2000,Transducer,Siemens Healthineers,EC9-4,bec5b00e60d11ba438b9f1a11e07f6c7,1
+b11.json,IM-00560,Siemens Healthineers ACUSON S2000,Transducer,Siemens Healthineers,6C2,bfb0a3b17147c155062df2e9fed6b2e6,1
+b11.json,IM-00560,Siemens Healthineers ACUSON S2000,Transducer,Siemens Healthineers,10V4,fdbb1c56ec4150bc9ff8a88b2ae7412c,1
+b11.json,IM-00560,Siemens Healthineers ACUSON S2000,Transducer,Siemens Healthineers,8V3,ac701ab12a9bb45b919149cb0783389d,1
+b11.json,IM-00560,Siemens Healthineers ACUSON S2000,Transducer,Siemens Healthineers,4P1,cbe8d0f657f9cd24881e6e6e13e0ba4a,1
+b11.json,IM-00560,Siemens Healthineers ACUSON S2000,Transducer,Siemens Healthineers,V5Ms,772809ad312b56f958244c66615f3f2c,0
+b11.json,IM-00561,Siemens Healthineers ACUSON S3000,Transducer,Siemens Healthineers,CW2,56cf2364333190af9643e5d98a41f935,0
+b11.json,IM-00561,Siemens Healthineers ACUSON S3000,Transducer,Siemens Healthineers,CW5,5a544162651b01e573f94d61c5a3eeea,0
+b11.json,IM-00561,Siemens Healthineers ACUSON S3000,Transducer,Siemens Healthineers,EC9-4,bec5b00e60d11ba438b9f1a11e07f6c7,1
+b11.json,IM-00561,Siemens Healthineers ACUSON S3000,Transducer,Siemens Healthineers,6C2,bfb0a3b17147c155062df2e9fed6b2e6,1
+b11.json,IM-00561,Siemens Healthineers ACUSON S3000,Transducer,Siemens Healthineers,10V4,fdbb1c56ec4150bc9ff8a88b2ae7412c,1
+b11.json,IM-00561,Siemens Healthineers ACUSON S3000,Transducer,Siemens Healthineers,8V3,ac701ab12a9bb45b919149cb0783389d,1
+b11.json,IM-00561,Siemens Healthineers ACUSON S3000,Transducer,Siemens Healthineers,4P1,cbe8d0f657f9cd24881e6e6e13e0ba4a,1
+b11.json,IM-00561,Siemens Healthineers ACUSON S3000,Transducer,Siemens Healthineers,V5Ms,772809ad312b56f958244c66615f3f2c,0
+b11.json,IM-00563,Siemens Healthineers ACUSON Sequoia,Transducer,Siemens Healthineers,5V1,624c8654b4e7f0cbd6bfebfa6664defc,0
+b11.json,IM-00563,Siemens Healthineers ACUSON Sequoia,Transducer,Siemens Healthineers,8V3,ac701ab12a9bb45b919149cb0783389d,0
+b11.json,IM-00563,Siemens Healthineers ACUSON Sequoia,Transducer,Siemens Healthineers,10V4,fdbb1c56ec4150bc9ff8a88b2ae7412c,0
+b11.json,IM-00563,Siemens Healthineers ACUSON Sequoia,Transducer,Siemens Healthineers,Z6T,71f7d8db3d38fd475e50477e77096e86,0
+b11.json,IM-00563,Siemens Healthineers ACUSON Sequoia,Transducer,Siemens Healthineers,9C2,39207115e07433c620df14eef0256c1e,0
+b11.json,IM-00563,Siemens Healthineers ACUSON Sequoia,Transducer,Siemens Healthineers,9VE4,340adb588e44c58dfaa9d826361ee58d,0
+b11.json,IM-00563,Siemens Healthineers ACUSON Sequoia,Transducer,Siemens Healthineers,4V1,b8b4e66a71a79c779fc9d2109f8c077e,0
+b11.json,IM-10242,Siemens Healthineers ACUSON Sequoia Select,Transducer,Siemens Healthineers,Z6T,71f7d8db3d38fd475e50477e77096e86,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,4C1,06ef93ec399f1bebbfa4c86ef079f3c7,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,VF10-5,580942509f47e1205c2c414a6bfc343c,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,VF12-4,e38f288094c6f0eac60f2638c4040b45,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,EC9-4w,ae28eda3391b72f18b27391cc934cf59,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,6C2,bfb0a3b17147c155062df2e9fed6b2e6,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,CW2,56cf2364333190af9643e5d98a41f935,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,CW5,5a544162651b01e573f94d61c5a3eeea,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,V5Ms,772809ad312b56f958244c66615f3f2c,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,4V1c,f25d54a9cf2ad5a3fee8a4cdcc2299ca,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,C7F2,4f7c1e48a89ef00581a62bf499f633ef,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,C6-2,268e138de868d98bf01b62da28887237,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,CH5-2,c93a81771f3481821474a0de27ba3d25,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,MC9-4,02608efae2986d7a889d440da4cccd0f,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,P8-4,51082bc2aa84fd35280f958e07f4dfaa,0
+b11.json,IM-10246,Siemens Healthineers ACUSON X600,Transducer,Siemens Healthineers,AcuNav 10F,6a75463f58a9960785994efbe6bfe81b,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,4C1,06ef93ec399f1bebbfa4c86ef079f3c7,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,VF10-5,580942509f47e1205c2c414a6bfc343c,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,VF12-4,e38f288094c6f0eac60f2638c4040b45,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,EC9-4w,ae28eda3391b72f18b27391cc934cf59,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,6C2,bfb0a3b17147c155062df2e9fed6b2e6,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,CW2,56cf2364333190af9643e5d98a41f935,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,CW5,5a544162651b01e573f94d61c5a3eeea,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,V5Ms,772809ad312b56f958244c66615f3f2c,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,4V1c,f25d54a9cf2ad5a3fee8a4cdcc2299ca,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,C7F2,4f7c1e48a89ef00581a62bf499f633ef,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,C6-2,268e138de868d98bf01b62da28887237,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,CH5-2,c93a81771f3481821474a0de27ba3d25,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,MC9-4,02608efae2986d7a889d440da4cccd0f,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,P8-4,51082bc2aa84fd35280f958e07f4dfaa,0
+b11.json,IM-10247,Siemens Healthineers ACUSON X700,Transducer,Siemens Healthineers,AcuNav 10F,6a75463f58a9960785994efbe6bfe81b,0
+b31.json,IM-10260,GE HealthCare Discovery NM/CT 670,Collimator,GE HealthCare,LEHR,f4bf7a717fd80c8f5f584c4ed0370fd6,1
+b31.json,IM-10261,GE HealthCare Discovery NM/CT 670 CZT,Collimator,GE HealthCare,WEHR,bcc83413230fbbaf15ccb19113ab82e6,0
+b32.json,IM-10276,GE HealthCare NM/CT 870 CZT,Collimator,GE HealthCare,WEHR,bcc83413230fbbaf15ccb19113ab82e6,3
+b32.json,IM-10271,GE HealthCare MyoSPECT,Collimator,GE HealthCare,Multi-pinhole collimator (Q.FOV),97accfe0454d6f168ac5f2356393596b,1
+b32.json,IM-10272,GE HealthCare MyoSPECT ES,Collimator,GE HealthCare,Multi-pinhole collimator (Q.FOV),97accfe0454d6f168ac5f2356393596b,1
+b32.json,IM-10274,GE HealthCare NM/CT 850,Collimator,GE HealthCare,LEHRS,10e02d45d7f2a2214f4a066bd2bd18fe,1
+b32.json,IM-10275,GE HealthCare NM/CT 860,Collimator,GE HealthCare,LEHRS,10e02d45d7f2a2214f4a066bd2bd18fe,1
+b32.json,IM-10277,GE HealthCare NM/CT 870 DR,Collimator,GE HealthCare,LEHRS,10e02d45d7f2a2214f4a066bd2bd18fe,1
+b33.json,IM-10283,Philips BrightView,Collimator,Philips,LEGP,ee5f0bd3fe2ce2a8585105d2b363e042,4
+b33.json,IM-10283,Philips BrightView,Collimator,Philips,LEHR,723aee82eeb82aed425133d9e0513a27,4
+b33.json,IM-10283,Philips BrightView,Collimator,Philips,CHR,a8ab8aff1587237076f7b82cec94b7b3,4
+b33.json,IM-10283,Philips BrightView,Collimator,Philips,MEGP,6dea8c79cb8aee4adad262521e1256c6,4
+b33.json,IM-10283,Philips BrightView,Collimator,Philips,HEGP,e3c231fb286ab4ba8add131c4b6e309e,4
+b33.json,IM-10283,Philips BrightView,Collimator,Philips,HEPH,cce68e73f9224b23ff2ed6eb3dc38311,2
+b33.json,IM-10284,Philips BrightView X,Collimator,Philips,LEGP,ee5f0bd3fe2ce2a8585105d2b363e042,4
+b33.json,IM-10284,Philips BrightView X,Collimator,Philips,LEHR,723aee82eeb82aed425133d9e0513a27,4
+b33.json,IM-10284,Philips BrightView X,Collimator,Philips,CHR,a8ab8aff1587237076f7b82cec94b7b3,4
+b33.json,IM-10284,Philips BrightView X,Collimator,Philips,MEGP,6dea8c79cb8aee4adad262521e1256c6,4
+b33.json,IM-10284,Philips BrightView X,Collimator,Philips,HEGP,e3c231fb286ab4ba8add131c4b6e309e,4
+b33.json,IM-10284,Philips BrightView X,Collimator,Philips,HEPH,cce68e73f9224b23ff2ed6eb3dc38311,2
+b33.json,IM-10285,Philips BrightView XCT,Collimator,Philips,LEGP,ee5f0bd3fe2ce2a8585105d2b363e042,4
+b33.json,IM-10285,Philips BrightView XCT,Collimator,Philips,LEHR,723aee82eeb82aed425133d9e0513a27,4
+b33.json,IM-10285,Philips BrightView XCT,Collimator,Philips,CHR,a8ab8aff1587237076f7b82cec94b7b3,4
+b33.json,IM-10285,Philips BrightView XCT,Collimator,Philips,MEGP,6dea8c79cb8aee4adad262521e1256c6,4
+b33.json,IM-10285,Philips BrightView XCT,Collimator,Philips,HEGP,e3c231fb286ab4ba8add131c4b6e309e,4
+b33.json,IM-10285,Philips BrightView XCT,Collimator,Philips,HEPH,cce68e73f9224b23ff2ed6eb3dc38311,2
+b35.json,IM-10299,Siemens Healthineers Symbia Evo Excel,Collimator,Siemens Healthineers,LEHR,eea11cabbc5cfe6869bf2f9480e63492,4
+b35.json,IM-10299,Siemens Healthineers Symbia Evo Excel,Collimator,Siemens Healthineers,LPHR,3087965d87f53352758f93a9d2b30a97,3
+b35.json,IM-10299,Siemens Healthineers Symbia Evo Excel,Collimator,Siemens Healthineers,LEAP,221830a5c201bee6a33b529b6675bc47,4
+b35.json,IM-10299,Siemens Healthineers Symbia Evo Excel,Collimator,Siemens Healthineers,LEUHR,82696f1b9fc510db7d9d4e6ff53e74c6,4
+b35.json,IM-10299,Siemens Healthineers Symbia Evo Excel,Collimator,Siemens Healthineers,LEFB,51e1526cb75555fb6787ec8102adcc8c,4
+b35.json,IM-10299,Siemens Healthineers Symbia Evo Excel,Collimator,Siemens Healthineers,MELP,d546d035e4fbaa598396d44848bbdfc8,4
+b35.json,IM-10299,Siemens Healthineers Symbia Evo Excel,Collimator,Siemens Healthineers,HE,3dfc208f06ef0f8aa5de081b73b06d52,4
+b35.json,IM-10299,Siemens Healthineers Symbia Evo Excel,Collimator,Siemens Healthineers,"Pinhole (4, 6, 8 mm)",3c61bee9115c9342e089eaaf16610ecb,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,LEHS,034ad28a0b54751eb43973a27a978de8,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,LEAP,221830a5c201bee6a33b529b6675bc47,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,LEHR,eea11cabbc5cfe6869bf2f9480e63492,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,LEUHR,82696f1b9fc510db7d9d4e6ff53e74c6,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,LEFB,51e1526cb75555fb6787ec8102adcc8c,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,ME,3b16d3f3374a16e2a4a4ffc8b3e802bd,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,HE,3dfc208f06ef0f8aa5de081b73b06d52,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,UHE,041cca5674712f244423f83480bb3fa0,1
+b35.json,IM-10301,Siemens Healthineers Symbia Intevo Bold,Collimator,Siemens Healthineers,LPHR,3087965d87f53352758f93a9d2b30a97,1
+b44.json,IM-00565,Agfa DR 100s,XrayDetector,Agfa,DR 14s,2c9d85f8da100ff381556347ac29c528,4
+b44.json,IM-00565,Agfa DR 100s,XrayDetector,Agfa,DR 14e,de68e7a8cf751ea1bee5dbdbb79151f2,4
+b44.json,IM-00565,Agfa DR 100s,XrayDetector,Agfa,DR 17e,bed7831d420653adffb26bbf4485482c,4
+b44.json,IM-00568,Agfa DX-D 300,XrayDetector,Agfa,DR 14s,2c9d85f8da100ff381556347ac29c528,4
+b44.json,IM-00568,Agfa DX-D 300,XrayDetector,Agfa,DR 10s,4240a0c5a40da9472c404ef5bddfaa20,5
+b44.json,IM-00576,Carestream DRX-Compass,XrayDetector,Carestream,DRX Plus 3543C,7f8e8ea61b81ffd4ca55e63233354b58,5
+b44.json,IM-00576,Carestream DRX-Compass,XrayDetector,Carestream,DRX Plus 3543,7e50a0e1b143b276e421063d5bb7d919,5
+b44.json,IM-00576,Carestream DRX-Compass,XrayDetector,Carestream,DRX Plus 4343C,44a7999deb52157e0b7468aa1b72a888,5
+b44.json,IM-00576,Carestream DRX-Compass,XrayDetector,Carestream,DRX Plus 2530C,9ee929ba699cc6044539f89d15249ec5,5
+b44.json,IM-00576,Carestream DRX-Compass,XrayDetector,Carestream,Lux HD 35,978f6c91eb565225d28cd8355a7fc246,5
+b44.json,IM-00576,Carestream DRX-Compass,XrayDetector,Carestream,Lux HD 43,5789921bfeb2d5c29464b0a2e994f89f,5
+b44.json,IM-00577,Carestream DRX-Compass OTC,XrayDetector,Carestream,DRX Plus 3543C,7f8e8ea61b81ffd4ca55e63233354b58,5
+b44.json,IM-00577,Carestream DRX-Compass OTC,XrayDetector,Carestream,DRX Plus 3543,7e50a0e1b143b276e421063d5bb7d919,5
+b44.json,IM-00577,Carestream DRX-Compass OTC,XrayDetector,Carestream,DRX Plus 4343C,44a7999deb52157e0b7468aa1b72a888,5
+b44.json,IM-00577,Carestream DRX-Compass OTC,XrayDetector,Carestream,DRX Plus 2530C,9ee929ba699cc6044539f89d15249ec5,5
+b44.json,IM-00577,Carestream DRX-Compass OTC,XrayDetector,Carestream,Lux HD 35,978f6c91eb565225d28cd8355a7fc246,5
+b44.json,IM-00577,Carestream DRX-Compass OTC,XrayDetector,Carestream,Lux HD 43,5789921bfeb2d5c29464b0a2e994f89f,5
+b44.json,IM-00579,Carestream DRX-Evolution Plus,XrayDetector,Carestream,DRX Plus 3543C,7f8e8ea61b81ffd4ca55e63233354b58,5
+b44.json,IM-00579,Carestream DRX-Evolution Plus,XrayDetector,Carestream,DRX Plus 3543,7e50a0e1b143b276e421063d5bb7d919,5
+b44.json,IM-00579,Carestream DRX-Evolution Plus,XrayDetector,Carestream,DRX Plus 4343C,44a7999deb52157e0b7468aa1b72a888,5
+b44.json,IM-00579,Carestream DRX-Evolution Plus,XrayDetector,Carestream,DRX Plus 4343,defc3cea6941057178387c0eed922edd,5
+b44.json,IM-00579,Carestream DRX-Evolution Plus,XrayDetector,Carestream,DRX Plus 2530C,9ee929ba699cc6044539f89d15249ec5,5
+b44.json,IM-00579,Carestream DRX-Evolution Plus,XrayDetector,Carestream,Lux HD 35,978f6c91eb565225d28cd8355a7fc246,5
+b44.json,IM-00579,Carestream DRX-Evolution Plus,XrayDetector,Carestream,Lux HD 43,5789921bfeb2d5c29464b0a2e994f89f,5
+b44.json,IM-00580,Carestream DRX-Revolution,XrayDetector,Carestream,DRX Plus 3543C,7f8e8ea61b81ffd4ca55e63233354b58,5
+b44.json,IM-00580,Carestream DRX-Revolution,XrayDetector,Carestream,DRX Plus 3543,7e50a0e1b143b276e421063d5bb7d919,5
+b44.json,IM-00580,Carestream DRX-Revolution,XrayDetector,Carestream,DRX Plus 4343C,44a7999deb52157e0b7468aa1b72a888,5
+b44.json,IM-00580,Carestream DRX-Revolution,XrayDetector,Carestream,DRX Plus 4343,defc3cea6941057178387c0eed922edd,5
+b44.json,IM-00580,Carestream DRX-Revolution,XrayDetector,Carestream,DRX Plus 2530C,9ee929ba699cc6044539f89d15249ec5,5
+b44.json,IM-10008,Carestream DRX-Rise,XrayDetector,Carestream,DRX Plus 3543C,7f8e8ea61b81ffd4ca55e63233354b58,5
+b44.json,IM-10008,Carestream DRX-Rise,XrayDetector,Carestream,DRX Plus 3543,7e50a0e1b143b276e421063d5bb7d919,5
+b44.json,IM-10008,Carestream DRX-Rise,XrayDetector,Carestream,DRX Plus 4343C,44a7999deb52157e0b7468aa1b72a888,5
+b44.json,IM-10008,Carestream DRX-Rise,XrayDetector,Carestream,DRX Plus 4343,defc3cea6941057178387c0eed922edd,5
+b44.json,IM-10008,Carestream DRX-Rise,XrayDetector,Carestream,DRX Plus 2530C,9ee929ba699cc6044539f89d15249ec5,5
+b45.json,IM-10009,Carestream DRX-Transportable,XrayDetector,Carestream,DRX Plus 3543,7e50a0e1b143b276e421063d5bb7d919,4
+b45.json,IM-10009,Carestream DRX-Transportable,XrayDetector,Carestream,DRX Plus 3543C,7f8e8ea61b81ffd4ca55e63233354b58,4
+b45.json,IM-10009,Carestream DRX-Transportable,XrayDetector,Carestream,DRX 2530C,3e90b1b00e5185e2d739369853948563,4
+b45.json,IM-10010,Fujifilm FDR AQRO,XrayDetector,Fujifilm,FDR D-EVO II G35,9f1ed6addd49ff29bcaaf16dc4d8b102,5
+b45.json,IM-10010,Fujifilm FDR AQRO,XrayDetector,Fujifilm,FDR D-EVO II G43,1a3ca080d00e43ec332ab7f592fdd364,5
+b45.json,IM-10010,Fujifilm FDR AQRO,XrayDetector,Fujifilm,FDR D-EVO II C35,5ef49847ef60ec51ffea911e56ef9f06,5
+b45.json,IM-10010,Fujifilm FDR AQRO,XrayDetector,Fujifilm,FDR D-EVO II C43,88d56190db7e02bb600a889cc805039f,5
+b45.json,IM-10010,Fujifilm FDR AQRO,XrayDetector,Fujifilm,FDR D-EVO II C24,f6dbdcca2e656f1b2fc21806aab71ce4,5
+b45.json,IM-10011,Fujifilm FDR Go iQ,XrayDetector,Fujifilm,FDR D-EVO III G80i,c01806dbe500f9f203e2967ddb647d10,4
+b45.json,IM-00593,Fujifilm FDR Go PLUS,XrayDetector,Fujifilm,FDR D-EVO III C25i,2d9734708276faf38df077f69f249fc7,5
+b45.json,IM-00593,Fujifilm FDR Go PLUS,XrayDetector,Fujifilm,FDR D-EVO III C35i,03552d2684c61e466947dd9704211d02,5
+b45.json,IM-00593,Fujifilm FDR Go PLUS,XrayDetector,Fujifilm,FDR D-EVO III C43i,cc43198e85f0e6874564d9f0702bc03a,5
+b45.json,IM-00593,Fujifilm FDR Go PLUS,XrayDetector,Fujifilm,FDR D-EVO III G35i,2357ae6975f11475c66de6674d65754e,5
+b45.json,IM-00593,Fujifilm FDR Go PLUS,XrayDetector,Fujifilm,FDR D-EVO III G43i,2a833ec34e649511717d6b31004c343a,5
+b45.json,IM-00594,Fujifilm FDR nano,XrayDetector,Fujifilm,FDR D-EVO II G35,9f1ed6addd49ff29bcaaf16dc4d8b102,5
+b45.json,IM-00594,Fujifilm FDR nano,XrayDetector,Fujifilm,FDR D-EVO II G43,1a3ca080d00e43ec332ab7f592fdd364,5
+b45.json,IM-00594,Fujifilm FDR nano,XrayDetector,Fujifilm,FDR D-EVO II C35,5ef49847ef60ec51ffea911e56ef9f06,5
+b45.json,IM-00594,Fujifilm FDR nano,XrayDetector,Fujifilm,FDR D-EVO II C43,88d56190db7e02bb600a889cc805039f,5
+b45.json,IM-00594,Fujifilm FDR nano,XrayDetector,Fujifilm,FDR D-EVO II C24,f6dbdcca2e656f1b2fc21806aab71ce4,5
+b45.json,IM-00595,Fujifilm FDR Visionary Suite,XrayDetector,Fujifilm,FDR D-EVO Advanced C43A,e38101d47de61f5c5ee61b901eb7f312,4
+b45.json,IM-10014,GE HealthCare AMX 220,XrayDetector,GE HealthCare,FlashPad,8f978063f9ff040890c7cfca1d73ed9e,5
+b45.json,IM-00596,GE HealthCare AMX 240,XrayDetector,GE HealthCare,FlashPad HD 2530,312757b7feb0b2f7fe6e4caf0b0ea9fa,5
+b45.json,IM-00596,GE HealthCare AMX 240,XrayDetector,GE HealthCare,FlashPad HD 3543,d9e1868fec554a0ace57eac6f3c15e51,5
+b46.json,IM-00599,GE HealthCare Definium 656 HD,XrayDetector,GE HealthCare,FlashPad HD,8d5567021273458816031d027e5ec162,4
+b46.json,IM-00610,Philips Radiography 7000 C,XrayDetector,Philips,SkyPlate Large,5ce9a365ba1ad077679b5ce6564dfa98,4
+b46.json,IM-00612,Philips Radiography 7300 C,XrayDetector,Philips,SkyPlate Large,5ce9a365ba1ad077679b5ce6564dfa98,4
+b46.json,IM-00609,Philips Radiography 5700 M,XrayDetector,Philips,SkyPlate Large,5ce9a365ba1ad077679b5ce6564dfa98,5
+b46.json,IM-00609,Philips Radiography 5700 M,XrayDetector,Philips,SkyPlate Small,c6fa2f1a72f20493130ff9e7b9c4a5be,5
+b46.json,IM-00609,Philips Radiography 5700 M,XrayDetector,Philips,SkyPlate E,ec945f9c24d6b41987698640bd839a42,5
+b46.json,IM-00611,Philips Radiography 7000 M,XrayDetector,Philips,SkyPlate Large,5ce9a365ba1ad077679b5ce6564dfa98,3
+b46.json,IM-00611,Philips Radiography 7000 M,XrayDetector,Philips,SkyPlate Small,c6fa2f1a72f20493130ff9e7b9c4a5be,3
+b46.json,IM-10005,Samsung GC85A,XrayDetector,Samsung,S4335-W,10cafac4b1c6ad092551de5a5fb5e4ff,4
+b46.json,IM-10005,Samsung GC85A,XrayDetector,Samsung,S4343-W,3950f495b296a3a2cc82f109af45373a,4
+b46.json,IM-10005,Samsung GC85A,XrayDetector,Samsung,S4335-AW,71369877ab686ee506905eaeccd66b74,4
+b46.json,IM-10005,Samsung GC85A,XrayDetector,Samsung,S4343-AW,ee1a9dd5d0d1890724759e62c505d3e7,4
+b47.json,IM-00613,Samsung GC85A Vision+,XrayDetector,Samsung,S4335-W,10cafac4b1c6ad092551de5a5fb5e4ff,5
+b47.json,IM-00613,Samsung GC85A Vision+,XrayDetector,Samsung,S4343-W,3950f495b296a3a2cc82f109af45373a,5
+b47.json,IM-00613,Samsung GC85A Vision+,XrayDetector,Samsung,S4335-AW,71369877ab686ee506905eaeccd66b74,5
+b47.json,IM-00613,Samsung GC85A Vision+,XrayDetector,Samsung,S4343-AW,ee1a9dd5d0d1890724759e62c505d3e7,5
+b47.json,IM-00613,Samsung GC85A Vision+,XrayDetector,Samsung,S3025-W,50b0479cc89e540a5ac709199cf920c0,1
+b47.json,IM-00614,Samsung GF85,XrayDetector,Samsung,S4335-AW,71369877ab686ee506905eaeccd66b74,5
+b47.json,IM-00614,Samsung GF85,XrayDetector,Samsung,S4343-AW,ee1a9dd5d0d1890724759e62c505d3e7,5
+b47.json,IM-00615,Samsung GM85 Elite,XrayDetector,Samsung,F4335-AW,7fd84cd19f9f6e2bfe455110e8d83753,2
+b47.json,IM-00615,Samsung GM85 Elite,XrayDetector,Samsung,F4343-AW,29906f00e5ef50472328a127ff87d042,2
+b47.json,IM-00615,Samsung GM85 Elite,XrayDetector,Samsung,S4335-AW,71369877ab686ee506905eaeccd66b74,5
+b47.json,IM-00615,Samsung GM85 Elite,XrayDetector,Samsung,S4343-AW,ee1a9dd5d0d1890724759e62c505d3e7,5
+b47.json,IM-00616,Samsung GM85 Fit,XrayDetector,Samsung,S4335-AW,71369877ab686ee506905eaeccd66b74,5
+b47.json,IM-00616,Samsung GM85 Fit,XrayDetector,Samsung,S4343-AW,ee1a9dd5d0d1890724759e62c505d3e7,5
+b47.json,IM-10006,Samsung XGEO GU60A,XrayDetector,Samsung,S4343-W,3950f495b296a3a2cc82f109af45373a,5
+b47.json,IM-00620,Shimadzu MobileDaRt Evolution MX8,XrayDetector,Konica Minolta,AeroDR 1717HQ,20e25a7b9c9998de77082b789ad50e87,5
+b47.json,IM-00620,Shimadzu MobileDaRt Evolution MX8,XrayDetector,Konica Minolta,AeroDR2 1417HQ,95b92664f6b3ca860e35ba9c047852ac,5
+b47.json,IM-00620,Shimadzu MobileDaRt Evolution MX8,XrayDetector,Konica Minolta,AeroDR 1012HQ,df3c4b6a4a3d362844782a265706f1d2,5
+b47.json,IM-00620,Shimadzu MobileDaRt Evolution MX8,XrayDetector,Konica Minolta,AeroDR3 1717HD,2045c2ef27e273646681168d107b8c4c,4
+b47.json,IM-00620,Shimadzu MobileDaRt Evolution MX8,XrayDetector,Konica Minolta,AeroDR3 1417HD,87e3f33cdd15413d07738dce2ae12991,4
+b47.json,IM-00620,Shimadzu MobileDaRt Evolution MX8,XrayDetector,Konica Minolta,AeroDR3 1012HQ,5aa1179c4c9816a9c9091272feb5d6fa,4
+b47.json,IM-00628,Siemens Healthineers Mobilett Elara Max,XrayDetector,Siemens Healthineers,MAX wi-D,af3ccf6ce1bed5d601fe02cc31491527,3
+b47.json,IM-00628,Siemens Healthineers Mobilett Elara Max,XrayDetector,Siemens Healthineers,MAX mini,9dc852e6314bc69bda4d0f73ed23fa4c,3
+b47.json,IM-00629,Siemens Healthineers MOBILETT Impact,XrayDetector,Siemens Healthineers,MAX wi-D,af3ccf6ce1bed5d601fe02cc31491527,3
+b47.json,IM-00629,Siemens Healthineers MOBILETT Impact,XrayDetector,Siemens Healthineers,MAX mini,9dc852e6314bc69bda4d0f73ed23fa4c,3
+b47.json,IM-00629,Siemens Healthineers MOBILETT Impact,XrayDetector,Siemens Healthineers,Core L,c3552d2996ccc93766deaed4bf4bf5b9,3
+b48.json,IM-00631,Siemens Healthineers Mobilett Mira Max,XrayDetector,Siemens Healthineers,MAX wi-D,af3ccf6ce1bed5d601fe02cc31491527,5
+b48.json,IM-00631,Siemens Healthineers Mobilett Mira Max,XrayDetector,Siemens Healthineers,MAX mini,9dc852e6314bc69bda4d0f73ed23fa4c,5
+b48.json,IM-00633,Siemens Healthineers Multix Fusion Max,XrayDetector,Siemens Healthineers,MAX static,a30a95e20bf26145ef112a7b9ac6c20c,5
+b48.json,IM-00633,Siemens Healthineers Multix Fusion Max,XrayDetector,Siemens Healthineers,MAX wi-D,af3ccf6ce1bed5d601fe02cc31491527,5
+b48.json,IM-00633,Siemens Healthineers Multix Fusion Max,XrayDetector,Siemens Healthineers,MAX mini,9dc852e6314bc69bda4d0f73ed23fa4c,5
+b48.json,IM-00632,Siemens Healthineers Multix Fusion,XrayDetector,Trixell,Pixium 4343RC,3ddbc6ff4671ba4f632d1f9a3eaea15a,5
+b48.json,IM-00632,Siemens Healthineers Multix Fusion,XrayDetector,Varian,PaxScan 4336W,6b82c46432a2f6288a62175dff013bbc,5
+b48.json,IM-00634,Siemens Healthineers MULTIX Impact,XrayDetector,Siemens Healthineers,Core XL,52550a87be93b607cf6a5fd6b00e95a5,5
+b48.json,IM-00634,Siemens Healthineers MULTIX Impact,XrayDetector,Siemens Healthineers,MAX wi-D,af3ccf6ce1bed5d601fe02cc31491527,5
+b48.json,IM-00634,Siemens Healthineers MULTIX Impact,XrayDetector,Siemens Healthineers,Core static,0222e90ef66d1dcee1fa791c1e2fb39b,5
+b48.json,IM-00635,Siemens Healthineers MULTIX Impact C,XrayDetector,Siemens Healthineers,Core XL,52550a87be93b607cf6a5fd6b00e95a5,5
+b48.json,IM-00635,Siemens Healthineers MULTIX Impact C,XrayDetector,Siemens Healthineers,MAX wi-D,af3ccf6ce1bed5d601fe02cc31491527,5
+b48.json,IM-00635,Siemens Healthineers MULTIX Impact C,XrayDetector,Siemens Healthineers,Core static,0222e90ef66d1dcee1fa791c1e2fb39b,5
+b48.json,IM-00636,Siemens Healthineers MULTIX Impact E,XrayDetector,Siemens Healthineers,Core XL,52550a87be93b607cf6a5fd6b00e95a5,5
+b48.json,IM-00639,Siemens Healthineers Ysio Max,XrayDetector,Siemens Healthineers,MAX static,a30a95e20bf26145ef112a7b9ac6c20c,5
+b48.json,IM-00639,Siemens Healthineers Ysio Max,XrayDetector,Siemens Healthineers,MAX wi-D,af3ccf6ce1bed5d601fe02cc31491527,5
+b48.json,IM-00639,Siemens Healthineers Ysio Max,XrayDetector,Siemens Healthineers,MAX mini,9dc852e6314bc69bda4d0f73ed23fa4c,5
+b48.json,IM-00640,Siemens Healthineers YSIO X.pree,XrayDetector,Siemens Healthineers,MAX static,a30a95e20bf26145ef112a7b9ac6c20c,5
+b48.json,IM-00640,Siemens Healthineers YSIO X.pree,XrayDetector,Siemens Healthineers,MAX wi-D,af3ccf6ce1bed5d601fe02cc31491527,5
+b48.json,IM-00640,Siemens Healthineers YSIO X.pree,XrayDetector,Siemens Healthineers,MAX mini,9dc852e6314bc69bda4d0f73ed23fa4c,5
+ge-leads.json,IM-00464,GE HealthCare LOGIQ E10,Transducer,GE HealthCare,C2-7VN-D,eb1688f4b9c4c0e59404d17ecf6dcd72,5
+ge-leads.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,RAB7-D,9307c7b42e1609f73865da125e5bcc0d,0
+ge-leads.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,6S-D,4fed6b3588d2a92e4e339a0e4bda8be5,0
+ge-leads.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,RIC12-D,6018210d6c657a4b55cd22524967ee73,0
+ge-leads.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,Vscan Air SL,4653a9784aa72b44eb3610af4c5b7a48,0
+ge-leads.json,IM-00495,GE HealthCare Voluson Expert 22,Transducer,GE HealthCare,Vscan Air CL,6cb738b38bc0b6c918ce150cb76c92a8,0
+ge-leads.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,RAB7-D,9307c7b42e1609f73865da125e5bcc0d,0
+ge-leads.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,6S-D,4fed6b3588d2a92e4e339a0e4bda8be5,0
+ge-leads.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,RIC12-D,6018210d6c657a4b55cd22524967ee73,0
+ge-leads.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,Vscan Air SL,4653a9784aa72b44eb3610af4c5b7a48,0
+ge-leads.json,IM-10202,GE HealthCare Voluson Expert 20,Transducer,GE HealthCare,Vscan Air CL,6cb738b38bc0b6c918ce150cb76c92a8,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,IC9-RS,b7af4f305602bfc002fb7cc025ed2686,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,RIC5-9A-RS,111b8b0e5d1d075670dd06c909f5f6cf,0
+ge-leads.json,IM-00499,GE HealthCare Voluson S6,Transducer,GE HealthCare,RAB6-RS,c5a87f6796ffcd92ede42bce5db6724b,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,IC9-RS,b7af4f305602bfc002fb7cc025ed2686,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,RIC5-9A-RS,111b8b0e5d1d075670dd06c909f5f6cf,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,RAB6-RS,c5a87f6796ffcd92ede42bce5db6724b,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,ML6-15-RS,c3c8b7e186cd59002555a3b7cb302150,0
+ge-leads.json,IM-00500,GE HealthCare Voluson S8,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,IC9-RS,b7af4f305602bfc002fb7cc025ed2686,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,C1-5-RS,31de824ca8378691565c6d291b21106a,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,8C-RS,bf9e2bb45e10893c3f776d6a81e8f7eb,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,9L-RS,25f132165df476b8ce05e31bf088240f,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,RIC5-9A-RS,111b8b0e5d1d075670dd06c909f5f6cf,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,RAB6-RS,c5a87f6796ffcd92ede42bce5db6724b,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,ML6-15-RS,c3c8b7e186cd59002555a3b7cb302150,0
+ge-leads.json,IM-00498,GE HealthCare Voluson S10,Transducer,GE HealthCare,12S-RS,d39afa5530f4183b33548a375f5b090c,0
+ge-leads.json,IM-00496,GE HealthCare Voluson P6,Transducer,GE HealthCare,IC9-RS,b7af4f305602bfc002fb7cc025ed2686,0
+ge-leads.json,IM-00496,GE HealthCare Voluson P6,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+ge-leads.json,IM-00496,GE HealthCare Voluson P6,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+ge-leads.json,IM-00496,GE HealthCare Voluson P6,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+ge-leads.json,IM-00496,GE HealthCare Voluson P6,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+ge-leads.json,IM-00496,GE HealthCare Voluson P6,Transducer,GE HealthCare,RIC5-9A-RS,111b8b0e5d1d075670dd06c909f5f6cf,0
+ge-leads.json,IM-00496,GE HealthCare Voluson P6,Transducer,GE HealthCare,RAB2-6-RS,0a2c8487d72c47f0ae80c7f412591a3c,0
+ge-leads.json,IM-00497,GE HealthCare Voluson P8,Transducer,GE HealthCare,IC9-RS,b7af4f305602bfc002fb7cc025ed2686,0
+ge-leads.json,IM-00497,GE HealthCare Voluson P8,Transducer,GE HealthCare,4C-RS,ae4c7fb12deee18892389254f257ba79,0
+ge-leads.json,IM-00497,GE HealthCare Voluson P8,Transducer,GE HealthCare,E8C-RS,93fb0d11a294c89f8ca90aa57582180e,0
+ge-leads.json,IM-00497,GE HealthCare Voluson P8,Transducer,GE HealthCare,12L-RS,c5484a1e9963237a9863f936c9406d00,0
+ge-leads.json,IM-00497,GE HealthCare Voluson P8,Transducer,GE HealthCare,3Sc-RS,72a2a504c3fb7f0a4492557c63373c46,0
+ge-leads.json,IM-00497,GE HealthCare Voluson P8,Transducer,GE HealthCare,RIC5-9A-RS,111b8b0e5d1d075670dd06c909f5f6cf,0
+ge-leads.json,IM-00497,GE HealthCare Voluson P8,Transducer,GE HealthCare,RAB2-6-RS,0a2c8487d72c47f0ae80c7f412591a3c,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,P6D,b076eb76bde698e588fe1b03d7716a44,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,10T-D,a64fd124e49277822539f11a6c3d1928,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,9T,c8a8f53dccb956a2e0ea7dc74b8c5f82,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,9T-RS,cbd0d7b5b897007eca1abe72b2852064,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,6Tc,ddccf41e5c0b5a1e1ae171f4a573c442,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,6Tc-RS,ee8e42590185e4eb6f51c6097d89cfd4,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,6VT-D,45c0390e61e6ea66513252c9e3d38f3d,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,L8-18i-D,d388f0182ae44c8afd04f02f1c4ebc80,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,C1-6-D,ccf71b2a92bd0e2fe253fc54b7b972d3,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,M5Sc-D,31e816638edc48dc896305e2d76a2382,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,11L-D,6ec7bc45211e5e453967764fe8d304c6,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,9L-D,80e18613d5c470fcc8869bf816740408,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,C2-9-D,6365b2526d616ac3b6efa40eb2f4fe1c,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,8C,9633ede358b3192d8b1002b488966c95,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,iC5-9-D,3e189b0b32d4b4d7b468cca69af91c09,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,4V-D,87588b5eb7f1857303101ff802f78603,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,12S-D,4cecc7cf46f4f01252ebfb50b3ba4d7f,0
+ge-leads.json,IM-00484,GE HealthCare Vivid E80,Transducer,GE HealthCare,C3-10-D,5b4e1200cd4160045535617e418115bc,0
+ge-leads.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,10T-D,a64fd124e49277822539f11a6c3d1928,0
+ge-leads.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,9T,c8a8f53dccb956a2e0ea7dc74b8c5f82,0
+ge-leads.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,6Tc,ddccf41e5c0b5a1e1ae171f4a573c442,0
+ge-leads.json,IM-00485,GE HealthCare Vivid E90,Transducer,GE HealthCare,4Vc-D,4eaad9f2d466ed81979d8f0a5af291d5,0
+ge-leads.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,10T-D,a64fd124e49277822539f11a6c3d1928,0
+ge-leads.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,9T,c8a8f53dccb956a2e0ea7dc74b8c5f82,0
+ge-leads.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,6Tc,ddccf41e5c0b5a1e1ae171f4a573c442,0
+ge-leads.json,IM-00486,GE HealthCare Vivid E95,Transducer,GE HealthCare,4Vc-D,4eaad9f2d466ed81979d8f0a5af291d5,0
+ge-leads.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,10T-D,a64fd124e49277822539f11a6c3d1928,0
+ge-leads.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+ge-leads.json,IM-00488,GE HealthCare Vivid S60,Transducer,GE HealthCare,P6D,b076eb76bde698e588fe1b03d7716a44,0
+ge-leads.json,IM-00488,GE HealthCare Vivid S60,Transducer,Siemens Healthineers,AcuNav 10F,6a75463f58a9960785994efbe6bfe81b,0
+ge-leads.json,IM-00488,GE HealthCare Vivid S60,Transducer,Siemens Healthineers,AcuNav 8F,9e99e222d41ff13d606489baf4f33e5f,0
+ge-leads.json,IM-00488,GE HealthCare Vivid S60,Transducer,Biosense Webster,SOUNDSTAR 3D 10F,62364f8775c1c7da6214719bdaac238e,0
+ge-leads.json,IM-00488,GE HealthCare Vivid S60,Transducer,Biosense Webster,SOUNDSTAR eco 8F,1b62429d526616e1db15f097630f9953,0
+ge-leads.json,IM-00488,GE HealthCare Vivid S60,Transducer,Biosense Webster,SOUNDSTAR eco 10F,32b49c4c6218fb72ebf2cd4a88267422,0
+ge-leads.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,10T-D,a64fd124e49277822539f11a6c3d1928,0
+ge-leads.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+ge-leads.json,IM-00489,GE HealthCare Vivid S70,Transducer,GE HealthCare,P6D,b076eb76bde698e588fe1b03d7716a44,0
+ge-leads.json,IM-00489,GE HealthCare Vivid S70,Transducer,Siemens Healthineers,AcuNav 10F,6a75463f58a9960785994efbe6bfe81b,0
+ge-leads.json,IM-00489,GE HealthCare Vivid S70,Transducer,Siemens Healthineers,AcuNav 8F,9e99e222d41ff13d606489baf4f33e5f,0
+ge-leads.json,IM-00489,GE HealthCare Vivid S70,Transducer,Biosense Webster,SOUNDSTAR 3D 10F,62364f8775c1c7da6214719bdaac238e,0
+ge-leads.json,IM-00489,GE HealthCare Vivid S70,Transducer,Biosense Webster,SOUNDSTAR eco 8F,1b62429d526616e1db15f097630f9953,0
+ge-leads.json,IM-00489,GE HealthCare Vivid S70,Transducer,Biosense Webster,SOUNDSTAR eco 10F,32b49c4c6218fb72ebf2cd4a88267422,0
+ge-leads.json,IM-00487,GE HealthCare Vivid IQ,Transducer,GE HealthCare,P2D,e8c6d8ec19a49eed8ab27ab9ad744fe6,0
+ge-leads.json,IM-00487,GE HealthCare Vivid IQ,Transducer,Siemens Healthineers,AcuNav 10F,6a75463f58a9960785994efbe6bfe81b,0
+ge-leads.json,IM-00487,GE HealthCare Vivid IQ,Transducer,Siemens Healthineers,AcuNav 8F,9e99e222d41ff13d606489baf4f33e5f,0
+ge-leads.json,IM-00487,GE HealthCare Vivid IQ,Transducer,Biosense Webster,SOUNDSTAR 3D 10F,62364f8775c1c7da6214719bdaac238e,0
+ge-leads.json,IM-00487,GE HealthCare Vivid IQ,Transducer,Biosense Webster,SOUNDSTAR eco 8F,1b62429d526616e1db15f097630f9953,0
+ge-leads.json,IM-00487,GE HealthCare Vivid IQ,Transducer,Biosense Webster,SOUNDSTAR eco 10F,32b49c4c6218fb72ebf2cd4a88267422,0

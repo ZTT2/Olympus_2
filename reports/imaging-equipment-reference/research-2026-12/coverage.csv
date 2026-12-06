@@ -1,0 +1,21 @@
+modality,unit type,models,core fields,filled before,% before,filled after,% after
+Bone Densitometry,Bone Densitometry (DEXA),4,16,0,0.0,2,12.5
+CT,CT,160,2080,526,25.3,791,38.0
+Dental,Dental (CBCT),3,33,0,0.0,17,51.5
+Dental,Dental (Intraoral),3,36,0,0.0,21,58.3
+Dental,Dental (Panoramic),3,30,0,0.0,10,33.3
+Fluoroscopy,Fluoroscopy (C-Arm),42,630,44,7.0,177,28.1
+Fluoroscopy,Fluoroscopy (Cath Lab),72,1152,88,7.6,323,28.0
+Fluoroscopy,Fluoroscopy (Mini C-Arm),7,105,10,9.5,32,30.5
+Fluoroscopy,Fluoroscopy (Room),25,375,20,5.3,69,18.4
+MRI,MRI,103,618,47,7.6,223,36.1
+Mammography,Mammography (Monitor),10,40,38,95.0,40,100.0
+Mammography,Mammography (Room),30,570,109,19.1,229,40.2
+Mammography,Mammography (Stereotactic),3,45,15,33.3,17,37.8
+Nuclear Medicine,Nuclear Medicine (Gamma Camera),50,600,80,13.3,174,29.0
+Nuclear Medicine,Nuclear Medicine (PET),38,228,42,18.4,82,36.0
+Ultrasound,Ultrasound,198,792,27,3.4,354,44.7
+X-Ray,X-Ray (Cabinet),3,48,0,0.0,4,8.3
+X-Ray,X-Ray (Portable),35,490,40,8.2,137,28.0
+X-Ray,X-Ray (Room),49,882,63,7.1,164,18.6
+All,,838,8770,1149,13.1,2866,32.7

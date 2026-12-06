@@ -114,6 +114,7 @@ public static partial class ReferenceModelSchema
         new("powerKw", "Generator power", "Generator", ReferenceFieldKind.Number, Unit: "kW") { Tier = ReferenceFieldTier.Optional, Why = "Acceptance." },
         new("focalSpots", "Focal spots (nominal)", "X-ray tube", ReferenceFieldKind.List, Unit: "mm") { Tier = ReferenceFieldTier.Recommended, Why = "Resolution expectations.", NumericItems = true },
         new("anodeAngle", "Anode angle", "X-ray tube", ReferenceFieldKind.Number, Unit: "°") { Tier = ReferenceFieldTier.Optional, Why = "Simulator spectrum." },
+        new("anodeHeat", "Anode heat capacity", "X-ray tube", ReferenceFieldKind.Number, Unit: "kHU", Hint: "e.g. 7.5 MHU = 7500; the physical anode value, not an \"MHU equivalent\"") { Tier = ReferenceFieldTier.Optional, Why = "Test planning on heat-limited tubes; tube replacement comparison." },
         new("beamFiltration", "Beam filtration before bowtie", "X-ray tube", ReferenceFieldKind.Text, Hint: "mm Al eq + mm Cu") { Tier = ReferenceFieldTier.Optional, Why = "HVL interpretation; simulator spectrum." },
         new("tubeModel", "Standard tube model", "X-ray tube", ReferenceFieldKind.Text) { Tier = ReferenceFieldTier.Optional, Why = "Tube replacement tracking." },
         new("detectorTech", "Detector technology", "Detector", ReferenceFieldKind.Choice, Choices: new[] { "Energy-integrating", "Photon-counting" }) { Tier = ReferenceFieldTier.Core, Why = "Which tests and spectral checks apply." },

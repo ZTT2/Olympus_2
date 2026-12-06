@@ -16,6 +16,10 @@ Run from the repository root:  python tools/ReferenceModelGen/gen.py
 Needs openpyxl. Output is sorted and stable, so re-running on the same inputs changes nothing.
 Raise CATALOGUE_VERSION whenever the output changes: the app adds models whose "since" is newer than the
 version a database last had and fills blank fields of the built-in models it has (architecture.md D118).
+
+Since catalogue version 8 the catalogue is also edited outside this script (hand-added models; researched values by
+tools/ReferenceModelGen/apply-research.mjs). The script refuses to run while the catalogue is newer than
+CATALOGUE_VERSION, so those additions are never dropped (see refuse_newer_catalogue).
 """
 import json, re, sys
 from pathlib import Path
@@ -61,7 +65,25 @@ def aliases_in(note):
     return found
 
 
+def refuse_newer_catalogue():
+    """Stops when the catalogue is newer than this script's output.
+
+    Catalogue version 8 added 16 models by hand (Dental, Bone Densitometry, X-Ray Cabinet; source ids OLY-8-nn) and
+    version 9 added researched values with tools/ReferenceModelGen/apply-research.mjs. Neither is in the workbook or in
+    specifications/*.json, so a re-run would drop them. Edit the catalogue with apply-research.mjs instead, or bring
+    those additions into this script's inputs first and then raise CATALOGUE_VERSION above the catalogue's version.
+    """
+    if not OUTPUT.exists():
+        return
+    current = json.load(open(OUTPUT, encoding="utf-8")).get("version", 0)
+    if current > CATALOGUE_VERSION:
+        sys.exit(f"{OUTPUT.relative_to(ROOT)} is version {current}, newer than this script's version "
+                 f"{CATALOGUE_VERSION}: a re-run would drop the models and values added after version "
+                 f"{CATALOGUE_VERSION}. Nothing written. Use tools/ReferenceModelGen/apply-research.mjs.")
+
+
 def main():
+    refuse_newer_catalogue()
     ws = openpyxl.load_workbook(SOURCE, read_only=True)["Reference models"]
     rows = [r for r in ws.iter_rows(min_row=2, values_only=True) if r[0]]
     by_id = {r[0]: r for r in rows}
