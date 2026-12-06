@@ -45,7 +45,7 @@ public sealed partial class ScannerConsoleViewModel
         var zHead = t.ZOfRow(RowOf(RangeHeadMm));
         var zFoot = t.ZOfRow(RowOf(RangeFootMm));
         var request = new SimRadScannerScanRequest(Exam.PatientName, Exam.AgeYears, Exam.Female, Exam.WeightKg, Exam.HeightCm,
-            SimRadScannerScan.StudyKeyFor(Exam.Region.ToString()), Math.Min(zHead, zFoot), Math.Max(zHead, zFoot));
+            SimRadScannerScan.StudyKeyFor(Exam.Region.ToString()), Math.Min(zHead, zFoot), Math.Max(zHead, zFoot), CanUseContrast ? ScanPhase : null);
         _scanCts = new CancellationTokenSource();
         IsScanning = true;
         Say($"Scanning {RangeText} ({Plan.ScanTimeS:0.0} s of exposure; the simulation takes a few minutes). Breathe in… and hold.", false);

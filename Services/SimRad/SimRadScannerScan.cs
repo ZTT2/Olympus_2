@@ -9,9 +9,12 @@ using Olympus_2.Services.Simulation;
 
 namespace Olympus_2.Services.SimRad;
 
-/// <summary>What the scanner console asks Sim Rad to scan (D262): the patient, the study and the planned range in phantom z, mm.</summary>
+/// <summary>
+/// What the scanner console asks Sim Rad to scan (D262): the patient, the study and the planned range in phantom z, mm; and the contrast
+/// phase the injector timing gives (D265; null: the study's own).
+/// </summary>
 public sealed record SimRadScannerScanRequest(string PatientName, int AgeYears, bool Female, double WeightKg, double HeightCm, string StudyKey,
-    double ZMinMm, double ZMaxMm);
+    double ZMinMm, double ZMaxMm, Olympus.Simulation.Phantoms.Voxel.ContrastPhase? Phase = null);
 
 /// <summary>
 /// Runs a scanner-console scan (D262): a Sim Med-shaped order for the study (so the technique, phase and findings are the same as an order's),
@@ -54,7 +57,7 @@ public static class SimRadScannerScan
         var folder = FolderFor(root ?? Path.Combine(SimulationStore.Default.CacheRoot, FolderName), r.StudyKey, DateTime.UtcNow);
         Directory.CreateDirectory(folder);
         var result = await (ct ?? new SimRadCt()).MakeRangeAsync(new SimRadJob(order, AnatomicalPhantom.AdultMale, folder), r.ZMinMm, r.ZMaxMm,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, r.Phase).ConfigureAwait(false);
         if (result is null) return null;
         try
         {

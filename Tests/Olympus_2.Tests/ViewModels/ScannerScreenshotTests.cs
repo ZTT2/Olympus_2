@@ -55,6 +55,9 @@ public class ScannerScreenshotTests
             if (mode == ScannerRoomMode.Topogram) await c.TakeTopogramCommand.ExecuteAsync(null);
             Save(console, "console-" + mode.ToString().ToLowerInvariant());
         }
+        // Tall enough to show every side card: the injector and its timeline, and the dose panel (D263, D265).
+        console.Height = 2000;
+        Save(console, "console-cards");
         console.Close();
     }
 }

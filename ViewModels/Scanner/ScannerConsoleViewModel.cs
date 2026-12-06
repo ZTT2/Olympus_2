@@ -63,6 +63,7 @@ public sealed partial class ScannerConsoleViewModel : ObservableObject
         _state = CtTableState.Home(Spec);
         Message = "Raise the table, move the patient in until the external laser is on the landmark, then press Zero.";
         Refresh();
+        InitContrast();
     }
 
     public ScannerExam Exam { get; }

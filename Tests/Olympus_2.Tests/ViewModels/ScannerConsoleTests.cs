@@ -341,6 +341,82 @@ public class ScannerScanTests
     }
 }
 
+/// <summary>The injector and the contrast timeline (D265).</summary>
+public class ScannerContrastTests
+{
+    private static ScannerConsoleViewModel For(int worklistRow) => new(new ScannerTabViewModel().Worklist[worklistRow]);
+
+    [Fact]
+    public void A_pulmonary_angiogram_tracks_the_pulmonary_trunk_and_scans_arterial()
+    {
+        var c = For(1);
+        Assert.True(c.UseContrast);
+        Assert.True(c.IsBolusTracking);
+        Assert.Equal(Olympus.Simulation.Geometry.Scanner.BolusTrackingSite.PulmonaryTrunk, c.SelectedSite!.Value);
+        Assert.NotNull(c.TriggerS);
+        Assert.True(c.MonitoringScans > 0);
+        Assert.Equal(Olympus.Simulation.Phantoms.Voxel.ContrastPhase.Arterial, c.ScanPhase);
+        Assert.False(c.IsTimingWarning);
+    }
+
+    [Fact]
+    public void A_non_contrast_study_with_contrast_added_scans_portal_venous_at_70_s()
+    {
+        var c = For(2);
+        Assert.False(c.UseContrast);
+        Assert.Equal(Olympus.Simulation.Phantoms.Voxel.ContrastPhase.NonContrast, c.ScanPhase);
+        c.UseContrast = true;
+        Assert.False(c.IsBolusTracking);
+        Assert.Equal(70, c.ScanStartS, 6);
+        Assert.Equal(Olympus.Simulation.Phantoms.Voxel.ContrastPhase.PortalVenous, c.ScanPhase);
+    }
+
+    [Fact]
+    public void Scanning_before_the_bolus_arrives_warns_and_images_non_contrast()
+    {
+        var c = For(1);
+        c.SelectedTiming = c.TimingOptions.Single(o => o.Value == Olympus.Simulation.Geometry.Scanner.ScanTiming.FixedDelay);
+        c.ScanDelayS = 0;
+        Assert.Equal(Olympus.Simulation.Phantoms.Voxel.ContrastPhase.NonContrast, c.ScanPhase);
+        Assert.True(c.IsTimingWarning);
+        Assert.Contains("Too early", c.PhaseText);
+    }
+
+    [Fact]
+    public void A_threshold_never_reached_starts_the_scan_by_hand_late()
+    {
+        var c = For(1);
+        c.TriggerThresholdHu = 300;
+        c.InjectionRateMlPerS = 1;
+        Assert.Null(c.TriggerS);
+        Assert.True(c.IsTimingWarning);
+        Assert.Contains("never reached", c.TimingText);
+    }
+
+    [Fact]
+    public void A_head_study_has_no_injector() => Assert.False(For(0).CanUseContrast);
+
+    [Fact]
+    public async Task The_scan_asks_for_the_phase_the_timing_gives()
+    {
+        Olympus_2.Services.SimRad.SimRadScannerScanRequest? sent = null;
+        var c = new ScannerConsoleViewModel(new ScannerTabViewModel().Worklist[1], phantom: _ => ScannerTopogramTestsBlock.Make())
+        {
+            Scan = (r, _) => { sent = r; return Task.FromResult<string?>(null); },
+        };
+        c.AutoCentreCommand.Execute(null);
+        for (var i = 0; i < 400 && c.LaserOnText != "chest"; i++) c.NudgeCommand.Execute("In");
+        c.ZeroCommand.Execute(null);
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        c.SelectedTiming = c.TimingOptions.Single(o => o.Value == Olympus.Simulation.Geometry.Scanner.ScanTiming.FixedDelay);
+        c.ScanDelayS = 70;
+        await c.StartScanCommand.ExecuteAsync(null);
+        Assert.Equal(Olympus.Simulation.Phantoms.Voxel.ContrastPhase.PortalVenous, sent!.Phase);
+        Assert.Equal(Olympus.Simulation.Phantoms.Voxel.ContrastPhase.PortalVenous,
+            Olympus_2.Services.SimRad.SimRadCt.RangeSeries(Olympus_2.Services.SimRad.SimRadScannerScan.OrderFor(sent), sent.ZMinMm, sent.ZMaxMm, sent.Phase).Phase);
+    }
+}
+
 internal static class ScannerTopogramTestsBlock
 {
     public static Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume Make()

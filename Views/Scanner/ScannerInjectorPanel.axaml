@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:ScannerConsoleViewModel"
+             x:Class="Olympus_2.Views.Scanner.ScannerInjectorPanel">
+    <!-- The scanner console's injector card and contrast timeline (D265). -->
+    <Border Classes="Panel">
+        <StackPanel Classes="StackSm">
+            <TextBlock Classes="PanelTitle" Text="Contrast (injector)" />
+            <CheckBox Content="Inject contrast" IsChecked="{Binding UseContrast}" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding UseContrast}">
+                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Contrast" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding ConcentrationOptions}" SelectedItem="{Binding SelectedConcentration}" AutomationProperties.Name="Iodine concentration" />
+                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Volume (mL)" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding ContrastVolumeMl}" Minimum="10" Maximum="200" Increment="5" FormatString="0" AutomationProperties.Name="Contrast volume (mL)" />
+                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Rate (mL/s)" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding InjectionRateMlPerS}" Minimum="0.5" Maximum="8" Increment="0.5" FormatString="0.0" AutomationProperties.Name="Injection rate (mL/s)" />
+                <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Saline (mL)" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding SalineMl}" Minimum="0" Maximum="100" Increment="10" FormatString="0" AutomationProperties.Name="Saline flush (mL)" />
+                <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Start" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding TimingOptions}" SelectedItem="{Binding SelectedTiming}" AutomationProperties.Name="Scan start" />
+                <TextBlock Grid.Row="5" Classes="FieldLabel" Text="ROI" VerticalAlignment="Center" IsVisible="{Binding IsBolusTracking}" />
+                <ComboBox Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding SiteOptions}" SelectedItem="{Binding SelectedSite}" IsVisible="{Binding IsBolusTracking}" AutomationProperties.Name="Bolus tracking ROI" />
+                <TextBlock Grid.Row="6" Classes="FieldLabel" Text="Threshold (HU)" VerticalAlignment="Center" IsVisible="{Binding IsBolusTracking}" />
+                <NumericUpDown Grid.Row="6" Grid.Column="1" Value="{Binding TriggerThresholdHu}" Minimum="60" Maximum="300" Increment="10" FormatString="0" IsVisible="{Binding IsBolusTracking}" AutomationProperties.Name="Trigger threshold (HU)" />
+                <TextBlock Grid.Row="7" Classes="FieldLabel" Text="Delay (s)" VerticalAlignment="Center"
+                           ToolTip.Tip="Bolus tracking: from the trigger to the scan. Fixed delay: from the injection's start to the scan." />
+                <NumericUpDown Grid.Row="7" Grid.Column="1" Value="{Binding ScanDelayS}" Minimum="0" Maximum="300" Increment="1" FormatString="0" AutomationProperties.Name="Scan delay (s)" />
+            </Grid>
+            <controls:ContrastTimelineView Console="{Binding}" Height="150" ClipToBounds="True" IsVisible="{Binding UseContrast}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding InjectionText}" IsVisible="{Binding UseContrast}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TimingText}" IsVisible="{Binding UseContrast}" />
+            <Border Classes="Callout" Classes.Warning="{Binding IsTimingWarning}">
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding PhaseText}" />
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

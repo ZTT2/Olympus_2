@@ -4,6 +4,7 @@
                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
                xmlns:controls="clr-namespace:Olympus_2.Controls"
+               xmlns:scanner="clr-namespace:Olympus_2.Views.Scanner"
                xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
                mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="900"
                x:Class="Olympus_2.Views.Scanner.ScannerConsoleWindow"
@@ -133,6 +134,8 @@
                             <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding ScanPlaneOnText}" />
                         </Grid>
                     </Border>
+
+                    <scanner:ScannerInjectorPanel IsVisible="{Binding CanUseContrast}" />
 
                     <Border Classes="Panel">
                         <StackPanel Classes="StackSm">

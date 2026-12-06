@@ -184,6 +184,7 @@ public sealed partial class ScannerConsoleViewModel
             : top == bottom ? RegionName(top.Value)
             : $"{RegionName(top.Value)} to {RegionName(bottom.Value)}";
         RefreshDose();
+        RefreshTiming();
     }
 
     /// <summary>The span of a body region, as distances from the vertex.</summary>
