@@ -31,13 +31,13 @@ public static class MrBodyModel
     [
         "adipose", "muscle-skeletal", "bone-cortical", "marrow-red", "marrow-yellow", "lung", "liver", "spleen", "pancreas", "kidney-cortex",
         "gallbladder-bile", "stomach-wall", "small-intestine-wall", "colon-wall", "oesophagus", "urine", "blood-arterial", "blood-venous",
-        "brain-grey", "brain-white", "spinal-cord",
+        "brain-grey", "brain-white", "spinal-cord", MrLesions.ClotCore,
     ];
 
     private enum Rule : byte { ByCtNumber, Organ, Lung, RedMarrowBone, YellowMarrowBone, Brain, Air }
 
     private static readonly int Adipose = Index("adipose"), Muscle = Index("muscle-skeletal"), Cortical = Index("bone-cortical"),
-        RedMarrow = Index("marrow-red"), YellowMarrow = Index("marrow-yellow"), Lung = Index("lung"), Grey = Index("brain-grey"), White = Index("brain-white");
+        RedMarrow = Index("marrow-red"), Clot = Index(MrLesions.ClotCore), YellowMarrow = Index("marrow-yellow"), Lung = Index("lung"), Grey = Index("brain-grey"), White = Index("brain-white");
 
     private static int Index(string key) => TissueKeys.ToList().IndexOf(key);
 
@@ -95,12 +95,18 @@ public static class MrBodyModel
     /// The MR model of <paramref name="volume"/> between <paramref name="zMinMm"/> and <paramref name="zMaxMm"/> (phantom z, mm) on cubic voxels
     /// of <paramref name="spacingMm"/>, cropped across to the body (CT number above <see cref="GasHu"/>). Only the tissues present get a map.
     /// </summary>
+    /// <remarks>
+    /// <paramref name="blood"/> (D264): the share of each CT voxel that is painted blood (<see cref="PaintedBody.Blood"/>, the volume's
+    /// layout), or null. That share of a voxel is <see cref="MrLesions.ClotCore"/> (hyperacute blood: give the study
+    /// <see cref="MrLesions.HyperacuteClot"/>'s overrides), the rest is mapped as usual.
+    /// </remarks>
     public static MrHeadModel FromCt(CtVoxelVolume volume, BodyLabels labels, double spacingMm, double zMinMm, double zMaxMm,
-        int maxDegreeOfParallelism = -1, CancellationToken cancellationToken = default)
+        int maxDegreeOfParallelism = -1, CancellationToken cancellationToken = default, byte[]? blood = null)
     {
         ArgumentNullException.ThrowIfNull(volume);
         ArgumentNullException.ThrowIfNull(labels);
         if (!(spacingMm > 0)) throw new ArgumentOutOfRangeException(nameof(spacingMm), spacingMm, "The spacing must be positive.");
+        if (blood is not null && blood.LongLength != volume.Hu.LongLength) throw new ArgumentException("The blood shares must match the volume.", nameof(blood));
         zMinMm = Math.Max(zMinMm, volume.OriginMm.Z);
         zMaxMm = Math.Min(zMaxMm, volume.OriginMm.Z + (volume.Nz - 1) * volume.DzMm);
         if (!(zMaxMm > zMinMm)) throw new ArgumentException("The z range does not overlap the volume.", nameof(zMinMm));
@@ -151,7 +157,10 @@ public static class MrBodyModel
                         short hu = volume.At(i, j, k);
                         if (hu <= VoxelTissueMap.AirHu) continue;
                         byte id = (uint)i < (uint)volume.Nx && (uint)j < (uint)volume.Ny && (uint)k < (uint)volume.Nz ? labels.AtBodyVoxel(volume, i, j, k) : (byte)0;
-                        Add(hu, rules[id], acc, 1.0 / 8);
+                        double share = blood is null || (uint)i >= (uint)volume.Nx || (uint)j >= (uint)volume.Ny || (uint)k >= (uint)volume.Nz
+                            ? 0 : blood[((long)k * volume.Ny + j) * volume.Nx + i] / 255.0;
+                        if (share > 0) acc[Clot] += share / 8;
+                        Add(hu, rules[id], acc, (1 - share) / 8);
                     }
                     long index = ((long)z * ny + y) * nx + x;
                     for (int t = 0; t < tissues; t++)

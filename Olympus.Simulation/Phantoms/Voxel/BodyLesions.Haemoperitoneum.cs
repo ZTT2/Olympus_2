@@ -307,6 +307,7 @@ public static partial class BodyLesions
                     if (dryRun) continue;
                     double blood = FreeBloodHu + w * (SentinelClotHu - FreeBloodHu) + 4 * Noise(p, 4, seed + 31);
                     hu[idx] = (short)Math.Round((1 - f) * hu[idx] + f * blood);
+                    ctx.MarkBlood(idx, f); // D264
                 }
             return acc;
         }, acc => { lock (gate) { ml += acc.Ml; clot += acc.Clot; } });

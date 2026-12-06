@@ -91,6 +91,31 @@ public class BodyLesionsTests
     }
 
     [Fact]
+    public void The_painter_can_record_where_it_put_blood()
+    {
+        PaintedBody plain = BodyLesions.Paint(Body, Labels, [new LiverLaceration(3), new Haemoperitoneum(300)]);
+        PaintedBody marked = BodyLesions.Paint(Body, Labels, [new LiverLaceration(3), new Haemoperitoneum(300)], recordBlood: true);
+
+        Assert.Null(plain.Blood);                                           // CT does not pay for it
+        Assert.Equal(plain.Volume.Hu, marked.Volume.Hu);                    // recording changes no CT number
+        byte[] blood = marked.Blood!;
+        Assert.Equal(Body.Hu.LongLength, blood.LongLength);
+        long changed = 0, marks = 0, stray = 0;
+        for (long v = 0; v < blood.LongLength; v++)
+        {
+            bool painted = marked.Volume.Hu[v] != Body.Hu[v];
+            if (painted) changed++;
+            if (blood[v] > 0) marks++;
+            if (blood[v] > 0 && !painted && blood[v] > 128) stray++;        // a mostly-blood voxel always changed its CT number
+        }
+        Assert.True(marks > 0 && marks >= changed * 0.9, $"{marks} marked, {changed} changed");
+        Assert.Equal(0, stray);
+        double ml = blood.Sum(b => b / 255.0) * Body.DxMm * Body.DyMm * Body.DzMm / 1000;
+        double paintedMl = marked.Measures[0].VolumeMl + marked.Measures[1].VolumeMl;      // the laceration's clefts and clot, and the free blood
+        Assert.InRange(ml, 0.9 * paintedMl, 1.2 * paintedMl + 5);
+    }
+
+    [Fact]
     public void Painting_is_deterministic_for_a_seed_and_keeps_the_key()
     {
         PaintedBody a = Grade(3), b = BodyLesions.Paint(Body, Labels, [new LiverLaceration(3)]), c = BodyLesions.Paint(Body, Labels, [new LiverLaceration(3, Seed: 2)]);
