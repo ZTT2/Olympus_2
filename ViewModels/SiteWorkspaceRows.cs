@@ -120,6 +120,13 @@ public sealed record WorkspaceRow(string Key, string Title, string Subtitle, IRe
     /// <summary>Buttons at the end of the row (a test's Open and Report), so the common action needs no details pane.</summary>
     public IReadOnlyList<WorkspaceAction> RowActions => Actions ?? Array.Empty<WorkspaceAction>();
     public bool HasRowActions => RowActions.Count > 0;
+
+    /// <summary>A group heading line (a modality on the Units tab): its title and count; not a record, so it opens nothing.</summary>
+    public bool IsGroupHeader { get; init; }
+    public bool IsRecord => !IsGroupHeader;
+
+    public static WorkspaceRow GroupHeader(string title, string countText) =>
+        new("g:" + title, title, countText, Array.Empty<WorkspaceCell>()) { IsGroupHeader = true };
 }
 
 /// <summary>A label and value in a details pane or a card ("Serial number", "11042"); an empty value reads "Not set".</summary>
@@ -130,7 +137,19 @@ public sealed record WorkspaceFact(string Label, string? Value, bool IsAlert = f
 }
 
 /// <summary>A titled block of lines in a details pane (Failed tests, Values used, Notes).</summary>
-public sealed record WorkspaceSection(string Title, IReadOnlyList<string> Lines);
+public sealed record WorkspaceSection(string Title, IReadOnlyList<string> Lines, IReadOnlyList<WorkspaceEntry>? Entries = null)
+{
+    /// <summary>Shows <see cref="Entries"/> (a line with indented points under it) in place of the plain lines.</summary>
+    public bool HasEntries => Entries is { Count: > 0 };
+    public bool HasLines => !HasEntries;
+    public IReadOnlyList<WorkspaceEntry> EntryList => Entries ?? Array.Empty<WorkspaceEntry>();
+}
+
+/// <summary>One line of a details pane section with indented points under it (a test session, then each failed test or follow-up).</summary>
+public sealed record WorkspaceEntry(string Text, IReadOnlyList<string> Points)
+{
+    public bool HasPoints => Points.Count > 0;
+}
 
 /// <summary>A button: what it says and what it does.</summary>
 public sealed record WorkspaceAction(string Label, IRelayCommand Command, bool IsPrimary = false)

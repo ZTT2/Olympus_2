@@ -483,6 +483,9 @@
     <x:Double x:Key="ColourBarMinWidth">240</x:Double>
     <!-- Accent edge on the left of a selected grid row or list item (same width as the current sidebar page) -->
     <Thickness x:Key="SelectedRowEdgeThickness">3,0,0,0</Thickness>
+    <!-- Border.GroupHeading: its accent edge and its padding -->
+    <Thickness x:Key="GroupHeadingEdgeThickness">3,0,0,0</Thickness>
+    <Thickness x:Key="GroupHeadingPadding">12,6</Thickness>
     <!-- Gap either side of a divider between groups of toolbar buttons -->
     <Thickness x:Key="ToolbarDividerMargin">4,0</Thickness>
     <!-- Accent edge on top of a count card (Testing dialog Summary) -->

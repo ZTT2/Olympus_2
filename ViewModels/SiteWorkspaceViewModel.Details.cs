@@ -29,10 +29,7 @@ public sealed partial class SiteWorkspaceViewModel
         var open = OpenCount(r, unit);
         var badges = new List<WorkspaceBadge> { DueBadge(due) };
         if (open > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, open.Plural("open follow-up")));
-        var history = r.Sessions.Where(s => s.Unit.id == unit.id)
-            .Select(s => $"{s.Session.TestDate.ToIsoDay()} · {s.Count?.Text ?? "no pass/fail results"}" +
-                         (s.Count is { FailedTests.Count: > 0 } c ? " · failed " + string.Join(", ", c.FailedTests) : ""))
-            .ToList();
+        var history = r.Sessions.Where(s => s.Unit.id == unit.id).Select(s => HistoryEntry(r, s)).ToList();
         return new WorkspaceDetail(Units.MakeModelLabel(unit), $"{UnitLine(unit)} · {r.Site.Name}", badges,
             new[]
             {
@@ -43,9 +40,36 @@ public sealed partial class SiteWorkspaceViewModel
                 new WorkspaceFact("Test interval", due.IntervalText),
                 new WorkspaceFact("Reference model", unit.ReferenceModelID is null ? null : "Linked")
             },
-            new[] { new WorkspaceSection("Test history (last 2 years)", history.Count > 0 ? history : new List<string> { "No completed test in the last 2 years." }) },
+            new[]
+            {
+                history.Count > 0
+                    ? new WorkspaceSection("Test history (last 2 years)", Array.Empty<string>(), history)
+                    : new WorkspaceSection("Test history (last 2 years)", new[] { "No completed test in the last 2 years." })
+            },
             new[] { WorkspaceAction.Of("Open Unit Record", () => OpenUnit(unit), primary: true), WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(r.Site, unit)) });
     }
+
+    /// <summary>
+    /// A completed test of a unit's history: "date · test suite · 15 of 16 passed", then one indented point per failed test
+    /// (with its follow-up's severity and state when it has one) and per other follow-up the test opened.
+    /// </summary>
+    internal static WorkspaceEntry HistoryEntry(WorkspaceRecordData r, WorkspaceSession s)
+    {
+        var head = string.Join(" · ", new[] { s.Session.TestDate.ToIsoDay(), SessionLine(s), s.Count?.Text ?? "No pass/fail results" }
+            .Where(x => !string.IsNullOrWhiteSpace(x)));
+        var issues = r.FollowUps.Where(i => i.SessionId == s.Session.Id).ToList();
+        var failed = s.Count?.FailedTests ?? Array.Empty<string>();
+        var points = failed
+            .Select(name => issues.FirstOrDefault(i => string.Equals(i.TestName, name, StringComparison.CurrentCultureIgnoreCase)) is { } issue
+                ? $"{name} · {FollowUpState(issue)}"
+                : name)
+            .Concat(issues.Where(i => !failed.Contains(i.TestName, StringComparer.CurrentCultureIgnoreCase))
+                .Select(i => $"{i.TestName} · {FollowUpState(i)}"))
+            .ToList();
+        return new WorkspaceEntry(head, points);
+    }
+
+    private static string FollowUpState(TestIssue issue) => $"{issue.Severity} follow-up, {(issue.IsOpen ? "open" : "resolved")}";
 
     private WorkspaceDetail? SessionDetail(WorkspaceRecordData r, string key)
     {

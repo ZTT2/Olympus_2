@@ -413,6 +413,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         BuildActions(record);
 
         var tabs = BuildTabs(record);
+        if (!sameRecord) ResetUnitModalityFilter();
         _switchingRecord = true;
         try
         {
