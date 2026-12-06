@@ -20,7 +20,8 @@ namespace Olympus_2.Tests.Views;
 /// <summary>
 ///     The QC page's detail pane (UI redesign step 4.4, then the day grid of option C): grid rows show state and marks
 ///     only, and the pane for the selected check holds its limits, units, today's value, Record, its trend and its
-///     history. Recording behaves as it did in the row.
+///     history. Recording behaves as it did in the row. Since the floor plan, the pane is in the details bar of the open
+///     unit, so each test opens the site's unit first.
 /// </summary>
 public class QcDetailPaneTests
 {
@@ -47,6 +48,10 @@ public class QcDetailPaneTests
 
     private static (QualityControlView View, Window Window) Show(QualityControlViewModel page)
     {
+        // The check's detail is in the floor plan's details bar: open the site's unit first.
+        var keep = page.SelectedCheck;
+        page.SelectedUnitChoice = page.UnitChoices.First(c => c.Unit is not null);
+        if (keep is not null) page.SelectedCheck = page.Checks.FirstOrDefault(c => c.Check.Id == keep.Check.Id);
         var view = new QualityControlView { DataContext = page };
         var window = TestWindows.Show(view, 2200, 1300);
         return (view, window);

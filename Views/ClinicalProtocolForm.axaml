@@ -1,5 +1,5 @@
-<!-- The clinical protocol form: general fields, the technique by section, the CT dose check, the series (CT) or sequence (MR)
-     table and notes. Shown by the Add/Duplicate dialog (ClinicalProtocolEditorView) and by the Protocols tab's Edit pane.
+<!-- The clinical protocol form: general fields, the protocol values, the CT dose check, the CT scans (each with its technique and
+     its recons) or the MR sequence table, and notes. Shown by the Add/Duplicate dialog (ClinicalProtocolEditorView) and by the Protocols tab's Edit pane.
      The table always fits its width (WeightedRow): it never scrolls sideways. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -16,6 +16,59 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://Olympus_2/Styles/ReferenceFieldTemplates.axaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- A fitted table's header (its cells' headers; the content is the list of header cells) -->
+            <DataTemplate x:Key="TableHeaderTemplate" x:CompileBindings="False">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                    <ItemsControl ItemsSource="{Binding}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <controls:WeightedRow Spacing="4" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SeriesCellEditor">
+                                <TextBlock Classes="Hint" FontWeight="SemiBold" Text="{Binding Header}" TextWrapping="Wrap" ToolTip.Tip="{Binding Header}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!-- Room for the row buttons -->
+                    <Border Grid.Column="1" Width="64" />
+                </Grid>
+            </DataTemplate>
+
+            <!-- One row of a fitted table (MR sequences, CT recons): its cells, then move up and remove -->
+            <DataTemplate x:Key="TableRowTemplate" x:DataType="vm:SeriesRowEditor">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                    <ItemsControl Classes="SeriesTable" ItemsSource="{Binding Cells}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <controls:WeightedRow Spacing="4" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SeriesCellEditor">
+                                <Panel>
+                                    <TextBox IsVisible="{Binding IsText}" Text="{Binding Value}" ToolTip.Tip="{Binding Header}" />
+                                    <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Options}" SelectedItem="{Binding Value}"
+                                              ToolTip.Tip="{Binding Header}" />
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Width="64" VerticalAlignment="Center">
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Move up"
+                                Command="{Binding $parent[UserControl].((vm:ClinicalProtocolEditorViewModel)DataContext).MoveRowUpCommand}"
+                                CommandParameter="{Binding}">
+                            <LucideIcon Kind="ArrowUp" />
+                        </Button>
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Remove"
+                                Command="{Binding $parent[UserControl].((vm:ClinicalProtocolEditorViewModel)DataContext).RemoveRowCommand}"
+                                CommandParameter="{Binding}">
+                            <LucideIcon Kind="X" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
     <UserControl.Styles>
@@ -78,14 +131,107 @@
             </ItemsControl.ItemsPanel>
         </ItemsControl>
 
-        <!-- CT: the CTDIvol check, live as values are typed -->
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasDose}">
-            <controls:StatusBadge Kind="{Binding DoseClass}" Text="{Binding DoseChip}" VerticalAlignment="Top" />
-            <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseSentence}" VerticalAlignment="Center" />
-        </Grid>
+        <!-- CT: the protocol's CTDIvol check (its worst scan's), live as values are typed, and the total DLP -->
+        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasDose}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <controls:StatusBadge Kind="{Binding DoseClass}" Text="{Binding DoseChip}" VerticalAlignment="Top" />
+                <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseSentence}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Classes="Hint" Text="{Binding TotalDlpText}"
+                       IsVisible="{Binding TotalDlpText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
 
-        <!-- Series (CT) or sequences (MR): one line per row, the columns sharing the width -->
-        <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <!-- CT: the scans, as a console lists them; the selected scan's technique and recons below -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsCt}">
+            <!-- The buttons have a line of their own, so a narrow pane wraps them -->
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <TextBlock Classes="GroupLabel" Text="SCANS" />
+                <WrapPanel Orientation="Horizontal">
+                    <Button Classes="Outline Small" Margin="0,0,4,0" Command="{Binding AddScanCommand}" ToolTip.Tip="Add a scan at the end">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add Scan" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline Small" Margin="0,0,4,0" Command="{Binding DuplicateScanCommand}" IsEnabled="{Binding HasSelectedScan}"
+                            ToolTip.Tip="Add a copy of this scan after it, with its recons (e.g. an expiration scan from the inspiration's)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="CopyPlus" />
+                            <TextBlock Text="Duplicate" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Ghost IconButton" Command="{Binding MoveScanEarlierCommand}" IsEnabled="{Binding HasSelectedScan}" ToolTip.Tip="Move this scan earlier">
+                        <LucideIcon Kind="ArrowLeft" />
+                    </Button>
+                    <Button Classes="Ghost IconButton" Command="{Binding MoveScanLaterCommand}" IsEnabled="{Binding HasSelectedScan}" ToolTip.Tip="Move this scan later">
+                        <LucideIcon Kind="ArrowRight" />
+                    </Button>
+                    <Button Classes="Ghost IconButton" Command="{Binding RemoveScanCommand}" IsEnabled="{Binding HasSelectedScan}" ToolTip.Tip="Remove this scan and its recons">
+                        <LucideIcon Kind="X" />
+                    </Button>
+                </WrapPanel>
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Scans}" SelectedItem="{Binding SelectedScan}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="Scans">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CtScanEditor">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="{Binding TabText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <controls:StatusBadge Kind="{Binding DoseClass}" Text="{Binding DoseChip}" VerticalAlignment="Center"
+                                                  IsVisible="{Binding HasDoseCheck}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border Classes="Panel Padded" IsVisible="{Binding HasSelectedScan}">
+                <StackPanel Spacing="{DynamicResource SpaceXl}" DataContext="{Binding SelectedScan}" x:DataType="vm:CtScanEditor">
+                    <ItemsControl ItemsSource="{Binding Sections}" ItemTemplate="{StaticResource FieldSectionTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <controls:StatusBadge Kind="{Binding DoseClass}" Text="{Binding DoseChip}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseSentence}" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- The scan's recons: one line each, the columns sharing the width -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="GroupLabel" Text="RECONS" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="Outline Small"
+                                    Command="{Binding $parent[UserControl].((vm:ClinicalProtocolEditorViewModel)DataContext).AddReconCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Plus" />
+                                    <TextBlock Text="Add Recon" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <ContentControl Content="{Binding Headers}" ContentTemplate="{StaticResource TableHeaderTemplate}" />
+                        <ItemsControl ItemsSource="{Binding Recons}" ItemTemplate="{StaticResource TableRowTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                       Text="Tip: copy recon rows from a spreadsheet and press Ctrl+Shift+V here to add them to the selected scan, in the columns' order." />
+        </StackPanel>
+
+        <!-- MR: the sequences, one line per row, the columns sharing the width -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding !IsCt}">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="GroupLabel" Text="{Binding SeriesHeading}" VerticalAlignment="Center" />
                 <Button Grid.Column="1" Classes="Outline Small" Command="{Binding AddRowCommand}">
@@ -95,62 +241,13 @@
                     </StackPanel>
                 </Button>
             </Grid>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
-                <ItemsControl ItemsSource="{Binding Headers}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <controls:WeightedRow Spacing="4" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SeriesCellEditor">
-                            <TextBlock Classes="Hint" FontWeight="SemiBold" Text="{Binding Header}" TextWrapping="Wrap" ToolTip.Tip="{Binding Header}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <!-- Room for the row buttons -->
-                <Border Grid.Column="1" Width="64" />
-            </Grid>
-            <ItemsControl ItemsSource="{Binding Rows}">
+            <ContentControl Content="{Binding Headers}" ContentTemplate="{StaticResource TableHeaderTemplate}" />
+            <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource TableRowTemplate}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Spacing="4" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:SeriesRowEditor">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
-                            <ItemsControl Classes="SeriesTable" ItemsSource="{Binding Cells}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <controls:WeightedRow Spacing="4" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:SeriesCellEditor">
-                                        <Panel>
-                                            <TextBox IsVisible="{Binding IsText}" Text="{Binding Value}" ToolTip.Tip="{Binding Header}" />
-                                            <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Options}" SelectedItem="{Binding Value}"
-                                                      ToolTip.Tip="{Binding Header}" />
-                                        </Panel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Width="64" VerticalAlignment="Center">
-                                <Button Classes="Ghost IconButton" ToolTip.Tip="Move up"
-                                        Command="{Binding $parent[UserControl].((vm:ClinicalProtocolEditorViewModel)DataContext).MoveRowUpCommand}"
-                                        CommandParameter="{Binding}">
-                                    <LucideIcon Kind="ArrowUp" />
-                                </Button>
-                                <Button Classes="Ghost IconButton" ToolTip.Tip="Remove"
-                                        Command="{Binding $parent[UserControl].((vm:ClinicalProtocolEditorViewModel)DataContext).RemoveRowCommand}"
-                                        CommandParameter="{Binding}">
-                                    <LucideIcon Kind="X" />
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Tip: copy rows from a spreadsheet and press Ctrl+Shift+V here to add them, in the columns' order." />
         </StackPanel>
