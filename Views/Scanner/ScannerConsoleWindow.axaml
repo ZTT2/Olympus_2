@@ -1,4 +1,4 @@
-<shadUi:Window xmlns="https://github.com/avaloniaui"
+﻿<shadUi:Window xmlns="https://github.com/avaloniaui"
                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -44,11 +44,11 @@
                             <TextBlock Classes="PanelTitle" Text="{Binding Exam.PatientName}" />
                             <TextBlock Classes="Hint">
                                 <Run Text="{Binding Exam.PatientId}" />
-                                <Run Text=" · " />
+                                <Run Text=" Â· " />
                                 <Run Text="{Binding Exam.SexText}" />
-                                <Run Text=" · " />
+                                <Run Text=" Â· " />
                                 <Run Text="{Binding Exam.SizeText}" />
-                                <Run Text=" · " />
+                                <Run Text=" Â· " />
                                 <Run Text="{Binding Exam.StudyName}" />
                             </TextBlock>
                         </StackPanel>
@@ -56,12 +56,24 @@
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsRoomMode}" Content="Room" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Room}" ToolTip.Tip="The room, from above at an angle" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsBoreMode}" Content="Bore" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Bore}" ToolTip.Tip="Down the bore, at the scan plane" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsSideMode}" Content="Side" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Side}" ToolTip.Tip="Side view: table height and the lasers" />
-                            <Button Classes="Outline Segment" Classes.Active="{Binding IsTopMode}" Content="Top" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Top}" ToolTip.Tip="Top view: left–right centring and the lasers" />
+                            <Button Classes="Outline Segment" Classes.Active="{Binding IsTopMode}" Content="Top" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Top}" ToolTip.Tip="Top view: leftâ€“right centring and the lasers" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsTopogramMode}" Content="Topogram" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Topogram}" ToolTip.Tip="The topogram and the scan range on it" />
                         </StackPanel>
                     </Grid>
                     <controls:ScannerRoomView Grid.Row="1" x:Name="Room" Console="{Binding}" Mode="{Binding RoomMode}" ClipToBounds="True" IsVisible="{Binding IsRoomPicture}" />
                     <controls:TopogramPlanView Grid.Row="1" x:Name="Plan" Console="{Binding}" ClipToBounds="True" IsVisible="{Binding IsTopogramMode}" />
+                    <!-- What the scanner or the patient is saying (D275): shown whether or not a voice model is on this computer -->
+                    <Border Grid.Row="1" Classes="Callout" IsVisible="{Binding HasCaption}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                            Margin="{DynamicResource SectionPadding}" MaxWidth="640">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <LucideIcon Kind="Volume2" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center">
+                                <Run Text="{Binding CaptionSpeaker}" FontWeight="SemiBold" />
+                                <Run Text=": " />
+                                <Run Text="{Binding Caption}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </Border>
 
@@ -76,6 +88,7 @@
                                 <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Wristband" VerticalAlignment="Top" />
                                 <StackPanel Grid.Row="0" Grid.Column="1">
                                     <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Exam.WristbandNameText}" />
+                                    <TextBlock Classes="FieldValue" Text="{Binding Exam.WristbandBirthText}" />
                                     <TextBlock Classes="FieldValue" Text="{Binding Exam.WristbandIdText}" />
                                 </StackPanel>
                                 <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Request" />
@@ -83,6 +96,13 @@
                                 <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Protocol" />
                                 <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Exam.StudyName}" />
                             </Grid>
+                            <Button Classes="Outline" Command="{Binding AskIdentityCommand}" HorizontalAlignment="Stretch"
+                                    ToolTip.Tip="The patient says their name and date of birth; check them against the wristband">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="MessageCircleQuestionMark" />
+                                    <TextBlock Text="Ask name and date of birth" />
+                                </StackPanel>
+                            </Button>
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <Button Classes="Outline" Content="Wrong patient" Command="{Binding ReportProblemCommand}" CommandParameter="{x:Static vm:ScannerDrill.WrongPatient}"
                                         ToolTip.Tip="Stop the exam: the wristband is not the exam's patient" />
@@ -110,7 +130,7 @@
                             <TextBlock Classes="Hint" TextWrapping="Wrap">
                                 <Run Text="On the patient: " />
                                 <Run Text="{Binding GantryPositionCode}" FontWeight="SemiBold" />
-                                <Run Text=" · On the console: " />
+                                <Run Text=" Â· On the console: " />
                                 <Run Text="{Binding ConsolePositionCode}" FontWeight="SemiBold" />
                             </TextBlock>
                             <Border Classes="Callout Warning" IsVisible="{Binding PositionWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -209,9 +229,9 @@
                                 <TextBlock Grid.Row="6" Grid.Column="1" Classes="FieldValue" Text="{Binding CtdiText}" />
                                 <TextBlock Grid.Row="7" Classes="FieldLabel" Text="DLP (with overscan)" />
                                 <TextBlock Grid.Row="7" Grid.Column="1" Classes="FieldValue" Text="{Binding DlpText}" />
-                                <TextBlock Grid.Row="8" Classes="FieldLabel" Text="Effective diameter" ToolTip.Tip="√(AP × lateral) of the patient at the middle of the range (AAPM Report 204)" />
+                                <TextBlock Grid.Row="8" Classes="FieldLabel" Text="Effective diameter" ToolTip.Tip="âˆš(AP Ã— lateral) of the patient at the middle of the range (AAPM Report 204)" />
                                 <TextBlock Grid.Row="8" Grid.Column="1" Classes="FieldValue" Text="{Binding EffectiveDiameterText}" />
-                                <TextBlock Grid.Row="9" Classes="FieldLabel" Text="SSDE" ToolTip.Tip="Size-specific dose estimate: CTDIvol (32 cm phantom) × the AAPM Report 204 size factor" />
+                                <TextBlock Grid.Row="9" Classes="FieldLabel" Text="SSDE" ToolTip.Tip="Size-specific dose estimate: CTDIvol (32 cm phantom) Ã— the AAPM Report 204 size factor" />
                                 <TextBlock Grid.Row="9" Grid.Column="1" Classes="FieldValue" Text="{Binding SsdeText}" />
                             </Grid>
                             <Border Classes="Callout Warning" IsVisible="{Binding IsAboveDoseLevel}">
@@ -221,6 +241,8 @@
                                 </Grid>
                             </Border>
                             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseLevelText}" IsVisible="{Binding !IsAboveDoseLevel}" />
+                            <CheckBox IsChecked="{Binding AutoVoice}" Content="Breathing commands (auto voice)"
+                                      ToolTip.Tip="The scanner tells the patient to breathe in and hold before each exposure, and to breathe normally after" />
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTopogram}">
                                 <Button Classes="Primary" Command="{Binding StartScanCommand}" ToolTip.Tip="Scan the planned range (the simulation takes a few minutes)">
                                     <StackPanel Classes="ButtonContent">

@@ -54,7 +54,8 @@ public sealed partial class ScannerConsoleViewModel
         PendingScore = score;
         _scanCts = new CancellationTokenSource();
         IsScanning = true;
-        Say($"Scanning {RangeText} ({Plan.ScanTimeS:0.0} s of exposure; the simulation takes a few minutes). Breathe in… and hold.", false);
+        Say($"Scanning {RangeText} ({Plan.ScanTimeS:0.0} s of exposure; the simulation takes a few minutes).", false);
+        _ = BreathHoldAsync(Plan.ScanTimeS, NewBreath());
         try
         {
             var folder = await Scan(request, _scanCts.Token);
@@ -85,7 +86,11 @@ public sealed partial class ScannerConsoleViewModel
     }
 
     [RelayCommand(CanExecute = nameof(IsScanning))]
-    private void StopScan() => _scanCts?.Cancel();
+    private void StopScan()
+    {
+        _scanCts?.Cancel();
+        StopVoice();
+    }
 
     [RelayCommand(CanExecute = nameof(HasImages))]
     private async Task OpenImagesAsync()
@@ -96,5 +101,9 @@ public sealed partial class ScannerConsoleViewModel
     partial void OnTopogramChanged(Olympus.Simulation.Geometry.Scanner.TopogramImage? value) => StartScanCommand.NotifyCanExecuteChanged();
 
     /// <summary>Stops a scan in progress (the window is closing).</summary>
-    public void Close() => _scanCts?.Cancel();
+    public void Close()
+    {
+        _scanCts?.Cancel();
+        StopVoice();
+    }
 }

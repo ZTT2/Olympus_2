@@ -116,6 +116,7 @@ public sealed partial class ScannerConsoleViewModel
         }
         IsTakingTopogram = true;
         Say("Taking the topogram…", false);
+        _ = BreathHoldAsync(TopogramExposureS, NewBreath());
         try
         {
             var image = await Task.Run(() => _phantom(CancellationToken.None) is { } v ? Olympus.Simulation.Geometry.Scanner.Topogram.Project(v, TopogramView.AnteriorPosterior) : null);
