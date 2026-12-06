@@ -2044,7 +2044,7 @@ The modelled blur M_sys of one simulated CT unit up to the image at the isocentr
 
 ## Olympus.Simulation/Physics/Mr
 
-The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6–D9, D19–D23): tissue parameters, Bloch-equation signals, the susceptibility field map, a 2D Cartesian acquisition kernel, noise and SWI processing, the head model and the stroke protocol.
+The MR engine of Sim Rad (plan: `docs/sim-rad/dx-mr-plan.md`; project doc D6–D9, D19–D23): tissue parameters, Bloch-equation signals, the susceptibility field map, a 2D Cartesian acquisition kernel, noise and SWI processing, the head model and the stroke protocol.
 
 | File | Lines |
 |---|---|
@@ -2294,7 +2294,7 @@ SWI processing (Haacke 2004): high-pass phase from dividing the image by a Hann-
 
 ## Olympus.Simulation/Physics/Radiography
 
-Sim Rad's planar x-ray (DX) physics (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D10–D16, D25, D27): geometry, primary tracers for meshes and voxels, tube spectra, receptor, grid, Monte Carlo scatter and dose, detector, exposure control, processing and organ dose. Every number is in `DxReference` with its source.
+Sim Rad's planar x-ray (DX) physics (plan: `docs/sim-rad/dx-mr-plan.md`; project doc D10–D16, D25, D27): geometry, primary tracers for meshes and voxels, tube spectra, receptor, grid, Monte Carlo scatter and dose, detector, exposure control, processing and organ dose. Every number is in `DxReference` with its source.
 
 | File | Lines |
 |---|---|

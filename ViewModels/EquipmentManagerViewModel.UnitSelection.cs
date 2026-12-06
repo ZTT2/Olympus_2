@@ -42,6 +42,7 @@ public partial class EquipmentManagerViewModel
         if (ServiceLogTabIndex >= 0 && value == ServiceLogTabIndex) ServiceLogTab.EnsureLoaded();
         if (ComponentsTabIndex >= 0 && value == ComponentsTabIndex) Components.EnsureLoaded();
         if (TasksTabIndex >= 0 && value == TasksTabIndex) TasksTab.EnsureLoaded();
+        if (ProtocolsTabIndex >= 0 && value == ProtocolsTabIndex) Protocols.EnsureLoaded();
     }
 
     /// <summary>What the Details tab shows about the selected unit; null when no unit is selected.</summary>

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Olympus.Simulation.Phantoms.Anatomy;
 using Olympus.Simulation.Phantoms.Voxel;
 using Olympus.Simulation.Physics.Mr;
 using Olympus.Simulation.Pipeline;
@@ -138,9 +139,13 @@ public sealed class SimRadMr : ISimRadModality
             order.Patient.WeightKg, order.Patient.HeightCm);
         IReadOnlyList<BodyInjury> injuries = order.Region == SimImagingRegion.AbdomenAndPelvis ? SimRadCt.BodyInjuriesFor(order) : [];
         PaintedBody? painted = injuries.Count == 0 ? null : BodyLesions.Paint(size.Body, size.Labels, injuries, recordBlood: true);
-        MrHeadModel model = MrBodyModel.FromCt(painted?.Volume ?? size.Body, size.Labels, BodyModelMm, lo, hi, cancellationToken: cancellationToken,
-            blood: painted?.Blood);
-        return new SimRadMrBody(model, lo, hi, size) { ShowsInjuries = painted is not null };
+        // D275: a chest study shows the chest lesions the films do (supine, as on the table)
+        IReadOnlyList<ChestLesion> chestLesions = chest ? SimRadDx.ChestLesionsFor(order) : [];
+        CtVoxelVolume volume = painted?.Volume ?? size.Body;
+        if (chestLesions.Count > 0) volume = VoxelChestLesions.Apply(volume, size.Labels, chestLesions, supine: true);
+        MrHeadModel model = MrBodyModel.FromCt(volume, size.Labels, BodyModelMm, lo, hi, cancellationToken: cancellationToken,
+            blood: painted?.Blood, chestLesions: chestLesions.Count > 0);
+        return new SimRadMrBody(model, lo, hi, size) { ShowsInjuries = painted is not null, ChestLesions = chestLesions };
     }
 
     /// <summary>
@@ -194,6 +199,11 @@ public sealed class SimRadMr : ISimRadModality
             text.Append(" Shows this patient's liver injury: ").Append(SimRadCt.LiverShownWords(order, ContrastPhase.NonContrast))
                 .Append(". The blood has the MR values of hyperacute (oxygenated) blood, as the head's bleeds (a stand-in for blood a few hours old).")
                 .Append(" Other injuries and lines are not shown yet.");
+        else if (body.ChestLesions.Count > 0)
+            text.Append(" Shows ").Append(string.Join(" and ", body.ChestLesions.Select(l => l.Kind == ChestLesionKind.Pneumothorax
+                    ? "a right tension pneumothorax (lung collapsed to the hilum, the mediastinum pushed to the left)"
+                    : string.Create(CultureInfo.InvariantCulture, $"a left haemothorax ({l.VolumeMl:0} mL, hyperacute blood's MR values as a stand-in)"))))
+                .Append(", as the chest films do. Other injuries and lines are not shown yet.");
         else text.Append(" This patient's injuries, bleeding and lines are not shown yet.");
         text.Append(" Anatomy: ").Append(SimRadCt.PersonFile(order).Source).Append('.');
         return text.ToString();
@@ -308,4 +318,7 @@ public sealed record SimRadMrBody(MrHeadModel Model, double ZMinMm, double ZMaxM
 {
     /// <summary>True when the order's liver injuries are painted into the model (D264).</summary>
     public bool ShowsInjuries { get; init; }
+
+    /// <summary>The chest lesions painted into the model (D275); empty for none.</summary>
+    public IReadOnlyList<ChestLesion> ChestLesions { get; init; } = [];
 }

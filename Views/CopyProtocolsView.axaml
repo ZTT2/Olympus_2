@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="400"
+             x:Class="Olympus_2.Views.CopyProtocolsView"
+             x:DataType="vm:CopyProtocolsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding CopyCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+
+    <shadUi:Card Width="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Copy Protocols from Another Unit" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGap}">
+            <ComboBox shadUi:ControlAssist.Label="Copy from" HorizontalAlignment="Stretch" IsVisible="{Binding HasUnits}"
+                      ItemsSource="{Binding Units}" SelectedItem="{Binding Source}" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoUnits}"
+                       Text="No other unit of this kind keeps protocols yet." />
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Copy Protocols" PrimaryIcon="Copy" PrimaryCommand="{Binding CopyCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -43,6 +43,9 @@ public sealed class SimRadMrBodyEndToEndTests
                     double.Parse(parts[1], CultureInfo.InvariantCulture), true)],
             };
         }
+        // OLYMPUS_MR_COMPLICATIONS=TensionPneumothorax,Haemothorax: chest lesions (D275)
+        if (Environment.GetEnvironmentVariable("OLYMPUS_MR_COMPLICATIONS") is { Length: > 0 } complications)
+            order = order with { Complications = [.. complications.Split(',').Select(Enum.Parse<ComplicationKind>)] };
         // OLYMPUS_MR_GCS=6: a patient who cannot hold their breath (free breathing, D267)
         if (int.TryParse(Environment.GetEnvironmentVariable("OLYMPUS_MR_GCS"), CultureInfo.InvariantCulture, out int gcs))
             order = order with { Neuro = new SimImagingNeuro(gcs, null, null, null) };

@@ -144,6 +144,7 @@ public static class EquipmentManager
         foreach (var contact in Db.Query(transaction, "SELECT ID, Name FROM SiteContacts WHERE SiteID = $id", r => (Id: r.GetInt32(0), Name: r.Str(1)), ("$id", id)))
             AuditTrail.Record(transaction, "SiteContact", Text(contact.Id), AuditTrail.Deleted, "Name", contact.Name, null);
         Db.Execute(transaction, "DELETE FROM SiteContacts WHERE SiteID = $id", ("$id", id));
+        ClinicalProtocols.DeleteForSite(transaction, id);   // the site's protocol library (its units are gone)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link
@@ -235,6 +236,9 @@ public static class EquipmentManager
                                     ServiceContract = $ServiceContract
                                 WHERE ID = $ID
                                 """, parameters);
+        // A unit moved to another site takes its clinical protocols along, off the old site's library.
+        if (before is not null && unit.id is { } movedId && unit.SiteID is { } newSite && before.SiteID != newSite)
+            ClinicalProtocols.MoveUnitToSite(transaction, movedId, newSite);
         if (before is not null)
             AuditTrail.RecordChanges(transaction, UnitEntity, (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
@@ -304,6 +308,7 @@ public static class EquipmentManager
         ShieldingManager.EnsureNoLockedDesigns(transaction, id, label);   // D127
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);
+        ClinicalProtocols.DeleteForUnit(transaction, id);
         ReferenceComponents.DeleteForUnit(transaction, id);
         ShieldingManager.DeleteDesignsForUnit(transaction, id, afterCommit);
         Imaging.ImageSeriesManager.DeleteForUnit(transaction, id, afterCommit);

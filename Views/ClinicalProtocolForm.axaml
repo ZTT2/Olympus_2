@@ -1,0 +1,178 @@
+<!-- The clinical protocol form: general fields, the technique by section, the CT dose check, the series (CT) or sequence (MR)
+     table and notes. Shown by the Add/Duplicate dialog (ClinicalProtocolEditorView) and by the Protocols tab's Edit pane.
+     The table always fits its width (WeightedRow): it never scrolls sideways. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.ClinicalProtocolForm"
+             x:DataType="vm:ClinicalProtocolEditorViewModel">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Olympus_2/Styles/ReferenceFieldTemplates.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <!-- Compact cells so fifteen MR columns fit -->
+        <Style Selector="ItemsControl.SeriesTable TextBox">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="6,4" />
+        </Style>
+        <Style Selector="ItemsControl.SeriesTable ComboBox">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="{DynamicResource SpaceXl}">
+
+        <!-- A unit's copy of a site protocol: what it sets itself -->
+        <Border Classes="Callout" IsVisible="{Binding HasLibraryNote}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <LucideIcon Kind="Library" VerticalAlignment="Top" />
+                <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding LibraryNote}" />
+            </Grid>
+        </Border>
+
+        <!-- General: a copy keeps the library's name, region, patient group and ACR mapping -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" Text="PROTOCOL" />
+            <Grid ColumnDefinitions="2*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                    <TextBox shadUi:ControlAssist.Label="Name *" PlaceholderText="As it is named on the console, e.g. Routine Head"
+                             Text="{Binding Name}" IsEnabled="{Binding CanEditGeneral}"
+                             Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding NameError}"
+                               IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                    <ComboBox shadUi:ControlAssist.Label="Body region *" HorizontalAlignment="Stretch" PlaceholderText="Pick one"
+                              ItemsSource="{Binding BodyRegions}" SelectedItem="{Binding BodyRegion}" IsEnabled="{Binding CanEditGeneral}"
+                              Classes.Error="{Binding BodyRegionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding BodyRegionError}"
+                               IsVisible="{Binding BodyRegionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <ComboBox Grid.Column="2" shadUi:ControlAssist.Label="Patient" HorizontalAlignment="Stretch" PlaceholderText="Any patient"
+                          ItemsSource="{Binding PatientGroups}" SelectedItem="{Binding PatientGroup}" IsEnabled="{Binding CanEditGeneral}" />
+                <ComboBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="ACR protocol it is used for" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding AcrOptions}" SelectedItem="{Binding SelectedAcr}" IsEnabled="{Binding CanEditGeneral}"
+                          ToolTip.Tip="Map the protocol to an ACR accreditation protocol: its CTDIvol is then checked against the ACR values" />
+                <ComboBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Status" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}" />
+            </Grid>
+        </StackPanel>
+
+        <!-- Technique, by section (a CT unit shows its own make's console words) -->
+        <ItemsControl ItemsSource="{Binding Sections}" ItemTemplate="{StaticResource FieldSectionTemplate}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+
+        <!-- CT: the CTDIvol check, live as values are typed -->
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasDose}">
+            <controls:StatusBadge Kind="{Binding DoseClass}" Text="{Binding DoseChip}" VerticalAlignment="Top" />
+            <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseSentence}" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Series (CT) or sequences (MR): one line per row, the columns sharing the width -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="GroupLabel" Text="{Binding SeriesHeading}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="Outline Small" Command="{Binding AddRowCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="{Binding AddRowText}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                <ItemsControl ItemsSource="{Binding Headers}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <controls:WeightedRow Spacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SeriesCellEditor">
+                            <TextBlock Classes="Hint" FontWeight="SemiBold" Text="{Binding Header}" TextWrapping="Wrap" ToolTip.Tip="{Binding Header}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <!-- Room for the row buttons -->
+                <Border Grid.Column="1" Width="64" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SeriesRowEditor">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <ItemsControl Classes="SeriesTable" ItemsSource="{Binding Cells}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <controls:WeightedRow Spacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SeriesCellEditor">
+                                        <Panel>
+                                            <TextBox IsVisible="{Binding IsText}" Text="{Binding Value}" ToolTip.Tip="{Binding Header}" />
+                                            <ComboBox IsVisible="{Binding IsChoice}" ItemsSource="{Binding Options}" SelectedItem="{Binding Value}"
+                                                      ToolTip.Tip="{Binding Header}" />
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Width="64" VerticalAlignment="Center">
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Move up"
+                                        Command="{Binding $parent[UserControl].((vm:ClinicalProtocolEditorViewModel)DataContext).MoveRowUpCommand}"
+                                        CommandParameter="{Binding}">
+                                    <LucideIcon Kind="ArrowUp" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Remove"
+                                        Command="{Binding $parent[UserControl].((vm:ClinicalProtocolEditorViewModel)DataContext).RemoveRowCommand}"
+                                        CommandParameter="{Binding}">
+                                    <LucideIcon Kind="X" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Tip: copy rows from a spreadsheet and press Ctrl+Shift+V here to add them, in the columns' order." />
+        </StackPanel>
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="GroupLabel" Text="NOTES" />
+            <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
+                     PlaceholderText="Contrast, positioning, anything the technologists should know" Text="{Binding Notes}" />
+        </StackPanel>
+
+        <!-- The Edit pane's own buttons (the dialog has its footer) -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsInline}">
+            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" />
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
+                <Button Classes="Outline" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Classes="Primary" Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="{Binding SaveText}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

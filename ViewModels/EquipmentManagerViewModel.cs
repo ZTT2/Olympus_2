@@ -104,6 +104,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<SignTestView, SignTestViewModel>();
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<SiteVisitView, SiteVisitViewModel>();
+        Dialog.Register<ClinicalProtocolEditorView, ClinicalProtocolEditorViewModel>();
+        Dialog.Register<CopyProtocolsView, CopyProtocolsViewModel>();
         Toast = new ToastManager();
         Testing = new UnitTestingViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += RefreshSelectedUnitStatus;
@@ -114,6 +116,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         ServiceLogTab = new UnitServiceLogViewModel(Dialog, IsReadOnly, NotifyUser);
         Components = new UnitComponentsViewModel(Dialog, IsReadOnly, NotifyUser);
         TasksTab = new Boards.UnitTasksViewModel(Dialog, IsReadOnly, NotifyUser);
+        Protocols = new UnitProtocolsViewModel(Dialog, IsReadOnly, NotifyUser);
         DesignsTab = new UnitDesignsViewModel(Dialog, IsReadOnly, NotifyUser, () => VisibleSelectedSite);
 
         // Until the first load has worked the page is empty; a read-only page shows no site before then.

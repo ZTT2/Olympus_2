@@ -310,6 +310,14 @@
                                     <views:UnitImagesPanel Grid.Row="1" DataContext="{Binding Images}" />
                                 </Grid>
                             </TabItem>
+
+                            <!-- Protocols, read-only -->
+                            <TabItem Header="Protocols" IsVisible="{Binding Protocols.IsAvailable}">
+                                <Grid RowDefinitions="Auto,*">
+                                    <controls:LoadErrorBanner DataContext="{Binding Protocols.Loading}" />
+                                    <views:UnitProtocolsPanel Grid.Row="1" DataContext="{Binding Protocols}" />
+                                </Grid>
+                            </TabItem>
                         </TabControl>
                     </Grid>
                 </Border>
