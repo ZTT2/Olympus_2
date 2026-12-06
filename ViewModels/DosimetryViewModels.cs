@@ -76,12 +76,14 @@ public partial class DosimetryViewModel : PageViewModel
             new DoseStatTile(TileThisYear, "Reports this year"), new DoseStatTile(TileAbove, "Above a level"),
             new DoseStatTile(TileFetal, "Fetal dose cases"), new DoseStatTile(TileCt, "Highest CT DLP")
         };
-        // Grouped by exam type; the exam date is each row's own text.
+        // Grouped by exam type; the exam date is each row's own text. The columns share the width (patient twice the
+        // others), so MRN, result and level spread across the table instead of crowding its right edge.
         Source = GridColumns.Grouped(Groups, "Exam type / exam date")
             .WithItemTrimmedText<DoseReportDisplay>("Patient", r => r.Report.PatientName, TrimmedGridColumns.Share(2))
-            .WithItemText<DoseReportDisplay, string>("MRN", r => r.Report.PatientMrn)
-            .WithItemText<DoseReportDisplay, string>("Result", r => r.LevelValueText)
-            .WithItemTemplate<DoseReportDisplay>("Level", r => StatusBadgeCell.Create(r.Level?.ChipText, LevelBadgeClass(r.Level)), r => r.Level?.ChipText);
+            .WithItemTrimmedText<DoseReportDisplay>("MRN", r => r.Report.PatientMrn, TrimmedGridColumns.Share())
+            .WithItemTrimmedText<DoseReportDisplay>("Result", r => r.LevelValueText, TrimmedGridColumns.Share())
+            .WithItemTemplate<DoseReportDisplay>("Level", r => StatusBadgeCell.Create(r.Level?.ChipText, LevelBadgeClass(r.Level)), r => r.Level?.ChipText,
+                TrimmedGridColumns.Share());
         Source.RowSelection!.SelectionChanged += (_, _) =>
         {
             if (Source.RowSelection?.SelectedItem?.Item is { } item)

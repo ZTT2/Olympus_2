@@ -83,12 +83,12 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:LibraryCategory">
                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                    <Button Classes="LibraryRow" Classes.Current="{Binding IsCurrent}" Command="{Binding Pick}"
+                                    <Button Classes="LibraryRow StretchRow" Classes.Current="{Binding IsCurrent}" Command="{Binding Pick}"
                                             ToolTip.Tip="{Binding Name, StringFormat='Show {0}'}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                             <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding IsExpanded}" Kind="ChevronRight"
                                                         Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Classes="RowTitle" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Classes="RowTitle" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Count}" VerticalAlignment="Center" />
                                         </Grid>
                                     </Button>
@@ -101,11 +101,10 @@
                                                     <ItemsControl ItemsSource="{Binding Leaves}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:LibraryLeaf">
-                                                                <Button Classes="LibraryRow" Classes.Current="{Binding IsCurrent}"
+                                                                <Button Classes="LibraryRow StretchRow" Classes.Current="{Binding IsCurrent}"
                                                                         Command="{Binding Open}" ToolTip.Tip="{Binding Title}">
-                                                                    <!-- A Button gives its content no width to trim against, so cap it at the rail's text width -->
-                                                                    <TextBlock Classes="Leaf" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                                                               HorizontalAlignment="Left" MaxWidth="{DynamicResource DetailLabelWidth}" />
+                                                                    <!-- The row stretches its content (LibraryRow), so the name trims at the rail's edge -->
+                                                                    <TextBlock Classes="Leaf" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                                                                 </Button>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
@@ -140,7 +139,7 @@
                     <ItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding Library.Results}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:LibrarySearchResult">
-                                <Button Classes="LibraryRow" Command="{Binding Open}">
+                                <Button Classes="LibraryRow StretchRow" Command="{Binding Open}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <Panel Grid.Column="0" VerticalAlignment="Top">
                                             <LucideIcon Kind="Monitor" IsVisible="{Binding IsModel}" Size="{DynamicResource IconSizeMd}" />
@@ -198,7 +197,8 @@
                                     <ItemsControl ItemsSource="{Binding Entries}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:LibraryOverviewEntry">
-                                                <Button Classes="LibraryRow" Command="{Binding Open}">
+                                                <!-- Full width, so every entry's meter ends at the same right edge (not right after its name) -->
+                                                <Button Classes="LibraryRow StretchRow" Command="{Binding Open}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                             <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />

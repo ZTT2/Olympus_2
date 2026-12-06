@@ -12,10 +12,10 @@ namespace Olympus_2.ViewModels;
 public partial class FollowUpsViewModel
 {
     /// <summary>The tallest age bar, in device-independent pixels (the band with the most open follow-ups).</summary>
-    public const double AgeBarMaxHeight = 72;
+    public const double AgeBarMaxHeight = 120;
 
     /// <summary>The shortest segment: tall enough to read its count and to click.</summary>
-    public const double AgeSegmentMinHeight = 20;
+    public const double AgeSegmentMinHeight = 24;
 
     /// <summary>The age chart's height: the tallest bar plus room for two raised short segments above it.</summary>
     public const double AgeChartHeight = AgeBarMaxHeight + 2 * AgeSegmentMinHeight;
