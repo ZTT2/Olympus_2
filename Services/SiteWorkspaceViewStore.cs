@@ -1,0 +1,47 @@
+using System;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+
+namespace Olympus_2.Services;
+
+/// <summary>
+/// Keeps each account's Site Workspace choices in <see cref="AppSettings"/>: the Units tab's view
+/// (<c>SiteWorkspace.&lt;user id&gt;.UnitsView</c>: list or floorplan). Nothing is kept when no one is signed in; a failure
+/// is logged and the page goes on with the list.
+/// </summary>
+public static class SiteWorkspaceViewStore
+{
+    public const string List = "list";
+    public const string FloorPlan = "floorplan";
+
+    private static string? Key(string name) => GlobalConfig.currentUser?.UserId is { } id ? $"SiteWorkspace.{id}.{name}" : null;
+
+    public static bool LoadUnitsFloorPlan() => Read("UnitsView") == FloorPlan;
+
+    public static void SaveUnitsFloorPlan(bool floorPlan) => Write("UnitsView", floorPlan ? FloorPlan : List);
+
+    private static string? Read(string name)
+    {
+        if (Key(name) is not { } key) return null;
+        try { return AppSettings.Get(key); }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not read the Site Workspace settings.", e);
+            return null;
+        }
+    }
+
+    private static void Write(string name, string value)
+    {
+        if (Key(name) is not { } key) return;
+        try
+        {
+            using var connection = Db.Open();
+            AppSettings.Set(connection, key, value);
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not keep the Site Workspace settings.", e);
+        }
+    }
+}

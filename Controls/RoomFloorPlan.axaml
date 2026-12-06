@@ -1,0 +1,164 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d"
+             x:Class="Olympus_2.Controls.RoomFloorPlan">
+    <!-- A room floor plan: one group per modality, its room tiles in rows of Columns, a row's detail (the QC details bar)
+         under it. The page gives the groups (IFloorPlanGroup), the tile's content (TileTemplate) and cuts the rows to
+         Columns, which this control works out from its width. Framed groups are panels (QC page); unframed groups have a
+         banded heading (inside a list panel, the Site Workspace Units tab). -->
+    <UserControl.Styles>
+        <!-- A room tile: a Button.RoomTile around a Border.RoomTileFace; the face's border shows the state
+             (Good, Info, Warn, Bad, Quiet), always with an icon or text too, never colour alone -->
+        <Style Selector="Button.RoomTile">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.RoomTile:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <!-- Every tile fills its cell, so a row's tiles are the same width whatever their text -->
+        <!-- (The theme's button lays its content out in a horizontal row, which would size the face to its text.) -->
+        <Style Selector="Button.RoomTile">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Name="PART_ContentPresenter" Background="Transparent"
+                                      Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Border.RoomTileFace">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Border.RoomTileFace">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource LgCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+            <Setter Property="MinHeight" Value="{DynamicResource RoomTileMinHeight}" />
+        </Style>
+        <Style Selector="Button.RoomTile:pointerover Border.RoomTileFace">
+            <Setter Property="BorderBrush" Value="{DynamicResource MutedColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace.Good">
+            <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace.Info">
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace.Warn">
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace.Bad">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace.Quiet">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor60}" />
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
+        <Style Selector="Border.RoomTileFace.Selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.RoomTile:focus-visible Border.RoomTileFace">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="TextBlock.RoomTileTitle">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="StackPanel.RoomTileStatus LucideIcon">
+            <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.RoomTileFace LucideIcon.Ok">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace LucideIcon.Info">
+            <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace LucideIcon.Warn">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace TextBlock.Warn">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace LucideIcon.Bad">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace TextBlock.Bad">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+        </Style>
+        <Style Selector="Border.RoomTileFace LucideIcon.Quiet">
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        </Style>
+
+        <!-- The rows of a group: inside the panel's padding when framed, under the banded heading otherwise -->
+        <Style Selector="Border.FloorPlanGroup ItemsControl.FloorPlanRows">
+            <Setter Property="Margin" Value="{DynamicResource StackGapSm}" />
+        </Style>
+        <Style Selector="Border.FloorPlanGroup.Panel ItemsControl.FloorPlanRows">
+            <Setter Property="Margin" Value="{DynamicResource SectionPadding}" />
+        </Style>
+    </UserControl.Styles>
+
+    <ItemsControl x:Name="GroupList">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Spacing="{DynamicResource SpaceLg}" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:IFloorPlanGroup">
+                <Border Classes="FloorPlanGroup" Classes.Panel="{Binding $parent[controls:RoomFloorPlan].IsFramed}">
+                    <StackPanel>
+                        <Border Classes.PanelHeader="{Binding $parent[controls:RoomFloorPlan].IsFramed}"
+                                Classes.GroupHeading="{Binding !$parent[controls:RoomFloorPlan].IsFramed}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Title}"
+                                           Classes.PanelTitle="{Binding $parent[controls:RoomFloorPlan].IsFramed}"
+                                           Classes.GroupLabel="{Binding !$parent[controls:RoomFloorPlan].IsFramed}" />
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Hint}" />
+                            </Grid>
+                        </Border>
+                        <ItemsControl Classes="FloorPlanRows" ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:IFloorPlanRow">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                        <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{Binding $parent[controls:RoomFloorPlan].TileTemplate}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Columns="{Binding $parent[controls:RoomFloorPlan].Columns}"
+                                                                 ColumnSpacing="{DynamicResource SpaceMd}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                        <ContentControl IsVisible="{Binding HasDetail}" Content="{Binding DetailHost}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

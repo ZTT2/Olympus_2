@@ -21,7 +21,7 @@ public partial class QualityControlViewModel
     private Dictionary<int, List<QcCheckCells>> _unitCells = new();
 
     /// <summary>The floor plan's groups (one per modality), each in rows of <see cref="TileColumns"/> tiles.</summary>
-    public BulkObservableCollection<QcFloorGroup> FloorGroups { get; } = new();
+    public BulkObservableCollection<FloorPlanGroup<QcRoomTile>> FloorGroups { get; } = new();
 
     /// <summary>The Model families view: one row per make and model.</summary>
     public BulkObservableCollection<QcFamilyRow> Families { get; } = new();
@@ -274,9 +274,10 @@ public partial class QualityControlViewModel
         var groups = tiles.GroupBy(t => t.Unit.Unit.Modality ?? "Other").OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).Select(g =>
         {
             var list = g.OrderBy(t => t.Room, StringComparer.CurrentCultureIgnoreCase).ToList();
-            var rows = list.Chunk(columns).Select(chunk => new QcTileRow(chunk, chunk.Any(t => t.UnitId == open) ? this : null)).ToList();
             var setUp = list.Count(t => !t.HasNoChecklist);
-            return new QcFloorGroup(g.Key, $"{setUp} of {list.Count} set up", rows);
+            // The details bar of the open unit sits under the row that holds its tile.
+            return FloorPlanGroup<QcRoomTile>.Of(g.Key, $"{setUp} of {list.Count} set up", list, columns,
+                chunk => chunk.Any(t => t.UnitId == open) ? this : null);
         }).ToList();
         FloorGroups.ReplaceAll(groups);
 

@@ -52,63 +52,10 @@
             <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
         </Style>
 
-        <!-- A room tile: the room large, the model, the status with its icon (never colour alone) -->
-        <Style Selector="Button.QcTile">
-            <Setter Property="Height" Value="NaN" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
-            <Setter Property="VerticalContentAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="Button.QcTile:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Border.QcTileFace">
-            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource LgCornerRadius}" />
-            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
-            <Setter Property="MinHeight" Value="{DynamicResource QcRoomTileMinHeight}" />
-        </Style>
-        <Style Selector="Button.QcTile:pointerover Border.QcTileFace">
-            <Setter Property="BorderBrush" Value="{DynamicResource MutedColor}" />
-        </Style>
-        <Style Selector="Border.QcTileFace.Done">
-            <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
-        </Style>
-        <Style Selector="Border.QcTileFace.Due">
-            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}" />
-        </Style>
-        <Style Selector="Border.QcTileFace.Missed">
-            <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
-            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
-        </Style>
-        <Style Selector="Border.QcTileFace.OutOfLimit">
-            <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
-            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
-        </Style>
-        <Style Selector="Border.QcTileFace.Quiet">
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor60}" />
-            <Setter Property="Opacity" Value="0.75" />
-        </Style>
-        <Style Selector="Border.QcTileFace.Selected">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-        <Style Selector="Button.QcTile:focus-visible Border.QcTileFace">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
-            <Setter Property="BorderThickness" Value="2" />
-        </Style>
+        <!-- A large figure (the health rings, the coverage card); the room tiles are the shared RoomFloorPlan's -->
         <Style Selector="TextBlock.QcRoom">
             <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="StackPanel.QcTileStatus LucideIcon">
-            <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="LucideIcon.Ok">
             <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
@@ -549,77 +496,38 @@
                     <TextBlock Classes="Hint" Text="Add the site's units in the Equipment Manager to record their QC." />
                 </StackPanel>
 
-                <!-- Floor plan: one group per modality, the rooms in rows -->
-                <ItemsControl x:Name="FloorPlan" ItemsSource="{Binding FloorGroups}" IsVisible="{Binding IsFloorPlanView}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Spacing="{DynamicResource SpaceLg}" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:QcFloorGroup">
-                            <Border Classes="Panel">
-                                <StackPanel>
-                                    <Border Classes="PanelHeader">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="PanelTitle" Text="{Binding Title}" />
-                                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding SetUpText}" />
-                                        </Grid>
-                                    </Border>
-                                    <ItemsControl ItemsSource="{Binding Rows}" Margin="{DynamicResource SectionPadding}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Spacing="{DynamicResource SpaceMd}" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:QcTileRow">
-                                                <StackPanel Spacing="{DynamicResource SpaceMd}">
-                                                    <ItemsControl ItemsSource="{Binding Tiles}">
-                                                        <ItemsControl.ItemsPanel>
-                                                            <ItemsPanelTemplate>
-                                                                <UniformGrid Columns="{ReflectionBinding $parent[views:QualityControlView].DataContext.TileColumns}"
-                                                                             ColumnSpacing="{DynamicResource SpaceMd}" />
-                                                            </ItemsPanelTemplate>
-                                                        </ItemsControl.ItemsPanel>
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="vm:QcRoomTile">
-                                                                <Button Classes="Ghost QcTile" Command="{Binding OpenCommand}"
-                                                                        ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding ToolTip}">
-                                                                    <Border Classes="QcTileFace" Classes.Done="{Binding IsDone}" Classes.Due="{Binding IsDue}"
-                                                                            Classes.Missed="{Binding IsMissed}" Classes.OutOfLimit="{Binding IsOutOfLimit}"
-                                                                            Classes.Quiet="{Binding IsQuiet}" Classes.Selected="{Binding IsSelected}">
-                                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                                            <TextBlock Classes="QcRoom" TextTrimming="CharacterEllipsis" Text="{Binding Room}" />
-                                                                            <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Model}" />
-                                                                            <StackPanel Classes="QcTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                                                <Panel>
-                                                                                    <LucideIcon Kind="CircleCheck" Classes="Ok" IsVisible="{Binding IsDone}" />
-                                                                                    <LucideIcon Kind="Clock" Classes="Info" IsVisible="{Binding IsDue}" />
-                                                                                    <LucideIcon Kind="CircleX" Classes="Warn" IsVisible="{Binding IsMissed}" />
-                                                                                    <LucideIcon Kind="TriangleAlert" Classes="Bad" IsVisible="{Binding IsOutOfLimit}" />
-                                                                                    <LucideIcon Kind="Minus" Classes="Quiet" IsVisible="{Binding IsQuiet}" />
-                                                                                </Panel>
-                                                                                <TextBlock VerticalAlignment="Center" Text="{Binding StatusText}" />
-                                                                            </StackPanel>
-                                                                            <TextBlock Classes="Bad" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasNote}"
-                                                                                       Text="{Binding Note}" ToolTip.Tip="{Binding Note}" />
-                                                                        </StackPanel>
-                                                                    </Border>
-                                                                </Button>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                    <ContentControl IsVisible="{Binding HasDetail}" Content="{Binding DetailHost}" />
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
+                <!-- Floor plan: one group per modality, the rooms in rows (the shared RoomFloorPlan) -->
+                <controls:RoomFloorPlan x:Name="FloorPlan" Groups="{Binding FloorGroups}" Columns="{Binding TileColumns, Mode=OneWayToSource}"
+                                        IsVisible="{Binding IsFloorPlanView}">
+                    <controls:RoomFloorPlan.TileTemplate>
+                        <DataTemplate x:DataType="vm:QcRoomTile">
+                            <Button Classes="Ghost RoomTile" Command="{Binding OpenCommand}"
+                                    ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding ToolTip}">
+                                <Border Classes="RoomTileFace" Classes.Good="{Binding IsDone}" Classes.Info="{Binding IsDue}"
+                                        Classes.Warn="{Binding IsMissed}" Classes.Bad="{Binding IsOutOfLimit}"
+                                        Classes.Quiet="{Binding IsQuiet}" Classes.Selected="{Binding IsSelected}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="RoomTileTitle" TextTrimming="CharacterEllipsis" Text="{Binding Room}" />
+                                        <!-- The model wraps: a long make and model is read whole, not cut off -->
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Model}" />
+                                        <StackPanel Classes="RoomTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Panel>
+                                                <LucideIcon Kind="CircleCheck" Classes="Ok" IsVisible="{Binding IsDone}" />
+                                                <LucideIcon Kind="Clock" Classes="Info" IsVisible="{Binding IsDue}" />
+                                                <LucideIcon Kind="CircleX" Classes="Warn" IsVisible="{Binding IsMissed}" />
+                                                <LucideIcon Kind="TriangleAlert" Classes="Bad" IsVisible="{Binding IsOutOfLimit}" />
+                                                <LucideIcon Kind="Minus" Classes="Quiet" IsVisible="{Binding IsQuiet}" />
+                                            </Panel>
+                                            <TextBlock VerticalAlignment="Center" Text="{Binding StatusText}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="Bad" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasNote}"
+                                                   Text="{Binding Note}" ToolTip.Tip="{Binding Note}" />
+                                    </StackPanel>
+                                </Border>
+                            </Button>
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    </controls:RoomFloorPlan.TileTemplate>
+                </controls:RoomFloorPlan>
 
                 <!-- Model families: one row per make and model, its rooms as chips -->
                 <Border x:Name="FamiliesPanel" Classes="Panel" IsVisible="{Binding IsFamiliesView}">

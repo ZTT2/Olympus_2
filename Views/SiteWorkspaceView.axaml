@@ -471,17 +471,35 @@
                         <!-- Shared size scope: the header keeps a column as wide as the rows' buttons, so the columns line up -->
                         <Grid RowDefinitions="Auto,Auto,*,Auto" Grid.IsSharedSizeScope="True">
                             <Border Grid.Row="0" Classes="PanelHeader">
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ListTitle}" />
                                     <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ListSummary}" TextTrimming="CharacterEllipsis" />
-                                    <ComboBox Grid.Column="2" MinWidth="{DynamicResource ComboMinWidth}" VerticalAlignment="Center" IsVisible="{Binding ShowsUnitModalityFilter}"
+                                    <!-- The Units tab's view: List | Floor Plan (kept per account) -->
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
+                                                IsVisible="{Binding ShowsUnitsViewSwitch}">
+                                        <Button x:Name="UnitsListButton" Classes="Outline Segment" Classes.Active="{Binding !IsUnitsFloorPlan}"
+                                                ToolTip.Tip="The units as a list, sorted by next due" Command="{Binding ShowUnitsListCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="List" />
+                                                <TextBlock Text="List" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="UnitsFloorPlanButton" Classes="Outline Segment" Classes.Active="{Binding IsUnitsFloorPlan}"
+                                                ToolTip.Tip="The site's rooms, grouped by modality" Command="{Binding ShowUnitsFloorPlanCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="LayoutGrid" />
+                                                <TextBlock Text="Floor Plan" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="3" MinWidth="{DynamicResource ComboMinWidth}" VerticalAlignment="Center" IsVisible="{Binding ShowsUnitModalityFilter}"
                                               ItemsSource="{Binding UnitModalityOptions}" SelectedItem="{Binding UnitModalityFilter, Mode=TwoWay}"
                                               ToolTip.Tip="Show the units of one modality" AutomationProperties.Name="Modality" />
-                                    <ContentControl Grid.Column="3" IsVisible="{Binding ListAction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    <ContentControl Grid.Column="4" IsVisible="{Binding ListAction, Converter={x:Static ObjectConverters.IsNotNull}}"
                                                     Content="{Binding ListAction}" />
                                 </Grid>
                             </Border>
-                            <Border Grid.Row="1" Classes="ListHeader" IsVisible="{Binding !HasNoRows}">
+                            <Border Grid.Row="1" Classes="ListHeader" IsVisible="{Binding ShowsListRows}">
                                 <Grid ColumnSpacing="{DynamicResource SpaceMd}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -496,8 +514,8 @@
                                     </ItemsControl>
                                 </Grid>
                             </Border>
-                            <ListBox Grid.Row="2" BorderThickness="0" ClipToBounds="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-                                     AutomationProperties.Name="{Binding ListTitle}">
+                            <ListBox x:Name="RowList" Grid.Row="2" BorderThickness="0" ClipToBounds="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                                     AutomationProperties.Name="{Binding ListTitle}" IsVisible="{Binding ShowsListRows}">
                                 <!-- Full-width rows, so a row's columns line up with the header above the list -->
                                 <ListBox.Styles>
                                     <Style Selector="ListBox > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
@@ -547,6 +565,43 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                            <!-- The Units tab's Floor Plan view: a room tile per unit, a banded heading per modality (the shared
+                                 RoomFloorPlan); a tile selects its unit as a row does -->
+                            <ScrollViewer x:Name="UnitFloorPlanScroll" Grid.Row="2" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding ShowsUnitsFloorPlan}">
+                                <controls:RoomFloorPlan x:Name="UnitFloorPlan" Margin="{DynamicResource SectionPadding}" IsFramed="False"
+                                                        Groups="{Binding UnitFloorGroups}" Columns="{Binding UnitTileColumns, Mode=OneWayToSource}">
+                                    <controls:RoomFloorPlan.TileTemplate>
+                                        <DataTemplate x:DataType="vm:WorkspaceUnitTile">
+                                            <Button Classes="Ghost RoomTile" Command="{Binding SelectCommand}"
+                                                    ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding ToolTip}">
+                                                <Border Classes="RoomTileFace" Classes.Bad="{Binding IsOverdue}" Classes.Warn="{Binding IsDueSoon}"
+                                                        Classes.Quiet="{Binding IsNotScheduled}" Classes.Selected="{Binding IsSelected}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                        <!-- The room and the model wrap: a long name is read whole, not cut off -->
+                                                        <TextBlock Classes="RoomTileTitle" TextWrapping="Wrap" Text="{Binding Room}" />
+                                                        <TextBlock Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding HasModel}" Text="{Binding Model}" />
+                                                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasSerial}" Text="{Binding Serial}" />
+                                                        <StackPanel Classes="RoomTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                            <Panel>
+                                                                <LucideIcon Kind="TriangleAlert" Classes="Bad" IsVisible="{Binding IsOverdue}" />
+                                                                <LucideIcon Kind="Clock" Classes="Warn" IsVisible="{Binding IsDueSoon}" />
+                                                                <LucideIcon Kind="CircleCheck" Classes="Ok" IsVisible="{Binding IsUpToDate}" />
+                                                                <LucideIcon Kind="Minus" Classes="Quiet" IsVisible="{Binding IsNotScheduled}" />
+                                                            </Panel>
+                                                            <TextBlock VerticalAlignment="Center" Text="{Binding DueText}" />
+                                                        </StackPanel>
+                                                        <StackPanel Classes="RoomTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                                                    IsVisible="{Binding HasOpenFollowUps}">
+                                                            <LucideIcon Kind="CircleAlert" Classes="Warn" />
+                                                            <TextBlock Classes="Warn" VerticalAlignment="Center" Text="{Binding FollowUpsText}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Button>
+                                        </DataTemplate>
+                                    </controls:RoomFloorPlan.TileTemplate>
+                                </controls:RoomFloorPlan>
+                            </ScrollViewer>
                             <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoRows}">
                                 <LucideIcon Kind="Inbox" />
                                 <TextBlock Text="{Binding ListEmptyTitle}" />
