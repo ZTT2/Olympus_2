@@ -63,7 +63,7 @@ public sealed class ClinicalProtocolRow
     public string Meta => NotHere ? "not here"
         : Protocol.Kind == ClinicalProtocolKind.Ct
             ? string.Join(" · ", new[] { CtScans.Read(Protocol).Count.Plural("scan"), CtdiText.NullIfBlank() }.OfType<string>())
-            : Protocol.Series.Count == 1 ? "1 seq" : $"{Protocol.Series.Count} seq";
+            : string.Join(" · ", new[] { MrScans.Read(Protocol).Count.Plural("scan"), Protocol.TotalScanMinutes() is { } m ? MrParameters.Clock(m * 60) : null }.OfType<string>());
 
     public string PatientText => Protocol.PatientGroup ?? "";
     /// <summary>CT: the highest CTDIvol of the protocol's scans.</summary>
@@ -95,7 +95,7 @@ public sealed class ClinicalProtocolRow
         || new[] { Protocol.Name, Protocol.BodyRegion, Protocol.AcrProtocol, Protocol.Notes, Protocol["coil"] }
             .Concat(Protocol.Kind == ClinicalProtocolKind.Ct
                 ? CtScans.Read(Protocol).SelectMany(s => s.Recons.Select(r => r.TryGetValue("kernel", out var k) ? k : null).Append(s["label"]))
-                : Array.Empty<string?>())
+                : MrScans.Read(Protocol).SelectMany(s => new[] { s["label"], s["family"] }))
             .Any(t => t?.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) == true);
 }
 
@@ -434,7 +434,7 @@ public sealed partial class UnitProtocolsViewModel : UnitTabViewModel<UnitProtoc
     /// <summary>The selected protocol's series or sequences, one line each.</summary>
     public IReadOnlyList<string> SelectedSeries => Selected is not { } s ? Array.Empty<string>()
         : s.Protocol.Kind == ClinicalProtocolKind.Ct ? CtScans.Lines(s.Protocol)
-        : s.Protocol.Series.Select(row => ClinicalProtocolFields.SeriesLine(s.Protocol.Kind, row)).ToList();
+        : MrScans.Lines(s.Protocol);
 
     public string SelectedReviewText => Selected is not { } s ? ""
         : s.Protocol.IsLibrary ? "Each unit's copy is reviewed at that unit."
@@ -553,7 +553,7 @@ public sealed partial class UnitProtocolsViewModel : UnitTabViewModel<UnitProtoc
 
     private static string KeyValuesText(ClinicalProtocol p) => p.Kind == ClinicalProtocolKind.Ct
         ? string.Join(" · ", new[] { CtScans.Read(p).Count.Plural("scan"), CtScans.MaxCtdi(p) is { } c ? $"up to {c.ToString("0.##", CultureInfo.CurrentCulture)} mGy" : null }.OfType<string>())
-        : string.Join(" · ", new[] { p["coil"], $"{p.Series.Count.Plural("sequence")}" }.OfType<string>());
+        : string.Join(" · ", new[] { p["coil"], MrScans.Read(p).Count.Plural("scan"), p.TotalScanMinutes() is { } m ? MrParameters.Clock(m * 60) : null }.OfType<string>());
 
     // ------------------------------------------------------------------ loading
 
@@ -687,7 +687,7 @@ public sealed partial class UnitProtocolsViewModel : UnitTabViewModel<UnitProtoc
             {
                 var node = new ProtocolTreeNode(row.TreeTitle, row.Meta, false, row, row.Badge, row.BadgeClass);
                 foreach (var line in row.Protocol.Kind == ClinicalProtocolKind.Ct ? CtScans.Lines(row.Protocol)
-                             : row.Protocol.Series.Select(s => ClinicalProtocolFields.SeriesLine(row.Protocol.Kind, s)).ToList())
+                             : MrScans.Lines(row.Protocol))
                     node.Children.Add(new ProtocolTreeNode(line, "", false));
                 region.Children.Add(node);
             }

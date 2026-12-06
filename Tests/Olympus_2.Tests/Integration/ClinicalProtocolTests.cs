@@ -357,22 +357,6 @@ public class ClinicalProtocolTests
         Assert.Equal(("12", "250"), (saved["noiseIndex"], saved["refMas"]));
     }
 
-    [AvaloniaFact]
-    public void Pasted_spreadsheet_rows_fill_the_sequence_table()
-    {
-        using var db = TestDatabase.Create();
-        var (site, _, _, mr) = Site(db);
-        var editor = new ClinicalProtocolEditorViewModel(_ => { }, mr, site.SiteID!.Value, ClinicalProtocolKind.Mr, null, null);
-        Assert.Equal(2, editor.PasteRows("Ax\tT2 FSE\tFSE\t5200\t100\r\nSag\tT1\tSE\t500\t12\r\n"));
-        Assert.Equal(2, editor.Rows.Count);                                                       // the empty first row is replaced
-        Assert.Equal("5200", editor.Rows[0].ToValues()["tr"]);
-        editor.Rows[1].Cells.Single(c => c.Column.Key == "tr").Value = "abc";
-        editor.Name = "Brain";
-        editor.BodyRegion = "Head";
-        editor.SaveCommand.Execute(null);
-        Assert.Equal("Sequence 2: TR (ms) is not a number.", editor.ValidationMessage);
-    }
-
     // ------------------------------------------------------------------ the fitted table and the figure
 
     [Fact]
@@ -387,9 +371,9 @@ public class ClinicalProtocolTests
     }
 
     [Fact]
-    public void The_mr_sequence_table_weights_give_the_name_the_most_room()
+    public void The_recon_table_weights_give_the_name_the_most_room()
     {
-        var cells = ClinicalProtocolFields.MrSequences.Select(c => new SeriesCellEditor(c, null)).ToList();
+        var cells = CtScans.ReconColumns(null).Select(c => new SeriesCellEditor(c, null)).ToList();
         Assert.Equal("name", cells.MaxBy(c => c.Weight)!.Column.Key);
         Assert.All(cells, c => Assert.InRange(c.Weight, 1, 2.4));
     }

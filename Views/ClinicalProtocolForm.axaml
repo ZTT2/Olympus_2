@@ -36,7 +36,23 @@
                 </Grid>
             </DataTemplate>
 
-            <!-- One row of a fitted table (MR sequences, CT recons): its cells, then move up and remove -->
+            <!-- One value on an MR console card: label, control, unit, as the console lays it out. It hides when the console would. -->
+            <DataTemplate x:Key="MrFieldTemplate" x:DataType="vm:MrParamEditor">
+                <StackPanel Spacing="2" IsVisible="{Binding IsShown}" ToolTip.Tip="{Binding Tip}">
+                    <Grid ColumnDefinitions="5*,6*,48" ColumnSpacing="{DynamicResource SpaceXs}">
+                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBox Grid.Column="1" IsVisible="{Binding IsTextBox}" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}"
+                                 IsEnabled="{Binding !IsLocked}" MinWidth="0" AutomationProperties.Name="{Binding Label}" />
+                        <ComboBox Grid.Column="1" IsVisible="{Binding IsChoice}" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}"
+                                  HorizontalAlignment="Stretch" MinWidth="0" AutomationProperties.Name="{Binding Label}" />
+                        <CheckBox Grid.Column="1" IsVisible="{Binding IsToggle}" IsChecked="{Binding IsOn}" AutomationProperties.Name="{Binding Label}" />
+                        <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Unit}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- One row of a fitted table (CT recons): its cells, then move up and remove -->
             <DataTemplate x:Key="TableRowTemplate" x:DataType="vm:SeriesRowEditor">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                     <ItemsControl Classes="SeriesTable" ItemsSource="{Binding Cells}">
@@ -230,26 +246,117 @@
                        Text="Tip: copy recon rows from a spreadsheet and press Ctrl+Shift+V here to add them to the selected scan, in the columns' order." />
         </StackPanel>
 
-        <!-- MR: the sequences, one line per row, the columns sharing the width -->
-        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding !IsCt}">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="GroupLabel" Text="{Binding SeriesHeading}" VerticalAlignment="Center" />
-                <Button Grid.Column="1" Classes="Outline Small" Command="{Binding AddRowCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Plus" />
-                        <TextBlock Text="{Binding AddRowText}" />
+        <!-- MR: the scans, as a console lists them; the selected scan on the console's cards below -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsMr}">
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="SCANS" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Hint" Text="Console" VerticalAlignment="Center" />
+                        <ComboBox MinWidth="130" ItemsSource="{Binding MrLayouts}" SelectedItem="{Binding MrLayout}" ToolTip.Tip="{Binding MrLayoutHint}"
+                                  AutomationProperties.Name="Console layout" />
                     </StackPanel>
-                </Button>
-            </Grid>
-            <ContentControl Content="{Binding Headers}" ContentTemplate="{StaticResource TableHeaderTemplate}" />
-            <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource TableRowTemplate}">
-                <ItemsControl.ItemsPanel>
+                </Grid>
+                <WrapPanel Orientation="Horizontal">
+                    <Button Classes="Outline Small" Margin="0,0,4,0" Command="{Binding AddMrScanCommand}" ToolTip.Tip="Add a scan at the end">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add Scan" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline Small" Margin="0,0,4,0" Command="{Binding DuplicateMrScanCommand}" IsEnabled="{Binding HasSelectedMrScan}"
+                            ToolTip.Tip="Add a copy of this scan after it (e.g. a post-contrast T1 from the pre-contrast one)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="CopyPlus" />
+                            <TextBlock Text="Duplicate" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Ghost IconButton" Command="{Binding MoveMrScanEarlierCommand}" IsEnabled="{Binding HasSelectedMrScan}" ToolTip.Tip="Move this scan earlier">
+                        <LucideIcon Kind="ArrowLeft" />
+                    </Button>
+                    <Button Classes="Ghost IconButton" Command="{Binding MoveMrScanLaterCommand}" IsEnabled="{Binding HasSelectedMrScan}" ToolTip.Tip="Move this scan later">
+                        <LucideIcon Kind="ArrowRight" />
+                    </Button>
+                    <Button Classes="Ghost IconButton" Command="{Binding RemoveMrScanCommand}" IsEnabled="{Binding HasSelectedMrScan}" ToolTip.Tip="Remove this scan">
+                        <LucideIcon Kind="X" />
+                    </Button>
+                </WrapPanel>
+                <TextBlock Classes="Hint" Text="{Binding MrTotalText}"
+                           IsVisible="{Binding MrTotalText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding MrScanList}" SelectedItem="{Binding SelectedMrScan}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.Name="MR scans">
+                <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="4" />
+                        <WrapPanel Orientation="Horizontal" />
                     </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Tip: copy rows from a spreadsheet and press Ctrl+Shift+V here to add them, in the columns' order." />
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MrScanEditor">
+                        <TextBlock Text="{Binding TabText}" FontWeight="SemiBold" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border Classes="Panel Padded" IsVisible="{Binding HasSelectedMrScan}">
+                <StackPanel Spacing="{DynamicResource SpaceMd}" DataContext="{Binding SelectedMrScan}" x:DataType="vm:MrScanEditor">
+                    <!-- The console header: scan time, voxel size, PAT, sequence -->
+                    <TextBlock Classes="Hint" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding HeaderText}" />
+                    <!-- The scan's name and sequence, then its cards -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}">
+                        <ContentControl Content="{Binding NameField}" ContentTemplate="{StaticResource MrFieldTemplate}" />
+                        <ContentControl Grid.Column="1" Content="{Binding FamilyField}" ContentTemplate="{StaticResource MrFieldTemplate}" />
+                    </Grid>
+                    <ListBox Classes="MrCards" ItemsSource="{Binding VisibleCards}" SelectedItem="{Binding SelectedCard}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Cards">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MrCardView">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" DataContext="{Binding SelectedCard}" x:DataType="vm:MrCardView">
+                        <ListBox Classes="MrCards SubTabs" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}" IsVisible="{Binding HasSubTabs}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Sub-tabs">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MrTabView">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <!-- The sub-tab's values in the console's two columns -->
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}" DataContext="{Binding SelectedTab}" x:DataType="vm:MrTabView">
+                            <ItemsControl ItemsSource="{Binding Left}" ItemTemplate="{StaticResource MrFieldTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Right}" ItemTemplate="{StaticResource MrFieldTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </Grid>
+                    </StackPanel>
+                    <ContentControl Content="{Binding Notes}" ContentTemplate="{StaticResource MrFieldTemplate}" />
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="Hint" TextWrapping="Wrap"
+                       Text="Values hide and show as the console's do (TI only with an inversion pulse, Fat sat. mode only with fat sat). Tip: paste rows of an old sequence table (plane, name, type, TR, TE, TI, flip, ETL, slice, gap, FOV cm, matrix, NEX, BW kHz, time min) with Ctrl+Shift+V to add them as scans." />
         </StackPanel>
 
         <StackPanel Spacing="{DynamicResource SpaceSm}">

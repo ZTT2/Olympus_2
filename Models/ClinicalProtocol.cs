@@ -133,20 +133,8 @@ public sealed record ClinicalProtocol(
         return new ClinicalDoseCheck(ctdi > level ? CtdiStatus.AboveReference : CtdiStatus.BelowReference, ctdi, level, null, false);
     }
 
-    /// <summary>MR: the sum of the sequences' times in minutes, or null when none is recorded.</summary>
-    public double? TotalScanMinutes()
-    {
-        double sum = 0;
-        var any = false;
-        foreach (var row in Series)
-            if (row.TryGetValue("time", out var t) && ReferenceModelSchema.TryParseNumber(t, out var minutes))
-            {
-                sum += minutes;
-                any = true;
-            }
-
-        return any ? sum : null;
-    }
+    /// <summary>MR: the scans' total time in minutes (each scan's recorded time, else its estimate), or null when none is known.</summary>
+    public double? TotalScanMinutes() => MrScans.TotalMinutes(this);
 }
 
 /// <summary>
@@ -276,7 +264,9 @@ public static class ClinicalProtocolFields
         new ReferenceField("contrast", "Contrast", "Set-up", ReferenceFieldKind.Choice, Choices: new[] { "Without", "With", "Without and with" }),
         new ReferenceField("position", "Patient position", "Set-up", ReferenceFieldKind.Choice,
             Choices: new[] { "Head first supine", "Feet first supine", "Head first prone", "Feet first prone" }),
-        new ReferenceField("sarMode", "SAR mode", "Safety", ReferenceFieldKind.Choice, Choices: new[] { "Normal", "First level" })
+        new ReferenceField("sarMode", "SAR mode", "Safety", ReferenceFieldKind.Choice, Choices: new[] { "Normal", "First level" }),
+        new ReferenceField(MrValues.FieldStrength, "Field strength", "Set-up", ReferenceFieldKind.Number, "T",
+            Hint: "the protocol's magnet, e.g. 1.5 (Philips water-fat shift needs it)")
     };
 
     /// <summary>
@@ -330,8 +320,8 @@ public static class ClinicalProtocolFields
 
     public static IReadOnlyList<SeriesColumn> SeriesColumns(ClinicalProtocolKind kind) => kind == ClinicalProtocolKind.Ct ? CtSeries : MrSequences;
 
-    /// <summary>"Scans" (CT: scans and their recons) or "Sequences" (MR).</summary>
-    public static string SeriesName(ClinicalProtocolKind kind) => kind == ClinicalProtocolKind.Ct ? "Scans" : "Sequences";
+    /// <summary>"Scans" (CT: scans and their recons; MR: scans with their console cards).</summary>
+    public static string SeriesName(ClinicalProtocolKind kind) => "Scans";
 
     /// <summary>One line of a series or sequence ("Ax T2 FSE · FSE · TR 5200 · TE 100 · 5 mm · 2.3 min").</summary>
     public static string SeriesLine(ClinicalProtocolKind kind, IReadOnlyDictionary<string, string?> row)

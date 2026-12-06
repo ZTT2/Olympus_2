@@ -113,6 +113,7 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
             : from?.AcrProtocol ?? NoAcr;
 
         var values = from?.Values ?? new Dictionary<string, string?>();
+        if (kind == ClinicalProtocolKind.Mr && from is null) values = WithUnitFieldStrength(values, unit);
         var shown = ClinicalProtocolFields.For(kind, unit?.Make);
         // MR: values the editor doesn't show are kept as they are when it is saved. CT: a technique saved on the protocol
         // before scans is read onto its scans below, so it is not kept here too.
@@ -143,9 +144,8 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
         }
         else
         {
-            foreach (var row in series) Rows.Add(new SeriesRowEditor(kind, row));
-            if (Rows.Count == 0) Rows.Add(new SeriesRowEditor(kind, null));
-            Headers = ClinicalProtocolFields.SeriesColumns(kind).Select(c => new SeriesCellEditor(c, null)).ToList();
+            Headers = Array.Empty<SeriesCellEditor>();
+            StartMr(series, existing is null);
         }
     }
 
@@ -198,13 +198,8 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
     public IReadOnlyList<ReferenceFieldEditor> Fields { get; }
     public IReadOnlyList<ReferenceFieldSection> Sections { get; }
 
-    public string SeriesHeading => ClinicalProtocolFields.SeriesName(Kind).ToUpperInvariant();
-    public string AddRowText => IsCt ? "Add Series" : "Add Sequence";
-
-    /// <summary>The table's column headers (cells with no value, for their header text and width).</summary>
+    /// <summary>CT: the recon table's column headers (cells with no value, for their header text and width).</summary>
     public IReadOnlyList<SeriesCellEditor> Headers { get; }
-
-    public ObservableCollection<SeriesRowEditor> Rows { get; } = new();
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))] private string? _validationMessage;
     [ObservableProperty] private string? _nameError;
@@ -264,7 +259,7 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
     {
         var values = new Dictionary<string, string?>(_hiddenValues, StringComparer.OrdinalIgnoreCase);
         foreach (var f in Fields) values[f.Field.Key] = f.EffectiveValue;
-        var series = IsCt ? CtScans.ToRows(Scans.Select(s => s.ToScan())) : Rows.Select(r => r.ToValues()).ToList();
+        var series = IsCt ? CtScans.ToRows(Scans.Select(s => s.ToScan())) : MrScans.ToRows(MrScanList.Select(s => s.ToScan()));
         return new(Kind, Name, BodyRegion, PatientGroup, Status, AcrKey, values, series, Notes);
     }
 
@@ -355,14 +350,10 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
             d.Values, d.Series, d.Notes, null, null, DateTime.MinValue);
     }
 
-    // ------------------------------------------------------------------ series rows
+    // ------------------------------------------------------------------ recon rows (CT)
 
-    [RelayCommand]
-    private void AddRow() => Rows.Add(new SeriesRowEditor(Kind, null));
-
-    /// <summary>The table a row belongs to: the MR sequences, or the CT scan's recons that hold it.</summary>
-    private ObservableCollection<SeriesRowEditor>? TableOf(SeriesRowEditor row) =>
-        Rows.Contains(row) ? Rows : Scans.FirstOrDefault(s => s.Recons.Contains(row))?.Recons;
+    /// <summary>The CT scan's recons that hold a row.</summary>
+    private ObservableCollection<SeriesRowEditor>? TableOf(SeriesRowEditor row) => Scans.FirstOrDefault(s => s.Recons.Contains(row))?.Recons;
 
     [RelayCommand]
     private void RemoveRow(SeriesRowEditor? row)
@@ -379,15 +370,17 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Adds rows pasted from a spreadsheet to the sequence table (MR) or the selected scan's recons (CT): one line per row,
-    /// cells separated by tabs, in the table's column order. Returns how many rows were added. An empty first row is replaced.
+    /// Adds rows pasted from a spreadsheet to the selected scan's recons (CT), or as MR scans (in the columns of the old
+    /// sequence table: plane, sequence, type, TR, TE, TI, flip, ETL, slice, gap, FOV in cm, matrix, NEX, bandwidth in kHz,
+    /// time in minutes): one line per row, cells separated by tabs. Returns how many rows were added. An empty first row is replaced.
     /// </summary>
     public int PasteRows(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return 0;
-        if (IsCt && SelectedScan is null) return 0;
-        var table = IsCt ? SelectedScan!.Recons : Rows;
-        var columns = IsCt ? SelectedScan!.Columns : ClinicalProtocolFields.SeriesColumns(Kind);
+        if (!IsCt) return PasteMrScans(text);
+        if (SelectedScan is null) return 0;
+        var table = SelectedScan.Recons;
+        var columns = SelectedScan.Columns;
         var lines = text.Replace("\r\n", "\n").Split('\n').Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
         if (table.Count == 1 && table[0].ToValues().Count == 0) table.Clear();
         foreach (var line in lines)
@@ -424,10 +417,13 @@ public partial class ClinicalProtocolEditorViewModel : ViewModelBase
                 return error;
             }
 
-        for (var r = 0; r < Rows.Count; r++)
-            foreach (var cell in Rows[r].Cells.Where(c => c.Column.IsNumber && c.Stored is not null))
-                if (!ReferenceModelSchema.TryParseNumber(cell.Stored, out _))
-                    return $"Sequence {r + 1}: {cell.Header} is not a number.";
+        foreach (var scan in MrScanList)
+            if (scan.Validate() is { } error)
+            {
+                SelectedMrScan = scan;
+                return error;
+            }
+
         return null;
     }
 
