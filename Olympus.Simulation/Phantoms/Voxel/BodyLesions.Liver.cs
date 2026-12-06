@@ -260,6 +260,7 @@ public static partial class BodyLesions
                         v = (1 - fB) * v + fB * blushHu;
                     }
                     hu[idx] = (short)Math.Round(v);
+                    ctx.MarkBlood(idx, 1 - (1 - fL) * (1 - fH) * (1 - fB)); // D264
                     // the pool reaches only what is painted blood here (clefts and clot), never untouched liver
                     double pooled = Math.Max(fB, fP * (1 - (1 - fL) * (1 - fH)));
                     if (pooled > 0)

@@ -57,6 +57,22 @@ public class MrBodyModelTests
         Assert.Equal(-1, m.TissueKeys.ToList().IndexOf("brain-grey"));              // only present tissues get a map
     }
 
+    [Fact]
+    public void Painted_blood_becomes_hyperacute_blood_and_takes_its_share_from_the_rest()
+    {
+        var (volume, labels) = Block();
+        var blood = new byte[volume.Hu.Length];
+        for (int k = 0; k < Nz; k++)
+            for (int j = 10; j < 20; j++)
+                for (int i = 25; i < 35; i++) blood[(k * Ny + j) * Nx + i] = 255;   // the back of the liver block is all blood
+        MrHeadModel m = MrBodyModel.FromCt(volume, labels, 2.0, 0, (Nz - 1) * D, cancellationToken: TestContext.Current.CancellationToken, blood: blood);
+
+        Assert.Equal(1.0, FractionAt(m, MrLesions.ClotCore, 60, 30, 10), 2);
+        Assert.Equal(0.0, FractionAt(m, "liver", 60, 30, 10), 2);
+        Assert.Equal(1.0, FractionAt(m, "liver", 60, 14, 10), 2);              // the rest of the liver is liver
+        Assert.Throws<ArgumentException>(() => MrBodyModel.FromCt(volume, labels, 2.0, 0, 18, cancellationToken: TestContext.Current.CancellationToken, blood: new byte[3]));
+    }
+
     [Theory]
     [InlineData("liver", "liver")]
     [InlineData("kidney_left", "kidney-cortex")]
@@ -78,7 +94,7 @@ public class MrBodyModelTests
     {
         foreach (string key in MrBodyModel.TissueKeys)
         {
-            MrTissue t = MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get(key), field); // throws on a gap
+            MrTissue t = MrTissue.FromLibrary(TissueLibrary.BuiltIn.Get(key.Split('#')[0]), field); // throws on a gap
             Assert.True(t.ProtonDensity > 0 || key == "bone-cortical", key); // cortical bone: no signal at clinical echo times
         }
         // PD from water content (IT'IS v5.0): liver 76.33 % x 1.06 g/mL

@@ -2098,9 +2098,9 @@ A voxel body and its organ labels as an MR head model (D253): labelled voxels ta
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `FromCt(volume, labels, spacing, zMin, zMax)` | `CtVoxelVolume` (non-contrast), `BodyLabels`, voxel edge and phantom z range (mm) | `MrHeadModel` | Cubic LPS grid over the body's box (CT number above `GasHu`), 2×2×2 points per voxel; only present tissues get a map. |
+| `FromCt(volume, labels, spacing, zMin, zMax, blood)` | `CtVoxelVolume` (non-contrast), `BodyLabels`, voxel edge and phantom z range (mm), optional painted-blood shares (D264) | `MrHeadModel` | Cubic LPS grid over the body's box (CT number above `GasHu`), 2×2×2 points per voxel; only present tissues get a map. |
 | `TissueOf(labelName)` | TotalSegmentator class | key or null | The class's tissue (bones: their marrow; brain: grey with white; trachea: air); null = by CT number. |
-| `TissueKeys`, `GasHu`, `Version` | — | constants | The 21 tissues a model can hold; −500 HU; `mr-body-1`. |
+| `TissueKeys`, `GasHu`, `Version` | — | constants | The 22 tissues a model can hold (with `MrLesions.ClotCore` for painted blood, D264); −500 HU; `mr-body-1`. |
 
 ### MrHeadModel.cs
 
