@@ -104,6 +104,7 @@ public partial class QualityControlViewModel
         if (_replacingChoices) return;
         RebuildGrid();
         if (value?.Unit is { } unit && !ReferenceEquals(SelectedUnit, unit)) SelectedUnit = unit;
+        RebuildFloorPlan();   // the details bar moves under the open unit's tile (or closes)
     }
 
     partial void OnSelectedDayChanged(DateTime? value)
@@ -145,6 +146,7 @@ public partial class QualityControlViewModel
         if (single) OnPropertyChanged(nameof(IsSingleUnit));
         OnPropertyChanged(nameof(GridHint));
         RebuildGrid();
+        RebuildOverview();
     }
 
     /// <summary>Keeps a site just read (before <see cref="QualityControlViewModel.Units"/> is replaced, so nothing sees the previous read).</summary>
@@ -177,6 +179,7 @@ public partial class QualityControlViewModel
 
         OnPropertyChanged(nameof(GridHint));
         RebuildGrid();
+        RebuildOverview();
     }
 
     private void RebuildGrid()

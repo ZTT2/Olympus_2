@@ -129,13 +129,8 @@ public partial class QualityControlViewModel : PageViewModel
         Dialog.Register<QcCheckEditorView, QcCheckEditorViewModel>();
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         Toast = new ToastManager();
-        _ = Loading.Run("the sites",
-            () => EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
-            sites =>
-            {
-                Sites.ReplaceAll(sites);
-                SelectedSite = Sites.FirstOrDefault();
-            });
+        SiteCards.CollectionChanged += (_, _) => OnPropertyChanged(nameof(BandPhoto));
+        LoadSites();
     }
 
     public BulkObservableCollection<Sites> Sites { get; } = new();
@@ -147,7 +142,16 @@ public partial class QualityControlViewModel : PageViewModel
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasNoSite), nameof(SiteHasNoUnits))]
     private Sites? _selectedSite;
-    partial void OnSelectedSiteChanged(Sites? value) => LoadUnits();
+    partial void OnSelectedSiteChanged(Sites? value)
+    {
+        OnPropertyChanged(nameof(SwitcherSite));
+        OnPropertyChanged(nameof(BandPhoto));
+        OnPropertyChanged(nameof(BandAddress));
+        OnPropertyChanged(nameof(BandFacility));
+        OnPropertyChanged(nameof(BandShortcode));
+        WeekIndex = QcDayGrid.Weeks(QcDayGrid.FourWeeks) - 1;   // another site opens on this week
+        LoadUnits();
+    }
 
     // What the three lists below were last loaded for. A load for another parent clears its list first, so a failed
     // load never leaves one parent's rows under another; a reload for the same parent keeps its rows if it fails.
