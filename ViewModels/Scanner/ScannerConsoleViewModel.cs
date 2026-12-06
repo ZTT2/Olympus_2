@@ -132,6 +132,8 @@ public sealed partial class ScannerConsoleViewModel : ObservableObject
         Profile = new PatientBodyProfile(exam.HeightCm, exam.WeightKg, exam.Female);
         _state = CtTableState.Home(Spec);
         Message = "Raise the table, move the patient in until the external laser is on the landmark, then press Zero.";
+        Protocols = [ScannerProtocol.SimRad(exam.Region)];
+        Protocol = Protocols[0];
         Refresh();
         InitContrast();
     }

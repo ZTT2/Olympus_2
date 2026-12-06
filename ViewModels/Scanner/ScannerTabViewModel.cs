@@ -228,7 +228,7 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
         if (SelectedExam is not { } exam) return;
         if (ErrorDrills && !exam.IsSimMed) exam = WithDrill(exam, (ScannerDrill)(Pick(3) + 1));
         var console = new ScannerConsoleViewModel(exam, phantom: ct => PhantomSource(exam, ct)) { CtNotificationLevels = CtNotificationLevels };
-        console.KeepScore = (c, score) => KeepScore(c.Exam, score, c.Plan.DlpMGyCm);
+        console.KeepScore = (c, score) => KeepScore(c.Exam, score, c.ExamDlpMGyCm);
         if (exam.SimMedOrder is { } order)
             console.Scan = (r, ct) => SimRadScannerScan.RunOrderAsync(order, _door, r, ct,
                 note: console.PendingScore is { } s ? "Scan score " + s.Summary : null);

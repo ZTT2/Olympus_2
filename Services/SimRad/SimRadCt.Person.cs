@@ -22,7 +22,17 @@ namespace Olympus_2.Services.SimRad;
 /// field and the water path of its anchors.
 /// </summary>
 public sealed record SimRadPersonSeries(string Description, string Folder, double ZMinMm, double ZMaxMm, bool HeadTechnique,
-    ContrastPhase? Phase, double FieldOfViewMm, double AnchorWaterMm);
+    ContrastPhase? Phase, double FieldOfViewMm, double AnchorWaterMm)
+{
+    /// <summary>The scanner console's technique (D277; null: the validated Sim Rad technique).</summary>
+    public SimRadScanTechnique? Technique { get; init; }
+}
+
+/// <summary>
+/// The scanner console's technique as the image engine takes it (D277): the tube voltage, the effective mAs as a factor of the validated
+/// Sim Rad mAs (the noise follows it), and the reconstruction kernel (null: the validated one).
+/// </summary>
+public sealed record SimRadScanTechnique(double Kv, double MasFactor, FbpKernel? Kernel);
 
 /// <summary>
 /// One series a CT acquisition writes (D256): its name, the plane of a reformat (null: axial), and its slice thickness and spacing, mm.
@@ -185,13 +195,13 @@ public sealed partial class SimRadCt
             VoxelLabels = series.HeadTechnique ? null : labels,
             VoxelAnchorHardeningWaterMm = series.HeadTechnique ? null : series.AnchorWaterMm,
             Unit = BuiltInDefinitions.Units.Get(UnitKey),
-            Kv = Kv,
-            MAs = series.HeadTechnique ? VoxelHeadMas : VoxelBodyMas,
+            Kv = series.Technique is { } tk ? Math.Clamp(tk.Kv, BuiltInDefinitions.Units.Get(UnitKey).Ct!.Technique.KvMin, BuiltInDefinitions.Units.Get(UnitKey).Ct!.Technique.KvMax) : Kv,
+            MAs = (series.HeadTechnique ? VoxelHeadMas : VoxelBodyMas) * Math.Clamp(series.Technique?.MasFactor ?? 1, 0.1, 5),
             Recipe = series.HeadTechnique ? VoxelHeadRecipe : VoxelBodyScatterRecipe,
             SliceZMm = [.. Enumerable.Range(0, count).Select(k => first + k * ThinSliceMm)],
             SliceThicknessMm = ThinSliceMm,
             FieldOfViewMm = series.FieldOfViewMm,
-            Kernel = series.HeadTechnique ? FbpKernel.HeadStandard : FbpKernel.Standard,
+            Kernel = series.Technique?.Kernel ?? (series.HeadTechnique ? FbpKernel.HeadStandard : FbpKernel.Standard),
             Seed = (ulong)Math.Max(1, orderId),
         };
     }

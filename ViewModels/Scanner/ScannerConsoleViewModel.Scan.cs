@@ -36,7 +36,7 @@ public sealed partial class ScannerConsoleViewModel
 
     public bool HasImages => ImagesFolder is not null;
 
-    private bool CanStartScan() => HasTopogram && !IsScanning && !IsStopped;
+    private bool CanStartScan() => HasTopogram && !IsScanning && !IsStopped && Technique.Problem() is null;
 
     /// <summary>
     /// Start: drives the table to the range's start, then scans the planned range (minutes, on the GPU when there is one). The images are
@@ -49,7 +49,7 @@ public sealed partial class ScannerConsoleViewModel
         var zHead = t.ZOfRow(RowOf(RangeHeadMm));
         var zFoot = t.ZOfRow(RowOf(RangeFootMm));
         var request = new SimRadScannerScanRequest(Exam.PatientName, Exam.AgeYears, Exam.Female, Exam.WeightKg, Exam.HeightCm,
-            StudyKey, Math.Min(zHead, zFoot), Math.Max(zHead, zFoot), CanUseContrast ? ScanPhase : null);
+            StudyKey, Math.Min(zHead, zFoot), Math.Max(zHead, zFoot), CanUseContrast ? ScanPhase : null) { Technique = EngineTechnique() };
         var score = ScoreNow();
         PendingScore = score;
         _scanCts = new CancellationTokenSource();
