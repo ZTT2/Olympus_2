@@ -45,18 +45,22 @@ public static class CbtLibrary
                                    SortOrder  INTEGER NOT NULL DEFAULT 0,
                                    CreatedBy  TEXT,
                                    CreatedDate  TEXT,
-                                   ModifiedDate  TEXT);
+                                   ModifiedDate  TEXT,
+                                   Icon  TEXT,
+                                   Color  TEXT,
+                                   Format  TEXT);
                                CREATE INDEX IF NOT EXISTS IX_CbtNodes_Parent ON CbtNodes(Library, ParentID, SortOrder);
                                """);
+        Db.EnsureColumns(connection, "CbtNodes", ("Icon", "TEXT"), ("Color", "TEXT"), ("Format", "TEXT"));   // 2.49.0: a section's icon and colour, a text's format (D288)
     }
 
     // ------------------------------------------------------------------ reads
 
-    private const string Columns = "ID, Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate";
+    private const string Columns = "ID, Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate, Icon, Color, Format";
 
     private static CbtNode Map(SqliteDataReader r) => new(
         r.GetInt32(0), r.Str(1) ?? CbtLibraries.Medical, r.Int(2), r.Str(3) ?? CbtKinds.Text, r.Str(4) ?? string.Empty, r.Str(5), r.Str(6),
-        r.Str(7), r.Int(8) ?? 0, r.Str(9), r.Date(10), r.Date(11));
+        r.Str(7), r.Int(8) ?? 0, r.Str(9), r.Date(10), r.Date(11), r.Str(12), r.Str(13), r.Str(14));
 
     /// <summary>Every item of a library (or of both), in sibling order: the outline is built from this one read.</summary>
     public static List<CbtNode> GetAll(string? library = null) =>
@@ -107,11 +111,11 @@ public static class CbtLibrary
             (clean.ParentId is null ? "ParentID IS NULL" : "ParentID = $parent"),
             ("$library", clean.Library), ("$parent", clean.ParentId));
         var id = (int)Db.Insert(transaction, """
-                                             INSERT INTO CbtNodes (Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate)
-                                             VALUES ($library, $parent, $kind, $title, $body, $path, $url, $order, $by, $now, $now)
+                                             INSERT INTO CbtNodes (Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate, Icon, Color, Format)
+                                             VALUES ($library, $parent, $kind, $title, $body, $path, $url, $order, $by, $now, $now, $icon, $color, $format)
                                              """,
             ("$library", clean.Library), ("$parent", clean.ParentId), ("$kind", clean.Kind), ("$title", clean.Title), ("$body", clean.Body),
-            ("$path", clean.FilePath), ("$url", clean.Url), ("$order", order), ("$by", AuditTrail.CurrentUserName), ("$now", now));
+            ("$path", clean.FilePath), ("$url", clean.Url), ("$order", order), ("$by", AuditTrail.CurrentUserName), ("$now", now), ("$icon", clean.Icon), ("$color", clean.Color), ("$format", clean.Format));
         AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
             $"{clean.Kind} \"{clean.Title}\" in {clean.Library}");
         transaction.Commit();
@@ -123,15 +127,15 @@ public static class CbtLibrary
     {
         ClientAccess.EnsureCanEdit();
         var before = Get(node.Id) ?? throw new ArgumentException("This item no longer exists. Another computer may have deleted it.");
-        var clean = Validate(node with { Kind = before.Kind, Library = before.Library, ParentId = before.ParentId });
+        var clean = Validate(node with { Kind = before.Kind, Library = before.Library, ParentId = before.ParentId }, before);
         using (var connection = Db.Open())
         using (var transaction = Db.BeginWrite(connection))
         {
             Db.Execute(transaction, """
-                                    UPDATE CbtNodes SET Title = $title, Body = $body, FilePath = $path, Url = $url, ModifiedDate = $now
+                                    UPDATE CbtNodes SET Title = $title, Body = $body, FilePath = $path, Url = $url, Icon = $icon, Color = $color, Format = $format, ModifiedDate = $now
                                     WHERE ID = $id
                                     """,
-                ("$title", clean.Title), ("$body", clean.Body), ("$path", clean.FilePath), ("$url", clean.Url),
+                ("$title", clean.Title), ("$body", clean.Body), ("$path", clean.FilePath), ("$url", clean.Url), ("$icon", clean.Icon), ("$color", clean.Color), ("$format", clean.Format),
                 ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$id", node.Id));
             AuditTrail.RecordChanges(transaction, Entity, node.Id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
@@ -139,6 +143,9 @@ public static class CbtLibrary
                 ("Body", before.Body, clean.Body),
                 ("FilePath", before.FilePath, clean.FilePath),
                 ("Url", before.Url, clean.Url),
+                ("Icon", before.Icon, clean.Icon),
+                ("Color", before.Color, clean.Color),
+                ("Format", before.Format, clean.Format),
             });
             transaction.Commit();
         }
@@ -195,6 +202,9 @@ public static class CbtLibrary
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         CheckParent(transaction, node.Library, newParentId, node.Kind);
+        if (newParentId is { } into && Db.Scalar<string>(transaction, "SELECT Kind FROM CbtNodes WHERE ID = $id", ("$id", into)) != CbtKinds.Section &&
+            Db.ScalarLong(transaction, "SELECT COUNT(*) FROM CbtNodes WHERE ParentID = $id AND Kind <> $attachment", ("$id", id), ("$attachment", CbtKinds.Attachment)) > 0)
+            throw new ArgumentException("An item with addenda cannot become an addendum itself.");
         var order = (int)Db.ScalarLong(transaction,
             "SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM CbtNodes WHERE Library = $library AND " +
             (newParentId is null ? "ParentID IS NULL" : "ParentID = $parent"),
@@ -285,8 +295,10 @@ public static class CbtLibrary
     public static IReadOnlyList<string> AllowedExtensions(string kind) => kind switch
     {
         CbtKinds.Video => Services.AttachableFileTypes.Videos,
-        CbtKinds.Picture => Services.AttachableFileTypes.Images,
-        CbtKinds.Attachment => SafeDocuments.Concat(Services.AttachableFileTypes.Images).Concat(Services.AttachableFileTypes.Videos).ToArray(),
+        CbtKinds.Picture or CbtKinds.Section => Services.AttachableFileTypes.Images,
+        CbtKinds.Audio => Services.AttachableFileTypes.Audio,
+        CbtKinds.Attachment => SafeDocuments.Concat(Services.AttachableFileTypes.Images).Concat(Services.AttachableFileTypes.Videos)
+            .Concat(Services.AttachableFileTypes.Audio).ToArray(),
         _ => SafeDocuments
     };
 
@@ -295,7 +307,9 @@ public static class CbtLibrary
     private static string CbtKindName(string kind) => kind switch
     {
         CbtKinds.Video => "video",
+        CbtKinds.Audio => "sound recording",
         CbtKinds.Picture => "picture",
+        CbtKinds.Section => "section picture",
         _ => "file"
     };
 
@@ -331,8 +345,9 @@ public static class CbtLibrary
     }
 
     /// <summary>
-    /// An attachment's parent is a text block of the same library; every other item's parent is a section of the same library (or
-    /// none, the top of the library).
+    /// An attachment's parent is a text block of the same library. A section's parent is a section of the same library (or none, the
+    /// top of the library). A content block's parent is a section, none, or a content block on a page that it is an addendum of
+    /// (glossary: CBT addendum; one level: an addendum has no addenda).
     /// </summary>
     private static void CheckParent(SqliteTransaction transaction, string library, int? parentId, string kind)
     {
@@ -342,23 +357,34 @@ public static class CbtLibrary
             if (attachment) throw new ArgumentException("A file is attached to a text item.");
             return;
         }
-        var parent = Db.QueryFirst(transaction, "SELECT Library, Kind FROM CbtNodes WHERE ID = $id",
-            r => (Library: r.Str(0), Kind: r.Str(1)), ("$id", parentId));
+        var parent = Db.QueryFirst(transaction,
+            "SELECT p.Library, p.Kind, g.Kind FROM CbtNodes p LEFT JOIN CbtNodes g ON g.ID = p.ParentID WHERE p.ID = $id",
+            r => (Library: r.Str(0), Kind: r.Str(1), ParentKind: r.Str(2)), ("$id", parentId));
         if (parent.Library is null)
             throw new ArgumentException(attachment
                 ? "The text item no longer exists. Another computer may have deleted it."
                 : "The section no longer exists. Another computer may have deleted it.");
         if (attachment && (parent.Kind != CbtKinds.Text || parent.Library != library))
             throw new ArgumentException("A file can only be attached to a text item of the same library.");
-        if (!attachment && (parent.Kind != CbtKinds.Section || parent.Library != library))
-            throw new ArgumentException("Items can only go inside a section of the same library.");
+        if (attachment) return;
+        if (parent.Library != library) throw new ArgumentException("Items can only go inside a section of the same library.");
+        if (parent.Kind == CbtKinds.Section) return;
+        // An addendum: a content block under a content block that sits on a page (its own parent a section, or the top of the library).
+        var onPage = CbtKinds.IsBlock(parent.Kind) && (parent.ParentKind is null or CbtKinds.Section);
+        if (kind == CbtKinds.Section || !onPage)
+            throw new ArgumentException(kind == CbtKinds.Section
+                ? "A section can only go inside another section."
+                : "An addendum goes under a text, video, picture, file or link on a page, not under another addendum.");
     }
 
     private static string? ParentTitle(SqliteTransaction transaction, int? parentId) =>
         parentId is null ? "(top of the library)" : Db.Scalar<string>(transaction, "SELECT Title FROM CbtNodes WHERE ID = $id", ("$id", parentId));
 
-    /// <summary>Checks an item and returns it trimmed, with blank text as null.</summary>
-    internal static CbtNode Validate(CbtNode node)
+    /// <summary>
+    /// Checks an item and returns it trimmed, with blank text as null. An icon or colour this build does not list is refused, unless
+    /// the item already had it (<paramref name="before"/>: it came from a newer computer and is kept).
+    /// </summary>
+    internal static CbtNode Validate(CbtNode node, CbtNode? before = null)
     {
         if (!CbtLibraries.IsKnown(node.Library)) throw new ArgumentException($"Unknown CBT library \"{node.Library}\".");
         if (!CbtKinds.IsKnown(node.Kind)) throw new ArgumentException($"Unknown kind of CBT item \"{node.Kind}\".");
@@ -367,16 +393,21 @@ public static class CbtLibrary
             Title = node.Title?.Trim() ?? string.Empty,
             Body = node.Body.NullIfBlank(),
             FilePath = node.FilePath.NullIfBlank(),
-            Url = node.Url.NullIfBlank()
+            Url = node.Url.NullIfBlank(),
+            Icon = node.Kind == CbtKinds.Section ? node.Icon.NullIfBlank() : null,
+            Color = node.Kind == CbtKinds.Section ? node.Color.NullIfBlank() : null,
+            Format = node.Kind == CbtKinds.Text && CbtFormats.IsTypst(node.Format?.Trim()) ? CbtFormats.Typst : null
         };
         if (clean.Title.Length == 0) throw new ArgumentException("Give the item a title.");
+        if (clean.Icon is { } icon && !CbtIcons.IsKnown(icon) && icon != before?.Icon) throw new ArgumentException($"Unknown section icon \"{icon}\".");
+        if (clean.Color is { } color && !CbtColors.IsKnown(color) && color != before?.Color) throw new ArgumentException($"Unknown section colour \"{color}\".");
         switch (clean.Kind)
         {
             case CbtKinds.Link when clean.Url is null:
                 throw new ArgumentException("A link needs a web address.");
             case CbtKinds.Video when clean.FilePath is null && clean.Url is null:
                 throw new ArgumentException("A video needs a file or a web address.");
-            case CbtKinds.Picture or CbtKinds.File or CbtKinds.Attachment when clean.FilePath is null:
+            case CbtKinds.Audio or CbtKinds.Picture or CbtKinds.File or CbtKinds.Attachment when clean.FilePath is null:
                 throw new ArgumentException($"A {clean.Kind.ToLowerInvariant()} needs a file.");
         }
         if (clean.Url is { } url && !IsWebAddress(url))

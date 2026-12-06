@@ -18,6 +18,7 @@ public partial class VideoPlayerView : UserControl
     private const double WindowSideMargins = 96;
     private const double SmallestDialogWidth = 720;
     private const double SmallestVideoHeight = 320;
+    private const double AudioAreaHeight = 160;
 
     private VideoPlayerViewModel? _viewModel;
     private Control? _room;
@@ -70,7 +71,9 @@ public partial class VideoPlayerView : UserControl
         if (window.Width <= 0 || window.Height <= 0) return;
         Frame.MaxWidth = Math.Max(SmallestDialogWidth, window.Width - WindowSideMargins);
         var widthForVideo = Math.Min(Frame.Width, Frame.MaxWidth) - 48;
-        VideoArea.Height = Math.Max(SmallestVideoHeight, Math.Min(widthForVideo * 9 / 16, window.Height - DialogChromeHeight));
+        VideoArea.Height = _viewModel is { IsAudio: true }
+            ? AudioAreaHeight
+            : Math.Max(SmallestVideoHeight, Math.Min(widthForVideo * 9 / 16, window.Height - DialogChromeHeight));
     }
 
     /// <summary>A click on the picture plays or pauses, as in most players.</summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Lucide.Avalonia;
@@ -18,16 +19,18 @@ namespace Olympus_2.ViewModels;
 public sealed partial class CbtItemViewModel : ObservableObject
 {
     public CbtItemViewModel(CbtNode node, int sectionCount = 0, int contentCount = 0, bool isFirst = false, bool isLast = false,
-        IEnumerable<CbtNode>? attachments = null)
+        IEnumerable<CbtNode>? attachments = null, IEnumerable<CbtItemViewModel>? addenda = null, bool isAddendum = false)
     {
         Node = node;
         SectionCount = sectionCount;
         ContentCount = contentCount;
         IsFirst = isFirst;
         IsLast = isLast;
-        TextBlocks = node.Kind == CbtKinds.Text ? CbtMarkdown.Parse(node.Body) : [];
+        TextBlocks = node.Kind == CbtKinds.Text && !node.IsTypst ? CbtMarkdown.Parse(node.Body) : [];
         FileMissing = node.FileMissing;
         Attachments = attachments?.Select(a => new CbtAttachmentViewModel(a)).ToList() ?? [];
+        Addenda = addenda?.ToList() ?? [];
+        IsAddendum = isAddendum;
     }
 
     /// <summary>A text block's attached files, in order (glossary: CBT attachment).</summary>
@@ -48,6 +51,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
     {
         CbtKinds.Section => "Open section",
         CbtKinds.Video => PlayTip,
+        CbtKinds.Audio => "Play the sound recording",
         CbtKinds.Picture => "Show the picture",
         CbtKinds.File => "Open the file",
         CbtKinds.Link => "Open in the browser",
@@ -64,12 +68,157 @@ public sealed partial class CbtItemViewModel : ObservableObject
     public bool IsSection => Kind == CbtKinds.Section;
     public bool IsText => Kind == CbtKinds.Text;
     public bool IsVideo => Kind == CbtKinds.Video;
+    public bool IsAudio => Kind == CbtKinds.Audio;
     public bool IsPicture => Kind == CbtKinds.Picture;
     public bool IsFile => Kind == CbtKinds.File;
     public bool IsLink => Kind == CbtKinds.Link;
 
     /// <summary>Not a section: a block of content.</summary>
     public bool IsContent => !IsSection;
+
+    // ------------------------------------------------------------------ addenda (glossary: CBT addendum)
+
+    /// <summary>The content added to this block later (any kind but a section), in order; empty for an addendum itself.</summary>
+    public IReadOnlyList<CbtItemViewModel> Addenda { get; }
+
+    /// <summary>This block is an addendum of another one.</summary>
+    public bool IsAddendum { get; }
+
+    public bool HasAddenda => Addenda.Count > 0;
+    public string AddendaHeading => $"ADDENDA ({Addenda.Count})";
+    public string AddendaCount => $"+{Addenda.Count}";
+    public string AddendaTip => $"{Addenda.Count.Plural("addendum", "addenda")} added to this item";
+
+    /// <summary>An addendum's row is open, showing all of its content (the accordion).</summary>
+    [ObservableProperty] private bool _isExpanded;
+
+    /// <summary>The content row the Cards view's side panel shows.</summary>
+    [ObservableProperty] private bool _isSelected;
+
+    /// <summary>A block on a page can have addenda; an addendum cannot (one level only).</summary>
+    public bool CanHaveAddenda => IsContent && !IsAddendum;
+
+    // ------------------------------------------------------------------ a text in Typst (glossary: CBT text format)
+
+    /// <summary>A text written in Typst: it shows as white pages, drawn by <see cref="Services.TypstRenderer"/>.</summary>
+    public bool IsTypst => Node.IsTypst;
+
+    /// <summary>A text written in Markdown: it shows in the theme's colours by the text view.</summary>
+    public bool IsMarkdown => IsText && !IsTypst;
+
+    /// <summary>The Typst text's pages, once drawn.</summary>
+    [ObservableProperty] private IReadOnlyList<Bitmap> _typstPages = [];
+
+    /// <summary>Why the Typst text could not be drawn (null while drawing and after it was drawn).</summary>
+    [ObservableProperty] private string? _typstError;
+
+    private bool _typstStarted;
+
+    /// <summary>Draws a Typst text on the thread pool, with its attached files, and shows its pages (nothing here throws).</summary>
+    public async Task LoadTypstAsync()
+    {
+        if (!IsTypst || _typstStarted) return;
+        _typstStarted = true;
+        var source = Body;
+        var files = Attachments.Where(a => a.Node.ResolvedFile is not null).Select(a => (a.FileName, a.Node.ResolvedFile!)).ToList();
+        var result = await Task.Run(() => Services.TypstRenderer.Render(source, files));
+        TypstPages = result.Pages.Select(Decode).Where(b => b is not null).Select(b => b!).ToList();
+        TypstError = result.IsSuccess ? null : string.Join(Environment.NewLine, result.Errors.Select(e => e.Text));
+    }
+
+    /// <summary>
+    /// One plain line about the item, for the Cards view's optional description line: a block's description, or the first line of a
+    /// text (its markup taken out).
+    /// </summary>
+    public string DescriptionLine
+    {
+        get
+        {
+            var text = IsText
+                ? IsTypst ? Body : CbtMarkdown.PlainText(Body ?? string.Empty)
+                : Body;
+            var line = (text ?? string.Empty).Split('\n').Select(l => l.Trim().TrimStart('=', '#', '-', '*', '+', ' ')).FirstOrDefault(l => l.Length > 0);
+            return line ?? string.Empty;
+        }
+    }
+
+    public bool HasDescriptionLine => DescriptionLine.Length > 0;
+
+    /// <summary>"Added by J. Lee on 2 Oct 2026 · changed 28 Nov 2026" (the side panel's details).</summary>
+    public string AddedText
+    {
+        get
+        {
+            var added = Node.CreatedDate is { } c ? $"Added on {c.ToLocalTime():d MMM yyyy}" : "Added";
+            if (!string.IsNullOrWhiteSpace(Node.CreatedBy)) added = added.Replace("Added", $"Added by {Node.CreatedBy}");
+            return Node.ModifiedDate is { } m && Node.CreatedDate is { } c2 && m - c2 > TimeSpan.FromMinutes(1)
+                ? $"{added} · changed {m.ToLocalTime():d MMM yyyy}"
+                : added;
+        }
+    }
+
+    // ------------------------------------------------------------------ a section's look (glossary: CBT section icon, CBT section colour)
+
+    /// <summary>The section has an icon this build knows.</summary>
+    public bool HasIcon => IsSection && CbtIcons.IsKnown(Node.Icon);
+
+    /// <summary>A section with neither icon nor picture shows its initials (once its picture, if any, has finished loading).</summary>
+    public bool ShowsInitials => IsSection && !HasIcon && Picture is null;
+
+    /// <summary>A section's small badge (Page view rows) shows its icon: it has one and no picture.</summary>
+    public bool ShowsBadgeIcon => HasIcon && Picture is null;
+
+    /// <summary>The section's picture shows as a banner across the top of its card (and in its badge on the Page view).</summary>
+    public bool HasPicture => Picture is not null;
+
+    /// <summary>Up to two letters for a section with no icon: "NM" for Nuclear medicine, "RA" for Radiography.</summary>
+    public string Initials => InitialsOf(Title);
+
+    /// <summary>The section's colour (its own, or one picked from its title when it shows initials), or the theme's primary colour.</summary>
+    public IBrush AccentBrush => BrushOf(CbtColors.ResourceKey(Node.Color ?? (IsSection && !HasIcon ? CbtColors.All[StableIndex(Title, CbtColors.All.Count)] : null))
+                                         ?? "PrimaryColor");
+
+    /// <summary>A content kind's colour, for the side panel's map of addenda.</summary>
+    public IBrush KindBrush => BrushOf(CbtColors.ResourceKey(KindColorOf(Kind)) ?? "PrimaryColor");
+
+    internal static string? KindColorOf(string kind) => kind switch
+    {
+        CbtKinds.Text => "Blue",
+        CbtKinds.Video => "Red",
+        CbtKinds.Picture => "Green",
+        CbtKinds.File => "Orange",
+        CbtKinds.Audio => "Purple",
+        CbtKinds.Link => "Teal",
+        _ => null
+    };
+
+    public static string InitialsOf(string? title)
+    {
+        var words = (title ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(w => char.IsLetterOrDigit(w[0])).ToList();
+        var letters = words.Count switch
+        {
+            0 => "?",
+            1 => words[0].Length > 1 ? words[0][..2] : words[0],
+            _ => $"{words[0][0]}{words[1][0]}"
+        };
+        return letters.ToUpper(System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    /// <summary>The same index for the same text on every computer and run (string hash codes differ between runs).</summary>
+    internal static int StableIndex(string? text, int count)
+    {
+        var sum = 0;
+        foreach (var c in text ?? string.Empty) sum = unchecked(sum * 31 + char.ToUpperInvariant(c));
+        return (int)((uint)sum % (uint)count);
+    }
+
+    /// <summary>A brush of the theme (falls back to grey when the resource is not there, as in a test with no theme).</summary>
+    internal static IBrush BrushOf(string key)
+    {
+        var app = Avalonia.Application.Current;
+        return app is not null && app.TryGetResource(key, app.ActualThemeVariant, out var value) && value is IBrush brush ? brush : Brushes.Gray;
+    }
 
     public bool IsFirst { get; }
     public bool IsLast { get; }
@@ -101,17 +250,18 @@ public sealed partial class CbtItemViewModel : ObservableObject
     public string KindLabel => KindLabelOf(Kind);
 
     /// <summary>The Lucide icon of the kind (also used by the outline and the Add menu).</summary>
-    public LucideIconKind IconKind => IconOf(Kind);
+    public LucideIconKind IconKind => IconOf(Node);
 
     /// <summary>The line under a section card or beside a block's title: "3 sections · 7 items", "Video · lesson.mp4".</summary>
     public string Summary => Kind switch
     {
         CbtKinds.Section => CountText(SectionCount, ContentCount),
         CbtKinds.Video => HasFile ? $"Video · {FileName}" : $"Video · {HostOf(Url)}",
+        CbtKinds.Audio => $"Sound · {FileName}",
         CbtKinds.Picture => $"Picture · {FileName}",
         CbtKinds.File => $"File · {FileName}",
         CbtKinds.Link => HostOf(Url),
-        _ => "Text"
+        _ => IsTypst ? "Text · Typst" : "Text"
     };
 
     /// <summary>The play button's tooltip: where the video plays.</summary>
@@ -127,16 +277,22 @@ public sealed partial class CbtItemViewModel : ObservableObject
         CbtKinds.Section => "Section",
         CbtKinds.Text => "Text",
         CbtKinds.Video => "Video",
+        CbtKinds.Audio => "Sound",
         CbtKinds.Picture => "Picture",
         CbtKinds.File => "File",
         _ => "Link"
     };
+
+    /// <summary>An item's icon: a section's own icon when it has one (glossary: CBT section icon), else its kind's.</summary>
+    public static LucideIconKind IconOf(CbtNode node) =>
+        node.IsSection && CbtIcons.IsKnown(node.Icon) && Enum.TryParse<LucideIconKind>(node.Icon, out var icon) ? icon : IconOf(node.Kind);
 
     public static LucideIconKind IconOf(string kind) => kind switch
     {
         CbtKinds.Section => LucideIconKind.FolderOpen,
         CbtKinds.Text => LucideIconKind.FileText,
         CbtKinds.Video => LucideIconKind.CirclePlay,
+        CbtKinds.Audio => LucideIconKind.Music,
         CbtKinds.Picture => LucideIconKind.Image,
         CbtKinds.File => LucideIconKind.Paperclip,
         _ => LucideIconKind.Link
@@ -149,7 +305,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
 
     /// <summary>The picture, once loaded; null while loading, or when the file is missing or not a picture.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PictureUnavailable))]
+    [NotifyPropertyChangedFor(nameof(PictureUnavailable), nameof(HasPicture), nameof(ShowsInitials), nameof(ShowsBadgeIcon))]
     private Bitmap? _picture;
 
     [ObservableProperty]
@@ -165,7 +321,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
     /// <summary>Reads the picture's file on the thread pool and shows it (a picture block only; nothing here throws).</summary>
     public async Task LoadPictureAsync()
     {
-        if (!IsPicture || PictureLoaded) return;
+        if (!(IsPicture || (IsSection && HasFile)) || PictureLoaded) return;
         var file = Node.ResolvedFile;
         var bytes = file is null ? null : await Task.Run(() => ReadOrNull(file));
         Picture = Decode(bytes);
@@ -283,3 +439,4 @@ public sealed partial class CbtOutlineItem : ObservableObject
 
     public bool Matches(string? library, int? sectionId) => Library == library && SectionId == sectionId;
 }
+

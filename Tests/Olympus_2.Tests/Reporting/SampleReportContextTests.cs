@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Olympus_2.Tests.Reporting;
 
-/// <summary>The report designer canvas's sample data (SampleReportContext) and block pictures (BlockPictures), D288.</summary>
+/// <summary>The report designer canvas's sample data (SampleReportContext) and block pictures (BlockPictures), D289.</summary>
 public class SampleReportContextTests
 {
     [Fact]

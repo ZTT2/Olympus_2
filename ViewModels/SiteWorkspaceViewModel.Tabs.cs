@@ -21,7 +21,7 @@ public sealed partial class SiteWorkspaceViewModel
     public BulkObservableCollection<WorkspaceTab> Tabs { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter))]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch))]
     private WorkspaceTab? _selectedTab;
 
     public bool IsOverview => SelectedTab?.Kind == WorkspaceTabKind.Overview;
@@ -98,7 +98,11 @@ public sealed partial class SiteWorkspaceViewModel
     partial void OnDetailChanged(WorkspaceDetail? value) => OnPropertyChanged(nameof(HasDetail));
 
     // A group heading line is not a record: it opens no details pane.
-    partial void OnSelectedRowChanged(WorkspaceRow? value) => Detail = value is null || value.IsGroupHeader ? null : _detailFor(value.Key);
+    partial void OnSelectedRowChanged(WorkspaceRow? value)
+    {
+        Detail = value is null || value.IsGroupHeader ? null : _detailFor(value.Key);
+        MarkSelectedTile(value);
+    }
 
     // ------------------------------------------------------------------ the Units tab's modality drop-down
 
@@ -124,11 +128,7 @@ public sealed partial class SiteWorkspaceViewModel
             return;
         }
 
-        if (_record is not { } r || SelectedTab?.Kind != WorkspaceTabKind.Units) return;
-        var keep = SelectedRow?.Key;
-        BuildList(r, WorkspaceTabKind.Units);
-        OnPropertyChanged(nameof(HasNoRows));
-        SelectedRow = keep is null ? null : Rows.FirstOrDefault(x => x.Key == keep);
+        RebuildUnitsTab();
     }
 
     /// <summary>Another record opens on all modalities.</summary>
@@ -180,7 +180,8 @@ public sealed partial class SiteWorkspaceViewModel
                 break;
         }
 
-        OnPropertyChanged(nameof(HasNoRows));
+        if (kind != WorkspaceTabKind.Units || record.Unit is not null) ClearUnitTiles();
+        NotifyRowsShown();
         if (row is not null) SelectedRow = Rows.FirstOrDefault(x => x.Key == row);
     }
 
@@ -206,16 +207,17 @@ public sealed partial class SiteWorkspaceViewModel
         {
             case WorkspaceTabKind.Units:
                 // The units under a heading per modality (as in the sidebar tree), each group sorted by next due; the
-                // modality drop-down shows one group.
+                // modality drop-down shows one group. The Floor Plan view shows the same units as room tiles, in room order.
                 var unitGroups = r.Units.GroupBy(d => GroupOf(d.Unit), StringComparer.CurrentCultureIgnoreCase)
                     .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).ToList();
                 SetUnitModalityOptions(unitGroups.Select(g => g.Key).Prepend(AllModalities).ToList());
                 var shownGroups = unitGroups.Where(g => UnitModalityFilter == AllModalities
                                                         || string.Equals(g.Key, UnitModalityFilter, StringComparison.CurrentCultureIgnoreCase)).ToList();
                 var shownCount = shownGroups.Sum(g => g.Count());
+                var order = IsUnitsFloorPlan ? "by room" : "sorted by next due";
                 var unitSummary = shownCount == r.Units.Count
-                    ? $"{r.Units.Count.Plural("unit")} · {unitGroups.Count.Plural("modality", "modalities")} · sorted by next due"
-                    : $"{shownCount} of {r.Units.Count.Plural("unit")} · sorted by next due";
+                    ? $"{r.Units.Count.Plural("unit")} · {unitGroups.Count.Plural("modality", "modalities")} · {order}"
+                    : $"{shownCount} of {r.Units.Count.Plural("unit")} · {order}";
                 SetList("Units", unitSummary,
                     new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Room", 90), new WorkspaceColumn("Next due", 180), new WorkspaceColumn("Open", 60) },
                     shownGroups.SelectMany(g => g.OrderBy(d => d.NextDue ?? DateTime.MinValue).ThenBy(d => Units.MakeModelLabel(d.Unit), StringComparer.CurrentCultureIgnoreCase)
@@ -225,7 +227,9 @@ public sealed partial class SiteWorkspaceViewModel
                         WorkspaceCell.Badge(DueBadge(d).Kind, DueBadge(d).Text),
                         OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("—")
                     })).Prepend(WorkspaceRow.GroupHeader(g.Key, g.Count().Plural("unit")))),
-                    key => UnitDetail(r, key), "No units yet", "Add a unit to this site.", "Select a unit to see a summary. Open its record for the full history.");
+                    key => UnitDetail(r, key), "No units yet", "Add a unit to this site.",
+                    $"Select {(IsUnitsFloorPlan ? "a room" : "a unit")} to see a summary. Open its record for the full history.");
+                SetUnitTiles(r, shownGroups);
                 break;
 
             case WorkspaceTabKind.Tests:

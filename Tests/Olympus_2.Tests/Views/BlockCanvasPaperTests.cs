@@ -20,7 +20,7 @@ using Window = Avalonia.Controls.Window;
 
 namespace Olympus_2.Tests.Views;
 
-/// <summary>The block canvas's paper (D288): block pictures, page flow, views, redline, ghost drop and editing on the page.</summary>
+/// <summary>The block canvas's paper (D289): block pictures, page flow, views, redline, ghost drop and editing on the page.</summary>
 public class BlockCanvasPaperTests
 {
     private sealed class FakeHost : ILayoutHost

@@ -3,18 +3,29 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
 /// <summary>
-/// The CBT item editor. The code here only links the text box's selection to the toolbar: the view model wraps or prefixes the
-/// selection and asks for the caret back (<see cref="CbtItemEditorViewModel.SelectionRequested"/>); Ctrl+B, Ctrl+I and Ctrl+K run
-/// Bold, Italic and Web link.
+/// The CBT item editor. The code here links the text box's selection to the toolbar (the view model wraps or prefixes the
+/// selection and asks for the caret back, <see cref="CbtItemEditorViewModel.SelectionRequested"/>; Ctrl+B, Ctrl+I and Ctrl+K run
+/// Bold, Italic and Web link) and, for a text item, makes the dialog as large as the window allows: the wide frame, and a text
+/// box and preview whose height follows the window.
 /// </summary>
 public partial class CbtItemEditorView : UserControl
 {
+    // What a text item's dialog keeps clear of the window: its header, title field, toolbar, attached files and footer, plus a margin
+    // above and below; and a margin at each side.
+    private const double TextChromeHeight = 560;
+    private const double DialogChromeHeight = 240;
+    private const double WindowSideMargins = 96;
+    private const double SmallestTextAreaHeight = 320;
+    private const double SmallestDialogWidth = 720;
+
     private CbtItemEditorViewModel? _vm;
+    private Control? _room;
 
     public CbtItemEditorView()
     {
@@ -30,16 +41,55 @@ public partial class CbtItemEditorView : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_vm is not null) _vm.SelectionRequested -= Select;
+        if (_vm is not null) { _vm.SelectionRequested -= Select; _vm.PropertyChanged -= OnVmPropertyChanged; }
         _vm = DataContext as CbtItemEditorViewModel;
-        if (_vm is not null) _vm.SelectionRequested += Select;
+        if (_vm is not null) { _vm.SelectionRequested += Select; _vm.PropertyChanged += OnVmPropertyChanged; }
+        FitToWindow();
+        ShowSourcePane();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _room = (Control?)this.FindAncestorOfType<ShadUI.DialogHost>() ?? TopLevel.GetTopLevel(this);
+        if (_room is not null) _room.SizeChanged += OnRoomSizeChanged;
+        FitToWindow();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        if (_vm is not null) _vm.SelectionRequested -= Select;
+        if (_vm is not null) { _vm.SelectionRequested -= Select; _vm.PropertyChanged -= OnVmPropertyChanged; }
         _vm = null;
+        if (_room is not null) _room.SizeChanged -= OnRoomSizeChanged;
+        _room = null;
+    }
+
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CbtItemEditorViewModel.IsSourceOpen)) ShowSourcePane();
+    }
+
+    /// <summary>Edit Source (option 4F): with the source closed, the preview takes the whole width.</summary>
+    private void ShowSourcePane()
+    {
+        var open = _vm?.IsSourceOpen ?? true;
+        TextArea.ColumnDefinitions[0].Width = open ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        TextArea.ColumnSpacing = open && this.TryFindResource("SpaceLg", ActualThemeVariant, out var space) && space is double gap ? gap : 0;
+    }
+
+    private void OnRoomSizeChanged(object? sender, SizeChangedEventArgs e) => FitToWindow();
+
+    /// <summary>A text item: the wide frame inside the window's width, and the text area as tall as the window allows.</summary>
+    private void FitToWindow()
+    {
+        if (_vm is not { IsText: true } || _room is null) return;
+        var window = _room.Bounds.Size;
+        if (window.Width <= 0 || window.Height <= 0) return;
+        if (this.TryFindResource("DialogWidthEditorWide", ActualThemeVariant, out var wide) && wide is double width) Frame.Width = width;
+        Frame.MaxWidth = Math.Max(SmallestDialogWidth, window.Width - WindowSideMargins);
+        DialogScroll.MaxHeight = Math.Max(SmallestTextAreaHeight, window.Height - DialogChromeHeight);
+        TextArea.Height = Math.Max(SmallestTextAreaHeight, window.Height - TextChromeHeight);
     }
 
     private void KeepSelection()

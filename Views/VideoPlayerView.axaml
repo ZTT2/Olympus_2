@@ -32,6 +32,9 @@
                     PointerPressed="OnVideoPressed">
                 <Panel>
                     <Image x:Name="Picture" Source="{Binding Frame}" Stretch="Uniform" />
+                    <!-- A sound recording has no picture: a music sign in its place. -->
+                    <LucideIcon Kind="Music" Size="{DynamicResource IconSizeLg}" Foreground="{DynamicResource MutedColor}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowAudioArt}" />
                     <!-- Messages sit on a panel over the black, so they keep the theme's own text colours. -->
                     <Border Classes="Panel" Padding="{DynamicResource PanelPadding}" HorizontalAlignment="Center" VerticalAlignment="Center"
                             IsVisible="{Binding ShowLoading}">

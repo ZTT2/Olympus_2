@@ -46,8 +46,9 @@ public sealed partial class VideoPlayerViewModel : ViewModelBase, IDisposable
     private readonly MediaPlayer.LibVLCVideoLockCb _lockCallback;
     private readonly MediaPlayer.LibVLCVideoDisplayCb _displayCallback;
 
-    public VideoPlayerViewModel(DialogManager dialog, LibVLC libVlc, string title, string filePath)
+    public VideoPlayerViewModel(DialogManager dialog, LibVLC libVlc, string title, string filePath, bool isAudio = false)
     {
+        IsAudio = isAudio;
         _dialog = dialog;
         _libVlc = libVlc;
         Title = title;
@@ -80,6 +81,11 @@ public sealed partial class VideoPlayerViewModel : ViewModelBase, IDisposable
     }
 
     public string Title { get; }
+
+    /// <summary>A sound recording (glossary: CBT sound recording): no picture comes, so the player shows a music sign, not "Opening".</summary>
+    public bool IsAudio { get; }
+
+    public bool IsVideo => !IsAudio;
     public string FilePath { get; }
     public string FileName => Path.GetFileName(FilePath);
 
@@ -102,7 +108,10 @@ public sealed partial class VideoPlayerViewModel : ViewModelBase, IDisposable
     [NotifyPropertyChangedFor(nameof(ShowLoading))]
     private bool _failed;
 
-    public bool ShowLoading => Frame is null && !Failed;
+    public bool ShowLoading => Frame is null && !Failed && !IsAudio;
+
+    /// <summary>A sound recording plays: the music sign shows in place of the picture.</summary>
+    public bool ShowAudioArt => IsAudio && !Failed;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TimeText))]

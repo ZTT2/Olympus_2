@@ -9,7 +9,7 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.49.0</Version>
+        <Version>2.50.0</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -80,6 +80,9 @@
         <PackageReference Include="LibVLCSharp" />
         <PackageReference Include="VideoLAN.LibVLC.Windows" Condition="'$(OlympusVlcPlatform)' == 'win'" />
         <PackageReference Include="VideoLAN.LibVLC.Mac" Condition="'$(OlympusVlcPlatform)' == 'osx'" />
+        <!-- CBT Typst text (D288): the native Typst engine of the target runtime, or of this computer for a build without one. -->
+        <PackageReference Include="TypstInterop" />
+        <PackageReference Include="TypstInterop.runtime.$(OlympusTypstRid)" />
     </ItemGroup>
 
     <PropertyGroup>
@@ -90,6 +93,12 @@
         <OlympusVlcPlatform Condition="'$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx</OlympusVlcPlatform>
         <!-- Only one Windows architecture: x64, or arm64 for a win-arm64 publish (each is about 100 MB). -->
         <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+        <!-- The Typst engine's platform: the target runtime, or this computer's (a dev build has no runtime identifier). -->
+        <OlympusTypstRid>$(RuntimeIdentifier)</OlympusTypstRid>
+        <OlympusTypstArch>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</OlympusTypstArch>
+        <OlympusTypstRid Condition="'$(OlympusTypstRid)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">win-$(OlympusTypstArch)</OlympusTypstRid>
+        <OlympusTypstRid Condition="'$(OlympusTypstRid)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx-$(OlympusTypstArch)</OlympusTypstRid>
+        <OlympusTypstRid Condition="'$(OlympusTypstRid)' == ''">linux-$(OlympusTypstArch)</OlympusTypstRid>
         <VlcWindowsX64Enabled Condition="'$(RuntimeIdentifier)' == 'win-arm64'">false</VlcWindowsX64Enabled>
         <VlcWindowsArm64Enabled Condition="'$(RuntimeIdentifier)' != 'win-arm64'">false</VlcWindowsArm64Enabled>
     </PropertyGroup>

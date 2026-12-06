@@ -11,7 +11,7 @@ namespace Olympus_2.Services.Reporting;
 public sealed record BlockPicture(byte[] Png, double WidthPoints, double HeightPoints);
 
 /// <summary>
-/// Draws one block of a test report template to a picture with the real renderer (D288): the block's own
+/// Draws one block of a test report template to a picture with the real renderer (D289): the block's own
 /// <see cref="IBlockRenderer"/>, through <see cref="ReportRenderer"/>'s block drawing, on a page as wide as the block is in
 /// the report and as tall as the block needs (or a fixed height for a block that fills its space, such as a cover page). The
 /// report designer's canvas shows these pictures, so what it shows is what the PDF prints. Thread-safe.

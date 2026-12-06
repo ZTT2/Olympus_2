@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CBT round 2: card view, addenda, side panel, editor, section icons</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --win:#0E1416; --side:#121A1C; --card:#172124; --raised:#1F2B2E; --inset:#121A1C;
+    --fg:#E7EEEE; --lead:#C3CFD0; --muted:#9AAAAD; --border:#2A383C; --outline:#6F8185;
+    --primary:#45C7B5; --primary10:#1A45C7B5; --primary20:#3345C7B5; --primaryfg:#06211D; --info:#4F7FD6; --warn:#F0B650; --ok:#62CC93; --err:#E0686A; --violet:#A98BEA;
+    --r:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--win);color:var(--fg);font:14px/1.45 Inter,"Segoe UI",system-ui,sans-serif}
+  header.top{padding:16px 28px 0;border-bottom:1px solid var(--border)}
+  header.top h1{margin:0;font-size:21px;font-weight:700}
+  header.top p{margin:4px 0 10px;color:var(--lead);max-width:1100px}
+  .qtabs{display:flex;gap:4px;flex-wrap:wrap}
+  .qtabs button{background:none;border:1px solid transparent;border-bottom:none;color:var(--lead);padding:9px 14px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit;font-weight:600}
+  .qtabs button.on{background:var(--card);border-color:var(--border);color:var(--fg)}
+  .qtabs button small{color:var(--muted);font-weight:400;margin-left:6px}
+  .layout{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 130px)}
+  nav.opts{border-right:1px solid var(--border);background:var(--side);padding:12px;overflow:auto;max-height:calc(100vh - 130px);position:sticky;top:0}
+  nav.opts button{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;color:var(--fg);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;margin-bottom:2px}
+  nav.opts button small{display:block;color:var(--muted);font-size:12px}
+  nav.opts button:hover{background:var(--raised)}
+  nav.opts button.on{background:var(--raised);border-color:var(--primary)}
+  .tag{font-size:10px;padding:1px 6px;border-radius:99px;margin-left:6px;vertical-align:middle;font-weight:600}
+  .t-simple{background:#1A3E9B6A;color:var(--ok)} .t-mid{background:#1A4F7FD6;color:#8fb0ee} .t-exp{background:#1AC98A1E;color:var(--warn)} .t-rec{background:var(--primary);color:var(--primaryfg)}
+  main{padding:20px 28px;overflow:auto}
+  .optinfo h2{margin:0;font-size:18px}
+  .optinfo p{margin:4px 0 0;color:var(--lead);max-width:1000px}
+  .pc{font-size:12.5px;color:var(--muted);margin:6px 0 14px;display:flex;gap:18px;flex-wrap:wrap}
+  .pc b{color:var(--ok);font-weight:600} .pc i{color:var(--err);font-style:normal}
+  .hint{font-size:12px;color:var(--muted);margin:-6px 0 12px}
+  /* app frame */
+  .app{border:1px solid var(--border);border-radius:12px;background:var(--win);overflow:hidden;min-height:600px;display:flex;flex-direction:column}
+  .apphead{padding:16px 22px 12px;display:flex;align-items:flex-end;gap:12px}
+  .crumbs{font-size:13px;color:var(--lead);margin-bottom:4px} .crumbs a{color:var(--fg);cursor:pointer;font-weight:600} .crumbs span{color:var(--outline);margin:0 5px}
+  .pagetitle{font-size:24px;font-weight:700;margin:0} .lead{color:var(--lead)}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-left:auto}
+  .seg span{padding:6px 12px;font-size:13px;color:var(--lead);cursor:pointer} .seg span.on{background:var(--primary20);color:var(--fg);font-weight:600}
+  .btn{display:inline-flex;align-items:center;gap:6px;background:var(--raised);border:1px solid var(--border);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px;white-space:nowrap}
+  .btn.p{background:var(--primary);color:var(--primaryfg);border-color:var(--primary);font-weight:600}
+  .btn.g{background:none;border-color:transparent;color:var(--lead)}
+  .btn.s{padding:3px 8px;font-size:12px}
+  .body{padding:4px 22px 22px;flex:1;display:flex;gap:16px;min-height:0}
+  .main{flex:1;min-width:0}
+  .ico{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:17px;flex:none}
+  .i-sec{background:#1A45C7B5;color:var(--primary)} .i-text{background:#1A4F7FD6;color:#8fb0ee} .i-video{background:#1AE0686A;color:#f29a9c} .i-file{background:#1AC98A1E;color:var(--warn)} .i-link{background:#1A3E9B6A;color:var(--ok)} .i-audio{background:#1AA98BEA;color:var(--violet)} .i-pic{background:#1A62CC93;color:var(--ok)}
+  .meta{color:var(--muted);font-size:12px} .ttl{font-weight:650} .grow{flex:1;min-width:0}
+  .libcard{border:1px solid var(--outline);border-radius:var(--r);background:var(--card);padding:14px 16px;cursor:pointer;transition:.12s}
+  .libcard:hover{border-color:var(--primary);transform:translateY(-1px)}
+  .libcard .big{font-size:22px;color:var(--primary)} .libcard h4{margin:6px 0 4px;font-size:17px} .libcard p{margin:0 0 6px;color:var(--lead);font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .grid.g3{grid-template-columns:repeat(3,1fr)} .grid.g2{grid-template-columns:repeat(2,1fr)} .grid.g4{grid-template-columns:repeat(4,1fr)}
+  .ccard{border:1px solid var(--border);border-radius:var(--r);background:var(--card);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:.12s}
+  .ccard:hover{border-color:var(--primary)} .ccard.sel{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary20)}
+  .thumb{height:110px;display:grid;place-items:center;font-size:30px;position:relative}
+  .thumb .dur{position:absolute;right:8px;bottom:6px;background:#000b;padding:0 6px;border-radius:4px;font-size:11px;color:#fff}
+  .thumb .badge{position:absolute;left:8px;top:8px}
+  .ccard .cb{padding:10px 12px}
+  .pill{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--raised);color:var(--lead);font-size:11.5px;border:1px solid var(--border)}
+  .pill.add{background:var(--primary10);color:var(--primary);border-color:#3345C7B5}
+  .row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);margin-bottom:6px;cursor:pointer}
+  .row:hover{border-color:var(--primary)} .row.sel{border-color:var(--primary)}
+  .block{border:1px solid var(--border);border-radius:var(--r);background:var(--card);padding:14px 16px;margin-bottom:10px}
+  .block.sel{border-color:var(--primary)}
+  .video{aspect-ratio:16/9;background:linear-gradient(135deg,#25343a,#0b1012);border-radius:8px;display:grid;place-items:center;border:1px solid var(--border);position:relative}
+  .video .play{width:48px;height:48px;border-radius:50%;background:var(--primary);color:var(--primaryfg);display:grid;place-items:center;font-size:20px}
+  .video .dur{position:absolute;right:8px;bottom:8px;background:#000a;padding:1px 6px;border-radius:4px;font-size:12px}
+  .h3{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lead);margin:16px 0 8px}
+  .side{width:330px;flex:none;border:1px solid var(--border);border-radius:var(--r);background:var(--card);padding:14px;align-self:flex-start;position:sticky;top:0}
+  .side.thin{width:46px;padding:10px 6px;text-align:center}
+  .x{float:right;cursor:pointer;color:var(--muted)}
+  .prose{color:var(--lead);font-size:13.5px} .prose b{color:var(--fg)}
+  .chip{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--border);border-radius:99px;padding:2px 9px;font-size:12px;background:var(--raised);margin:2px 4px 2px 0;cursor:pointer}
+  .chip:hover{border-color:var(--primary)}
+  .add-row{border:1px dashed var(--outline);border-radius:8px;padding:8px 12px;color:var(--muted);cursor:pointer;text-align:center;font-size:13px}
+  .add-row:hover{border-color:var(--primary);color:var(--primary)}
+  .tl{position:relative;padding-left:22px} .tl:before{content:"";position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--border)}
+  .tl .dot{position:absolute;left:3px;width:12px;height:12px;border-radius:50%;background:var(--primary);border:2px solid var(--win)}
+  .mini{display:flex;flex-direction:column;gap:4px}
+  .mini .m{display:flex;gap:6px;align-items:center;font-size:12px;padding:3px 6px;border-radius:6px;cursor:pointer}
+  .mini .m:hover{background:var(--raised)} .mini .m.on{background:var(--primary10);color:var(--primary)}
+  .sw{width:10px;height:10px;border-radius:3px;flex:none}
+  .editor{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  textarea{width:100%;background:var(--inset);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:10px;font:13px/1.5 "Cascadia Code",Consolas,monospace;resize:none}
+  .tbar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center}
+  .tbar b{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:6px;cursor:pointer;color:var(--lead);font-weight:600;font-size:13px;padding:0 6px}
+  .tbar b:hover{background:var(--raised);color:var(--fg)}
+  .preview{background:var(--inset);border:1px solid var(--border);border-radius:8px;padding:14px;overflow:auto}
+  .paper{background:#fbfaf7;color:#1c1c1c;border-radius:6px;padding:22px 26px;font-family:"New Computer Modern","Latin Modern Roman",Georgia,serif;box-shadow:0 2px 10px #0007}
+  .paper h3{margin:0 0 8px;font-size:20px} .paper .eq{text-align:center;font-style:italic;margin:10px 0;font-size:16px}
+  .dialog{border:1px solid var(--border);border-radius:14px;background:var(--card);box-shadow:0 20px 60px #000a;padding:18px 20px}
+  .field{margin-bottom:12px} .field label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--lead)}
+  .input{background:var(--inset);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--fg)}
+  .icongrid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+  .icongrid span{aspect-ratio:1;display:grid;place-items:center;border-radius:8px;border:1px solid var(--border);cursor:pointer;font-size:17px;background:var(--raised)}
+  .icongrid span.on{background:var(--primary);color:var(--primaryfg);border-color:var(--primary)}
+  .wave{display:flex;gap:2px;align-items:center;height:34px}
+  .wave i{display:block;width:3px;border-radius:2px;background:var(--violet)}
+  .kbd{font:11px Consolas,monospace;border:1px solid var(--border);border-radius:4px;padding:0 4px;color:var(--muted)}
+  .note{border-left:3px solid var(--warn);background:#1AF0B650;padding:6px 10px;border-radius:0 6px 6px 0;font-size:12.5px;color:var(--lead);margin:8px 0}
+  .flexr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .stack>*+*{margin-top:8px}
+  .graph{position:relative;height:200px;background:var(--inset);border-radius:8px;border:1px solid var(--border)}
+  .graph .n{position:absolute;transform:translate(-50%,-50%);padding:3px 8px;border-radius:99px;font-size:11px;border:1px solid var(--border);background:var(--raised);white-space:nowrap;cursor:pointer}
+  .graph .n.c{background:var(--primary);color:var(--primaryfg);font-weight:700}
+  .graph svg{position:absolute;inset:0;width:100%;height:100%}
+  .tabs2{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:10px}
+  .tabs2 span{padding:6px 10px;cursor:pointer;color:var(--muted);font-size:13px} .tabs2 span.on{color:var(--fg);border-bottom:2px solid var(--primary)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>CBT round 2: five design questions</h1>
+  <p>Pick one option per tab (more than one is fine if you want a mix). Each tab has 10 options, from simple to experimental, with my recommendation marked. The mockups are clickable: cards drill down, addenda expand, side panels open and close. Sample content: Physics › Radiography › AEC, with an AEC testing video and five per-model addenda.</p>
+  <div class="qtabs" id="qtabs"></div>
+</header>
+<div class="layout">
+  <nav class="opts" id="opts"></nav>
+  <main id="main"></main>
+</div>
+<script>
+// ------------------------------------------------------------------ sample data
+const SECTIONS=[
+  {id:'ct',t:'CT',d:'Dose, image quality and the annual survey.',ico:'☢',n:'4 sections · 18 items',pic:null},
+  {id:'rad',t:'Radiography',d:'DR and CR detectors, AEC, exposure index.',ico:'⌗',n:'3 sections · 12 items',pic:'linear-gradient(135deg,#2f4f57,#16262a)'},
+  {id:'mammo',t:'Mammography',d:'MQSA, phantom images and the physicist survey.',ico:'◐',n:'2 sections · 9 items',pic:null},
+  {id:'nm',t:'Nuclear medicine',d:'Dose calibrators, gamma cameras, PET.',ico:'⚛',n:'Empty',pic:null},
+];
+const CONTENT=[
+  {id:'aec',k:'video',t:'Testing the AEC in a rad room',s:'Video · 12:40',d:'Chamber selection, kV steps, thickness tracking and the pass criteria.',add:5},
+  {id:'basics',k:'text',t:'AEC basics',s:'Text · 4 min read',d:'What the ion chambers measure, density settings and back-up timers.',add:1},
+  {id:'sheet',k:'file',t:'AEC test worksheet.pdf',s:'File · PDF, 2 pages',d:'Fill in during the survey.',add:0},
+  {id:'tg',k:'link',t:'AAPM TG-150',s:'Link · aapm.org',d:'Acceptance testing of DR systems.',add:0},
+  {id:'room',k:'pic',t:'Chamber layout on the wall stand',s:'Picture',d:'',add:0},
+  {id:'pod',k:'audio',t:'Q&A: AEC on portables',s:'Audio · 8:15',d:'Recorded answers to trainee questions.',add:0},
+];
+const ADD=[
+  {k:'text',t:'Siemens Ysio Max: AEC notes',s:'Text · added 3 Nov',d:'Use the centre chamber and the "AEC 2" table for stitching. The kV step test fails on firmware VE20 – see service note.'},
+  {k:'pic',t:'Carestream DRX-Evolution: chamber layout',s:'Picture · added 9 Nov',d:'Chamber positions differ from the standard triangle.'},
+  {k:'video',t:'GE Discovery XR656 walkthrough',s:'Video · 6:05 · added 14 Nov',d:'The AEC menu is under Service › Calibration.'},
+  {k:'file',t:'Fujifilm FDR: AEC test sheet',s:'File · PDF · added 20 Nov',d:'The vendor form the site engineers use.'},
+  {k:'audio',t:'Philips DigitalDiagnost: voice note',s:'Audio · 2:10 · added 28 Nov',d:'Why the density steps look non-linear.'},
+];
+const KI={video:['▶','i-video'],text:['¶','i-text'],file:['📄','i-file'],link:['🔗','i-link'],pic:['🖼','i-pic'],audio:['♪','i-audio'],sec:['📁','i-sec']};
+const ico=(k,sz)=>`<div class="ico ${KI[k][1]}" ${sz?`style="width:${sz}px;height:${sz}px;font-size:${sz/2}px"`:''}>${KI[k][0]}</div>`;
+const secIco=(s,sz=34)=>s.pic?`<div class="ico" style="width:${sz}px;height:${sz}px;background:${s.pic};border:1px solid var(--border)"></div>`:`<div class="ico i-sec" style="width:${sz}px;height:${sz}px;font-size:${sz/2}px">${s.ico}</div>`;
+const thumbBg={video:'linear-gradient(135deg,#3a2a2e,#121a1c)',text:'linear-gradient(135deg,#22304a,#121a1c)',file:'linear-gradient(135deg,#3a3322,#121a1c)',link:'linear-gradient(135deg,#1f3a2c,#121a1c)',pic:'linear-gradient(135deg,#2f4f57,#5d7b6a)',audio:'linear-gradient(135deg,#2f2945,#121a1c)'};
+const wave=(n=40,c)=>`<div class="wave">${Array.from({length:n},(_,i)=>`<i style="height:${6+Math.abs(Math.sin(i*1.7)*24)}px;${c?'background:'+c:''}"></i>`).join('')}</div>`;
+
+// state shared by the interactive mockups
+const S={level:0,sel:'aec',open:{},side:true,tab:0,icon:3,fmt:'md',mini:0};
+function rerender(){render();}
+function setS(k,v){S[k]=v;render();}
+function tog(k){S.open[k]=!S.open[k];render();}
+
+function frame(title,crumbs,body,opts={}){
+  return `<div class="app"><div class="apphead"><div><div class="crumbs">${crumbs}</div><h1 class="pagetitle">${title}</h1><div class="lead">${opts.lead||''}</div></div>
+  <span class="btn p" style="margin-left:auto">＋ Add ▾</span><span class="btn g">⋯</span>${opts.noSeg?'':`<div class="seg" style="margin-left:4px"><span>Page</span><span class="on">Cards</span></div>`}</div>
+  <div class="body">${body}</div></div>`;
+}
+const crumbsRad=`<a onclick="setS('level',0)">CBT</a><span>›</span><a onclick="setS('level',0)">Physics</a><span>›</span><b style="color:var(--primary)">Radiography</b>`;
+const crumbsPhys=`<a>CBT</a><span>›</span><b style="color:var(--primary)">Physics</b>`;
+
+// ------------------------------------------------------------------ Q1: card view
+function libCard(s,extra=''){return `<div class="libcard" onclick="setS('level',1)" ${extra}>${s.pic?`<div style="height:70px;border-radius:8px;background:${s.pic};margin:-4px -6px 8px"></div>`:`<div class="big">${s.ico}</div>`}<h4>${s.t}</h4><p>${s.d}</p><div class="meta">${s.n}</div></div>`;}
+function contentCard(c,opt={}){
+  const [g,cl]=KI[c.k];
+  return `<div class="ccard ${S.sel===c.id?'sel':''}" onclick="S.sel='${c.id}';render()">
+   <div class="thumb" style="background:${thumbBg[c.k]};${opt.h?`height:${opt.h}px`:''}"><span style="opacity:.85">${g}</span>${c.k==='video'?'<span class="dur">12:40</span>':''}${c.add?`<span class="badge pill add">＋${c.add} addenda</span>`:''}</div>
+   <div class="cb"><div class="ttl">${c.t}</div><div class="meta">${c.s}</div>${opt.desc?`<div class="prose" style="font-size:12.5px;margin-top:4px">${c.d}</div>`:''}</div></div>`;
+}
+function level1(inner){return S.level===0?inner.top:inner.sub;}
+const Q1=[
+ {n:'Library cards, then content cards',tag:'rec',sub:'Sections look exactly like Medical / Physics; content as cards below',
+  info:'Sections use the same card as the Medical and Physics cards you liked: icon (or picture), bold title, description, counts. Below them, a SECTIONS / CONTENT split; content cards have a coloured cover by type, an addenda badge, and open on click (video plays, text opens the reader, file opens). Click a section card to drill in.',
+  pro:'Matches the cards you already like; one look for every level.',con:'Long pages scroll; no preview without opening.',
+  r:()=>frame(S.level?'Radiography':'Physics',S.level?crumbsRad:crumbsPhys,`<div class="main">${S.level?`<div class="h3">Sections</div><div class="grid g3">${libCard({t:'AEC',d:'Automatic exposure control.',ico:'⚡',n:'6 items'})}${libCard({t:'Detectors',d:'DQE, MTF, uniformity.',ico:'⌗',n:'4 items'})}${libCard({t:'Exposure index',d:'EI and deviation index.',ico:'◎',n:'3 items'})}</div><div class="h3">Content</div><div class="grid g3">${CONTENT.map(c=>contentCard(c)).join('')}</div>`:`<div class="h3">Sections</div><div class="grid g2">${SECTIONS.map(s=>libCard(s)).join('')}</div><div class="h3">Content</div><div class="grid g3">${CONTENT.slice(1,3).map(c=>contentCard(c)).join('')}</div>`}</div>`)},
+ {n:'One mixed grid',tag:'simple',sub:'Sections and content in one grid, in page order',
+  info:'Everything in one grid in the order you set on the Page view. Section cards are taller with the library-card look; content cards are shorter. Simplest change from today.',
+  pro:'Keeps your own order.',con:'Sections and content mix; harder to scan.',
+  r:()=>frame('Radiography',crumbsRad,`<div class="main"><div class="grid g4">${libCard({t:'AEC',d:'Automatic exposure control.',ico:'⚡',n:'6 items'})}${contentCard(CONTENT[1])}${libCard({t:'Detectors',d:'DQE, MTF, uniformity.',ico:'⌗',n:'4 items'})}${contentCard(CONTENT[0])}${contentCard(CONTENT[2])}${libCard({t:'Exposure index',d:'EI and deviation index.',ico:'◎',n:'3 items'})}${contentCard(CONTENT[3])}${contentCard(CONTENT[5])}</div></div>`)},
+ {n:'Big section cards, compact content list',tag:'simple',sub:'Cards only for sections; content stays as rows',
+  info:'Sections get the large library card. Content below is a compact list of rows (icon, title, type, length, addenda count) that open on click. Good when a page holds many small items.',
+  pro:'Dense; fast to scan long content lists.',con:'Content is not cards as you asked.',
+  r:()=>frame('Radiography',crumbsRad,`<div class="main"><div class="grid g3">${libCard({t:'AEC',d:'Automatic exposure control.',ico:'⚡',n:'6 items'})}${libCard({t:'Detectors',d:'DQE, MTF, uniformity.',ico:'⌗',n:'4 items'})}${libCard({t:'Exposure index',d:'EI and deviation index.',ico:'◎',n:'3 items'})}</div><div class="h3">Content</div>${CONTENT.map(c=>`<div class="row">${ico(c.k)}<div class="grow"><div class="ttl">${c.t}</div><div class="meta">${c.s}</div></div>${c.add?`<span class="pill add">＋${c.add} addenda</span>`:''}<span style="color:var(--outline)">›</span></div>`).join('')}</div>`)},
+ {n:'Cards grouped by type',tag:'mid',sub:'Sections, then Videos, Reading, Documents, Audio, Links',
+  info:'Content is grouped under type headings so a trainee who wants "a video on this" finds it at once. Each group is a row of cards.',
+  pro:'Easy to find a type.',con:'Your chosen order is lost inside groups.',
+  r:()=>frame('Radiography',crumbsRad,`<div class="main"><div class="grid g3">${libCard({t:'AEC',d:'Automatic exposure control.',ico:'⚡',n:'6 items'})}${libCard({t:'Detectors',d:'DQE, MTF, uniformity.',ico:'⌗',n:'4 items'})}${libCard({t:'Exposure index',d:'EI and deviation index.',ico:'◎',n:'3 items'})}</div>${[['Videos',['video']],['Reading',['text','file']],['Audio',['audio']],['Pictures and links',['pic','link']]].map(([h,ks])=>`<div class="h3">${h}</div><div class="grid g4">${CONTENT.filter(c=>ks.includes(c.k)).map(c=>contentCard(c,{h:80})).join('')}</div>`).join('')}</div>`)},
+ {n:'Hero card + grid',tag:'mid',sub:'The first content item is a wide feature card',
+  info:'The first content item (you choose it by ordering) shows as a wide hero card with a big cover, description and addenda list; the rest are normal cards. Good for "start here" items.',
+  pro:'Points trainees at the main item.',con:'One more rule to learn.',
+  r:()=>frame('AEC',crumbsRad+'<span>›</span><b>AEC</b>',`<div class="main"><div class="ccard" style="flex-direction:row;margin-bottom:12px"><div class="thumb" style="background:${thumbBg.video};height:auto;width:46%;min-height:200px"><div class="video" style="border:none;background:none"><div class="play">▶</div></div><span class="dur">12:40</span></div><div class="cb" style="padding:16px"><span class="pill">Start here</span><h3 style="margin:8px 0 4px">Testing the AEC in a rad room</h3><div class="prose">${CONTENT[0].d}</div><div class="h3">Addenda (5)</div>${ADD.slice(0,3).map(a=>`<div class="flexr" style="margin:3px 0">${ico(a.k,22)}<span style="font-size:13px">${a.t}</span></div>`).join('')}<div class="meta">+ 2 more</div></div></div><div class="grid g4">${CONTENT.slice(1).map(c=>contentCard(c,{h:80})).join('')}</div></div>`)},
+ {n:'Tall cards with description',tag:'simple',sub:'Content cards show their description and addenda chips',
+  info:'Each content card shows its description and the first addenda as chips at the bottom, so you see what hangs off it without opening.',
+  pro:'Most information without clicks.',con:'Cards get tall; fewer per row.',
+  r:()=>frame('AEC',crumbsRad+'<span>›</span><b>AEC</b>',`<div class="main"><div class="grid g3">${CONTENT.map(c=>`<div class="ccard"><div class="thumb" style="background:${thumbBg[c.k]};height:90px">${KI[c.k][0]}</div><div class="cb"><div class="ttl">${c.t}</div><div class="meta">${c.s}</div><div class="prose" style="font-size:12.5px;margin:6px 0">${c.d}</div>${c.add?ADD.slice(0,Math.min(c.add,3)).map(a=>`<span class="chip">${KI[a.k][0]} ${a.t.split(':')[0]}</span>`).join('')+(c.add>3?`<span class="chip">+${c.add-3}</span>`:''):''}</div></div>`).join('')}</div></div>`)},
+ {n:'Card stack drill-down',tag:'mid',sub:'Opening a section slides in a new card layer; Back slides out',
+  info:'Clicking a section card slides the next level over the current one (like a phone). The previous level stays as a thin strip on the left you can click to go back. Click "Radiography" to try.',
+  pro:'Strong sense of depth.',con:'Animation; less like a desktop app.',
+  r:()=>frame('Physics',crumbsPhys,`<div class="main" style="display:flex;gap:0">${S.level?`<div onclick="setS('level',0)" style="width:46px;border:1px solid var(--border);border-radius:10px 0 0 10px;background:var(--side);writing-mode:vertical-rl;padding:12px 10px;cursor:pointer;color:var(--lead)">‹ Physics</div><div style="flex:1;border:1px solid var(--primary);border-radius:0 10px 10px 0;padding:14px;background:var(--card)"><div class="ttl" style="font-size:18px">Radiography</div><div class="grid g3" style="margin-top:10px">${CONTENT.slice(0,6).map(c=>contentCard(c,{h:70})).join('')}</div></div>`:`<div class="grid g2" style="flex:1">${SECTIONS.map(s=>libCard(s)).join('')}</div>`}</div>`)},
+ {n:'Miller columns of cards',tag:'exp',sub:'Each level is a column; the last column shows content cards',
+  info:'Finder-style columns: libraries, then sections, then sub-sections; the last column shows the content cards of the chosen section. Fast for deep trees.',
+  pro:'See the whole path at once.',con:'Narrow columns on small screens.',
+  r:()=>frame('Radiography',crumbsRad,`<div class="main" style="display:flex;gap:10px">${[['Physics',SECTIONS.map(s=>s.t),1],['Radiography',['AEC','Detectors','Exposure index'],0]].map(([h,l,on])=>`<div style="width:190px;flex:none;border:1px solid var(--border);border-radius:10px;padding:8px;background:var(--side)"><div class="meta" style="margin:2px 4px 6px">${h}</div>${l.map((x,i)=>`<div class="row" style="padding:7px 8px;${i===on?'border-color:var(--primary);background:var(--primary10)':''}">${x}<span style="margin-left:auto;color:var(--outline)">›</span></div>`).join('')}</div>`).join('')}<div class="grow"><div class="meta" style="margin:2px 0 6px">AEC · 6 items</div><div class="grid" style="grid-template-columns:repeat(2,1fr)">${CONTENT.slice(0,4).map(c=>contentCard(c,{h:70})).join('')}</div></div></div>`)},
+ {n:'Course map',tag:'exp',sub:'Sections as stations on a path; content as cards at each stop',
+  info:'Each section is a numbered stop on a learning path, with its content cards beside it and a "seen" tick per card for the signed-in trainee. Turns the library into a course.',
+  pro:'Guides trainees in order; progress is visible.',con:'Needs per-trainee progress (new data).',
+  r:()=>frame('Radiography',crumbsRad,`<div class="main"><div class="tl">${['AEC','Detectors','Exposure index'].map((s,i)=>`<div style="position:relative;margin-bottom:16px"><span class="dot" style="top:6px;${i?'background:var(--raised)':''}"></span><div class="flexr"><b>${i+1}. ${s}</b><span class="meta">${i?'not started':'4 of 6 seen'}</span></div><div class="grid g4" style="margin-top:8px">${CONTENT.slice(i,i+4).map(c=>contentCard(c,{h:60})).join('')}</div></div>`).join('')}</div></div>`)},
+ {n:'Magazine board',tag:'exp',sub:'Masonry of mixed card sizes by type',
+  info:'Videos are wide, text cards show an excerpt, pictures show the picture, audio shows a waveform. Sections sit on top as library cards. Looks like a resource board.',
+  pro:'Visually rich; each type looks like itself.',con:'Busy; order is approximate.',
+  r:()=>frame('AEC',crumbsRad+'<span>›</span><b>AEC</b>',`<div class="main"><div style="columns:3;column-gap:12px">${CONTENT.map(c=>`<div class="ccard" style="break-inside:avoid;margin-bottom:12px">${c.k==='video'?`<div class="video" style="border:none;border-radius:0"><div class="play">▶</div><span class="dur">12:40</span></div>`:c.k==='pic'?`<div style="height:160px;background:${thumbBg.pic}"></div>`:c.k==='audio'?`<div style="padding:10px 12px 0">${wave(34)}</div>`:''}<div class="cb">${c.k==='text'?`<div class="prose" style="font-size:12.5px;margin-bottom:6px">"${c.d}"</div>`:''}<div class="flexr">${ico(c.k,24)}<span class="ttl">${c.t}</span></div><div class="meta">${c.s}${c.add?` · ＋${c.add} addenda`:''}</div></div></div>`).join('')}</div></div>`)},
+];
+
+// ------------------------------------------------------------------ Q2: addenda
+function aecHead(extra=''){return `<div class="flexr" style="margin-bottom:8px">${ico('video')}<div class="grow"><div class="ttl" style="font-size:16px">Testing the AEC in a rad room</div><div class="meta">Video · 12:40 · ${CONTENT[0].d}</div></div>${extra}</div>`;}
+const vid=`<div class="video" style="max-width:520px"><div class="play">▶</div><span class="dur">12:40</span></div>`;
+function addRow(a,i,opt={}){return `<div class="row" style="padding:8px 10px;${opt.indent?'margin-left:22px':''}">${ico(a.k,26)}<div class="grow"><div style="font-weight:600;font-size:13px">${a.t}</div><div class="meta">${a.s}</div></div><span class="btn s g">Open</span></div>`;}
+const Q2=[
+ {n:'Collapsible "Addenda (5)" under the item',tag:'rec',sub:'Closed by default; a row per addendum; Add Addendum at the end',
+  info:'Under the original, a line "Addenda (5) ▸" opens a list: one row per addendum with its type icon, title, date, and Open. Editors see "＋ Add Addendum" (text, video, sound, picture, file or link). Click the header to open and close.',
+  pro:'Quiet when closed; clear link to the original; any media.',con:'One more click to see them.',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}${vid}<div style="margin-top:12px;cursor:pointer" onclick="tog('a1')" class="flexr"><b>${S.open.a1?'▾':'▸'} Addenda (5)</b><span class="meta">per-model notes · last added 28 Nov</span></div>${S.open.a1?`<div style="margin-top:8px">${ADD.map(addRow).join('')}<div class="add-row">＋ Add Addendum</div></div>`:''}</div>`},
+ {n:'Always-open list',tag:'simple',sub:'The addenda show under the item at all times',
+  info:'Same rows, always visible. Best when addenda are few and important (per-model specifics).',
+  pro:'Nothing hidden.',con:'Long items get longer.',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}${vid}<div class="h3">Addenda</div>${ADD.map(addRow).join('')}<div class="add-row">＋ Add Addendum</div></div>`},
+ {n:'Chip strip',tag:'simple',sub:'One chip per addendum; click a chip to open it',
+  info:'A row of chips under the original (icon + short title). Compact and fast; a chip opens the addendum in the reader, player or viewer.',
+  pro:'Very compact.',con:'Titles get shortened.',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}${vid}<div style="margin-top:10px"><span class="meta">Addenda: </span>${ADD.map(a=>`<span class="chip">${KI[a.k][0]} ${a.t.split(':')[0]}</span>`).join('')}<span class="chip" style="color:var(--primary)">＋ Add</span></div></div>`},
+ {n:'Tabs: Main / addenda',tag:'mid',sub:'The item becomes a tabbed card; each addendum a tab',
+  info:'The card has tabs: "Main video", then one tab per addendum (model name). The body shows the chosen one in full. Good for per-model variants of the same lesson.',
+  pro:'Shows each addendum in full, in place.',con:'Many addenda = many tabs.',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}<div class="tabs2">${['Main video',...ADD.map(a=>a.t.split(':')[0])].map((t,i)=>`<span class="${S.tab===i?'on':''}" onclick="setS('tab',${i})">${t}</span>`).join('')}<span style="color:var(--primary)">＋</span></div>${S.tab===0?vid:`<div class="flexr">${ico(ADD[S.tab-1].k)}<div><div class="ttl">${ADD[S.tab-1].t}</div><div class="meta">${ADD[S.tab-1].s}</div></div></div><div class="prose" style="margin-top:8px">${ADD[S.tab-1].d}</div>${ADD[S.tab-1].k==='audio'?wave(60):ADD[S.tab-1].k==='video'?vid:''}`}</div>`},
+ {n:'Accordion of full addenda',tag:'mid',sub:'Each addendum expands in place to its full content',
+  info:'Rows like option 1, but clicking a row expands that addendum fully in place (text, player, picture, sound wave). Read everything without leaving the page.',
+  pro:'Full content, no dialogs.',con:'Page jumps as things open.',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}${vid}<div class="h3">Addenda (5)</div>${ADD.map((a,i)=>`<div class="row" style="flex-direction:column;align-items:stretch;padding:8px 10px" onclick="tog('acc${i}')"><div class="flexr">${ico(a.k,26)}<div class="grow"><b style="font-size:13px">${a.t}</b><div class="meta">${a.s}</div></div><span>${S.open['acc'+i]?'▾':'▸'}</span></div>${S.open['acc'+i]?`<div class="prose" style="margin:8px 0 2px 36px">${a.d}${a.k==='audio'?wave(50):''}${a.k==='video'?`<div class="video" style="max-width:360px;margin-top:6px"><div class="play">▶</div></div>`:''}</div>`:''}</div>`).join('')}</div>`},
+ {n:'Timeline of updates',tag:'mid',sub:'Addenda as dated entries on a vertical line',
+  info:'Shown like a change log under the original: newest first, each with date, author and type. Makes "what was added since I last watched" obvious.',
+  pro:'Shows that the content is maintained.',con:'Date order, not topic order.',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}${vid}<div class="h3">Updates since the video</div><div class="tl">${ADD.slice().reverse().map((a,i)=>`<div style="position:relative;margin-bottom:10px"><span class="dot" style="top:4px;${i?'background:var(--outline)':''}"></span><div class="flexr">${ico(a.k,22)}<b style="font-size:13px">${a.t}</b></div><div class="meta" style="margin-left:30px">${a.s} · by M. Patel</div></div>`).join('')}</div></div>`},
+ {n:'Side rail beside the item',tag:'mid',sub:'Addenda in a narrow column to the right of the original',
+  info:'The original takes the left two-thirds; addenda stack in a rail on the right like footnotes in a margin.',
+  pro:'Original and addenda side by side.',con:'Needs a wide window.',
+  r:()=>`<div class="block" style="display:grid;grid-template-columns:2fr 1fr;gap:14px">${'<div>'+aecHead()+vid+'</div>'}<div style="border-left:1px solid var(--border);padding-left:12px"><div class="h3" style="margin-top:0">Addenda</div>${ADD.map(a=>`<div style="margin-bottom:8px;cursor:pointer"><div class="flexr">${ico(a.k,22)}<b style="font-size:12.5px">${a.t}</b></div><div class="meta" style="margin-left:30px">${a.s.split(' · ')[0]}</div></div>`).join('')}<div class="add-row">＋ Add</div></div></div>`},
+ {n:'Thumbnail carousel',tag:'mid',sub:'A row of small cards under the item, scrolls sideways',
+  info:'Addenda as small cards with covers in a horizontal scroller under the original. Visual, and keeps the page short.',
+  pro:'Visual and compact.',con:'Hides addenda past the edge.',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}${vid}<div class="h3">Addenda (5)</div><div style="display:flex;gap:10px;overflow:auto;padding-bottom:6px">${ADD.map(a=>`<div class="ccard" style="min-width:170px"><div class="thumb" style="height:70px;background:${thumbBg[a.k]}">${KI[a.k][0]}</div><div class="cb" style="padding:7px 9px"><div style="font-size:12.5px;font-weight:600">${a.t}</div></div></div>`).join('')}<div class="add-row" style="min-width:120px;display:grid;place-items:center">＋ Add</div></div></div>`},
+ {n:'Model picker',tag:'exp',sub:'"Show notes for: [model ▾]" filters addenda by make and model',
+  info:'Each addendum may be tagged with a make/model. A picker under the original shows only the notes for the chosen model (or All). Ties in with the units you already keep in Equipment Manager.',
+  pro:'Exactly your AEC use case.',con:'Needs a model tag per addendum (more data).',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}${vid}<div class="flexr" style="margin-top:12px"><b>Notes for</b><span class="input">Siemens Ysio Max ▾</span><span class="meta">5 models have notes</span></div><div style="margin-top:8px">${addRow(ADD[0])}</div></div>`},
+ {n:'Linked notes graph',tag:'exp',sub:'Addenda as nodes around the original; drag to link concepts',
+  info:'The original in the centre, addenda around it, and links to related items elsewhere in the library ("see also"). Click a node to open it. For connecting concepts across sections.',
+  pro:'Shows how concepts connect.',con:'More of a study tool than a list; heavier to build.',
+  r:()=>`<div class="block" style="max-width:820px">${aecHead()}<div class="graph" style="height:240px"><svg>${[[18,20],[82,22],[15,80],[85,78],[50,92],[50,8]].map(([x,y])=>`<line x1="50%" y1="50%" x2="${x}%" y2="${y}%" stroke="#2A383C" stroke-width="2"/>`).join('')}</svg><div class="n c" style="left:50%;top:50%">AEC video</div>${ADD.map((a,i)=>`<div class="n" style="left:${[18,82,15,85,50][i]}%;top:${[20,22,80,78,92][i]}%">${KI[a.k][0]} ${a.t.split(':')[0]}</div>`).join('')}<div class="n" style="left:50%;top:8%;border-style:dashed">see also: Exposure index</div></div></div>`},
+];
+
+// ------------------------------------------------------------------ Q3: right side panel
+function pageWith(side){return frame('AEC',crumbsRad+'<span>›</span><b>AEC</b>',`<div class="main">${CONTENT.slice(0,4).map(c=>`<div class="row ${S.sel===c.id?'sel':''}" onclick="S.sel='${c.id}';render()">${ico(c.k)}<div class="grow"><div class="ttl">${c.t}</div><div class="meta">${c.s}</div></div>${c.add?`<span class="pill add">＋${c.add}</span>`:''}</div>`).join('')}</div>${side}`,{noSeg:false});}
+const selC=()=>CONTENT.find(c=>c.id===S.sel)||CONTENT[0];
+function preview(c){return c.k==='video'?`<div class="video"><div class="play">▶</div><span class="dur">12:40</span></div>`:c.k==='audio'?wave(36):c.k==='pic'?`<div style="height:140px;border-radius:8px;background:${thumbBg.pic}"></div>`:`<div class="prose" style="background:var(--inset);border-radius:8px;padding:10px">${c.d}</div>`;}
+function miniList(n){return `<div class="mini">${ADD.slice(0,n).map((a,i)=>`<div class="m ${S.mini===i?'on':''}" onclick="setS('mini',${i})"><span class="sw ${KI[a.k][1]}" style="background:currentColor"></span>${a.t}</div>`).join('')}</div>`;}
+function sideShell(inner,w=330){return S.side?`<div class="side" style="width:${w}px"><span class="x" onclick="setS('side',false)" title="Close">⟩</span>${inner}</div>`:`<div class="side thin" onclick="setS('side',true)" title="Open the side panel" style="cursor:pointer">⟨<div style="writing-mode:vertical-rl;margin:10px auto;color:var(--muted);font-size:12px">Preview</div></div>`;}
+const Q3=[
+ {n:'Inspector: preview + addenda minimap',tag:'rec',sub:'Preview on top, details, then a mini list of addenda as coloured bars',
+  info:'Choose an item (click a row or card) and the panel shows: a playable preview, title, type, length, added by/when, then "Addenda (5)" as a minimap: one coloured line per addendum (colour = type), click to jump. The ⟩ closes it to a thin strip; ⟨ opens it. Remembered per account.',
+  pro:'Everything about one item at a glance; small.',con:'Takes 330 px of width when open.',
+  r:()=>{const c=selC();return pageWith(sideShell(`<div class="h3" style="margin-top:0">Preview</div>${preview(c)}<div class="ttl" style="margin-top:8px">${c.t}</div><div class="meta">${c.s} · added by J. Lee, 2 Oct</div><div class="h3">Addenda (${c.add})</div>${c.add?miniList(c.add):'<div class="meta">None yet.</div>'}<div class="flexr" style="margin-top:10px"><span class="btn p s">Open</span><span class="btn s">＋ Addendum</span></div>`));}},
+ {n:'Preview only',tag:'simple',sub:'Just a larger preview and the description',
+  info:'The simplest panel: a big preview (plays inline) with the description and Open. Addenda count only.',
+  pro:'Simplest.',con:'No minimap.',
+  r:()=>{const c=selC();return pageWith(sideShell(`${preview(c)}<div class="ttl" style="margin-top:8px">${c.t}</div><div class="prose">${c.d}</div><div class="meta" style="margin-top:6px">${c.add} addenda</div>`,360));}},
+ {n:'Minimap as stacked thumbnails',tag:'mid',sub:'Small cover tiles for each addendum in a 3-column grid',
+  info:'The minimap is a grid of tiny covers (type colour + glyph). Hover shows the title; click opens.',
+  pro:'Very visual; fits many addenda.',con:'Titles hidden until hover.',
+  r:()=>{const c=selC();return pageWith(sideShell(`${preview(c)}<div class="ttl" style="margin-top:8px">${c.t}</div><div class="h3">Addenda</div><div class="grid g3" style="gap:6px">${ADD.map(a=>`<div title="${a.t}" style="height:54px;border-radius:6px;background:${thumbBg[a.k]};display:grid;place-items:center;border:1px solid var(--border);cursor:pointer">${KI[a.k][0]}</div>`).join('')}</div>`));}},
+ {n:'Minimap as a tree',tag:'mid',sub:'The item and its addenda as a small outline',
+  info:'An outline: the original at the top, addenda indented under it, with type icons. Also shows where the item sits (section path) above.',
+  pro:'Clear structure; doubles as navigation.',con:'Text-heavy.',
+  r:()=>{const c=selC();return pageWith(sideShell(`<div class="meta">Physics › Radiography › AEC</div>${preview(c)}<div class="h3">Outline</div><div style="font-size:13px"><div class="flexr">${ico(c.k,20)}<b>${c.t}</b></div>${ADD.map(a=>`<div class="flexr" style="margin:4px 0 0 18px">${ico(a.k,18)}<span>${a.t}</span></div>`).join('')}</div>`));}},
+ {n:'Minimap as a timeline strip',tag:'mid',sub:'Addenda as ticks on a horizontal date line',
+  info:'A thin date line from the original\'s date to today, with a coloured tick per addendum. Shows at a glance how recently the item was updated.',
+  pro:'Shows freshness.',con:'Dates matter more than topics here.',
+  r:()=>{const c=selC();return pageWith(sideShell(`${preview(c)}<div class="ttl" style="margin-top:8px">${c.t}</div><div class="h3">Updates</div><div style="position:relative;height:40px;margin:6px 4px"><div style="position:absolute;top:18px;left:0;right:0;height:2px;background:var(--border)"></div>${ADD.map((a,i)=>`<div title="${a.t}" class="${KI[a.k][1]}" style="position:absolute;left:${15+i*17}%;top:10px;width:14px;height:18px;border-radius:4px;background:currentColor;cursor:pointer"></div>`).join('')}<div class="meta" style="position:absolute;top:26px;left:0">Oct</div><div class="meta" style="position:absolute;top:26px;right:0">today</div></div>${miniList(5)}`));}},
+ {n:'Tabbed panel',tag:'mid',sub:'Tabs: Preview · Addenda · Details',
+  info:'One panel, three tabs, so each part gets the full height: Preview (player or text), Addenda (full list with Add), Details (who added it, dates, file size, where it is used).',
+  pro:'Room for each part.',con:'Minimap not visible with the preview.',
+  r:()=>{const c=selC();return pageWith(sideShell(`<div class="tabs2">${['Preview','Addenda','Details'].map((t,i)=>`<span class="${S.tab%3===i?'on':''}" onclick="setS('tab',${i})">${t}</span>`).join('')}</div>${S.tab%3===0?preview(c)+`<div class="prose" style="margin-top:8px">${c.d}</div>`:S.tab%3===1?ADD.map(a=>`<div class="flexr" style="margin-bottom:6px">${ico(a.k,24)}<span style="font-size:13px">${a.t}</span></div>`).join('')+'<div class="add-row">＋ Add Addendum</div>':`<div class="meta">Added by J. Lee · 2 Oct 2026<br>Changed 28 Nov · 412 MB · MP4<br>Viewed by 14 trainees</div>`}`));}},
+ {n:'Floating peek card',tag:'simple',sub:'No panel: hovering an item shows a peek card',
+  info:'Instead of a fixed panel, hovering (or a long press) over a row shows a floating card with the preview and the addenda list. Nothing takes space when you are not looking.',
+  pro:'No width used.',con:'Hover is fiddly; not keyboard friendly.',
+  r:()=>frame('AEC',crumbsRad,`<div class="main" style="position:relative">${CONTENT.slice(0,4).map(c=>`<div class="row">${ico(c.k)}<div class="grow"><div class="ttl">${c.t}</div><div class="meta">${c.s}</div></div></div>`).join('')}<div class="side" style="position:absolute;left:260px;top:30px;width:320px;box-shadow:0 12px 40px #000c">${preview(CONTENT[0])}<div class="ttl" style="margin-top:8px">${CONTENT[0].t}</div>${miniList(5)}</div></div>`)},
+ {n:'Bottom drawer',tag:'mid',sub:'Panel slides up from the bottom instead of the right',
+  info:'A drawer along the bottom: preview on the left, addenda minimap on the right. Keeps the page full width; good on wide but short screens.',
+  pro:'Full-width page.',con:'Less height for the page.',
+  r:()=>{const c=selC();return frame('AEC',crumbsRad,`<div class="main" style="display:flex;flex-direction:column">${CONTENT.slice(0,3).map(c2=>`<div class="row ${S.sel===c2.id?'sel':''}" onclick="S.sel='${c2.id}';render()">${ico(c2.k)}<div class="grow"><div class="ttl">${c2.t}</div></div></div>`).join('')}<div class="side" style="width:auto;margin-top:auto;display:grid;grid-template-columns:300px 1fr;gap:14px;position:static">${preview(c)}<div><div class="ttl">${c.t}</div><div class="h3">Addenda</div>${miniList(5)}</div></div></div>`);}},
+ {n:'Preview + reading progress',tag:'exp',sub:'Panel adds the trainee\'s progress through the item and its addenda',
+  info:'Like option 1, but each addendum shows a seen / not seen mark for the signed-in trainee, and the video shows where they stopped. Needs per-trainee progress (new data).',
+  pro:'Trainees know what is new for them.',con:'New per-trainee data and sync.',
+  r:()=>{const c=selC();return pageWith(sideShell(`${preview(c)}<div class="bar" style="height:5px;background:var(--raised);border-radius:3px;margin-top:6px"><i style="display:block;height:100%;width:62%;background:var(--primary);border-radius:3px"></i></div><div class="meta">Stopped at 7:52</div><div class="h3">Addenda · 2 new for you</div>${ADD.map((a,i)=>`<div class="flexr" style="margin-bottom:5px;font-size:13px">${i<3?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--warn)">●</span>'}${a.t}</div>`).join('')}`));}},
+ {n:'Concept map minimap',tag:'exp',sub:'A small graph: the item, its addenda and "see also" links',
+  info:'The minimap is a small node graph (as in Addenda option 10) with the item in the centre. Click a node to preview it in the same panel.',
+  pro:'Shows connections across the library.',con:'Busy at small size; heavier to build.',
+  r:()=>{const c=selC();return pageWith(sideShell(`${preview(c)}<div class="h3">Map</div><div class="graph" style="height:180px"><svg>${[[20,20],[80,22],[16,78],[84,76],[50,92]].map(([x,y])=>`<line x1="50%" y1="50%" x2="${x}%" y2="${y}%" stroke="#2A383C" stroke-width="2"/>`).join('')}</svg><div class="n c" style="left:50%;top:50%">AEC</div>${ADD.map((a,i)=>`<div class="n" style="left:${[20,80,16,84,50][i]}%;top:${[20,22,78,76,92][i]}%">${KI[a.k][0]}</div>`).join('')}</div>`));}},
+];
+
+// ------------------------------------------------------------------ Q4: text editor
+const MD=`## What the AEC does\nThe **ion chambers** stop the exposure when the\ndetector has the set dose.\n\n- Centre chamber for a PA chest\n- Two outer chambers for a lateral\n\n1. Set 80 kV\n2. Expose 10, 20 and 30 cm PMMA`;
+const TY=`= What the AEC does\nThe *ion chambers* stop the exposure when the\ndetector dose reaches $D_"set"$:\n\n$ "SNR" = sqrt(N) $\n\n- Centre chamber for a PA chest\n+ Set 80 kV\n+ Expose 10, 20 and 30 cm PMMA`;
+function mdPrev(){return `<div class="ttl" style="font-size:17px;margin-bottom:6px">What the AEC does</div><div class="prose">The <b>ion chambers</b> stop the exposure when the detector has the set dose.<ul><li>Centre chamber for a PA chest</li><li>Two outer chambers for a lateral</li></ul><ol><li>Set 80 kV</li><li>Expose 10, 20 and 30 cm PMMA</li></ol></div>`;}
+function tyPrev(theme){return theme?`<div class="ttl" style="font-size:17px;margin-bottom:6px">What the AEC does</div><div class="prose">The <b>ion chambers</b> stop the exposure when the detector dose reaches <i>D</i><sub>set</sub>:</div><div style="text-align:center;font:italic 17px Georgia,serif;margin:10px 0;color:var(--fg)">SNR = √<span style="text-decoration:overline">N</span></div><div class="prose">• Centre chamber for a PA chest<br>1. Set 80 kV<br>2. Expose 10, 20 and 30 cm PMMA</div>`:`<div class="paper"><h3>What the AEC does</h3><p>The <b>ion chambers</b> stop the exposure when the detector dose reaches <i>D</i><sub>set</sub>:</p><div class="eq">SNR = √<span style="text-decoration:overline">N</span></div><p>• Centre chamber for a PA chest<br>1. Set 80 kV<br>2. Expose 10, 20 and 30 cm PMMA</p></div>`;}
+const tbMd=`<b>B</b><b><i>I</i></b><b>H</b><b>•</b><b>1.</b><b>🔗</b>`;
+const tbTy=`<b>B</b><b><i>I</i></b><b>H</b><b>•</b><b>1.</b><b>∑</b><b>▦</b><b>🖼</b><b>🔗</b>`;
+function fmtSeg(){return `<div class="seg" style="margin:0"><span class="${S.fmt==='md'?'on':''}" onclick="setS('fmt','md')">Markdown</span><span class="${S.fmt==='ty'?'on':''}" onclick="setS('fmt','ty')">Typst</span></div>`;}
+function dlg(inner,w='100%'){return `<div class="dialog" style="width:${w}"><div class="flexr" style="margin-bottom:10px"><div class="grow"><div class="ttl" style="font-size:18px">Edit Text</div><div class="meta">Formatted text with a live preview.</div></div>${fmtSeg()}<span class="x">✕</span></div>${inner}<div class="flexr" style="justify-content:flex-end;margin-top:12px"><span class="btn">Cancel</span><span class="btn p">Save</span></div></div>`;}
+const titleF=`<div class="field"><label>Title *</label><div class="input">AEC basics</div></div>`;
+const src=()=>S.fmt==='md'?MD:TY;
+const prev=(t)=>S.fmt==='md'?mdPrev():tyPrev(t);
+const Q4=[
+ {n:'Split: editor left, preview right',tag:'rec',sub:'Near-window-size dialog; Markdown / Typst switch',
+  info:'The dialog fills the window (with a margin). Toolbar over the text; the preview beside it updates as you type. The Markdown / Typst switch sets the item\'s format; the toolbar changes with it (Typst adds maths, tables, pictures). The preview in the theme colours, as the page will show it. Attached files below.',
+  pro:'What you asked for; preview always visible.',con:'Narrow windows squeeze both halves.',
+  r:()=>dlg(`${titleF}<div class="tbar">${S.fmt==='md'?tbMd:tbTy}</div><div class="editor"><textarea rows="14">${src()}</textarea><div class="preview">${prev(true)}</div></div><div class="flexr" style="margin-top:10px"><b style="font-size:12px">Attached files</b><span class="chip">📄 AEC worksheet.pdf ✕</span><span class="btn s" style="margin-left:auto">Attach Files</span></div>`)},
+ {n:'Split with page preview (paper)',tag:'mid',sub:'Typst preview drawn as a white page',
+  info:'Same split, but the Typst preview is a printable white page (real Typst output). Good if you also want to export or print CBT text as PDF.',
+  pro:'True Typst look; PDF-ready.',con:'White page in a dark app; differs from the page view.',
+  r:()=>{S.fmt='ty';return dlg(`${titleF}<div class="tbar">${tbTy}</div><div class="editor"><textarea rows="15">${TY}</textarea><div class="preview">${tyPrev(false)}</div></div>`);}},
+ {n:'Tabs: Write / Preview',tag:'simple',sub:'One pane, switch between writing and preview',
+  info:'Like GitHub comments: a Write tab and a Preview tab. Full width for each. No side by side.',
+  pro:'Simple; full width.',con:'Not live while typing.',
+  r:()=>dlg(`${titleF}<div class="tabs2"><span class="${S.tab%2?'':'on'}" onclick="setS('tab',0)">Write</span><span class="${S.tab%2?'on':''}" onclick="setS('tab',1)">Preview</span></div>${S.tab%2?`<div class="preview" style="min-height:300px">${prev(true)}</div>`:`<div class="tbar">${S.fmt==='md'?tbMd:tbTy}</div><textarea rows="14">${src()}</textarea>`}`)},
+ {n:'Full page editor',tag:'mid',sub:'Opens in place of the CBT page with Back',
+  info:'Editing takes the whole page (breadcrumb shows "Editing: AEC basics"). Editor and preview side by side, attachments and addenda in a right column. No dialog limits.',
+  pro:'Most room.',con:'Leaves the page; feels heavier.',
+  r:()=>`<div class="app"><div class="apphead"><div><div class="crumbs"><a>CBT</a><span>›</span><a>Physics</a><span>›</span><a>AEC</a><span>›</span><b>Editing</b></div><h1 class="pagetitle">AEC basics</h1></div><span class="btn" style="margin-left:auto">‹ Back</span>${fmtSeg()}<span class="btn p">Save</span></div><div class="body"><div class="main"><div class="tbar">${S.fmt==='md'?tbMd:tbTy}</div><div class="editor"><textarea rows="18">${src()}</textarea><div class="preview">${prev(true)}</div></div></div><div class="side" style="width:240px"><div class="h3" style="margin-top:0">Attached files</div><span class="chip">📄 AEC worksheet.pdf</span><div class="h3">Addenda</div>${ADD.slice(0,3).map(a=>`<div class="flexr" style="font-size:12.5px;margin-bottom:4px">${ico(a.k,20)}${a.t}</div>`).join('')}</div></div></div>`},
+ {n:'Inline editing on the page',tag:'exp',sub:'Click a text block to edit it where it is',
+  info:'No dialog: the text block on the page turns into the editor with its preview underneath (or beside). Save or Esc returns it to reading.',
+  pro:'Fastest small edits.',con:'Cramped for long text; easy to lose context.',
+  r:()=>frame('AEC',crumbsRad,`<div class="main"><div class="block" style="border-color:var(--primary)"><div class="flexr">${ico('text')}<b>AEC basics</b><span style="margin-left:auto" class="flexr">${fmtSeg()}<span class="btn s">Cancel</span><span class="btn p s">Save</span></span></div><div class="tbar" style="margin-top:8px">${S.fmt==='md'?tbMd:tbTy}</div><div class="editor"><textarea rows="10">${src()}</textarea><div class="preview">${prev(true)}</div></div></div><div class="block">${ico('video')} Testing the AEC in a rad room</div></div>`,{noSeg:true})},
+ {n:'Preview first, source on demand',tag:'mid',sub:'Big preview; a "Source" drawer slides out from the left',
+  info:'For people who mostly read: the dialog shows the formatted text large; "Edit source" slides out the text box from the left over a third of the width.',
+  pro:'Readable; source when needed.',con:'Two steps to start typing.',
+  r:()=>dlg(`${titleF}<div style="display:grid;grid-template-columns:${S.open.src?'1fr 1.4fr':'0fr 1fr'};gap:12px;transition:.2s"><div style="overflow:hidden">${S.open.src?`<textarea rows="15">${src()}</textarea>`:''}</div><div class="preview" style="min-height:300px">${prev(true)}</div></div><span class="btn s" style="margin-top:8px" onclick="tog('src')">${S.open.src?'Hide source':'Edit source'}</span>`)},
+ {n:'Block editor',tag:'exp',sub:'Notion-style blocks: heading, paragraph, list, equation, picture',
+  info:'No markup to learn: text is built from blocks you add with "/" (heading, list, equation, picture, video). Stored as Typst behind the scenes.',
+  pro:'Easiest for non-technical editors.',con:'Much more to build; Typst power hidden.',
+  r:()=>dlg(`${titleF}<div class="preview" style="min-height:320px">${['<div class="ttl" style="font-size:18px">What the AEC does</div>','<div class="prose">The <b>ion chambers</b> stop the exposure when the detector dose reaches the set dose.</div>','<div style="text-align:center;font:italic 17px Georgia">SNR = √N</div>','<div class="prose">• Centre chamber for a PA chest</div>','<div class="meta" style="border:1px dashed var(--border);border-radius:6px;padding:6px 10px">Type / for a block: heading, list, equation, table, picture, video …</div>'].map(b=>`<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px"><span style="color:var(--outline);cursor:grab">⋮⋮</span><div class="grow">${b}</div></div>`).join('')}</div>`)},
+ {n:'Split + outline + snippet library',tag:'exp',sub:'Three columns: headings outline, editor, preview; Typst snippets',
+  info:'For long CBT texts: an outline of headings on the left (click to jump), the editor, the live preview, and a snippet menu (equation, table, figure with caption, note box) that inserts Typst templates.',
+  pro:'Strong for long technical texts.',con:'Busy; overkill for short notes.',
+  r:()=>{S.fmt='ty';return dlg(`${titleF}<div style="display:grid;grid-template-columns:170px 1fr 1fr;gap:12px"><div class="preview" style="padding:8px"><div class="meta">Outline</div><div style="font-size:12.5px;margin-top:6px">What the AEC does<br>&nbsp;&nbsp;Chambers<br>&nbsp;&nbsp;Test steps<br>Pass criteria</div><div class="meta" style="margin-top:12px">Snippets</div><div style="font-size:12.5px">∑ Equation<br>▦ Table<br>🖼 Figure<br>⚠ Note box</div></div><textarea rows="15">${TY}</textarea><div class="preview">${tyPrev(true)}</div></div>`);}},
+ {n:'Split + phone-size preview',tag:'exp',sub:'Preview as a trainee would see it at different widths',
+  info:'The preview can switch width (full page, half window, narrow) so you see how the text wraps for trainees on a small laptop.',
+  pro:'Catches layout problems.',con:'Niche.',
+  r:()=>dlg(`${titleF}<div class="editor" style="grid-template-columns:1fr 360px"><textarea rows="15">${src()}</textarea><div><div class="seg" style="margin:0 0 6px"><span>Page</span><span class="on">Narrow</span></div><div class="preview" style="width:300px">${prev(true)}</div></div></div>`)},
+ {n:'Split with Typst errors gutter',tag:'mid',sub:'Typst errors under the line they belong to; preview keeps the last good version',
+  info:'When the Typst does not compile, the line is underlined with the message beside it, and the preview keeps the last version that worked (marked "out of date"). Save is refused until it compiles.',
+  pro:'Safe Typst editing.',con:'Typst-only concern.',
+  r:()=>{S.fmt='ty';return dlg(`${titleF}<div class="tbar">${tbTy}</div><div class="editor"><div><textarea rows="12">${TY.replace('sqrt(N)','sqrt(N')}</textarea><div class="note">Line 5: unclosed delimiter. Add ")".</div></div><div class="preview" style="opacity:.7">${tyPrev(true)}<div class="meta" style="margin-top:8px">Preview out of date: shows the last version that worked.</div></div></div>`);}},
+];
+
+// ------------------------------------------------------------------ Q5: section icon / picture
+const ICONS=['📁','☢','⚡','⚛','🧲','〰','⌗','◐','🩺','❤','🧠','🦴','👁','👶','💉','🧪','🔬','🛡','⚠','📊','📏','🧮','📋','📖','🎓','💡','🎥','🔧','⏱','⭐'];
+function secDlg(inner){return `<div class="dialog" style="width:720px"><div class="flexr" style="margin-bottom:10px"><div class="grow"><div class="ttl" style="font-size:18px">Edit Section</div><div class="meta">A section opens its own page.</div></div><span class="x">✕</span></div><div class="field"><label>Title *</label><div class="input">Radiography</div></div>${inner}<div class="field"><label>Description</label><div class="input">DR and CR detectors, AEC, exposure index.</div></div><div class="flexr" style="justify-content:flex-end"><span class="btn">Cancel</span><span class="btn p">Save</span></div></div>`;}
+const iconGrid=(n=30)=>`<div class="icongrid">${ICONS.slice(0,n).map((g,i)=>`<span class="${S.icon===i?'on':''}" onclick="setS('icon',${i})">${g}</span>`).join('')}</div>`;
+const prevCard=()=>`<div style="width:220px">${libCard({t:'Radiography',d:'DR and CR detectors, AEC.',ico:ICONS[S.icon],n:'3 sections',pic:S.open.pic?thumbBg.pic:null})}</div>`;
+const Q5=[
+ {n:'Search + icon grid + picture, with live card',tag:'rec',sub:'Icon grid with a search box; "Use a picture instead"; preview of the card',
+  info:'A search box narrows the icon grid (60 medical and physics icons). Below, "Use a picture instead" chooses a picture that replaces the icon. A live preview shows the section card as it will look. Click icons to try.',
+  pro:'Fast for both icons and pictures; you see the result.',con:'Taller dialog.',
+  r:()=>secDlg(`<div style="display:grid;grid-template-columns:1fr 230px;gap:14px"><div class="field"><label>Icon</label><div class="input" style="margin-bottom:6px">🔍 Search icons: heart, dose, safety …</div>${iconGrid()}<div class="flexr" style="margin-top:8px"><span class="btn s" onclick="tog('pic')">${S.open.pic?'Remove picture':'Use a picture instead'}</span>${S.open.pic?'<span class="meta">wall-stand.jpg</span>':''}</div></div><div><label class="meta">Preview</label>${prevCard()}</div></div>`)},
+ {n:'Icon dropdown',tag:'simple',sub:'A compact dropdown of icons; picture as a separate field',
+  info:'One field: a dropdown showing the chosen icon; open it to see the grid. A separate "Picture (optional)" file field below.',
+  pro:'Smallest dialog.',con:'Icons hidden until opened.',
+  r:()=>secDlg(`<div class="field"><label>Icon</label><div class="input" style="width:160px">${ICONS[S.icon]} Radiation ▾</div></div><div class="field"><label>Picture (optional)</label><div class="flexr"><div class="input grow">No picture chosen</div><span class="btn s">Choose Picture</span></div></div>`)},
+ {n:'Tabs: Icon / Picture',tag:'simple',sub:'Choose one or the other',
+  info:'Two tabs make it clear the section shows one or the other: an icon grid, or a picture with a crop frame.',
+  pro:'No confusion about which shows.',con:'One more click for pictures.',
+  r:()=>secDlg(`<div class="tabs2"><span class="${S.open.pic?'':'on'}" onclick="S.open.pic=false;render()">Icon</span><span class="${S.open.pic?'on':''}" onclick="S.open.pic=true;render()">Picture</span></div>${S.open.pic?`<div style="height:150px;border-radius:8px;background:${thumbBg.pic};position:relative"><div style="position:absolute;inset:20px 60px;border:2px dashed #fff8;border-radius:8px"></div></div><div class="meta" style="margin-top:4px">Drag to choose the part that shows on the card.</div>`:iconGrid()}<div style="height:10px"></div>`)},
+ {n:'Icon + colour',tag:'mid',sub:'Pick an icon and one of 8 theme colours',
+  info:'Adds a colour swatch row so sections can be colour-coded (e.g. CT teal, MR violet). Colours come from the theme, so both themes work.',
+  pro:'Strong at-a-glance grouping.',con:'Colour choice adds a decision.',
+  r:()=>secDlg(`<div class="field"><label>Icon</label>${iconGrid(20)}</div><div class="field"><label>Colour</label><div class="flexr">${['#45C7B5','#4F7FD6','#A98BEA','#E0686A','#F0B650','#62CC93','#C3CFD0','#E78AC3'].map((c,i)=>`<span style="width:26px;height:26px;border-radius:50%;background:${c};${i===2?'outline:2px solid #fff;outline-offset:2px':''}"></span>`).join('')}</div></div>`)},
+ {n:'Emoji picker',tag:'simple',sub:'Any emoji instead of a fixed icon set',
+  info:'A full emoji picker (🩻 🫀 🧲 ☢️ …). Unlimited choice; looks less like the rest of the app (emoji are coloured, the app\'s icons are line icons).',
+  pro:'Any symbol you like.',con:'Mixed styles; emoji differ between Windows and Mac.',
+  r:()=>secDlg(`<div class="field"><label>Emoji</label><div class="input" style="margin-bottom:6px">🔍 Search emoji</div><div class="icongrid">${'🩻🫀🧲☢️⚡🧠🦴👶💉🧪🔬🛡️⚠️📊📏📋📖🎓💡🎥🔧⏱️⭐🏥🚑👁️🫁🩺🦷🧬'.match(/./gu).filter(x=>x.trim()&&x!=='️').slice(0,30).map((g,i)=>`<span class="${i===3?'on':''}">${g}</span>`).join('')}</div></div>`)},
+ {n:'Suggested from the title',tag:'mid',sub:'Olympus suggests icons from the words in the title',
+  info:'Type "Radiography" and the first row shows suggested icons (by matching the icon words). Click one, or open the full grid.',
+  pro:'Zero effort most of the time.',con:'Suggestions can be off.',
+  r:()=>secDlg(`<div class="field"><label>Icon · suggested for "Radiography"</label><div class="flexr">${[6,1,2,17].map(i=>`<span class="ico i-sec" style="cursor:pointer;${S.icon===i?'outline:2px solid var(--primary)':''}" onclick="setS('icon',${i})">${ICONS[i]}</span>`).join('')}<span class="btn s g">All icons ▾</span></div></div>`)},
+ {n:'Cover picture banner',tag:'mid',sub:'Picture shows as a banner across the top of the card',
+  info:'Pictures are shown wide across the top of the section card (like a course cover), with the icon overlaid in the corner. Icon-only sections get a coloured banner.',
+  pro:'Very easy to tell sections apart.',con:'Taller cards.',
+  r:()=>secDlg(`<div class="flexr" style="align-items:flex-start;gap:16px"><div class="grow"><div class="field"><label>Cover picture</label><div class="flexr"><div class="input grow">wall-stand.jpg</div><span class="btn s">Change</span></div></div><div class="field"><label>Icon</label>${iconGrid(10)}</div></div><div class="libcard" style="width:220px;padding:0;overflow:hidden"><div style="height:80px;background:${thumbBg.pic};position:relative"><span class="ico i-sec" style="position:absolute;left:10px;bottom:-14px;background:var(--card);border:1px solid var(--border)">${ICONS[S.icon]}</span></div><div style="padding:20px 14px 12px"><h4 style="margin:0">Radiography</h4><div class="meta">3 sections</div></div></div></div>`)},
+ {n:'Initials badge fallback',tag:'simple',sub:'No icon chosen: a badge with the title\'s initials',
+  info:'Sections without an icon or picture get an initials badge ("RA", "CT") in a theme colour, so even untouched sections differ. Icon and picture still optional.',
+  pro:'Every section distinct with no work.',con:'Initials can clash (CT / CR).',
+  r:()=>`<div class="grid g4">${['CT','Radiography','Mammography','Nuclear medicine'].map((t,i)=>`<div class="libcard"><div class="ico" style="background:${['#1A45C7B5','#1A4F7FD6','#1AA98BEA','#1AF0B650'][i]};color:${['#45C7B5','#8fb0ee','#A98BEA','#F0B650'][i]};font-weight:700;font-size:13px">${t.slice(0,2).toUpperCase()}</div><h4>${t}</h4><div class="meta">3 sections</div></div>`).join('')}</div>`},
+ {n:'Drop a picture on the card',tag:'exp',sub:'Drag a picture straight onto a section card on the page',
+  info:'Editors drop a picture file on a section card (on the page, no dialog) and it becomes its picture. Right-click › "Change icon…" opens a small icon popover.',
+  pro:'Fastest for editors.',con:'Hidden gesture; needs the dialog anyway for icons.',
+  r:()=>`<div class="grid g3">${SECTIONS.slice(0,3).map((s,i)=>`<div class="libcard" style="${i===1?'border:2px dashed var(--primary);background:var(--primary10)':''}"><div class="big">${i===1?'⬇':s.ico}</div><h4>${s.t}</h4><p>${i===1?'Drop to use as the picture':s.d}</p></div>`).join('')}</div><div class="hint" style="margin-top:12px">Dragging wall-stand.jpg over "Radiography".</div>`},
+ {n:'Icon packs by area',tag:'exp',sub:'Icon sets grouped: Imaging, Anatomy, Safety, Teaching, Equipment',
+  info:'The grid is grouped under area headings so editors browse by topic instead of searching. Same icons as option 1, arranged differently.',
+  pro:'Browsable; good for newcomers.',con:'Longer list.',
+  r:()=>secDlg(`${[['Imaging',[1,2,3,4,5,6,7]],['Anatomy',[8,9,10,11,12,13]],['Safety',[17,18,14,15]],['Teaching',[23,24,25,26]]].map(([h,ix])=>`<div class="meta" style="margin:6px 0 4px">${h}</div><div class="flexr">${ix.map(i=>`<span class="ico i-sec" style="cursor:pointer;${S.icon===i?'outline:2px solid var(--primary)':''}" onclick="setS('icon',${i})">${ICONS[i]}</span>`).join('')}</div>`).join('')}<div style="height:10px"></div>`)},
+];
+
+// ------------------------------------------------------------------ shell
+const QS=[['Card view',Q1,'Shelves → Cards'],['Addenda',Q2,'under any content item'],['Side panel',Q3,'preview + addenda minimap'],['Text editor',Q4,'bigger, live preview, Typst'],['Section icons',Q5,'icon or picture']];
+let q=0,o=0;
+function render(){
+  document.getElementById('qtabs').innerHTML=QS.map(([n,,s],i)=>`<button class="${i===q?'on':''}" onclick="q=${i};o=0;S.tab=0;render()">${i+1}. ${n}<small>${s}</small></button>`).join('');
+  const opts=QS[q][1];
+  document.getElementById('opts').innerHTML=opts.map((x,i)=>`<button class="${i===o?'on':''}" onclick="o=${i};S.tab=0;render()">${String.fromCharCode(65+i)}. ${x.n}<span class="tag t-${x.tag}">${{rec:'recommended',simple:'simple',mid:'moderate',exp:'experimental'}[x.tag]}</span><small>${x.sub}</small></button>`).join('');
+  const x=opts[o];
+  document.getElementById('main').innerHTML=`<div class="optinfo"><h2>${q+1}${String.fromCharCode(65+o)}. ${x.n}</h2><p>${x.info}</p></div><div class="pc"><span><b>For:</b> ${x.pro}</span><span><i>Against:</i> ${x.con}</span></div>${x.r()}`;
+}
+render();
+</script>
+</body>
+</html>

@@ -202,7 +202,7 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         }
     }
 
-    // ------------------------------------------------------------------ sample data of the canvas (D288)
+    // ------------------------------------------------------------------ sample data of the canvas (D289)
 
     private readonly Dictionary<string, ReportContext> _baseSamples = new(StringComparer.Ordinal);
     private SampleReport? _sample;
@@ -260,41 +260,24 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         get
         {
             if (_sample is not null || _sampleFailed) return _sample;
-            try
+            var key = SampleKey();
+            var baseKey = SampleModality + "|" + SampleScenario;
+            _sample = SampleReportContext.TryMake(() =>
             {
-                var key = SampleKey();
-                var baseKey = SampleModality + "|" + SampleScenario;
-                if (!_baseSamples.TryGetValue(baseKey, out var context))
-                {
-                    var suite = Draft.Suite is { } own && string.Equals(SampleReportContext.ModalityOf(Draft.Scope), SampleModality, StringComparison.Ordinal) ? own : null;
-                    context = SampleReportContext.Build(SampleModality, SampleScenario, suite, Letterhead());
-                    _baseSamples[baseKey] = context;
-                }
-                _sample = new SampleReport(SampleReportContext.ForLayout(context, Draft.Layout), key);
-                _sampleKey = key;
-            }
-            catch (Exception ex)
-            {
-                LogService.Warn("The sample data of the report designer's canvas could not be made; the canvas shows block cards.", ex);
-                _sampleFailed = true;
-                _sample = null;
-            }
+                if (_baseSamples.TryGetValue(baseKey, out var context)) return context;
+                var suite = Draft.Suite is { } own && string.Equals(SampleReportContext.ModalityOf(Draft.Scope), SampleModality, StringComparison.Ordinal) ? own : null;
+                context = SampleReportContext.Build(SampleModality, SampleScenario, suite, SampleReportContext.PracticeLetterhead());
+                _baseSamples[baseKey] = context;
+                return context;
+            }, Draft.Layout, key);
+            _sampleFailed = _sample is null;
+            _sampleKey = _sample is null ? null : key;
             Palette.Sample = _sample;
             return _sample;
         }
     }
 
     private string SampleKey() => SampleModality + "|" + SampleScenario + "|" + SampleReportContext.DataKey(Draft.Layout);
-
-    private static ReportLetterhead? Letterhead()
-    {
-        try { return PracticeBrandManager.LoadLetterhead(); }
-        catch (Exception ex)
-        {
-            LogService.Warn("The practice letterhead could not be read for the canvas's sample data; using a sample letterhead.", ex);
-            return null;
-        }
-    }
 
     private void InvalidateSample()
     {

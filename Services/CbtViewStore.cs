@@ -9,23 +9,37 @@ using Olympus_2.Models.Cbt;
 namespace Olympus_2.Services;
 
 /// <summary>
-/// Keeps each account's CBT page choices in <see cref="AppSettings"/>: the view (<c>Cbt.&lt;user id&gt;.View</c>: Page or Shelves) and
+/// Keeps each account's CBT page choices in <see cref="AppSettings"/>: the view (<c>Cbt.&lt;user id&gt;.View</c>: Page or Cards; the older value "shelves" reads as Cards), whether the
+/// Cards view shows a description line under each content row (<c>.Descriptions</c>), whether its side panel is open (<c>.Panel</c>), and
 /// the pages it opened last (<c>Cbt.&lt;user id&gt;.Recent</c>: "Library:section id" entries, newest first, the id empty for a
 /// library's top page). Nothing is kept when no one is signed in; a failure is logged and the page goes on with the defaults.
 /// </summary>
 public static class CbtViewStore
 {
     public const string Page = "page";
-    public const string Shelves = "shelves";
+    public const string Cards = "cards";
+
+    /// <summary>The Cards view's value before 2.49.0 (D288: the Shelves view became the Cards view).</summary>
+    private const string OldShelves = "shelves";
 
     /// <summary>How many recently viewed pages are kept.</summary>
     public const int RecentCount = 6;
 
     private static string? Key(string name) => GlobalConfig.currentUser?.UserId is { } id ? $"Cbt.{id}.{name}" : null;
 
-    public static bool LoadShelves() => Read("View") == Shelves;
+    public static bool LoadCards() => Read("View") is Cards or OldShelves;
 
-    public static void SaveShelves(bool shelves) => Write("View", shelves ? Shelves : Page);
+    public static void SaveCards(bool cards) => Write("View", cards ? Cards : Page);
+
+    /// <summary>The Cards view shows one description line under each content row (off by default).</summary>
+    public static bool LoadDescriptions() => Read("Descriptions") == "on";
+
+    public static void SaveDescriptions(bool on) => Write("Descriptions", on ? "on" : "off");
+
+    /// <summary>The Cards view's side panel (preview and addenda) is open (on by default).</summary>
+    public static bool LoadPanel() => Read("Panel") != "closed";
+
+    public static void SavePanel(bool open) => Write("Panel", open ? "open" : "closed");
 
     /// <summary>The recently viewed pages, newest first.</summary>
     public static List<(string Library, int? SectionId)> LoadRecent() => ParseRecent(Read("Recent"));

@@ -534,11 +534,15 @@
     <Thickness x:Key="ScreenPadding">32,24</Thickness>
     <!-- The width of a PDF page at 100 % zoom in a document or report preview -->
     <x:Double x:Key="DocumentPageWidth">880</x:Double>
-    <!-- CBT Shelves view: a tile and its picture area (the sizes of a QC room tile and a style preview) -->
+    <!-- CBT Cards view: a section card and the Recently viewed tiles, and a picture area (the sizes of a QC room tile and a style preview) -->
     <x:Double x:Key="CbtTileWidth">280</x:Double>
     <x:Double x:Key="CbtTileMediaHeight">150</x:Double>
     <!-- The tile's inside: CbtTileWidth less InsetRowPadding and the border (a Button's content does not stretch) -->
     <x:Double x:Key="CbtTileContentWidth">254</x:Double>
+    <!-- A CBT section's picture on its row, in place of the icon -->
+    <x:Double x:Key="CbtSectionPictureSize">40</x:Double>
+    <!-- A CBT section card's picture: a banner across the top of the card (D288) -->
+    <x:Double x:Key="CbtSectionBannerHeight">96</x:Double>
     <Thickness x:Key="ScreenHeaderPadding">32,20</Thickness>
     <x:Double x:Key="SectionSpacing">24</x:Double>
     <x:Double x:Key="CardIconTileSize">56</x:Double>
@@ -593,9 +597,9 @@
     <x:Double x:Key="QcTrendHeight">220</x:Double>
     <x:Double x:Key="QcTrendHeightLarge">380</x:Double>
     <x:Double x:Key="QcSingleUnitGridMaxHeight">560</x:Double>
-    <!-- QC floor plan: room tiles, the overview's calendar days and health cards, the details bar -->
-    <x:Double x:Key="QcRoomTileMinWidth">280</x:Double>
-    <x:Double x:Key="QcRoomTileMinHeight">104</x:Double>
+    <!-- Room floor plans (QC page, Site Workspace Units tab): room tiles; the QC overview's calendar days and health cards, the details bar -->
+    <x:Double x:Key="RoomTileMinWidth">280</x:Double>
+    <x:Double x:Key="RoomTileMinHeight">104</x:Double>
     <x:Double x:Key="QcCalendarDayMinHeight">96</x:Double>
     <x:Double x:Key="QcHealthCardWidth">200</x:Double>
     <x:Double x:Key="QcRingSize">96</x:Double>

@@ -246,6 +246,83 @@ public class SiteWorkspaceViewModelTests
     }
 
     [AvaloniaFact]
+    public void The_units_tab_floor_plan_shows_a_tile_per_unit_selects_like_a_row_and_is_remembered()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, never) = Seed();
+        SignIn();
+        using (var connection = Db.Open())   // the settings table as the app has it at start-up (made by the suite seeder)
+        {
+            Db.Execute(connection, AppSettings.TableSql);
+            Db.Execute(connection, "ALTER TABLE AppSettings ADD COLUMN Uid TEXT");
+        }
+
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site);
+            page.GoTo(WorkspaceTabKind.Units);
+            Assert.True(page.ShowsUnitsViewSwitch);
+            Assert.False(page.IsUnitsFloorPlan);
+            Assert.True(page.ShowsListRows);
+            Assert.False(page.ShowsUnitsFloorPlan);
+
+            // Floor Plan: a group per modality (as the list's headings), a tile per unit with its due state and open follow-ups.
+            page.ShowUnitsFloorPlanCommand.Execute(null);
+            Assert.True(page.ShowsUnitsFloorPlan);
+            Assert.False(page.ShowsListRows);
+            Assert.Contains("by room", page.ListSummary);
+            Assert.Equal(page.Rows.Where(r => r.IsGroupHeader).Select(r => r.Title), page.UnitFloorGroups.Select(g => g.Title));
+            var tiles = page.UnitFloorGroups.SelectMany(g => g.Rows).SelectMany(r => r.Tiles).ToList();
+            Assert.Equal(2, tiles.Count);
+            var ysio = tiles.Single(t => t.Unit.id == failing.id);
+            Assert.Equal("Siemens Ysio", ysio.Room);   // no room: the make and model is the big label
+            Assert.False(ysio.HasModel);
+            Assert.Equal("S/N SN-FAIL", ysio.Serial);
+            Assert.True(ysio.IsOverdue);
+            Assert.Equal("1 open follow-up", ysio.FollowUpsText);
+            var revolution = tiles.Single(t => t.Unit.id == never.id);
+            Assert.Equal("Never tested", revolution.DueText);
+            Assert.False(revolution.HasOpenFollowUps);
+            Assert.Contains(page.UnitFloorGroups, g => g.Hint == "1 unit · 1 overdue");
+
+            // A tile selects its unit's row: the details pane opens, as from the list.
+            ysio.SelectCommand.Execute(null);
+            Assert.Equal(SiteWorkspaceViewModel.UnitKey(failing), page.SelectedRow?.Key);
+            Assert.True(page.HasDetail);
+            Assert.True(ysio.IsSelected);
+            Assert.False(revolution.IsSelected);
+
+            // The modality drop-down applies to the floor plan too; the selected unit stays selected while it is shown.
+            page.UnitModalityFilter = Modalities.XRayRoom;
+            var group = Assert.Single(page.UnitFloorGroups);
+            Assert.Equal(Modalities.XRayRoom, group.Title);
+            Assert.True(Assert.Single(group.Rows.SelectMany(r => r.Tiles)).IsSelected);
+            Assert.True(page.HasDetail);
+            page.UnitModalityFilter = SiteWorkspaceViewModel.AllModalities;
+
+            // The rows follow the tiles per row the control works out.
+            page.UnitTileColumns = 1;
+            Assert.All(page.UnitFloorGroups.SelectMany(g => g.Rows), r => Assert.Single(r.Tiles));
+
+            // Another tab has no switch and no tiles; the view chosen is kept for the account.
+            page.GoTo(WorkspaceTabKind.Tests);
+            Assert.False(page.ShowsUnitsViewSwitch);
+            Assert.False(page.ShowsUnitsFloorPlan);
+            Assert.Equal(!page.HasNoRows, page.ShowsListRows);
+            Assert.Empty(page.UnitFloorGroups);
+            Assert.True(new SiteWorkspaceViewModel().IsUnitsFloorPlan);
+            page.ShowUnitsListCommand.Execute(null);
+            Assert.False(new SiteWorkspaceViewModel().IsUnitsFloorPlan);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
     public void A_units_test_history_lists_each_test_with_its_failures_as_points()
     {
         using var db = TestDatabase.Create();

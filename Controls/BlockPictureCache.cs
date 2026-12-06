@@ -12,7 +12,7 @@ using Olympus_2.Services.Reporting;
 namespace Olympus_2.Controls;
 
 /// <summary>
-/// The block pictures of the report designer (D288), drawn by <see cref="BlockPictures"/> off the UI thread, two at a time, and kept
+/// The block pictures of the report designer (D289), drawn by <see cref="BlockPictures"/> off the UI thread, two at a time, and kept
 /// by key (the block, the page settings, the sample data, the region and the size): a block that did not change is never drawn again.
 /// <see cref="Changed"/> is raised on the UI thread when a picture is ready. The oldest pictures are dropped past
 /// <see cref="Capacity"/>.

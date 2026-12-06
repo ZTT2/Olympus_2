@@ -249,12 +249,12 @@
                                         <views:BlockPalettePane x:Name="PalettePane" Grid.Column="0" DataContext="{Binding Palette}" />
 
                                         <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
-                                        <!-- Sample data and view of the paper (D288): which modality's sample test, which scenario, how the
+                                        <!-- Sample data and view of the paper (D289): which modality's sample test, which scenario, how the
                                              sheets are laid out, and the redline. -->
                                         <WrapPanel x:Name="CanvasToolbar" Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}"
                                                    LineSpacing="{DynamicResource SpaceXs}">
                                             <ComboBox x:Name="SampleModalityPicker" ItemsSource="{Binding SampleModalities}" SelectedItem="{Binding SampleModality}"
-                                                      IsVisible="{Binding ShowsModalityPicker}" MinWidth="200" VerticalAlignment="Center"
+                                                      AutomationProperties.Name="Sample modality" IsVisible="{Binding ShowsModalityPicker}" MinWidth="200" VerticalAlignment="Center"
                                                       ToolTip.Tip="The modality whose sample test the page is drawn with" />
                                             <Border Classes="Segmented" AutomationProperties.Name="Sample data" VerticalAlignment="Center">
                                                 <StackPanel>

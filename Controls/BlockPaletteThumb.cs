@@ -14,7 +14,7 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Controls;
 
 /// <summary>
-/// The picture of a block palette entry (D288, the palette's Pictures switch): the block the entry inserts, drawn by the real renderer
+/// The picture of a block palette entry (D289, the palette's Pictures switch): the block the entry inserts, drawn by the real renderer
 /// with the canvas's sample data at the page body's width and shown small. Nothing shows until the picture is drawn.
 /// </summary>
 public sealed class BlockPaletteThumb : Decorator

@@ -14,7 +14,7 @@ using Olympus_2.Models.Reporting;
 namespace Olympus_2.Controls;
 
 /// <summary>
-/// Editing on the page (D288): double-click a Text or Heading block on the paper to type its text in a box under it. Typing <c>{</c>
+/// Editing on the page (D289): double-click a Text or Heading block on the paper to type its text in a box under it. Typing <c>{</c>
 /// lists the tokens (filtered as you type); <c>}</c> closes the token and applies the text, so the block's picture shows the token's
 /// sample value right away. Enter (Ctrl+Enter in a Text block) or leaving the box applies the text and closes it; Escape closes it.
 /// </summary>

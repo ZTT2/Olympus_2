@@ -37,7 +37,7 @@ public enum SampleScenario
 public sealed record SampleReport(ReportContext Context, string Key);
 
 /// <summary>
-/// A made-up test report context for the report designer's canvas (D288): a sample unit, site and signed test session of a
+/// A made-up test report context for the report designer's canvas (D289): a sample unit, site and signed test session of a
 /// modality, filled from the demonstration reading cases (<see cref="DemoDataService"/>) on the modality's suite, so an MRI
 /// template shows MRI readings and a CT template CT readings. Nothing is read from or written to the database except the suite
 /// of the template's scope when the caller passes it; with no suite the practice suite built into Olympus is used.
@@ -73,6 +73,38 @@ public static class SampleReportContext
             return null;
         }
     });
+
+    /// <summary>
+    /// The sample data for the report designer's canvas: <paramref name="baseContext"/> (made with <see cref="Build"/>; the practice
+    /// letterhead is <see cref="PracticeLetterhead"/>) prepared for <paramref name="layout"/>'s blocks, under <paramref name="key"/>.
+    /// Null when it could not be made: the reason is logged, and the canvas then draws block cards.
+    /// </summary>
+    public static SampleReport? TryMake(Func<ReportContext> baseContext, ReportLayout layout, string key)
+    {
+        try
+        {
+            return new SampleReport(ForLayout(baseContext(), layout), key);
+        }
+        catch (Exception ex)
+        {
+            LogService.Warn("The sample data of the report designer's canvas could not be made; the canvas shows block cards.", ex);
+            return null;
+        }
+    }
+
+    /// <summary>The practice's letterhead for the sample data, or null (the sample letterhead) when it cannot be read.</summary>
+    public static ReportLetterhead? PracticeLetterhead()
+    {
+        try
+        {
+            return PracticeBrandManager.LoadLetterhead();
+        }
+        catch (Exception ex)
+        {
+            LogService.Warn("The practice letterhead could not be read for the canvas's sample data; using a sample letterhead.", ex);
+            return null;
+        }
+    }
 
     /// <summary>
     /// The sample context of a modality and scenario, without the bitmaps and input pages a template's blocks need (see
