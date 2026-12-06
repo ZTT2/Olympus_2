@@ -221,14 +221,16 @@
                             <ItemsControl ItemsSource="{Binding SiteBars}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FollowUpSiteBar">
-                                        <Button Classes="InsightRow" Classes.Active="{Binding IsActive}" ToolTip.Tip="{Binding Tip}"
+                                        <Button Classes="InsightRow StretchRow" Classes.Active="{Binding IsActive}" ToolTip.Tip="{Binding Tip}"
                                                 AutomationProperties.Name="{Binding Tip}"
                                                 Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).ToggleInsightFilterCommand}"
                                                 CommandParameter="{Binding Key}">
-                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                <TextBlock Grid.Column="0" Classes="Body" MaxWidth="{DynamicResource DetailLabelWidth}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Site}" />
-                                                <ProgressBar Grid.Column="1" MinWidth="{DynamicResource FieldMinWidth}" VerticalAlignment="Center" Minimum="0" Maximum="{Binding Most}" Value="{Binding Count}" />
-                                                <TextBlock Grid.Column="2" Classes="Body" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Count}" />
+                                            <!-- Name and bar share the row (names get the larger share, so a long site name reads in full);
+                                                 the count sits in a fixed-width column so the counts line up -->
+                                            <Grid ColumnDefinitions="3*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <TextBlock Grid.Column="0" Classes="Body" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Site}" />
+                                                <ProgressBar Grid.Column="1" MinWidth="0" VerticalAlignment="Center" Minimum="0" Maximum="{Binding Most}" Value="{Binding Count}" />
+                                                <TextBlock Grid.Column="2" Classes="Body" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="{DynamicResource SpaceXl}" TextAlignment="Right" Text="{Binding Count}" />
                                             </Grid>
                                         </Button>
                                     </DataTemplate>
@@ -246,20 +248,24 @@
                         controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}"
                         controls:ListShortcuts.FilterBox="{Binding #FollowUpFilter}">
                     <Grid ColumnDefinitions="Auto,*">
-                        <Border Grid.Column="0" Width="{DynamicResource SideColumnMinWidth}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderColor}">
+                        <!-- Wide enough for "Needs site notified" and a site's short name with its count -->
+                        <Border Grid.Column="0" Width="{DynamicResource InspectorWidth}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderColor}">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                 <ItemsControl ItemsSource="{Binding Folders}" Margin="{DynamicResource CardPadding}" AutomationProperties.Name="Follow-up folders">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:FollowUpFolder">
                                             <Panel>
-                                                <TextBlock Classes="GroupLabel" IsVisible="{Binding IsHeader}" Margin="{DynamicResource SidebarGroupLabelMargin}" Text="{Binding Label}" />
-                                                <Button Classes="FolderRow" Classes.Active="{Binding IsSelected}" IsVisible="{Binding IsFolder}"
+                                                <!-- A group heading (By site): inset like the rows' icons (the rows' padding), with a gap above it -->
+                                                <Border IsVisible="{Binding IsHeader}" Padding="{DynamicResource SegmentPadding}" Margin="{DynamicResource StackGapSm}">
+                                                    <TextBlock Classes="SectionLabel" Text="{Binding Label}" />
+                                                </Border>
+                                                <Button Classes="FolderRow StretchRow" Classes.Active="{Binding IsSelected}" IsVisible="{Binding IsFolder}"
                                                         AutomationProperties.Name="{Binding Label}" ToolTip.Tip="{Binding Label}"
                                                         Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).SelectFolderCommand}"
                                                         CommandParameter="{Binding}">
                                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                                         <LucideIcon Grid.Column="0" Kind="{Binding Icon}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" MaxWidth="{DynamicResource FieldMinWidth}" HorizontalAlignment="Left" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
+                                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
                                                         <TextBlock Grid.Column="2" Classes="Hint" Classes.AlertCount="{Binding ShowsAlert}" VerticalAlignment="Center" Text="{Binding CountText}" />
                                                     </Grid>
                                                 </Button>
@@ -303,11 +309,16 @@
                                             <Border Grid.Column="0" Classes="NotToldDot" VerticalAlignment="Top" Margin="0,6,0,0"
                                                     Classes.Unread="{Binding IsSiteNotTold}" />
                                             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                                                <Grid ColumnDefinitions="3*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <!-- Title | responsible, kept beside the age at the right end (not floating mid-row) | age -->
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                                     <TextBlock Grid.Column="0" Classes="Body RowTitle" Classes.Unread="{Binding IsSiteNotTold}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                                                Text="{Binding Issue.TestName}" ToolTip.Tip="{Binding Issue.TestName}" />
-                                                    <TextBlock Grid.Column="1" Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding ResponsibleText}" ToolTip.Tip="{Binding ResponsibleText}" />
-                                                    <TextBlock Grid.Column="2" Classes="Body" FontWeight="SemiBold" Classes.Old="{Binding IsOld}" Text="{Binding AgeText}" />
+                                                    <!-- A grid, not a horizontal stack, so a long name trims at the cap instead of running over the age -->
+                                                    <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center" MaxWidth="{DynamicResource DetailLabelWidth}">
+                                                        <LucideIcon Grid.Column="0" Kind="UserRound" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedForegroundColor}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding ResponsibleText}" ToolTip.Tip="{Binding ResponsibleText}" />
+                                                    </Grid>
+                                                    <TextBlock Grid.Column="2" Classes="Body" FontWeight="SemiBold" Classes.Old="{Binding IsOld}" MinWidth="{DynamicResource PageCellMinWidth}" TextAlignment="Right" Text="{Binding AgeText}" />
                                                 </Grid>
                                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                                     <controls:StatusBadge Grid.Column="0" Kind="{Binding RowBadgeClass}" Text="{Binding RowBadgeText}" />
@@ -676,7 +687,7 @@
                                                 <ItemsControl ItemsSource="{Binding KnownResponsibles}" IsVisible="{Binding HasKnownResponsibles}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate x:DataType="x:String">
-                                                            <Button Classes="FolderRow" Content="{Binding}"
+                                                            <Button Classes="FolderRow StretchRow" Content="{Binding}"
                                                                     Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).AssignCommand}"
                                                                     CommandParameter="{Binding}" />
                                                         </DataTemplate>

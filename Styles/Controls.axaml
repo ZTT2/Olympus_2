@@ -965,6 +965,12 @@
     <Style Selector="Button.Outline">
         <Setter Property="BorderBrush" Value="{DynamicResource ButtonEdgeBrush}" />
     </Style>
+    <!-- Text of a labelled button: the app's small size (as a hint or a tab), not ShadUI's fixed 14, which read as
+         much smaller than the segments, tabs and text beside it once the app's text sizes grew. Custom rows built on
+         Ghost (site cards, attention tiles) set the size on their own text, so they keep it. -->
+    <Style Selector="Button.Primary, Button.Secondary, Button.Outline, Button.Ghost, Button.Destructive">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+    </Style>
     <!-- Destructive: never a filled red button. Error-coloured text and icon on a transparent background, with
          ErrorBackgroundColor under the pointer. ShadUI colours the content through the template's ContentPresenters
          and paints the hover on Border#HoverBackground (ShadUI 0.2.4 Button theme), so both are overridden here. -->
@@ -987,6 +993,34 @@
          read as active. -->
     <Style Selector="Button.Destructive:disabled">
         <Setter Property="Opacity" Value="0.35" />
+    </Style>
+    <!-- A list row drawn as a button (a site bar, an inbox folder, a library entry): ShadUI's button template lays its
+         content out in a row that gives it unlimited width, so a star column inside collapsed (a bar vanished), a long
+         name was cut off instead of trimmed and right-hand counts sat right after the text. This plain template hands
+         the content the row's full width. The row's own style still sets its colours, padding and corners. -->
+    <Style Selector="Button.StretchRow">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="RowFace" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <!-- Keyboard focus: the hover fill and an accent edge (rows with no edge of their own still show the fill) -->
+    <Style Selector="Button.StretchRow:focus-visible /template/ Border#RowFace">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
     <!-- Buttons with an icon + label -->
     <Style Selector="StackPanel.ButtonContent">
@@ -1056,6 +1090,11 @@
          The template sets its IsVisible itself, so it is made transparent instead. -->
     <Style Selector="ListBoxItem /template/ PathIcon#CheckSelected">
         <Setter Property="Opacity" Value="0" />
+    </Style>
+    <!-- A transparent tick still took its room, so a selected row's columns sat a tick's width left of every other row's
+         (the Test Suites table). With :selected this is a triggered style, which beats the value the template sets. -->
+    <Style Selector="ListBoxItem:selected /template/ PathIcon#CheckSelected">
+        <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="ListBoxItem:pointerover">
         <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />

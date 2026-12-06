@@ -211,6 +211,8 @@
         <!-- ===== Modality strip: one accent bar per modality ===== -->
         <Style Selector="ProgressBar.ModalityBar">
             <Setter Property="Minimum" Value="0" />
+            <!-- The theme's least bar width would run the bar under the name and the count on a narrow window: shrink instead -->
+            <Setter Property="MinWidth" Value="0" />
             <Setter Property="MinHeight" Value="{DynamicResource DashboardBarHeight}" />
             <Setter Property="Height" Value="{DynamicResource DashboardBarHeight}" />
             <Setter Property="VerticalAlignment" Value="Center" />

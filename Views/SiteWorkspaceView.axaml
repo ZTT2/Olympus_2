@@ -186,8 +186,9 @@
                         </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:WorkspaceNode">
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="2">
-                                    <Panel Grid.Column="0" Grid.RowSpan="2" Width="28" VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="2">
+                                    <!-- A site's expander, or a unit's icon level with the unit's name (not floating between its two lines) -->
+                                    <Panel Grid.Column="0" Grid.RowSpan="3" Width="28" VerticalAlignment="Top">
                                         <Button Classes="Ghost IconButton" IsVisible="{Binding CanToggle}" Command="{Binding ToggleCommand}"
                                                 ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding ToggleTip}">
                                             <Panel>
@@ -195,7 +196,8 @@
                                                 <LucideIcon Kind="ChevronRight" IsVisible="{Binding !IsExpanded}" />
                                             </Panel>
                                         </Button>
-                                        <LucideIcon Kind="Monitor" IsVisible="{Binding IsUnit}" HorizontalAlignment="Right"
+                                        <LucideIcon Kind="Monitor" IsVisible="{Binding IsUnit}" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                    Margin="{DynamicResource RowGapY}"
                                                     Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}"
                                                     Foreground="{DynamicResource MutedColor}" />
                                     </Panel>
@@ -205,18 +207,17 @@
                                         <TextBlock Classes="Body" IsVisible="{Binding IsUnit}" Text="{Binding Title}" TextWrapping="NoWrap"
                                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
                                     </Panel>
-                                    <!-- Second line: what it is, then its chips (overdue, due soon, open follow-ups) -->
-                                    <Grid Grid.Column="1" Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Grid.Column="0" Classes="Secondary" Text="{Binding Subtitle}" TextWrapping="NoWrap"
-                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                        <ItemsControl Grid.Column="1" VerticalAlignment="Center" ItemsSource="{Binding Badges}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                        </ItemsControl>
-                                    </Grid>
+                                    <!-- Second line: what it is, in full width; third line: its chips (overdue, due soon, open
+                                         follow-ups), so a row with chips never trims what it is down to "…" -->
+                                    <TextBlock Grid.Column="1" Grid.Row="1" Classes="Secondary" Text="{Binding Subtitle}" TextWrapping="NoWrap"
+                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Subtitle}" />
+                                    <ItemsControl Grid.Column="1" Grid.Row="2" ItemsSource="{Binding Badges}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
