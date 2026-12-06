@@ -23,14 +23,17 @@ public static class MrAcquisition
     /// Fourier, zero-filled). <paramref name="decayReferenceMs"/> is the time at which the object's magnetisation is given (the
     /// effective TE, since the signal models include e^(−TE/T2)); <paramref name="phaseReferenceMs"/> is when off-resonance phase is
     /// zero (0 for a gradient echo, TE for a spin echo). <paramref name="decayPerMs"/> and <paramref name="offResonanceHz"/> may be
-    /// empty for none.
+    /// empty for none. Motion (D267): with <paramref name="motionWeight"/> (per object voxel, 0–1) and <paramref name="lineShiftMm"/> (per
+    /// phase-encode line), each voxel sits <c>weight × shift</c> further along the phase-encode axis while its line is acquired, so a
+    /// periodic shift puts ghosts along that axis (Wood and Henkelman, Med Phys 1985;12:143-151). Weights are taken in eighths.
     /// </summary>
     public static Complex[] Acquire(
         ReadOnlySpan<Complex> magnetisation, ReadOnlySpan<float> decayPerMs, ReadOnlySpan<float> offResonanceHz,
         int nx, int ny, double dxMm, double dyMm,
         int mx, int my, double fovXMm, double fovYMm,
         ReadOnlySpan<double> lineTimesMs, double decayReferenceMs, double phaseReferenceMs,
-        int maxDop = -1, CancellationToken cancellationToken = default)
+        int maxDop = -1, CancellationToken cancellationToken = default,
+        ReadOnlySpan<float> motionWeight = default, ReadOnlySpan<double> lineShiftMm = default)
     {
         int n = nx * ny;
         if (nx < 1 || ny < 1 || mx < 1 || my < 1) throw new ArgumentOutOfRangeException(nameof(nx), "Grid and matrix sizes must be positive.");
@@ -40,6 +43,24 @@ public static class MrAcquisition
         if (lineTimesMs.Length != my) throw new ArgumentException("Give one time per phase-encode line.", nameof(lineTimesMs));
         if (!(dxMm > 0 && dyMm > 0 && fovXMm > 0 && fovYMm > 0)) throw new ArgumentOutOfRangeException(nameof(dxMm), "Spacings and FOVs must be positive.");
 
+        bool moving = motionWeight.Length != 0 && lineShiftMm.Length != 0;
+        if (moving && motionWeight.Length != n) throw new ArgumentException("The motion weights must match the object.", nameof(motionWeight));
+        if (moving && lineShiftMm.Length != my) throw new ArgumentException("Give one shift per phase-encode line.", nameof(lineShiftMm));
+        const int Levels = 8;
+        byte[] level = [];
+        Complex[] shiftFactor = [];
+        if (moving)
+        {
+            level = new byte[n];
+            for (int v = 0; v < n; v++) level[v] = (byte)Math.Clamp(Math.Round(motionWeight[v] * Levels), 0, Levels);
+            shiftFactor = new Complex[my * (Levels + 1)];
+            for (int p = 0; p < my; p++)
+            {
+                double k = (p - my / 2) / fovYMm;
+                for (int l = 0; l <= Levels; l++)
+                    shiftFactor[p * (Levels + 1) + l] = Complex.FromPolarCoordinates(1, -2 * Math.PI * k * lineShiftMm[p] * l / Levels);
+            }
+        }
         Complex[] m = magnetisation.ToArray();
         float[] r = decayPerMs.ToArray();
         float[] df = offResonanceHz.ToArray();
@@ -81,6 +102,7 @@ public static class MrAcquisition
                     Complex value = m[v];
                     if (value == Complex.Zero) continue;
                     if (r.Length != 0 || df.Length != 0) value = Weighted(value, r, df, v, t, decayReferenceMs, phaseReferenceMs);
+                    if (moving && level[v] != 0) value *= shiftFactor[p * (Levels + 1) + level[v]];
                     sum += value * peEncode[encodeRow + y];
                 }
                 line[p] = sum * dyMm;

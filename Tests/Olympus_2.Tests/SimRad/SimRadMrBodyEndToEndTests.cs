@@ -43,6 +43,9 @@ public sealed class SimRadMrBodyEndToEndTests
                     double.Parse(parts[1], CultureInfo.InvariantCulture), true)],
             };
         }
+        // OLYMPUS_MR_GCS=6: a patient who cannot hold their breath (free breathing, D267)
+        if (int.TryParse(Environment.GetEnvironmentVariable("OLYMPUS_MR_GCS"), CultureInfo.InvariantCulture, out int gcs))
+            order = order with { Neuro = new SimImagingNeuro(gcs, null, null, null) };
         var sw = Stopwatch.StartNew();
         SimImagingResult? result = await modality.MakeAsync(
             new SimRadJob(order, Olympus.Simulation.Phantoms.Anatomy.AnatomicalPhantom.AdultMale, Path.Combine(Dir, "mri-abdomen_80kg")), ct);
