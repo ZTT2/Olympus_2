@@ -230,24 +230,52 @@ public static class CbtLibrary
 
     /// <summary>
     /// Copies a file the user chose into the CBT folder (adding " (2)", " (3)" … when the name is taken) and returns its portable
-    /// stored path. Refuses a file over <see cref="MaxFileBytes"/>.
+    /// stored path. Refuses a file over <see cref="MaxFileBytes"/>, a file whose type does not fit <paramref name="kind"/> (no programs
+    /// or shortcuts sync to every computer), and DICOM files, which can hold patient details (D28).
     /// </summary>
-    public static string CopyIntoLibrary(string sourceFile)
+    public static string CopyIntoLibrary(string sourceFile, string kind)
     {
         ClientAccess.EnsureCanEdit();
+        var ext = Path.GetExtension(sourceFile);
+        var bare = ext.TrimStart('.');
+        if (bare.Equals("dcm", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The CBT library does not take DICOM files: they can hold patient details. " +
+                                        "Save the image as a picture with no patient details, then add the picture.");
+        var allowed = AllowedExtensions(kind);
+        if (!allowed.Contains(bare, StringComparer.OrdinalIgnoreCase))
+            throw new ArgumentException($"A {CbtKindName(kind)} takes these file types: {string.Join(", ", allowed.Select(e => e.ToUpperInvariant()))}.");
         var size = new FileInfo(sourceFile).Length;
         if (size > MaxFileBytes)
             throw new ArgumentException($"This file is {size / (1024 * 1024):N0} MB. The CBT library takes files up to {MaxFileBytes / (1024 * 1024):N0} MB, " +
                                         "so that it can sync. Shorten or compress the video, or add it as a web link.");
         Directory.CreateDirectory(Folder);
         var name = GlobalConfig.SafeFileName(Path.GetFileNameWithoutExtension(sourceFile), "file");
-        var ext = Path.GetExtension(sourceFile);
+        // A name is taken by a file on disk, and also by a row whose file has not arrived yet (pulled, still downloading):
+        // otherwise the download would later overwrite the new item's file (as in SiteDocuments).
+        var named = Db.Query("SELECT FilePath FROM CbtNodes WHERE FilePath IS NOT NULL", r => r.Str(0))
+            .Where(p => p is not null).Select(p => p!.Replace('\\', '/')).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool Taken(string path) => File.Exists(path) || named.Contains(GlobalConfig.ToStoredAssetPath(path).Replace('\\', '/'));
         var target = Path.Combine(Folder, name + ext);
-        for (var i = 2; File.Exists(target); i++)
+        for (var i = 2; Taken(target); i++)
             target = Path.Combine(Folder, $"{name} ({i}){ext}");
         File.Copy(sourceFile, target);
         return GlobalConfig.ToStoredAssetPath(target);
     }
+
+    /// <summary>The file types an item of <paramref name="kind"/> takes, without the dot (DICOM never: D28).</summary>
+    public static IReadOnlyList<string> AllowedExtensions(string kind) => kind switch
+    {
+        CbtKinds.Video => Services.AttachableFileTypes.Videos,
+        CbtKinds.Picture => Services.AttachableFileTypes.Images,
+        _ => Services.AttachableFileTypes.Documents.Where(e => e != "dcm").ToArray()
+    };
+
+    private static string CbtKindName(string kind) => kind switch
+    {
+        CbtKinds.Video => "video",
+        CbtKinds.Picture => "picture",
+        _ => "file"
+    };
 
     /// <summary>Deletes a copied file that no item names any more (best effort, after the write that let it go).</summary>
     public static void RemoveUnusedFiles(IEnumerable<string?> storedPaths)

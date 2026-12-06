@@ -155,7 +155,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:CbtLibraryCard">
                                 <Button Classes="Outline" Height="NaN" Margin="0,0,16,0" Padding="{DynamicResource PanelPadding}"
-                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" VerticalAlignment="Stretch" VerticalContentAlignment="Top"
                                         Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).OpenLibraryCommand}"
                                         CommandParameter="{Binding Library}">
                                     <StackPanel Spacing="{DynamicResource SpaceSm}">

@@ -149,7 +149,7 @@ public class CbtLibraryTests
         File.WriteAllText(source, "%PDF-1.4 test");
         try
         {
-            var stored = CbtLibrary.CopyIntoLibrary(source);
+            var stored = CbtLibrary.CopyIntoLibrary(source, CbtKinds.File);
             Assert.StartsWith("Cbt/", stored);
             var id = CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, null, CbtKinds.File, "Checklist", FilePath: stored));
             var file = CbtLibrary.Get(id)!.ResolvedFile!;
@@ -162,6 +162,51 @@ public class CbtLibraryTests
         finally
         {
             File.Delete(source);
+        }
+    }
+
+    [Fact]
+    public void DICOM_files_and_files_of_the_wrong_type_are_refused()
+    {
+        using var db = TestDatabase.Create();
+        var folder = Path.Combine(Path.GetTempPath(), $"cbt-types-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string Make(string name)
+            {
+                var path = Path.Combine(folder, name);
+                File.WriteAllText(path, "x");
+                return path;
+            }
+
+            Assert.Contains("patient details", Assert.Throws<ArgumentException>(() => CbtLibrary.CopyIntoLibrary(Make("case.DCM"), CbtKinds.File)).Message);
+            Assert.Throws<ArgumentException>(() => CbtLibrary.CopyIntoLibrary(Make("setup.exe"), CbtKinds.File));
+            Assert.Throws<ArgumentException>(() => CbtLibrary.CopyIntoLibrary(Make("notes.pdf"), CbtKinds.Video));
+            Assert.Throws<ArgumentException>(() => CbtLibrary.CopyIntoLibrary(Make("clip.mp4"), CbtKinds.Picture));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void A_copied_file_never_takes_the_name_of_a_pulled_file_not_yet_downloaded()
+    {
+        using var db = TestDatabase.Create();
+        var pending = CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, null, CbtKinds.Video, "Pulled", FilePath: "Cbt/lesson.mp4"));
+        Assert.True(CbtLibrary.Get(pending)!.FileMissing);
+        var source = Path.Combine(Path.GetTempPath(), $"cbt-name-{Guid.NewGuid():N}", "lesson.mp4");
+        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+        File.WriteAllText(source, "x");
+        try
+        {
+            Assert.Equal("Cbt/lesson (2).mp4", CbtLibrary.CopyIntoLibrary(source, CbtKinds.Video).Replace('\\', '/'));
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(source)!, true);
         }
     }
 

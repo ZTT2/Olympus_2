@@ -141,7 +141,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         {
             CbtKinds.Video => AttachableFileTypes.PickerFilter("Videos", AttachableFileTypes.Videos),
             CbtKinds.Picture => AttachableFileTypes.PickerFilter("Pictures", AttachableFileTypes.Images),
-            _ => AttachableFileTypes.PickerFilter()
+            _ => AttachableFileTypes.PickerFilter("Documents", CbtLibrary.AllowedExtensions(CbtKinds.File))
         };
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
@@ -245,7 +245,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         ValidationMessage = Attempt(() =>
         {
             var path = StoredPath.NullIfBlank();
-            if (TakesFile && NewFile is not null) path = copied = CbtLibrary.CopyIntoLibrary(NewFile);
+            if (TakesFile && NewFile is not null) path = copied = CbtLibrary.CopyIntoLibrary(NewFile, Kind);
             var node = (_existing ?? new CbtNode(0, _library, _parentId, Kind, string.Empty)) with
             {
                 Title = Title!.Trim(),
