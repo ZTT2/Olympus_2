@@ -69,6 +69,13 @@ public partial class UnitEditorViewModel : ViewModelBase
         Notes = existing.Notes;
         Owner = existing.Owner;
         ManufactureDate = existing.ManufactureDate;
+        ServiceStatus = UnitServiceStatus.Normalize(existing.ServiceStatus);
+        InstallDate = existing.InstallDate;
+        AcceptanceTestDate = existing.AcceptanceTestDate;
+        SoftwareVersion = existing.SoftwareVersion;
+        Location = existing.Location;
+        ServiceContact = existing.ServiceContact;
+        ServiceContract = existing.ServiceContract;
         var previous = Photo;
         Photo = ImageService.TryLoad(existing.PhotoPath);
         _photoChanged = false;
@@ -163,6 +170,16 @@ public partial class UnitEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _notes;
     [ObservableProperty] private string? _owner;
     [ObservableProperty] private DateTime? _manufactureDate;
+    [ObservableProperty] private string _serviceStatus = UnitServiceStatus.InService;
+    [ObservableProperty] private DateTime? _installDate;
+    [ObservableProperty] private DateTime? _acceptanceTestDate;
+    [ObservableProperty] private string? _softwareVersion;
+    [ObservableProperty] private string? _location;
+    [ObservableProperty] private string? _serviceContact;
+    [ObservableProperty] private string? _serviceContract;
+
+    /// <summary>In service, Out of service, Retired.</summary>
+    public IReadOnlyList<string> ServiceStatusOptions => UnitServiceStatus.All;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPhoto))]
     private Bitmap? _photo;
@@ -338,6 +355,13 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.Owner = Owner?.Trim();
         unit.TestIntervalMonths = interval;
         unit.ManufactureDate = ManufactureDate?.Date;
+        unit.ServiceStatus = UnitServiceStatus.ToStored(ServiceStatus);
+        unit.InstallDate = InstallDate?.Date;
+        unit.AcceptanceTestDate = AcceptanceTestDate?.Date;
+        unit.SoftwareVersion = Blank(SoftwareVersion);
+        unit.Location = Blank(Location);
+        unit.ServiceContact = Blank(ServiceContact);
+        unit.ServiceContract = Blank(ServiceContract);
 
         // A new file name for each new photo: a save that fails (a duplicate serial number) or a unit sharing another
         // unit's serial number never replaces another unit's photo file.
@@ -381,6 +405,9 @@ public partial class UnitEditorViewModel : ViewModelBase
         ChangedBanner.Dispose();
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
+
+    /// <summary>Trimmed text, or null when nothing was typed.</summary>
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     /// <summary>The saved unit (after a successful save).</summary>
     public Units? Result { get; private set; }

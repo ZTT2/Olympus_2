@@ -298,7 +298,7 @@ public sealed class ScopeAndAccountTests : IDisposable
     [Fact]
     public void Client_accounts_pull_only_the_tables_the_Client_Report_Viewer_shows_and_the_reference_data()
     {
-        Assert.Equal(new[] { "DoseReports", "ImageAnnotations", "ImageSeries", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
+        Assert.Equal(new[] { "ClinicalProtocols", "DoseReports", "ImageAnnotations", "ImageSeries", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
             "TestSessions", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }

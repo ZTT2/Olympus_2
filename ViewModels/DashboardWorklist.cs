@@ -49,8 +49,12 @@ public enum WorkAction
 /// Where the Dashboard asks the shell to go: a page and, on the Equipment Manager, a site, unit and unit tab
 /// (the same as a search result, <see cref="HomeViewModel.OpenSearchHit"/>).
 /// </summary>
-public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null)
+public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null,
+    int? SessionId = null)
 {
+    /// <summary>On the Test Results tab: the test session to select and open (the Site Workspace's Open Test).</summary>
+    public bool OpensSession => SessionId is not null;
+
     /// <summary>The Equipment Manager's Test Results tab (the unit tab a test search result opens).</summary>
     public const int TestResultsTab = 1;
 }

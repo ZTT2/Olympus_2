@@ -24,7 +24,8 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
 
     protected override IReadOnlySet<int>? VisibleSiteIds() => ClientAccess.VisibleSiteIds(GlobalConfig.currentUser);
 
-    // The unit tabs here: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images.
+    // The unit tabs here: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images, Protocols.
+    protected override int ProtocolsTabIndex => 7;
     protected override int DesignsTabIndex => 4;
     protected override int ReportsTabIndex => 5;
     protected override int ServiceLogTabIndex => -1;

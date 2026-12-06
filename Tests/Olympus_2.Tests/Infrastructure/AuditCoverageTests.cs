@@ -29,7 +29,10 @@ public class AuditCoverageTests
                 ["SiteID"] = "Site", ["Modality"] = "Modality", ["Make"] = "Make", ["Model"] = "Model", ["SerialNumber"] = "SerialNumber",
                 ["ModelNumber"] = "ModelNumber", ["LocalID"] = "LocalID", ["Department"] = "Department", ["Photopath"] = "Photopath",
                 ["Room"] = "Room", ["Notes"] = "Notes", ["Owner"] = "Owner", ["ReferenceModelID"] = "ReferenceModel",
-                ["TestIntervalMonths"] = "TestIntervalMonths", ["ManufactureDate"] = "ManufactureDate"
+                ["TestIntervalMonths"] = "TestIntervalMonths", ["ManufactureDate"] = "ManufactureDate",
+                ["ServiceStatus"] = "ServiceStatus", ["InstallDate"] = "InstallDate", ["AcceptanceTestDate"] = "AcceptanceTestDate",
+                ["SoftwareVersion"] = "SoftwareVersion", ["Location"] = "Location", ["ServiceContact"] = "ServiceContact",
+                ["ServiceContract"] = "ServiceContract"
             },
             new Dictionary<string, string>()),
         new("Site", "Models/EquipmentManager.cs", "EditSite", "Sites",

@@ -23,7 +23,10 @@ public static class EquipmentManager
 
     private const string UnitColumns =
         "ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, " +
-        "LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate";
+        "LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, " +
+        "ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract";
+
+    private static string? Day(System.DateTime? date) => date?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     // ------------------------------------------------------------------ sites
 
@@ -141,6 +144,7 @@ public static class EquipmentManager
         foreach (var contact in Db.Query(transaction, "SELECT ID, Name FROM SiteContacts WHERE SiteID = $id", r => (Id: r.GetInt32(0), Name: r.Str(1)), ("$id", id)))
             AuditTrail.Record(transaction, "SiteContact", Text(contact.Id), AuditTrail.Deleted, "Name", contact.Name, null);
         Db.Execute(transaction, "DELETE FROM SiteContacts WHERE SiteID = $id", ("$id", id));
+        ClinicalProtocols.DeleteForSite(transaction, id);   // the site's protocol library (its units are gone)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link
@@ -161,7 +165,8 @@ public static class EquipmentManager
         SerialNumber = r.Str(5), ModelNumber = r.Str(6), LocalID = r.Str(7), Department = r.Str(8),
         PhotoPath = r.Str(9), Room = r.Str(10), LastTested = r.Date(11), CurrentStatus = r.Str(12),
         Notes = r.Str(13), Owner = r.Str(14), ReferenceModelID = r.Int(15), TestIntervalMonths = r.Int(16),
-        ManufactureDate = r.Date(17)
+        ManufactureDate = r.Date(17), ServiceStatus = r.Str(18), InstallDate = r.Date(19), AcceptanceTestDate = r.Date(20),
+        SoftwareVersion = r.Str(21), Location = r.Str(22), ServiceContact = r.Str(23), ServiceContract = r.Str(24)
     };
 
     private static (string, object?)[] UnitParameters(Units u) =>
@@ -171,7 +176,10 @@ public static class EquipmentManager
         ("$Department", u.Department), ("$Photopath", u.PhotoPath), ("$Room", u.Room),
         ("$LastTested", u.LastTested), ("$CurrentStatus", u.CurrentStatus), ("$Notes", u.Notes),
         ("$Owner", u.Owner), ("$ReferenceModelID", u.ReferenceModelID), ("$TestIntervalMonths", u.TestIntervalMonths),
-        ("$ManufactureDate", u.ManufactureDate?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+        ("$ManufactureDate", Day(u.ManufactureDate)),
+        ("$ServiceStatus", UnitServiceStatus.ToStored(u.ServiceStatus)), ("$InstallDate", Day(u.InstallDate)),
+        ("$AcceptanceTestDate", Day(u.AcceptanceTestDate)), ("$SoftwareVersion", u.SoftwareVersion), ("$Location", u.Location),
+        ("$ServiceContact", u.ServiceContact), ("$ServiceContract", u.ServiceContract),
         ("$ID", u.id)
     ];
 
@@ -186,8 +194,8 @@ public static class EquipmentManager
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var id = Db.Insert(transaction, """
-                                           INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate)
-                                           SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate
+                                           INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract)
+                                           SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate, $ServiceStatus, $InstallDate, $AcceptanceTestDate, $SoftwareVersion, $Location, $ServiceContact, $ServiceContract
                                            WHERE NOT EXISTS (SELECT 1 FROM Units WHERE SerialNumber = $SerialNumber)
                                            """, UnitParameters(unit));
         var added = id > 0;   // 0: a unit with that serial number was already there, nothing inserted
@@ -222,9 +230,15 @@ public static class EquipmentManager
                                 SET SiteID = $SiteID, Modality = $Modality, Make = $Make, Model = $Model, SerialNumber = $SerialNumber,
                                     ModelNumber = $ModelNumber, LocalID = $LocalID, Department = $Department, Photopath = $Photopath,
                                     Room = $Room, Notes = $Notes, Owner = $Owner, ReferenceModelID = $ReferenceModelID,
-                                    TestIntervalMonths = $TestIntervalMonths, ManufactureDate = $ManufactureDate
+                                    TestIntervalMonths = $TestIntervalMonths, ManufactureDate = $ManufactureDate,
+                                    ServiceStatus = $ServiceStatus, InstallDate = $InstallDate, AcceptanceTestDate = $AcceptanceTestDate,
+                                    SoftwareVersion = $SoftwareVersion, Location = $Location, ServiceContact = $ServiceContact,
+                                    ServiceContract = $ServiceContract
                                 WHERE ID = $ID
                                 """, parameters);
+        // A unit moved to another site takes its clinical protocols along, off the old site's library.
+        if (before is not null && unit.id is { } movedId && unit.SiteID is { } newSite && before.SiteID != newSite)
+            ClinicalProtocols.MoveUnitToSite(transaction, movedId, newSite);
         if (before is not null)
             AuditTrail.RecordChanges(transaction, UnitEntity, (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
@@ -243,6 +257,13 @@ public static class EquipmentManager
                 ("ReferenceModel", ReferenceModelName(transaction, before.ReferenceModelID), ReferenceModelName(transaction, unit.ReferenceModelID)),
                 ("TestIntervalMonths", before.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture), unit.TestIntervalMonths?.ToString(CultureInfo.InvariantCulture)),
                 ("ManufactureDate", before.ManufactureDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), unit.ManufactureDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                ("ServiceStatus", UnitServiceStatus.ToStored(before.ServiceStatus), UnitServiceStatus.ToStored(unit.ServiceStatus)),
+                ("InstallDate", Day(before.InstallDate), Day(unit.InstallDate)),
+                ("AcceptanceTestDate", Day(before.AcceptanceTestDate), Day(unit.AcceptanceTestDate)),
+                ("SoftwareVersion", before.SoftwareVersion, unit.SoftwareVersion),
+                ("Location", before.Location, unit.Location),
+                ("ServiceContact", before.ServiceContact, unit.ServiceContact),
+                ("ServiceContract", before.ServiceContract, unit.ServiceContract),
             });
         transaction.Commit();
         return true;
@@ -287,6 +308,7 @@ public static class EquipmentManager
         ShieldingManager.EnsureNoLockedDesigns(transaction, id, label);   // D127
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);
+        ClinicalProtocols.DeleteForUnit(transaction, id);
         ReferenceComponents.DeleteForUnit(transaction, id);
         ShieldingManager.DeleteDesignsForUnit(transaction, id, afterCommit);
         Imaging.ImageSeriesManager.DeleteForUnit(transaction, id, afterCommit);

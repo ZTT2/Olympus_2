@@ -18,7 +18,7 @@ namespace Olympus_2.Controls;
 /// <item>Keys: <c>controls:DialogKeys.SaveCommand</c> (Ctrl+S) and <c>controls:DialogKeys.CancelCommand</c> (Esc) on the view's root; Enter runs the Primary button (handled by <c>DialogKeys</c>, so the innermost dialog wins), never in a multi-line box.</item>
 /// <item>Esc and Close run the same command as Cancel, so an unsaved-changes check in it is never skipped.</item>
 /// <item>Validation: the footer message plus, per field, <c>Classes.Error</c> on the box and an <c>ErrorText</c> line under it, from <c>&lt;Field&gt;Error</c> properties in the view model.</item>
-/// <item><c>ShowKeyHints="False"</c> on dialogs narrower than <c>DialogWidthLg</c>, where the hints crowd the buttons.</item>
+/// <item>Key hints are off by default: the Cancel and Primary buttons' tooltips name Esc and Ctrl+S. <c>ShowKeyHints="True"</c> brings the hint chips back.</item>
 /// </list>
 /// </summary>
 public class DialogFooter : TemplatedControl
@@ -45,7 +45,7 @@ public class DialogFooter : TemplatedControl
         AvaloniaProperty.Register<DialogFooter, bool>(nameof(IsPrimaryEnabled), true);
 
     public static readonly StyledProperty<bool> ShowKeyHintsProperty =
-        AvaloniaProperty.Register<DialogFooter, bool>(nameof(ShowKeyHints), true);
+        AvaloniaProperty.Register<DialogFooter, bool>(nameof(ShowKeyHints), false);
 
     /// <summary>The validation or status message; shown in the ErrorText style when not empty.</summary>
     public string? Message
@@ -98,7 +98,10 @@ public class DialogFooter : TemplatedControl
         set => SetValue(IsPrimaryEnabledProperty, value);
     }
 
-    /// <summary>Shows the "Ctrl+S" and "Esc" key hints before the buttons (true by default).</summary>
+    /// <summary>
+    /// Shows the "Ctrl+S" and "Esc" key hints before the buttons. False by default (Zack, 2026-12-06: the hints repeated the
+    /// buttons beside them); the buttons' tooltips name the keys instead.
+    /// </summary>
     public bool ShowKeyHints
     {
         get => GetValue(ShowKeyHintsProperty);

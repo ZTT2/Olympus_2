@@ -3809,7 +3809,8 @@ The Details tab of a unit, shared by the Equipment Manager and the Client Report
 |---|---|---|
 | Photo frame | `Photo` | Unit photo or placeholder. |
 | Title block | `Details.Make`, `Details.Model`, `Details.Modality`; visible by `ShowTitle` | Names the unit. |
-| Wrapping DetailField panel | `Details.SerialNumber`, `ModelNumber`, `LocalID`, `RoomNumber`, `Department`, `Owner` (Primary physicist), `LastTestDate`, `CurrentTestStatus`, `NextDue`, `TestInterval`; dash when null | Facts that wrap at larger text sizes. |
+| Wrapping DetailField panel | `Details.SerialNumber`, `ModelNumber`, `LocalID`, `RoomNumber`, `Department`, `Owner` (Primary physicist), `LastTestDate`, `CurrentTestStatus`, `NextDue`, `TestInterval`, `ServiceStatus` (error colour when out of service), `Location`, `SoftwareVersion`, `Manufactured`, `Installed`, `AcceptanceTest`, `ServiceContact`, `ServiceContract`; dash when null | Facts that wrap at larger text sizes. |
+| MODEL SPECIFICATIONS | `Details.ReferenceModelName`, `ReferenceCompleteness`, `ModelSpecs`; Expand button bound to `ExpandCommand` | The reference model's values in a box that scrolls inside `CardBodyMaxHeight`, in `SpecColumnWidth` columns; Expand opens `SpecSheetView`. |
 | NOTES callout | `Details.Notes` | Notes text. |
 
 ### UnitDetailsCard.axaml.cs
@@ -3821,7 +3822,13 @@ Code-behind declaring the three styled properties.
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `UnitDetailsCard` (partial class : UserControl) | - | - | The card; constructor calls `InitializeComponent`. |
-| State properties | - | - | `Details` (SelectedUnitDetails?), `Photo` (IImage?), `ShowTitle` (bool, default true). |
+| State properties | - | - | `Details` (SelectedUnitDetails?), `Photo` (IImage?), `ShowTitle` (bool, default true), `ExpandCommand` (ICommand?; the Expand button shows only when set). |
+
+### SpecSheetView.axaml (+ .cs)
+
+`Views/SpecSheetView.axaml`
+
+The Expand dialog (`SpecSheetViewModel`): a wide dialog card (`DialogWidthEditorWide`) with the header, a scrolling body of section columns (`SpecColumnWidth` each, wrapping; group label, divider, note, label and selectable value per fact), and a footer with the sheet's actions and Close (`DialogKeys.CancelCommand` → `CloseCommand`).
 
 ## Views/Simulation
 

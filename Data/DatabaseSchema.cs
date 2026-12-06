@@ -53,7 +53,14 @@ public static class DatabaseSchema
                                         Owner  TEXT,
                                         ReferenceModelID INTEGER,
                                         TestIntervalMonths INTEGER,
-                                        ManufactureDate DATETIME);
+                                        ManufactureDate DATETIME,
+                                        ServiceStatus TEXT,
+                                        InstallDate DATETIME,
+                                        AcceptanceTestDate DATETIME,
+                                        SoftwareVersion TEXT,
+                                        Location TEXT,
+                                        ServiceContact TEXT,
+                                        ServiceContract TEXT);
                                     """;
 
     private const string UsersSql = """
@@ -111,8 +118,11 @@ public static class DatabaseSchema
             Db.Execute(connection, UsersSql);
 
             // Added after the first release: the reference model (Resources page) a unit is an instance of, then, with the
-            // X-ray room suite, the date the unit was made, read by formulas as {unit.manufactureDate}.
-            Db.EnsureColumns(connection, "Units", ("ReferenceModelID", "INTEGER"), ("ManufactureDate", "DATETIME"));
+            // X-ray room suite, the date the unit was made, read by formulas as {unit.manufactureDate}; then (2026-12) the
+            // unit's service status, install and acceptance dates, software version, location and service contact.
+            Db.EnsureColumns(connection, "Units", ("ReferenceModelID", "INTEGER"), ("ManufactureDate", "DATETIME"),
+                ("ServiceStatus", "TEXT"), ("InstallDate", "DATETIME"), ("AcceptanceTestDate", "DATETIME"), ("SoftwareVersion", "TEXT"),
+                ("Location", "TEXT"), ("ServiceContact", "TEXT"), ("ServiceContract", "TEXT"));
             Db.Execute(connection, IndexesSql);
 
             SeedDefaultAdministrator(connection);
@@ -136,6 +146,7 @@ public static class DatabaseSchema
         TestManager.CreateTables();
         ReportDeliveries.CreateTables();
         ServiceCalls.CreateTables();
+        ClinicalProtocols.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
         PracticeBrandManager.CreateTables();

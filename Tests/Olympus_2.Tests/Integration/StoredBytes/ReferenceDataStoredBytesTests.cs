@@ -65,6 +65,13 @@ public class ReferenceDataStoredBytesTests
         ReferenceModelID=integer:1
         TestIntervalMonths=null:NULL
         ManufactureDate=null:NULL
+        ServiceStatus=null:NULL
+        InstallDate=null:NULL
+        AcceptanceTestDate=null:NULL
+        SoftwareVersion=null:NULL
+        Location=null:NULL
+        ServiceContact=null:NULL
+        ServiceContract=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3

@@ -30,6 +30,12 @@ public partial class EquipmentManagerViewModel
     /// <summary>Where the Tasks tab is among this page's unit tabs; -1 when the page has none.</summary>
     protected virtual int TasksTabIndex => 8;
 
+    /// <summary>The selected unit's Protocols tab: a CT or MR unit's clinical protocols and the site's protocol library (read-only on the Client Report Viewer).</summary>
+    public UnitProtocolsViewModel Protocols { get; }
+
+    /// <summary>Where the Protocols tab is among this page's unit tabs; -1 when the page has none.</summary>
+    protected virtual int ProtocolsTabIndex => 9;
+
     /// <summary>Where the Reports tab is among this page's unit tabs.</summary>
     protected virtual int ReportsTabIndex => 4;
 
@@ -58,6 +64,8 @@ public partial class EquipmentManagerViewModel
         else Components.SetUnit(unit);
         if (TasksTabIndex >= 0 && SelectedUnitTabIndex == TasksTabIndex) TasksTab.Load(unit);
         else TasksTab.SetUnit(unit);
+        if (ProtocolsTabIndex >= 0 && SelectedUnitTabIndex == ProtocolsTabIndex) Protocols.Load(unit);
+        else Protocols.SetUnit(unit);
     }
 
     // ------------------------------------------------------------- units

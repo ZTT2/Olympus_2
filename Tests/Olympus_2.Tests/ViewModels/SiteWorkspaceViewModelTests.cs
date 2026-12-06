@@ -70,13 +70,28 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal("Add Unit…", page.PrimaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
 
-            // The filter keeps the matching unit under its site; Needs attention only with no match shows the "no match" state.
+            // Units sit under unit-type group lines (not records) with each group's unit count, in name order.
+            var groups = page.Nodes.Where(n => n.IsGroup && n.SiteId == site).ToList();
+            Assert.Equal(new[] { Modalities.CT, Modalities.XRayRoom }.OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase), groups.Select(g => g.Title));
+            Assert.All(groups, g => { Assert.Equal(1, g.Count); Assert.False(g.IsSite); });
+            Assert.Contains(groups.Single(g => g.Title == Modalities.XRayRoom).Badges, b => b.Text == "1 overdue");
+
+            // The filter keeps the matching unit under its site and group; a filter with no match shows the "no match" state.
             page.FilterText = "SN-FAIL";
-            Assert.Equal(new[] { "Cedar Ridge", "Siemens Ysio" }, page.Nodes.Select(n => n.Title));
+            Assert.Equal(new[] { "Cedar Ridge", "Siemens Ysio" }, page.Nodes.Where(n => !n.IsGroup).Select(n => n.Title));
             page.FilterText = "nothing like this";
             Assert.True(page.NoNodesMatch);
             page.ClearFilterCommand.Execute(null);
             Assert.False(page.NoNodesMatch);
+
+            // The status and modality drop-downs: only units with an open follow-up; only CT units.
+            page.StatusFilter = SiteWorkspaceViewModel.StatusOpenFollowUps;
+            Assert.Equal("Siemens Ysio", Assert.Single(page.Nodes, n => n.IsUnit).Title);
+            page.StatusFilter = SiteWorkspaceViewModel.AllStatuses;
+            page.ModalityFilter = Modalities.CT;
+            Assert.Equal("GE Revolution", Assert.Single(page.Nodes, n => n.IsUnit).Title);
+            page.ClearFilterCommand.Execute(null);
+            Assert.Equal(SiteWorkspaceViewModel.AllStatuses, page.StatusFilter);
         }
         finally
         {

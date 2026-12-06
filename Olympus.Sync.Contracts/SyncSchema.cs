@@ -181,7 +181,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 17;  // 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
+    public const int Version = 19;  // 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -249,7 +249,7 @@ public static class SyncSchema
         ["Resource"] = "Resources", ["ShieldingDesign"] = "ShieldingDesigns", ["ShieldingVerification"] = "ShieldingVerifications",
         ["TestSession"] = "TestSessions", ["QcCheck"] = "QcChecks", ["QcRecord"] = "QcRecords", ["SiteContact"] = "SiteContacts", ["SiteDocument"] = "SiteDocuments",
         ["DoseReport"] = "DoseReports", ["TestInstrument"] = "TestInstruments", ["TestIssue"] = "TestIssues",
-        ["CalendarTask"] = "CalendarTasks", ["UnitReport"] = "UnitReports", ["TaskBoard"] = "TaskBoards", ["ServiceCall"] = "ServiceCalls", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
+        ["CalendarTask"] = "CalendarTasks", ["UnitReport"] = "UnitReports", ["TaskBoard"] = "TaskBoards", ["ServiceCall"] = "ServiceCalls", ["ClinicalProtocol"] = "ClinicalProtocols", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
         ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions",
         ["Phantom"] = "Phantoms", ["SimulatedUnit"] = "SimulatedUnits", ["SimulatedStudy"] = "SimulatedStudies",
         ["SimMedScenario"] = "SimMedScenarios", ["SimMedDrug"] = "SimMedDrugs", ["SimMedComorbidity"] = "SimMedComorbidities", ["SimMedRun"] = "SimMedRuns"
@@ -333,7 +333,8 @@ public static class SyncSchema
                 note: "Documents of a whole site (certificates, summaries, letters); a unit's own reports are UnitReports. Not for client accounts in version 1 (the Client Report Viewer does not show them)."),
             Root("Units", B,
                 "ID# SiteID>Sites Modality Make Model SerialNumber ModelNumber LocalID Department Photopath@Units/{SiteID}_{SerialNumber}[_{hex8}] " +
-                "Room LastTested~ CurrentStatus~ Notes Owner ReferenceModelID>?ReferenceUnitModels TestIntervalMonths ManufactureDate",
+                "Room LastTested~ CurrentStatus~ Notes Owner ReferenceModelID>?ReferenceUnitModels TestIntervalMonths ManufactureDate " +
+                "ServiceStatus InstallDate AcceptanceTestDate SoftwareVersion Location ServiceContact ServiceContract",
                 natural: new[] { "SerialNumber" }, site: "SiteID", clientRows: "1 = 1",
                 note: "LocalID is the unit's own label text and TestIssues.TestID is a protocol test code: neither is a link."),
             Root("UnitReports", B,
@@ -342,6 +343,12 @@ public static class SyncSchema
             Root("QcChecks", B, "ID# UnitID>Units Frequency Name LowLimit HighLimit Units CreatedDate Active WorkingDays", site: "UnitID>Units.SiteID",
                 note: "WorkingDays (D128) is a daily check's seven-day mask, Monday 1 to Sunday 64; weekly checks store 127."),
             Root("ServiceCalls", B, "ID# UnitID>Units OpenedDate ClosedDate Vendor Description CreatedDate", site: "UnitID>Units.SiteID"),
+            Root("ClinicalProtocols", B,
+                "ID# SiteID>Sites UnitID>?Units LibraryProtocolID>?ClinicalProtocols Kind Name BodyRegion PatientGroup Status AcrProtocol " +
+                "ValuesJson SeriesJson Notes ReviewedDate ReviewedBy CreatedDate ModifiedDate", site: "SiteID",
+                clientRows: "1 = 1",
+                note: "CT and MR clinical protocols (the clinical-protocols decision): a site's library (UnitID null) and each unit's own protocols and copies " +
+                      "of library protocols (LibraryProtocolID set; ValuesJson then holds only the unit's own values). Client accounts read their sites' rows."),
             Root("ReportDeliveries", B, "ID# SessionID>TestSessions SentDate AcknowledgedDate", site: "SessionID>TestSessions.UnitID>Units.SiteID",
                 clientRows: "SessionID>TestSessions",
                 note: "Kept apart from TestSessions: a signed session is locked, and sending its report is not an amendment."),

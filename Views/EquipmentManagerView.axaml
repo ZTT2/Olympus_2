@@ -249,7 +249,8 @@
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                     <views:UnitDetailsCard Margin="{DynamicResource UnitTabInset}" ShowTitle="False"
                                                            Details="{Binding SelectedUnit}"
-                                                           Photo="{Binding UnitPhoto}" />
+                                                           Photo="{Binding UnitPhoto}"
+                                                           ExpandCommand="{Binding ExpandUnitDetailsCommand}" />
                                 </ScrollViewer>
                             </TabItem>
 
@@ -497,6 +498,14 @@
                                             <TextBlock Text="Add a task here, or link one to the unit on the Boards page." />
                                         </StackPanel>
                                     </Grid>
+                                </Grid>
+                            </TabItem>
+
+                            <!-- Protocols: a CT or MR unit's clinical protocols and the site's protocol library -->
+                            <TabItem Header="Protocols" IsVisible="{Binding Protocols.IsAvailable}">
+                                <Grid RowDefinitions="Auto,*">
+                                    <controls:LoadErrorBanner DataContext="{Binding Protocols.Loading}" />
+                                    <views:UnitProtocolsPanel Grid.Row="1" DataContext="{Binding Protocols}" />
                                 </Grid>
                             </TabItem>
                         </TabControl>

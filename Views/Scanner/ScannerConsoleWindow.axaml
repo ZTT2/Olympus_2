@@ -16,8 +16,25 @@
                WindowStartupLocation="CenterOwner">
     <!-- The scanner console (D258): the room on the left (isometric, down the bore, side, top), the gantry panel and readouts on the
          right. F11 fills the screen (scanner mode); Esc leaves it. Never disposes its view model. -->
+    <shadUi:Window.Styles>
+        <!-- The console's cards keep the page padding, so titles and readouts do not touch the card edge (D274) -->
+        <Style Selector="Border.Panel">
+            <Setter Property="Padding" Value="{DynamicResource SectionPadding}" />
+        </Style>
+        <Style Selector="StackPanel.TableActions > Button">
+            <Setter Property="MinHeight" Value="{DynamicResource InputMinHeight}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.TablePad > RepeatButton">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </shadUi:Window.Styles>
     <LayoutTransformControl x:Name="ScaleHost">
-        <Grid ColumnDefinitions="*,360" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource PagePadding}">
+        <Grid ColumnDefinitions="*,430" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource PagePadding}">
 
             <!-- The room -->
             <Border Grid.Column="0" Classes="Panel">
@@ -50,7 +67,7 @@
 
             <!-- Gantry panel and readouts -->
             <ScrollViewer Grid.Column="1">
-                <StackPanel Classes="StackMd">
+                <StackPanel Classes="StackMd" Margin="0,0,14,0">
                     <!-- The patient check (D271): two identifiers and the request against the protocol, before the scan. -->
                     <Border Classes="Panel">
                         <StackPanel Classes="StackSm">
@@ -107,7 +124,7 @@
                             <TextBlock Classes="PanelTitle" Text="Table" />
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <!-- Hold to move: each repeat is one step, and the steps grow while held -->
-                                <Grid ColumnDefinitions="48,48,48" RowDefinitions="40,40,40">
+                                <Grid Classes="TablePad" ColumnDefinitions="56,56,56" RowDefinitions="52,52,52" ColumnSpacing="2" RowSpacing="2" VerticalAlignment="Center">
                                     <RepeatButton Grid.Column="1" Grid.Row="0" Classes="Outline" Delay="300" Interval="60"
                                                   Command="{Binding NudgeCommand}" CommandParameter="Up" ToolTip.Tip="Table up (hold)"
                                                   AutomationProperties.Name="Table up">
@@ -129,16 +146,16 @@
                                         <LucideIcon Kind="ArrowDown" />
                                     </RepeatButton>
                                 </Grid>
-                                <StackPanel Grid.Column="1" Classes="StackXs">
-                                    <Button Classes="Destructive" Command="{Binding ToggleLasersCommand}" Content="Laser" HorizontalAlignment="Stretch"
+                                <StackPanel Grid.Column="1" Classes="StackXs TableActions">
+                                    <Button Classes="Outline Segment" Classes.Active="{Binding State.LasersOn}" Command="{Binding ToggleLasersCommand}" Content="Laser"
                                             ToolTip.Tip="Turn the positioning lasers on or off" />
-                                    <Button Classes="Outline" Command="{Binding ZeroCommand}" Content="Zero" HorizontalAlignment="Stretch"
+                                    <Button Classes="Outline" Command="{Binding ZeroCommand}" Content="Zero"
                                             ToolTip.Tip="Keep the anatomy under the external laser as the landmark" />
-                                    <Button Classes="Outline" Command="{Binding MoveToScanPlaneCommand}" Content="Move to scan plane" HorizontalAlignment="Stretch"
+                                    <Button Classes="Outline" Command="{Binding MoveToScanPlaneCommand}" Content="Move to scan plane"
                                             ToolTip.Tip="Drive the table until the landmark is in the scan plane" />
-                                    <Button Classes="Outline" Command="{Binding AutoCentreCommand}" Content="Auto-centre" HorizontalAlignment="Stretch"
+                                    <Button Classes="Outline" Command="{Binding AutoCentreCommand}" Content="Auto-centre"
                                             ToolTip.Tip="Set the table height so the patient's centre is at the isocentre" />
-                                    <Button Classes="Outline" Command="{Binding HomeCommand}" Content="Home" HorizontalAlignment="Stretch"
+                                    <Button Classes="Outline" Command="{Binding HomeCommand}" Content="Home"
                                             ToolTip.Tip="Table out and down for transfer" />
                                 </StackPanel>
                             </Grid>

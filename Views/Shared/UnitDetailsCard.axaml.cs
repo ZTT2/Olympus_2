@@ -22,6 +22,12 @@ public partial class UnitDetailsCard : UserControl
     public static readonly StyledProperty<bool> ShowTitleProperty =
         AvaloniaProperty.Register<UnitDetailsCard, bool>(nameof(ShowTitle), defaultValue: true);
 
+    /// <summary>The Expand button's command (the details in a large dialog); no button without one.</summary>
+    public static readonly StyledProperty<System.Windows.Input.ICommand?> ExpandCommandProperty =
+        AvaloniaProperty.Register<UnitDetailsCard, System.Windows.Input.ICommand?>(nameof(ExpandCommand));
+
+    public System.Windows.Input.ICommand? ExpandCommand { get => GetValue(ExpandCommandProperty); set => SetValue(ExpandCommandProperty, value); }
+
     public UnitDetailsCard()
     {
         InitializeComponent();
