@@ -19,11 +19,11 @@ public sealed record ScanScoreInput(
     bool ContrastGiven,
     bool AboveDoseLevel)
 {
-    /// <summary>The topogram's head and foot ends as distances from the vertex, mm (D277; null: not scored).</summary>
+    /// <summary>The topogram's head and foot ends as distances from the vertex, mm (D279; null: not scored).</summary>
     public double? TopogramHeadMm { get; init; }
     public double? TopogramFootMm { get; init; }
 
-    /// <summary>Where the head ends (the chin), from the vertex, mm: a body study's topogram should not go above it (D277).</summary>
+    /// <summary>Where the head ends (the chin), from the vertex, mm: a body study's topogram should not go above it (D279).</summary>
     public double? HeadEndMm { get; init; }
 }
 
@@ -108,10 +108,10 @@ public static class ScanScoring
     /// <summary>The safety-check part of a scan with a planted error (D271): full marks when the trainee caught it, none when not.</summary>
     public static ScanScorePart Safety(bool caught, string why) => new("Safety check", caught ? PartMax : 0, PartMax, why);
 
-    /// <summary>Topogram beyond the study's anatomy, each end, that costs nothing, mm; each 20 mm more costs a point (D277).</summary>
+    /// <summary>Topogram beyond the study's anatomy, each end, that costs nothing, mm; each 20 mm more costs a point (D279).</summary>
     public const double TopogramFreeMarginMm = 50;
 
-    /// <summary>What a body study's topogram over the head costs (D277): the eye lenses and the thyroid got dose for nothing.</summary>
+    /// <summary>What a body study's topogram over the head costs (D279): the eye lenses and the thyroid got dose for nothing.</summary>
     public const int TopogramOverHeadPoints = 5;
 
     private static ScanScorePart Dose(ScanScoreInput s)

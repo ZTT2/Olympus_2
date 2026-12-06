@@ -12,7 +12,7 @@ using Olympus_2.ViewModels.Scanner;
 namespace Olympus_2.Controls;
 
 /// <summary>
-/// The scanner console's planning view (D260, D277): the AP or lateral topogram with a ruler in mm from the landmark and the scan range as a box to drag
+/// The scanner console's planning view (D260, D279): the AP or lateral topogram with a ruler in mm from the landmark and the scan range as a box to drag
 /// (its head or foot edge, or the middle to move it). A scene with its own fixed palette, like the image canvases.
 /// </summary>
 public sealed class TopogramPlanView : Control
@@ -20,7 +20,7 @@ public sealed class TopogramPlanView : Control
     public static readonly StyledProperty<ScannerConsoleViewModel?> ConsoleProperty =
         AvaloniaProperty.Register<TopogramPlanView, ScannerConsoleViewModel?>(nameof(Console));
 
-    /// <summary>Shows the lateral topogram taken beside the AP one (D277) instead of the console's main topogram.</summary>
+    /// <summary>Shows the lateral topogram taken beside the AP one (D279) instead of the console's main topogram.</summary>
     public static readonly StyledProperty<bool> LateralProperty = AvaloniaProperty.Register<TopogramPlanView, bool>(nameof(Lateral));
 
     static TopogramPlanView() => AffectsRender<TopogramPlanView>(ConsoleProperty, LateralProperty);

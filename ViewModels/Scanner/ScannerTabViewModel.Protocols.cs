@@ -9,7 +9,7 @@ using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels.Scanner;
 
-// The protocols the scanner consoles can load (D277): Sim Rad's own for each region and the protocol manager's CT protocols (site
+// The protocols the scanner consoles can load (D279): Sim Rad's own for each region and the protocol manager's CT protocols (site
 // libraries and units), picked on the body region map beside the worklist.
 public sealed partial class ScannerTabViewModel
 {

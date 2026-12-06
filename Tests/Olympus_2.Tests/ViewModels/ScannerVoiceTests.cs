@@ -3,7 +3,7 @@ using Olympus_2.ViewModels.Scanner;
 
 namespace Olympus_2.Tests.ViewModels;
 
-/// <summary>The voices in the scanner room (D275): breathing commands, the identity answer and the captions.</summary>
+/// <summary>The voices in the scanner room (D280): breathing commands, the identity answer and the captions.</summary>
 public class ScannerVoiceTests
 {
     private sealed class FakeVoice : IScannerVoice

@@ -42,10 +42,10 @@ public sealed record ScannerExam(string PatientName, string PatientId, bool Fema
     public string WristbandIdText => WristbandId ?? PatientId;
     public string RequestText => RequestedStudy ?? StudyName;
 
-    /// <summary>The patient's date of birth (made up from the ID and age, the same every time; D275).</summary>
+    /// <summary>The patient's date of birth (made up from the ID and age, the same every time; D280).</summary>
     public DateOnly BirthDate => BirthDateFor(PatientId, AgeYears, DateOnly.FromDateTime(DateTime.Today));
 
-    /// <summary>The date of birth on the wristband (D275): the exam's patient's unless a wrong-patient drill swapped it.</summary>
+    /// <summary>The date of birth on the wristband (D280): the exam's patient's unless a wrong-patient drill swapped it.</summary>
     public DateOnly? WristbandBirthDate { get; init; }
 
     public string WristbandBirthText => "DOB " + (WristbandBirthDate ?? BirthDate).ToString("d MMM yyyy", CultureInfo.InvariantCulture);

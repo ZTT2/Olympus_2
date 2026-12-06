@@ -49,7 +49,7 @@ public sealed class TopogramImage
 
     /// <summary>
     /// The rows <paramref name="firstRow"/> to <paramref name="firstRow"/> + <paramref name="rowCount"/> − 1 (clamped to the image) as a
-    /// topogram of their own (D277: a topogram covers only the length the protocol asks for); null when none of them is in the image.
+    /// topogram of their own (D279: a topogram covers only the length the protocol asks for); null when none of them is in the image.
     /// </summary>
     public TopogramImage? Rows(int firstRow, int rowCount)
     {

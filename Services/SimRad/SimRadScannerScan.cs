@@ -16,7 +16,7 @@ namespace Olympus_2.Services.SimRad;
 public sealed record SimRadScannerScanRequest(string PatientName, int AgeYears, bool Female, double WeightKg, double HeightCm, string StudyKey,
     double ZMinMm, double ZMaxMm, Olympus.Simulation.Phantoms.Voxel.ContrastPhase? Phase = null)
 {
-    /// <summary>The technique set on the console (D277; null: Sim Rad's validated one).</summary>
+    /// <summary>The technique set on the console (D279; null: Sim Rad's validated one).</summary>
     public SimRadScanTechnique? Technique { get; init; }
 }
 

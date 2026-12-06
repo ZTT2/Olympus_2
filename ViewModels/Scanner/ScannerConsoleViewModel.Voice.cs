@@ -9,7 +9,7 @@ using Olympus_2.Services.SimRad;
 
 namespace Olympus_2.ViewModels.Scanner;
 
-// The voices in the scanner room (D275): the scanner's breathing commands around a scan, and the patient answering the identity check.
+// The voices in the scanner room (D280): the scanner's breathing commands around a scan, and the patient answering the identity check.
 // Every line also shows as a caption on the room picture, so it works with no voice model and with the sound off.
 public sealed partial class ScannerConsoleViewModel
 {

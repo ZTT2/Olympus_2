@@ -9,7 +9,7 @@ using Olympus_2.Models;
 namespace Olympus_2.ViewModels.Scanner;
 
 /// <summary>
-/// A CT protocol the scanner console can load (D277): Sim Rad's own for a body region, or a clinical protocol from a site library or a
+/// A CT protocol the scanner console can load (D279): Sim Rad's own for a body region, or a clinical protocol from a site library or a
 /// unit (the protocol manager), turned into the console's technique and topogram. Values a clinical protocol leaves empty come from Sim
 /// Rad's own protocol for the region.
 /// </summary>
@@ -47,25 +47,31 @@ public sealed record ScannerProtocol(string Name, string Source, BodyRegion Regi
         ArgumentNullException.ThrowIfNull(p);
         if (p.Kind != ClinicalProtocolKind.Ct || RegionOf(p.BodyRegion) is not { } region) return null;
         var b = CtTechnique.For(region);
-        double? Num(string key) => Number(p[key]);
+        // The main scan (the first helical or axial one, D278) holds the technique; its first recon the slice and kernel.
+        var scans = CtScans.Read(p);
+        var main = scans.FirstOrDefault(s => s["scanMode"] is "Helical" or "Axial") ?? scans.FirstOrDefault(s => s["scanMode"] != "Topogram");
+        var recon = main?.Recons.FirstOrDefault();
+        string? V(string key) => main?[key] ?? p[key];
+        string? R(string key, string scanKey) => recon is not null && recon.TryGetValue(key, out var r) && !string.IsNullOrWhiteSpace(r) ? r : V(scanKey);
+        double? Num(string key) => Number(V(key));
         var kv = Num("kvp") is { } k ? Nearest(CtTechnique.KvChoices, k) : b.Kv;
         var rotation = Num("rotation") is { } r ? Nearest(CtTechnique.RotationChoices, r) : b.RotationS;
         var pitch = Num("pitch") is { } pi ? Math.Clamp(pi, CtTechnique.MinPitch, CtTechnique.MaxPitch) : b.Pitch;
         var mas = Num("refMas") ?? Num("effectiveMas") ?? (Num("ma") is { } ma ? ma * rotation / pitch : null);
-        var (rows, rowMm) = Collimation(p["collimation"]) ?? (b.Rows, b.RowMm);
-        var slice = Num("sliceThickness") is { } s ? Nearest(CtTechnique.SliceChoices, s) : b.SliceMm;
+        var (rows, rowMm) = Collimation(V("collimation")) ?? (b.Rows, b.RowMm);
+        var slice = Number(R("thickness", "sliceThickness")) is { } s ? Nearest(CtTechnique.SliceChoices, s) : b.SliceMm;
         var technique = b with
         {
             Kv = kv,
             RefMas = mas is { } m ? Math.Clamp(Math.Round(m), CtTechnique.MinRefMas, CtTechnique.MaxRefMas) : b.RefMas,
-            Modulation = p["tcm"] is { Length: > 0 } tcm ? !tcm.Equals("Off", StringComparison.OrdinalIgnoreCase) : b.Modulation,
+            Modulation = V("tcm") is { Length: > 0 } tcm ? !tcm.Equals("Off", StringComparison.OrdinalIgnoreCase) : b.Modulation,
             RotationS = rotation,
             Pitch = pitch,
             Rows = rows,
             RowMm = rowMm,
             SliceMm = Math.Max(slice, rowMm),
-            Kernel = KernelOf(p["kernel"]) ?? b.Kernel,
-            HeadPhantom = Phantom(p["phantom"]) ?? b.HeadPhantom,
+            Kernel = KernelOf(R("kernel", "kernel")) ?? b.Kernel,
+            HeadPhantom = Phantom(V("phantom")) ?? b.HeadPhantom,
         };
         return new ScannerProtocol(p.Name, source, region, technique, TopogramPlanSetting.For(region));
     }

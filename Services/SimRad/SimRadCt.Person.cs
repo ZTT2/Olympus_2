@@ -24,12 +24,12 @@ namespace Olympus_2.Services.SimRad;
 public sealed record SimRadPersonSeries(string Description, string Folder, double ZMinMm, double ZMaxMm, bool HeadTechnique,
     ContrastPhase? Phase, double FieldOfViewMm, double AnchorWaterMm)
 {
-    /// <summary>The scanner console's technique (D277; null: the validated Sim Rad technique).</summary>
+    /// <summary>The scanner console's technique (D279; null: the validated Sim Rad technique).</summary>
     public SimRadScanTechnique? Technique { get; init; }
 }
 
 /// <summary>
-/// The scanner console's technique as the image engine takes it (D277): the tube voltage, the effective mAs as a factor of the validated
+/// The scanner console's technique as the image engine takes it (D279): the tube voltage, the effective mAs as a factor of the validated
 /// Sim Rad mAs (the noise follows it), and the reconstruction kernel (null: the validated one).
 /// </summary>
 public sealed record SimRadScanTechnique(double Kv, double MasFactor, FbpKernel? Kernel);

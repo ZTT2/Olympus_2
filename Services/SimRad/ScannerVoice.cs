@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace Olympus_2.Services.SimRad;
 
-/// <summary>Who speaks in the scanner room (D275): the scanner's automatic breathing commands, or the patient.</summary>
+/// <summary>Who speaks in the scanner room (D280): the scanner's automatic breathing commands, or the patient.</summary>
 public enum ScannerSpeaker
 {
     Scanner,
@@ -11,7 +11,7 @@ public enum ScannerSpeaker
 }
 
 /// <summary>
-/// Speech for the scanner room (D275): says a line aloud and finishes when it has been said. Never throws for a missing model or a
+/// Speech for the scanner room (D280): says a line aloud and finishes when it has been said. Never throws for a missing model or a
 /// sound device that fails (the console shows a caption either way); only cancellation ends it early.
 /// </summary>
 public interface IScannerVoice

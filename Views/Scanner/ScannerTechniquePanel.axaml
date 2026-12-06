@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
              x:DataType="vm:ScannerConsoleViewModel"
              x:Class="Olympus_2.Views.Scanner.ScannerTechniquePanel">
-                    <!-- The protocol and its technique (D277): every value can be changed; the dose and the noise follow live. -->
+                    <!-- The protocol and its technique (D279): every value can be changed; the dose and the noise follow live. -->
                     <Border Classes="Panel">
                         <StackPanel Classes="StackSm">
                             <Grid ColumnDefinitions="*,Auto">

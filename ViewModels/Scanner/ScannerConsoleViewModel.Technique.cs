@@ -9,7 +9,7 @@ using Olympus_2.Services.SimRad;
 
 namespace Olympus_2.ViewModels.Scanner;
 
-// The technique card (D277): the protocol, and the kV, reference mAs, dose modulation, rotation time, pitch, collimation, slice thickness
+// The technique card (D279): the protocol, and the kV, reference mAs, dose modulation, rotation time, pitch, collimation, slice thickness
 // and kernel it sets, which the trainee can change; the CTDIvol, DLP, SSDE, tube current and noise follow live.
 public sealed partial class ScannerConsoleViewModel
 {

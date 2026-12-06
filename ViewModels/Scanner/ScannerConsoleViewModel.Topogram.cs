@@ -141,7 +141,7 @@ public sealed partial class ScannerConsoleViewModel
     private bool CanTakeTopogram() => !IsTakingTopogram;
 
     /// <summary>
-    /// Takes the topogram the protocol sets (D277), from the landmark (Zero first): it starts <see cref="TopogramStartMm"/> above the
+    /// Takes the topogram the protocol sets (D279), from the landmark (Zero first): it starts <see cref="TopogramStartMm"/> above the
     /// landmark and runs <see cref="TopogramLengthMm"/> toward the feet, in the views ticked (AP, lateral or both), then shows it with a
     /// scan range over the study's region. Only that length is exposed (ALARA), and its dose goes into the exam's DLP.
     /// </summary>

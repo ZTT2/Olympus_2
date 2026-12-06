@@ -1,6 +1,6 @@
 namespace Olympus.Simulation.Geometry.Scanner;
 
-/// <summary>A reconstruction kernel the console offers (D277): generic names, each standing for one of the image engine's kernels.</summary>
+/// <summary>A reconstruction kernel the console offers (D279): generic names, each standing for one of the image engine's kernels.</summary>
 public enum CtKernelChoice
 {
     /// <summary>Soft tissue (the engine's Standard kernel).</summary>
@@ -14,7 +14,7 @@ public enum CtKernelChoice
 }
 
 /// <summary>
-/// The scan technique set on the console's technique card (D277): tube voltage, quality reference mAs (effective mAs = mA × rotation ÷
+/// The scan technique set on the console's technique card (D279): tube voltage, quality reference mAs (effective mAs = mA × rotation ÷
 /// pitch, at the reference patient size), tube current modulation, rotation time, pitch, detector rows × row width, reconstructed slice
 /// thickness, kernel, and which CTDI phantom the scan is quoted in (16 cm head, 32 cm body). The dose is a generic 64-row scanner's:
 /// normalised CTDIw per 100 mAs at 120 kV of 7.6 mGy (32 cm) and 16.5 mGy (16 cm), times (kV/120)^2.6, with a penumbra of 3 mm that a
@@ -109,7 +109,7 @@ public sealed record CtTechnique(
 }
 
 /// <summary>
-/// The topogram a protocol takes (D277): where it starts from the landmark (+ toward the head, mm), how long it is, and its views. A real
+/// The topogram a protocol takes (D279): where it starts from the landmark (+ toward the head, mm), how long it is, and its views. A real
 /// topogram covers only the range the exam is expected to scan plus a margin (ALARA), not the whole patient.
 /// </summary>
 public sealed record TopogramPlanSetting(double StartMm, double LengthMm, bool Ap, bool Lateral)

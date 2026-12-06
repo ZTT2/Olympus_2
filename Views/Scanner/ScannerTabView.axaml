@@ -71,7 +71,7 @@
                 </ListBox>
             </Grid>
         </Border>
-        <!-- The protocols (D277): Sim Rad's own and the protocol manager's, by body region; the next console of that region loads the one picked. -->
+        <!-- The protocols (D279): Sim Rad's own and the protocol manager's, by body region; the next console of that region loads the one picked. -->
         <Border Grid.Column="1" Classes="Panel" Padding="{DynamicResource SectionPadding}" Width="320">
             <StackPanel Classes="StackSm">
                 <TextBlock Classes="PanelTitle" Text="Protocol" />

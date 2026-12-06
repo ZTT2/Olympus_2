@@ -61,13 +61,13 @@
                         </StackPanel>
                     </Grid>
                     <controls:ScannerRoomView Grid.Row="1" x:Name="Room" Console="{Binding}" Mode="{Binding RoomMode}" ClipToBounds="True" IsVisible="{Binding IsRoomPicture}" />
-                    <!-- AP and lateral side by side when both were taken (D277); the range can be planned on either. -->
+                    <!-- AP and lateral side by side when both were taken (D279); the range can be planned on either. -->
                     <UniformGrid Grid.Row="1" Rows="1" IsVisible="{Binding IsTopogramMode}">
                         <controls:TopogramPlanView x:Name="Plan" Console="{Binding}" ClipToBounds="True" />
                         <controls:TopogramPlanView Console="{Binding}" Lateral="True" ClipToBounds="True"
                                                    IsVisible="{Binding HasLateralTopogram}" />
                     </UniformGrid>
-                    <!-- What the scanner or the patient is saying (D275): shown whether or not a voice model is on this computer -->
+                    <!-- What the scanner or the patient is saying (D280): shown whether or not a voice model is on this computer -->
                     <Border Grid.Row="1" Classes="Callout" IsVisible="{Binding HasCaption}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                             Margin="{DynamicResource SectionPadding}" MaxWidth="640">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">

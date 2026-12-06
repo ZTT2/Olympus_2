@@ -15,7 +15,7 @@ using SherpaOnnx;
 namespace Olympus_2.Services.SimRad;
 
 /// <summary>
-/// The scanner room's neural voice (D275): Kokoro (82M parameters, int8, English, Apache-2.0) through sherpa-onnx, downloaded once
+/// The scanner room's neural voice (D280): Kokoro (82M parameters, int8, English, Apache-2.0) through sherpa-onnx, downloaded once
 /// when the instructor asks (103 MB, SHA-256 checked) into the data folder's Voice folder and unpacked there. Speech is made on this
 /// computer; nothing leaves it after the download.
 /// </summary>
@@ -173,7 +173,7 @@ public static class ScannerVoiceModel
 }
 
 /// <summary>
-/// Speaks scanner-room lines with the downloaded Kokoro model (D275). The model loads once, on the first line; lines are made one at a
+/// Speaks scanner-room lines with the downloaded Kokoro model (D280). The model loads once, on the first line; lines are made one at a
 /// time and played on the default sound output (NAudio on Windows, afplay on macOS, aplay on Linux). Failures are logged and the
 /// line stays a caption.
 /// </summary>

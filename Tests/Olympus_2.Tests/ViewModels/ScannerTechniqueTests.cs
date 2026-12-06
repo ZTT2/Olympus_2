@@ -4,7 +4,7 @@ using Olympus_2.ViewModels.Scanner;
 
 namespace Olympus_2.Tests.ViewModels;
 
-/// <summary>The console's protocol and technique card, and the protocol's topogram (D277).</summary>
+/// <summary>The console's protocol and technique card, and the protocol's topogram (D279).</summary>
 public class ScannerTechniqueTests
 {
     private static ScannerConsoleViewModel Zeroed(int row = 1)

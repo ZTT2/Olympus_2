@@ -2,7 +2,7 @@ using Olympus.Simulation.Geometry.Scanner;
 
 namespace Olympus.Simulation.Tests;
 
-/// <summary>The console's technique and its dose (D277), and the protocol topogram.</summary>
+/// <summary>The console's technique and its dose (D279), and the protocol topogram.</summary>
 public class CtTechniqueTests
 {
     [Fact]
@@ -115,7 +115,7 @@ public class CtTechniqueTests
     }
 }
 
-/// <summary>The topogram's part of the dose score (D277): a topogram longer than the study needs, or over the head on a body study, costs points.</summary>
+/// <summary>The topogram's part of the dose score (D279): a topogram longer than the study needs, or over the head on a body study, costs points.</summary>
 public class TopogramScoreTests
 {
     private static ScanScoreInput Chest(double? topHead, double? topFoot) =>
