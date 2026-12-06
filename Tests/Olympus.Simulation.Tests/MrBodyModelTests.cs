@@ -73,6 +73,27 @@ public class MrBodyModelTests
         Assert.Throws<ArgumentException>(() => MrBodyModel.FromCt(volume, labels, 2.0, 0, 18, cancellationToken: TestContext.Current.CancellationToken, blood: new byte[3]));
     }
 
+    [Fact]
+    public void A_painted_chest_shows_air_collapsed_lung_and_haemothorax_blood()
+    {
+        var (volume, labels) = Block();
+        short[] hu = (short[])volume.Hu.Clone();
+        for (int k = 0; k < Nz; k++)
+            for (int j = 5; j < 20; j++)
+            {
+                hu[(k * Ny + j) * Nx + 6] = -1000;                                   // pneumothorax air
+                hu[(k * Ny + j) * Nx + 9] = 40;                                      // collapsed lung (VoxelChestLesions.CollapsedLungHu)
+                hu[(k * Ny + j) * Nx + 12] = (short)BodyLesions.HaematomaHu;         // haemothorax
+            }
+        var painted = new CtVoxelVolume("block", 1, Nx, Ny, Nz, D, D, D, volume.OriginMm, 120, hu);
+        MrHeadModel m = MrBodyModel.FromCt(painted, labels, 2.0, 0, (Nz - 1) * D, cancellationToken: TestContext.Current.CancellationToken, chestLesions: true);
+
+        Assert.Equal(0.0, m.TissueKeys.Sum(k => FractionAt(m, k, 12, 30, 10)), 2);  // x 12 mm = column 6: air
+        Assert.Equal(1.0, FractionAt(m, "muscle-skeletal", 18, 30, 10), 2);        // column 9: airless lung
+        Assert.Equal(1.0, FractionAt(m, MrLesions.ClotCore, 24, 30, 10), 2);       // column 12: blood
+        Assert.Equal(1.0, FractionAt(m, "lung", 16, 30, 10), 2);                   // column 8: still lung
+    }
+
     [Theory]
     [InlineData("liver", "liver")]
     [InlineData("kidney_left", "kidney-cortex")]

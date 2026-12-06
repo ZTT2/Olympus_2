@@ -98,10 +98,11 @@ public static class MrBodyModel
     /// <remarks>
     /// <paramref name="blood"/> (D264): the share of each CT voxel that is painted blood (<see cref="PaintedBody.Blood"/>, the volume's
     /// layout), or null. That share of a voxel is <see cref="MrLesions.ClotCore"/> (hyperacute blood: give the study
-    /// <see cref="MrLesions.HyperacuteClot"/>'s overrides), the rest is mapped as usual.
+    /// <see cref="MrLesions.HyperacuteClot"/>'s overrides), the rest is mapped as usual. <paramref name="chestLesions"/> (D275): the volume has
+    /// <see cref="VoxelChestLesions"/> painted in, whose haemothorax is lung-labelled voxels at exactly <see cref="BodyLesions.HaematomaHu"/>.
     /// </remarks>
     public static MrHeadModel FromCt(CtVoxelVolume volume, BodyLabels labels, double spacingMm, double zMinMm, double zMaxMm,
-        int maxDegreeOfParallelism = -1, CancellationToken cancellationToken = default, byte[]? blood = null)
+        int maxDegreeOfParallelism = -1, CancellationToken cancellationToken = default, byte[]? blood = null, bool chestLesions = false)
     {
         ArgumentNullException.ThrowIfNull(volume);
         ArgumentNullException.ThrowIfNull(labels);
@@ -160,7 +161,7 @@ public static class MrBodyModel
                         double share = blood is null || (uint)i >= (uint)volume.Nx || (uint)j >= (uint)volume.Ny || (uint)k >= (uint)volume.Nz
                             ? 0 : blood[((long)k * volume.Ny + j) * volume.Nx + i] / 255.0;
                         if (share > 0) acc[Clot] += share / 8;
-                        Add(hu, rules[id], acc, (1 - share) / 8);
+                        Add(hu, rules[id], acc, (1 - share) / 8, chestLesions);
                     }
                     long index = ((long)z * ny + y) * nx + x;
                     for (int t = 0; t < tissues; t++)
@@ -183,14 +184,19 @@ public static class MrBodyModel
         return new MrHeadModel(nx, ny, nz, spacingMm, origin, keys, present.ToArray());
     }
 
-    private static void Add(double hu, (Rule Rule, int Tissue) rule, double[] acc, double w)
+    private static void Add(double hu, (Rule Rule, int Tissue) rule, double[] acc, double w, bool chestLesions = false)
     {
         switch (rule.Rule)
         {
             case Rule.Air:
                 return;
             case Rule.Lung:
-                acc[Lung] += w; // the library's lung is inflated lung (its PD and susceptibility hold its air)
+                // D275: a lung voxel is inflated lung (the library's lung: its PD and susceptibility hold its air), except air in a
+                // pneumothorax, airless lung (collapsed, or vessels and consolidation: soft tissue, muscle's values as a stand-in) and, where
+                // the chest painter put it (VoxelChestLesions), haemothorax blood
+                if (hu <= VoxelTissueMap.AirHu) return;
+                if (chestLesions && hu == BodyLesions.HaematomaHu) { acc[Clot] += w; return; }
+                acc[hu > VoxelTissueMap.FatHu ? Muscle : Lung] += w;
                 return;
             case Rule.Organ:
                 if (hu < GasHu) return;
