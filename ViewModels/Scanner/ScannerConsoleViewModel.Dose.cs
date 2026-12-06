@@ -39,7 +39,7 @@ public sealed partial class ScannerConsoleViewModel
         var p = Plan;
         var d = EffectiveDiameterCm;
         EffectiveDiameterText = d > 0 ? d.ToString("0.0", c) + " cm" : string.Empty;
-        SsdeText = d > 0 ? (p.CtdiVolMGy * SsdeFactor32(d)).ToString("0.0", c) + " mGy" : string.Empty;
+        SsdeText = Technique.HeadPhantom ? "Body scans only (AAPM 204)" : d > 0 ? (p.CtdiVolMGy * SsdeFactor32(d)).ToString("0.0", c) + " mGy" : string.Empty;
         if (!HasTopogram) { DoseLevelText = string.Empty; IsAboveDoseLevel = false; return; }
         var levels = CtNotificationLevels?.Invoke() ?? Array.Empty<double>();
         if (levels.Count == 0)

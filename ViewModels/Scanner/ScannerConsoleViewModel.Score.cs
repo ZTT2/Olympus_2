@@ -33,7 +33,12 @@ public sealed partial class ScannerConsoleViewModel
             CanUseContrast ? StudyPhase : ContrastPhase.NonContrast,
             given ? ScanPhase : ContrastPhase.NonContrast,
             given,
-            IsAboveDoseLevel));
+            IsAboveDoseLevel)
+        {
+            TopogramHeadMm = HasTopogram ? TopogramHeadMm : null,
+            TopogramFootMm = HasTopogram ? TopogramFootMm : null,
+            HeadEndMm = RegionSpan(BodyRegion.Head).Foot,
+        });
         return SafetyNow() is { } safety ? new ScanScore([.. score.Parts, safety]) : score;
     }
 }

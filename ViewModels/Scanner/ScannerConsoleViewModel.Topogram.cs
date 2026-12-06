@@ -257,7 +257,7 @@ public sealed partial class ScannerConsoleViewModel
         LengthText = p.LengthMm.ToString("0", c) + " mm";
         ImagesText = $"{p.Images} × {p.Technique.SliceMm.ToString("0.#", c)} mm";
         ScanTimeText = p.ScanTimeS.ToString("0.0", c) + " s";
-        CtdiText = p.CtdiVolMGy.ToString("0.0", c) + " mGy";
+        CtdiText = p.CtdiVolMGy.ToString("0.0", c) + (Technique.HeadPhantom ? " mGy (16 cm phantom)" : " mGy (32 cm phantom)");
         DlpText = p.DlpMGyCm.ToString("0", c) + " mGy·cm";
         TopogramDlpText = TakenTopogram is { } tp ? tp.DlpMGyCm.ToString("0.0", c) + " mGy·cm" : "Not taken";
         ExamDlpText = ExamDlpMGyCm.ToString("0", c) + " mGy·cm";

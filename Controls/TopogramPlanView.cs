@@ -12,7 +12,7 @@ using Olympus_2.ViewModels.Scanner;
 namespace Olympus_2.Controls;
 
 /// <summary>
-/// The scanner console's planning view (D260): the AP topogram with a ruler in mm from the landmark and the scan range as a box to drag
+/// The scanner console's planning view (D260, D277): the AP or lateral topogram with a ruler in mm from the landmark and the scan range as a box to drag
 /// (its head or foot edge, or the middle to move it). A scene with its own fixed palette, like the image canvases.
 /// </summary>
 public sealed class TopogramPlanView : Control
@@ -20,7 +20,18 @@ public sealed class TopogramPlanView : Control
     public static readonly StyledProperty<ScannerConsoleViewModel?> ConsoleProperty =
         AvaloniaProperty.Register<TopogramPlanView, ScannerConsoleViewModel?>(nameof(Console));
 
-    static TopogramPlanView() => AffectsRender<TopogramPlanView>(ConsoleProperty);
+    /// <summary>Shows the lateral topogram taken beside the AP one (D277) instead of the console's main topogram.</summary>
+    public static readonly StyledProperty<bool> LateralProperty = AvaloniaProperty.Register<TopogramPlanView, bool>(nameof(Lateral));
+
+    static TopogramPlanView() => AffectsRender<TopogramPlanView>(ConsoleProperty, LateralProperty);
+
+    public bool Lateral
+    {
+        get => GetValue(LateralProperty);
+        set => SetValue(LateralProperty, value);
+    }
+
+    private TopogramImage? Image(ScannerConsoleViewModel c) => Lateral ? c.LateralTopogram : c.Topogram;
 
     public ScannerConsoleViewModel? Console
     {
@@ -76,9 +87,9 @@ public sealed class TopogramPlanView : Control
     {
         var b = new Rect(Bounds.Size);
         g.FillRectangle(Background, b);
-        if (Console is not { Topogram: { } t } c)
+        if (Console is not { } c || Image(c) is not { } t)
         {
-            if (Console is not null)
+            if (Console is not null && !Lateral)
                 g.DrawText(Text("No topogram yet. Set Zero at the landmark, then Take topogram.", 13, Label), new Point(16, 16));
             return;
         }
@@ -110,7 +121,7 @@ public sealed class TopogramPlanView : Control
         g.DrawRectangle(null, RangePen, box);
         foreach (var y in new[] { top, bottom })
             g.FillRectangle(Handle, new Rect(o.X + t.Width * s / 2 - 18, y - 4, 36, 8), 2);
-        g.DrawText(Text("Topogram AP · 120 kV", 12, Label), new Point(o.X + 6, o.Y + 4));
+        g.DrawText(Text(Lateral || c.TopogramIsLateral ? "Topogram lateral" : "Topogram AP", 12, Label), new Point(o.X + 6, o.Y + 4));
     }
 
     private void EnsureBitmap(TopogramImage t)
@@ -138,7 +149,7 @@ public sealed class TopogramPlanView : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (Console is not { Topogram: { } t } c) return;
+        if (Console is not { } c || Image(c) is not { } t) return;
         var y = e.GetPosition(this).Y;
         var top = YOf(c, c.RangeHeadMm, t);
         var bottom = YOf(c, c.RangeFootMm, t);
@@ -152,7 +163,7 @@ public sealed class TopogramPlanView : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (Console is not { Topogram: { } t } c) return;
+        if (Console is not { } c || Image(c) is not { } t) return;
         var y = e.GetPosition(this).Y;
         if (_drag == Drag.None)
         {

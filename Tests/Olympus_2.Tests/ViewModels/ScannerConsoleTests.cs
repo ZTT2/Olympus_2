@@ -200,7 +200,7 @@ public class ScannerTopogramTests
         c.SetRangeEnd(head: true, c.RangeFootMm + 50);
         Assert.Equal(10, c.RangeFootMm - c.RangeHeadMm, 6);
         c.MoveRange(-10000);
-        Assert.Equal(0, c.RangeHeadMm, 6);
+        Assert.Equal(c.TopogramHeadMm, c.RangeHeadMm, 6);
     }
 
     [Fact]

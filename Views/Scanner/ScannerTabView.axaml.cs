@@ -18,6 +18,7 @@ public partial class ScannerTabView : UserControl
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         DetachedFromVisualTree += (_, _) => CloseAll();
+        AttachedToVisualTree += (_, _) => _vm?.LoadProtocols();
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)

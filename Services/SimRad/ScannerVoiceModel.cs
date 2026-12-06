@@ -266,7 +266,7 @@ public sealed class KokoroScannerVoice(string modelFolder) : IScannerVoice, IDis
         }
     }
 
-    /// <summary>16-bit mono PCM WAV bytes from samples in âˆ’1â€¦1.</summary>
+    /// <summary>16-bit mono PCM WAV bytes from samples in −1…1.</summary>
     public static byte[] ToWav(float[] samples, int rate)
     {
         ArgumentNullException.ThrowIfNull(samples);

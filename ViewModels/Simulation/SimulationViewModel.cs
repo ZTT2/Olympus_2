@@ -35,7 +35,7 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
         Studies = new StudiesTabViewModel(Open, NewStudy, NotifyUser, Dialog, OpenAndRun);
         Phantoms = new PhantomsTabViewModel(NotifyUser, Dialog);
         Units = new SimulatedUnitsTabViewModel(NewStudy, NotifyUser, Dialog);
-        Scanner = new Olympus_2.ViewModels.Scanner.ScannerTabViewModel();
+        Scanner = new Olympus_2.ViewModels.Scanner.ScannerTabViewModel { ClinicalProtocolSource = Olympus_2.ViewModels.Scanner.ScannerTabViewModel.ReadClinicalProtocols };
     }
 
     [ObservableProperty] private ToastManager _toast = new();

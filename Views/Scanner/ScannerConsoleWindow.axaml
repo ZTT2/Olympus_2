@@ -44,11 +44,11 @@
                             <TextBlock Classes="PanelTitle" Text="{Binding Exam.PatientName}" />
                             <TextBlock Classes="Hint">
                                 <Run Text="{Binding Exam.PatientId}" />
-                                <Run Text=" Â· " />
+                                <Run Text=" · " />
                                 <Run Text="{Binding Exam.SexText}" />
-                                <Run Text=" Â· " />
+                                <Run Text=" · " />
                                 <Run Text="{Binding Exam.SizeText}" />
-                                <Run Text=" Â· " />
+                                <Run Text=" · " />
                                 <Run Text="{Binding Exam.StudyName}" />
                             </TextBlock>
                         </StackPanel>
@@ -56,12 +56,17 @@
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsRoomMode}" Content="Room" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Room}" ToolTip.Tip="The room, from above at an angle" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsBoreMode}" Content="Bore" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Bore}" ToolTip.Tip="Down the bore, at the scan plane" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsSideMode}" Content="Side" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Side}" ToolTip.Tip="Side view: table height and the lasers" />
-                            <Button Classes="Outline Segment" Classes.Active="{Binding IsTopMode}" Content="Top" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Top}" ToolTip.Tip="Top view: leftâ€“right centring and the lasers" />
+                            <Button Classes="Outline Segment" Classes.Active="{Binding IsTopMode}" Content="Top" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Top}" ToolTip.Tip="Top view: left–right centring and the lasers" />
                             <Button Classes="Outline Segment" Classes.Active="{Binding IsTopogramMode}" Content="Topogram" Command="{Binding SetRoomModeCommand}" CommandParameter="{x:Static vm:ScannerRoomMode.Topogram}" ToolTip.Tip="The topogram and the scan range on it" />
                         </StackPanel>
                     </Grid>
                     <controls:ScannerRoomView Grid.Row="1" x:Name="Room" Console="{Binding}" Mode="{Binding RoomMode}" ClipToBounds="True" IsVisible="{Binding IsRoomPicture}" />
-                    <controls:TopogramPlanView Grid.Row="1" x:Name="Plan" Console="{Binding}" ClipToBounds="True" IsVisible="{Binding IsTopogramMode}" />
+                    <!-- AP and lateral side by side when both were taken (D277); the range can be planned on either. -->
+                    <UniformGrid Grid.Row="1" Rows="1" IsVisible="{Binding IsTopogramMode}">
+                        <controls:TopogramPlanView x:Name="Plan" Console="{Binding}" ClipToBounds="True" />
+                        <controls:TopogramPlanView Console="{Binding}" Lateral="True" ClipToBounds="True"
+                                                   IsVisible="{Binding HasLateralTopogram}" />
+                    </UniformGrid>
                     <!-- What the scanner or the patient is saying (D275): shown whether or not a voice model is on this computer -->
                     <Border Grid.Row="1" Classes="Callout" IsVisible="{Binding HasCaption}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                             Margin="{DynamicResource SectionPadding}" MaxWidth="640">
@@ -130,7 +135,7 @@
                             <TextBlock Classes="Hint" TextWrapping="Wrap">
                                 <Run Text="On the patient: " />
                                 <Run Text="{Binding GantryPositionCode}" FontWeight="SemiBold" />
-                                <Run Text=" Â· On the console: " />
+                                <Run Text=" · On the console: " />
                                 <Run Text="{Binding ConsolePositionCode}" FontWeight="SemiBold" />
                             </TextBlock>
                             <Border Classes="Callout Warning" IsVisible="{Binding PositionWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -199,11 +204,15 @@
 
                     <scanner:ScannerInjectorPanel IsVisible="{Binding CanUseContrast}" />
 
+                    <scanner:ScannerTechniquePanel />
+
+
                     <Border Classes="Panel">
                         <StackPanel Classes="StackSm">
                             <TextBlock Classes="PanelTitle" Text="Topogram and scan range" />
+                            <scanner:ScannerTopogramSettings />
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <Button Classes="Primary" Command="{Binding TakeTopogramCommand}" ToolTip.Tip="Take the AP topogram (scout) from the landmark">
+                                <Button Classes="Primary" Command="{Binding TakeTopogramCommand}" ToolTip.Tip="Take the topogram (scout) from the landmark, over the start and length set above">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="ScanLine" />
                                         <TextBlock Text="Take topogram" />
@@ -212,9 +221,9 @@
                                 <Button Classes="Outline" Command="{Binding SnapToStudyCommand}" IsEnabled="{Binding HasTopogram}" Content="Snap to study"
                                         ToolTip.Tip="Put the range over the study's region" />
                             </StackPanel>
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTopogram}">
-                                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Slices" VerticalAlignment="Center" />
-                                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding SliceOptions}" SelectedItem="{Binding SelectedSlice}" AutomationProperties.Name="Slice thickness" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTopogram}">
+                                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Topogram DLP" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding TopogramDlpText}" />
                                 <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Range" />
                                 <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding RangeText}" />
                                 <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Covers" />
@@ -229,10 +238,12 @@
                                 <TextBlock Grid.Row="6" Grid.Column="1" Classes="FieldValue" Text="{Binding CtdiText}" />
                                 <TextBlock Grid.Row="7" Classes="FieldLabel" Text="DLP (with overscan)" />
                                 <TextBlock Grid.Row="7" Grid.Column="1" Classes="FieldValue" Text="{Binding DlpText}" />
-                                <TextBlock Grid.Row="8" Classes="FieldLabel" Text="Effective diameter" ToolTip.Tip="âˆš(AP Ã— lateral) of the patient at the middle of the range (AAPM Report 204)" />
+                                <TextBlock Grid.Row="8" Classes="FieldLabel" Text="Effective diameter" ToolTip.Tip="√(AP × lateral) of the patient at the middle of the range (AAPM Report 204)" />
                                 <TextBlock Grid.Row="8" Grid.Column="1" Classes="FieldValue" Text="{Binding EffectiveDiameterText}" />
-                                <TextBlock Grid.Row="9" Classes="FieldLabel" Text="SSDE" ToolTip.Tip="Size-specific dose estimate: CTDIvol (32 cm phantom) Ã— the AAPM Report 204 size factor" />
+                                <TextBlock Grid.Row="9" Classes="FieldLabel" Text="SSDE" ToolTip.Tip="Size-specific dose estimate: CTDIvol (32 cm phantom) × the AAPM Report 204 size factor" />
                                 <TextBlock Grid.Row="9" Grid.Column="1" Classes="FieldValue" Text="{Binding SsdeText}" />
+                                <TextBlock Grid.Row="10" Classes="FieldLabel" Text="Exam DLP" ToolTip.Tip="The topogram's DLP and the scan's together" />
+                                <TextBlock Grid.Row="10" Grid.Column="1" Classes="FieldValue" FontWeight="SemiBold" Text="{Binding ExamDlpText}" />
                             </Grid>
                             <Border Classes="Callout Warning" IsVisible="{Binding IsAboveDoseLevel}">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">

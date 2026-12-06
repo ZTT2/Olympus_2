@@ -114,3 +114,31 @@ public class CtTechniqueTests
         Assert.True(head.LengthMm < TopogramPlanSetting.For(BodyRegion.Abdomen).LengthMm);
     }
 }
+
+/// <summary>The topogram's part of the dose score (D277): a topogram longer than the study needs, or over the head on a body study, costs points.</summary>
+public class TopogramScoreTests
+{
+    private static ScanScoreInput Chest(double? topHead, double? topFoot) =>
+        new(0, false, 300, 600, 290, 610, Olympus.Simulation.Phantoms.Voxel.ContrastPhase.NonContrast,
+            Olympus.Simulation.Phantoms.Voxel.ContrastPhase.NonContrast, false, false)
+        { TopogramHeadMm = topHead, TopogramFootMm = topFoot, HeadEndMm = 230 };
+
+    private static ScanScorePart Dose(ScanScoreInput s) => ScanScoring.Score(s).Parts.Single(p => p.Name == "Dose");
+
+    [Fact]
+    public void A_tight_topogram_keeps_full_marks() => Assert.Equal(25, Dose(Chest(260, 640)).Points);
+
+    [Fact]
+    public void A_topogram_far_beyond_the_anatomy_costs_points() => Assert.Equal(20, Dose(Chest(260, 750)).Points);
+
+    [Fact]
+    public void A_body_topogram_over_the_head_costs_more()
+    {
+        var part = Dose(Chest(0, 640));
+        Assert.True(part.Points <= 25 - ScanScoring.TopogramOverHeadPoints - 10);
+        Assert.Contains("head", part.Why);
+    }
+
+    [Fact]
+    public void No_topogram_is_not_scored() => Assert.Equal(25, Dose(Chest(null, null)).Points);
+}
