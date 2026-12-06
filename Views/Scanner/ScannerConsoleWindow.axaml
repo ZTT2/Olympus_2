@@ -147,7 +147,7 @@
                                 <Button Classes="Outline" Command="{Binding SnapToStudyCommand}" IsEnabled="{Binding HasTopogram}" Content="Snap to study"
                                         ToolTip.Tip="Put the range over the study's region" />
                             </StackPanel>
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTopogram}">
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTopogram}">
                                 <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Slices" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding SliceOptions}" SelectedItem="{Binding SelectedSlice}" AutomationProperties.Name="Slice thickness" />
                                 <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Range" />
@@ -164,7 +164,18 @@
                                 <TextBlock Grid.Row="6" Grid.Column="1" Classes="FieldValue" Text="{Binding CtdiText}" />
                                 <TextBlock Grid.Row="7" Classes="FieldLabel" Text="DLP (with overscan)" />
                                 <TextBlock Grid.Row="7" Grid.Column="1" Classes="FieldValue" Text="{Binding DlpText}" />
+                                <TextBlock Grid.Row="8" Classes="FieldLabel" Text="Effective diameter" ToolTip.Tip="√(AP × lateral) of the patient at the middle of the range (AAPM Report 204)" />
+                                <TextBlock Grid.Row="8" Grid.Column="1" Classes="FieldValue" Text="{Binding EffectiveDiameterText}" />
+                                <TextBlock Grid.Row="9" Classes="FieldLabel" Text="SSDE" ToolTip.Tip="Size-specific dose estimate: CTDIvol (32 cm phantom) × the AAPM Report 204 size factor" />
+                                <TextBlock Grid.Row="9" Grid.Column="1" Classes="FieldValue" Text="{Binding SsdeText}" />
                             </Grid>
+                            <Border Classes="Callout Warning" IsVisible="{Binding IsAboveDoseLevel}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding DoseLevelText}" />
+                                </Grid>
+                            </Border>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseLevelText}" IsVisible="{Binding !IsAboveDoseLevel}" />
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTopogram}">
                                 <Button Classes="Primary" Command="{Binding StartScanCommand}" ToolTip.Tip="Scan the planned range (the simulation takes a few minutes)">
                                     <StackPanel Classes="ButtonContent">

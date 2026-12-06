@@ -32,17 +32,22 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
     private ScannerExam? _selectedExam;
 
     /// <summary>
-    /// Where a console's topogram gets its body (D260): the whole-body phantom, downloaded with Sim Rad's real phantoms (starts the
-    /// download and gives null while it is not here). Tests replace it.
+    /// Where a console's topogram gets its body (D260): the exam patient's whole-body phantom, the male one for a man (D261), downloaded
+    /// with Sim Rad's real phantoms (starts the download and gives null while it is not here). Tests replace it.
     /// </summary>
-    public Func<System.Threading.CancellationToken, Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume?> PhantomSource { get; set; } =
-        _ => Olympus_2.Services.SimRad.SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Person);
+    public Func<ScannerExam, System.Threading.CancellationToken, Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume?> PhantomSource { get; set; } =
+        (exam, _) => Olympus_2.Services.SimRad.SimRadVoxelPhantoms.ForApp().LoadOrStartDownload(exam.Female
+            ? Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Person : Olympus_2.Services.SimRad.SimRadVoxelPhantoms.Man);
 
     /// <summary>Asks the view to show a console window for the exam (the view owns the windows, D37).</summary>
     public event EventHandler<ScannerConsoleViewModel>? ConsoleRequested;
 
     /// <summary>Asks the view to close every console window (the page is leaving).</summary>
     public event EventHandler? ConsolesCloseRequested;
+
+    /// <summary>The practice's CT dose notification levels (D240, D242), read when a console shows a plan. Tests replace it.</summary>
+    public Func<IReadOnlyList<double>> CtNotificationLevels { get; set; } =
+        () => Olympus_2.Models.Dosimetry.DoseNotificationLevels.GetAll()[Olympus_2.Models.Dosimetry.DoseReport.Ct];
 
     private bool CanStartExam() => SelectedExam is not null;
 
@@ -51,7 +56,10 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
     private void StartExam()
     {
         if (SelectedExam is not { } exam) return;
-        ConsoleRequested?.Invoke(this, new ScannerConsoleViewModel(exam, phantom: PhantomSource));
+        ConsoleRequested?.Invoke(this, new ScannerConsoleViewModel(exam, phantom: ct => PhantomSource(exam, ct))
+        {
+            CtNotificationLevels = CtNotificationLevels,
+        });
     }
 
     public void Dispose() => ConsolesCloseRequested?.Invoke(this, EventArgs.Empty);

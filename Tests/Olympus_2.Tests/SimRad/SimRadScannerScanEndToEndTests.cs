@@ -33,7 +33,7 @@ public class SimRadScannerScanEndToEndTests
         // A 40 mm range over the mid chest: 30 % of the way down the topogram's body, as the console's box would give it.
         var topogram = Topogram.Project(person, TopogramView.AnteriorPosterior, 2, ct);
         var zMid = topogram.ZOfRow(topogram.Height * 0.28);
-        var request = new SimRadScannerScanRequest("SCANNER^TEST", 40, 63, 165, "ctpa", zMid - 20, zMid + 20);
+        var request = new SimRadScannerScanRequest("SCANNER^TEST", 40, true, 63, 165, "ctpa", zMid - 20, zMid + 20);
         if (Directory.Exists(Out)) Directory.Delete(Out, true);
         var sw = Stopwatch.StartNew();
         var folder = await SimRadScannerScan.RunAsync(request, ct, engine, Out);

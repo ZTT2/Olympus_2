@@ -44,7 +44,7 @@ public sealed partial class ScannerConsoleViewModel
         if (Topogram is not { } t) return;
         var zHead = t.ZOfRow(RowOf(RangeHeadMm));
         var zFoot = t.ZOfRow(RowOf(RangeFootMm));
-        var request = new SimRadScannerScanRequest(Exam.PatientName, Exam.AgeYears, Exam.WeightKg, Exam.HeightCm,
+        var request = new SimRadScannerScanRequest(Exam.PatientName, Exam.AgeYears, Exam.Female, Exam.WeightKg, Exam.HeightCm,
             SimRadScannerScan.StudyKeyFor(Exam.Region.ToString()), Math.Min(zHead, zFoot), Math.Max(zHead, zFoot));
         _scanCts = new CancellationTokenSource();
         IsScanning = true;

@@ -10,7 +10,7 @@ using Olympus_2.Services.Simulation;
 namespace Olympus_2.Services.SimRad;
 
 /// <summary>What the scanner console asks Sim Rad to scan (D262): the patient, the study and the planned range in phantom z, mm.</summary>
-public sealed record SimRadScannerScanRequest(string PatientName, int AgeYears, double WeightKg, double HeightCm, string StudyKey,
+public sealed record SimRadScannerScanRequest(string PatientName, int AgeYears, bool Female, double WeightKg, double HeightCm, string StudyKey,
     double ZMinMm, double ZMaxMm);
 
 /// <summary>
@@ -31,14 +31,14 @@ public static class SimRadScannerScan
         _ => "ct-abdomen-nc",
     };
 
-    /// <summary>The order the scan stands for (contract version current, order id 1, a female adult: the whole-body phantom is a woman).</summary>
+    /// <summary>The order the scan stands for (contract version current, order id 1; the sex picks the whole-body phantom, D261).</summary>
     public static SimImagingRequest OrderFor(SimRadScannerScanRequest r)
     {
         ArgumentNullException.ThrowIfNull(r);
         var study = ImagingStudies.Find(r.StudyKey) ?? throw new ArgumentException($"No study {r.StudyKey}.", nameof(r));
         var patient = SimPatient.Default with
         {
-            Name = r.PatientName, AgeYears = r.AgeYears, Sex = PatientSex.Female, WeightKg = r.WeightKg, HeightCm = r.HeightCm,
+            Name = r.PatientName, AgeYears = r.AgeYears, Sex = r.Female ? PatientSex.Female : PatientSex.Male, WeightKg = r.WeightKg, HeightCm = r.HeightCm,
         };
         return new SimImagingRequest(SimImagingContract.Version, 1, study, patient, 0, 0, [], [], false, false);
     }

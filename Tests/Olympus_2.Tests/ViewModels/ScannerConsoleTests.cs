@@ -213,6 +213,43 @@ public class ScannerTopogramTests
         Assert.InRange(c.Plan.Images, thin / 5 - 1, thin / 5 + 1);
     }
 
+    [Theory]
+    [InlineData(20, 1.78)]
+    [InlineData(30, 1.23)]
+    [InlineData(40, 0.85)]
+    public void The_size_factor_follows_AAPM_204(double diameterCm, double factor) =>
+        Assert.Equal(factor, ScannerConsoleViewModel.SsdeFactor32(diameterCm), 2);
+
+    [Fact]
+    public async Task The_dose_panel_shows_SSDE_and_no_level_when_none_is_set()
+    {
+        var c = Zeroed();
+        c.CtNotificationLevels = () => Array.Empty<double>();
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        Assert.Contains("mGy", c.SsdeText);
+        Assert.InRange(c.EffectiveDiameterCm, 10, 50);
+        Assert.False(c.IsAboveDoseLevel);
+        Assert.Contains("No CT notification level", c.DoseLevelText);
+    }
+
+    [Fact]
+    public async Task A_plan_at_or_above_a_level_warns_with_the_highest_level_reached()
+    {
+        var c = Zeroed();
+        await c.TakeTopogramCommand.ExecuteAsync(null);
+        var dlp = c.Plan.DlpMGyCm;
+        c.CtNotificationLevels = () => new[] { Math.Floor(dlp / 2), Math.Floor(dlp), dlp * 10 };
+        c.SetRangeEnd(head: false, c.RangeFootMm);
+        c.SelectedSlice = c.SliceOptions[1];
+        c.SelectedSlice = c.SliceOptions[0];
+        Assert.True(c.IsAboveDoseLevel);
+        Assert.Contains(Math.Floor(dlp).ToString("G6", System.Globalization.CultureInfo.CurrentCulture), c.DoseLevelText);
+        c.CtNotificationLevels = () => new[] { dlp * 10 };
+        c.SelectedSlice = c.SliceOptions[1];
+        Assert.False(c.IsAboveDoseLevel);
+        Assert.StartsWith("Below", c.DoseLevelText);
+    }
+
     [Fact]
     public async Task A_missing_phantom_says_so()
     {
@@ -259,7 +296,7 @@ public class ScannerScanTests
         Assert.NotNull(sent);
         Assert.True(sent!.ZMaxMm > sent.ZMinMm);
         Assert.Equal("ctpa", sent.StudyKey);
-        Assert.Equal(c.Plan.LengthMm, (sent.ZMaxMm - sent.ZMinMm) * ScannerConsoleViewModel.PhantomReferenceHeightCm / c.Exam.HeightCm, 0);
+        Assert.Equal(c.Plan.LengthMm, (sent.ZMaxMm - sent.ZMinMm) * c.ReferenceHeightCm / c.Exam.HeightCm, 0);
         Assert.True(c.HasImages);
         await c.OpenImagesCommand.ExecuteAsync(null);
         Assert.Equal(new[] { @"C:\fake\scan" }, opened);
@@ -292,11 +329,12 @@ public class ScannerScanTests
         Assert.Equal("ct-head", Olympus_2.Services.SimRad.SimRadScannerScan.StudyKeyFor("Head"));
         Assert.Equal("ctpa", Olympus_2.Services.SimRad.SimRadScannerScan.StudyKeyFor("Chest"));
         Assert.Equal("ct-abdomen-nc", Olympus_2.Services.SimRad.SimRadScannerScan.StudyKeyFor("Abdomen"));
-        var order = Olympus_2.Services.SimRad.SimRadScannerScan.OrderFor(new("P", 40, 70, 170, "ct-head", 0, 100));
+        var order = Olympus_2.Services.SimRad.SimRadScannerScan.OrderFor(new("P", 40, true, 70, 170, "ct-head", 0, 100));
         Assert.Equal(Olympus_2.Models.SimMed.PatientSex.Female, order.Patient.Sex);
+        Assert.Equal(Olympus_2.Models.SimMed.PatientSex.Male, Olympus_2.Services.SimRad.SimRadScannerScan.OrderFor(new("P", 40, false, 70, 170, "ctpa", 0, 1)).Patient.Sex);
         Assert.True(Olympus_2.Services.SimRad.SimRadCt.RangeSeries(order, 100, 0).HeadTechnique);
         Assert.Equal(0, Olympus_2.Services.SimRad.SimRadCt.RangeSeries(order, 100, 0).ZMinMm);
-        var chest = Olympus_2.Services.SimRad.SimRadScannerScan.OrderFor(new("P", 40, 70, 170, "ctpa", -300, -50));
+        var chest = Olympus_2.Services.SimRad.SimRadScannerScan.OrderFor(new("P", 40, false, 70, 170, "ctpa", -300, -50));
         var s = Olympus_2.Services.SimRad.SimRadCt.RangeSeries(chest, -300, -50);
         Assert.False(s.HeadTechnique);
         Assert.NotNull(s.Phase);

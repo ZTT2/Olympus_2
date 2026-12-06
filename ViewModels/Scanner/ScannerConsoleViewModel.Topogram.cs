@@ -22,6 +22,12 @@ public sealed partial class ScannerConsoleViewModel
     /// <summary>The height (cm) the whole-body phantom stands for: its distances are scaled by the patient's height over this.</summary>
     public const double PhantomReferenceHeightCm = 165;
 
+    /// <summary>The height (cm) the male whole-body phantom stands for (D261).</summary>
+    public const double ManPhantomReferenceHeightCm = 175;
+
+    /// <summary>The reference height of this exam's phantom, cm.</summary>
+    public double ReferenceHeightCm => Exam.Female ? PhantomReferenceHeightCm : ManPhantomReferenceHeightCm;
+
     private readonly Func<CancellationToken, CtVoxelVolume?>? _phantom;
 
     /// <summary>The topogram on screen, or null before one is taken.</summary>
@@ -59,7 +65,7 @@ public sealed partial class ScannerConsoleViewModel
     [ObservableProperty] private string _rangeCoversText = string.Empty;
 
     /// <summary>Millimetres of patient per topogram pixel along the body.</summary>
-    public double MmPerRow => Topogram is { } t ? t.PixelMm * Exam.HeightCm / PhantomReferenceHeightCm : 1;
+    public double MmPerRow => Topogram is { } t ? t.PixelMm * Exam.HeightCm / ReferenceHeightCm : 1;
 
     /// <summary>The topogram row of a distance from the vertex, and back.</summary>
     public double RowOf(double fromVertexMm) => VertexRow + fromVertexMm / MmPerRow;
@@ -177,6 +183,7 @@ public sealed partial class ScannerConsoleViewModel
         RangeCoversText = top is null || bottom is null ? string.Empty
             : top == bottom ? RegionName(top.Value)
             : $"{RegionName(top.Value)} to {RegionName(bottom.Value)}";
+        RefreshDose();
     }
 
     /// <summary>The span of a body region, as distances from the vertex.</summary>

@@ -20,7 +20,7 @@ public sealed partial class SimRadCt
         double lo = Math.Min(zMinMm, zMaxMm), hi = Math.Max(zMinMm, zMaxMm);
         return order.Region is SimImagingRegion.Head
             ? HeadSeries(order.Study.Name, "1-Series", lo, hi)
-            : new SimRadPersonSeries(order.Study.Name, "1-Series", lo, hi, false, PhaseFor(order), PersonBodyFovMm, PersonBodyAnchorWaterMm);
+            : new SimRadPersonSeries(order.Study.Name, "1-Series", lo, hi, false, PhaseFor(order), PersonFovMm(order), PersonAnchorWaterMm(order));
     }
 
     /// <summary>
@@ -31,7 +31,9 @@ public sealed partial class SimRadCt
     public async Task<SimImagingResult?> MakeRangeAsync(SimRadJob job, double zMinMm, double zMaxMm, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(job);
-        if (_person() is not { } person || _personLabels() is not { } labels) return null;
+        // A man's scan on the male whole-body phantom, a woman's on the female one (D261).
+        (Func<CtVoxelVolume?> load, Func<BodyLabels?> loadLabels) = IsMan(job.Request) ? (_man, _manLabels) : (_person, _personLabels);
+        if (load() is not { } person || loadLabels() is not { } labels) return null;
         SimRadPersonSeries plan = RangeSeries(job.Request, zMinMm, zMaxMm);
         string studyKey = "scanner-ct-" + Path.GetFileName(job.OutputFolder);
         OperatorSet operators = ComputeResolver.Resolve(_compute());
