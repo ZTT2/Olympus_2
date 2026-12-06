@@ -80,6 +80,19 @@
                                         SelectedRegion="{Binding ProtocolRegion, Mode=TwoWay}" PickCommand="{Binding PickProtocolCommand}"
                                         AutomationProperties.Name="Protocols by body region" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ChosenProtocolText}" />
+                <TextBlock Classes="PanelTitle" Text="Room voices" Margin="0,8,0,0" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding VoiceStatus}" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Button Classes="Outline" Command="{Binding DownloadVoiceModelCommand}" IsVisible="{Binding CanDownloadVoiceModel}"
+                            ToolTip.Tip="Download the voice model once (Kokoro, Apache-2.0); the scanner and the patient then speak their captions">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Download" />
+                            <TextBlock Text="Download voice model" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline" Content="Stop download" Command="{Binding CancelVoiceDownloadCommand}" IsVisible="{Binding IsDownloadingVoiceModel}" />
+                </StackPanel>
+                <ProgressBar Minimum="0" Maximum="1" Value="{Binding VoiceDownloadProgress}" IsVisible="{Binding IsDownloadingVoiceModel}" />
             </StackPanel>
         </Border>
         </Grid>

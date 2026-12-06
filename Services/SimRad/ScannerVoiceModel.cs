@@ -189,9 +189,7 @@ public sealed class KokoroScannerVoice(string modelFolder) : IScannerVoice, IDis
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var id = speaker == ScannerSpeaker.Scanner ? ScannerVoiceModel.ScannerSpeakerId
-                : female ? ScannerVoiceModel.FemalePatientSpeakerId : ScannerVoiceModel.MalePatientSpeakerId;
-            var (samples, rate) = await Task.Run(() => Generate(text, id), cancellationToken).ConfigureAwait(false);
+            var (samples, rate) = await Task.Run(() => Synthesize(text, speaker, female), cancellationToken).ConfigureAwait(false);
             if (samples.Length == 0) return;
             await PlayAsync(samples, rate, cancellationToken).ConfigureAwait(false);
         }
@@ -207,8 +205,11 @@ public sealed class KokoroScannerVoice(string modelFolder) : IScannerVoice, IDis
         }
     }
 
-    private (float[] Samples, int Rate) Generate(string text, int speakerId)
+    /// <summary>Makes one line's audio (mono samples in −1…1 and their rate), loading the model on the first line.</summary>
+    public (float[] Samples, int Rate) Synthesize(string text, ScannerSpeaker speaker, bool female)
     {
+        var speakerId = speaker == ScannerSpeaker.Scanner ? ScannerVoiceModel.ScannerSpeakerId
+            : female ? ScannerVoiceModel.FemalePatientSpeakerId : ScannerVoiceModel.MalePatientSpeakerId;
         _tts ??= Load(modelFolder);
         var audio = _tts.Generate(text, 1.0f, speakerId);
         return (audio.Samples, audio.SampleRate);
