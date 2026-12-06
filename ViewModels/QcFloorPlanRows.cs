@@ -101,18 +101,6 @@ public sealed partial class QcRoomTile : ObservableObject
 }
 
 /// <summary>
-/// One row of room tiles in a floor plan group. The details bar of the open unit sits under the row that holds its tile:
-/// <see cref="DetailHost"/> is the page then, null otherwise.
-/// </summary>
-public sealed record QcTileRow(IReadOnlyList<QcRoomTile> Tiles, object? DetailHost)
-{
-    public bool HasDetail => DetailHost is not null;
-}
-
-/// <summary>A group of the floor plan: one modality's rooms, with how many of them have a checklist.</summary>
-public sealed record QcFloorGroup(string Title, string SetUpText, IReadOnlyList<QcTileRow> Rows);
-
-/// <summary>
 /// One model family of the QC page's Model families view: every unit of one make and model at the site, as room chips,
 /// with how many have a checklist. The details bar of the open unit sits under its family.
 /// </summary>

@@ -138,7 +138,7 @@ public class QcFloorPlanTests
 
                 var tile = Tile(page, unit.id!.Value);
                 Assert.Equal("3", tile.Room);
-                Assert.Contains(page.FloorGroups, g => g.SetUpText == "0 of 2 set up");
+                Assert.Contains(page.FloorGroups, g => g.Hint == "0 of 2 set up");
                 Assert.True(Tile(page, page.Units.First(u => u.Unit.Modality == Modalities.CT).Unit.id!.Value).HasNoChecklist);
                 Assert.Equal(2, page.UnitsWithoutChecklist);
             }

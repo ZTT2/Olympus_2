@@ -597,9 +597,9 @@
     <x:Double x:Key="QcTrendHeight">220</x:Double>
     <x:Double x:Key="QcTrendHeightLarge">380</x:Double>
     <x:Double x:Key="QcSingleUnitGridMaxHeight">560</x:Double>
-    <!-- QC floor plan: room tiles, the overview's calendar days and health cards, the details bar -->
-    <x:Double x:Key="QcRoomTileMinWidth">280</x:Double>
-    <x:Double x:Key="QcRoomTileMinHeight">104</x:Double>
+    <!-- Room floor plans (QC page, Site Workspace Units tab): room tiles; the QC overview's calendar days and health cards, the details bar -->
+    <x:Double x:Key="RoomTileMinWidth">280</x:Double>
+    <x:Double x:Key="RoomTileMinHeight">104</x:Double>
     <x:Double x:Key="QcCalendarDayMinHeight">96</x:Double>
     <x:Double x:Key="QcHealthCardWidth">200</x:Double>
     <x:Double x:Key="QcRingSize">96</x:Double>

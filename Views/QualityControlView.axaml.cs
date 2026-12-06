@@ -13,8 +13,8 @@ namespace Olympus_2.Views;
 
 /// <summary>
 /// The QC page: the site cards, then the open site's floor plan. A room opens its unit in the details bar under its row;
-/// Escape (or the bar's Close) folds it when no dialog, drop-down or text box has the key. The tiles per row follow the
-/// width of the plan.
+/// Escape (or the bar's Close) folds it when no dialog, drop-down or text box has the key. The floor plan (RoomFloorPlan)
+/// sets the tiles per row from its width.
 /// </summary>
 public partial class QualityControlView : UserControl
 {
@@ -24,7 +24,6 @@ public partial class QualityControlView : UserControl
     public QualityControlView()
     {
         InitializeComponent();
-        PlanScroll.SizeChanged += (_, e) => FitTiles(e.NewSize.Width);
     }
 
     // Escape is heard on the window, not on the page: after a click on a tile the keyboard focus can be anywhere, the
@@ -54,7 +53,6 @@ public partial class QualityControlView : UserControl
         _page = DataContext as QualityControlViewModel;
         if (_page is not null) _page.PropertyChanged += OnPagePropertyChanged;
         _openUnit = OpenUnitId;
-        FitTiles(PlanScroll.Bounds.Width);
     }
 
     /// <summary>The unit in the details bar as last seen, to tell an opened, switched or closed bar from a reload.</summary>
@@ -92,15 +90,6 @@ public partial class QualityControlView : UserControl
         }
 
         bar.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "CloseUnitButton")?.Focus();
-    }
-
-    /// <summary>As many tiles per row as fit the plan at their minimum width (at least one).</summary>
-    private void FitTiles(double width)
-    {
-        if (_page is null || width <= 0) return;
-        var min = this.TryFindResource("QcRoomTileMinWidth", ActualThemeVariant, out var value) && value is double d ? d : 220;
-        var gap = this.TryFindResource("SpaceMd", ActualThemeVariant, out var g) && g is double s ? s : 12;
-        _page.TileColumns = Math.Max(1, (int)((width + gap) / (min + gap)));
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

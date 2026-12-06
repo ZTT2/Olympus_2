@@ -98,7 +98,7 @@ public class QcPageLayoutTests
                 Assert.False(Named<SitePicker>(view, "SiteCardsPicker").IsVisible, "one site opens straight away");
                 AssertFits(view, window, "Band", "OverviewPanel", "PlanScroll");
                 Assert.True(page.TileColumns >= 2, $"{page.TileColumns} tiles per row at {width}");
-                var tiles = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("QcTile")).ToList();
+                var tiles = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("RoomTile")).ToList();
                 Assert.Equal(6, tiles.Count);
                 Assert.Empty(view.GetVisualDescendants().OfType<QcUnitDetailBar>());
 
@@ -111,7 +111,7 @@ public class QcPageLayoutTests
                 Assert.True(detail.IsWide);
                 Assert.True(detail.TranslatePoint(new Point(0, 0), view)!.Value.Y >= grid.TranslatePoint(new Point(0, grid.Bounds.Height), view)!.Value.Y - 0.5,
                     "the wide detail sits under the grid");
-                var tile = view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("QcTile") && (b.DataContext as QcRoomTile)?.UnitId == unitId);
+                var tile = view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("RoomTile") && (b.DataContext as QcRoomTile)?.UnitId == unitId);
                 Assert.True(bar.TranslatePoint(new Point(0, 0), view)!.Value.Y >= tile.TranslatePoint(new Point(0, tile.Bounds.Height), view)!.Value.Y - 0.5,
                     "the bar sits under the room's row");
                 var right = bar.TranslatePoint(new Point(bar.Bounds.Width, 0), view)!.Value.X;
@@ -306,7 +306,7 @@ public class QcPageLayoutTests
                 Named<Button>(view, "FamiliesButton").Command!.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(Named<Border>(view, "FamiliesPanel").IsEffectivelyVisible);
-                Assert.False(Named<ItemsControl>(view, "FloorPlan").IsVisible);
+                Assert.False(Named<RoomFloorPlan>(view, "FloorPlan").IsVisible);
             }
             finally
             {
