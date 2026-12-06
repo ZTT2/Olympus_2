@@ -94,6 +94,56 @@ public class SimImagingContractTests
         Assert.Equal(SimBodySide.Right, r.Interventions!.Single(i => i.Kind == InterventionKind.NeedleDecompression).Side);
     }
 
+    private sealed class FakeConsole(TaskCompletionSource<SimImagingResult?> done) : ISimImagingProvider, ISimImagingConsole
+    {
+        public List<(SimImagingRequest Request, double At)> Requests { get; } = [];
+        public PatientPhysiology? Engine { get; set; }
+        public bool AtConsole(ImagingStudy study) => study.Modality == "CT";
+        public TimeSpan ConsoleTimeout => TimeSpan.FromMinutes(30);
+
+        public Task<SimImagingResult?> MakeImagesAsync(SimImagingRequest request, CancellationToken cancellationToken = default)
+        {
+            Requests.Add((request, Engine?.Seconds ?? -1));
+            return request.Study.Modality == "CT" ? done.Task : Task.FromResult<SimImagingResult?>(new SimImagingResult("xr"));
+        }
+    }
+
+    [Fact]
+    public void A_console_study_starts_when_the_patient_is_on_the_table_and_waits_for_the_console()
+    {
+        var done = new TaskCompletionSource<SimImagingResult?>();
+        var console = new FakeConsole(done);
+        var p = Engine(console);
+        console.Engine = p;
+        var order = p.OrderImaging(ImagingStudies.Find("ct-head")!);
+
+        Run(p, ImagingOrder.ToTableSeconds + 1);
+        Assert.Single(console.Requests);
+        Assert.InRange(console.Requests[0].At, ImagingOrder.ToTableSeconds, ImagingOrder.ToTableSeconds + 1);
+
+        Run(p, 600);
+        Assert.Equal(ImagingOrderStatus.OnTable, order.Status);
+        Assert.Single(console.Requests);
+
+        done.SetResult(new SimImagingResult("series-1", "Normal."));
+        Run(p, 0.2);
+        Assert.Equal(ImagingOrderStatus.ImagesReady, order.Status);
+        Assert.Equal("series-1", order.ImagesReference);
+    }
+
+    [Fact]
+    public void A_study_the_console_does_not_take_runs_as_before()
+    {
+        var console = new FakeConsole(new TaskCompletionSource<SimImagingResult?>());
+        var p = Engine(console);
+        console.Engine = p;
+        var order = p.OrderImaging(ImagingStudies.Find("cxr")!);
+        Run(p, ImagingOrder.ToTableSeconds + 1);
+        Assert.Empty(console.Requests);
+        Run(p, ImagingOrder.ScanSeconds + 1);
+        Assert.Equal(ImagingOrderStatus.ImagesReady, order.Status);
+    }
+
     [Fact]
     public void The_patient_stays_on_the_table_until_Sim_Rad_finishes()
     {

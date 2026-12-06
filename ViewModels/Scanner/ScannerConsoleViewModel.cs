@@ -12,6 +12,14 @@ namespace Olympus_2.ViewModels.Scanner;
 public sealed record ScannerExam(string PatientName, string PatientId, bool Female, int AgeYears, double HeightCm, double WeightKg,
     string StudyName, BodyRegion Region, string Priority, string Source)
 {
+    /// <summary>The Sim Rad study the exam scans as (a Sim Med order's own); null: the practice study for the region.</summary>
+    public string? StudyKey { get; init; }
+
+    /// <summary>The Sim Med order this exam is (D269), or null for a practice patient.</summary>
+    public Olympus_2.Services.SimRad.SimRadScannerOrder? SimMedOrder { get; init; }
+
+    public bool IsSimMed => SimMedOrder is not null;
+
     public string SexText => Female ? "F" : "M";
     public string SizeText => $"{HeightCm.ToString("0", CultureInfo.CurrentCulture)} cm · {WeightKg.ToString("0", CultureInfo.CurrentCulture)} kg";
 }

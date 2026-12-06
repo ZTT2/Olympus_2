@@ -430,3 +430,83 @@ internal static class ScannerTopogramTestsBlock
         return new Olympus.Simulation.Phantoms.Voxel.CtVoxelVolume("block", 1, nx, ny, nz, 5, 5, 5, new Olympus.Simulation.Geometry.Vec3(-200, -125, 0), 120, hu);
     }
 }
+
+/// <summary>The Sim Med door of the scanner worklist (D269).</summary>
+public class ScannerSimMedDoorTests
+{
+    private sealed class Auto : Olympus_2.Models.SimMed.ISimImagingProvider
+    {
+        public int Calls { get; private set; }
+
+        public Task<Olympus_2.Models.SimMed.SimImagingResult?> MakeImagesAsync(Olympus_2.Models.SimMed.SimImagingRequest request, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult<Olympus_2.Models.SimMed.SimImagingResult?>(new("auto"));
+        }
+    }
+
+    private static Olympus_2.Models.SimMed.SimImagingRequest Request(string study, int id = 3) =>
+        new(Olympus_2.Models.SimMed.SimImagingContract.Version, id, Olympus_2.Models.SimMed.ImagingStudies.Find(study)!,
+            Olympus_2.Models.SimMed.SimPatient.Default with { Name = "DOE^JANE", Sex = Olympus_2.Models.SimMed.PatientSex.Female }, 60, 0, [], [], false, false);
+
+    [Fact]
+    public async Task A_closed_door_lets_Sim_Rad_make_the_images()
+    {
+        var auto = new Auto();
+        var door = new Olympus_2.Services.SimRad.SimRadScannerDoor(() => auto);
+        Assert.False(door.AtConsole(Olympus_2.Models.SimMed.ImagingStudies.Find("ct-head")!));
+        Assert.Equal("auto", (await door.MakeImagesAsync(Request("ct-head"), TestContext.Current.CancellationToken))!.SeriesReference);
+        Assert.Equal(1, auto.Calls);
+    }
+
+    [Fact]
+    public async Task An_open_door_puts_CT_orders_on_the_worklist_and_returns_the_console_images()
+    {
+        var auto = new Auto();
+        var door = new Olympus_2.Services.SimRad.SimRadScannerDoor(() => auto) { IsOpen = true };
+        using var tab = new ScannerTabViewModel(door, a => a());
+        Assert.True(tab.TakeSimMedOrders);
+
+        var xr = await door.MakeImagesAsync(Request("cxr"), TestContext.Current.CancellationToken);
+        Assert.Equal("auto", xr!.SeriesReference);
+
+        var pending = door.MakeImagesAsync(Request("ctpa"), TestContext.Current.CancellationToken);
+        Assert.False(pending.IsCompleted);
+        var exam = tab.Worklist[0];
+        Assert.True(exam.IsSimMed);
+        Assert.Equal("SM-3", exam.PatientId);
+        Assert.Equal("ctpa", exam.StudyKey);
+        Assert.Equal(Olympus.Simulation.Geometry.Scanner.BodyRegion.Chest, exam.Region);
+        Assert.True(exam.Female);
+
+        ScannerConsoleViewModel? console = null;
+        tab.ConsoleRequested += (_, c) => console = c;
+        tab.SelectedExam = exam;
+        tab.StartExamCommand.Execute(null);
+        Assert.Equal("ctpa", console!.StudyKey);
+        Assert.Equal(Olympus.Simulation.Phantoms.Voxel.ContrastPhase.Arterial, console.StudyPhase);
+
+        door.Finish(exam.SimMedOrder!, new Olympus_2.Models.SimMed.SimImagingResult("console-series", "Normal."));
+        Assert.Equal("console-series", (await pending)!.SeriesReference);
+        Assert.DoesNotContain(tab.Worklist, x => x.IsSimMed);
+        Assert.Equal(1, auto.Calls);
+    }
+
+    [Fact]
+    public async Task An_order_nobody_scans_leaves_the_worklist_when_Sim_Med_stops_waiting()
+    {
+        var door = new Olympus_2.Services.SimRad.SimRadScannerDoor(() => new Auto()) { IsOpen = true, ConsoleTimeout = TimeSpan.FromMilliseconds(50) };
+        var result = await door.MakeImagesAsync(Request("ct-head"), TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Null(result);
+        Assert.Empty(door.Waiting);
+    }
+
+    [Fact]
+    public void Unchecking_the_box_closes_the_door()
+    {
+        var door = new Olympus_2.Services.SimRad.SimRadScannerDoor(() => new Auto()) { IsOpen = true };
+        using var tab = new ScannerTabViewModel(door, a => a());
+        tab.TakeSimMedOrders = false;
+        Assert.False(door.IsOpen);
+    }
+}

@@ -205,6 +205,12 @@ public sealed partial class PatientPhysiology
             {
                 o.Status = ImagingOrderStatus.OnTable;
                 Log("On the table: " + o.Study.Name, SimEventKind.Note, SimEventLane.E);
+                // A study run at the scanner console starts now; the patient stays on the table until its images come back (D269).
+                if (_imaging is ISimImagingConsole console && console.AtConsole(o.Study))
+                {
+                    o.Making = _imaging.MakeImagesAsync(ImagingRequest(o)).WaitAsync(console.ConsoleTimeout);
+                    Log("At the scanner console: " + o.Study.Name, SimEventKind.Note, SimEventLane.E);
+                }
             }
             else if (o.Status == ImagingOrderStatus.OnTable && o.Making is null
                      && Seconds - o.OrderedAt >= ImagingOrder.ToTableSeconds + ImagingOrder.ScanSeconds)

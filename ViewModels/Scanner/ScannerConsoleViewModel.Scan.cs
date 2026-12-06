@@ -45,7 +45,7 @@ public sealed partial class ScannerConsoleViewModel
         var zHead = t.ZOfRow(RowOf(RangeHeadMm));
         var zFoot = t.ZOfRow(RowOf(RangeFootMm));
         var request = new SimRadScannerScanRequest(Exam.PatientName, Exam.AgeYears, Exam.Female, Exam.WeightKg, Exam.HeightCm,
-            SimRadScannerScan.StudyKeyFor(Exam.Region.ToString()), Math.Min(zHead, zFoot), Math.Max(zHead, zFoot), CanUseContrast ? ScanPhase : null);
+            StudyKey, Math.Min(zHead, zFoot), Math.Max(zHead, zFoot), CanUseContrast ? ScanPhase : null);
         _scanCts = new CancellationTokenSource();
         IsScanning = true;
         Say($"Scanning {RangeText} ({Plan.ScanTimeS:0.0} s of exposure; the simulation takes a few minutes). Breathe in… and hold.", false);
@@ -58,7 +58,9 @@ public sealed partial class ScannerConsoleViewModel
                 return;
             }
             ImagesFolder = folder;
-            Say($"Scan done: {Plan.Images} images, DLP {DlpText}. Open the images to read them.", false);
+            Say($"Scan done: {Plan.Images} images, DLP {DlpText}." + (Exam.IsSimMed
+                ? " The images went back to Sim Med, and the patient is off the table."
+                : " Open the images to read them."), false);
         }
         catch (OperationCanceledException)
         {

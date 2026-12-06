@@ -22,7 +22,11 @@
 
         <Border Grid.Row="1" Classes="Panel" Padding="{DynamicResource SectionPadding}">
             <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="PanelTitle" Text="Worklist · CT 1" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="PanelTitle" Text="Worklist · CT 1" VerticalAlignment="Center" />
+                    <CheckBox Grid.Column="1" Content="Take Sim Med CT orders here" IsChecked="{Binding TakeSimMedOrders}"
+                              ToolTip.Tip="Sim Med's CT orders come to this worklist when the patient is on the table; the patient stays on the table, with the sim clock running, until you scan. Off: Sim Rad makes the images by itself." />
+                </Grid>
                 <Grid Grid.Row="1" ColumnDefinitions="300,110,60,60,170,300,100,100" Margin="{DynamicResource InsetRowPadding}">
                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Patient" />
                     <TextBlock Grid.Column="1" Classes="FieldLabel" Text="ID" />

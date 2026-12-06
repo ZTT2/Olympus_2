@@ -31,7 +31,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
     {
         PageName = ApplicationPageNames.SimMed;
         Monitor = new PatientMonitorViewModel(PatientPresets.NormalAdult.Vitals, now,
-            new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves, imaging: imaging ?? SimRadImaging.ForApp()));
+            new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves, imaging: imaging ?? SimRadScannerDoor.App));
         _selectedTransition = VitalsTransition.HalfMinute;
         _activePreset = PatientPresets.NormalAdult;
         Load(PatientPresets.NormalAdult.Vitals);

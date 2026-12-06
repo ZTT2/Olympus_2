@@ -50,15 +50,33 @@ public static class SimRadScannerScan
     public static string FolderFor(string root, string studyKey, DateTime utc) =>
         Path.Combine(root, $"{utc.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}-{studyKey}-{Guid.NewGuid().ToString("N")[..8]}");
 
-    /// <summary>Scans <paramref name="r"/> with <paramref name="ct"/> (the app's engine by default); returns the series folder, or null when the phantom is not here.</summary>
-    public static async Task<string?> RunAsync(SimRadScannerScanRequest r, CancellationToken cancellationToken, SimRadCt? ct = null, string? root = null)
+    /// <summary>
+    /// Scans a Sim Med order at the console (D269): the patient as Sim Med sent them, over the range and in the phase the console planned;
+    /// the images go back to Sim Med through <paramref name="door"/>. Returns the series folder, or null when the phantom is not here (the
+    /// order then stays on the worklist, so the scan can be run again).
+    /// </summary>
+    public static async Task<string?> RunOrderAsync(SimRadScannerOrder order, SimRadScannerDoor door, SimRadScannerScanRequest r,
+        CancellationToken cancellationToken, SimRadCt? ct = null, string? root = null)
     {
-        var order = OrderFor(r);
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(door);
+        var (folder, findings) = await ScanAsync(order.Request, r, cancellationToken, ct, root).ConfigureAwait(false);
+        if (folder is not null) door.Finish(order, new SimImagingResult(folder, findings));
+        return folder;
+    }
+
+    /// <summary>Scans <paramref name="r"/> with <paramref name="ct"/> (the app's engine by default); returns the series folder, or null when the phantom is not here.</summary>
+    public static async Task<string?> RunAsync(SimRadScannerScanRequest r, CancellationToken cancellationToken, SimRadCt? ct = null, string? root = null) =>
+        (await ScanAsync(OrderFor(r), r, cancellationToken, ct, root).ConfigureAwait(false)).Folder;
+
+    private static async Task<(string? Folder, string? Findings)> ScanAsync(SimImagingRequest order, SimRadScannerScanRequest r,
+        CancellationToken cancellationToken, SimRadCt? ct, string? root)
+    {
         var folder = FolderFor(root ?? Path.Combine(SimulationStore.Default.CacheRoot, FolderName), r.StudyKey, DateTime.UtcNow);
         Directory.CreateDirectory(folder);
         var result = await (ct ?? new SimRadCt()).MakeRangeAsync(new SimRadJob(order, AnatomicalPhantom.AdultMale, folder), r.ZMinMm, r.ZMaxMm,
             cancellationToken, r.Phase).ConfigureAwait(false);
-        if (result is null) return null;
+        if (result is null) return (null, null);
         try
         {
             SimRadTruth.Write(order, result, DateTime.UtcNow);
@@ -67,6 +85,6 @@ public static class SimRadScannerScan
         {
             LogService.Warn("The scanner scan's truth file could not be written", e);
         }
-        return result.SeriesReference;
+        return (result.SeriesReference, result.Findings);
     }
 }

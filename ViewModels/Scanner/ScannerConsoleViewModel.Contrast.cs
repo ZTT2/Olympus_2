@@ -24,8 +24,11 @@ public sealed partial class ScannerConsoleViewModel
     /// <summary>The study's own phase (from the Sim Rad study table), before the injector changes it.</summary>
     public ContrastPhase StudyPhase { get; private set; }
 
-    /// <summary>False for a head study: the head is scanned with the head technique, without contrast.</summary>
-    public bool CanUseContrast => Exam.Region is not (BodyRegion.Head or BodyRegion.Neck);
+    /// <summary>False for a head study: the head is scanned with the head technique, without contrast (a head and neck angiogram has contrast).</summary>
+    public bool CanUseContrast => Exam.Region != BodyRegion.Head;
+
+    /// <summary>The Sim Rad study this exam scans as: a Sim Med order's own, else the practice study for its region.</summary>
+    public string StudyKey => Exam.StudyKey ?? SimRadScannerScan.StudyKeyFor(Exam.Region.ToString());
 
     public IReadOnlyList<ScannerChoice<double>> ConcentrationOptions { get; } = new[]
     {
@@ -79,7 +82,7 @@ public sealed partial class ScannerConsoleViewModel
     /// <summary>Sets the injector for the study: a CT angiogram tracks the pulmonary trunk; a contrast body study waits 70 s; else no contrast.</summary>
     private void InitContrast()
     {
-        var study = Olympus_2.Models.SimMed.ImagingStudies.Find(SimRadScannerScan.StudyKeyFor(Exam.Region.ToString()));
+        var study = Olympus_2.Models.SimMed.ImagingStudies.Find(StudyKey);
         StudyPhase = study is null || !CanUseContrast ? ContrastPhase.NonContrast : SimRadContrastPhases.For(study);
         var arterial = StudyPhase == ContrastPhase.Arterial;
         var injection = arterial ? ContrastInjection.Angiogram : ContrastInjection.RoutineBody;
