@@ -39,7 +39,7 @@ public sealed partial class ScannerConsoleViewModel
         var p = Plan;
         var d = EffectiveDiameterCm;
         EffectiveDiameterText = d > 0 ? d.ToString("0.0", c) + " cm" : string.Empty;
-        SsdeText = d > 0 ? (p.CtdiVolMGy * SsdeFactor32(d)).ToString("0.0", c) + " mGy" : string.Empty;
+        SsdeText = Technique.HeadPhantom ? "Body scans only (AAPM 204)" : d > 0 ? (p.CtdiVolMGy * SsdeFactor32(d)).ToString("0.0", c) + " mGy" : string.Empty;
         if (!HasTopogram) { DoseLevelText = string.Empty; IsAboveDoseLevel = false; return; }
         var levels = CtNotificationLevels?.Invoke() ?? Array.Empty<double>();
         if (levels.Count == 0)
@@ -48,10 +48,11 @@ public sealed partial class ScannerConsoleViewModel
             IsAboveDoseLevel = false;
             return;
         }
-        var reached = levels.Where(l => p.DlpMGyCm >= l).DefaultIfEmpty(double.NaN).Max();
+        var examDlp = ExamDlpMGyCm;
+        var reached = levels.Where(l => examDlp >= l).DefaultIfEmpty(double.NaN).Max();
         IsAboveDoseLevel = !double.IsNaN(reached);
         DoseLevelText = IsAboveDoseLevel
-            ? $"Above the CT notification level of {reached.ToString("G6", c)} mGy·cm: check the range and technique before you scan."
+            ? $"The exam DLP is above the CT notification level of {reached.ToString("G6", c)} mGy·cm: check the range and technique before you scan."
             : $"Below the CT notification level of {levels[0].ToString("G6", c)} mGy·cm.";
     }
 }

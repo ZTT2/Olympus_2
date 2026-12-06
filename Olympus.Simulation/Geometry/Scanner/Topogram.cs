@@ -46,6 +46,19 @@ public sealed class TopogramImage
 
     /// <summary>The row of a phantom-frame z.</summary>
     public double RowOfZ(double zMm) => (TopZMm - zMm) / PixelMm;
+
+    /// <summary>
+    /// The rows <paramref name="firstRow"/> to <paramref name="firstRow"/> + <paramref name="rowCount"/> − 1 (clamped to the image) as a
+    /// topogram of their own (D279: a topogram covers only the length the protocol asks for); null when none of them is in the image.
+    /// </summary>
+    public TopogramImage? Rows(int firstRow, int rowCount)
+    {
+        int first = Math.Max(0, firstRow), last = Math.Min(Height - 1, firstRow + rowCount - 1);
+        if (last < first) return null;
+        var values = new float[(last - first + 1) * Width];
+        Array.Copy(LineIntegral, first * Width, values, 0, values.Length);
+        return new TopogramImage(Width, last - first + 1, PixelMm, ZOfRow(first), LeftMm, values);
+    }
 }
 
 /// <summary>Projects a voxel phantom into a <see cref="TopogramImage"/> (D260).</summary>

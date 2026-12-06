@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
              xmlns:sim="clr-namespace:Olympus_2.Models.Simulation"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:ScannerTabViewModel"
              x:Class="Olympus_2.Views.Scanner.ScannerTabView">
@@ -29,7 +30,8 @@
             </Button>
         </Grid>
 
-        <Border Grid.Row="1" Classes="Panel" Padding="{DynamicResource SectionPadding}" IsVisible="{Binding ShowWorklist}">
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowWorklist}">
+        <Border Classes="Panel" Padding="{DynamicResource SectionPadding}">
             <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="PanelTitle" Text="Worklist · CT 1" VerticalAlignment="Center" />
@@ -69,6 +71,32 @@
                 </ListBox>
             </Grid>
         </Border>
+        <!-- The protocols (D279): Sim Rad's own and the protocol manager's, by body region; the next console of that region loads the one picked. -->
+        <Border Grid.Column="1" Classes="Panel" Padding="{DynamicResource SectionPadding}" Width="320">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="PanelTitle" Text="Protocol" />
+                <controls:BodyRegionMap Width="280" Height="470" HorizontalAlignment="Center"
+                                        Counts="{Binding ProtocolCounts}" Items="{Binding ProtocolMapItems}"
+                                        SelectedRegion="{Binding ProtocolRegion, Mode=TwoWay}" PickCommand="{Binding PickProtocolCommand}"
+                                        AutomationProperties.Name="Protocols by body region" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ChosenProtocolText}" />
+                <TextBlock Classes="PanelTitle" Text="Room voices" Margin="0,8,0,0" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding VoiceStatus}" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Button Classes="Outline" Command="{Binding DownloadVoiceModelCommand}" IsVisible="{Binding CanDownloadVoiceModel}"
+                            ToolTip.Tip="Download the voice model once (Kokoro, Apache-2.0); the scanner and the patient then speak their captions">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Download" />
+                            <TextBlock Text="Download voice model" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline" Content="Stop download" Command="{Binding CancelVoiceDownloadCommand}" IsVisible="{Binding IsDownloadingVoiceModel}" />
+                </StackPanel>
+                <ProgressBar Minimum="0" Maximum="1" Value="{Binding VoiceDownloadProgress}" IsVisible="{Binding IsDownloadingVoiceModel}" />
+            </StackPanel>
+        </Border>
+        </Grid>
+
 
         <!-- The score history (D270): each scored scan, newest first; staff see everyone's, a trainee their own. -->
         <Border Grid.Row="1" Classes="Panel" Padding="{DynamicResource SectionPadding}" IsVisible="{Binding ShowScores}">

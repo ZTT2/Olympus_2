@@ -16,7 +16,7 @@ public static class ReferenceComponentLinks
 
     /// <summary>
     /// The name of the catalogue entry a stored Uid names. A built-in component deleted from this catalogue still shows
-    /// its built-in name (D281), not its Uid; null when nothing matches.
+    /// its built-in name (D282), not its Uid; null when nothing matches.
     /// </summary>
     public static string? NameOf(ReferenceLinkTarget target, string uid) =>
         ReferenceComponents.KindOf(target) is null

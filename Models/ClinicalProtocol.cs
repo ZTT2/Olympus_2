@@ -115,14 +115,17 @@ public sealed record ClinicalProtocol(
     /// <summary>"ACR Adult Head" or the MR mapping's name; null when not mapped.</summary>
     public string? AcrName => AcrCt is { } ct ? "ACR " + ct.Name : AcrProtocol;
 
-    /// <summary>The CTDIvol check (CT only): against the ACR values when mapped to an ACR protocol, else against the practice level.</summary>
-    public ClinicalDoseCheck DoseCheck()
+    /// <summary>The CTDIvol check (CT only): its worst scan's, against the ACR values when mapped to an ACR protocol, else against the practice level.</summary>
+    public ClinicalDoseCheck DoseCheck() => Kind == ClinicalProtocolKind.Ct ? CtScans.Worst(this) : CheckDose(null, null);
+
+    /// <summary>One scan's CTDIvol (as displayed, with its phantom) against the ACR values when mapped, else against the practice level.</summary>
+    public ClinicalDoseCheck CheckDose(string? ctdivol, string? phantom)
     {
-        var ctdi = ReferenceModelSchema.TryParseNumber(this["ctdivol"], out var c) ? c : (double?)null;
+        var ctdi = ReferenceModelSchema.TryParseNumber(ctdivol, out var c) ? c : (double?)null;
         if (AcrCt is { } acr)
         {
-            var (reference, passFail, _) = acr.LimitsFor(this["phantom"]);
-            return new ClinicalDoseCheck(CtProtocols.Evaluate(acr, this["ctdivol"], this["phantom"]), ctdi, reference, passFail, true);
+            var (reference, passFail, _) = acr.LimitsFor(phantom);
+            return new ClinicalDoseCheck(CtProtocols.Evaluate(acr, ctdivol, phantom), ctdi, reference, passFail, true);
         }
 
         if (Kind != ClinicalProtocolKind.Ct || ctdi is null || !ReferenceModelSchema.TryParseNumber(this["level"], out var level))
@@ -130,20 +133,8 @@ public sealed record ClinicalProtocol(
         return new ClinicalDoseCheck(ctdi > level ? CtdiStatus.AboveReference : CtdiStatus.BelowReference, ctdi, level, null, false);
     }
 
-    /// <summary>MR: the sum of the sequences' times in minutes, or null when none is recorded.</summary>
-    public double? TotalScanMinutes()
-    {
-        double sum = 0;
-        var any = false;
-        foreach (var row in Series)
-            if (row.TryGetValue("time", out var t) && ReferenceModelSchema.TryParseNumber(t, out var minutes))
-            {
-                sum += minutes;
-                any = true;
-            }
-
-        return any ? sum : null;
-    }
+    /// <summary>MR: the scans' total time in minutes (each scan's recorded time, else its estimate), or null when none is known.</summary>
+    public double? TotalScanMinutes() => MrScans.TotalMinutes(this);
 }
 
 /// <summary>
@@ -273,14 +264,26 @@ public static class ClinicalProtocolFields
         new ReferenceField("contrast", "Contrast", "Set-up", ReferenceFieldKind.Choice, Choices: new[] { "Without", "With", "Without and with" }),
         new ReferenceField("position", "Patient position", "Set-up", ReferenceFieldKind.Choice,
             Choices: new[] { "Head first supine", "Feet first supine", "Head first prone", "Feet first prone" }),
-        new ReferenceField("sarMode", "SAR mode", "Safety", ReferenceFieldKind.Choice, Choices: new[] { "Normal", "First level" })
+        new ReferenceField("sarMode", "SAR mode", "Safety", ReferenceFieldKind.Choice, Choices: new[] { "Normal", "First level" }),
+        new ReferenceField(MrValues.FieldStrength, "Field strength", "Set-up", ReferenceFieldKind.Number, "T",
+            Hint: "the protocol's magnet, e.g. 1.5 (Philips water-fat shift needs it)")
     };
 
-    /// <summary>Every value a protocol of <paramref name="kind"/> can hold.</summary>
-    public static IReadOnlyList<ReferenceField> For(ClinicalProtocolKind kind) => kind == ClinicalProtocolKind.Ct ? Ct : Mr;
+    /// <summary>
+    /// CT: the values of the protocol as a whole: its contrast and its practice level. The technique is each scan's
+    /// (<see cref="CtScans"/>), in the console's words.
+    /// </summary>
+    public static readonly IReadOnlyList<ReferenceField> CtProtocol = new[]
+    {
+        new ReferenceField("contrast", "Contrast", "Set-up", ReferenceFieldKind.Choice, Choices: new[] { "None", "IV", "Oral", "IV and oral", "Rectal" }),
+        PracticeLevel
+    };
 
-    /// <summary>The values a unit of <paramref name="make"/> shows (CT: in its console's words, <see cref="CtFor"/>).</summary>
-    public static IReadOnlyList<ReferenceField> For(ClinicalProtocolKind kind, string? make) => kind == ClinicalProtocolKind.Ct ? CtFor(make) : Mr;
+    /// <summary>Every value a protocol of <paramref name="kind"/> holds itself (CT: not its scans').</summary>
+    public static IReadOnlyList<ReferenceField> For(ClinicalProtocolKind kind) => kind == ClinicalProtocolKind.Ct ? CtProtocol : Mr;
+
+    /// <summary>The protocol's own values a unit of <paramref name="make"/> shows (the same for every make).</summary>
+    public static IReadOnlyList<ReferenceField> For(ClinicalProtocolKind kind, string? make) => For(kind);
 
     /// <summary>One column of the series (CT) or sequence (MR) table.</summary>
     public sealed record SeriesColumn(string Key, string Header, bool IsNumber = false, IReadOnlyList<string>? Choices = null);
@@ -317,8 +320,8 @@ public static class ClinicalProtocolFields
 
     public static IReadOnlyList<SeriesColumn> SeriesColumns(ClinicalProtocolKind kind) => kind == ClinicalProtocolKind.Ct ? CtSeries : MrSequences;
 
-    /// <summary>"Series" (CT) or "Sequences" (MR).</summary>
-    public static string SeriesName(ClinicalProtocolKind kind) => kind == ClinicalProtocolKind.Ct ? "Series" : "Sequences";
+    /// <summary>"Scans" (CT: scans and their recons; MR: scans with their console cards).</summary>
+    public static string SeriesName(ClinicalProtocolKind kind) => "Scans";
 
     /// <summary>One line of a series or sequence ("Ax T2 FSE · FSE · TR 5200 · TE 100 · 5 mm · 2.3 min").</summary>
     public static string SeriesLine(ClinicalProtocolKind kind, IReadOnlyDictionary<string, string?> row)

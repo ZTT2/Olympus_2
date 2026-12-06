@@ -186,7 +186,7 @@ public static class ReferenceComponents
     public static ReferenceComponent? GetComponent(int? id) => id is null ? null : GetComponents().FirstOrDefault(c => c.Id == id);
 
     /// <summary>
-    /// The catalogue entry with this Uid. A built-in model's link holds the computed Uid of a built-in component (D281);
+    /// The catalogue entry with this Uid. A built-in model's link holds the computed Uid of a built-in component (D282);
     /// when the user entered the same kind, make and model before it was seeded, the seed keeps theirs (random Uid), so
     /// the link falls back to the entry whose computed Uid matches.
     /// </summary>

@@ -4,7 +4,7 @@ using Olympus_2.Tests.Infrastructure;
 
 namespace Olympus_2.Tests.Integration;
 
-/// <summary>The built-in component catalogue (D281): the embedded file, its links from the built-in models and the start-up seed.</summary>
+/// <summary>The built-in component catalogue (D282): the embedded file, its links from the built-in models and the start-up seed.</summary>
 public class ReferenceComponentSeederTests
 {
     /// <summary>Turns both seeders on for one test (the test environment keeps them off).</summary>

@@ -11,7 +11,7 @@ using Olympus_2.Services;
 namespace Olympus_2.Models;
 
 /// <summary>
-/// The built-in component catalogue (architecture.md D281, extends D117 and D118): the ultrasound transducers, NM
+/// The built-in component catalogue (architecture.md D282, extends D117 and D118): the ultrasound transducers, NM
 /// collimators and X-ray detectors that the built-in reference models name in their link fields, embedded as
 /// <c>ReferenceModels/built-in-components.json</c> by <c>tools/ReferenceModelGen/apply-research.mjs</c> and added to
 /// the Resources page at start-up, before the built-in reference models.

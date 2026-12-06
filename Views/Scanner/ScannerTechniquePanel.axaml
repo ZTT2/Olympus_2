@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
+             x:DataType="vm:ScannerConsoleViewModel"
+             x:Class="Olympus_2.Views.Scanner.ScannerTechniquePanel">
+                    <!-- The protocol and its technique (D279): every value can be changed; the dose and the noise follow live. -->
+                    <Border Classes="Panel">
+                        <StackPanel Classes="StackSm">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="PanelTitle" Text="Protocol and technique" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="Outline" Command="{Binding ResetTechniqueCommand}" IsEnabled="{Binding TechniqueChanged}"
+                                        Content="Reset" ToolTip.Tip="Put the protocol's technique back" />
+                            </Grid>
+                            <ComboBox ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol}" HorizontalAlignment="Stretch"
+                                      AutomationProperties.Name="Protocol" ToolTip.Tip="Sim Rad's own protocol, or one from your site library or a CT unit" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
+                                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Tube voltage" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding KvOptions}" SelectedItem="{Binding SelectedKv}" AutomationProperties.Name="Tube voltage" />
+                                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Ref. mAs" VerticalAlignment="Center"
+                                           ToolTip.Tip="Quality reference mAs: the effective mAs (mA × rotation ÷ pitch) for a reference-size patient" />
+                                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding RefMas}" Minimum="10" Maximum="800" Increment="10" FormatString="0" AutomationProperties.Name="Reference mAs" />
+                                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Dose modulation" VerticalAlignment="Center" />
+                                <CheckBox Grid.Row="2" Grid.Column="1" IsChecked="{Binding DoseModulation}" Content="On (tube current follows the patient's size)" />
+                                <TextBlock Grid.Row="3" Classes="FieldLabel" Text="Rotation time" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding RotationOptions}" SelectedItem="{Binding SelectedRotation}" AutomationProperties.Name="Rotation time" />
+                                <TextBlock Grid.Row="4" Classes="FieldLabel" Text="Pitch" VerticalAlignment="Center" />
+                                <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding Pitch}" Minimum="0.35" Maximum="1.5" Increment="0.05" FormatString="0.00" AutomationProperties.Name="Pitch" />
+                                <TextBlock Grid.Row="5" Classes="FieldLabel" Text="Collimation" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding CollimationOptions}" SelectedItem="{Binding SelectedCollimation}" AutomationProperties.Name="Collimation" />
+                                <TextBlock Grid.Row="6" Classes="FieldLabel" Text="Slice thickness" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{Binding SliceOptions}" SelectedItem="{Binding SelectedSlice}" AutomationProperties.Name="Slice thickness" />
+                                <TextBlock Grid.Row="7" Classes="FieldLabel" Text="Kernel" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding KernelOptions}" SelectedItem="{Binding SelectedKernel}" AutomationProperties.Name="Kernel" />
+                                <TextBlock Grid.Row="8" Classes="FieldLabel" Text="Tube current" />
+                                <TextBlock Grid.Row="8" Grid.Column="1" Classes="FieldValue" Text="{Binding MeanMaText}" />
+                                <TextBlock Grid.Row="9" Classes="FieldLabel" Text="Noise" ToolTip.Tip="Image noise compared with the protocol's technique, for this patient" />
+                                <TextBlock Grid.Row="9" Grid.Column="1" Classes="FieldValue" Text="{Binding NoiseText}" />
+                            </Grid>
+                            <Border Classes="Callout Warning" IsVisible="{Binding TechniqueWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding TechniqueWarning}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+</UserControl>

@@ -94,6 +94,12 @@
                         <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding LoadUnitsCommand}">
                             <LucideIcon Kind="RefreshCw" />
                         </Button>
+                        <!-- One unit (the floor plan's details bar): close it, back to the rooms (Escape) -->
+                        <Button x:Name="CloseUnitButton" Classes="Ghost IconButton" IsVisible="{Binding IsSingleUnit}"
+                                ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close the unit"
+                                Command="{Binding ShowAllUnitsCommand}">
+                            <LucideIcon Kind="X" />
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Border>

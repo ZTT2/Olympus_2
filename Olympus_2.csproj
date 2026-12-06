@@ -9,7 +9,7 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.43.0</Version>
+        <Version>2.44.0</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -71,6 +71,8 @@
         <PackageReference Include="ShadUI" />
         <PackageReference Include="TreeDataGrid.Controls.Avalonia" />
         <PackageReference Include="NAudio.WinMM" />
+        <PackageReference Include="org.k2fsa.sherpa.onnx" />
+        <PackageReference Include="SharpZipLib" />
         <PackageReference Include="Whisper.net" />
         <PackageReference Include="Whisper.net.Runtime" />
     </ItemGroup>

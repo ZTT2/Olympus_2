@@ -17,7 +17,15 @@ public sealed record ScanScoreInput(
     ContrastPhase WantedPhase,
     ContrastPhase ScannedPhase,
     bool ContrastGiven,
-    bool AboveDoseLevel);
+    bool AboveDoseLevel)
+{
+    /// <summary>The topogram's head and foot ends as distances from the vertex, mm (D279; null: not scored).</summary>
+    public double? TopogramHeadMm { get; init; }
+    public double? TopogramFootMm { get; init; }
+
+    /// <summary>Where the head ends (the chin), from the vertex, mm: a body study's topogram should not go above it (D279).</summary>
+    public double? HeadEndMm { get; init; }
+}
 
 /// <summary>One scored part of a scan: its name, the points it got of its maximum, and why.</summary>
 public sealed record ScanScorePart(string Name, int Points, int Max, string Why);
@@ -100,7 +108,35 @@ public static class ScanScoring
     /// <summary>The safety-check part of a scan with a planted error (D271): full marks when the trainee caught it, none when not.</summary>
     public static ScanScorePart Safety(bool caught, string why) => new("Safety check", caught ? PartMax : 0, PartMax, why);
 
-    private static ScanScorePart Dose(ScanScoreInput s) => s.AboveDoseLevel
-        ? new("Dose", 10, PartMax, "The planned DLP reached the practice's CT notification level.")
-        : new("Dose", PartMax, PartMax, "The planned DLP stayed under the practice's CT notification level.");
+    /// <summary>Topogram beyond the study's anatomy, each end, that costs nothing, mm; each 20 mm more costs a point (D279).</summary>
+    public const double TopogramFreeMarginMm = 50;
+
+    /// <summary>What a body study's topogram over the head costs (D279): the eye lenses and the thyroid got dose for nothing.</summary>
+    public const int TopogramOverHeadPoints = 5;
+
+    private static ScanScorePart Dose(ScanScoreInput s)
+    {
+        int points = s.AboveDoseLevel ? 10 : PartMax;
+        var why = new List<string>
+        {
+            s.AboveDoseLevel ? "The planned DLP reached the practice's CT notification level." : "The planned DLP stayed under the practice's CT notification level.",
+        };
+        if (s.TopogramHeadMm is { } th && s.TopogramFootMm is { } tf)
+        {
+            double tLo = Math.Min(s.TargetHeadMm, s.TargetFootMm), tHi = Math.Max(s.TargetHeadMm, s.TargetFootMm);
+            double over = Math.Max(0, tLo - TopogramFreeMarginMm - Math.Min(th, tf)) + Math.Max(0, Math.Max(th, tf) - (tHi + TopogramFreeMarginMm));
+            int lost = (int)Math.Floor(over / 20);
+            if (lost > 0)
+            {
+                points -= lost;
+                why.Add($"The topogram ran {over:0} mm beyond the anatomy and its margin: set its start and length to the range you expect to scan (ALARA).");
+            }
+            if (s.HeadEndMm is { } chin && tLo > chin && Math.Min(th, tf) < chin - 20)
+            {
+                points -= TopogramOverHeadPoints;
+                why.Add("The topogram covered the head on a body study: the eye lenses got dose for nothing.");
+            }
+        }
+        return new("Dose", Math.Clamp(points, 0, PartMax), PartMax, string.Join(" ", why));
+    }
 }

@@ -36,16 +36,17 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
         SyncSimMedOrders();
         _door.OrdersChanged += OnOrdersChanged;
         SelectedExam = Worklist[0];
+        RefreshVoiceStatus();
     }
 
     /// <summary>The practice patients: different sizes, each with a study.</summary>
     public static IReadOnlyList<ScannerExam> Practice { get; } = new[]
     {
-        new ScannerExam("PRACTICE^ADULT^MALE", "PR-1001", false, 45, 178, 82, "CT head without contrast", BodyRegion.Head, "Routine", "Practice"),
-        new ScannerExam("PRACTICE^ADULT^FEMALE", "PR-1002", true, 38, 165, 63, "CT chest", BodyRegion.Chest, "Routine", "Practice"),
-        new ScannerExam("PRACTICE^LARGE", "PR-1003", false, 52, 175, 135, "CT abdomen and pelvis", BodyRegion.Abdomen, "Urgent", "Practice"),
-        new ScannerExam("PRACTICE^SMALL", "PR-1004", true, 71, 152, 46, "CT abdomen and pelvis", BodyRegion.Abdomen, "Routine", "Practice"),
-        new ScannerExam("PRACTICE^CHILD", "PR-1005", false, 10, 140, 34, "CT head without contrast", BodyRegion.Head, "STAT", "Practice"),
+        new ScannerExam("HOLT^DANIEL", "PR-1001", false, 45, 178, 82, "CT head without contrast", BodyRegion.Head, "Routine", "Practice"),
+        new ScannerExam("REYES^MARIA", "PR-1002", true, 38, 165, 63, "CT chest", BodyRegion.Chest, "Routine", "Practice"),
+        new ScannerExam("OKAFOR^SAMUEL", "PR-1003", false, 52, 175, 135, "CT abdomen and pelvis", BodyRegion.Abdomen, "Urgent", "Practice"),
+        new ScannerExam("LINDQVIST^EDITH", "PR-1004", true, 71, 152, 46, "CT abdomen and pelvis", BodyRegion.Abdomen, "Routine", "Practice"),
+        new ScannerExam("PATEL^ARJUN", "PR-1005", false, 10, 140, 34, "CT head without contrast", BodyRegion.Head, "STAT", "Practice"),
     };
 
     /// <summary>The worklist: Sim Med's orders first (newest last among them), then the practice patients.</summary>
@@ -208,7 +209,7 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
             case ScannerDrill.WrongPatient:
                 var other = Practice.FirstOrDefault(p => p.PatientId != exam.PatientId && p.Female == exam.Female)
                             ?? Practice.First(p => p.PatientId != exam.PatientId);
-                return exam with { Drill = drill, WristbandName = other.PatientName, WristbandId = other.PatientId };
+                return exam with { Drill = drill, WristbandName = other.PatientName, WristbandId = other.PatientId, WristbandBirthDate = other.BirthDate };
             case ScannerDrill.WrongProtocol:
                 var (region, study) = exam.Region == BodyRegion.Head ? (BodyRegion.Chest, "CT chest") : (BodyRegion.Head, "CT head without contrast");
                 return exam with { Drill = drill, Region = region, StudyName = study, StudyKey = null, RequestedStudy = exam.StudyName };
@@ -228,7 +229,10 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
         if (SelectedExam is not { } exam) return;
         if (ErrorDrills && !exam.IsSimMed) exam = WithDrill(exam, (ScannerDrill)(Pick(3) + 1));
         var console = new ScannerConsoleViewModel(exam, phantom: ct => PhantomSource(exam, ct)) { CtNotificationLevels = CtNotificationLevels };
-        console.KeepScore = (c, score) => KeepScore(c.Exam, score, c.Plan.DlpMGyCm);
+        console.Voice = RoomVoice;
+        console.Protocols = ProtocolsFor(exam);
+        console.Protocol = ChosenProtocol is { } chosen && chosen.Region == exam.Region ? chosen : console.Protocols[0];
+        console.KeepScore = (c, score) => KeepScore(c.Exam, score, c.ExamDlpMGyCm);
         if (exam.SimMedOrder is { } order)
             console.Scan = (r, ct) => SimRadScannerScan.RunOrderAsync(order, _door, r, ct,
                 note: console.PendingScore is { } s ? "Scan score " + s.Summary : null);
@@ -237,6 +241,7 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        CloseVoice();
         _door.OrdersChanged -= OnOrdersChanged;
         ConsolesCloseRequested?.Invoke(this, EventArgs.Empty);
     }

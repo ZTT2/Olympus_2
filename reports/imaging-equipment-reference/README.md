@@ -41,7 +41,7 @@ Exact manufacturer/model/modality duplicate groups: 0.
 The CSV uses UTF-8 with a byte order mark and CRLF line endings.
 sources.csv groups repeated model-source URLs. Additional status links can also appear in row notes.
 
-## Specification research 2026-12 (app 2.43.0, catalogue version 9)
+## Specification research 2026-12 (app 2.44.0, catalogue version 9)
 
 The folder research-2026-12 holds the reports of the specification research that filled the built-in catalogue.
 

@@ -1,0 +1,20 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Scanner"
+             x:DataType="vm:ScannerConsoleViewModel"
+             x:Class="Olympus_2.Views.Scanner.ScannerTopogramSettings">
+    <!-- The topogram the protocol sets (D279): its start above the landmark, its length and its views; changeable before it is taken. -->
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
+                                <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Start above Zero" VerticalAlignment="Center"
+                                           ToolTip.Tip="Where the topogram starts, in mm toward the head from the landmark set with Zero" />
+                                <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding TopogramStartMm}" Minimum="-1000" Maximum="1000" Increment="10" FormatString="0 mm" AutomationProperties.Name="Topogram start" />
+                                <TextBlock Grid.Row="1" Classes="FieldLabel" Text="Length" VerticalAlignment="Center"
+                                           ToolTip.Tip="How far the topogram runs toward the feet: only the range you expect to scan, plus a margin (ALARA)" />
+                                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding TopogramLengthMm}" Minimum="50" Maximum="2000" Increment="10" FormatString="0 mm" AutomationProperties.Name="Topogram length" />
+                                <TextBlock Grid.Row="2" Classes="FieldLabel" Text="Views" VerticalAlignment="Center" />
+                                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                    <CheckBox IsChecked="{Binding TopogramAp}" Content="AP" />
+                                    <CheckBox IsChecked="{Binding TopogramLateral}" Content="Lateral" />
+                                </StackPanel>
+                            </Grid>
+</UserControl>

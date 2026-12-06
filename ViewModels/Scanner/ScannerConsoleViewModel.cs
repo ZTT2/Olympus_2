@@ -42,6 +42,34 @@ public sealed record ScannerExam(string PatientName, string PatientId, bool Fema
     public string WristbandIdText => WristbandId ?? PatientId;
     public string RequestText => RequestedStudy ?? StudyName;
 
+    /// <summary>The patient's date of birth (made up from the ID and age, the same every time; D280).</summary>
+    public DateOnly BirthDate => BirthDateFor(PatientId, AgeYears, DateOnly.FromDateTime(DateTime.Today));
+
+    /// <summary>The date of birth on the wristband (D280): the exam's patient's unless a wrong-patient drill swapped it.</summary>
+    public DateOnly? WristbandBirthDate { get; init; }
+
+    public string WristbandBirthText => "DOB " + (WristbandBirthDate ?? BirthDate).ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>A date of birth for someone <paramref name="ageYears"/> old today: 1 to 365 days before that birthday, from the ID.</summary>
+    public static DateOnly BirthDateFor(string patientId, int ageYears, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(patientId);
+        var seed = 17;
+        foreach (var ch in patientId) seed = unchecked(seed * 31 + ch);
+        return today.AddYears(-ageYears).AddDays(-(1 + (int)((uint)seed % 365)));
+    }
+
+    /// <summary>The name as the patient says it: "Maria Reyes" from REYES^MARIA.</summary>
+    public string SpokenName
+    {
+        get
+        {
+            var parts = PatientName.Split('^', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(p => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(p.ToLowerInvariant())).ToArray();
+            return parts.Length <= 1 ? string.Join(' ', parts) : string.Join(' ', parts[1..]) + " " + parts[0];
+        }
+    }
+
     public string SexText => Female ? "F" : "M";
     public string SizeText => $"{HeightCm.ToString("0", CultureInfo.CurrentCulture)} cm · {WeightKg.ToString("0", CultureInfo.CurrentCulture)} kg";
 }
@@ -104,6 +132,8 @@ public sealed partial class ScannerConsoleViewModel : ObservableObject
         Profile = new PatientBodyProfile(exam.HeightCm, exam.WeightKg, exam.Female);
         _state = CtTableState.Home(Spec);
         Message = "Raise the table, move the patient in until the external laser is on the landmark, then press Zero.";
+        Protocols = [ScannerProtocol.SimRad(exam.Region)];
+        Protocol = Protocols[0];
         Refresh();
         InitContrast();
     }

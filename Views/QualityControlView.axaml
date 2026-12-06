@@ -10,10 +10,17 @@
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:QualityControlViewModel"
              x:Class="Olympus_2.Views.QualityControlView">
-    <!-- QC page, option C "two weeks at a glance": the band (site, unit, totals, legend), the day grid of every unit's
-         checks (QualityControlGridView) and the selected check (QualityControlDetailView). Choosing one unit in the
-         Unit drop-down (or Open This Unit on its bar) lays the page out for that unit: the grid across the page over
-         four weeks, the detail wide beneath it (QualityControlView.axaml.cs). -->
+    <!-- QC page, the floor plan: the site cards first (the shared SitePicker; one site opens straight away), then the open
+         site: the band (All Sites, the site switcher, the totals, the key), the overview (Health rings, Week, Month; it
+         folds to one line), the view switcher (Floor Plan | Model Families) and the rooms. A room opens its unit in the
+         details bar under its row: the unit's day grid over four weeks (QualityControlGridView) over the selected check
+         (QualityControlDetailView, wide). -->
+    <UserControl.DataTemplates>
+        <!-- The details bar: a row whose DetailHost is the page shows it -->
+        <DataTemplate x:DataType="vm:QualityControlViewModel">
+            <views:QcUnitDetailBar />
+        </DataTemplate>
+    </UserControl.DataTemplates>
     <UserControl.Styles>
         <!-- A total in the band: icon, count and label on the inset surface -->
         <Style Selector="Border.QcStat">
@@ -22,7 +29,6 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
             <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
-            <Setter Property="VerticalAlignment" Value="Bottom" />
         </Style>
         <Style Selector="Border.QcStat LucideIcon">
             <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
@@ -45,111 +51,631 @@
         <Style Selector="Border.QcStat.Bad TextBlock.QcCount">
             <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
         </Style>
-        <!-- The detail beside the grid has the side panel width; in the single-unit view it spans the page -->
-        <Style Selector="views|QualityControlDetailView">
-            <Setter Property="Width" Value="{DynamicResource QcDetailWidth}" />
+
+        <!-- A room tile: the room large, the model, the status with its icon (never colour alone) -->
+        <Style Selector="Button.QcTile">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
         </Style>
-        <Style Selector="views|QualityControlDetailView.Wide">
-            <Setter Property="Width" Value="NaN" />
+        <Style Selector="Button.QcTile:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
         </Style>
-        <Style Selector="views|QualityControlGridView.Single">
-            <Setter Property="MaxHeight" Value="{DynamicResource QcSingleUnitGridMaxHeight}" />
+        <Style Selector="Border.QcTileFace">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource LgCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+            <Setter Property="MinHeight" Value="{DynamicResource QcRoomTileMinHeight}" />
+        </Style>
+        <Style Selector="Button.QcTile:pointerover Border.QcTileFace">
+            <Setter Property="BorderBrush" Value="{DynamicResource MutedColor}" />
+        </Style>
+        <Style Selector="Border.QcTileFace.Done">
+            <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}" />
+        </Style>
+        <Style Selector="Border.QcTileFace.Due">
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}" />
+        </Style>
+        <Style Selector="Border.QcTileFace.Missed">
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+        </Style>
+        <Style Selector="Border.QcTileFace.OutOfLimit">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
+        </Style>
+        <Style Selector="Border.QcTileFace.Quiet">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor60}" />
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
+        <Style Selector="Border.QcTileFace.Selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.QcTile:focus-visible Border.QcTileFace">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="TextBlock.QcRoom">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeSubtitle}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="StackPanel.QcTileStatus LucideIcon">
+            <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="LucideIcon.Ok">
+            <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
+        </Style>
+        <Style Selector="LucideIcon.Info">
+            <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+        </Style>
+        <Style Selector="LucideIcon.Warn">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
+        </Style>
+        <Style Selector="TextBlock.Warn">
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
+        </Style>
+        <Style Selector="LucideIcon.Bad">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+        </Style>
+        <Style Selector="TextBlock.Bad">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+        </Style>
+        <Style Selector="LucideIcon.Quiet">
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        </Style>
+
+        <!-- A room chip of a model family -->
+        <Style Selector="Button.QcRoomChip">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="Padding" Value="{DynamicResource InlineRowButtonPadding}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+        </Style>
+        <Style Selector="Button.QcRoomChip.Selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Ellipse.QcDot">
+            <Setter Property="Width" Value="{DynamicResource SpaceSm}" />
+            <Setter Property="Height" Value="{DynamicResource SpaceSm}" />
+            <Setter Property="Fill" Value="Transparent" />
+            <Setter Property="Stroke" Value="{DynamicResource MutedColor}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Ellipse.QcDot.Done">
+            <Setter Property="Fill" Value="{DynamicResource SuccessColor}" />
+            <Setter Property="Stroke" Value="{DynamicResource SuccessColor}" />
+        </Style>
+        <Style Selector="Ellipse.QcDot.Due">
+            <Setter Property="Fill" Value="{DynamicResource InfoColor}" />
+            <Setter Property="Stroke" Value="{DynamicResource InfoColor}" />
+        </Style>
+        <Style Selector="Ellipse.QcDot.Missed">
+            <Setter Property="Fill" Value="{DynamicResource WarningColor}" />
+            <Setter Property="Stroke" Value="{DynamicResource WarningColor}" />
+        </Style>
+        <Style Selector="Ellipse.QcDot.OutOfLimit">
+            <Setter Property="Fill" Value="{DynamicResource ErrorColor}" />
+            <Setter Property="Stroke" Value="{DynamicResource ErrorColor}" />
+        </Style>
+
+        <!-- The overview's day cells and health cards -->
+        <Style Selector="Button.QcDay">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.QcDay:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.QcDayFace">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+            <Setter Property="MinHeight" Value="{DynamicResource QcCalendarDayMinHeight}" />
+        </Style>
+        <Style Selector="Border.QcDayFace.Today">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        </Style>
+        <Style Selector="Border.QcDayFace.Future">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="Border.QcDayFace.Focused">
+            <Setter Property="Background" Value="{DynamicResource AccentColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Button.QcDay:focus-visible Border.QcDayFace">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="controls|QcDayBar">
+            <Setter Property="Height" Value="{DynamicResource SpaceSm}" />
+        </Style>
+        <Style Selector="Border.QcHealthCard">
+            <Setter Property="Background" Value="{DynamicResource SurfaceInsetColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource LgCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+            <Setter Property="Width" Value="{DynamicResource QcHealthCardWidth}" />
+        </Style>
+        <Style Selector="controls|QcRing">
+            <Setter Property="Width" Value="{DynamicResource QcRingSize}" />
+            <Setter Property="Height" Value="{DynamicResource QcRingSize}" />
+        </Style>
+        <Style Selector="Border.QcPastDay">
+            <Setter Property="Background" Value="{DynamicResource InfoColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor60}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
         </Style>
     </UserControl.Styles>
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
-        <!-- The band: site and unit, the site's totals, the legend of the marks -->
-        <Border x:Name="Band" Grid.Row="1" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding LoadUnitsCommand}">
-            <WrapPanel Orientation="Horizontal" Margin="{DynamicResource SectionPadding}"
-                       ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceMd}">
-                <ComboBox x:Name="SitePicker" MinWidth="{DynamicResource FilterBoxWidthWide}" PlaceholderText="Choose a site"
-                          shadUi:ControlAssist.Label="Site" ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="m:Sites">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <ComboBox x:Name="UnitPicker" MinWidth="{DynamicResource FilterBoxWidthWide}" shadUi:ControlAssist.Label="Unit"
-                          ToolTip.Tip="Show every unit of the site, or one unit over four weeks"
-                          IsEnabled="{Binding !HasNoSite}" ItemsSource="{Binding UnitChoices}" SelectedItem="{Binding SelectedUnitChoice}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:QcUnitChoice">
-                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button x:Name="AllUnitsButton" Classes="Outline" VerticalAlignment="Bottom" IsVisible="{Binding IsSingleUnit}"
-                        ToolTip.Tip="Back to every unit of the site (Esc)" Command="{Binding ShowAllUnitsCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ArrowLeft" />
-                        <TextBlock Text="All Units" />
+        <!-- ================= The site cards ================= -->
+        <views:SitePicker x:Name="SiteCardsPicker" Grid.Row="1" IsVisible="{Binding IsSitePickerOpen}"
+                          Cards="{Binding SiteCards}"
+                          OpenCommand="{Binding OpenSiteCommand}"
+                          ReloadCommand="{Binding LoadSitesCommand}"
+                          FilterText="{Binding SiteFilterText, Mode=TwoWay}"
+                          States="{Binding SiteStates}"
+                          SelectedState="{Binding SelectedSiteState, Mode=TwoWay}"
+                          SummaryText="{Binding SiteSummaryText}"
+                          ClearFilterCommand="{Binding ClearSiteFilterCommand}"
+                          Note="Choose a site to see its rooms and their daily and weekly QC."
+                          EmptyHint="Add sites and units in the Equipment Manager to record their QC."
+                          ShowEmptyStates="{Binding !Loading.HasError}" />
+
+        <!-- ================= The open site ================= -->
+        <!-- One scroll for the whole site (band, overview, rooms), so a short window still shows the rooms and the open bar -->
+        <ScrollViewer x:Name="PlanScroll" Grid.Row="1" IsVisible="{Binding IsSiteOpen}"
+                      HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="SiteArea" Spacing="{DynamicResource SpaceLg}" controls:ListShortcuts.ReloadCommand="{Binding LoadUnitsCommand}">
+
+            <!-- The band: All Sites, the site switcher, the site's facts, its totals and the key of the marks -->
+            <views:SiteBand x:Name="Band" Grid.Row="0"
+                            Photo="{Binding BandPhoto}"
+                            Address="{Binding BandAddress}"
+                            ParentFacility="{Binding BandFacility}"
+                            Shortcode="{Binding BandShortcode}"
+                            BackCommand="{Binding ShowSitePickerCommand}">
+                <views:SiteBand.Switcher>
+                    <ComboBox x:Name="SiteSwitcher" MinWidth="{DynamicResource ComboMinWidth}"
+                              ItemsSource="{Binding Sites}" SelectedItem="{Binding SwitcherSite, Mode=TwoWay}"
+                              ToolTip.Tip="Change site" AutomationProperties.Name="Site">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="m:Sites">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </views:SiteBand.Switcher>
+                <views:SiteBand.Summary>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding SiteSummary}">
+                        <Border Classes="QcStat Due" ToolTip.Tip="Daily checks due today and weekly checks due this week">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <LucideIcon Kind="Clock" />
+                                <TextBlock x:Name="DueTotal" Classes="QcCount" Text="{Binding SiteDue}" />
+                                <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Due" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="QcStat Bad" ToolTip.Tip="Daily checks missed on their last working day and weekly checks missed last week">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <LucideIcon Kind="CircleX" />
+                                <TextBlock x:Name="MissedTotal" Classes="QcCount" Text="{Binding SiteMissed}" />
+                                <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Missed" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="QcStat Bad" ToolTip.Tip="Checks out of limit today, or this week for a weekly check">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <LucideIcon Kind="TriangleAlert" />
+                                <TextBlock x:Name="FailedTotal" Classes="QcCount" Text="{Binding SiteFailed}" />
+                                <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Out of limit" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Button>
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Bottom"
-                            ToolTip.Tip="{Binding SiteSummary}">
-                    <Border Classes="QcStat Due" ToolTip.Tip="Daily checks due today and weekly checks due this week">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                            <LucideIcon Kind="Clock" />
-                            <TextBlock x:Name="DueTotal" Classes="QcCount" Text="{Binding SiteDue}" />
-                            <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Due" />
+                </views:SiteBand.Summary>
+                <views:SiteBand.Actions>
+                    <!-- The key of the grid's marks: behind a button, not a strip across the band -->
+                    <Button x:Name="KeyButton" Classes="Outline" ToolTip.Tip="What the marks in a unit's day grid mean">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="BadgeQuestionMark" />
+                            <TextBlock Text="Key" />
                         </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                <StackPanel x:Name="Legend" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource CardPadding}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <controls:QcMarkIcon Mark="Pass" />
+                                        <TextBlock VerticalAlignment="Center" Text="Pass" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <controls:QcMarkIcon Mark="Fail" />
+                                        <TextBlock VerticalAlignment="Center" Text="Fail (out of limit)" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <controls:QcMarkIcon Mark="Recorded" />
+                                        <TextBlock VerticalAlignment="Center" Text="Recorded (not judged)" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <controls:QcMarkIcon Mark="Missed" />
+                                        <TextBlock VerticalAlignment="Center" Text="Missed" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <controls:QcMarkIcon Mark="Due" />
+                                        <TextBlock VerticalAlignment="Center" Text="Due" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <controls:QcMarkIcon Mark="NoRecord" />
+                                        <TextBlock VerticalAlignment="Center" Text="No record" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </views:SiteBand.Actions>
+            </views:SiteBand>
+
+            <!-- The overview: Health | Week | Month; the open tab again (or Hide) folds it to one line -->
+            <Border x:Name="OverviewPanel" Grid.Row="1" Classes="Panel">
+                <StackPanel>
+                    <Border Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button x:Name="HealthTab" Classes="Outline Segment" Content="Health"
+                                        ToolTip.Tip="Checks recorded on time over the last seven days, for the site and each modality"
+                                        Command="{Binding ShowOverviewTabCommand}" CommandParameter="{x:Static vm:QcOverviewTab.Health}">
+                                    <Classes.Active>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="IsOverviewOpen" />
+                                            <Binding Path="IsHealthTab" />
+                                        </MultiBinding>
+                                    </Classes.Active>
+                                </Button>
+                                <Button x:Name="WeekTab" Classes="Outline Segment" Content="Week"
+                                        ToolTip.Tip="Each day of a week: pick a day to see the rooms as they were"
+                                        Command="{Binding ShowOverviewTabCommand}" CommandParameter="{x:Static vm:QcOverviewTab.Week}">
+                                    <Classes.Active>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="IsOverviewOpen" />
+                                            <Binding Path="IsWeekTab" />
+                                        </MultiBinding>
+                                    </Classes.Active>
+                                </Button>
+                                <Button x:Name="MonthTab" Classes="Outline Segment" Content="Month"
+                                        ToolTip.Tip="The last four weeks: pick a day to see the rooms as they were"
+                                        Command="{Binding ShowOverviewTabCommand}" CommandParameter="{x:Static vm:QcOverviewTab.Month}">
+                                    <Classes.Active>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="IsOverviewOpen" />
+                                            <Binding Path="IsMonthTab" />
+                                        </MultiBinding>
+                                    </Classes.Active>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock x:Name="OverviewSummaryText" Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                       HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
+                                       IsVisible="{Binding !IsOverviewOpen}" Text="{Binding OverviewSummary}"
+                                       ToolTip.Tip="{Binding OverviewSummary}" />
+                            <Button x:Name="OverviewToggle" Grid.Column="2" Classes="Ghost" Command="{Binding ToggleOverviewCommand}"
+                                    ToolTip.Tip="Show or hide the overview">
+                                <Panel>
+                                    <StackPanel Classes="ButtonContent" IsVisible="{Binding IsOverviewOpen}">
+                                        <LucideIcon Kind="ChevronUp" />
+                                        <TextBlock Text="Hide" />
+                                    </StackPanel>
+                                    <StackPanel Classes="ButtonContent" IsVisible="{Binding !IsOverviewOpen}">
+                                        <LucideIcon Kind="ChevronDown" />
+                                        <TextBlock Text="Show" />
+                                    </StackPanel>
+                                </Panel>
+                            </Button>
+                        </Grid>
                     </Border>
-                    <Border Classes="QcStat Bad" ToolTip.Tip="Daily checks missed on their last working day and weekly checks missed last week">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                            <LucideIcon Kind="CircleX" />
-                            <TextBlock x:Name="MissedTotal" Classes="QcCount" Text="{Binding SiteMissed}" />
-                            <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Missed" />
+
+                    <Panel Margin="{DynamicResource SectionPadding}" IsVisible="{Binding IsOverviewOpen}">
+                        <!-- Health: a ring for the whole site and each modality with a checklist, then the coverage card -->
+                        <ScrollViewer x:Name="HealthArea" IsVisible="{Binding IsHealthTab}" HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Disabled">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                <ItemsControl ItemsSource="{Binding HealthRings}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:QcHealthRing">
+                                            <Border Classes="QcHealthCard" ToolTip.Tip="{Binding ToolTip}">
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center">
+                                                    <Panel HorizontalAlignment="Center">
+                                                        <controls:QcRing Share="{Binding Share}" />
+                                                        <TextBlock Classes="QcRoom" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Text="{Binding PercentText}" />
+                                                    </Panel>
+                                                    <TextBlock FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center"
+                                                               TextWrapping="Wrap" Text="{Binding Title}" />
+                                                    <TextBlock Classes="Hint" HorizontalAlignment="Center" TextAlignment="Center"
+                                                               TextWrapping="Wrap" Text="{Binding Caption}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border Classes="QcHealthCard" IsVisible="{Binding UnitsWithoutChecklist}"
+                                        ToolTip.Tip="Units at this site with no QC checklist yet: open one to add the standard checks">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Classes="QcRoom Warn" HorizontalAlignment="Center" Text="{Binding UnitsWithoutChecklist}" />
+                                        <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                                   Text="units with no checklist" />
+                                        <TextBlock Classes="Hint" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                                   Text="Open a room to add its standard checks" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Week: one week's seven days, with the earlier and later weeks of the four read -->
+                        <StackPanel x:Name="WeekArea" IsVisible="{Binding IsWeekTab}" Spacing="{DynamicResource SpaceMd}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Earlier week" AutomationProperties.Name="Earlier week"
+                                        IsEnabled="{Binding CanShowEarlierWeek}" Command="{Binding ShowEarlierWeekCommand}">
+                                    <LucideIcon Kind="ChevronLeft" />
+                                </Button>
+                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding WeekTitle}" />
+                                <Button Classes="Outline IconButton" ToolTip.Tip="Later week" AutomationProperties.Name="Later week"
+                                        IsEnabled="{Binding CanShowLaterWeek}" Command="{Binding ShowLaterWeekCommand}">
+                                    <LucideIcon Kind="ChevronRight" />
+                                </Button>
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding WeekDays}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="7" ColumnSpacing="{DynamicResource SpaceSm}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:QcCalendarDay">
+                                        <Button Classes="Ghost QcDay" IsEnabled="{Binding CanPick}" Command="{Binding PickCommand}"
+                                                ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding LongName}">
+                                            <Border Classes="QcDayFace" Classes.Today="{Binding IsToday}" Classes.Future="{Binding IsFuture}"
+                                                    Classes.Focused="{Binding IsFocused}">
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding LongName}" />
+                                                    <controls:QcDayBar Done="{Binding DoneShare}" OutOfLimit="{Binding OutOfLimitShare}"
+                                                                       Missed="{Binding MissedShare}" Due="{Binding DueShare}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding RecordedText}" />
+                                                    <TextBlock Classes="Bad" IsVisible="{Binding HasOutOfLimit}" Text="{Binding OutOfLimitText}" />
+                                                    <TextBlock Classes="Warn" IsVisible="{Binding HasMissed}" Text="{Binding MissedText}" />
+                                                    <TextBlock Classes="Warn" IsVisible="{Binding HasDue}" Text="{Binding DueText}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
-                    </Border>
-                    <Border Classes="QcStat Bad" ToolTip.Tip="Results outside their limits since Monday">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                            <LucideIcon Kind="TriangleAlert" />
-                            <TextBlock x:Name="FailedTotal" Classes="QcCount" Text="{Binding SiteFailed}" />
-                            <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Out of limit" />
-                        </StackPanel>
-                    </Border>
+
+                        <!-- Month: the last four weeks, Monday first -->
+                        <ItemsControl x:Name="MonthArea" IsVisible="{Binding IsMonthTab}" ItemsSource="{Binding MonthDays}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="7" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:QcCalendarDay">
+                                    <Button Classes="Ghost QcDay" IsEnabled="{Binding CanPick}" Command="{Binding PickCommand}"
+                                            ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding LongName}">
+                                        <Border Classes="QcDayFace" Classes.Today="{Binding IsToday}" Classes.Future="{Binding IsFuture}"
+                                                Classes.Focused="{Binding IsFocused}">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding DayNumber}" />
+                                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding DayName}" />
+                                                </StackPanel>
+                                                <controls:QcDayBar Done="{Binding DoneShare}" OutOfLimit="{Binding OutOfLimitShare}"
+                                                                   Missed="{Binding MissedShare}" Due="{Binding DueShare}" />
+                                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding RecordedText}" />
+                                                <TextBlock Classes="Bad" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasOutOfLimit}" Text="{Binding OutOfLimitText}" />
+                                                <TextBlock Classes="Warn" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasMissed}" Text="{Binding MissedText}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Panel>
                 </StackPanel>
-                <!-- Legend: every mark has an icon, so nothing depends on colour alone -->
-                <WrapPanel x:Name="Legend" Orientation="Horizontal" VerticalAlignment="Center"
-                           ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceXs}">
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <controls:QcMarkIcon Mark="Pass" />
-                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Pass" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <controls:QcMarkIcon Mark="Fail" />
-                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Fail (out of limit)" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <controls:QcMarkIcon Mark="Recorded" />
-                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Recorded (not judged)" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <controls:QcMarkIcon Mark="Missed" />
-                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Missed" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <controls:QcMarkIcon Mark="Due" />
-                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Due" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <controls:QcMarkIcon Mark="NoRecord" />
-                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="No record" />
-                    </StackPanel>
-                </WrapPanel>
-            </WrapPanel>
-        </Border>
+            </Border>
 
-        <!-- The grid and the selected check: side by side, or (one unit) the grid over the wide detail -->
-        <Grid x:Name="Body" Grid.Row="2" ColumnDefinitions="*,Auto" RowDefinitions="*"
-              ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
-            <views:QualityControlGridView x:Name="GridArea" Grid.Row="0" Grid.Column="0" />
-            <views:QualityControlDetailView x:Name="DetailArea" Grid.Row="0" Grid.Column="1" />
-        </Grid>
+            <!-- The day shown (when it is not today) and the view switcher -->
+            <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceMd}">
+                <Border x:Name="PastDayBar" Classes="QcPastDay" IsVisible="{Binding IsShowingPastDay}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <LucideIcon Grid.Column="0" Kind="CalendarSearch" Classes="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ShownDayText}" />
+                        <Button x:Name="BackToTodayButton" Grid.Column="2" Classes="Outline" Command="{Binding BackToTodayCommand}"
+                                ToolTip.Tip="Show the rooms as they are today">
+                            <TextBlock Text="Back to Today" />
+                        </Button>
+                    </Grid>
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Button x:Name="FloorPlanButton" Classes="Outline Segment" Classes.Active="{Binding IsFloorPlanView}"
+                            ToolTip.Tip="The site's rooms, grouped by modality" Command="{Binding ShowFloorPlanCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="LayoutGrid" />
+                            <TextBlock Text="Floor Plan" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="FamiliesButton" Classes="Outline Segment" Classes.Active="{Binding IsFamiliesView}"
+                            ToolTip.Tip="The site's units grouped by make and model, so look-alike units sit together" Command="{Binding ShowFamiliesCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Layers" />
+                            <TextBlock Text="Model Families" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
 
-        <shadUi:DialogHost x:Name="DialogLayer" Grid.RowSpan="3" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
+            <!-- The rooms; the open unit's details bar sits under its row -->
+            <Panel x:Name="PlanArea">
+                <StackPanel x:Name="NoUnitsState" Classes="EmptyState">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="SiteHasNoUnits" />
+                            <Binding Path="!Loading.HasError" />
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <LucideIcon Kind="Building" />
+                    <TextBlock Text="No units at this site" />
+                    <TextBlock Classes="Hint" Text="Add the site's units in the Equipment Manager to record their QC." />
+                </StackPanel>
+
+                <!-- Floor plan: one group per modality, the rooms in rows -->
+                <ItemsControl x:Name="FloorPlan" ItemsSource="{Binding FloorGroups}" IsVisible="{Binding IsFloorPlanView}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceLg}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QcFloorGroup">
+                            <Border Classes="Panel">
+                                <StackPanel>
+                                    <Border Classes="PanelHeader">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="PanelTitle" Text="{Binding Title}" />
+                                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding SetUpText}" />
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Rows}" Margin="{DynamicResource SectionPadding}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:QcTileRow">
+                                                <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                                    <ItemsControl ItemsSource="{Binding Tiles}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <UniformGrid Columns="{ReflectionBinding $parent[views:QualityControlView].DataContext.TileColumns}"
+                                                                             ColumnSpacing="{DynamicResource SpaceMd}" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:QcRoomTile">
+                                                                <Button Classes="Ghost QcTile" Command="{Binding OpenCommand}"
+                                                                        ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding ToolTip}">
+                                                                    <Border Classes="QcTileFace" Classes.Done="{Binding IsDone}" Classes.Due="{Binding IsDue}"
+                                                                            Classes.Missed="{Binding IsMissed}" Classes.OutOfLimit="{Binding IsOutOfLimit}"
+                                                                            Classes.Quiet="{Binding IsQuiet}" Classes.Selected="{Binding IsSelected}">
+                                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                            <TextBlock Classes="QcRoom" TextTrimming="CharacterEllipsis" Text="{Binding Room}" />
+                                                                            <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Model}" />
+                                                                            <StackPanel Classes="QcTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                                <Panel>
+                                                                                    <LucideIcon Kind="CircleCheck" Classes="Ok" IsVisible="{Binding IsDone}" />
+                                                                                    <LucideIcon Kind="Clock" Classes="Info" IsVisible="{Binding IsDue}" />
+                                                                                    <LucideIcon Kind="CircleX" Classes="Warn" IsVisible="{Binding IsMissed}" />
+                                                                                    <LucideIcon Kind="TriangleAlert" Classes="Bad" IsVisible="{Binding IsOutOfLimit}" />
+                                                                                    <LucideIcon Kind="Minus" Classes="Quiet" IsVisible="{Binding IsQuiet}" />
+                                                                                </Panel>
+                                                                                <TextBlock VerticalAlignment="Center" Text="{Binding StatusText}" />
+                                                                            </StackPanel>
+                                                                            <TextBlock Classes="Bad" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasNote}"
+                                                                                       Text="{Binding Note}" ToolTip.Tip="{Binding Note}" />
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <ContentControl IsVisible="{Binding HasDetail}" Content="{Binding DetailHost}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Model families: one row per make and model, its rooms as chips -->
+                <Border x:Name="FamiliesPanel" Classes="Panel" IsVisible="{Binding IsFamiliesView}">
+                    <ItemsControl ItemsSource="{Binding Families}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QcFamilyRow">
+                                <Border BorderBrush="{DynamicResource BorderColor60}" BorderThickness="0,0,0,1" Padding="{DynamicResource SectionPadding}">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
+                                            <StackPanel Grid.Column="0" MinWidth="{DynamicResource QcCheckColumnWidth}" Spacing="{DynamicResource SpaceXs}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                                    <Border Classes="ValueChip" IsVisible="{Binding HasCount}">
+                                                        <TextBlock Text="{Binding CountText}" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Classes="Hint" Text="{Binding Modality}" />
+                                            </StackPanel>
+                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Rooms}" VerticalAlignment="Center">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:QcRoomTile">
+                                                        <Button Classes="Outline QcRoomChip" Classes.Selected="{Binding IsSelected}"
+                                                                Command="{Binding OpenCommand}" ToolTip.Tip="{Binding ToolTip}"
+                                                                AutomationProperties.Name="{Binding ToolTip}">
+                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                                <Ellipse Classes="QcDot" Classes.Done="{Binding IsDone}" Classes.Due="{Binding IsDue}"
+                                                                         Classes.Missed="{Binding IsMissed}" Classes.OutOfLimit="{Binding IsOutOfLimit}" />
+                                                                <TextBlock Text="{Binding Room}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Panel Grid.Column="2" VerticalAlignment="Center">
+                                                <controls:StatusBadge Kind="Pass" IsVisible="{Binding IsAllSetUp}" Text="{Binding SetUpText}" />
+                                                <controls:StatusBadge Kind="Pending" IsVisible="{Binding IsPartSetUp}" Text="{Binding SetUpText}" />
+                                                <controls:StatusBadge Kind="Neutral" Icon="Minus" IsVisible="{Binding IsNoneSetUp}" Text="{Binding SetUpText}" />
+                                            </Panel>
+                                        </Grid>
+                                        <ContentControl IsVisible="{Binding HasDetail}" Content="{Binding DetailHost}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </Panel>
+        </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:DialogHost x:Name="DialogLayer" Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

@@ -30,13 +30,13 @@ public sealed partial class SimRadCt
     /// the phantom or its labels are not here yet.
     /// </summary>
     public async Task<SimImagingResult?> MakeRangeAsync(SimRadJob job, double zMinMm, double zMaxMm, CancellationToken cancellationToken,
-        ContrastPhase? phase = null)
+        ContrastPhase? phase = null, SimRadScanTechnique? technique = null)
     {
         ArgumentNullException.ThrowIfNull(job);
         // A man's scan on the male whole-body phantom, a woman's on the female one (D261).
         (Func<CtVoxelVolume?> load, Func<BodyLabels?> loadLabels) = IsMan(job.Request) ? (_man, _manLabels) : (_person, _personLabels);
         if (load() is not { } person || loadLabels() is not { } labels) return null;
-        SimRadPersonSeries plan = RangeSeries(job.Request, zMinMm, zMaxMm, phase);
+        SimRadPersonSeries plan = RangeSeries(job.Request, zMinMm, zMaxMm, phase) with { Technique = technique };
         string studyKey = "scanner-ct-" + Path.GetFileName(job.OutputFolder);
         OperatorSet operators = ComputeResolver.Resolve(_compute());
         SimRadCtSeries s = await Task.Run(() => MakePersonSeries(job, person, labels, plan), cancellationToken).ConfigureAwait(false);

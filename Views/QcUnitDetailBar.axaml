@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="900"
+             x:DataType="vm:QualityControlViewModel"
+             x:Class="Olympus_2.Views.QcUnitDetailBar">
+    <!-- The QC floor plan's details bar, under the row of the open room: the unit's day grid over four weeks, then its
+         selected check laid out wide (record and facts | trend | history). Close or Escape folds it. -->
+    <UserControl.Styles>
+        <Style Selector="Border.QcDetailBar">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource LgCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+        </Style>
+        <Style Selector="views|QualityControlGridView">
+            <Setter Property="MaxHeight" Value="{DynamicResource QcSingleUnitGridMaxHeight}" />
+        </Style>
+        <Style Selector="views|QualityControlDetailView">
+            <Setter Property="MaxHeight" Value="{DynamicResource QcDetailBarMaxHeight}" />
+        </Style>
+    </UserControl.Styles>
+    <Border Classes="QcDetailBar">
+        <StackPanel Spacing="{DynamicResource SpaceMd}">
+            <views:QualityControlGridView x:Name="GridArea" Classes="Single" />
+            <views:QualityControlDetailView x:Name="DetailArea" IsWide="True" />
+        </StackPanel>
+    </Border>
+</UserControl>

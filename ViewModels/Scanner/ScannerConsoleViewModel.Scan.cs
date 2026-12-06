@@ -36,7 +36,7 @@ public sealed partial class ScannerConsoleViewModel
 
     public bool HasImages => ImagesFolder is not null;
 
-    private bool CanStartScan() => HasTopogram && !IsScanning && !IsStopped;
+    private bool CanStartScan() => HasTopogram && !IsScanning && !IsStopped && Technique.Problem() is null;
 
     /// <summary>
     /// Start: drives the table to the range's start, then scans the planned range (minutes, on the GPU when there is one). The images are
@@ -49,12 +49,13 @@ public sealed partial class ScannerConsoleViewModel
         var zHead = t.ZOfRow(RowOf(RangeHeadMm));
         var zFoot = t.ZOfRow(RowOf(RangeFootMm));
         var request = new SimRadScannerScanRequest(Exam.PatientName, Exam.AgeYears, Exam.Female, Exam.WeightKg, Exam.HeightCm,
-            StudyKey, Math.Min(zHead, zFoot), Math.Max(zHead, zFoot), CanUseContrast ? ScanPhase : null);
+            StudyKey, Math.Min(zHead, zFoot), Math.Max(zHead, zFoot), CanUseContrast ? ScanPhase : null) { Technique = EngineTechnique() };
         var score = ScoreNow();
         PendingScore = score;
         _scanCts = new CancellationTokenSource();
         IsScanning = true;
-        Say($"Scanning {RangeText} ({Plan.ScanTimeS:0.0} s of exposure; the simulation takes a few minutes). Breathe in… and hold.", false);
+        Say($"Scanning {RangeText} ({Plan.ScanTimeS:0.0} s of exposure; the simulation takes a few minutes).", false);
+        _ = BreathHoldAsync(Plan.ScanTimeS, NewBreath());
         try
         {
             var folder = await Scan(request, _scanCts.Token);
@@ -85,7 +86,11 @@ public sealed partial class ScannerConsoleViewModel
     }
 
     [RelayCommand(CanExecute = nameof(IsScanning))]
-    private void StopScan() => _scanCts?.Cancel();
+    private void StopScan()
+    {
+        _scanCts?.Cancel();
+        StopVoice();
+    }
 
     [RelayCommand(CanExecute = nameof(HasImages))]
     private async Task OpenImagesAsync()
@@ -96,5 +101,9 @@ public sealed partial class ScannerConsoleViewModel
     partial void OnTopogramChanged(Olympus.Simulation.Geometry.Scanner.TopogramImage? value) => StartScanCommand.NotifyCanExecuteChanged();
 
     /// <summary>Stops a scan in progress (the window is closing).</summary>
-    public void Close() => _scanCts?.Cancel();
+    public void Close()
+    {
+        _scanCts?.Cancel();
+        StopVoice();
+    }
 }
