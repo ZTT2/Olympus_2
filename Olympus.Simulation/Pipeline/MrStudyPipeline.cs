@@ -50,6 +50,12 @@ public sealed record MrStudyRequest(MrHeadModel Model, IReadOnlyList<MrSeries> S
     /// </summary>
     public double FieldMapMm { get; init; } = 1.0;
 
+    /// <summary>
+    /// Whether flowing blood washes out of spin echoes (D266, <see cref="MrFlow"/>): the model's plain arterial and venous blood lose the
+    /// share that leaves the slice before the refocusing pulse. Off by default (the head studies' validated images stay as they were).
+    /// </summary>
+    public bool FlowVoids { get; init; }
+
     /// <summary>Parallelism cap (−1 for all cores).</summary>
     public int MaxDop { get; init; } = -1;
 
@@ -163,7 +169,9 @@ public static class MrStudyPipeline
                 float[] fieldPpm = fieldPpmAt is null ? [] : SampleField(fieldPpmAt, sliceCentre, ex, ey, nu, nv, d, options);
                 foreach (var (series, index) in group)
                 {
-                    Complex[][] images = Acquire(series, tissuesByField[series.FieldTesla], fractions, fieldPpm, nu, nv, d, options);
+                    double[] keep = model.TissueKeys.Select(k => request.FlowVoids && MrFlow.VelocityOf(k) is double v
+                        ? MrFlow.Remaining(MrFlow.IsSpinEcho(series.Kind), series.TeMs, series.SliceThicknessMm, v, normal.Z) : 1.0).ToArray();
+                    Complex[][] images = Acquire(series, tissuesByField[series.FieldTesla], keep, fractions, fieldPpm, nu, nv, d, options);
                     double sigma = request.Noise ? NoiseSigma(series, tissuesByField) : 0;
                     for (int b = 0; b < images.Length; b++)
                         MrNoise.AddComplexGaussian(images[b], series.ReadoutMatrix, sigma,
@@ -325,7 +333,7 @@ public static class MrStudyPipeline
 
     private static double Rate(double timeMs) => timeMs > 0 ? 1 / timeMs : 0;
 
-    private static Complex[][] Acquire(MrSeries s, MrTissue[] tissues, float[][] fractions, float[] fieldPpm, int nu, int nv, double d, ParallelOptions options)
+    private static Complex[][] Acquire(MrSeries s, MrTissue[] tissues, double[] keep, float[][] fractions, float[] fieldPpm, int nu, int nv, double d, ParallelOptions options)
     {
         int n = nu * nv;
         bool phaseLr = s.PhaseAxis == PhaseEncodeAxis.LeftRight;
@@ -343,7 +351,7 @@ public static class MrStudyPipeline
                 : MrAcquisition.SingleEchoLineTimes(peMatrix, s.TeMs);
         double phaseReference = s.Kind is MrSequenceKind.GradientEcho or MrSequenceKind.SusceptibilityWeighted ? 0 : s.TeMs;
         IReadOnlyList<double> bValues = epi ? s.BValues : [0];
-        var signal = tissues.Select(t => TissueSignal(s, t)).ToArray();
+        var signal = tissues.Select((t, i) => { var x = TissueSignal(s, t); return (Signal: x.Signal * keep[i], x.RatePerMs); }).ToArray(); // D266: washed-out blood
 
         var images = new Complex[bValues.Count][];
         for (int b = 0; b < bValues.Count; b++)

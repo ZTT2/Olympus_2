@@ -158,7 +158,7 @@ public sealed class SimRadMr : ISimRadModality
         var centre = (m.OriginMm.X + (m.Nx - 1) * m.SpacingMm / 2, m.OriginMm.Y + (m.Ny - 1) * m.SpacingMm / 2, (body.ZMinMm + body.ZMaxMm) / 2);
         return new MrStudyRequest(m, MrProtocols.Abdomen1p5T(slices).Series)
         {
-            Seed = Math.Max(1, order.OrderId), CentreMm = centre, FieldMapMm = BodyFieldMapMm,
+            Seed = Math.Max(1, order.OrderId), CentreMm = centre, FieldMapMm = BodyFieldMapMm, FlowVoids = true, // D266
             // D264: painted blood is hyperacute (oxygenated) blood, as the head's bleeds
             Overrides = m.TissueKeys.Contains(MrLesions.ClotCore) ? MrLesions.HyperacuteClot(protocol.FieldTesla) : new Dictionary<string, TissueOverride>(),
         };
@@ -176,7 +176,7 @@ public sealed class SimRadMr : ISimRadModality
         var text = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
             $"Simulated MR of a real adult {SimRadCt.PersonWord(order)}'s CT made into MR tissues, before contrast, sized to this patient ({order.Patient.WeightKg:0.#} kg, "
             + $"{order.Patient.HeightCm:0} cm: a water-equivalent diameter of {s.TargetWedMm:0} mm, Hoerner 2022; {how})."));
-        text.Append(" Blood shows its own T1 and T2: flow voids and breathing are not simulated.");
+        text.Append(" Flowing blood in the large vessels is dark on the spin-echo series (flow voids); breathing is not simulated.");
         if (body.ShowsInjuries)
             text.Append(" Shows this patient's liver injury: ").Append(SimRadCt.LiverShownWords(order, ContrastPhase.NonContrast))
                 .Append(". The blood has the MR values of hyperacute (oxygenated) blood, as the head's bleeds (a stand-in for blood a few hours old).")

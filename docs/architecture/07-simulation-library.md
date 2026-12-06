@@ -2051,6 +2051,7 @@ The MR engine of Sim Rad (plan: project doc `claude/sim-rad-dx-mr-plan.md`, D6�
 | [BrainWebModel.cs](#brainwebmodelcs) | 97 |
 | [MrAcquisition.cs](#mracquisitioncs) | 180 |
 | [MrBodyModel.cs](#mrbodymodelcs) | 225 |
+| [MrFlow.cs](#mrflowcs) | 51 |
 | [MrHeadModel.cs](#mrheadmodelcs) | 155 |
 | [MrLesions.Bleed.cs](#mrlesionsbleedcs) | 219 |
 | [MrLesions.CsfBleed.cs](#mrlesionscsfbleedcs) | 81 |
@@ -2101,6 +2102,18 @@ A voxel body and its organ labels as an MR head model (D253): labelled voxels ta
 | `FromCt(volume, labels, spacing, zMin, zMax, blood)` | `CtVoxelVolume` (non-contrast), `BodyLabels`, voxel edge and phantom z range (mm), optional painted-blood shares (D264) | `MrHeadModel` | Cubic LPS grid over the body's box (CT number above `GasHu`), 2×2×2 points per voxel; only present tissues get a map. |
 | `TissueOf(labelName)` | TotalSegmentator class | key or null | The class's tissue (bones: their marrow; brain: grey with white; trachea: air); null = by CT number. |
 | `TissueKeys`, `GasHu`, `Version` | — | constants | The 22 tissues a model can hold (with `MrLesions.ClotCore` for painted blood, D264); −500 HU; `mr-body-1`. |
+
+### MrFlow.cs
+
+`Olympus.Simulation/Physics/Mr/MrFlow.cs` · 51 lines
+
+Flow voids (D266): spin-echo washout of flowing blood (Bradley 1984).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `Remaining(spinEcho, te, thickness, velocity, normalZ)` | ms, mm, mm/s | `double` | 1 − v·\|normalZ\|·(TE/2)/thickness, clamped 0–1; 1 for a gradient echo. |
+| `VelocityOf(modelKey)`, `ArterialVelocityMmPerS`, `VenousVelocityMmPerS` | key | mm/s or null | 465 (Ramaekers 2024) and 184 (J Med Ultrasound 2022) for plain arterial and venous blood. |
+| `IsSpinEcho(kind)` | `MrSequenceKind` | `bool` | SE, TSE, IR-TSE, DWI. |
 
 ### MrHeadModel.cs
 
@@ -3069,7 +3082,7 @@ Simulates an axial MR study on an `MrHeadModel`. Per slice: tissue fractions ave
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `Pose` (D257: the centre and directions are in the scanner frame, turned into patient LPS by `ScannerPose.ToPatient`), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
+| `MrStudyRequest(model, series)` | init: `Overrides` (by model key), `Seed`, `Noise`, `PitchDeg` (D22), `CentreMm` (default: brain centroid), `Orientation` (D253: a prescribed slice group's row and column directions; null = axial with the pitch), `FieldMapMm` (D253: 1 mm; 3 mm for a trunk), `FlowVoids` (D266: spin-echo washout of flowing blood, `MrFlow`), `Pose` (D257: the centre and directions are in the scanner frame, turned into patient LPS by `ScannerPose.ToPatient`), `MaxDop`, `StepDone` | record | The study to simulate; a model with no brain sets the frequency on the body. |
 | `Run(request, ct)` | | `MrStudyResult` | Series results with images (rows anterior → posterior, columns right → left), timing, slice centre and normal. |
 | `BrainCentroid(model)` | model | LPS mm | Fraction-weighted centroid of grey and white matter (lesion maps included): the default slice centre; the grid centre when there is no brain. |
 | `MrImage`, `MrSeriesResult`, `MrStudyResult` | — | records | One slice; one output series (b-value, derived flag, noise σ); the study (with `RowDirection`, `ColumnDirection` for a prescribed slice group). |
