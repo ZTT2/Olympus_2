@@ -51,8 +51,8 @@ public sealed class SimRadMrTests : IDisposable
 
         Assert.Null(await mr.MakeAsync(man, TestContext.Current.CancellationToken));   // his (D261) is still downloading
         Assert.Equal(1, hisBody);
-        var chest = Job() with { Request = woman.Request with { Study = new ImagingStudy("mri-chest", "MRI chest", "MR", "Chest", SimImagingRegion.Chest) } };
-        Assert.Null(await mr.MakeAsync(chest, TestContext.Current.CancellationToken)); // no chest protocol yet
+        var chest = Job() with { Request = woman.Request with { Study = new ImagingStudy("mri-whole", "MRI whole body", "MR", "Whole body", SimImagingRegion.WholeBody) } };
+        Assert.Null(await mr.MakeAsync(chest, TestContext.Current.CancellationToken)); // no whole-body protocol
         Assert.Equal(0, body);
         Assert.Null(await mr.MakeAsync(woman, TestContext.Current.CancellationToken)); // hers is still downloading
         Assert.Equal(1, body);

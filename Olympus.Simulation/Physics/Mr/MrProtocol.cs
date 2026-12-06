@@ -204,6 +204,46 @@ public static class MrProtocols
         ]);
     }
 
+    private const string Biederer = "Biederer J et al., Insights Imaging 2012;3:355-371, Tables 2-3 (lung MRI protocol suggestions: sequences, planes, slice thickness, pixel size)";
+
+    /// <summary>
+    /// The 1.5 T chest protocol before contrast (D268) for <paramref name="coverageMm"/> of chest, all transverse, after the expert panel's
+    /// general-question lung protocol (Biederer J et al., Insights Imaging 2012;3:355-371, Table 3, with Table 2's pixel sizes): a breath-held
+    /// T1-weighted 3D gradient echo, 4 mm, 1.5 × 1.5 mm pixels; a fat-saturated T2-weighted fast spin echo, 4–6 mm (5 mm), 1.8 × 1.5 mm; and
+    /// diffusion. The panel gives no TR or TE: the 3D gradient echo takes Agostini 2016 Table 1's 3D SPGR (TR 4.5, TE 1.4–2 (1.7), flip 12°),
+    /// the T2 the abdomen's 1.5 T FRFSE above (TR 2500, TE 102, ETL 13, 3 averages) and the DWI the abdomen's. FOV 400 × 320 mm (Front
+    /// Oncol 2021;11:586343, Table 2, VIBE; readout left-right). Its coronal half-Fourier and steady-state series are not made (the engine
+    /// has neither) and every series is transverse.
+    /// </summary>
+    public static MrProtocol Chest1p5T(double coverageMm)
+    {
+        if (!(coverageMm > 0)) throw new ArgumentOutOfRangeException(nameof(coverageMm), coverageMm, "The chest to cover must be positive.");
+        int Slices(double spacing) => Math.Max(1, (int)Math.Ceiling(coverageMm / spacing));
+        string fov = "; FOV 400 x 320 mm from Front Oncol 2021;11:586343, Table 2 (VIBE)";
+        MrSeries t2 = Abdomen1p5T(1).Series.Single(s => s.Name == "T2 FS FSE");
+        MrSeries dwi = Abdomen1p5T(1).Series.Single(s => s.Kind == MrSequenceKind.DiffusionEpi);
+        return new MrProtocol("Chest, 1.5 T", 1.5,
+        [
+            new MrSeries("T1 3D GRE", MrSequenceKind.GradientEcho, 1.5, 4.5, 1.7, 256, 208, 400, 320, PhaseEncodeAxis.AnteriorPosterior, Slices(4), 4,
+                Biederer + "; TR 4.5, TE 1.4-2 and flip 12 from " + Agostini + " (3D SPGR)" + fov)
+            {
+                FlipDeg = 12, ThreeDimensional = true,
+                UnsourcedParameters = ["TE 1.7 ms (the middle of the 1.4-2 ms given)", "matrix 256 x 208 (from the 1.5 x 1.5 mm pixel)"],
+            },
+            t2 with
+            {
+                ReadoutMatrix = 256, PhaseMatrix = 208, ReadoutFovMm = 400, PhaseFovMm = 320, Slices = Slices(6), SliceThicknessMm = 5, SliceGapMm = 1,
+                Source = Biederer + "; TR, TE, ETL and averages of the abdomen's T2 FS FSE (" + Agostini + ")" + fov,
+                UnsourcedParameters = [.. t2.UnsourcedParameters, "matrix 256 x 208 (near the 1.8 x 1.5 mm pixel)"],
+            },
+            dwi with
+            {
+                ReadoutFovMm = 400, PhaseFovMm = 320, Slices = Slices(6), SliceThicknessMm = 5, SliceGapMm = 1,
+                Source = Biederer + "; parameters of the abdomen's DWI (" + Agostini + ")" + fov,
+            },
+        ]);
+    }
+
     /// <summary>
     /// The 3 T susceptibility-weighted series, a 3D gradient echo (Haacke et al. 2004): Nandigam et al., AJNR 2009;30:338-343,
     /// Table 1 (Siemens Trio 3 T: TR 27 ms, TE 21 ms, flip 15°, 448 × 299, 1.2 mm, FOV 224 × 150 mm), within Haacke et al.,

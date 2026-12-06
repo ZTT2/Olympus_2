@@ -29,7 +29,7 @@ public sealed class SimRadMrBodyEndToEndTests
             : new SimRadMr(_ => null, () => person, () => labels);
         if (Directory.Exists(Dir)) Directory.Delete(Dir, true);
         Directory.CreateDirectory(Dir);
-        SimImagingRequest order = SimRadImagingTests.Request("mri-abdomen", orderId: 5) with
+        SimImagingRequest order = SimRadImagingTests.Request(Environment.GetEnvironmentVariable("OLYMPUS_MR_STUDY") ?? "mri-abdomen", orderId: 5) with
         {
             Patient = SimPatient.Default with { Sex = man ? PatientSex.Male : PatientSex.Female, WeightKg = 80, HeightCm = man ? 178 : 165 },
         };

@@ -42,7 +42,7 @@ public sealed class SimRadMr : ISimRadModality
     public const double BodyFieldMapMm = 3.0;
 
     /// <summary>The regions a body study images (D253): the abdomen protocol's; a chest or whole-body MR has no protocol yet.</summary>
-    public static IReadOnlySet<SimImagingRegion> BodyRegions { get; } = new HashSet<SimImagingRegion> { SimImagingRegion.AbdomenAndPelvis, SimImagingRegion.Pelvis };
+    public static IReadOnlySet<SimImagingRegion> BodyRegions { get; } = new HashSet<SimImagingRegion> { SimImagingRegion.AbdomenAndPelvis, SimImagingRegion.Pelvis, SimImagingRegion.Chest };
 
     private readonly Func<CancellationToken, MrHeadModel?> _head;
     private readonly Func<CtVoxelVolume?> _person;
@@ -151,12 +151,12 @@ public sealed class SimRadMr : ISimRadModality
     {
         ArgumentNullException.ThrowIfNull(body);
         ArgumentNullException.ThrowIfNull(order);
-        MrProtocol protocol = MrProtocols.Abdomen1p5T();
-        double spacing = protocol.Series[0].SliceSpacingMm;
-        int slices = Math.Max(1, (int)Math.Ceiling((body.ZMaxMm - body.ZMinMm) / spacing));
+        double coverage = body.ZMaxMm - body.ZMinMm;
+        MrProtocol protocol = order.Region == SimImagingRegion.Chest ? MrProtocols.Chest1p5T(coverage) // D268
+            : MrProtocols.Abdomen1p5T(Math.Max(1, (int)Math.Ceiling(coverage / MrProtocols.Abdomen1p5T().Series[0].SliceSpacingMm)));
         MrHeadModel m = body.Model;
         var centre = (m.OriginMm.X + (m.Nx - 1) * m.SpacingMm / 2, m.OriginMm.Y + (m.Ny - 1) * m.SpacingMm / 2, (body.ZMinMm + body.ZMaxMm) / 2);
-        return new MrStudyRequest(m, MrProtocols.Abdomen1p5T(slices).Series)
+        return new MrStudyRequest(m, protocol.Series)
         {
             Seed = Math.Max(1, order.OrderId), CentreMm = centre, FieldMapMm = BodyFieldMapMm, FlowVoids = true, // D266
             Breathing = BreathesFreely(order) ? MrBreathing.QuietFreeBreathing : null, // D267

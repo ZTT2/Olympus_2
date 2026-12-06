@@ -100,7 +100,7 @@ public sealed record MrStudyResult(IReadOnlyList<MrSeriesResult> Series, double 
 /// −3.4 ppm, Hamilton et al. 2011 via the tissue library) in EPI and gradient echoes. Noise follows
 /// <see cref="MrProtocols.ReferenceWhiteMatterSnr"/> scaled by voxel volume, √(samples × averages) and B0. Not modelled: slice
 /// cross-talk, B1 inhomogeneity, coil shading (D20, off by default), flow, motion, Gibbs filtering, multi-peak fat, the
-/// reversible T2′ symmetry of spin-echo EPI (blur uses T2*), readout chemical shift in spin-echo series.
+/// readout chemical shift in spin-echo series.
 /// </summary>
 public static class MrStudyPipeline
 {
@@ -418,11 +418,11 @@ public static class MrStudyPipeline
             });
             double fovX = s.ReadoutFovMm, fovY = s.PhaseFovMm;
             Complex[] image = MrAcquisition.Acquire(water, rate, offRes, ax, ay, d, d, roMatrix, peMatrix, fovX, fovY, times, s.TeMs, phaseReference,
-                options.MaxDegreeOfParallelism, options.CancellationToken, motion, shifts);
+                options.MaxDegreeOfParallelism, options.CancellationToken, motion, shifts, symmetricDecay: epi);
             if (separateFat && fat.Any(c => c != Complex.Zero))
             {
                 Complex[] fatImage = MrAcquisition.Acquire(fat, rate, fatOffRes, ax, ay, d, d, roMatrix, peMatrix, fovX, fovY, times, s.TeMs, phaseReference,
-                    options.MaxDegreeOfParallelism, options.CancellationToken, motion, shifts);
+                    options.MaxDegreeOfParallelism, options.CancellationToken, motion, shifts, symmetricDecay: epi);
                 for (int i = 0; i < image.Length; i++) image[i] += fatImage[i];
             }
             images[b] = image;

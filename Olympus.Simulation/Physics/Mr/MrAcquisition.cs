@@ -25,7 +25,9 @@ public static class MrAcquisition
     /// zero (0 for a gradient echo, TE for a spin echo). <paramref name="decayPerMs"/> and <paramref name="offResonanceHz"/> may be
     /// empty for none. Motion (D267): with <paramref name="motionWeight"/> (per object voxel, 0–1) and <paramref name="lineShiftMm"/> (per
     /// phase-encode line), each voxel sits <c>weight × shift</c> further along the phase-encode axis while its line is acquired, so a
-    /// periodic shift puts ghosts along that axis (Wood and Henkelman, Med Phys 1985;12:143-151). Weights are taken in eighths.
+    /// periodic shift puts ghosts along that axis (Wood and Henkelman, Med Phys 1985;12:143-151). Weights are taken in eighths. With <paramref name="symmetricDecay"/> (spin-echo
+    /// EPI, D268) a line's decay goes with |t − <paramref name="decayReferenceMs"/>|: the reversible T2′ dephasing is refocused at the spin echo
+    /// and grows either side of it, so the lines before the echo are not brightened (which, for lung's T2* of about 2 ms, blew them up).
     /// </summary>
     public static Complex[] Acquire(
         ReadOnlySpan<Complex> magnetisation, ReadOnlySpan<float> decayPerMs, ReadOnlySpan<float> offResonanceHz,
@@ -33,7 +35,7 @@ public static class MrAcquisition
         int mx, int my, double fovXMm, double fovYMm,
         ReadOnlySpan<double> lineTimesMs, double decayReferenceMs, double phaseReferenceMs,
         int maxDop = -1, CancellationToken cancellationToken = default,
-        ReadOnlySpan<float> motionWeight = default, ReadOnlySpan<double> lineShiftMm = default)
+        ReadOnlySpan<float> motionWeight = default, ReadOnlySpan<double> lineShiftMm = default, bool symmetricDecay = false)
     {
         int n = nx * ny;
         if (nx < 1 || ny < 1 || mx < 1 || my < 1) throw new ArgumentOutOfRangeException(nameof(nx), "Grid and matrix sizes must be positive.");
@@ -80,7 +82,7 @@ public static class MrAcquisition
         if (uniform)
         {
             for (int v = 0; v < n; v++)
-                m[v] = Weighted(m[v], r, df, v, first, decayReferenceMs, phaseReferenceMs);
+                m[v] = Weighted(m[v], r, df, v, first, decayReferenceMs, phaseReferenceMs, symmetricDecay);
             r = [];
             df = [];
         }
@@ -101,7 +103,7 @@ public static class MrAcquisition
                     int v = y * nx + x;
                     Complex value = m[v];
                     if (value == Complex.Zero) continue;
-                    if (r.Length != 0 || df.Length != 0) value = Weighted(value, r, df, v, t, decayReferenceMs, phaseReferenceMs);
+                    if (r.Length != 0 || df.Length != 0) value = Weighted(value, r, df, v, t, decayReferenceMs, phaseReferenceMs, symmetricDecay);
                     if (moving && level[v] != 0) value *= shiftFactor[p * (Levels + 1) + level[v]];
                     sum += value * peEncode[encodeRow + y];
                 }
@@ -180,9 +182,11 @@ public static class MrAcquisition
         return t;
     }
 
-    private static Complex Weighted(Complex value, float[] r, float[] df, int v, double t, double decayReferenceMs, double phaseReferenceMs)
+    private static Complex Weighted(Complex value, float[] r, float[] df, int v, double t, double decayReferenceMs, double phaseReferenceMs, bool symmetric)
     {
-        double amplitude = r.Length == 0 ? 1 : Math.Exp(-(t - decayReferenceMs) * r[v]);
+        double dt = t - decayReferenceMs;
+        if (symmetric) dt = Math.Abs(dt); // a spin echo's reversible dephasing peaks at the echo and decays both ways (D268)
+        double amplitude = r.Length == 0 ? 1 : Math.Exp(-dt * r[v]);
         if (df.Length != 0 && df[v] != 0)
             return value * Complex.FromPolarCoordinates(amplitude, -2 * Math.PI * df[v] * (t - phaseReferenceMs) * 1e-3);
         return value * amplitude;
