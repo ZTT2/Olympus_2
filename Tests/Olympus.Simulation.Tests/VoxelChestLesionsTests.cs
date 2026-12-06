@@ -109,8 +109,8 @@ public class VoxelChestLesionsTests(ITestOutputHelper output)
     {
         const string folder = @"D:\Olympus\Olympus2_DataResources\RealAnatomy\phantoms";
         CtVoxelVolume body;
-        using (FileStream f = File.OpenRead(Path.Combine(folder, "female-whole-5.ovox"))) body = OvoxFormat.Read(f).Volume;
-        BodyLabels labels = BodyLabels.Load(Path.Combine(folder, "female-whole-5.labels15.nii.gz"));
+        using (FileStream f = File.OpenRead(Path.Combine(folder, "female-whole-6.ovox"))) body = OvoxFormat.Read(f).Volume;
+        BodyLabels labels = BodyLabels.Load(Path.Combine(folder, "female-whole-6.labels15.nii.gz"));
         foreach (bool left in new[] { false, true })
         {
             var (fraction, voxels) = VoxelChestLesions.KeptFraction(body, labels, left);
