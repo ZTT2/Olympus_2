@@ -36,6 +36,7 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
         SyncSimMedOrders();
         _door.OrdersChanged += OnOrdersChanged;
         SelectedExam = Worklist[0];
+        RefreshVoiceStatus();
     }
 
     /// <summary>The practice patients: different sizes, each with a study.</summary>
@@ -228,6 +229,7 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
         if (SelectedExam is not { } exam) return;
         if (ErrorDrills && !exam.IsSimMed) exam = WithDrill(exam, (ScannerDrill)(Pick(3) + 1));
         var console = new ScannerConsoleViewModel(exam, phantom: ct => PhantomSource(exam, ct)) { CtNotificationLevels = CtNotificationLevels };
+        console.Voice = RoomVoice;
         console.Protocols = ProtocolsFor(exam);
         console.Protocol = ChosenProtocol is { } chosen && chosen.Region == exam.Region ? chosen : console.Protocols[0];
         console.KeepScore = (c, score) => KeepScore(c.Exam, score, c.ExamDlpMGyCm);
@@ -239,6 +241,7 @@ public sealed partial class ScannerTabViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        CloseVoice();
         _door.OrdersChanged -= OnOrdersChanged;
         ConsolesCloseRequested?.Invoke(this, EventArgs.Empty);
     }

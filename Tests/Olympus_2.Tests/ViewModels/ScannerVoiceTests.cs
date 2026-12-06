@@ -111,6 +111,76 @@ public class ScannerVoiceTests
         Assert.Null(c.Caption);
     }
 
+    [Fact]
+    public async Task The_tab_downloads_the_voice_model_once_and_its_consoles_then_speak()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-voice-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var made = new List<string>();
+            var page = new ScannerTabViewModel
+            {
+                VoiceModelFolder = folder,
+                VoiceFactory = f => { made.Add(f); return new FakeVoice(); },
+                DownloadVoice = (p, _, target) =>
+                {
+                    Directory.CreateDirectory(Path.Combine(target, "espeak-ng-data"));
+                    foreach (var name in new[] { "model.onnx", "voices.bin", "tokens.txt" }) File.WriteAllText(Path.Combine(target, name), "x");
+                    p.Report(1);
+                    return Task.FromResult<string?>(null);
+                },
+            };
+            page.RefreshVoiceStatus();
+            Assert.True(page.CanDownloadVoiceModel);
+            Assert.StartsWith("Captions only", page.VoiceStatus);
+            ScannerConsoleViewModel? asked = null;
+            page.ConsoleRequested += (_, c) => asked = c;
+            page.StartExamCommand.Execute(null);
+            Assert.Null(asked!.Voice);
+
+            await page.DownloadVoiceModelCommand.ExecuteAsync(null);
+
+            Assert.True(page.HasVoiceModel);
+            Assert.False(page.CanDownloadVoiceModel);
+            Assert.StartsWith("Voices on", page.VoiceStatus);
+            page.StartExamCommand.Execute(null);
+            Assert.IsType<FakeVoice>(asked.Voice);
+            page.StartExamCommand.Execute(null);
+            Assert.Single(made);
+            page.Dispose();
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    /// <summary>
+    /// Downloads the real Kokoro model (103 MB) into OLYMPUS_VOICE_TEST and says a line in each voice, writing the WAVs there (run by hand
+    /// with xUnit.Explicit=on).
+    /// </summary>
+    [Fact(Explicit = true)]
+    public async Task The_real_voice_model_downloads_and_speaks()
+    {
+        var root = Environment.GetEnvironmentVariable("OLYMPUS_VOICE_TEST");
+        Assert.False(string.IsNullOrEmpty(root), "Set OLYMPUS_VOICE_TEST to a scratch folder.");
+        var folder = Path.Combine(root!, ScannerVoiceModel.ModelName);
+        if (!ScannerVoiceModel.IsComplete(folder))
+            Assert.Null(await ScannerVoiceModel.DownloadAsync(null, TestContext.Current.CancellationToken, folder: folder));
+        using var voice = new KokoroScannerVoice(folder);
+        foreach (var (name, speaker, female, text) in new[]
+                 {
+                     ("scanner", ScannerSpeaker.Scanner, false, ScannerConsoleViewModel.BreatheInText),
+                     ("woman", ScannerSpeaker.Patient, true, "It's Maria Reyes. My date of birth is the 23rd of August 1988."),
+                     ("man", ScannerSpeaker.Patient, false, "It's Daniel Holt. My date of birth is the 4th of May 1981."),
+                 })
+        {
+            var (samples, rate) = voice.Synthesize(text, speaker, female);
+            File.WriteAllBytes(Path.Combine(root!, name + ".wav"), KokoroScannerVoice.ToWav(samples, rate));
+            Assert.True(samples.Length / (double)rate is > 1 and < 10, $"{name}: {samples.Length} samples at {rate} Hz");
+        }
+    }
+
     private static async Task WaitFor(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++) await Task.Delay(10);
