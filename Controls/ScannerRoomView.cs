@@ -237,17 +237,12 @@ public sealed class ScannerRoomView : Control
             var text = Text(c.GantryDisplay.Trim(), size, DisplayText, mono: true);
             g.DrawText(text, new Point(d.X - text.Width / 2, d.Y - text.Height / 2));
         }
-        if (Mode == ScannerRoomMode.Side && Screen(new Vector3(0, (float)spec.IsocentreHeightMm, -1100)) is { } isoPoint)
-        {
-            g.DrawLine(Iso, new Point(0, isoPoint.Y), new Point(b.Width, isoPoint.Y));
-            Caption(g, "isocentre", new Point(10, isoPoint.Y - 22));
-        }
-        if (Mode == ScannerRoomMode.Top && Screen(new Vector3(0, 1000, -1100)) is { } mid)
-            g.DrawLine(Iso, new Point(0, mid.Y), new Point(b.Width, mid.Y));
+        if (Mode is ScannerRoomMode.Side or ScannerRoomMode.Top)
+            AlignmentLines(g, c, Screen, b);
         Caption(g, caption, new Point(10, 8));
         if (Mode == ScannerRoomMode.Bore && !(CtTable.IsInGantry(spec, c.State.HeadMm) && c.Profile.At(c.FromVertexAt(0)).HalfWidthMm > 0))
             Caption(g, "The patient is not in the scan plane yet.", new Point(10, b.Height - 30));
-        if (c.State.LasersOn)
+        if (c.State.LasersOn && Mode is ScannerRoomMode.Room or ScannerRoomMode.Bore)
         {
             var y = b.Height - (Mode == ScannerRoomMode.Bore ? 56 : 30);
             var red = Text("■ external laser", 12, Red);
@@ -256,6 +251,48 @@ public sealed class ScannerRoomView : Control
             g.DrawText(red, new Point(b.Width - red.Width - green.Width - 24, y));
             g.DrawText(green, new Point(b.Width - green.Width - 14, y));
         }
+    }
+
+    private static readonly Pen RedLine = new(new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0x4D, 0x42)), 2);
+    private static readonly Pen GreenLine = new(new SolidColorBrush(Color.FromArgb(0xE6, 0x46, 0xD3, 0x6A)), 2);
+
+    /// <summary>
+    /// The alignment lines of the side and top views, each labelled: the external laser and the scan plane (across the table), and the
+    /// lateral laser at isocentre height (side) or the midline laser (top). With the lasers off, only the isocentre or midline, dashed.
+    /// </summary>
+    private void AlignmentLines(DrawingContext g, ScannerConsoleViewModel c, Func<Vector3, Point?> screen, Rect b)
+    {
+        var spec = c.Spec;
+        var side = Mode == ScannerRoomMode.Side;
+        var y0 = side ? (float)spec.IsocentreHeightMm : 1000f;
+        if (screen(new Vector3(0, side ? y0 : 1000, -1100)) is not { } along
+            || screen(new Vector3(0, y0, -(float)spec.ExternalLaserOffsetMm)) is not { } ext
+            || screen(new Vector3(0, y0, 0)) is not { } plane
+            || screen(new Vector3(0, y0, -(float)spec.GantryFrontMm)) is not { } front)
+            return;
+        var y = along.Y;
+        if (!c.State.LasersOn)
+        {
+            g.DrawLine(Iso, new Point(0, y), new Point(b.Width, y));
+            Caption(g, side ? "isocentre" : "midline", new Point(10, y - 22));
+            return;
+        }
+        // Lateral (side) or midline (top) laser: from the gantry's front out over the table; dashed on through the gantry.
+        g.DrawLine(RedLine, new Point(0, y), new Point(front.X, y));
+        g.DrawLine(Iso, new Point(front.X, y), new Point(b.Width, y));
+        LineLabel(g, side ? "lateral laser · isocentre height" : "midline laser", Red, new Point(10, y - 24), centred: false);
+        g.DrawLine(RedLine, new Point(ext.X, 0), new Point(ext.X, b.Height));
+        g.DrawLine(GreenLine, new Point(plane.X, 0), new Point(plane.X, b.Height));
+        LineLabel(g, "external laser", Red, new Point(ext.X, 36), centred: true);
+        LineLabel(g, "scan plane", Green, new Point(plane.X, 36), centred: true);
+    }
+
+    private static void LineLabel(DrawingContext g, string s, IBrush brush, Point at, bool centred)
+    {
+        var t = Text(s, 12, brush);
+        var x = centred ? at.X - t.Width / 2 : at.X;
+        g.FillRectangle(LabelBack, new Rect(x - 5, at.Y - 2, t.Width + 10, t.Height + 4), 4);
+        g.DrawText(t, new Point(x, at.Y));
     }
 
     private static void Caption(DrawingContext g, string s, Point at)
