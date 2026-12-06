@@ -21,12 +21,16 @@ public static class AttachableFileTypes
     public static IReadOnlyList<string> Images { get; } =
         new[] { "png", "jpg", "jpeg", "gif", "bmp", "webp", "tif", "tiff", "heic" };
 
+    /// <summary>Video extensions, without the dot (CBT videos, played in the computer's own player).</summary>
+    public static IReadOnlyList<string> Videos { get; } =
+        new[] { "mp4", "m4v", "mov", "avi", "wmv", "mkv", "webm", "mpg", "mpeg" };
+
     /// <summary>True when the file's extension is in the list (any letter case).</summary>
     public static bool IsAttachable(string? path)
     {
         var extension = Path.GetExtension(path)?.TrimStart('.');
         if (string.IsNullOrEmpty(extension)) return false;
-        return Documents.Concat(Images).Contains(extension, StringComparer.OrdinalIgnoreCase);
+        return Documents.Concat(Images).Concat(Videos).Contains(extension, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The filter of an attach picker: Documents, Images and "All files".</summary>
@@ -34,6 +38,13 @@ public static class AttachableFileTypes
     {
         new FilePickerFileType("Documents") { Patterns = Documents.Select(e => "*." + e).ToArray() },
         new FilePickerFileType("Images") { Patterns = Images.Select(e => "*." + e).ToArray() },
+        FilePickerFileTypes.All,
+    };
+
+    /// <summary>The filter of a picker that takes one kind of file only (a CBT video or picture), with "All files".</summary>
+    public static IReadOnlyList<FilePickerFileType> PickerFilter(string name, IEnumerable<string> extensions) => new[]
+    {
+        new FilePickerFileType(name) { Patterns = extensions.Select(e => "*." + e).ToArray() },
         FilePickerFileTypes.All,
     };
 }

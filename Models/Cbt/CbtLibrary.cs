@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models.Audit;
+
+namespace Olympus_2.Models.Cbt;
+
+/// <summary>
+/// Storage of the CBT page (glossary: CBT library): the Medical and Physics libraries, each a tree of sections and content blocks
+/// in table <c>CbtNodes</c>, with no depth limit. Files (videos, pictures, documents) are copied into <c>Assets/Cbt</c> and stored
+/// by their portable path, so they sync with their item. Administrators and physicists write; trainees read
+/// (<see cref="ClientAccess.EnsureCanEdit()"/>). Every write is audited under the entity <c>CbtNode</c>.
+/// </summary>
+public static class CbtLibrary
+{
+    /// <summary>The audit entity of a CBT item (and its sync record table, <c>CbtNodes</c>).</summary>
+    public const string Entity = "CbtNode";
+
+    /// <summary>The largest file the library takes: the sync service's file limit (<c>SyncOptions.MaxBlobBytes</c>, 512 MB).</summary>
+    public const long MaxFileBytes = 512L * 1024 * 1024;
+
+    /// <summary>The deepest a tree is walked (a guard against a loop in synced data, not a limit users meet).</summary>
+    internal const int MaxDepth = 1000;
+
+    /// <summary>The folder that holds the library's files: <c>Assets/Cbt</c>.</summary>
+    public static string Folder => Path.Combine(GlobalConfig.assetsRoot, "Cbt");
+
+    public static void CreateTables()
+    {
+        using var connection = Db.Open();
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS CbtNodes (
+                                   ID  INTEGER UNIQUE NOT NULL PRIMARY KEY AUTOINCREMENT,
+                                   Library  TEXT NOT NULL,
+                                   ParentID  INTEGER,
+                                   Kind  TEXT NOT NULL,
+                                   Title  TEXT NOT NULL,
+                                   Body  TEXT,
+                                   FilePath  TEXT,
+                                   Url  TEXT,
+                                   SortOrder  INTEGER NOT NULL DEFAULT 0,
+                                   CreatedBy  TEXT,
+                                   CreatedDate  TEXT,
+                                   ModifiedDate  TEXT);
+                               CREATE INDEX IF NOT EXISTS IX_CbtNodes_Parent ON CbtNodes(Library, ParentID, SortOrder);
+                               """);
+    }
+
+    // ------------------------------------------------------------------ reads
+
+    private const string Columns = "ID, Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate";
+
+    private static CbtNode Map(SqliteDataReader r) => new(
+        r.GetInt32(0), r.Str(1) ?? CbtLibraries.Medical, r.Int(2), r.Str(3) ?? CbtKinds.Text, r.Str(4) ?? string.Empty, r.Str(5), r.Str(6),
+        r.Str(7), r.Int(8) ?? 0, r.Str(9), r.Date(10), r.Date(11));
+
+    /// <summary>Every item of a library (or of both), in sibling order: the outline is built from this one read.</summary>
+    public static List<CbtNode> GetAll(string? library = null) =>
+        Db.Query($"SELECT {Columns} FROM CbtNodes" + (library is null ? "" : " WHERE Library = $library") + " ORDER BY SortOrder, ID",
+            Map, ("$library", library));
+
+    /// <summary>The items directly in a section (or at the top of the library when <paramref name="parentId"/> is null), in order.</summary>
+    public static List<CbtNode> GetChildren(string library, int? parentId) =>
+        Db.Query($"SELECT {Columns} FROM CbtNodes WHERE Library = $library AND " +
+                 (parentId is null ? "ParentID IS NULL" : "ParentID = $parent") + " ORDER BY SortOrder, ID",
+            Map, ("$library", library), ("$parent", parentId));
+
+    public static CbtNode? Get(int id) => Db.QueryFirst($"SELECT {Columns} FROM CbtNodes WHERE ID = $id", Map, ("$id", id));
+
+    /// <summary>
+    /// The sections from the top of the library down to <paramref name="id"/> (itself last): the breadcrumb. Empty for an unknown id.
+    /// A parent that is not here (not pulled yet) ends the path there.
+    /// </summary>
+    public static List<CbtNode> PathTo(int id)
+    {
+        var path = new List<CbtNode>();
+        var seen = new HashSet<int>();
+        for (int? next = id; next is { } current && path.Count < MaxDepth && seen.Add(current);)
+        {
+            if (Get(current) is not { } node) break;
+            path.Insert(0, node);
+            next = node.ParentId;
+        }
+        return path;
+    }
+
+    // ------------------------------------------------------------------ writes
+
+    /// <summary>
+    /// Adds an item at the end of its section (or of the top of its library) and returns its ID. A section's parent must be a section
+    /// of the same library.
+    /// </summary>
+    public static int Add(CbtNode node)
+    {
+        ClientAccess.EnsureCanEdit();
+        var clean = Validate(node);
+        var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        CheckParent(transaction, clean.Library, clean.ParentId);
+        var order = (int)Db.ScalarLong(transaction,
+            "SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM CbtNodes WHERE Library = $library AND " +
+            (clean.ParentId is null ? "ParentID IS NULL" : "ParentID = $parent"),
+            ("$library", clean.Library), ("$parent", clean.ParentId));
+        var id = (int)Db.Insert(transaction, """
+                                             INSERT INTO CbtNodes (Library, ParentID, Kind, Title, Body, FilePath, Url, SortOrder, CreatedBy, CreatedDate, ModifiedDate)
+                                             VALUES ($library, $parent, $kind, $title, $body, $path, $url, $order, $by, $now, $now)
+                                             """,
+            ("$library", clean.Library), ("$parent", clean.ParentId), ("$kind", clean.Kind), ("$title", clean.Title), ("$body", clean.Body),
+            ("$path", clean.FilePath), ("$url", clean.Url), ("$order", order), ("$by", AuditTrail.CurrentUserName), ("$now", now));
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
+            $"{clean.Kind} \"{clean.Title}\" in {clean.Library}");
+        transaction.Commit();
+        return id;
+    }
+
+    /// <summary>Saves an item's title, text, file and web address. Its kind, library and place do not change here.</summary>
+    public static void Update(CbtNode node)
+    {
+        ClientAccess.EnsureCanEdit();
+        var before = Get(node.Id) ?? throw new ArgumentException("This item no longer exists. Another computer may have deleted it.");
+        var clean = Validate(node with { Kind = before.Kind, Library = before.Library, ParentId = before.ParentId });
+        using (var connection = Db.Open())
+        using (var transaction = Db.BeginWrite(connection))
+        {
+            Db.Execute(transaction, """
+                                    UPDATE CbtNodes SET Title = $title, Body = $body, FilePath = $path, Url = $url, ModifiedDate = $now
+                                    WHERE ID = $id
+                                    """,
+                ("$title", clean.Title), ("$body", clean.Body), ("$path", clean.FilePath), ("$url", clean.Url),
+                ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$id", node.Id));
+            AuditTrail.RecordChanges(transaction, Entity, node.Id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+            {
+                ("Title", before.Title, clean.Title),
+                ("Body", before.Body, clean.Body),
+                ("FilePath", before.FilePath, clean.FilePath),
+                ("Url", before.Url, clean.Url),
+            });
+            transaction.Commit();
+        }
+        if (!string.Equals(before.FilePath, clean.FilePath, StringComparison.Ordinal)) RemoveUnusedFiles([before.FilePath]);
+    }
+
+    /// <summary>
+    /// Moves an item one place up (<paramref name="offset"/> −1) or down (+1) among its siblings. Returns false when it is already
+    /// first or last. The siblings are renumbered 0, 1, 2 … so the order is the same on every computer after sync.
+    /// </summary>
+    public static bool Move(int id, int offset)
+    {
+        ClientAccess.EnsureCanEdit();
+        var node = Get(id) ?? throw new ArgumentException("This item no longer exists. Another computer may have deleted it.");
+        var siblings = GetChildren(node.Library, node.ParentId);
+        var index = siblings.FindIndex(s => s.Id == id);
+        var target = index + offset;
+        if (index < 0 || target < 0 || target >= siblings.Count) return false;
+        (siblings[index], siblings[target]) = (siblings[target], siblings[index]);
+        Renumber(siblings, $"Moved \"{node.Title}\" {(offset < 0 ? "up" : "down")}", id);
+        return true;
+    }
+
+    /// <summary>
+    /// Moves an item into another section of the same library (or to the top with null), at the end. A section cannot move into
+    /// itself or one of its own sections.
+    /// </summary>
+    public static void MoveTo(int id, int? newParentId)
+    {
+        ClientAccess.EnsureCanEdit();
+        var node = Get(id) ?? throw new ArgumentException("This item no longer exists. Another computer may have deleted it.");
+        if (node.ParentId == newParentId) return;
+        if (newParentId is { } target && PathTo(target).Any(p => p.Id == id))
+            throw new ArgumentException("A section cannot move into itself or into one of its own sections.");
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        CheckParent(transaction, node.Library, newParentId);
+        var order = (int)Db.ScalarLong(transaction,
+            "SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM CbtNodes WHERE Library = $library AND " +
+            (newParentId is null ? "ParentID IS NULL" : "ParentID = $parent"),
+            ("$library", node.Library), ("$parent", newParentId));
+        Db.Execute(transaction, "UPDATE CbtNodes SET ParentID = $parent, SortOrder = $order, ModifiedDate = $now WHERE ID = $id",
+            ("$parent", newParentId), ("$order", order), ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$id", id));
+        AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "ParentID",
+            ParentTitle(transaction, node.ParentId), ParentTitle(transaction, newParentId));
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Deletes an item; a section is deleted with everything in it. Files in the CBT folder that no remaining item names are deleted
+    /// after the write. Returns how many items were deleted.
+    /// </summary>
+    public static int Delete(int id)
+    {
+        ClientAccess.EnsureCanEdit();
+        var all = GetAll();
+        if (all.FirstOrDefault(n => n.Id == id) is not { } node) return 0;
+        var doomed = Subtree(all, id);
+        using (var connection = Db.Open())
+        using (var transaction = Db.BeginWrite(connection))
+        {
+            foreach (var n in doomed)
+            {
+                Db.Execute(transaction, "DELETE FROM CbtNodes WHERE ID = $id", ("$id", n.Id));
+                AuditTrail.Record(transaction, Entity, n.Id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Title", n.Title, null);
+            }
+            transaction.Commit();
+        }
+        Services.LogService.Info($"Deleted CBT {node.Kind.ToLowerInvariant()} \"{node.Title}\" ({doomed.Count} item(s))");
+        RemoveUnusedFiles(doomed.Select(n => n.FilePath));
+        return doomed.Count;
+    }
+
+    /// <summary>The item and everything under it, children before their parent.</summary>
+    internal static List<CbtNode> Subtree(IReadOnlyList<CbtNode> all, int id)
+    {
+        var byParent = all.Where(n => n.ParentId is not null).ToLookup(n => n.ParentId!.Value);
+        var result = new List<CbtNode>();
+        var seen = new HashSet<int>();
+        void Walk(CbtNode n, int depth)
+        {
+            if (depth > MaxDepth || !seen.Add(n.Id)) return;
+            foreach (var child in byParent[n.Id]) Walk(child, depth + 1);
+            result.Add(n);
+        }
+        if (all.FirstOrDefault(n => n.Id == id) is { } root) Walk(root, 0);
+        return result;
+    }
+
+    /// <summary>
+    /// Copies a file the user chose into the CBT folder (adding " (2)", " (3)" … when the name is taken) and returns its portable
+    /// stored path. Refuses a file over <see cref="MaxFileBytes"/>.
+    /// </summary>
+    public static string CopyIntoLibrary(string sourceFile)
+    {
+        ClientAccess.EnsureCanEdit();
+        var size = new FileInfo(sourceFile).Length;
+        if (size > MaxFileBytes)
+            throw new ArgumentException($"This file is {size / (1024 * 1024):N0} MB. The CBT library takes files up to {MaxFileBytes / (1024 * 1024):N0} MB, " +
+                                        "so that it can sync. Shorten or compress the video, or add it as a web link.");
+        Directory.CreateDirectory(Folder);
+        var name = GlobalConfig.SafeFileName(Path.GetFileNameWithoutExtension(sourceFile), "file");
+        var ext = Path.GetExtension(sourceFile);
+        var target = Path.Combine(Folder, name + ext);
+        for (var i = 2; File.Exists(target); i++)
+            target = Path.Combine(Folder, $"{name} ({i}){ext}");
+        File.Copy(sourceFile, target);
+        return GlobalConfig.ToStoredAssetPath(target);
+    }
+
+    /// <summary>Deletes a copied file that no item names any more (best effort, after the write that let it go).</summary>
+    public static void RemoveUnusedFiles(IEnumerable<string?> storedPaths)
+    {
+        var candidates = storedPaths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.Ordinal).ToList();
+        if (candidates.Count == 0) return;
+        var used = GetAll().Select(n => n.ResolvedFile).Where(f => f is not null).Select(f => Path.GetFullPath(f!))
+            .ToHashSet(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        foreach (var stored in candidates)
+        {
+            if (GlobalConfig.ResolveAssetFileIn(stored, Folder) is not { } file || used.Contains(Path.GetFullPath(file))) continue;
+            Services.Cleanup.TryDeleteFile(file, "an unused CBT file");
+        }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static void Renumber(IReadOnlyList<CbtNode> ordered, string note, int movedId)
+    {
+        var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (ordered[i].SortOrder == i) continue;
+            Db.Execute(transaction, "UPDATE CbtNodes SET SortOrder = $order, ModifiedDate = $now WHERE ID = $id",
+                ("$order", i), ("$now", now), ("$id", ordered[i].Id));
+        }
+        AuditTrail.Record(transaction, Entity, movedId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "SortOrder", null, note);
+        transaction.Commit();
+    }
+
+    private static void CheckParent(SqliteTransaction transaction, string library, int? parentId)
+    {
+        if (parentId is null) return;
+        var parent = Db.QueryFirst(transaction, "SELECT Library, Kind FROM CbtNodes WHERE ID = $id",
+            r => (Library: r.Str(0), Kind: r.Str(1)), ("$id", parentId));
+        if (parent.Library is null)
+            throw new ArgumentException("The section no longer exists. Another computer may have deleted it.");
+        if (parent.Kind != CbtKinds.Section || parent.Library != library)
+            throw new ArgumentException("Items can only go inside a section of the same library.");
+    }
+
+    private static string? ParentTitle(SqliteTransaction transaction, int? parentId) =>
+        parentId is null ? "(top of the library)" : Db.Scalar<string>(transaction, "SELECT Title FROM CbtNodes WHERE ID = $id", ("$id", parentId));
+
+    /// <summary>Checks an item and returns it trimmed, with blank text as null.</summary>
+    internal static CbtNode Validate(CbtNode node)
+    {
+        if (!CbtLibraries.IsKnown(node.Library)) throw new ArgumentException($"Unknown CBT library \"{node.Library}\".");
+        if (!CbtKinds.IsKnown(node.Kind)) throw new ArgumentException($"Unknown kind of CBT item \"{node.Kind}\".");
+        var clean = node with
+        {
+            Title = node.Title?.Trim() ?? string.Empty,
+            Body = node.Body.NullIfBlank(),
+            FilePath = node.FilePath.NullIfBlank(),
+            Url = node.Url.NullIfBlank()
+        };
+        if (clean.Title.Length == 0) throw new ArgumentException("Give the item a title.");
+        switch (clean.Kind)
+        {
+            case CbtKinds.Link when clean.Url is null:
+                throw new ArgumentException("A link needs a web address.");
+            case CbtKinds.Video when clean.FilePath is null && clean.Url is null:
+                throw new ArgumentException("A video needs a file or a web address.");
+            case CbtKinds.Picture or CbtKinds.File when clean.FilePath is null:
+                throw new ArgumentException($"A {clean.Kind.ToLowerInvariant()} needs a file.");
+        }
+        if (clean.Url is { } url && !IsWebAddress(url))
+            throw new ArgumentException("A web address starts with https:// or http://.");
+        return clean;
+    }
+
+    /// <summary>True for an absolute http or https address (the only kind a link opens).</summary>
+    public static bool IsWebAddress(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+}

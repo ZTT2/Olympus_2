@@ -147,6 +147,7 @@ public static class DatabaseSchema
         ReportDeliveries.CreateTables();
         ServiceCalls.CreateTables();
         ClinicalProtocols.CreateTables();
+        Models.Cbt.CbtLibrary.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
         PracticeBrandManager.CreateTables();

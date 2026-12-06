@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.CbtItemEditorView"
+             x:DataType="vm:CbtItemEditorViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Add or edit one CBT item: the fields follow its kind (section, text, video, picture, file, link). -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceXl}">
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox x:Name="TitleBox" PlaceholderText="{Binding TitlePlaceholder}"
+                             shadUi:ControlAssist.Label="Title *" Text="{Binding Title}"
+                             Classes.Error="{Binding TitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding TitleError}"
+                               IsVisible="{Binding TitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+
+                <!-- Text: a small toolbar over the text box; the text is stored as Markdown. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsText}">
+                    <TextBlock Classes="FieldLabel Stacked" Text="Text" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Bold (Ctrl+B)" Command="{Binding BoldCommand}">
+                            <LucideIcon Kind="Bold" />
+                        </Button>
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Italic (Ctrl+I)" Command="{Binding ItalicCommand}">
+                            <LucideIcon Kind="Italic" />
+                        </Button>
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Heading" Command="{Binding HeadingCommand}">
+                            <LucideIcon Kind="Heading" />
+                        </Button>
+                        <Border Classes="VDivider Toolbar" />
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Bulleted list" Command="{Binding BulletListCommand}">
+                            <LucideIcon Kind="List" />
+                        </Button>
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Numbered list" Command="{Binding NumberedListCommand}">
+                            <LucideIcon Kind="ListOrdered" />
+                        </Button>
+                        <Border Classes="VDivider Toolbar" />
+                        <Button Classes="Ghost IconButton" ToolTip.Tip="Web link (Ctrl+K)" Command="{Binding InsertLinkCommand}">
+                            <LucideIcon Kind="Link" />
+                        </Button>
+                    </StackPanel>
+                    <TextBox x:Name="BodyBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="260"
+                             PlaceholderText="Write here. ## starts a heading, - a bulleted line, 1. a numbered line; **bold** and *italic* work too."
+                             Text="{Binding Body}" />
+                </StackPanel>
+
+                <!-- File: a video, a picture or a document. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding TakesFile}">
+                    <TextBlock Classes="FieldLabel Stacked" Text="File" />
+                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <LucideIcon Grid.Column="0" Kind="Paperclip" Size="{DynamicResource IconSizeMd}"
+                                        Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Text="{Binding FileDisplay}" />
+                            <Button Grid.Column="2" Classes="Outline"
+                                    Command="{Binding BrowseFileCommand}" CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOpen" />
+                                    <TextBlock Text="Choose File" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Remove the file"
+                                    IsEnabled="{Binding HasFile}" Command="{Binding ClearFileCommand}">
+                                <LucideIcon Kind="X" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="The file is copied into Olympus and syncs to the other computers (up to 512 MB)." />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding TakesUrl}">
+                    <TextBox PlaceholderText="https://…" shadUi:ControlAssist.Label="Web address" Text="{Binding Url}"
+                             Classes.Error="{Binding UrlError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding UrlError}"
+                               IsVisible="{Binding UrlError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+
+                <TextBox IsVisible="{Binding TakesDescription}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                         PlaceholderText="One or two sentences on what this covers"
+                         shadUi:ControlAssist.Label="{Binding DescriptionLabel}" Text="{Binding Body}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

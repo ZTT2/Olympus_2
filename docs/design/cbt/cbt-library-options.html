@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CBT library: 13 layout options</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --win:#0E1416; --side:#121A1C; --card:#172124; --raised:#1F2B2E; --inset:#121A1C;
+    --fg:#E7EEEE; --lead:#C3CFD0; --muted:#9AAAAD; --border:#2A383C; --outline:#6F8185;
+    --primary:#45C7B5; --primary10:#1A45C7B5; --primaryfg:#06211D; --info:#4F7FD6; --warn:#F0B650; --ok:#62CC93; --err:#E0686A;
+    --r:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--win);color:var(--fg);font:14px/1.45 Inter,"Segoe UI",system-ui,sans-serif}
+  header.top{padding:18px 28px;border-bottom:1px solid var(--border);display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap}
+  header.top h1{margin:0;font-size:22px;font-weight:700;color:var(--fg)}
+  header.top p{margin:4px 0 0;color:var(--lead);max-width:900px}
+  .rec{background:var(--primary10);border:1px solid var(--primary);color:var(--fg);padding:8px 12px;border-radius:8px}
+  .rec b{color:var(--primary)}
+  .layout{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 90px)}
+  nav.opts{border-right:1px solid var(--border);background:var(--side);padding:12px;overflow:auto;max-height:calc(100vh - 90px);position:sticky;top:0}
+  nav.opts h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 6px 6px}
+  nav.opts button{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;color:var(--fg);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit}
+  nav.opts button small{display:block;color:var(--muted);font-size:12px}
+  nav.opts button:hover{background:var(--raised)}
+  nav.opts button.on{background:var(--raised);border-color:var(--primary)}
+  nav.opts .tag{font-size:10px;padding:1px 6px;border-radius:99px;margin-left:6px;vertical-align:middle}
+  .t-simple{background:#1A3E9B6A;color:var(--ok)} .t-mid{background:#1A4F7FD6;color:#8fb0ee} .t-exp{background:#1AC98A1E;color:var(--warn)} .t-rec{background:var(--primary);color:var(--primaryfg)}
+  main{padding:22px 28px;overflow:auto}
+  .optinfo{display:flex;gap:16px;align-items:flex-start;margin-bottom:14px}
+  .optinfo h2{margin:0;font-size:18px}
+  .optinfo p{margin:4px 0 0;color:var(--lead);max-width:950px}
+  .pc{font-size:12px;color:var(--muted);margin-top:6px}
+  .pc b{color:var(--ok)} .pc i{color:var(--err);font-style:normal}
+  /* the app frame */
+  .app{border:1px solid var(--border);border-radius:12px;background:var(--win);overflow:hidden;min-height:620px;display:flex;flex-direction:column}
+  .apphead{padding:18px 22px 14px;border-bottom:1px solid var(--border);background:var(--card)}
+  .pagetitle{font-size:26px;font-weight:700;color:var(--fg);margin:0}
+  .lead{color:var(--lead);margin-top:2px}
+  .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px;font-size:14px}
+  .crumbs a{color:var(--fg);cursor:pointer;text-decoration:none;padding:3px 8px;border-radius:6px;background:var(--raised);font-weight:600}
+  .crumbs a:hover{outline:1px solid var(--primary)}
+  .crumbs span.sep{color:var(--outline)}
+  .crumbs .cur{color:var(--primary);font-weight:700;padding:3px 4px}
+  .body{padding:18px 22px;flex:1}
+  .h2{font-size:18px;font-weight:700;color:var(--fg);margin:4px 0 10px}
+  .h3{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--lead);margin:18px 0 8px}
+  .btn{display:inline-flex;align-items:center;gap:6px;background:var(--raised);border:1px solid var(--border);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+  .btn.p{background:var(--primary);color:var(--primaryfg);border-color:var(--primary);font-weight:600}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);margin-bottom:6px;cursor:pointer}
+  .row:hover{border-color:var(--primary)}
+  .ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:15px;flex:none}
+  .i-sec{background:#1A45C7B5;color:var(--primary)} .i-text{background:#1A4F7FD6;color:#8fb0ee} .i-video{background:#1AE0686A;color:#f29a9c} .i-file{background:#1AC98A1E;color:var(--warn)} .i-link{background:#1A3E9B6A;color:var(--ok)}
+  .meta{color:var(--muted);font-size:12px}
+  .grow{flex:1;min-width:0}
+  .ttl{font-weight:600;color:var(--fg)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .tile{border:1px solid var(--border);border-radius:var(--r);background:var(--card);padding:14px;cursor:pointer;min-height:96px}
+  .tile:hover{border-color:var(--primary)}
+  .block{border:1px solid var(--border);border-radius:var(--r);background:var(--card);padding:14px 16px;margin-bottom:10px}
+  .block .bt{font-weight:700;font-size:15px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+  .prose{color:var(--lead)} .prose b{color:var(--fg)}
+  .video{aspect-ratio:16/9;max-width:520px;background:linear-gradient(135deg,#1f2b2e,#0e1416);border-radius:8px;display:grid;place-items:center;border:1px solid var(--border);position:relative}
+  .video .play{width:54px;height:54px;border-radius:50%;background:var(--primary);color:var(--primaryfg);display:grid;place-items:center;font-size:22px}
+  .video .dur{position:absolute;right:8px;bottom:8px;background:#000a;padding:1px 6px;border-radius:4px;font-size:12px}
+  .split{display:grid;grid-template-columns:260px 1fr;gap:0;min-height:560px}
+  .tree{border-right:1px solid var(--border);padding:12px;background:var(--side);font-size:13px}
+  .tree div{padding:4px 6px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tree div:hover{background:var(--raised)} .tree div.on{background:var(--primary10);color:var(--primary);font-weight:600}
+  .tree .root{font-weight:700;color:var(--fg);margin-top:6px}
+  .cols{display:flex;overflow:auto;min-height:520px;border-top:1px solid var(--border)}
+  .col{min-width:230px;max-width:230px;border-right:1px solid var(--border);padding:8px}
+  .col div{padding:7px 8px;border-radius:6px;cursor:pointer;display:flex;gap:8px;align-items:center}
+  .col div:hover{background:var(--raised)} .col div.on{background:var(--primary10);color:var(--primary)}
+  .chev{margin-left:auto;color:var(--outline)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--raised);color:var(--lead);font-size:12px;border:1px solid var(--border)}
+  .bar{height:6px;border-radius:3px;background:var(--raised);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--primary)}
+  .shelf{display:flex;gap:12px;overflow:auto;padding-bottom:6px}
+  .shelf .tile{min-width:220px}
+  .search{width:100%;max-width:720px;padding:14px 16px;border-radius:12px;border:1px solid var(--outline);background:var(--inset);color:var(--fg);font:inherit;font-size:16px}
+  svg text{fill:var(--fg);font:13px Inter,"Segoe UI",sans-serif}
+  .books{display:flex;gap:10px;align-items:flex-end;padding:20px;border-bottom:8px solid #3a2b1e;background:linear-gradient(#121a1c,#172124)}
+  .book{width:58px;border-radius:4px 4px 2px 2px;cursor:pointer;writing-mode:vertical-rl;transform:rotate(180deg);padding:10px 6px;font-weight:700;color:#06211D;display:flex;align-items:center;justify-content:flex-end}
+  .book:hover{filter:brightness(1.15)}
+  .path{position:relative;padding-left:34px}
+  .path:before{content:"";position:absolute;left:14px;top:4px;bottom:4px;width:3px;background:var(--border)}
+  .step{position:relative;margin-bottom:12px}
+  .step .dot{position:absolute;left:-28px;top:10px;width:18px;height:18px;border-radius:50%;background:var(--raised);border:3px solid var(--primary)}
+  .step.done .dot{background:var(--primary)}
+  .questions{margin-top:26px;border:1px solid var(--border);border-radius:12px;padding:18px 22px;background:var(--card)}
+  .questions h2{margin:0 0 6px;font-size:18px}
+  .questions ol{margin:8px 0 0 18px;padding:0} .questions li{margin-bottom:12px}
+  .questions .opt{color:var(--lead);margin:3px 0 0 4px}
+  .questions .opt b{color:var(--primary)}
+  .dnd{opacity:.6;font-size:12px;color:var(--muted);cursor:grab;user-select:none}
+  .addbar{display:flex;gap:6px;flex-wrap:wrap;border:1px dashed var(--outline);border-radius:8px;padding:8px;margin-top:8px;color:var(--muted);font-size:13px;align-items:center}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>CBT library: 13 layout options</h1>
+    <p>Each option uses the same live data: two roots (Medical, Physics), sections that open their own page, nesting with no depth limit, and a breadcrumb at the top. Click a section in any option to go deeper; click a breadcrumb item to go back up.</p>
+  </div>
+  <div class="rec">Recommended: <b>Option 4, Outline + page</b>. The outline keeps deep nesting easy to follow, and the page itself is a plain ordered list of blocks.</div>
+</header>
+<div class="layout">
+  <nav class="opts" id="opts"></nav>
+  <main>
+    <div class="optinfo"><div><h2 id="optTitle"></h2><p id="optDesc"></p><div class="pc" id="optPc"></div></div></div>
+    <div id="stage"></div>
+
+    <section class="questions">
+      <h2>Four more questions (answer with your pick)</h2>
+      <ol>
+        <li><b>Video.</b> Avalonia has no built-in video player.
+          <div class="opt"><b>A (recommended)</b> Copy the video into the library and sync it; Play opens it in the computer's own player. Web links (YouTube, Vimeo) open in the browser.</div>
+          <div class="opt">B. Play inside Olympus. Adds LibVLC (a native player, about 150 MB on each install). More work, and a new dependency per platform.</div>
+          <div class="opt">C. Links only (a web link or a path on a shared drive). Nothing is copied or synced.</div></li>
+        <li><b>Who edits.</b> Clients never see CBT.
+          <div class="opt"><b>A (recommended)</b> Administrators and physicists add and edit. Trainees read only.</div>
+          <div class="opt">B. Administrators only.</div>
+          <div class="opt">C. Everyone who sees CBT, trainees included.</div></li>
+        <li><b>Written content format.</b>
+          <div class="opt"><b>A (recommended)</b> Formatted text with a small toolbar (headings, bold, italic, lists, links, pictures), stored as Markdown.</div>
+          <div class="opt">B. Plain text paragraphs only.</div>
+          <div class="opt">C. Attach files only (PDF, Word, PowerPoint); Olympus shows PDFs in place.</div></li>
+        <li><b>Sync.</b>
+          <div class="opt"><b>A (recommended)</b> The library syncs like Resources: every physicist and trainee gets the same library; files travel with it.</div>
+          <div class="opt">B. Local to each computer for now.</div></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<script>
+// ---------- shared data
+let uid=0;
+const S=(title,children=[],desc="")=>({id:++uid,type:"section",title,desc,children});
+const T=(title,text)=>({id:++uid,type:"text",title,text});
+const V=(title,dur)=>({id:++uid,type:"video",title,dur});
+const F=(title,kind)=>({id:++uid,type:"file",title,kind});
+const L=(title,url)=>({id:++uid,type:"link",title,url});
+const lorem="Read this before the hands-on session. <b>Key point:</b> keep the patient's dose as low as the diagnostic task allows, and check the protocol against the site's reference levels.";
+const roots=[
+  S("Medical",[
+    S("Patient safety",[
+      T("Why safety checks matter",lorem),
+      S("Contrast reactions",[
+        T("Recognising a reaction",lorem),V("Managing anaphylaxis in the CT suite","12:40"),
+        S("Paediatric doses",[T("Weight-based dosing",lorem),F("Dosing chart","PDF")]),
+      ],"Signs, first response and escalation"),
+      S("Pregnancy screening",[T("The 28-day rule",lorem),F("Screening form","PDF")]),
+      V("Safety huddle walkthrough","08:05")
+    ],"Checks before every exam"),
+    S("Anatomy refresh",[S("Thorax",[V("Cross-sectional thorax","22:10"),T("Landmarks",lorem)]),S("Abdomen",[T("Organs on CT",lorem)])],"Cross-sectional anatomy for technologists"),
+    S("Clinical protocols",[T("How protocols are chosen",lorem),L("ACR Appropriateness Criteria","acsearch.acr.org")],"Matching the exam to the question"),
+    T("Welcome to the Medical library",lorem)
+  ],"Clinical knowledge for staff"),
+  S("Physics",[
+    S("CT",[
+      S("Dose",[T("CTDIvol and DLP",lorem),V("Measuring CTDI with a pencil chamber","15:32"),S("SSDE",[T("Size-specific dose estimates",lorem),F("AAPM Report 204","PDF")])],"Dose indices and their limits"),
+      S("Image quality",[T("Noise, resolution and contrast",lorem),V("Phantom scan walkthrough","18:02")]),
+      F("Annual survey checklist","PDF")
+    ],"Computed tomography"),
+    S("Radiography",[T("Exposure index",lorem),V("Detector calibration","09:48")],"DR and CR"),
+    S("Mammography",[T("MQSA in brief",lorem),L("FDA MQSA site","fda.gov/radiation-emitting-products")]),
+    S("Radiation safety",[S("Shielding",[T("NCRP 147 basics",lorem)]),T("Dose limits",lorem)])
+  ],"Physics for physicists and trainees")
+];
+const all={}; const parent={};
+(function idx(n,p){all[n.id]=n; if(p) parent[n.id]=p.id; (n.children||[]).forEach(c=>idx(c,n));})({id:0,children:roots});
+const pathTo=id=>{const out=[];let c=id;while(c&&all[c]){out.unshift(all[c]);c=parent[c];}return out;};
+const secs=n=>(n.children||[]).filter(c=>c.type==="section");
+const items=n=>(n.children||[]).filter(c=>c.type!=="section");
+const count=n=>{let s=0,i=0;(function w(x){(x.children||[]).forEach(c=>{c.type==="section"?(s++,w(c)):i++;});})(n);return{s,i};};
+const ICON={section:"▤",text:"¶",video:"▶",file:"⎘",link:"↗"};
+const ic=t=>`<span class="ico i-${t==="section"?"sec":t}">${ICON[t]}</span>`;
+const sub=c=>c.type==="section"?(()=>{const k=count(c);return `${k.s} sections · ${k.i} items`})():c.type==="video"?`Video · ${c.dur}`:c.type==="file"?`${c.kind} file`:c.type==="link"?c.url:"Written";
+
+let cur=roots[1].id, opt=4;
+function go(id){cur=id;render();}
+window.go=go;
+function crumbs(){
+  const p=pathTo(cur);
+  return `<div class="crumbs"><a onclick="go(0)">CBT</a>`+p.map((n,i)=>`<span class="sep">›</span>`+(i===p.length-1?`<span class="cur">${n.title}</span>`:`<a onclick="go(${n.id})">${n.title}</a>`)).join("")+`</div>`;
+}
+function head(extra=""){
+  const n=all[cur];
+  return `<div class="apphead"><div style="display:flex;gap:12px;align-items:flex-start"><div class="grow"><div class="pagetitle">${n?n.title:"CBT"}</div><div class="lead">${n?(n.desc||"Section"):"Shared training library: written and video content."}</div>${crumbs()}</div>${extra}</div></div>`;
+}
+const editBtns=`<div style="display:flex;gap:8px"><button class="btn">✎ Edit page</button><button class="btn p">+ Add</button></div>`;
+function contentBlock(c){
+  if(c.type==="text") return `<div class="block"><div class="bt">${ic("text")}${c.title}</div><div class="prose">${c.text}</div></div>`;
+  if(c.type==="video") return `<div class="block"><div class="bt">${ic("video")}${c.title}</div><div class="video"><div class="play">▶</div><span class="dur">${c.dur}</span></div></div>`;
+  if(c.type==="file") return `<div class="block"><div class="bt">${ic("file")}${c.title}<span class="grow"></span><button class="btn">Open</button></div><div class="meta">${c.kind} · 2.4 MB</div></div>`;
+  return `<div class="block"><div class="bt">${ic("link")}${c.title}<span class="grow"></span><button class="btn">Open in browser</button></div><div class="meta">${c.url}</div></div>`;
+}
+function rowOf(c){return `<div class="row" ${c.type==="section"?`onclick="go(${c.id})"`:""}>${ic(c.type)}<div class="grow"><div class="ttl">${c.title}</div><div class="meta">${sub(c)}</div></div>${c.type==="section"?'<span class="chev">›</span>':""}</div>`;}
+const kids=()=>cur?all[cur].children:roots;
+function treeHtml(){
+  let h="";
+  (function w(list,d){list.filter(n=>n.type==="section").forEach(n=>{const on=n.id===cur;const open=pathTo(cur).some(p=>p.id===n.id);
+    h+=`<div class="${d===0?"root":""} ${on?"on":""}" style="padding-left:${6+d*14}px" onclick="go(${n.id})">${secs(n).length?(open?"▾":"▸"):"·"} ${n.title}</div>`;
+    if(open||d===0) w(n.children,d+1);});})(roots,0);
+  return h;
+}
+
+// ---------- options
+const OPTIONS=[
+ {n:1,t:"Plain list",lvl:"simple",d:"Each page lists its sections first, then its content items, as rows. Open an item to read or play it.",pros:"Fastest to build; reads like Resources.",cons:"Content opens elsewhere; long pages are a wall of rows.",
+  r:()=>head(editBtns)+`<div class="body">${cur?"":""}<div class="h3">Sections</div>${(cur?secs(all[cur]):roots).map(rowOf).join("")||'<div class="meta">No sections.</div>'}<div class="h3">Content</div>${cur?items(all[cur]).map(rowOf).join("")||'<div class="meta">No content yet.</div>':'<div class="meta">Choose Medical or Physics.</div>'}</div>`},
+ {n:2,t:"Tiles above, content below",lvl:"simple",d:"Sections are tiles with their counts; written and video blocks show in full under them, in page order.",pros:"Sections stand out; content readable in place.",cons:"Sections always above content; no mixing.",
+  r:()=>head(editBtns)+`<div class="body"><div class="grid">${(cur?secs(all[cur]):roots).map(s=>`<div class="tile" onclick="go(${s.id})">${ic("section")}<div class="ttl" style="margin-top:10px;font-size:16px">${s.title}</div><div class="meta">${sub(s)}</div></div>`).join("")}</div>${cur?`<div class="h3">On this page</div>`+items(all[cur]).map(contentBlock).join(""):""}</div>`},
+ {n:3,t:"Document page",lvl:"mid",d:"A page is one ordered list of blocks. A section is a block too (a link card), so a writer can put a sub-section between two paragraphs. Drag handles reorder.",pros:"Closest to 'a page that holds sections and content blocks'; any order.",cons:"Deep trees need many clicks without an outline.",
+  r:()=>head(editBtns)+`<div class="body" style="max-width:860px">${(cur?all[cur].children:roots).map(c=>c.type==="section"?`<div class="row" onclick="go(${c.id})"><span class="dnd">⠿</span>${ic("section")}<div class="grow"><div class="ttl">${c.title}</div><div class="meta">${c.desc||sub(c)}</div></div><span class="pill">${sub(c)}</span><span class="chev">›</span></div>`:`<div style="display:flex;gap:6px"><span class="dnd" style="padding-top:16px">⠿</span><div class="grow">${contentBlock(c)}</div></div>`).join("")}<div class="addbar">+ Add: <button class="btn">Section</button><button class="btn">Text</button><button class="btn">Video</button><button class="btn">File</button><button class="btn">Link</button></div></div>`},
+ {n:4,t:"Outline + page",lvl:"rec",d:"Option 3, with an outline of every section on the left. The outline opens along the breadcrumb path. The page on the right is the ordered block list.",pros:"Deep nesting stays easy to follow; jump anywhere in one click; breadcrumb and outline agree.",cons:"The outline takes 260 px of width.",
+  r:()=>head(editBtns)+`<div class="split"><div class="tree">${treeHtml()}</div><div class="body" style="max-width:900px">${OPTIONS[2].r().split('<div class="body" style="max-width:860px">')[1]}</div>`},
+ {n:5,t:"Column browser",lvl:"mid",d:"Finder-style columns: each level is a column; the last column shows the chosen section's content.",pros:"Whole path visible at once.",cons:"Gets wide past 4 levels; content squeezed.",
+  r:()=>{const p=pathTo(cur);let cols=[roots];p.forEach(n=>cols.push(n.children));return head(editBtns)+`<div class="cols">${cols.map((list,i)=>`<div class="col">${list.map(c=>`<div class="${p[i]&&p[i].id===c.id?"on":""}" ${c.type==="section"?`onclick="go(${c.id})"`:""}>${ic(c.type)}<span>${c.title}</span>${c.type==="section"?'<span class="chev">›</span>':""}</div>`).join("")}</div>`).join("")}</div>`}},
+ {n:6,t:"Accordion outline",lvl:"mid",d:"Sections expand in place to show their children; Open goes to the section's own page with its breadcrumb.",pros:"Preview a section without leaving.",cons:"Two ways in (expand and open) confuse some users.",
+  r:()=>{const list=cur?all[cur].children:roots;return head(editBtns)+`<div class="body">${list.map(c=>c.type!=="section"?contentBlock(c):`<details class="block" open><summary class="bt" style="cursor:pointer">${ic("section")}${c.title}<span class="grow"></span><button class="btn" onclick="event.preventDefault();go(${c.id})">Open</button></summary>${c.children.map(x=>`<div class="row" style="margin-left:24px" ${x.type==="section"?`onclick="go(${x.id})"`:""}>${ic(x.type)}<div class="grow"><div class="ttl">${x.title}</div><div class="meta">${sub(x)}</div></div></div>`).join("")}</details>`).join("")}</div>`}},
+ {n:7,t:"Course outline with progress",lvl:"mid",d:"Sections are numbered chapters (1, 1.2, 1.2.3). Each trainee sees ticks for what they have read or watched, and a bar per section.",pros:"Fits training: shows what is done.",cons:"Needs per-user progress records (more schema, more sync).",
+  r:()=>{const pfx=pathTo(cur).map(n=>{const p=parent[n.id]?all[parent[n.id]].children:roots;return p.filter(x=>x.type==="section").indexOf(n)+1;}).join(".");const list=cur?all[cur].children:roots;let si=0;return head(`<div style="min-width:220px"><div class="meta">Your progress here</div><div class="bar" style="margin-top:6px"><i style="width:42%"></i></div><div class="meta" style="margin-top:4px">5 of 12 done</div></div>`)+`<div class="body">${list.map((c,k)=>{if(c.type==="section"){si++;const pc=[80,35,0,60][si%4];return `<div class="row" onclick="go(${c.id})"><span class="pill">${pfx?pfx+".":""}${si}</span><div class="grow"><div class="ttl">${c.title}</div><div class="bar" style="margin-top:6px;max-width:300px"><i style="width:${pc}%"></i></div></div><span class="meta">${pc}%</span><span class="chev">›</span></div>`;}return `<div class="row">${k%2?'<span style="color:var(--ok)">✔</span>':'<span style="color:var(--outline)">○</span>'}${ic(c.type)}<div class="grow"><div class="ttl">${c.title}</div><div class="meta">${sub(c)}</div></div></div>`;}).join("")}</div>`}},
+ {n:8,t:"Media shelves",lvl:"mid",d:"A streaming-style page: one shelf per sub-section with large video and reading cards. Written items show as reading cards.",pros:"Video-heavy libraries look rich.",cons:"Weak for text-heavy content; shelves hide depth.",
+  r:()=>{const list=cur?all[cur].children:roots;const card=c=>`<div class="tile" ${c.type==="section"?`onclick="go(${c.id})"`:""}>${c.type==="video"?`<div class="video" style="max-width:none;margin-bottom:8px"><div class="play" style="width:36px;height:36px;font-size:15px">▶</div><span class="dur">${c.dur}</span></div>`:ic(c.type)}<div class="ttl" style="margin-top:6px">${c.title}</div><div class="meta">${sub(c)}</div></div>`;return head(editBtns)+`<div class="body">${items(cur?all[cur]:{children:[]}).length?`<div class="h2">Here</div><div class="shelf">${items(all[cur]).map(card).join("")}</div>`:""}${list.filter(c=>c.type==="section").map(s=>`<div class="h2" style="margin-top:16px;cursor:pointer" onclick="go(${s.id})">${s.title} ›</div><div class="shelf">${s.children.map(card).join("")||'<div class="meta">Empty</div>'}</div>`).join("")}</div>`}},
+ {n:9,t:"List + reader",lvl:"mid",d:"Left: the page's sections and items. Right: the chosen item open in a reader or player. Like an email client.",pros:"Read many items without losing your place.",cons:"Reader is narrow for long text.",
+  r:()=>{const list=cur?all[cur].children:roots;const first=list.find(c=>c.type!=="section");return head(editBtns)+`<div class="split" style="grid-template-columns:340px 1fr"><div class="tree" style="font-size:14px">${list.map(c=>`<div class="${first&&c.id===first.id?"on":""}" ${c.type==="section"?`onclick="go(${c.id})"`:""}>${ICON[c.type]} ${c.title}${c.type==="section"?" ›":""}</div>`).join("")}</div><div class="body">${first?contentBlock(first):'<div class="meta">Open a section to see its content.</div>'}</div></div>`}},
+ {n:10,t:"Search first",lvl:"exp",d:"The CBT page opens on a search box with Recently viewed and Pinned. Browsing is the breadcrumb chips and the section list under the results.",pros:"Fast once the library is large.",cons:"Browsing is second-class; empty early on.",
+  r:()=>head("")+`<div class="body"><input class="search" placeholder="Search Medical and Physics: titles, text, video names…" value="${cur?"":""}"><div class="h3">Recently viewed</div><div class="grid">${[all[18]||roots[1],roots[0].children[0],roots[1].children[0]].map(s=>`<div class="tile" onclick="go(${s.id})">${ic(s.type)}<div class="ttl" style="margin-top:8px">${s.title}</div><div class="meta">${pathTo(s.id).slice(0,-1).map(x=>x.title).join(" › ")||"CBT"}</div></div>`).join("")}</div><div class="h3">Browse ${cur?all[cur].title:"CBT"}</div>${(cur?all[cur].children:roots).map(rowOf).join("")}</div>`},
+ {n:11,t:"Map",lvl:"exp",d:"The current section is a node in the middle; its sub-sections orbit it, and content items are small dots. Click a node to move into it.",pros:"Shows the shape of the library at a glance.",cons:"Poor for reading; hard with many items.",
+  r:()=>{const list=cur?all[cur].children:roots;const W=900,H=520,cx=W/2,cy=H/2;const n=list.length||1;let g="";list.forEach((c,i)=>{const a=i/n*Math.PI*2-Math.PI/2,R=c.type==="section"?200:150,x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R*.8;g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#2A383C" stroke-width="2"/>`;g+=c.type==="section"?`<g style="cursor:pointer" onclick="go(${c.id})"><circle cx="${x}" cy="${y}" r="46" fill="#172124" stroke="#45C7B5" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-weight="600">${c.title.length>14?c.title.slice(0,13)+"…":c.title}</text></g>`:`<circle cx="${x}" cy="${y}" r="9" fill="${{text:"#4F7FD6",video:"#E0686A",file:"#C98A1E",link:"#3E9B6A"}[c.type]}"/><text x="${x}" y="${y+24}" text-anchor="middle" style="font-size:11px;fill:#9AAAAD">${c.title.slice(0,18)}</text>`;});return head("")+`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:560px">${g}<g ${cur&&parent[cur]!==undefined?`style="cursor:pointer" onclick="go(${parent[cur]||0})"`:""}><circle cx="${cx}" cy="${cy}" r="62" fill="#45C7B5"/><text x="${cx}" y="${cy+5}" text-anchor="middle" style="fill:#06211D;font-weight:700">${cur?all[cur].title:"CBT"}</text></g></svg>`}},
+ {n:12,t:"Bookshelf",lvl:"exp",d:"Each section is a book spine on a shelf; opening a book shows its chapters and its pages. Colour per root.",pros:"Memorable, playful.",cons:"Spines hold short titles only; novelty fades.",
+  r:()=>{const list=cur?all[cur].children:roots;const cols=["#45C7B5","#8fb0ee","#F0B650","#62CC93","#f29a9c"];return head(editBtns)+`<div class="books">${list.filter(c=>c.type==="section").map((s,i)=>`<div class="book" style="height:${150+(s.children.length*18)}px;background:${cols[i%5]}" onclick="go(${s.id})">${s.title}</div>`).join("")||'<div class="meta">No sub-sections</div>'}</div><div class="body">${items(cur?all[cur]:{children:[]}).map(contentBlock).join("")}</div>`}},
+ {n:13,t:"Learning path",lvl:"exp",d:"A section shows as a path of steps from top to bottom: content in order, sub-sections as branch steps. Ticks show done steps.",pros:"Clear order for a trainee.",cons:"Assumes a fixed order; reference material fits badly.",
+  r:()=>{const list=cur?all[cur].children:roots;return head(editBtns)+`<div class="body"><div class="path">${list.map((c,i)=>`<div class="step ${i<2?"done":""}"><span class="dot"></span>${c.type==="section"?`<div class="row" onclick="go(${c.id})">${ic("section")}<div class="grow"><div class="ttl">Branch: ${c.title}</div><div class="meta">${sub(c)}</div></div><span class="chev">›</span></div>`:contentBlock(c)}</div>`).join("")}</div></div>`}},
+];
+function render(){
+  const o=OPTIONS.find(x=>x.n===opt);
+  document.getElementById("optTitle").textContent=`Option ${o.n}. ${o.t}`;
+  document.getElementById("optDesc").textContent=o.d;
+  document.getElementById("optPc").innerHTML=`<b>+</b> ${o.pros} &nbsp; <i>−</i> ${o.cons}`;
+  document.getElementById("stage").innerHTML=`<div class="app">${o.r()}</div>`;
+  document.getElementById("opts").innerHTML=["simple","rec","mid","exp"].map(l=>`<h3>${{simple:"Simple",rec:"Recommended",mid:"Middle",exp:"Experimental"}[l]}</h3>`+OPTIONS.filter(x=>x.lvl===l).map(x=>`<button class="${x.n===opt?"on":""}" onclick="pick(${x.n})">${x.n}. ${x.t}<span class="tag t-${l==="rec"?"rec":l}">${l==="rec"?"pick":l}</span><small>${x.pros}</small></button>`).join("")).join("");
+}
+window.pick=n=>{opt=n;render();};
+render();
+</script>
+</body>
+</html>
