@@ -99,8 +99,9 @@ public partial class BlockCanvas : Decorator
 
         _dropLine = Themed(new Border { Height = 2, IsVisible = false, IsHitTestVisible = false }, Border.BackgroundProperty, "AccentColor");
         _overlay = new Canvas { IsHitTestVisible = false, Children = { _dropLine } };
+        _editLayer = new Canvas();
 
-        _root = Themed(new Border { Child = new Panel { Children = { _scroller, _overlay } } }, Border.BackgroundProperty, "SurfaceInsetColor", OrTransparent);
+        _root = Themed(new Border { Child = new Panel { Children = { _scroller, _overlay, _editLayer } } }, Border.BackgroundProperty, "SurfaceInsetColor", OrTransparent);
         Themed(_root, Border.PaddingProperty, "SpaceLg", ToThickness);
         Child = _root;
 
@@ -110,6 +111,8 @@ public partial class BlockCanvas : Decorator
         AddHandler(DragDrop.DropEvent, OnDropEvent);
         // Tunnel: the scroll viewer would otherwise scroll on the wheel before the canvas could zoom.
         AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
+        AddHandler(DoubleTappedEvent, OnDoubleTapped);
+        _scroller.PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) OnScrollerBoundsChanged(); };
         Rebuild();
     }
 
@@ -169,8 +172,10 @@ public partial class BlockCanvas : Decorator
         {
             ApplyZoom();
         }
-        else if (change.Property == FactsProperty || change.Property == PageMapProperty || change.Property == MarkersStaleProperty)
+        else if (change.Property == FactsProperty || change.Property == PageMapProperty || change.Property == MarkersStaleProperty
+                 || change.Property == SampleProperty || change.Property == ViewProperty || change.Property == RedlineProperty)
         {
+            if (change.Property == SampleProperty) EndInlineEdit(commit: false);
             Rebuild();
         }
     }
@@ -181,6 +186,7 @@ public partial class BlockCanvas : Decorator
         base.OnAttachedToVisualTree(e);
         _attached = true;
         Hook(Host);
+        HookPictures(true);
         Rebuild();
     }
 
@@ -190,6 +196,9 @@ public partial class BlockCanvas : Decorator
         base.OnDetachedFromVisualTree(e);
         _attached = false;
         Hook(null);
+        HookPictures(false);
+        _rebuildTimer?.Stop();
+        EndInlineEdit(commit: true);
         ClearPress();
     }
 
@@ -300,6 +309,12 @@ public partial class BlockCanvas : Decorator
     /// <summary>Highlights the selected card (the host's SelectedBlockId) and clears the others.</summary>
     private void UpdateSelection()
     {
+        if (_paper)
+        {
+            UpdatePaperSelection();
+            return;
+        }
+
         var selected = Host?.SelectedBlockId;
         foreach (var (id, card) in _cards)
         {

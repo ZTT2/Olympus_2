@@ -68,6 +68,17 @@ public static class TestSessionFactory
     }
 
     /// <summary>
+    /// A sample test session for the report designer's canvas: the resolved suite's tests with no readings, for no unit and
+    /// stamped with no assignment (it is never saved). The caller fills its readings.
+    /// </summary>
+    public static TestSession NewSample(string unitType, string testType, DateTime testDate, string? physicist, ResolvedSuite resolved)
+    {
+        var session = NewDraft(0, unitType, testType, testDate, physicist);
+        session.Results = resolved.TestList.Select((test, i) => EmptyResult(test, i)).ToList();
+        return session;
+    }
+
+    /// <summary>
     /// Start from last (spec §6.1): a new draft from the unit's last completed tests, with the suite resolved fresh
     /// (<paramref name="assignment"/>). Tests come from the new resolved suite. Each test's readings, targets and checklist
     /// answers come from its newest stored result in <see cref="LatestResults"/> (the last full test session and the retests

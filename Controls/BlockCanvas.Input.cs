@@ -135,6 +135,7 @@ public partial class BlockCanvas
     private void HideDropLine()
     {
         if (_dropLine is not null) _dropLine.IsVisible = false;
+        if (_overlay is not null) HideGhost();
     }
 
     private void OnDragOver(object? sender, DragEventArgs e)
@@ -150,13 +151,19 @@ public partial class BlockCanvas
         e.DragEffects = item.BlockId is not null ? DragDropEffects.Move : DragDropEffects.Copy;
         e.Handled = true;
         ShowDropLine(found);
+        if (_paper) ShowGhost(found, item);
     }
 
-    private void OnDragLeave(object? sender, DragEventArgs e) => HideDropLine();
+    private void OnDragLeave(object? sender, DragEventArgs e)
+    {
+        HideDropLine();
+        _ghostFor = null;
+    }
 
     private void OnDropEvent(object? sender, DragEventArgs e)
     {
         HideDropLine();
+        EndGhost();
         if (BlockDrag.TryGet(e.DataTransfer) is not { } item) return;
         e.Handled = true;
         Drop(item, e.GetPosition(this));
@@ -173,6 +180,8 @@ public partial class BlockCanvas
     {
         base.OnPointerPressed(e);
         ClearPress();
+        if (FromEditor(e.Source)) return;
+        if (_editor is not null) EndInlineEdit(commit: true);
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         if ((e.Source as Visual)?.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null) return;
         if ((e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is not null) return;   // Add Page
@@ -195,7 +204,7 @@ public partial class BlockCanvas
         if (_press is not { } press || _pressBlockId is not { } id) return;
         if (!DragThreshold.Exceeded(_pressAt, e.GetPosition(this))) return;
         ClearPress();
-        await DragStart.RunAsync(press, BlockDrag.Create(new BlockDragItem(null, id)), DragDropEffects.Move, HideDropLine);
+        await DragStart.RunAsync(press, BlockDrag.Create(new BlockDragItem(null, id)), DragDropEffects.Move, () => { HideDropLine(); EndGhost(); });
     }
 
     /// <inheritdoc />
@@ -224,7 +233,12 @@ public partial class BlockCanvas
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Handled || Host is not { } host) return;
+        if (e.Handled || Host is not { } host || FromEditor(e.Source)) return;
+        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && host.SelectedBlockId is { } id && BeginInlineEdit(id))
+        {
+            e.Handled = true;
+            return;
+        }
         e.Handled = HandleKey(host, e.Key, e.KeyModifiers);
     }
 

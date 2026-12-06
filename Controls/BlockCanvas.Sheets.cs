@@ -71,8 +71,19 @@ public partial class BlockCanvas
         _cards.Clear();
         _cardIds.Clear();
         _dropLists.Clear();
+        _chromes.Clear();
         _regions.Children.Clear();
+        _paper = false;
+        _drawContext = null;
         if (Host?.Layout is not { } layout) return;
+        if (Sample is { } sample)
+        {
+            RebuildPaper(layout, sample);
+            PlaceInlineEditor();
+            return;
+        }
+
+        _regions.Width = SheetBaseWidth;
 
         var sheets = BodySheets.Split(layout.Body);
         var ends = PageOverflow.Compute(layout, PageMap).ToLookup(e => e.AfterBlockId, StringComparer.Ordinal);

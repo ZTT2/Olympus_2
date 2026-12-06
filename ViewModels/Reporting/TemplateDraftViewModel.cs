@@ -73,6 +73,9 @@ public sealed partial class TemplateDraftViewModel : ViewModelBase, ILayoutHost
     /// <summary>The template's scope: "Any" or a modality.</summary>
     public string Scope { get; }
 
+    /// <summary>The latest published suite of the scope's modality, resolved for no make; null for scope Any or when there is none.</summary>
+    internal ResolvedSuite? Suite => _suite;
+
     /// <summary>True when the opened template version is a draft (a published or retired one is shown read-only).</summary>
     public bool IsDraft { get; }
 

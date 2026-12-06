@@ -88,10 +88,7 @@ public static class ReportContextBuilder
         if (suite is not null && blocks.Any(b => b.Type == "readings" && b.Flag("showPages", true)))
             pages = Optional("the input pages", () => PagesOf(blocks, session, suite)) ?? pages;
 
-        foreach (var block in blocks.Where(b => b.Type is "image" or "coverPage"))
-            foreach (var name in new[] { "image", "logo", "background" })
-                if (block.Str(name) is { Length: > 0 } stored)
-                    AddStored(bitmaps, "image:" + stored, TemplateImages, stored);
+        AddTemplateImages(blocks, bitmaps);
 
         var user = GlobalConfig.currentUser;
         var accounts = Optional("the user accounts", UserManager.GetUsers) ?? new List<User>();
@@ -287,7 +284,7 @@ public static class ReportContextBuilder
     }
 
     /// <summary>Draws the points as a line chart off screen in the fixed report colours; null when there is nothing to draw.</summary>
-    private static byte[]? DrawChart(List<ReportHistoryPoint> points, bool passRate, string accentHex, int height)
+    internal static byte[]? DrawChart(List<ReportHistoryPoint> points, bool passRate, string accentHex, int height)
     {
         var drawn = points.Where(p => p.Value.HasValue).ToList();
         if (drawn.Count == 0) return null;
@@ -405,7 +402,7 @@ public static class ReportContextBuilder
 
     // ------------------------------------------------------------------ formula and step pictures
 
-    private static void PrepareFormulas(List<ReportBlock> blocks, TestSession session, ResolvedSuite suite, Dictionary<string, byte[]> bitmaps)
+    internal static void PrepareFormulas(List<ReportBlock> blocks, TestSession session, ResolvedSuite suite, Dictionary<string, byte[]> bitmaps)
     {
         foreach (var block in blocks.Where(b => b.Type == "formula"))
         {
@@ -453,6 +450,15 @@ public static class ReportContextBuilder
         {
             LogService.Warn($"The formula picture of test {test.Id} could not be made; leaving it out.", ex);
         }
+    }
+
+    /// <summary>Adds the template images of the image and cover page blocks (<c>image:&lt;stored path&gt;</c>) to the bitmaps.</summary>
+    internal static void AddTemplateImages(IEnumerable<ReportBlock> blocks, Dictionary<string, byte[]> bitmaps)
+    {
+        foreach (var block in blocks.Where(b => b.Type is "image" or "coverPage"))
+            foreach (var name in new[] { "image", "logo", "background" })
+                if (block.Str(name) is { Length: > 0 } stored)
+                    AddStored(bitmaps, "image:" + stored, TemplateImages, stored);
     }
 
     /// <summary>Adds a stored image to the bitmaps; a missing or unreadable file means no entry.</summary>

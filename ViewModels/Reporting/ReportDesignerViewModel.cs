@@ -4,9 +4,11 @@ using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.Services.Reporting;
 
 namespace Olympus_2.ViewModels;
@@ -38,6 +40,8 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         Draft.UndoCommand.CanExecuteChanged += OnUndoRedoChanged;
         Draft.RedoCommand.CanExecuteChanged += OnUndoRedoChanged;
         Preview.PropertyChanged += OnPreviewChanged;
+        Palette.PropertyChanged += OnPaletteChanged;
+        _sampleModality = SampleReportContext.ModalityOf(draft.Scope);
         RefreshProblems();
     }
 
@@ -152,6 +156,7 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         Draft.UndoCommand.CanExecuteChanged -= OnUndoRedoChanged;
         Draft.RedoCommand.CanExecuteChanged -= OnUndoRedoChanged;
         Preview.PropertyChanged -= OnPreviewChanged;
+        Palette.PropertyChanged -= OnPaletteChanged;
         Palette.Dispose();
         Properties.Dispose();
         Preview.Dispose();
@@ -175,6 +180,7 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
             case nameof(TemplateDraftViewModel.Layout):
                 Message = string.Empty;   // a refusal belongs to the edit that was refused, not to the ones after it
                 OnPropertyChanged(nameof(SaveStatus));
+                if (_sample is not null && SampleKey() != _sampleKey) InvalidateSample();
                 break;
             case nameof(TemplateDraftViewModel.SelectedBlockId):
                 Message = string.Empty;
@@ -194,6 +200,117 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
             case nameof(ReportPreviewViewModel.PageMap): OnPropertyChanged(nameof(PageMap)); break;
             case nameof(ReportPreviewViewModel.MarkersStale): OnPropertyChanged(nameof(MarkersStale)); break;
         }
+    }
+
+    // ------------------------------------------------------------------ sample data of the canvas (D288)
+
+    private readonly Dictionary<string, ReportContext> _baseSamples = new(StringComparer.Ordinal);
+    private SampleReport? _sample;
+    private string? _sampleKey;
+    private bool _sampleFailed;
+
+    /// <summary>The modalities the canvas can draw sample data for (the picker shows when the template's scope is Any).</summary>
+    public IReadOnlyList<string> SampleModalities => Modalities.All;
+
+    /// <summary>True when the template has no suite of its own (scope Any), so the canvas asks which modality's sample data to draw.</summary>
+    public bool ShowsModalityPicker => Draft.Suite is null;
+
+    /// <summary>The modality whose sample test session the canvas draws (the template's scope, or the picker's choice for scope Any).</summary>
+    [ObservableProperty] private string _sampleModality;
+
+    /// <summary>The sample data scenario the canvas draws (the scenario chips).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsTypical), nameof(IsAllPass), nameof(IsNothingRecorded), nameof(IsLongText))]
+    private SampleScenario _sampleScenario = SampleScenario.Typical;
+
+    /// <summary>How the canvas lays out the sheets: pages, page spread, or client and internal copies side by side.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsPagesView), nameof(IsSpreadView), nameof(IsCopiesView))]
+    private CanvasView _canvasView = CanvasView.Pages;
+
+    /// <summary>True when the canvas draws the redline: the margins, each block's size and the gaps, in points.</summary>
+    [ObservableProperty] private bool _redline;
+
+    /// <summary>Scenario chip "Typical": a completed test with one failed result.</summary>
+    public bool IsTypical { get => SampleScenario == SampleScenario.Typical; set { if (value) SampleScenario = SampleScenario.Typical; } }
+
+    /// <summary>Scenario chip "All pass".</summary>
+    public bool IsAllPass { get => SampleScenario == SampleScenario.AllPass; set { if (value) SampleScenario = SampleScenario.AllPass; } }
+
+    /// <summary>Scenario chip "Nothing recorded": a draft with no readings.</summary>
+    public bool IsNothingRecorded { get => SampleScenario == SampleScenario.NothingRecorded; set { if (value) SampleScenario = SampleScenario.NothingRecorded; } }
+
+    /// <summary>Scenario chip "Long text": long names and notes.</summary>
+    public bool IsLongText { get => SampleScenario == SampleScenario.LongText; set { if (value) SampleScenario = SampleScenario.LongText; } }
+
+    /// <summary>View "Pages".</summary>
+    public bool IsPagesView { get => CanvasView == CanvasView.Pages; set { if (value) CanvasView = CanvasView.Pages; } }
+
+    /// <summary>View "Spread".</summary>
+    public bool IsSpreadView { get => CanvasView == CanvasView.Spread; set { if (value) CanvasView = CanvasView.Spread; } }
+
+    /// <summary>View "Client and internal".</summary>
+    public bool IsCopiesView { get => CanvasView == CanvasView.ClientAndInternal; set { if (value) CanvasView = CanvasView.ClientAndInternal; } }
+
+    /// <summary>
+    /// The sample data the canvas draws the blocks with: a made-up test session of <see cref="SampleModality"/> in the chosen
+    /// <see cref="SampleScenario"/>, prepared for the draft's blocks. Made when first read and again when the scenario, the modality
+    /// or a block it prepares data for changes. Null when it could not be made (the canvas then draws block cards).
+    /// </summary>
+    public SampleReport? Sample
+    {
+        get
+        {
+            if (_sample is not null || _sampleFailed) return _sample;
+            try
+            {
+                var key = SampleKey();
+                var baseKey = SampleModality + "|" + SampleScenario;
+                if (!_baseSamples.TryGetValue(baseKey, out var context))
+                {
+                    var suite = Draft.Suite is { } own && string.Equals(SampleReportContext.ModalityOf(Draft.Scope), SampleModality, StringComparison.Ordinal) ? own : null;
+                    context = SampleReportContext.Build(SampleModality, SampleScenario, suite, Letterhead());
+                    _baseSamples[baseKey] = context;
+                }
+                _sample = new SampleReport(SampleReportContext.ForLayout(context, Draft.Layout), key);
+                _sampleKey = key;
+            }
+            catch (Exception ex)
+            {
+                LogService.Warn("The sample data of the report designer's canvas could not be made; the canvas shows block cards.", ex);
+                _sampleFailed = true;
+                _sample = null;
+            }
+            Palette.Sample = _sample;
+            return _sample;
+        }
+    }
+
+    private string SampleKey() => SampleModality + "|" + SampleScenario + "|" + SampleReportContext.DataKey(Draft.Layout);
+
+    private static ReportLetterhead? Letterhead()
+    {
+        try { return PracticeBrandManager.LoadLetterhead(); }
+        catch (Exception ex)
+        {
+            LogService.Warn("The practice letterhead could not be read for the canvas's sample data; using a sample letterhead.", ex);
+            return null;
+        }
+    }
+
+    private void InvalidateSample()
+    {
+        _sample = null;
+        _sampleFailed = false;
+        OnPropertyChanged(nameof(Sample));
+        if (Palette.ShowPictures) _ = Sample;
+    }
+
+    partial void OnSampleModalityChanged(string value) => InvalidateSample();
+
+    partial void OnSampleScenarioChanged(SampleScenario value) => InvalidateSample();
+
+    private void OnPaletteChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(BlockPaletteViewModel.ShowPictures) && Palette.ShowPictures) Palette.Sample = Sample;
     }
 
     private void RefreshProblems()

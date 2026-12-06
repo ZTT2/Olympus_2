@@ -82,10 +82,64 @@ public static class ReportRenderer
     }
 
     /// <summary>The gap above a heading that follows another block in a columns cell, in points.</summary>
-    private const float CellSectionGap = 12f;
+    internal const float CellSectionGap = 12f;
 
     /// <summary>The gap between a heading in a columns cell and the block under it, in points.</summary>
-    private const float CellHeadingGap = 4f;
+    internal const float CellHeadingGap = 4f;
+
+    /// <summary>The gap between two blocks of the body, in points.</summary>
+    internal const float BodyBlockGap = 14f;
+
+    /// <summary>The space above and below the body, inside the margins, in points.</summary>
+    internal const float BodyPadding = 10f;
+
+    /// <summary>The page region a block picture is drawn for (the report designer canvas's block pictures).</summary>
+    internal enum PictureRegion { Body, Header, Footer, Cover }
+
+    /// <summary>
+    /// Sets up the page of a block picture: the template's font and base size on white paper, with no margin (the picture is the
+    /// block alone, at the width it has in the report).
+    /// </summary>
+    internal static void ConfigurePicturePage(PageDescriptor page, PageSettings settings)
+    {
+        page.Margin(0);
+        page.PageColor(Colors.White);
+        page.DefaultTextStyle(s => s.FontSize((float)settings.BaseSize).FontColor(Ink).FontFamily(ResolveFont(settings.Font)));
+    }
+
+    /// <summary>Draws one block for a block picture, as in the report (not probing: a failing block throws to the picture's caller).</summary>
+    internal static void ComposePicture(IContainer container, ReportBlock block, ReportContext context) => DrawBlock(container, block, context);
+
+    /// <summary>
+    /// Runs <paramref name="generate"/> (a block picture's document generation, which calls <see cref="ComposePicture"/>) with the
+    /// renderer state of a normal pass in the given region, then puts the state back. Thread-safe: the state is per thread.
+    /// </summary>
+    internal static T InPictureState<T>(PictureRegion region, Func<T> generate)
+    {
+        TestReportService.Configure();
+        var renderers = _renderers;
+        var probing = _probing;
+        var fallback = _fallback;
+        var previous = _region;
+        _renderers = Registry;
+        _probing = false;
+        _fallback = false;
+        _region = region switch
+        {
+            PictureRegion.Header => PageRegion.Header,
+            PictureRegion.Footer => PageRegion.Footer,
+            PictureRegion.Cover => PageRegion.Cover,
+            _ => PageRegion.Body
+        };
+        try { return generate(); }
+        finally
+        {
+            _renderers = renderers;
+            _probing = probing;
+            _fallback = fallback;
+            _region = previous;
+        }
+    }
 
     /// <summary>Draws a list of blocks one under the other (used by the columns block).</summary>
     internal static void ComposeBlocks(IContainer container, IReadOnlyList<ReportBlock> blocks, ReportContext context)
@@ -217,9 +271,9 @@ public static class ReportRenderer
             }
 
             var content = section is null ? page.Content() : page.Content().Section(section);
-            content.PaddingVertical(10).Column(col =>
+            content.PaddingVertical(BodyPadding).Column(col =>
             {
-                col.Spacing(14);
+                col.Spacing(BodyBlockGap);
                 if (_fallback && _notice is { } notice)
                     col.Item().Border(0.75f).BorderColor(Colors.Red.Medium).Padding(6).Text(notice);
                 if (context.Session.HasNewerRules)   // WP-69: saved by a newer Olympus with newer formula rules

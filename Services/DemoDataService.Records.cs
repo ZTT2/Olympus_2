@@ -138,6 +138,32 @@ public static partial class DemoDataService
     private static List<TestInstrument> DemoInstrumentsInDatabase() =>
         InstrumentManager.GetInstruments(includeRetired: true).Where(i => i.Notes.ContainsText(Marker, StringComparison.Ordinal)).ToList();
 
+    /// <summary>The demonstration instruments a test of this modality uses, by name (<paramref name="meter"/> is the multi-function meter).</summary>
+    private static string[] InstrumentNamesFor(string modality, string meter) =>
+        Modalities.Is(modality, Modalities.CT) ? new[] { Electrometer, PencilChamber, CtPhantom, Thermometer } :
+        Modalities.Is(modality, Modalities.MRI) ? new[] { MriPhantom, Thermometer } :
+        Modalities.Is(modality, Modalities.Ultrasound) ? new[] { UsPhantom } :
+        Modalities.Is(modality, Modalities.NMGammaCamera) || Modalities.Is(modality, Modalities.NMPET) ? new[] { SurveyMeter, CheckSource } :
+        Modalities.Is(modality, Modalities.MammoRoom) || Modalities.Is(modality, Modalities.MammoStereotactic) ? new[] { meter, MammoPhantom } :
+        Modalities.Is(modality, Modalities.MammoMonitor) ? new[] { LuminanceMeter } :
+        Modalities.Is(modality, Modalities.XRayCabinet) ? new[] { meter, SurveyMeter } :
+        new[] { meter };
+
+    /// <summary>
+    /// The instruments of a sample test of this modality (the report designer's canvas): the demonstration instruments, made up in
+    /// memory (no database), with a calibration due date some months after <paramref name="testDate"/>.
+    /// </summary>
+    internal static List<SessionInstrument> SampleInstruments(string modality, DateTime testDate)
+    {
+        var byName = DemoInstruments.ToDictionary(i => i.Name, StringComparer.OrdinalIgnoreCase);
+        return InstrumentNamesFor(modality, MultiMeter).Select((name, i) =>
+        {
+            var d = byName[name];
+            DateTime? due = d.CalibratedMonthsAgo is null ? null : testDate.AddMonths(4 + 2 * i);
+            return new SessionInstrument(i + 1, d.Name, $"{d.Make} {d.Model}", d.Serial, due);
+        }).ToList();
+    }
+
     /// <summary>
     /// What a demo test of this modality used, as recorded on the test date: the calibration due date is the instrument's
     /// calibration anniversary that followed the test (so no test used expired equipment), and tests more than three
@@ -146,16 +172,7 @@ public static partial class DemoDataService
     private static List<SessionInstrument> InstrumentsFor(string modality, DateTime testDate, DateTime today,
         IReadOnlyDictionary<string, TestInstrument> instruments)
     {
-        var meter = testDate < today.AddYears(-3) ? OldMultiMeter : MultiMeter;
-        string[] names =
-            Modalities.Is(modality, Modalities.CT) ? new[] { Electrometer, PencilChamber, CtPhantom, Thermometer } :
-            Modalities.Is(modality, Modalities.MRI) ? new[] { MriPhantom, Thermometer } :
-            Modalities.Is(modality, Modalities.Ultrasound) ? new[] { UsPhantom } :
-            Modalities.Is(modality, Modalities.NMGammaCamera) || Modalities.Is(modality, Modalities.NMPET) ? new[] { SurveyMeter, CheckSource } :
-            Modalities.Is(modality, Modalities.MammoRoom) || Modalities.Is(modality, Modalities.MammoStereotactic) ? new[] { meter, MammoPhantom } :
-            Modalities.Is(modality, Modalities.MammoMonitor) ? new[] { LuminanceMeter } :
-            Modalities.Is(modality, Modalities.XRayCabinet) ? new[] { meter, SurveyMeter } :
-            new[] { meter };
+        var names = InstrumentNamesFor(modality, testDate < today.AddYears(-3) ? OldMultiMeter : MultiMeter);
 
         var used = new List<SessionInstrument>();
         foreach (var name in names)

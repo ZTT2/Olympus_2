@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Lucide.Avalonia;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models;
+using Olympus_2.Services.Reporting;
 
 namespace Olympus_2.ViewModels;
 
@@ -87,6 +88,26 @@ public sealed class BlockPaletteViewModel : ViewModelBase, IDisposable
 
     /// <summary>True when <see cref="Message"/> has text.</summary>
     public bool HasMessage => _message.Length > 0;
+
+    private bool _showPictures;
+    private SampleReport? _sample;
+
+    /// <summary>True when each entry shows a picture of the block it inserts, drawn with the canvas's sample data (the Pictures switch).</summary>
+    public bool ShowPictures
+    {
+        get => _showPictures;
+        set => SetProperty(ref _showPictures, value);
+    }
+
+    /// <summary>The sample data the entry pictures are drawn with (the canvas's); set by the report designer.</summary>
+    public SampleReport? Sample
+    {
+        get => _sample;
+        set => SetProperty(ref _sample, value);
+    }
+
+    /// <summary>The page and style settings of the open draft, for the entry pictures.</summary>
+    public ReportLayout Layout => _host.Layout;
 
     /// <summary>
     /// Inserts the entry. The new block goes right after the selected block (in its region and column) when the block type may be placed

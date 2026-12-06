@@ -511,12 +511,14 @@ public sealed partial class ReportDesignerTests : IDisposable
         Assert.True(Named<Button>(view, "UndoButton").IsVisible);   // the page ribbon
         Assert.True(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
 
-        // the canvas draws the draft's blocks as cards, the summaries quoting the sample facts
+        // the canvas draws the draft's blocks on paper, as pictures made by the real renderer with the sample data (D288)
         var canvas = Named<BlockCanvas>(view, "DesignCanvas");
         Assert.True(canvas.Bounds.Width > 0 && canvas.Bounds.Height > 0, $"canvas bounds {canvas.Bounds}");
         Assert.Same(page.Designer.Draft, canvas.Host);
         Assert.Equal(new[] { "b1", "b2" }, canvas.CardIds);
-        Assert.Contains("Summary Table · 3 tests, 1 failed", Labels(canvas));
+        Assert.True(canvas.IsPaper);
+        Assert.NotNull(page.Designer.Sample);
+        Assert.Contains("Page 1", Labels(canvas));
         Assert.NotNull(window.CaptureRenderedFrame());
 
         // a palette insert shows on the canvas

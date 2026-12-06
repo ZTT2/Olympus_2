@@ -248,10 +248,45 @@
 
                                         <views:BlockPalettePane x:Name="PalettePane" Grid.Column="0" DataContext="{Binding Palette}" />
 
-                                        <Panel Grid.Column="1">
+                                        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                                        <!-- Sample data and view of the paper (D288): which modality's sample test, which scenario, how the
+                                             sheets are laid out, and the redline. -->
+                                        <WrapPanel x:Name="CanvasToolbar" Grid.Row="0" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}"
+                                                   LineSpacing="{DynamicResource SpaceXs}">
+                                            <ComboBox x:Name="SampleModalityPicker" ItemsSource="{Binding SampleModalities}" SelectedItem="{Binding SampleModality}"
+                                                      IsVisible="{Binding ShowsModalityPicker}" MinWidth="200" VerticalAlignment="Center"
+                                                      ToolTip.Tip="The modality whose sample test the page is drawn with" />
+                                            <Border Classes="Segmented" AutomationProperties.Name="Sample data" VerticalAlignment="Center">
+                                                <StackPanel>
+                                                    <RadioButton x:Name="ScenarioTypical" Classes="Segment" GroupName="SampleScenario" IsChecked="{Binding IsTypical}" Content="Typical"
+                                                                 ToolTip.Tip="A completed test with one failed result and its follow-up" />
+                                                    <RadioButton x:Name="ScenarioAllPass" Classes="Segment" GroupName="SampleScenario" IsChecked="{Binding IsAllPass}" Content="All pass"
+                                                                 ToolTip.Tip="A completed test where every result passes" />
+                                                    <RadioButton x:Name="ScenarioNothingRecorded" Classes="Segment" GroupName="SampleScenario" IsChecked="{Binding IsNothingRecorded}" Content="Nothing recorded"
+                                                                 ToolTip.Tip="A draft with no readings" />
+                                                    <RadioButton x:Name="ScenarioLongText" Classes="Segment" GroupName="SampleScenario" IsChecked="{Binding IsLongText}" Content="Long text"
+                                                                 ToolTip.Tip="Long names and notes, to see how blocks wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Classes="Segmented" AutomationProperties.Name="View" VerticalAlignment="Center">
+                                                <StackPanel>
+                                                    <RadioButton x:Name="ViewPages" Classes="Segment" GroupName="CanvasView" IsChecked="{Binding IsPagesView}" Content="Pages" />
+                                                    <RadioButton x:Name="ViewSpread" Classes="Segment" GroupName="CanvasView" IsChecked="{Binding IsSpreadView}" Content="Spread"
+                                                                 ToolTip.Tip="Every page side by side" />
+                                                    <RadioButton x:Name="ViewCopies" Classes="Segment" GroupName="CanvasView" IsChecked="{Binding IsCopiesView}" Content="Client and internal"
+                                                                 ToolTip.Tip="The client copy beside the internal copy" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ToggleButton x:Name="RedlineToggle" Classes="ChoiceChip" IsChecked="{Binding Redline}" VerticalAlignment="Center"
+                                                          ToolTip.Tip="Show the margins and each block's size in points">
+                                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Ruler" /><TextBlock Text="Redline" /></StackPanel>
+                                            </ToggleButton>
+                                        </WrapPanel>
+                                        <Panel Grid.Row="1">
                                             <controls:BlockCanvas x:Name="DesignCanvas" Host="{Binding Draft}" Facts="{Binding Facts}"
                                                                   PageMap="{Binding PageMap}" MarkersStale="{Binding MarkersStale}"
-                                                                  Zoom="{Binding CanvasZoom}" />
+                                                                  Zoom="{Binding CanvasZoom}" Sample="{Binding Sample}" View="{Binding CanvasView}"
+                                                                  Redline="{Binding Redline}" />
                                             <!-- Zoom of the sheets, over the canvas's corner. The percentage sits first: its width changes
                                                  with the zoom, and the two buttons must not move under the pointer. -->
                                             <Border x:Name="CanvasZoomBar" Classes="Panel" HorizontalAlignment="Right" VerticalAlignment="Bottom"
@@ -272,6 +307,7 @@
                                                 </StackPanel>
                                             </Border>
                                         </Panel>
+                                        </Grid>
 
                                         <Border x:Name="InspectorPane" Grid.Column="2" Classes="Panel Padded">
                                             <views:BlockPropertiesPane x:Name="PropertiesPane" DataContext="{Binding Properties}" />

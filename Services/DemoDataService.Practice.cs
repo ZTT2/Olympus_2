@@ -200,6 +200,24 @@ public static partial class DemoDataService
               "This unit can be used for clinical studies. (Demonstration data.)";
     }
 
+    /// <summary>
+    /// Fills a sample test session (the report designer's canvas, never saved) from the cleanest reading case of the unit type:
+    /// the cases named first, else any case of the type whose pages the suite has. Seeded, so the same arguments give the same
+    /// readings. With <paramref name="fail"/> one test fails (the case's own failure or a reading pushed out of tolerance).
+    /// False when the unit type has no usable case; the session is then left as it was.
+    /// </summary>
+    internal static bool FillSample(TestSession session, ResolvedSuite resolved, string unitType, IEnumerable<string> caseIds, int seed, bool fail)
+    {
+        var pages = resolved.Pages.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+        bool Usable(ReadingCase c) => c.Modality == unitType && c.PageIds.All(pages.Contains);
+        var cases = caseIds.Select(DemoReadings.Case).OfType<ReadingCase>().Where(Usable).ToList();
+        if (cases.Count == 0) cases = DemoReadings.All.Where(Usable).ToList();
+        if (cases.Count == 0) return false;
+        var baselines = Baselines(cases, resolved, session.UnitAttributes, unitType);
+        FillPractice(session, resolved, baselines[0], unitType, new Random(seed), fail);
+        return true;
+    }
+
     /// <summary>Evaluates the whole resolved suite on these page entries (as the testing dialog does).</summary>
     internal static Dictionary<string, SuiteTestResult> Evaluate(ResolvedSuite resolved, IReadOnlyDictionary<string, PageEntries> entries,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string?>> answers, ISet<string> marked,
