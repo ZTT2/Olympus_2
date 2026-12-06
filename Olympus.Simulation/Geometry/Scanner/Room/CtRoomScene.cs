@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Olympus.Simulation.Geometry.Scanner.Room;
 
 /// <summary>
-/// What the room needs to know to draw one moment of an exam (D273): the scanner, where the table is, the patient's outline and how
+/// What the room needs to know to draw one moment of an exam (D274): the scanner, where the table is, the patient's outline and how
 /// they lie, and whether the arms are up (body scans) or at the sides (head and neck).
 /// </summary>
 /// <param name="VertexZ">Room z of the patient's vertex.</param>
@@ -19,7 +19,7 @@ public sealed record CtRoomInput(
 /// <summary>A positioning laser as a thin plane of light: where it lands on any surface inside its box, the surface glows its colour.</summary>
 public sealed record LaserPlane(Vector3 Normal, float Offset, RoomColor Color, Vector3 BoxMin, Vector3 BoxMax, float HalfWidthMm = 2.5f);
 
-/// <summary>The meshes of the scanner room and the points the views label (D273).</summary>
+/// <summary>The meshes of the scanner room and the points the views label (D274).</summary>
 public sealed record CtRoomScene(IReadOnlyList<RoomMesh> Meshes, Vector3 GantryDisplayCentre, Vector3 GantryDisplayNormal)
 {
     // Colours after typical CT rooms: off-white covers, a grey bore liner, a dark carbon cradle, a black mattress; no vendor's styling.

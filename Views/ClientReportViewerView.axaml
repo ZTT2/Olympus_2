@@ -202,7 +202,8 @@
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                     <views:UnitDetailsCard Margin="{DynamicResource UnitTabInset}"
                                                            Details="{Binding SelectedUnit}"
-                                                           Photo="{Binding UnitPhoto}" />
+                                                           Photo="{Binding UnitPhoto}"
+                                                           ExpandCommand="{Binding ExpandUnitDetailsCommand}" />
                                 </ScrollViewer>
                             </TabItem>
 

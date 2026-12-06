@@ -1800,7 +1800,7 @@ Record of what the unit tabs' Details tab shows about the selected unit.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SelectedUnitDetails` (record) | `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `LastTestDate`, `CurrentTestStatus`, `NextDue`, `TestInterval`, `Notes`, `RoomNumber`, `Owner`, `Photopath` | - | Display data; `NextDue` and `TestInterval` are filled in later. |
+| `SelectedUnitDetails` (record) | `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `LastTestDate`, `CurrentTestStatus`, `NextDue`, `TestInterval`, `Notes`, `RoomNumber`, `Owner`, `Photopath`; `ServiceStatus`, `IsOutOfService`, `Location`, `SoftwareVersion`, `Manufactured`, `Installed`, `AcceptanceTest`, `ServiceContact`, `ServiceContract`; `ReferenceModelName`, `ReferenceCompleteness`, `ModelSpecs` (`WorkspaceSpecSection` list), `HasModelSpecs` | - | Display data; `NextDue` and `TestInterval` are filled in later, and so are the reference model's name, completeness and sections (`EquipmentManagerViewModel.UpdateSelectedUnitModel`, read off the UI thread). |
 | `SelectedUnitDetails.For` | `unit` (Units) | SelectedUnitDetails | Copies the unit's fields with no next-due text or interval yet. |
 | `SelectedUnitDetails.LastTestDateText` | `unit` | string | Last tested date in the current culture's short format, "Never" when none. |
 
@@ -2580,6 +2580,34 @@ The site picker's cards of a page (WP-31, A19-04): the Equipment Manager (and th
 | `Rebuild` | `sites` (IReadOnlyList<Sites>), `matchesText` (Func<Sites, bool>) | IReadOnlyList<Sites> | Recomputes the states (replaced only when changed); drops a chosen state no site has any more (A03-01: the drop-down's "All states" and the cards agree after a reload); filters by text and state; builds the cards with their cached photos, the summary, and starts the missing photo decodes; returns the sites shown. |
 | `Plural` (internal static) | `n`, `word` | string | "1 site" / "N sites". |
 | `ApplyPhoto` (private) | `path`, `photo` | void | Puts an arrived bitmap on every card whose site has that stored path. |
+
+The Site Workspace (`SiteWorkspaceViewModel.SitePicker.cs`) also owns one: its cards show units (retired ones left out), open follow-ups and an overdue chip, and a card calls `Show(siteId)`.
+
+### SpecSheetViewModel.cs
+
+`ViewModels/SpecSheetViewModel.cs`
+
+The large Expand dialog of a unit's details (Site Workspace Unit details card, Equipment Manager details card): the unit's own facts, the reference model's line and the model's sections, over a dimmed page.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `SpecSheetViewModel` (ctor) | `dialog` (DialogManager), `title`, `hint`, `sections` (IReadOnlyList<WorkspaceSpecSection>), `actions` ((label, Action) list) | - | Each action closes the sheet first, then runs (Edit Unit…, Open in Resources). |
+| `Title` / `Hint` / `Sections` / `Actions` / `HasActions` | - | - | What `SpecSheetView` binds. |
+| `CloseCommand` | - | void | Closes the dialog (also Esc). |
+
+### UnitSpecs.cs
+
+`ViewModels/UnitSpecs.cs`
+
+Builds a unit's facts and its reference model's values as titled sections (`WorkspaceSpecSection`: `Title`, `Facts`, optional `Note`), shared by the Site Workspace and the Equipment Manager so both show the same thing.
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `UnitSection` | `unit`, `due` (DueItem?), `nextDueText`, `intervalText` | WorkspaceSpecSection | "This unit": make and model, serial, service status (alert when not in service), room, location, department, local ID, model no., software, physicist, last tested, next due, interval, manufactured, installed, acceptance test, service contact and contract. |
+| `ModelSections` | `model` (ReferenceModel), `linkName` (Func<ReferenceField, string, string?>) | list | The model's fields for its modality and unit type, core fields and filled ones, grouped by section in field order, plus "Model notes". |
+| `Completeness` | `model` | string | "N of M core fields filled". |
+| `Format` | `field`, `raw`, `linkName` | string? | Lists joined with ", ", links resolved to names, the field's unit appended. |
+| `DatabaseLinkName` | `field`, `raw` | string? | A link's display name from the database (hybrid links to reference models, else components); null when it cannot be read. |
 
 ### SiteSummaryViewModel.cs
 

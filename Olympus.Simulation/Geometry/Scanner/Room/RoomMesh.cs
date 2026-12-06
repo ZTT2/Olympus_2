@@ -18,7 +18,7 @@ public sealed record RoomMaterial(RoomColor Color, float Gloss = 0.15f, float Sh
 public enum RoomPart { Floor, Gantry, Couch, Patient }
 
 /// <summary>
-/// One mesh of the scanner room (D273): triangles with a normal per vertex, in room millimetres (x across the table, y up from the
+/// One mesh of the scanner room (D274): triangles with a normal per vertex, in room millimetres (x across the table, y up from the
 /// floor, z along the table, + into the gantry, 0 at the scan plane).
 /// </summary>
 public sealed class RoomMesh(string name, RoomPart part, RoomMaterial material)
@@ -88,7 +88,7 @@ public sealed class RoomMesh(string name, RoomPart part, RoomMaterial material)
     }
 }
 
-/// <summary>Shapes the room is built from (D273): boxes, ellipsoids, capsules and lofts with superellipse cross-sections.</summary>
+/// <summary>Shapes the room is built from (D274): boxes, ellipsoids, capsules and lofts with superellipse cross-sections.</summary>
 public static class RoomShapes
 {
     /// <summary>An axis-aligned box with flat faces.</summary>

@@ -183,6 +183,15 @@ public partial class UnitTestingViewModel : ViewModelBase
             // Another unit's sessions never stay on screen.
             _sessionsUnitId = unitId;
             _reselectSessionId = null;
+            _openSessionId = null;
+            // A test asked for before its unit was on screen (the Equipment Manager selects the unit after its list loads).
+            if (_pendingReveal is { } p && p.Unit == unitId)
+            {
+                _reselectSessionId = p.Session;
+                _openSessionId = p.Open ? p.Session : null;
+            }
+
+            _pendingReveal = null;
             Sessions.Clear();
             SessionCount = 0;
             SelectedSession = null;
@@ -210,6 +219,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                 SelectedSession = null;
                 SelectSession(_reselectSessionId);
                 _reselectSessionId = null;
+                OpenRevealedSession();
             });
     }
 

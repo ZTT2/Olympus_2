@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Olympus.Simulation.Geometry.Scanner.Room;
 
 /// <summary>
-/// The patient on the table as a person (D273): head with hair, nose and ears, neck, a trunk in a hospital gown, arms at the sides (head
+/// The patient on the table as a person (D274): head with hair, nose and ears, neck, a trunk in a hospital gown, arms at the sides (head
 /// and neck scans) or above the head (body scans), legs and feet. Sized from the <see cref="PatientBodyProfile"/>, so the centring the
 /// console measures is the body drawn. Built lying supine in a body frame (u across to the patient's left, w up from the table, d from
 /// the vertex to the heels), then turned to the patient position and placed on the table.

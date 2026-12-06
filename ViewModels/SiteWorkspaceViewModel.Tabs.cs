@@ -162,13 +162,13 @@ public sealed partial class SiteWorkspaceViewModel
             case WorkspaceTabKind.Tests:
                 var testColumns = isUnit
                     ? new[] { new WorkspaceColumn("Test"), new WorkspaceColumn("Result", 150), new WorkspaceColumn("Physicist", 180) }
-                    : new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Date", 120), new WorkspaceColumn("Result", 150) };
+                    : new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Date", 136), new WorkspaceColumn("Result", 150) };
                 SetList(isUnit ? "Test history" : "Tests",
                     isUnit ? r.Sessions.Count.Plural("completed test") : $"{r.Sessions.Count.Plural("completed test")} in the last {SiteWorkspaceData.SiteTestYears} years",
                     testColumns,
                     r.Sessions.Select(s => isUnit
-                        ? new WorkspaceRow(SessionKey(s), s.Session.TestDate.ToIsoDay(), SessionLine(s), new[] { ResultCell(s), new WorkspaceCell(s.Session.Physicist ?? "—") })
-                        : new WorkspaceRow(SessionKey(s), Units.MakeModelLabel(s.Unit), $"{UnitLine(s.Unit)} · {SessionLine(s)}", new[] { new WorkspaceCell(s.Session.TestDate.ToIsoDay()), ResultCell(s) })),
+                        ? new WorkspaceRow(SessionKey(s), s.Session.TestDate.ToIsoDay(), SessionLine(s), new[] { ResultCell(s), new WorkspaceCell(s.Session.Physicist ?? "—") }, SessionActions(r, s))
+                        : new WorkspaceRow(SessionKey(s), Units.MakeModelLabel(s.Unit), $"{UnitLine(s.Unit)} · {SessionLine(s)}", new[] { new WorkspaceCell(s.Session.TestDate.ToIsoDay()), ResultCell(s) }, SessionActions(r, s))),
                     key => SessionDetail(r, key), "No completed tests", "Start a test to see it here.",
                     isUnit ? "Each completed test of this unit." : "Older tests are in each unit's record.");
                 break;
@@ -214,7 +214,7 @@ public sealed partial class SiteWorkspaceViewModel
 
             case WorkspaceTabKind.Reports:
                 SetList("Attached reports", r.Reports.Count.Plural("attached report"),
-                    new[] { new WorkspaceColumn("Report"), new WorkspaceColumn("Type", 150), new WorkspaceColumn("Date", 120) },
+                    new[] { new WorkspaceColumn("Report"), new WorkspaceColumn("Type", 150), new WorkspaceColumn("Date", 136) },
                     r.Reports.Select(x => new WorkspaceRow(ReportKey(x), x.Report.Title ?? "Report",
                         isUnit ? x.Report.FileType : $"{Units.MakeModelLabel(x.Unit)} · {x.Report.FileType}", new[]
                         {
@@ -228,7 +228,7 @@ public sealed partial class SiteWorkspaceViewModel
 
             case WorkspaceTabKind.Documents:
                 SetList("Documents", r.Documents.Count.Plural("document"),
-                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 120) },
+                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 136) },
                     r.Documents.Select(d => new WorkspaceRow(DocumentKey(d), d.Title ?? "Document", $"{d.FileType}{(string.IsNullOrWhiteSpace(d.AddedBy) ? "" : " · added by " + d.AddedBy)}", new[]
                     {
                         new WorkspaceCell(d.DocumentType),

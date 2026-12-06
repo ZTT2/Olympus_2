@@ -145,7 +145,7 @@ public static class TestSchedule
     {
         var choices = new List<IntervalChoice>
         {
-            new(null, $"Standard for the modality ({IntervalText(standardMonths).ToLower(CultureInfo.CurrentCulture)})")
+            new(null, $"Standard ({IntervalText(standardMonths).ToLower(CultureInfo.CurrentCulture)})")
         };
         var months = current is >= 0 and var c && !StandardIntervals.Contains(c) ? StandardIntervals.Append(c) : StandardIntervals;
         choices.AddRange(months.Distinct().OrderBy(m => m == 0 ? int.MaxValue : m)

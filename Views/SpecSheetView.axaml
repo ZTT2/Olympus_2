@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1640" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.SpecSheetView"
+             x:DataType="vm:SpecSheetViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- The expanded Unit details: every section side by side in columns, over the dimmed page. Read-only; Esc or Close shuts it. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Hint}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Sections}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceXl}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WorkspaceSpecSection">
+                        <StackPanel Width="{DynamicResource SpecColumnWidth}" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                            <Rectangle Classes="HDivider" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNote}" Text="{Binding Note}" />
+                            <ItemsControl ItemsSource="{Binding Facts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:WorkspaceFact">
+                                        <Grid ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource RowGapY}">
+                                            <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" TextWrapping="Wrap" />
+                                            <SelectableTextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
+                                                                 Classes.ErrorText="{Binding IsAlert}" Text="{Binding Shown}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <ItemsControl Grid.Column="0" ItemsSource="{Binding Actions}" IsVisible="{Binding HasActions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WorkspaceAction">
+                            <Button Classes="Outline" Content="{Binding Label}" Command="{Binding Command}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <controls:DialogFooter Grid.Column="1" CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

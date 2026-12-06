@@ -25,7 +25,7 @@ ShieldingVerifications: ID, DesignID, UnitID, Date, Surveyor, Method, Status, Re
 TestInstruments: ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, ActivityReferenceTime, MaxReading, ReadingUnit, Uid
 TestIssues: ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID, VerificationID, Uid
 TestSessions: ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status, OverallResult, Notes, CreatedDate, ModifiedDate, Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID, Uid, TemplateVersionID, SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate, UnitAttributes, FormulaRules
-Units: ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, Uid
+Units: ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, Uid
 """;
 
     private const string From640dd9b = """
@@ -44,7 +44,7 @@ ShieldingVerifications: ID, DesignID, UnitID, Date, Surveyor, Method, Status, Re
 TestInstruments: ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime, Uid
 TestIssues: ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID, VerificationID, Uid
 TestSessions: ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status, OverallResult, Notes, CreatedDate, ModifiedDate, Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID, Uid, TemplateVersionID, SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate, UnitAttributes, FormulaRules
-Units: ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, Uid
+Units: ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, Uid
 """;
 
     private const string FromPostOly17 = """
@@ -63,7 +63,7 @@ ShieldingVerifications: ID, DesignID, UnitID, Date, Surveyor, Method, Status, Re
 TestInstruments: ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime, Uid
 TestIssues: ID, SessionID, TestID, TestName, Severity, NotifiedDate, Responsible, OpenedDate, ResolvedDate, Resolution, RetestSessionID, VerificationID, Uid
 TestSessions: ID, UnitID, UnitType, ProtocolName, ProtocolVersion, TestDate, TestType, Physicist, Status, OverallResult, Notes, CreatedDate, ModifiedDate, SuiteVersionID, ReleaseID, OverrideMake, OverrideModel, AssignmentSource, ReportTemplate, Version, SignedBy, SignedCredentials, SignedDate, RetestOfSessionID, Uid, TemplateVersionID, UnitAttributes, FormulaRules
-Units: ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, Uid
+Units: ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, Uid
 """;
 
     /// <summary>The same tables after the upgrade of an old database made from the schema file <paramref name="schema"/>.</summary>

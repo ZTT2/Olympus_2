@@ -41,6 +41,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<SiteDocumentEditorView, SiteDocumentEditorViewModel>();
+        Dialog.Register<SpecSheetView, SpecSheetViewModel>();
         Toast = new ToastManager();
         Reload();
     }
@@ -64,10 +65,35 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
     [ObservableProperty] private WorkspaceNode? _selectedNode;
     [ObservableProperty] private string _filterText = string.Empty;
-    [ObservableProperty] private bool _needsAttentionOnly;
     [ObservableProperty] private string _treeSummary = string.Empty;
 
-    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText) || NeedsAttentionOnly;
+    /// <summary>The tree's modality drop-down: every modality, or one (the unit-type groups show only that one).</summary>
+    [ObservableProperty] private string _modalityFilter = AllModalities;
+
+    /// <summary>The tree's status drop-down (<see cref="StatusOptions"/>).</summary>
+    [ObservableProperty] private string _statusFilter = AllStatuses;
+
+    /// <summary>Retired units are left out of the tree unless this is ticked (out-of-service units always show, with a chip).</summary>
+    [ObservableProperty] private bool _showRetired;
+
+    public const string AllModalities = "All modalities";
+    public const string AllStatuses = "All units";
+    public const string StatusNeedsAttention = "Needs attention";
+    public const string StatusOverdue = "Overdue";
+    public const string StatusNeverTested = "Never tested";
+    public const string StatusDueSoon = "Due within 30 days";
+    public const string StatusOpenFollowUps = "Open follow-ups";
+    public const string StatusOutOfService = "Out of service";
+
+    public static IReadOnlyList<string> StatusOptions { get; } = new[]
+    {
+        AllStatuses, StatusNeedsAttention, StatusOverdue, StatusNeverTested, StatusDueSoon, StatusOpenFollowUps, StatusOutOfService
+    };
+
+    /// <summary>"All modalities" and the modalities the sites' units have.</summary>
+    [ObservableProperty] private IReadOnlyList<string> _modalityOptions = new[] { AllModalities };
+
+    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText) || ModalityFilter != AllModalities || StatusFilter != AllStatuses;
 
     /// <summary>No site at all yet (not the same as a filter hiding them).</summary>
     public bool HasNoSites => _tree is { Sites.Count: 0 };
@@ -77,13 +103,27 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
     partial void OnFilterTextChanged(string value) => RebuildTree();
 
-    partial void OnNeedsAttentionOnlyChanged(bool value) => RebuildTree();
+    partial void OnModalityFilterChanged(string value)
+    {
+        // The drop-down clears its selection while its list is replaced: that is "every modality", not a filter.
+        if (string.IsNullOrEmpty(value)) { ModalityFilter = AllModalities; return; }
+        RebuildTree();
+    }
+
+    partial void OnStatusFilterChanged(string value)
+    {
+        if (string.IsNullOrEmpty(value)) { StatusFilter = AllStatuses; return; }
+        RebuildTree();
+    }
+
+    partial void OnShowRetiredChanged(bool value) => RebuildTree();
 
     [RelayCommand]
     private void ClearFilter()
     {
         FilterText = string.Empty;
-        NeedsAttentionOnly = false;
+        ModalityFilter = AllModalities;
+        StatusFilter = AllStatuses;
     }
 
     /// <summary>Reload (F5): the tree and the record on screen are read again.</summary>
@@ -97,7 +137,17 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         {
             _tree = tree;
             TreeSummary = $"{tree.Sites.Count.Plural("site")} · {tree.Due.Count.Plural("unit")}";
-            var keep = SelectedNode?.Key ?? RecordKey ?? LastRecord;
+            var modalities = tree.Due.Select(d => GroupOf(d.Unit)).Distinct(StringComparer.CurrentCultureIgnoreCase)
+                .OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase).Prepend(AllModalities).ToList();
+            if (!modalities.SequenceEqual(ModalityOptions))
+            {
+                var chosen = ModalityFilter;
+                ModalityOptions = modalities;
+                ModalityFilter = modalities.Contains(chosen) ? chosen : AllModalities;
+            }
+
+            RebuildSitePicker();
+            var keep = SelectedRecordKey ?? RecordKey ?? LastRecord;
             if (keep is { } k) _expanded.Add(k.Site);
             else if (tree.Sites.FirstOrDefault()?.SiteID is { } first) { keep = (first, null); _expanded.Add(first); }
             RebuildTree(keep);
@@ -109,11 +159,15 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     public void Show(int siteId, int? unitId = null)
     {
         _expanded.Add(siteId);
-        if (Nodes.All(n => n.Key != (siteId, unitId)) && IsFiltering)
+        IsSitePickerOpen = false;
+        // The unit's group opens, and a retired unit brings the retired units back into the tree, so it can be selected.
+        if (unitId is { } u && _tree?.Due.FirstOrDefault(d => d.Unit.id == u) is { } shownDue)
         {
-            FilterText = string.Empty;
-            NeedsAttentionOnly = false;
+            _collapsedGroups.Remove(GroupKey(siteId, GroupOf(shownDue.Unit)));
+            if (UnitServiceStatus.IsRetired(shownDue.Unit.ServiceStatus)) ShowRetired = true;
         }
+
+        if (Nodes.All(n => n.IsGroup || n.Key != (siteId, unitId)) && IsFiltering) ClearFilter();
 
         RebuildTree((siteId, unitId));
         if (SelectedNode?.Key == (siteId, unitId)) return;
@@ -135,34 +189,39 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     private void RebuildTree((int Site, int? Unit)? keep = null)
     {
         if (_tree is not { } tree) return;
-        keep ??= SelectedNode?.Key ?? RecordKey;
+        keep ??= SelectedRecordKey ?? RecordKey;
         var words = FilterText.Trim();
         bool Match(string? text) => words.Length == 0 || text.ContainsText(words);
+        var hasUnitFilter = ModalityFilter != AllModalities || StatusFilter != AllStatuses;
         var nodes = new List<WorkspaceNode>();
         foreach (var site in tree.Sites)
         {
             var siteId = site.SiteID!.Value;
-            var all = tree.Due.Where(d => d.Unit.SiteID == siteId).ToList();
-            var shown = all.Where(d => (Match(Units.MakeModelLabel(d.Unit)) || Match(d.Unit.Room) || Match(d.Unit.SerialNumber) || Match(site.Name))
-                                       && (!NeedsAttentionOnly || NeedsAttention(d))).ToList();
-            if (shown.Count == 0 && (NeedsAttentionOnly || !Match(site.Name))) continue;
+            var all = tree.Due.Where(d => d.Unit.SiteID == siteId && (ShowRetired || !UnitServiceStatus.IsRetired(d.Unit.ServiceStatus))).ToList();
+            var shown = all.Where(d => (Match(site.Name) || Match(Units.MakeModelLabel(d.Unit)) || Match(d.Unit.Room) || Match(d.Unit.SerialNumber)
+                                        || Match(d.Unit.LocalID) || Match(d.Unit.Location) || Match(GroupOf(d.Unit)))
+                                       && PassesUnitFilters(d)).ToList();
+            if (shown.Count == 0 && (hasUnitFilter || !Match(site.Name))) continue;
 
             var expanded = IsFiltering || _expanded.Contains(siteId);
-            var overdue = all.Count(d => d.IsOverdue);
-            var open = all.Sum(d => OpenFollowUps(d));
-            var badges = new List<WorkspaceBadge>();
-            if (overdue > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Fail, $"{overdue} overdue"));
-            if (open > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, $"{open} open"));
+            var badges = AttentionBadges(all, includeDueSoon: false);
             nodes.Add(new WorkspaceNode(siteId, null, site.Name ?? "Site", all.Count.Plural("unit"), badges, expanded,
                 IsFiltering ? null : () => ToggleSite(siteId)));
             if (!expanded) continue;
-            foreach (var due in shown.OrderBy(d => Units.MakeModelLabel(d.Unit), StringComparer.CurrentCultureIgnoreCase))
+
+            // The units under their unit type (modality), each group with its own expander and count.
+            foreach (var group in shown.GroupBy(d => GroupOf(d.Unit), StringComparer.CurrentCultureIgnoreCase)
+                         .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
             {
-                var unitBadges = new List<WorkspaceBadge>();
-                if (due.IsOverdue) unitBadges.Add(WorkspaceBadge.Of(StatusBadgeCell.Fail, due.State == DueState.NeverTested ? "Never tested" : "Overdue"));
-                else if (due.IsDueSoon) unitBadges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, "Due soon"));
-                if (OpenFollowUps(due) is > 0 and var n) unitBadges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, n.ToString(System.Globalization.CultureInfo.CurrentCulture)));
-                nodes.Add(new WorkspaceNode(siteId, due.Unit.id, Units.MakeModelLabel(due.Unit), UnitLine(due.Unit), unitBadges));
+                var groupKey = GroupKey(siteId, group.Key);
+                var groupOpen = IsFiltering || !_collapsedGroups.Contains(groupKey);
+                var groupAll = all.Where(d => string.Equals(GroupOf(d.Unit), group.Key, StringComparison.CurrentCultureIgnoreCase)).ToList();
+                nodes.Add(new WorkspaceNode(siteId, null, group.Key, groupAll.Count.Plural("unit"), AttentionBadges(groupAll, includeDueSoon: false),
+                    groupOpen, IsFiltering ? null : () => ToggleGroup(groupKey), group: group.Key, count: groupAll.Count));
+                if (!groupOpen) continue;
+                foreach (var due in group.OrderBy(d => Units.MakeModelLabel(d.Unit), StringComparer.CurrentCultureIgnoreCase)
+                             .ThenBy(d => d.Unit.Room, StringComparer.CurrentCultureIgnoreCase))
+                    nodes.Add(new WorkspaceNode(siteId, due.Unit.id, Units.MakeModelLabel(due.Unit), TreeUnitLine(due.Unit), UnitBadges(due)));
             }
         }
 
@@ -171,7 +230,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         {
             Nodes.ReplaceAll(nodes);
             // A record hidden by the filter or a collapsed site keeps no tree selection, but its record stays on screen.
-            SelectedNode = keep is { } k ? nodes.FirstOrDefault(n => n.Key == k) : null;
+            SelectedNode = keep is { } k ? nodes.FirstOrDefault(n => !n.IsGroup && n.Key == k) : null;
         }
         finally
         {
@@ -186,7 +245,73 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     private int OpenFollowUps(DueItem due) =>
         due.Unit.id is { } id && _tree is { } t && t.OpenFollowUpsByUnit.TryGetValue(id, out var n) ? n : 0;
 
-    private bool NeedsAttention(DueItem due) => due.NeedsAttention || OpenFollowUps(due) > 0;
+    /// <summary>An in-service unit that is overdue, never tested or due soon, or any unit with an open follow-up.</summary>
+    private bool NeedsAttention(DueItem due) => (due.NeedsAttention && due.Unit.IsInService) || OpenFollowUps(due) > 0;
+
+    /// <summary>Whether a unit passes the modality and status drop-downs (the filter text is matched separately).</summary>
+    private bool PassesUnitFilters(DueItem due)
+    {
+        if (ModalityFilter != AllModalities && !string.Equals(GroupOf(due.Unit), ModalityFilter, StringComparison.CurrentCultureIgnoreCase))
+            return false;
+        var inService = due.Unit.IsInService;
+        return StatusFilter switch
+        {
+            StatusNeedsAttention => NeedsAttention(due),
+            StatusOverdue => inService && due.State == DueState.Overdue,
+            StatusNeverTested => inService && due.State == DueState.NeverTested,
+            StatusDueSoon => inService && due.IsDueSoon,
+            StatusOpenFollowUps => OpenFollowUps(due) > 0,
+            StatusOutOfService => !inService,
+            _ => true
+        };
+    }
+
+    /// <summary>The unit-type group a unit is listed under in the tree: its modality ("Other" when it has none).</summary>
+    internal static string GroupOf(Units unit) =>
+        Modalities.Normalize(unit.Modality) ?? (string.IsNullOrWhiteSpace(unit.Modality) ? "Other" : unit.Modality.Trim());
+
+    /// <summary>
+    /// A unit's second line in the tree: where it is and what tells it apart from a unit of the same make and model
+    /// (room, local ID, else serial number). The modality is the group above it.
+    /// </summary>
+    internal static string TreeUnitLine(Units unit)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(unit.Room)) parts.Add(unit.Room.Trim());
+        if (!string.IsNullOrWhiteSpace(unit.LocalID)) parts.Add("ID " + unit.LocalID.Trim());
+        if (parts.Count < 2 && !string.IsNullOrWhiteSpace(unit.SerialNumber)) parts.Add("SN " + unit.SerialNumber.Trim());
+        if (parts.Count == 0 && !string.IsNullOrWhiteSpace(unit.Location)) parts.Add(unit.Location.Trim());
+        return parts.Count > 0 ? string.Join(" · ", parts) : "No room or serial number";
+    }
+
+    /// <summary>A unit's chips: out of service or retired, else its due state; then its open follow-ups.</summary>
+    private List<WorkspaceBadge> UnitBadges(DueItem due)
+    {
+        var badges = new List<WorkspaceBadge>();
+        if (!due.Unit.IsInService) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Neutral, UnitServiceStatus.Normalize(due.Unit.ServiceStatus)));
+        else if (due.IsOverdue) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Fail, due.State == DueState.NeverTested ? "Never tested" : "Overdue"));
+        else if (due.IsDueSoon) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, "Due soon"));
+        if (OpenFollowUps(due) is > 0 and var n) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, n.Plural("open follow-up")));
+        return badges;
+    }
+
+    /// <summary>A site's or group's chips: how many in-service units are overdue (or never tested) and how many follow-ups are open.</summary>
+    private List<WorkspaceBadge> AttentionBadges(IReadOnlyCollection<DueItem> units, bool includeDueSoon)
+    {
+        var overdue = units.Count(d => d.Unit.IsInService && d.IsOverdue);
+        var soon = includeDueSoon ? units.Count(d => d.Unit.IsInService && d.IsDueSoon) : 0;
+        var open = units.Sum(OpenFollowUps);
+        var badges = new List<WorkspaceBadge>();
+        if (overdue > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Fail, $"{overdue.ToString(System.Globalization.CultureInfo.CurrentCulture)} overdue"));
+        if (soon > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, $"{soon.ToString(System.Globalization.CultureInfo.CurrentCulture)} due soon"));
+        if (open > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, $"{open.ToString(System.Globalization.CultureInfo.CurrentCulture)} open"));
+        return badges;
+    }
+
+    /// <summary>The unit-type groups the user has folded, by site and modality (open by default).</summary>
+    private readonly HashSet<string> _collapsedGroups = new(StringComparer.CurrentCultureIgnoreCase);
+
+    private static string GroupKey(int siteId, string group) => $"{siteId.ToString(System.Globalization.CultureInfo.InvariantCulture)}|{group}";
 
     private void ToggleSite(int siteId)
     {
@@ -194,11 +319,21 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         RebuildTree();
     }
 
+    private void ToggleGroup(string key)
+    {
+        if (!_collapsedGroups.Remove(key)) _collapsedGroups.Add(key);
+        RebuildTree();
+    }
+
     partial void OnSelectedNodeChanged(WorkspaceNode? value)
     {
-        if (_rebuildingTree || value is null) return;
+        // A group line is not a record: choosing it with the keyboard leaves the record on screen as it is.
+        if (_rebuildingTree || value is null || value.IsGroup) return;
         LoadRecord(value.Key);
     }
+
+    /// <summary>The selected tree line's record key; null for none or for a modality group line (which shares its site's key).</summary>
+    private (int Site, int? Unit)? SelectedRecordKey => SelectedNode is { IsGroup: false } n ? n.Key : null;
 
     /// <summary>The key of the record on screen, or null.</summary>
     private (int Site, int? Unit)? RecordKey => _record is { } r ? (r.Site.SiteID!.Value, r.Unit?.id) : null;
@@ -308,15 +443,17 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         if (record.Unit is not null)
         {
             var due = record.Units[0];
-            badges.Add(DueBadge(due, () => GoTo(WorkspaceTabKind.Tests)));
+            // A unit out of service or retired shows that instead of a due state (it is not counted as overdue).
+            if (!record.Unit.IsInService) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Neutral, UnitServiceStatus.Normalize(record.Unit.ServiceStatus)));
+            else badges.Add(DueBadge(due, () => GoTo(WorkspaceTabKind.Tests)));
             if (open > 0) badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Warning, openText, () => GoTo(WorkspaceTabKind.FollowUps)));
             if (record.ReferenceModel is not null)
                 badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Accent, "Reference model linked", () => GoTo(WorkspaceTabKind.ReferenceModel)));
             return badges;
         }
 
-        var overdue = record.Units.Where(d => d.IsOverdue).ToList();
-        var soon = record.Units.Where(d => d.IsDueSoon).ToList();
+        var overdue = record.Units.Where(d => d.IsOverdue && d.Unit.IsInService).ToList();
+        var soon = record.Units.Where(d => d.IsDueSoon && d.Unit.IsInService).ToList();
         if (overdue.Count > 0)
             badges.Add(WorkspaceBadge.Of(StatusBadgeCell.Fail, $"{overdue.Count} overdue", () => GoTo(WorkspaceTabKind.Units, UnitKey(overdue[0].Unit))));
         if (soon.Count > 0)

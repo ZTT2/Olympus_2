@@ -1,10 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Dosimetry;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using Olympus_2.Services.Reporting;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -48,10 +55,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (s.Count is { } c) badges.Add(WorkspaceBadge.Of(c.Failed > 0 ? StatusBadgeCell.Fail : StatusBadgeCell.Pass, c.Text));
         badges.Add(session.IsSigned ? WorkspaceBadge.Of(StatusBadgeCell.Accent, "Signed") : WorkspaceBadge.Of(StatusBadgeCell.Pending, "Not signed"));
         var failed = s.Count?.FailedTests ?? Array.Empty<string>();
-        var actions = new List<WorkspaceAction>
-        {
-            WorkspaceAction.Of("Open in Equipment Manager", () => OpenInEquipmentManager(s.Unit, DashboardDestination.TestResultsTab), primary: true)
-        };
+        var actions = new List<WorkspaceAction>(SessionActions(r, s, primary: true));
         if (r.Unit is null) actions.Add(OpenUnitRecordAction(s.Unit));
         return new WorkspaceDetail($"{session.ProtocolName ?? session.TestType} · {session.TestDate.ToIsoDay()}",
             $"{Units.MakeModelLabel(s.Unit)} · {UnitLine(s.Unit)}", badges,
@@ -66,6 +70,50 @@ public sealed partial class SiteWorkspaceViewModel
             },
             new[] { new WorkspaceSection("Failed tests", failed.Count > 0 ? failed : new[] { "None. Every judged test passed." }) },
             actions);
+    }
+
+    /// <summary>Open Test (the session in Equipment Manager's Testing tab) and View Report (the client-copy PDF in the document viewer), on a Tests row and in its details pane.</summary>
+    private WorkspaceAction[] SessionActions(WorkspaceRecordData r, WorkspaceSession s, bool primary = false) => new[]
+    {
+        WorkspaceAction.Of("Open Test", () => OpenTest(s), primary),
+        WorkspaceAction.Of("View Report", () => _ = ViewReport(r.Site, s))
+    };
+
+    private void OpenTest(WorkspaceSession s) =>
+        OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.EquipmentManager, s.Unit.SiteID, s.Unit.id,
+            DashboardDestination.TestResultsTab, s.Session.Id));
+
+    /// <summary>True while View Report builds a PDF, so a double click makes one report, not two.</summary>
+    private bool _buildingReport;
+
+    private async Task ViewReport(Sites site, WorkspaceSession s)
+    {
+        if (_buildingReport) return;
+        _buildingReport = true;
+        var unit = s.Unit;
+        string? file = null;
+        string title = $"{s.Session.ProtocolName ?? s.Session.TestType} · {s.Session.TestDate.ToIsoDay()}";
+        try
+        {
+            if (!await TryAsync("Open Report", async () =>
+                {
+                    var session = await Task.Run(() => s.Session.Id is { } id ? TestManager.GetSession(id) : null)
+                                  ?? throw new InvalidOperationException("The test no longer exists.");
+                    var pdf = await TestReportService.GeneratePdfAsync(site, unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
+                    file = TempReportFile.PathFor(TestReportService.DefaultFileName(site, unit, session));
+                    await File.WriteAllBytesAsync(file, pdf);
+                }, failure: "Could not create the report."))
+                return;
+        }
+        finally
+        {
+            _buildingReport = false;
+        }
+
+        if (file is not { } path) return;
+        var viewer = new DocumentViewerViewModel(Dialog, title, path, ownsTemporaryFile: true);
+        Dialog.CreateDialog(viewer).Dismissible().Show();
+        _ = viewer.LoadAsync();
     }
 
     private WorkspaceDetail? IssueDetail(WorkspaceRecordData r, string key)

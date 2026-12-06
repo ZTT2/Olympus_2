@@ -32,6 +32,30 @@ public class Units
     /// <summary>The date the unit was made (date part only); null when not known. Formulas read it as {unit.manufactureDate}.</summary>
     public System.DateTime? ManufactureDate { get; set; }
 
+    /// <summary>In service, Out of service or Retired (<see cref="UnitServiceStatus"/>); null reads as In service.</summary>
+    public string? ServiceStatus { get; set; }
+
+    /// <summary>The date the unit was installed at its site (date part only); null when not known.</summary>
+    public System.DateTime? InstallDate { get; set; }
+
+    /// <summary>The date of the unit's acceptance test (date part only); null when not known.</summary>
+    public System.DateTime? AcceptanceTestDate { get; set; }
+
+    /// <summary>The unit's software version as the console shows it.</summary>
+    public string? SoftwareVersion { get; set; }
+
+    /// <summary>Where the room is on the site: building, floor or wing (the room itself is <see cref="Room"/>).</summary>
+    public string? Location { get; set; }
+
+    /// <summary>Who services the unit: company, engineer, phone.</summary>
+    public string? ServiceContact { get; set; }
+
+    /// <summary>The service contract number.</summary>
+    public string? ServiceContract { get; set; }
+
+    /// <summary>True unless the unit is out of service or retired.</summary>
+    public bool IsInService => UnitServiceStatus.IsInService(ServiceStatus);
+
     /// <summary>A new object with every property copied: an editor works on this and writes it back with <see cref="CopyFrom"/> only after the save succeeded.</summary>
     public Units Clone()
     {
@@ -61,6 +85,13 @@ public class Units
         ReferenceModelID = other.ReferenceModelID;
         TestIntervalMonths = other.TestIntervalMonths;
         ManufactureDate = other.ManufactureDate;
+        ServiceStatus = other.ServiceStatus;
+        InstallDate = other.InstallDate;
+        AcceptanceTestDate = other.AcceptanceTestDate;
+        SoftwareVersion = other.SoftwareVersion;
+        Location = other.Location;
+        ServiceContact = other.ServiceContact;
+        ServiceContract = other.ServiceContract;
     }
 
     /// <summary>Short unit label: "Make Model", falling back to the modality (file names, search, the test schedule).</summary>
