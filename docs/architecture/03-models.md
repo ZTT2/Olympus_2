@@ -811,13 +811,28 @@ The small text helpers that managers and view models used to copy privately (WP-
 
 `Models/Units.cs` · 71 lines
 
-Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `PhotoPath`, `LastTested`, `CurrentStatus`, `Notes`, `Owner`, `Room`, `ReferenceModelID` (the Resources reference model it instantiates), `TestIntervalMonths` (own interval; null = standard, 0 = not scheduled) and `ManufactureDate`. Read and written by `EquipmentManager`.
+Plain data class `Units` (an equipment unit): `id`, `SiteID`, `Modality`, `Make`, `Model`, `SerialNumber`, `ModelNumber`, `LocalID`, `Department`, `PhotoPath`, `LastTested`, `CurrentStatus`, `Notes`, `Owner`, `Room`, `ReferenceModelID` (the Resources reference model it instantiates), `TestIntervalMonths` (own interval; null = standard, 0 = not scheduled), `ManufactureDate`, and the lifecycle and technical fields `ServiceStatus` (null = In service), `InstallDate`, `AcceptanceTestDate`, `SoftwareVersion`, `Location` (building, floor), `ServiceContact` and `ServiceContract`. Read and written by `EquipmentManager`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
 | `Units` (class) | - | - | Auto-properties only. |
+| `Units.IsInService` | - | bool | `UnitServiceStatus.IsInService(ServiceStatus)`. |
 | `Units.Clone` / `CopyFrom` | `other` (Units) for `CopyFrom` | Units / void | As `Sites.Clone` / `CopyFrom`, for the unit editor (reflection test covers every property). |
 | `Units.MakeModelLabel` (static) | `unit` (Units) | string | "Make Model" without blanks, else the modality, else "Unit". Used for file names, search hits and the test schedule; `ExportService.UnitLabel` calls it. |
+
+### UnitServiceStatus.cs
+
+`Models/UnitServiceStatus.cs`
+
+The three service statuses of a unit and their stored form (column `Units.ServiceStatus`).
+
+| Member | Inputs | Output | What it does |
+|---|---|---|---|
+| `InService` / `OutOfService` / `Retired` (const) | - | string | "In service", "Out of service", "Retired". |
+| `All` | - | IReadOnlyList<string> | The three, for the unit editor's drop-down. |
+| `Normalize` | `value` (string?) | string | A known status in any case (trimmed) is its canonical spelling; anything else, null included, is In service. |
+| `IsInService` / `IsRetired` | `value` (string?) | bool | After `Normalize`. |
+| `ToStored` | `value` (string?) | string? | Null for In service (so old rows and new rows agree), else the canonical text. |
 
 ### User.cs
 

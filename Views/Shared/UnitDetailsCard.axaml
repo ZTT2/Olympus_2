@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              x:Class="Olympus_2.Views.UnitDetailsCard"
              x:DataType="views:UnitDetailsCard">
@@ -85,9 +86,97 @@
                         <TextBlock Classes="FieldValue" TextWrapping="Wrap"
                                    Text="{Binding $parent[views:UnitDetailsCard].Details.TestInterval, TargetNullValue='—'}" />
                     </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Service status" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Classes.ErrorText="{Binding $parent[views:UnitDetailsCard].Details.IsOutOfService, FallbackValue=False}"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.ServiceStatus, FallbackValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Location" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.Location, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Software version" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.SoftwareVersion, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Manufactured" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.Manufactured, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Installed" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.Installed, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Acceptance test" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.AcceptanceTest, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Service contact" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.ServiceContact, TargetNullValue='—'}" />
+                    </StackPanel>
+                    <StackPanel Classes="DetailField">
+                        <TextBlock Classes="FieldLabel" Text="Service contract" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.ServiceContract, TargetNullValue='—'}" />
+                    </StackPanel>
                 </WrapPanel>
             </StackPanel>
         </Grid>
+
+        <!-- The reference model's values (kV settings, focal spots, detector…): what every unit of this make and model shares -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding $parent[views:UnitDetailsCard].Details.HasModelSpecs, FallbackValue=False}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="MODEL SPECIFICATIONS" />
+                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding $parent[views:UnitDetailsCard].Details.ReferenceModelName, FallbackValue=''}" /><Run Text=" · " /><Run Text="{Binding $parent[views:UnitDetailsCard].Details.ReferenceCompleteness, FallbackValue=''}" />
+                </TextBlock>
+                <Button Grid.Column="2" Classes="Ghost" Command="{Binding $parent[views:UnitDetailsCard].ExpandCommand}"
+                        IsVisible="{Binding $parent[views:UnitDetailsCard].ExpandCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        ToolTip.Tip="Open the unit's details and model specifications in a large window" AutomationProperties.Name="Expand">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Maximize2" />
+                        <TextBlock Text="Expand" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <Rectangle Classes="HDivider" />
+            <ScrollViewer MaxHeight="{DynamicResource CardBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding $parent[views:UnitDetailsCard].Details.ModelSpecs, FallbackValue={x:Null}}"
+                              Margin="{DynamicResource ScrollGutterMargin}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceLg}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:WorkspaceSpecSection">
+                            <StackPanel Width="{DynamicResource SpecColumnWidth}" Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" />
+                                <ItemsControl ItemsSource="{Binding Facts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:WorkspaceFact">
+                                            <Grid ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource RowGapY}">
+                                                <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
+                                                           Text="{Binding Shown}" TextWrapping="Wrap" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
 
         <StackPanel Spacing="{DynamicResource SpaceSm}">
             <TextBlock Classes="GroupLabel" Text="NOTES" />

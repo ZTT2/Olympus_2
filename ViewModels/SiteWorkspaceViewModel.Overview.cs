@@ -7,6 +7,7 @@ using Lucide.Avalonia;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -38,17 +39,10 @@ public sealed partial class SiteWorkspaceViewModel
 
         if (r.Unit is { } unit)
         {
-            var due = r.Units[0];
+            var specs = UnitDetailSections(r, unit);
             var details = new OverviewCard("Unit details", Modalities.Normalize(unit.Modality) ?? unit.Modality ?? "", Array.Empty<OverviewItem>(),
-                new[]
-                {
-                    new WorkspaceFact("Make and model", Units.MakeModelLabel(unit)),
-                    new WorkspaceFact("Room", unit.Room),
-                    new WorkspaceFact("Serial number", unit.SerialNumber),
-                    new WorkspaceFact("Last tested", unit.LastTested?.ToIsoDay()),
-                    new WorkspaceFact("Next due", due.NextDue?.ToIsoDay(), due.IsOverdue),
-                    new WorkspaceFact("Reference model", r.ReferenceModel?.DisplayName)
-                }, Array.Empty<ActivityEvent>(), "");
+                Array.Empty<WorkspaceFact>(), Array.Empty<ActivityEvent>(), "", Sections: specs,
+                Expand: new RelayCommand(() => ShowUnitDetails(r, unit, specs)));
             var reports = ListCard("Attached reports", r.Reports.Count.Plural("attached report"),
                 r.Reports.Take(3).Select(x => new OverviewItem(x.Report.Title ?? "Report",
                     $"{(x.Report.ReportDate ?? x.Report.AddedDate)?.ToIsoDay() ?? "—"} · {x.Report.ReportType}",
@@ -133,6 +127,41 @@ public sealed partial class SiteWorkspaceViewModel
         return events.Where(e => e.When.Date <= r.Today).OrderByDescending(e => e.When).Take(ActivityLength).ToList();
     }
 
+    /// <summary>
+    /// The Unit details card: the unit's own facts, then its reference model's values by section (kV settings, focal spots, detector…),
+    /// so nothing has to be looked up on the Resources page.
+    /// </summary>
+    private static IReadOnlyList<WorkspaceSpecSection> UnitDetailSections(WorkspaceRecordData r, Units unit)
+    {
+        var sections = new List<WorkspaceSpecSection> { UnitSpecs.UnitSection(unit, r.Units.FirstOrDefault()) };
+        if (r.ReferenceModel is { } model)
+        {
+            sections.Add(new WorkspaceSpecSection("Reference model",
+                new[] { new WorkspaceFact("Model", model.DisplayName), new WorkspaceFact("Filled", UnitSpecs.Completeness(model)) },
+                model.FilledCount < ReferenceModelSchema.FieldsFor(model.Modality, model.UnitType).Count(f => f.IsCore)
+                    ? "Values below come from the reference model. Fill the empty ones on the Resources page and every unit of this model shows them."
+                    : "Values below come from the reference model and are shared by every unit of this model."));
+            sections.AddRange(r.Specs);
+        }
+        else
+        {
+            sections.Add(new WorkspaceSpecSection("Reference model", new[] { new WorkspaceFact("Model", null, IsAlert: true) },
+                "No reference model is linked. Choose the make and model in Edit Unit to show the model's values here."));
+        }
+
+        return sections;
+    }
+
+    /// <summary>The Unit details card's Expand button: every section in a large dialog over the dimmed page.</summary>
+    private void ShowUnitDetails(WorkspaceRecordData r, Units unit, IReadOnlyList<WorkspaceSpecSection> sections)
+    {
+        var actions = new List<(string, Action)> { ("Edit Unit…", () => OpenUnitEditor(r.Site, unit)) };
+        if (r.ReferenceModel is not null)
+            actions.Add(("Open in Resources", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.Resource))));
+        var sheet = new SpecSheetViewModel(Dialog, Units.MakeModelLabel(unit), RecordHint, sections, actions);
+        Dialog.CreateDialog(sheet).Dismissible().Show();
+    }
+
     private static string WhereOf(WorkspaceRecordData r, Units unit) =>
         r.Unit is not null ? UnitLine(unit) : $"{Units.MakeModelLabel(unit)}{(string.IsNullOrWhiteSpace(unit.Room) ? "" : " · " + unit.Room)}";
 
@@ -142,7 +171,8 @@ public sealed partial class SiteWorkspaceViewModel
     [ObservableProperty] private string _referenceTitle = string.Empty;
     [ObservableProperty] private string _referenceHint = string.Empty;
     [ObservableProperty] private string _referenceCompleteness = string.Empty;
-    [ObservableProperty] private IReadOnlyList<WorkspaceFact> _referenceFacts = Array.Empty<WorkspaceFact>();
+    /// <summary>Every value the reference model holds, by section (empty Core fields read "Not set").</summary>
+    [ObservableProperty] private IReadOnlyList<WorkspaceSpecSection> _referenceSections = Array.Empty<WorkspaceSpecSection>();
     [ObservableProperty] private IReadOnlyList<OverviewItem> _sameModelUnits = Array.Empty<OverviewItem>();
     [ObservableProperty] private string _sameModelTitle = string.Empty;
     [ObservableProperty] private IReadOnlyList<WorkspaceAction> _referenceActions = Array.Empty<WorkspaceAction>();
@@ -163,11 +193,10 @@ public sealed partial class SiteWorkspaceViewModel
             return;
         }
 
-        var core = ReferenceModelSchema.FieldsFor(model.Modality, model.UnitType).Where(f => f.IsCore).ToList();
         ReferenceTitle = model.DisplayName;
         ReferenceHint = "Reference model · " + (model.UnitType ?? model.Modality);
-        ReferenceCompleteness = core.Count == 0 ? "No core fields" : $"{model.FilledCount} of {core.Count} core fields filled";
-        ReferenceFacts = core.Select(f => new WorkspaceFact(f.Label, model[f.Key])).ToList();
+        ReferenceCompleteness = UnitSpecs.Completeness(model);
+        ReferenceSections = r.Specs;
         SameModelTitle = r.SameModelUnits.Count.Plural("other unit uses this model", "other units use this model");
         SameModelUnits = r.SameModelUnits.Select(x => new OverviewItem(Units.MakeModelLabel(x.Unit),
             $"{x.SiteName} · {x.Unit.Room ?? "no room"}", null, new RelayCommand(() => OpenUnit(x.Unit)))).ToList();

@@ -442,7 +442,8 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                        <Button Name="PART_CancelButton" Classes="Outline" Command="{TemplateBinding CancelCommand}">
+                        <Button Name="PART_CancelButton" Classes="Outline" Command="{TemplateBinding CancelCommand}"
+                                ToolTip.Tip="{Binding CancelText, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0} (Esc)'}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="X" />
                                 <TextBlock Text="{TemplateBinding CancelText}" />
@@ -450,6 +451,7 @@
                         </Button>
                         <Button Name="PART_PrimaryButton" Classes="Primary" Command="{TemplateBinding PrimaryCommand}"
                                 IsEnabled="{TemplateBinding IsPrimaryEnabled}"
+                                ToolTip.Tip="{Binding PrimaryText, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0} (Ctrl+S)'}"
                                 IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="{TemplateBinding PrimaryIcon}" />

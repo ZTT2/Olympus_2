@@ -94,6 +94,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog = new DialogManager();
         Dialog.Register<SiteEditorView, SiteEditorViewModel>();
         Dialog.Register<UnitEditorView, UnitEditorViewModel>();
+        Dialog.Register<SpecSheetView, SpecSheetViewModel>();
         Dialog.Register<UnitReportEditorView, UnitReportEditorViewModel>();
         Dialog.Register<ServiceCallEditorView, ServiceCallEditorViewModel>();
         Dialog.Register<UnitComponentEditorView, UnitComponentEditorViewModel>();

@@ -34,25 +34,40 @@ public sealed record WorkspaceBadge(string Kind, string Text, IRelayCommand? Go 
         new(kind, text, go is null ? null : new RelayCommand(go));
 }
 
-/// <summary>One line of the "Sites and units" tree: a site (with its expander) or one of its units.</summary>
+/// <summary>
+/// One line of the "Sites and units" tree: a site (with its expander), a unit-type group under it (a modality, with its
+/// expander and unit count; not a record, so choosing it opens nothing) or one of its units.
+/// </summary>
 public sealed partial class WorkspaceNode : ObservableObject
 {
     public WorkspaceNode(int siteId, int? unitId, string title, string subtitle, IReadOnlyList<WorkspaceBadge> badges,
-        bool isExpanded = false, Action? toggle = null)
+        bool isExpanded = false, Action? toggle = null, string? group = null, int count = 0)
     {
         SiteId = siteId;
         UnitId = unitId;
         Title = title;
         Subtitle = subtitle;
         Badges = badges;
+        Group = group;
+        Count = count;
         _isExpanded = isExpanded;
         if (toggle is not null) ToggleCommand = new RelayCommand(toggle);
     }
 
     public int SiteId { get; }
     public int? UnitId { get; }
-    public bool IsSite => UnitId is null;
+
+    /// <summary>The group's modality (a group line only).</summary>
+    public string? Group { get; }
+
+    /// <summary>How many units a group line holds (all of them, not only those the filter shows).</summary>
+    public int Count { get; }
+
+    public string CountText => Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
+    public bool IsGroup => Group is not null;
+    public bool IsSite => UnitId is null && Group is null;
     public bool IsUnit => UnitId is not null;
+    public bool HasBadges => Badges.Count > 0;
     public string Title { get; }
     public string Subtitle { get; }
     public IReadOnlyList<WorkspaceBadge> Badges { get; }
@@ -97,9 +112,14 @@ public sealed record WorkspaceCell(string Text, string? BadgeKind = null, double
 }
 
 /// <summary>A row of a tab's list: its title and second line, then cells under the other columns.</summary>
-public sealed record WorkspaceRow(string Key, string Title, string Subtitle, IReadOnlyList<WorkspaceCell> Cells)
+public sealed record WorkspaceRow(string Key, string Title, string Subtitle, IReadOnlyList<WorkspaceCell> Cells,
+    IReadOnlyList<WorkspaceAction>? Actions = null)
 {
     public bool HasSubtitle => !string.IsNullOrWhiteSpace(Subtitle);
+
+    /// <summary>Buttons at the end of the row (a test's Open and Report), so the common action needs no details pane.</summary>
+    public IReadOnlyList<WorkspaceAction> RowActions => Actions ?? Array.Empty<WorkspaceAction>();
+    public bool HasRowActions => RowActions.Count > 0;
 }
 
 /// <summary>A label and value in a details pane or a card ("Serial number", "11042"); an empty value reads "Not set".</summary>
@@ -152,11 +172,20 @@ public sealed record OverviewCard(
     IReadOnlyList<WorkspaceFact> Facts,
     IReadOnlyList<ActivityEvent> Events,
     string EmptyText,
-    IRelayCommand? ViewAll = null)
+    IRelayCommand? ViewAll = null,
+    IReadOnlyList<WorkspaceSpecSection>? Sections = null,
+    IRelayCommand? Expand = null)
 {
     public bool HasViewAll => ViewAll is not null;
     public bool HasItems => Items.Count > 0;
     public bool HasFacts => Facts.Count > 0;
     public bool HasEvents => Events.Count > 0;
-    public bool IsEmpty => Items.Count == 0 && Facts.Count == 0 && Events.Count == 0;
+
+    /// <summary>Titled groups of facts (Unit details: the unit, then its reference model's values), scrolled inside the card.</summary>
+    public IReadOnlyList<WorkspaceSpecSection> SpecSections => Sections ?? Array.Empty<WorkspaceSpecSection>();
+    public bool HasSections => SpecSections.Count > 0;
+
+    /// <summary>The card's Expand button: the same content in a large dialog.</summary>
+    public bool CanExpand => Expand is not null;
+    public bool IsEmpty => Items.Count == 0 && Facts.Count == 0 && Events.Count == 0 && SpecSections.Count == 0;
 }

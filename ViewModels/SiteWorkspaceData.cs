@@ -41,8 +41,12 @@ public sealed record WorkspaceRecordData(
     IReadOnlyList<SiteDocument> Documents,
     ReferenceModel? ReferenceModel,
     IReadOnlyList<(Units Unit, string SiteName)> SameModelUnits,
-    DateTime Today)
+    DateTime Today,
+    IReadOnlyList<WorkspaceSpecSection>? ModelSpecs = null)
 {
+    /// <summary>The reference model's values by section (<see cref="UnitSpecs.ModelSections"/>); empty without a linked model.</summary>
+    public IReadOnlyList<WorkspaceSpecSection> Specs => ModelSpecs ?? Array.Empty<WorkspaceSpecSection>();
+
     public IEnumerable<TestIssue> OpenFollowUps => FollowUps.Where(i => i.IsOpen);
     public Units? UnitById(int id) => Units.FirstOrDefault(u => u.Unit.id == id)?.Unit;
 }
@@ -116,6 +120,7 @@ public static class SiteWorkspaceData
         }
 
         return new WorkspaceRecordData(site, unit, due, workspaceSessions, followUps, doses, shielding, reports, contacts,
-            documents, model, sameModel, today.Date);
+            documents, model, sameModel, today.Date,
+            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName));
     }
 }

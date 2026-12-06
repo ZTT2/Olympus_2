@@ -176,7 +176,11 @@ public partial class HomeViewModel : PageViewModel
         switch (destination.Page)
         {
             case ApplicationPageNames.EquipmentManager:
-                OpenEquipmentManager(equipment => equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab));
+                OpenEquipmentManager(equipment =>
+                {
+                    equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
+                    if (destination is { SessionId: { } session, UnitId: { } unit }) equipment.Testing.RevealSession(unit, session, open: true);
+                });
                 break;
             case ApplicationPageNames.TestEquipment:
                 GoToTestEquipmentCommand.Execute(null);

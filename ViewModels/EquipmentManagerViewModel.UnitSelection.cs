@@ -102,6 +102,55 @@ public partial class EquipmentManagerViewModel
         });
     }
 
+    /// <summary>
+    /// Reads the selected unit's reference model and puts its values (kV settings, focal spots, detector…) on the Details tab, so
+    /// the model never has to be looked up on the Resources page.
+    /// </summary>
+    private void UpdateSelectedUnitModel(Units? unit)
+    {
+        if (unit?.ReferenceModelID is not { } modelId)
+        {
+            Loading.Forget("the unit's reference model");
+            return;
+        }
+
+        var unitId = unit.id;
+        _ = Loading.Run("the unit's reference model", () =>
+        {
+            var model = ReferenceDataManager.GetReferenceModel(modelId);
+            return model is null
+                ? ((ReferenceModel Model, IReadOnlyList<WorkspaceSpecSection> Specs)?)null
+                : (model, UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName));
+        }, read =>
+        {
+            if (read is not { } r || SelectedUnitItem?.id != unitId || SelectedUnit is not { } details) return;
+            SelectedUnit = details with
+            {
+                ReferenceModelName = r.Model.DisplayName,
+                ReferenceCompleteness = UnitSpecs.Completeness(r.Model),
+                ModelSpecs = r.Specs
+            };
+        });
+    }
+
+    /// <summary>The Details tab's Expand: the unit's facts and its reference model's values in a large dialog.</summary>
+    [RelayCommand]
+    private void ExpandUnitDetails()
+    {
+        if (SelectedUnitItem is not { } unit || SelectedUnit is not { } details) return;
+        var sections = new List<WorkspaceSpecSection> { UnitSpecs.UnitSection(unit, null, details.NextDue, details.TestInterval) };
+        if (details.ReferenceModelName is { } name)
+        {
+            sections.Add(new WorkspaceSpecSection("Reference model",
+                new[] { new WorkspaceFact("Model", name), new WorkspaceFact("Filled", details.ReferenceCompleteness) }));
+            sections.AddRange(details.ModelSpecs);
+        }
+
+        Dialog.CreateDialog(new SpecSheetViewModel(Dialog, Units.MakeModelLabel(unit),
+                string.Join(" · ", new[] { details.Modality, unit.Room, SelectedSite?.Name }.Where(s => !string.IsNullOrWhiteSpace(s))), sections))
+            .Dismissible().Show();
+    }
+
     /// <summary>Opens the summary of every unit of a modality at the selected site.</summary>
     [RelayCommand]
     private void ShowSiteSummary()
@@ -123,6 +172,7 @@ public partial class EquipmentManagerViewModel
             ? null
             : SelectedUnitDetails.For(unit) with { NextDue = sameUnitDue?.NextDue, TestInterval = sameUnitDue?.TestInterval };
         UpdateSelectedUnitDue(unit);
+        UpdateSelectedUnitModel(unit);
         UpdateSelectedUnitStatus(unit);
         _ = ShowUnitPhotoAsync(unit?.PhotoPath);
         var shown = unit is not null && IsVisible(unit.SiteID) ? unit : null;
