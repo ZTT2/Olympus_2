@@ -137,6 +137,45 @@ public class CtConsoleCardsTests
     }
 
     [Fact]
+    public void The_Siemens_scan_card_is_laid_out_as_syngo_lays_it_out()
+    {
+        var scan = Editor(CtCards.Siemens, ("scanMode", CtParameters.Helical), ("tcm", "CARE Dose4D"), ("refMas", "370"), ("kvp", "100"));
+        scan.Open("Scan", null);
+        var tab = scan.SelectedCard!.SelectedTab!;
+        Assert.Equal(new[] { "refMas", "effectiveMas", "tcm", "careKv", "kvp" }, tab.Left.Take(5).Select(e => e.Key).ToArray());   // dose, top left
+        Assert.Equal(new[] { "sliceWidth", "collimation", "pitch" }, tab.Right.Take(3).Select(e => e.Key).ToArray());                // slice, top right
+        Assert.Contains(tab.Right, e => e.Key == "scanStart");
+
+        // CARE Dose4D is the console's tick box: unticked hides the quality reference mAs.
+        var care = scan.Editors["tcm"];
+        Assert.True(care.IsToggle);
+        Assert.False(care.IsChoice);
+        Assert.True(care.IsOn);
+        care.IsOn = false;
+        Assert.Equal("Off", scan.Value("tcm"));
+        Assert.False(scan.Editors["refMas"].IsShown);
+        care.IsOn = true;
+        Assert.Equal("CARE Dose4D", scan.Value("tcm"));
+        Assert.True(scan.Editors["refMas"].IsShown);
+        Assert.Equal("370", scan.ToScan().Values["refMas"]);
+
+        // Not set, or another make's modulation, shows ticked (as the ref. mAs shows) and is kept as it is.
+        Assert.True(Editor(CtCards.Siemens, ("scanMode", CtParameters.Helical)).Editors["tcm"].IsOn);
+        var fromGe = Editor(CtCards.Siemens, ("scanMode", CtParameters.Helical), ("tcm", "Smart mA"));
+        Assert.True(fromGe.Editors["tcm"].IsOn);
+        Assert.Equal("Smart mA", fromGe.ToScan().Values["tcm"]);
+        Assert.False(Editor(CtCards.Canon, ("scanMode", CtParameters.Helical)).Editors.ContainsKey("api"));   // syngo's own
+    }
+
+    [Fact]
+    public void The_header_reads_like_the_consoles()
+    {
+        var scan = Editor(CtCards.Siemens, ("scanMode", CtParameters.Axial), ("effectiveMas", "190"), ("kvp", "130"), ("scanTime", "38.7"), ("sliceWidth", "6"));
+        Assert.Equal($"190 mAs   130 kV   {38.7.ToString(System.Globalization.CultureInfo.CurrentCulture)} s   6 mm", scan.HeaderText);
+        Assert.False(Editor(CtCards.Siemens, ("scanMode", CtParameters.Pause)).HasHeader);
+    }
+
+    [Fact]
     public void Every_new_key_survives_the_saved_row_check()
     {
         foreach (var key in new[] { "cmVolume", "cmFlow", "saline", "triggerThreshold", "monitoringDelay", "careKv", "pauseTime", "comments" })

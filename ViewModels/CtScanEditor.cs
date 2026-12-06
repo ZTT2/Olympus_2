@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Models;
@@ -114,8 +115,26 @@ public sealed partial class CtScanEditor : ConsoleForm
     /// <summary>A scan that exposes the patient (not a Contrast or Pause row): it has a dose check.</summary>
     public bool IsExposure => Context().IsExposure;
 
+    /// <summary>The console's header line over the cards: "190 mAs  130 kV  38.7 s  6.0 mm", or empty for a Contrast or Pause row.</summary>
+    public string HeaderText
+    {
+        get
+        {
+            if (!IsExposure) return "";
+            // Only what this console shows now (not another make's kept values, nor a value this scan type hides).
+            string? Part(string key, string unit) => Editors.TryGetValue(key, out var e) && e.IsShown && e.Stored is { } v
+                ? $"{NumberText.ForDisplay(v, CultureInfo.CurrentCulture)} {unit}" : null;
+            return string.Join("   ", new[] { Part("effectiveMas", "mAs") ?? Part("ma", "mA"), Part("kvp", "kV"), Part("scanTime", "s"), Part("sliceWidth", "mm") }
+                .OfType<string>());
+        }
+    }
+
+    public bool HasHeader => HeaderText.Length > 0;
+
     protected override void OnRefreshed()
     {
+        OnPropertyChanged(nameof(HeaderText));
+        OnPropertyChanged(nameof(HasHeader));
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(TabText));
         OnPropertyChanged(nameof(TypeText));

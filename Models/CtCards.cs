@@ -70,12 +70,14 @@ public static class CtCards
     /// <summary>The Siemens arrangement, with every make's own values (each layout keeps only its make's).</summary>
     private static readonly IReadOnlyList<ConsoleCard> SiemensCards = new[]
     {
+        // As on syngo CT: Routine repeats the main values beside the range; Scan has dose (top left), times (bottom left),
+        // slice and table (top right) and how the scan starts (bottom right).
         Card("Routine", Tab("Routine",
-            L("effectiveMas", "ma", "kvp", "ctdivol", "dlp", "phantom", "scanTime", "delay", "collimation", "tilt", "topogramLength", "tubePosition"),
+            L("effectiveMas", "ma", "kvp", "ctdivol", "dlp", "phantom", "scanTime", "delay", "sliceWidth", "collimation", "tilt", "topogramLength", "tubePosition"),
             "range", "direction", "position", "breathing", "phase")) with { ShowWhen = Exposure },
         Card("Scan", Tab("Scan",
-            L("kvp", "careKv", "tcm", "refMas", "noiseIndex", "maRange", "sdTarget", "doseRightIndex", "effectiveMas", "ma"),
-            "rotation", "pitch", "feed", "collimation", "scanTime", "cycleTime", "scans", "delay")) with { ShowWhen = Exposure },
+            L("refMas", "effectiveMas", "tcm", "careKv", "kvp", "noiseIndex", "maRange", "sdTarget", "doseRightIndex", "ma", "ctdivol", "scanTime", "rotation", "delay"),
+            "sliceWidth", "collimation", "pitch", "feed", "direction", "cycleTime", "scans", "scanStart", "scanTrigger", "api", "apiLanguage")) with { ShowWhen = Exposure },
         Card("Trigger", Tab("Trigger", L("monitoringDelay", "cycleTime", "triggerThreshold", "triggerRoi"), "delay")) with { ShowWhen = v => v.IsBolus }
     }.Concat(RowCards("Routine", "Routine")).ToList();
 
@@ -101,8 +103,9 @@ public static class CtCards
 
     private static readonly IReadOnlyList<ConsoleCard> ReconCards = new[]
     {
-        Card(ReconCard, Tab(ReconCard, L("thickness", "kernel", "iterative", "window", "plane"),
-            "dfov", "centerX", "centerY", "mirroring", "extendedScale", "imageOrder", "interval"))
+        // As on syngo CT: slice, kernel and window, then the FoV and its centre (left); the job type, image order and increment (right).
+        Card(ReconCard, Tab(ReconCard, L("thickness", "kernel", "iterative", "window", "dfov", "centerX", "centerY", "mirroring", "extendedScale"),
+            "plane", "imageOrder", "interval"))
     };
 
     private static readonly IReadOnlyList<ConsoleCard> GeReconCards = new[]
@@ -139,8 +142,12 @@ public static class CtCards
             new ConsoleEntry("effectiveMas", "Eff. mAs", ""),
             new ConsoleEntry("ma", "mA", ""),
             new ConsoleEntry("kvp", "kV", ""),
-            new ConsoleEntry("tcm", "CARE Dose4D", Names: Names(("CARE Dose4D", "On"), ("On", "On"), ("Off", "Off"))),
+            new ConsoleEntry("tcm", "CARE Dose4D", Names: Names(("CARE Dose4D", "On"), ("On", "On"), ("Off", "Off"))) { AsCheckBox = true, CheckedValue = "CARE Dose4D" },
+            new ConsoleEntry("refMas", "Quality ref. mAs", ""),
+            new ConsoleEntry("rotation", "Rotation time"),
+            new ConsoleEntry("sliceWidth", "Slice"),
             new ConsoleEntry("collimation", "Acq.", Hint: "e.g. 16 x 1.2 mm"),
+            new ConsoleEntry("api", "API", Hint: "automatic patient instruction, e.g. None"),
             new ConsoleEntry("phantom", "CTDIvol phantom"),
             new ConsoleEntry("range", "Range", Hint: "Begin to End, e.g. dome to symphysis"),
             new ConsoleEntry("direction", Names: Directions),

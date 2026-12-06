@@ -182,6 +182,8 @@
 
             <Border Classes="Panel Padded" IsVisible="{Binding HasSelectedScan}">
                 <StackPanel Spacing="{DynamicResource SpaceMd}" DataContext="{Binding SelectedScan}" x:DataType="vm:CtScanEditor">
+                    <!-- The console header: mAs, kV, scan time, slice -->
+                    <TextBlock Classes="Hint" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding HeaderText}" IsVisible="{Binding HasHeader}" />
                     <!-- The row's name and type, then its cards -->
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}">
                         <ContentControl Content="{Binding NameField}" ContentTemplate="{StaticResource ConsoleFieldTemplate}" />

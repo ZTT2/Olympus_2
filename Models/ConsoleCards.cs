@@ -122,6 +122,13 @@ public sealed record ConsoleEntry(string Key, string? Label = null, string? Unit
     IReadOnlyDictionary<string, string>? Names = null, string? Hint = null)
 {
     public ConsoleParam Param { get; init; } = null!;
+
+    /// <summary>A choice this console shows as a tick box (Siemens CARE Dose4D): ticked unless "Off", ticking stores <see cref="CheckedValue"/>.</summary>
+    public bool AsCheckBox { get; init; }
+
+    /// <summary>What ticking <see cref="AsCheckBox"/> stores ("CARE Dose4D"); "On" when not set.</summary>
+    public string? CheckedValue { get; init; }
+
     public string Text => Label ?? Param.Label;
     public string? UnitText => Unit ?? Param.Unit;
 }

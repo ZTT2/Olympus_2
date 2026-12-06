@@ -85,7 +85,13 @@ public static class CtParameters
         new ConsoleParam("rotation", "Rotation time", Unit: "s") { ShowWhen = v => v.IsExposure && !v.IsTopogram },
         new ConsoleParam("pitch", "Pitch") { ShowWhen = v => v.IsSpiral || v.HasNoScanType },
         new ConsoleParam("feed", "Table feed", Unit: "mm", Hint: "per scan") { ShowWhen = v => v.IsSequence },
+        new ConsoleParam("sliceWidth", "Slice", Unit: "mm", Hint: "the images' slice, as the console shows beside the acquisition")
+            { ShowWhen = v => v.IsExposure && !v.IsTopogram },
         Exposure(new("collimation", "Collimation", Text, Hint: "e.g. 64 x 0.6 mm")),
+        Exposure(new("scanStart", "Scan start", Choice, Choices: new[] { "Start button", "Automatic" }) { Vendor = "Siemens" }),
+        new ConsoleParam("scanTrigger", "Scan trigger", Choice, Choices: new[] { "None", "ECG" }) { Vendor = "Siemens", ShowWhen = v => v.IsExposure && !v.IsTopogram },
+        Exposure(new("api", "Patient instruction", Text, Hint: "e.g. Breathe in and hold, None") { Vendor = "Siemens" }),
+        Exposure(new("apiLanguage", "Language", Text, Hint: "e.g. English") { Vendor = "Siemens" }),
         Exposure(new("scanTime", "Scan time", Unit: "s")),
         new ConsoleParam("cycleTime", "Cycle time", Unit: "s") { ShowWhen = v => v.IsSequence || v.IsBolus },
         new ConsoleParam("scans", "No. of scans") { ShowWhen = v => v.Is("scanMode", Dynamic) },

@@ -49,7 +49,10 @@ public sealed partial class ConsoleParamEditor : ObservableObject
 
         Options = options;
         _selectedOption = Stored is null ? NotSet : ShownOf(Stored) ?? NotSet;
-        _isOn = string.Equals(Stored, ConsoleValues.On, StringComparison.OrdinalIgnoreCase);
+        // A tick box is ticked unless the choice is Off: not set, or another make's modulation, counts as on, as the scan's rules do.
+        _isOn = entry.AsCheckBox
+            ? !string.Equals(Stored, ConsoleValues.Off, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(Stored, ConsoleValues.On, StringComparison.OrdinalIgnoreCase);
     }
 
     public ConsoleEntry Entry { get; }
@@ -67,8 +70,8 @@ public sealed partial class ConsoleParamEditor : ObservableObject
     public string Tip => Entry.Label is { } own && own != Param.Label ? $"{own} ({Param.Label})" : Param.Label;
 
     public bool IsTextBox => Param.Kind is ConsoleParamKind.Number or ConsoleParamKind.Text or ConsoleParamKind.Duration;
-    public bool IsChoice => Param.Kind == ConsoleParamKind.Choice;
-    public bool IsToggle => Param.Kind == ConsoleParamKind.Toggle;
+    public bool IsChoice => Param.Kind == ConsoleParamKind.Choice && !Entry.AsCheckBox;
+    public bool IsToggle => Param.Kind == ConsoleParamKind.Toggle || Entry.AsCheckBox;
     public IReadOnlyList<string> Options { get; }
 
     [ObservableProperty] private string? _text;
@@ -189,7 +192,8 @@ public sealed partial class ConsoleParamEditor : ObservableObject
 
     partial void OnIsOnChanged(bool value)
     {
-        Stored = value ? ConsoleValues.On : ConsoleValues.Off;
+        // A choice shown as a tick box stores its console's own choice when ticked (CARE Dose4D ticked: "CARE Dose4D").
+        Stored = !value ? ConsoleValues.Off : Entry.AsCheckBox ? Entry.CheckedValue ?? ConsoleValues.On : ConsoleValues.On;
         _changed(this);
     }
 }
