@@ -25,12 +25,16 @@ public static class AttachableFileTypes
     public static IReadOnlyList<string> Videos { get; } =
         new[] { "mp4", "m4v", "mov", "avi", "wmv", "mkv", "webm", "mpg", "mpeg" };
 
+    /// <summary>Sound extensions, without the dot (CBT audio, played in the CBT player).</summary>
+    public static IReadOnlyList<string> Audio { get; } =
+        new[] { "mp3", "wav", "m4a", "aac", "flac", "ogg", "oga", "opus", "wma" };
+
     /// <summary>True when the file's extension is in the list (any letter case).</summary>
     public static bool IsAttachable(string? path)
     {
         var extension = Path.GetExtension(path)?.TrimStart('.');
         if (string.IsNullOrEmpty(extension)) return false;
-        return Documents.Concat(Images).Concat(Videos).Contains(extension, StringComparer.OrdinalIgnoreCase);
+        return Documents.Concat(Images).Concat(Videos).Concat(Audio).Contains(extension, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The filter of an attach picker: Documents, Images and "All files".</summary>

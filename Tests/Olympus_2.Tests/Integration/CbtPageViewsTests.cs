@@ -10,8 +10,8 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>
-/// The CBT page as Zack chose it (D286): text attachments, drag-to-place, Search, Recently viewed, the Shelves view and the video
-/// player's clock.
+/// The CBT page as Zack chose it (D286): text attachments, drag-to-place, Search, Recently viewed, the Cards view (D288) and
+/// the video player's clock.
 /// </summary>
 public class CbtPageViewsTests
 {
@@ -47,9 +47,9 @@ public class CbtPageViewsTests
             Assert.Throws<ArgumentException>(() => CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, ct, CbtKinds.Attachment, "x", FilePath: stored)));
             Assert.Throws<ArgumentException>(() => CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, null, CbtKinds.Attachment, "x", FilePath: stored)));
             Assert.Throws<ArgumentException>(() => CbtLibrary.Add(new CbtNode(0, CbtLibraries.Medical, text, CbtKinds.Attachment, "x", FilePath: stored)));
-            Assert.Throws<ArgumentException>(() => Text("Inside a text", text));
+            Assert.Throws<ArgumentException>(() => Text("Inside an addendum", Text("Addendum", text)));   // addenda go one level only
 
-            Assert.Equal(2, CbtLibrary.Delete(text));
+            Assert.Equal(3, CbtLibrary.Delete(text));                       // the text, its file and its addendum
             Assert.Null(CbtLibrary.Get(attachment));
             Assert.False(File.Exists(file));
         }
@@ -202,7 +202,7 @@ public class CbtPageViewsTests
     }
 
     [AvaloniaFact]
-    public void Shelves_show_the_page_content_first_then_one_shelf_per_section()
+    public void Cards_show_sections_as_cards_and_content_as_rows_and_the_side_panel_follows_the_chosen_row()
     {
         using var db = TestDatabase.Create();
         CbtViewModel.ResetLastLocation();
@@ -211,23 +211,74 @@ public class CbtPageViewsTests
         var dose = Section("Dose", ct);
         Section("Empty", ct);
         Text("CTDIvol", dose);
-        Text("Overview", ct);
+        var overview = Text("Overview", ct);
+        var noise = Text("Noise", ct);
+        Text("More on noise", noise);
+        CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, noise, CbtKinds.Link, "Vendor notes", Url: "https://example.com"));
 
         using var page = new CbtViewModel();
         page.Navigate(CbtLibraries.Physics, ct);
-        page.IsShelves = true;
-        Assert.True(page.ShowShelves);
+        page.IsCards = true;
+        Assert.True(page.ShowCards);
         Assert.False(page.ShowPage);
-        Assert.Equal(["On this page", "Dose", "Empty"], page.Shelves.Select(s => s.Title));
-        Assert.Equal(["Overview"], page.Shelves[0].Tiles.Select(t => t.Title));
-        Assert.Equal(["CTDIvol"], page.Shelves[1].Tiles.Select(t => t.Title));
-        Assert.True(page.Shelves[2].IsEmpty);
+        Assert.Equal(["Dose", "Empty"], page.SectionCards.Select(s => s.Title));
+        Assert.Equal(["Overview", "Noise"], page.ContentRows.Select(r => r.Title));
+        Assert.Equal(overview, page.InspectedRow!.Id);                      // the panel shows the first row at first
 
-        page.OpenShelfCommand.Execute(page.Shelves[1]);
+        var row = page.ContentRows[1];
+        Assert.Equal(["More on noise", "Vendor notes"], row.Addenda.Select(a => a.Title));
+        Assert.All(row.Addenda, a => Assert.True(a.IsAddendum));
+        Assert.Equal("+2", row.AddendaCount);
+        page.IsPanelOpen = true;
+        page.ChooseRowCommand.Execute(null);                                  // no row under the click: nothing changes
+        page.InspectedRow = row;
+        Assert.Same(row, page.InspectedRow);
+        Assert.True(row.IsSelected);
+        Assert.False(page.ContentRows[0].IsSelected);
+        page.InspectAddendumCommand.Execute(row.Addenda[1]);
+        Assert.Same(row.Addenda[1], page.Inspected);
+        Assert.True(page.IsInspectingAddendum);
+        page.InspectRowCommand.Execute(null);
+        Assert.Same(row, page.Inspected);
+        page.InspectAddendumCommand.Execute(row.Addenda[0]);
+
+        page.Reload();                                                        // a save or a sync keeps the panel on the same item
+        Assert.Equal(noise, page.InspectedRow!.Id);
+
+        page.Navigate(CbtLibraries.Physics, page.SectionCards[0].Id);
         Assert.Equal("Dose", page.Title);
         page.IsPageView = true;
-        Assert.False(page.IsShelves);
+        Assert.False(page.IsCards);
         CbtViewModel.ResetLastLocation();
+    }
+
+    [AvaloniaFact]
+    public void The_view_the_descriptions_and_the_panel_are_kept_for_the_account_and_the_old_Shelves_value_opens_Cards()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            using (var connection = Db.Open())
+            {
+                Db.Execute(connection, AppSettings.TableSql);
+                Db.Execute(connection, "ALTER TABLE AppSettings ADD COLUMN Uid TEXT");
+            }
+            Assert.False(CbtViewStore.LoadCards());
+            Assert.False(CbtViewStore.LoadDescriptions());
+            Assert.True(CbtViewStore.LoadPanel());                            // open until it is closed
+            using (var connection = Db.Open()) AppSettings.Set(connection, $"Cbt.{GlobalConfig.currentUser.UserId}.View", "shelves");
+            Assert.True(CbtViewStore.LoadCards());
+            CbtViewStore.SaveDescriptions(true);
+            CbtViewStore.SavePanel(false);
+            Assert.True(CbtViewStore.LoadDescriptions());
+            Assert.False(CbtViewStore.LoadPanel());
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
     }
 
     [Theory]

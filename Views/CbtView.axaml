@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:imaging="clr-namespace:Avalonia.Media.Imaging;assembly=Avalonia.Base"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:CbtViewModel"
              x:Class="Olympus_2.Views.CbtView">
@@ -58,12 +59,148 @@
             <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="FontWeight" Value="Normal" />
         </Style>
+        <!-- The content row the side panel shows: an outline in the primary colour. -->
+        <Style Selector="Button.CbtRow.Selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+        </Style>
+        <Style Selector="Button.CbtSectionCard">
+            <Setter Property="Width" Value="{DynamicResource CbtTileWidth}" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
     </UserControl.Styles>
 
+    <UserControl.Resources>
+        <!-- A section's badge: its picture, else its icon, else its initials, on a tint of its colour (5G, 5I, 5D). -->
+        <DataTemplate x:Key="CbtSectionBadge" x:DataType="vm:CbtItemViewModel">
+            <Panel Width="{DynamicResource CbtSectionPictureSize}" Height="{DynamicResource CbtSectionPictureSize}" VerticalAlignment="Center">
+                <Border CornerRadius="{DynamicResource SmCornerRadius}" Background="{Binding AccentBrush}" Opacity="0.16" />
+                <Border CornerRadius="{DynamicResource SmCornerRadius}" ClipToBounds="True" IsVisible="{Binding HasPicture}">
+                    <Image Source="{Binding Picture}" Stretch="UniformToFill" />
+                </Border>
+                <LucideIcon Kind="{Binding IconKind}" Size="{DynamicResource IconSizeMd}" Foreground="{Binding AccentBrush}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowsBadgeIcon}" />
+                <TextBlock Text="{Binding Initials}" FontWeight="Bold" Foreground="{Binding AccentBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowsInitials}" />
+            </Panel>
+        </DataTemplate>
+
+        <!-- A content block's body by kind: used on the page, in an open addendum and in the Cards view's side panel. -->
+        <DataTemplate x:Key="CbtContentBody" x:DataType="vm:CbtItemViewModel">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding HasDescription}" Text="{Binding Body}" />
+
+                <controls:CbtTextView IsVisible="{Binding IsMarkdown}" Blocks="{Binding TextBlocks}"
+                                      LinkCommand="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenTextLinkCommand}" />
+
+                <!-- A Typst text: its pages as white paper (D288). -->
+                <ItemsControl ItemsSource="{Binding TypstPages}" IsVisible="{Binding IsTypst}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="imaging:Bitmap">
+                            <Border Classes="CbtPaper">
+                                <Image Source="{Binding}" Stretch="Uniform" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                            IsVisible="{Binding TypstError, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <LucideIcon Kind="TriangleAlert" Foreground="{DynamicResource WarningForegroundColor}" VerticalAlignment="Top" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TypstError}" />
+                </StackPanel>
+
+                <!-- A text block's attached files. -->
+                <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasAttachments}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CbtAttachmentViewModel">
+                            <Button Classes="Outline" Margin="0,0,8,8" ToolTip.Tip="{Binding Tip}"
+                                    Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenAttachmentCommand}"
+                                    CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="{Binding IconKind}" />
+                                    <TextBlock Text="{Binding FileName}" />
+                                    <LucideIcon Kind="CloudDownload" IsVisible="{Binding FileMissing}"
+                                                Foreground="{DynamicResource WarningForegroundColor}" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Classes="Primary" IsVisible="{Binding IsVideo}" HorizontalAlignment="Left" ToolTip.Tip="{Binding PlayTip}"
+                        Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).PlayCommand}"
+                        CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Play" />
+                        <TextBlock Text="Play Video" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="Primary" IsVisible="{Binding IsAudio}" HorizontalAlignment="Left" ToolTip.Tip="Play in Olympus"
+                        Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).PlayCommand}"
+                        CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Play" />
+                        <TextBlock Text="Play Sound" />
+                    </StackPanel>
+                </Button>
+
+                <Panel IsVisible="{Binding IsPicture}" HorizontalAlignment="Left">
+                    <Image Source="{Binding Picture}" Stretch="Uniform" MaxHeight="520"
+                           IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding PictureUnavailable}">
+                        <LucideIcon Kind="ImageOff" Foreground="{DynamicResource MutedColor}" />
+                        <TextBlock Classes="Hint" VerticalAlignment="Center"
+                                   Text="Picture missing: it has not synced to this computer yet, or the file is not a picture." />
+                    </StackPanel>
+                </Panel>
+
+                <Button Classes="Outline" IsVisible="{Binding IsFile}" HorizontalAlignment="Left"
+                        Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenFileCommand}"
+                        CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileText" />
+                        <TextBlock Text="Open File" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="Outline" IsVisible="{Binding IsLink}" HorizontalAlignment="Left" ToolTip.Tip="{Binding Url}"
+                        Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenLinkCommand}"
+                        CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ExternalLink" />
+                        <TextBlock Text="Open in Browser" />
+                    </StackPanel>
+                </Button>
+
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding FileMissing}">
+                    <LucideIcon Kind="CloudDownload" Foreground="{DynamicResource WarningForegroundColor}" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="The file is not on this computer yet. It comes down with the next sync." />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+
     <!-- The CBT page (D285, D286; option 3 of the CBT library mockups with Search, Recently viewed and Browse from option 10 and the
-         Shelves view of option 8): a header with the breadcrumb, the page's title, its actions and the View switch; under it the three
-         panels; then the page: one ordered list where sections (rows that open their own page) and content blocks mix, or the shelves. -->
-    <Grid RowDefinitions="Auto,Auto,*">
+         Cards view of option 1C of the second mockups, D288): a header with the breadcrumb, the page's title, its actions and the View switch; under it the three
+         panels; then the page: one ordered list where sections (rows that open their own page) and content blocks mix, or the cards. -->
+    <Grid x:Name="PageRoot" RowDefinitions="Auto,Auto,*">
         <Border Grid.Row="0" Classes="ScreenHeader Large">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                 <StackPanel Classes="StackSm">
@@ -114,6 +251,11 @@
                                         <LucideIcon Kind="CirclePlay" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem Header="Sound" Command="{Binding AddCommand}" CommandParameter="Audio">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Music" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Picture" Command="{Binding AddCommand}" CommandParameter="Picture">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="Image" />
@@ -159,8 +301,8 @@
                         <StackPanel Orientation="Horizontal">
                             <RadioButton Classes="Segment" GroupName="CbtView" IsChecked="{Binding IsPageView}" Content="Page"
                                          ToolTip.Tip="The page as one list: sections and content in order" />
-                            <RadioButton Classes="Segment" GroupName="CbtView" IsChecked="{Binding IsShelves}" Content="Shelves"
-                                         ToolTip.Tip="Shelves of tiles: this page's content, then one shelf per section" />
+                            <RadioButton Classes="Segment" GroupName="CbtView" IsChecked="{Binding IsCards}" Content="Cards"
+                                         ToolTip.Tip="Section cards, then the content as rows, with a side panel that previews the chosen item and its addenda" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -170,7 +312,7 @@
         <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
 
         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-            <!-- One column as wide as a document page at most; the Shelves view (row 1) may run wider. -->
+            <!-- One column as wide as a document page at most; the Cards view (row 1) may run wider. -->
             <Grid Margin="{DynamicResource ScreenPadding}" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceLg}">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MaxWidth="{DynamicResource DocumentPageWidth}" />
@@ -345,9 +487,9 @@
                     <TextBlock Text="{Binding EmptyHint}" />
                 </StackPanel>
 
-                <!-- Page view: the page's blocks in order. Sections are rows that open their page; editors drag a block by its handle. -->
-                <ItemsControl x:Name="BlockList" ItemsSource="{Binding Items}" IsVisible="{Binding ShowPage}"
-                             >
+                <!-- Page view: the page's blocks in order. Sections are rows that open their page; editors drag a block by its handle.
+                     A content block shows its addenda under it, each a row that opens in place (option 2E). -->
+                <ItemsControl x:Name="BlockList" ItemsSource="{Binding Items}" IsVisible="{Binding ShowPage}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Spacing="{DynamicResource SpaceSm}" />
@@ -361,61 +503,41 @@
                                 <!-- A section: one row that opens its page. -->
                                 <Border Classes="Panel" IsVisible="{Binding IsSection}">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource InsetRowPadding}">
-                                        <Border Classes="CbtGrip" ToolTip.Tip="Drag to move"
-                                                IsVisible="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).CanEdit}">
+                                        <Border Classes="CbtGrip" ToolTip.Tip="Drag to move" IsVisible="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).CanEdit}">
                                             <LucideIcon Kind="GripVertical" Size="{DynamicResource IconSizeMd}" />
                                         </Border>
                                         <Button Grid.Column="1" Classes="Ghost CbtRow" ToolTip.Tip="Open this section"
-                                                Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).OpenSectionCommand}"
-                                                CommandParameter="{Binding}">
+                                                Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenSectionCommand}" CommandParameter="{Binding}">
                                             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                                <LucideIcon Kind="{Binding IconKind}" Size="{DynamicResource IconSizeMd}"
-                                                            Foreground="{DynamicResource PrimaryColor}" VerticalAlignment="Center" />
+                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CbtSectionBadge}" />
                                                 <!-- A Button measures its content at any width: cap the text so it wraps and the badge stays in view. -->
                                                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                                     <TextBlock Classes="PanelTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
                                                                MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left" ToolTip.Tip="{Binding Title}" />
-                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left" IsVisible="{Binding HasDescription}" Text="{Binding Body}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left"
+                                                               IsVisible="{Binding HasDescription}" Text="{Binding Body}" />
                                                 </StackPanel>
                                                 <Border Grid.Column="2" Classes="StatusBadge" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Summary}" />
                                                 </Border>
-                                                <LucideIcon Grid.Column="3" Kind="ChevronRight" Foreground="{DynamicResource MutedColor}"
-                                                            VerticalAlignment="Center" />
+                                                <LucideIcon Grid.Column="3" Kind="ChevronRight" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
                                             </Grid>
                                         </Button>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
-                                                    IsVisible="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).CanEdit}">
-                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Move up" IsEnabled="{Binding CanMoveUp}"
-                                                    Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).MoveUpCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <LucideIcon Kind="ArrowUp" />
-                                            </Button>
-                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Move down" IsEnabled="{Binding CanMoveDown}"
-                                                    Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).MoveDownCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <LucideIcon Kind="ArrowDown" />
-                                            </Button>
-                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Edit"
-                                                    Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).EditCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <LucideIcon Kind="Pencil" />
-                                            </Button>
-                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Delete"
-                                                    Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).DeleteCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <LucideIcon Kind="Trash" />
-                                            </Button>
+                                                    IsVisible="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).CanEdit}">
+                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Move up" IsEnabled="{Binding CanMoveUp}" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="ArrowUp" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Move down" IsEnabled="{Binding CanMoveDown}" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="ArrowDown" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Edit" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).EditCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="Pencil" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Delete" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="Trash" /></Button>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
 
-                                <!-- A content block: a card with its title row and its body by kind. -->
+                                <!-- A content block: a card with its title row, its body by kind, then its addenda. -->
                                 <Border Classes="Panel" IsVisible="{Binding IsContent}">
-                                    <Grid RowDefinitions="Auto,Auto" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceMd}">
+                                    <Grid RowDefinitions="Auto,Auto,Auto" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceMd}">
                                         <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                            <Border Classes="CbtGrip" ToolTip.Tip="Drag to move"
-                                                    IsVisible="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).CanEdit}">
+                                            <Border Classes="CbtGrip" ToolTip.Tip="Drag to move" IsVisible="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).CanEdit}">
                                                 <LucideIcon Kind="GripVertical" Size="{DynamicResource IconSizeMd}" />
                                             </Border>
                                             <LucideIcon Grid.Column="1" Kind="{Binding IconKind}" Size="{DynamicResource IconSizeMd}"
@@ -425,104 +547,77 @@
                                                 <TextBlock Classes="Hint" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
-                                                        IsVisible="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).CanEdit}">
-                                                <Button Classes="Ghost IconButton" ToolTip.Tip="Move up" IsEnabled="{Binding CanMoveUp}"
-                                                        Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).MoveUpCommand}"
-                                                        CommandParameter="{Binding $self}">
-                                                    <LucideIcon Kind="ArrowUp" />
+                                                        IsVisible="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).CanEdit}">
+                                                <Button Classes="Ghost IconButton" ToolTip.Tip="Add an addendum: a later note, video, sound, picture, file or link">
+                                                    <LucideIcon Kind="CopyPlus" />
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+    <MenuItem Header="Text" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddTextAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="FileText" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="Video" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddVideoAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="CirclePlay" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="Sound" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddAudioAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="Music" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="Picture" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddPictureAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="Image" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="File" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddFileAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="Paperclip" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="Web Link" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddLinkAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="Link" /></MenuItem.Icon>
+    </MenuItem>
+</MenuFlyout>
+
+                                                    </Button.Flyout>
                                                 </Button>
-                                                <Button Classes="Ghost IconButton" ToolTip.Tip="Move down" IsEnabled="{Binding CanMoveDown}"
-                                                        Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).MoveDownCommand}"
-                                                        CommandParameter="{Binding $self}">
-                                                    <LucideIcon Kind="ArrowDown" />
-                                                </Button>
-                                                <Button Classes="Ghost IconButton" ToolTip.Tip="Edit"
-                                                        Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).EditCommand}"
-                                                        CommandParameter="{Binding $self}">
-                                                    <LucideIcon Kind="Pencil" />
-                                                </Button>
-                                                <Button Classes="Ghost IconButton" ToolTip.Tip="Delete"
-                                                        Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).DeleteCommand}"
-                                                        CommandParameter="{Binding $self}">
-                                                    <LucideIcon Kind="Trash" />
-                                                </Button>
+                                                <Button Classes="Ghost IconButton" ToolTip.Tip="Move up" IsEnabled="{Binding CanMoveUp}" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="ArrowUp" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Move down" IsEnabled="{Binding CanMoveDown}" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="ArrowDown" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Edit" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).EditCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="Pencil" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Delete" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="Trash" /></Button>
                                             </StackPanel>
                                         </Grid>
 
-                                        <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceMd}">
-                                            <TextBlock Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding HasDescription}" Text="{Binding Body}" />
+                                        <ContentControl Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource CbtContentBody}" />
 
-                                            <controls:CbtTextView IsVisible="{Binding IsText}" Blocks="{Binding TextBlocks}"
-                                                                  LinkCommand="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).OpenTextLinkCommand}" />
-
-                                            <!-- A text block's attached files. -->
-                                            <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasAttachments}">
+                                        <!-- The addenda (option 2E): a row each that opens in place to all of its content. -->
+                                        <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasAddenda}">
+                                            <TextBlock Classes="GroupLabel" Text="{Binding AddendaHeading}" />
+                                            <ItemsControl ItemsSource="{Binding Addenda}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
-                                                        <WrapPanel Orientation="Horizontal" />
+                                                        <StackPanel Spacing="{DynamicResource SpaceXs}" />
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:CbtAttachmentViewModel">
-                                                        <Button Classes="Outline" Margin="0,0,8,8" ToolTip.Tip="{Binding Tip}"
-                                                                Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenAttachmentCommand}"
-                                                                CommandParameter="{Binding $self}">
-                                                            <StackPanel Classes="ButtonContent">
-                                                                <LucideIcon Kind="{Binding IconKind}" />
-                                                                <TextBlock Text="{Binding FileName}" />
-                                                                <LucideIcon Kind="CloudDownload" IsVisible="{Binding FileMissing}"
-                                                                            Foreground="{DynamicResource WarningForegroundColor}" />
-                                                            </StackPanel>
-                                                        </Button>
+                                                    <DataTemplate x:DataType="vm:CbtItemViewModel">
+                                                        <Border Classes="Panel">
+                                                            <Expander IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Stretch" Margin="{DynamicResource InsetRowPadding}">
+                                                                <Expander.Header>
+                                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                                        <LucideIcon Kind="{Binding IconKind}" Foreground="{Binding KindBrush}" VerticalAlignment="Center" />
+                                                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                                            <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                                            <TextBlock Classes="Hint" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                                                                    IsVisible="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).CanEdit}">
+                                                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Move up" IsEnabled="{Binding CanMoveUp}" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).MoveUpCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="ArrowUp" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Move down" IsEnabled="{Binding CanMoveDown}" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).MoveDownCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="ArrowDown" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Edit" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).EditCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="Pencil" /></Button>
+<Button Classes="Ghost IconButton" ToolTip.Tip="Delete" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="Trash" /></Button>
+                                                                        </StackPanel>
+                                                                    </Grid>
+                                                                </Expander.Header>
+                                                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CbtContentBody}" />
+                                                            </Expander>
+                                                        </Border>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-
-                                            <Button Classes="Primary" IsVisible="{Binding IsVideo}" HorizontalAlignment="Left"
-                                                    ToolTip.Tip="{Binding PlayTip}"
-                                                    Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).PlayCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <StackPanel Classes="ButtonContent">
-                                                    <LucideIcon Kind="Play" />
-                                                    <TextBlock Text="Play Video" />
-                                                </StackPanel>
-                                            </Button>
-
-                                            <Panel IsVisible="{Binding IsPicture}" HorizontalAlignment="Left">
-                                                <Image Source="{Binding Picture}" Stretch="Uniform" MaxHeight="520"
-                                                       IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
-                                                            IsVisible="{Binding PictureUnavailable}">
-                                                    <LucideIcon Kind="ImageOff" Foreground="{DynamicResource MutedColor}" />
-                                                    <TextBlock Classes="Hint" VerticalAlignment="Center"
-                                                               Text="Picture missing: it has not synced to this computer yet, or the file is not a picture." />
-                                                </StackPanel>
-                                            </Panel>
-
-                                            <Button Classes="Outline" IsVisible="{Binding IsFile}" HorizontalAlignment="Left"
-                                                    Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).OpenFileCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <StackPanel Classes="ButtonContent">
-                                                    <LucideIcon Kind="FileText" />
-                                                    <TextBlock Text="Open File" />
-                                                </StackPanel>
-                                            </Button>
-
-                                            <Button Classes="Outline" IsVisible="{Binding IsLink}" HorizontalAlignment="Left"
-                                                    ToolTip.Tip="{Binding Url}"
-                                                    Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).OpenLinkCommand}"
-                                                    CommandParameter="{Binding $self}">
-                                                <StackPanel Classes="ButtonContent">
-                                                    <LucideIcon Kind="ExternalLink" />
-                                                    <TextBlock Text="Open in Browser" />
-                                                </StackPanel>
-                                            </Button>
-
-                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding FileMissing}">
-                                                <LucideIcon Kind="CloudDownload" Foreground="{DynamicResource WarningForegroundColor}" />
-                                                <TextBlock Classes="Hint" VerticalAlignment="Center"
-                                                           Text="The file is not on this computer yet. It comes down with the next sync." />
-                                            </StackPanel>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -538,104 +633,200 @@
                     <WrapPanel Margin="{DynamicResource PanelPadding}" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
                                LineSpacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Add to this page:" />
-                        <Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Section">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="FolderPlus" />
-                                <TextBlock Text="Section" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Text">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="FileText" />
-                                <TextBlock Text="Text" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Video">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="CirclePlay" />
-                                <TextBlock Text="Video" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Picture">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Image" />
-                                <TextBlock Text="Picture" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="File">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Paperclip" />
-                                <TextBlock Text="File" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Link">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Link" />
-                                <TextBlock Text="Web Link" />
-                            </StackPanel>
-                        </Button>
+                        <Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Section"><StackPanel Classes="ButtonContent"><LucideIcon Kind="FolderPlus" /><TextBlock Text="Section" /></StackPanel></Button>
+<Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Text"><StackPanel Classes="ButtonContent"><LucideIcon Kind="FileText" /><TextBlock Text="Text" /></StackPanel></Button>
+<Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Video"><StackPanel Classes="ButtonContent"><LucideIcon Kind="CirclePlay" /><TextBlock Text="Video" /></StackPanel></Button>
+<Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Audio"><StackPanel Classes="ButtonContent"><LucideIcon Kind="Music" /><TextBlock Text="Sound" /></StackPanel></Button>
+<Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Picture"><StackPanel Classes="ButtonContent"><LucideIcon Kind="Image" /><TextBlock Text="Picture" /></StackPanel></Button>
+<Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="File"><StackPanel Classes="ButtonContent"><LucideIcon Kind="Paperclip" /><TextBlock Text="File" /></StackPanel></Button>
+<Button Classes="Outline" Command="{Binding AddCommand}" CommandParameter="Link"><StackPanel Classes="ButtonContent"><LucideIcon Kind="Link" /><TextBlock Text="Web Link" /></StackPanel></Button>
                     </WrapPanel>
                 </Border>
 
               </StackPanel>
-                <!-- Shelves view: this page's content first, then one shelf per section on the page, each a row of tiles. -->
-                <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{Binding Shelves}" IsVisible="{Binding ShowShelves}" MaxWidth="{DynamicResource FormCardMaxWidth}"
-                              HorizontalAlignment="Left">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Spacing="{DynamicResource SectionSpacing}" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:CbtShelf">
-                            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                <Button Classes="Crumb" IsVisible="{Binding OpensSection}" HorizontalAlignment="Left" ToolTip.Tip="Open this section"
-                                        Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).OpenShelfCommand}"
-                                        CommandParameter="{Binding}">
+
+                <!-- Cards view (option 1C): section cards that open their page, then the page's content as rows (with an optional description
+                     line); the side panel at the right previews the chosen row and maps its addenda (option 3A). -->
+                <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding ShowCards}"
+                      MaxWidth="{DynamicResource FormCardMaxWidth}" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="GroupLabel" Text="SECTIONS" IsVisible="{Binding HasSectionCards}" />
+                        <ItemsControl ItemsSource="{Binding SectionCards}" IsVisible="{Binding HasSectionCards}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceMd}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CbtItemViewModel">
+                                    <!-- A section card, like the library cards: its picture as a banner with its icon over it (5G), else its icon or
+                                         initials on a tint of its colour (5D, 5I), then the title, the description and the counts. -->
+                                    <Button Classes="Outline CbtSectionCard" ToolTip.Tip="Open this section"
+                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenSectionCommand}" CommandParameter="{Binding}">
+                                        <StackPanel Width="{DynamicResource CbtTileWidth}">
+                                            <Panel Height="{DynamicResource CbtSectionBannerHeight}" IsVisible="{Binding HasPicture}">
+                                                <Image Source="{Binding Picture}" Stretch="UniformToFill" />
+                                                <Border Classes="Panel" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="{DynamicResource InsetRowPadding}"
+                                                        Padding="{DynamicResource SegmentedPadding}" IsVisible="{Binding HasIcon}">
+                                                    <LucideIcon Kind="{Binding IconKind}" Size="{DynamicResource IconSizeMd}" Foreground="{Binding AccentBrush}" />
+                                                </Border>
+                                            </Panel>
+                                            <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                                <ContentControl HorizontalAlignment="Left" IsVisible="{Binding !HasPicture}" Content="{Binding}"
+                                                                ContentTemplate="{StaticResource CbtSectionBadge}" />
+                                                <TextBlock Classes="DialogTitle" Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" FontWeight="Normal"
+                                                           IsVisible="{Binding HasDescription}" Text="{Binding Body}" />
+                                                <TextBlock Classes="Hint" FontWeight="Normal" Text="{Binding Summary}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasContentRows}">
+                            <TextBlock Classes="GroupLabel" Text="CONTENT" VerticalAlignment="Center" />
+                            <CheckBox Grid.Column="1" IsChecked="{Binding ShowDescriptions}" Content="Show Descriptions"
+                                      ToolTip.Tip="Show one line about each item under its title" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding ContentRows}" IsVisible="{Binding HasContentRows}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CbtItemViewModel">
+                                    <Button Classes="Outline CbtRow" Classes.Selected="{Binding IsSelected}" ToolTip.Tip="{Binding TileAction}"
+                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).ChooseRowCommand}" CommandParameter="{Binding $self}"
+                                            DoubleTapped="OnRowDoubleTapped">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <LucideIcon Kind="{Binding IconKind}" Size="{DynamicResource IconSizeMd}" Foreground="{Binding KindBrush}"
+                                                        VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="Hint" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="Secondary" FontWeight="Normal" Text="{Binding DescriptionLine}" TextTrimming="CharacterEllipsis">
+                                                    <TextBlock.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="$parent[UserControl].((vm:CbtViewModel)DataContext).ShowDescriptions" />
+                                                            <Binding Path="HasDescriptionLine" />
+                                                        </MultiBinding>
+                                                    </TextBlock.IsVisible>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Classes="StatusBadge" VerticalAlignment="Center" IsVisible="{Binding HasAddenda}"
+                                                    ToolTip.Tip="{Binding AddendaTip}">
+                                                <TextBlock Text="{Binding AddendaCount}" />
+                                            </Border>
+                                            <LucideIcon Grid.Column="3" Kind="ChevronRight" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- The side panel, open: the chosen row's preview, its details and the map of its addenda. -->
+                    <Border Grid.Column="1" Classes="Panel" Width="{DynamicResource InspectorWidth}" VerticalAlignment="Top"
+                            IsVisible="{Binding IsPanelOpen}" AutomationProperties.Name="Preview">
+                        <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="GroupLabel" Text="PREVIEW" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Close the side panel" Command="{Binding TogglePanelCommand}">
+                                    <LucideIcon Kind="PanelRightClose" />
+                                </Button>
+                            </Grid>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasInspected}"
+                                       Text="Choose an item to see it here, with its addenda." />
+                            <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasInspected}">
+                                <Button Classes="Crumb" HorizontalAlignment="Left" IsVisible="{Binding IsInspectingAddendum}"
+                                        ToolTip.Tip="Back to the item" Command="{Binding InspectRowCommand}">
                                     <StackPanel Classes="ButtonContent">
-                                        <TextBlock Classes="PanelTitle" Text="{Binding Title}" />
-                                        <LucideIcon Kind="ChevronRight" />
+                                        <LucideIcon Kind="ChevronLeft" />
+                                        <TextBlock Text="{Binding InspectedRow.Title, FallbackValue=''}" TextTrimming="CharacterEllipsis"
+                                                   MaxWidth="{DynamicResource CbtTileContentWidth}" />
                                     </StackPanel>
                                 </Button>
-                                <TextBlock Classes="PanelTitle" IsVisible="{Binding !OpensSection}" Text="{Binding Title}" />
-                                <TextBlock Classes="Hint" IsVisible="{Binding IsEmpty}" Text="Empty" />
-                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" IsVisible="{Binding !IsEmpty}">
-                                    <ItemsControl ItemsSource="{Binding Tiles}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" Margin="0,0,0,8" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Inspected.Title, FallbackValue=''}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Inspected.Summary, FallbackValue=''}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Inspected.AddedText, FallbackValue=''}" />
+                                </StackPanel>
+                                <ScrollViewer MaxHeight="{DynamicResource ListHeightLg}" HorizontalScrollBarVisibility="Disabled">
+                                    <ContentControl Content="{Binding Inspected}" ContentTemplate="{StaticResource CbtContentBody}" />
+                                </ScrollViewer>
+
+                                <!-- The map of addenda: a line per addendum with a square of its kind's colour; a line shows that addendum here. -->
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding InspectedRow.HasAddenda, FallbackValue=False}">
+                                    <TextBlock Classes="GroupLabel" Text="{Binding InspectedRow.AddendaHeading, FallbackValue=''}" />
+                                    <ItemsControl ItemsSource="{Binding InspectedRow.Addenda, FallbackValue={x:Null}}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:CbtItemViewModel">
-                                                <Button Classes="Outline CbtTile" ToolTip.Tip="{Binding TileAction}"
-                                                        Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenTileCommand}"
-                                                        CommandParameter="{Binding $self}">
-                                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Width="{DynamicResource CbtTileContentWidth}">
-                                                        <Border Height="{DynamicResource CbtTileMediaHeight}" CornerRadius="{DynamicResource SmCornerRadius}"
-                                                                Background="{DynamicResource SurfaceInsetColor}" ClipToBounds="True">
-                                                            <Panel>
-                                                                <Image Source="{Binding Picture}" Stretch="UniformToFill"
-                                                                       IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                                                <LucideIcon Kind="{Binding IconKind}" Size="{DynamicResource IconSizeLg}"
-                                                                            Foreground="{DynamicResource PrimaryColor}"
-                                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                            IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNull}}" />
-                                                            </Panel>
-                                                        </Border>
-                                                        <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap"
-                                                                   MaxLines="2" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Classes="Hint" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
+                                                <Button Classes="Ghost CbtRow" ToolTip.Tip="Show this addendum here"
+                                                        Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).InspectAddendumCommand}" CommandParameter="{Binding}">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                        <Border Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}"
+                                                                CornerRadius="{DynamicResource FullCornerRadius}" Background="{Binding KindBrush}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                                                   MaxWidth="{DynamicResource CbtTileContentWidth}" HorizontalAlignment="Left" />
+                                                    </Grid>
                                                 </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                </ScrollViewer>
+                                </StackPanel>
+
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Primary" ToolTip.Tip="Play, show or open it" Command="{Binding OpenInspectedCommand}"
+                                            CommandParameter="{Binding $self}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="SquareArrowOutUpRight" />
+                                            <TextBlock Text="Open" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline" DataContext="{Binding InspectedRow}" IsVisible="{Binding #PageRoot.((vm:CbtViewModel)DataContext).CanEdit}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="CopyPlus" />
+                                            <TextBlock Text="Add Addendum" />
+                                        </StackPanel>
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+    <MenuItem Header="Text" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddTextAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="FileText" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="Video" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddVideoAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="CirclePlay" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="Sound" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddAudioAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="Music" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="Picture" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddPictureAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="Image" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="File" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddFileAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="Paperclip" /></MenuItem.Icon>
+    </MenuItem>
+    <MenuItem Header="Web Link" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddLinkAddendumCommand}" CommandParameter="{Binding}">
+        <MenuItem.Icon><LucideIcon Kind="Link" /></MenuItem.Icon>
+    </MenuItem>
+</MenuFlyout>
+
+                                        </Button.Flyout>
+                                    </Button>
+                                </WrapPanel>
                             </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <!-- The side panel, closed: a thin strip that opens it. -->
+                    <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top" IsVisible="{Binding !IsPanelOpen}">
+                        <Button Classes="Ghost IconButton" Margin="{DynamicResource SegmentedPadding}" ToolTip.Tip="Open the side panel: preview and addenda"
+                                Command="{Binding TogglePanelCommand}">
+                            <LucideIcon Kind="PanelRightOpen" />
+                        </Button>
+                    </Border>
+                </Grid>
             </Grid>
         </ScrollViewer>
 

@@ -4,5 +4,8 @@
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <!-- NuGet vulnerability advisories change over time; they stay warnings so a new advisory cannot break the build. -->
         <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+        <!-- TypstInterop (D288) warns when no runtime identifier is set; the app and the test projects reference the native
+             package of this computer themselves (Olympus_2.csproj, OlympusTypstRid), so the warning does not apply. -->
+        <TypstInteropSuppressRuntimeIdentifierWarning>true</TypstInteropSuppressRuntimeIdentifierWarning>
     </PropertyGroup>
 </Project>

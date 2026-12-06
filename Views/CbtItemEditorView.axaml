@@ -5,20 +5,23 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:imaging="clr-namespace:Avalonia.Media.Imaging;assembly=Avalonia.Base"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="Olympus_2.Views.CbtItemEditorView"
              x:DataType="vm:CbtItemEditorViewModel"
              controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <!-- Add or edit one CBT item: the fields follow its kind (section, text, video, picture, file, link). -->
-    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <!-- A text item gets the wide frame (DialogWidthEditorWide, set with the text area's height in the code-behind). -->
+    <shadUi:Card x:Name="Frame" Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"
                                    CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="DialogScroll" Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="{DynamicResource SpaceXl}">
 
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
@@ -29,36 +32,119 @@
                                IsVisible="{Binding TitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
 
-                <!-- Text: a small toolbar over the text box; the text is stored as Markdown. -->
+                <!-- Text (option 4F of the second CBT mockups): Markdown or Typst; the preview comes first and the source opens beside it on
+                     demand. A Typst text previews as white pages (4B); its errors show under the source and the preview keeps the last
+                     version that worked (4J). The area's height follows the window (code-behind). -->
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsText}">
-                    <TextBlock Classes="FieldLabel Stacked" Text="Text" />
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <Button Classes="Ghost IconButton" ToolTip.Tip="Bold (Ctrl+B)" Command="{Binding BoldCommand}">
-                            <LucideIcon Kind="Bold" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Border Classes="Segmented" AutomationProperties.Name="Text format">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Classes="Segment" GroupName="CbtTextFormat" IsChecked="{Binding IsMarkdown}" Content="Markdown"
+                                             ToolTip.Tip="Simple formatting: headings, bold, italic, lists and web links" />
+                                <RadioButton Classes="Segment" GroupName="CbtTextFormat" IsChecked="{Binding IsTypst}" Content="Typst"
+                                             ToolTip.Tip="Typst: maths, tables and figures, shown as white pages" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding FormatHint}" />
+                        <Button Grid.Column="2" Classes="Outline" Command="{Binding ToggleSourceCommand}"
+                                ToolTip.Tip="Show or hide the text you type, beside the preview">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Code" />
+                                <TextBlock Text="{Binding SourceButtonText}" />
+                            </StackPanel>
                         </Button>
-                        <Button Classes="Ghost IconButton" ToolTip.Tip="Italic (Ctrl+I)" Command="{Binding ItalicCommand}">
-                            <LucideIcon Kind="Italic" />
-                        </Button>
-                        <Button Classes="Ghost IconButton" ToolTip.Tip="Heading" Command="{Binding HeadingCommand}">
-                            <LucideIcon Kind="Heading" />
-                        </Button>
-                        <Border Classes="VDivider Toolbar" />
-                        <Button Classes="Ghost IconButton" ToolTip.Tip="Bulleted list" Command="{Binding BulletListCommand}">
-                            <LucideIcon Kind="List" />
-                        </Button>
-                        <Button Classes="Ghost IconButton" ToolTip.Tip="Numbered list" Command="{Binding NumberedListCommand}">
-                            <LucideIcon Kind="ListOrdered" />
-                        </Button>
-                        <Border Classes="VDivider Toolbar" />
-                        <Button Classes="Ghost IconButton" ToolTip.Tip="Web link (Ctrl+K)" Command="{Binding InsertLinkCommand}">
-                            <LucideIcon Kind="Link" />
-                        </Button>
-                    </StackPanel>
-                    <TextBox x:Name="BodyBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="260"
-                             PlaceholderText="Write here. ## starts a heading, - a bulleted line, 1. a numbered line; **bold** and *italic* work too."
-                             Text="{Binding Body}" />
-                </StackPanel>
+                    </Grid>
 
+                    <Grid x:Name="TextArea" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" MinHeight="320">
+                        <!-- The source: the toolbar, the text box and the Typst errors under it. -->
+                        <Grid x:Name="SourcePane" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSourceOpen}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Bold (Ctrl+B)" Command="{Binding BoldCommand}">
+                                    <LucideIcon Kind="Bold" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Italic (Ctrl+I)" Command="{Binding ItalicCommand}">
+                                    <LucideIcon Kind="Italic" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Heading" Command="{Binding HeadingCommand}">
+                                    <LucideIcon Kind="Heading" />
+                                </Button>
+                                <Border Classes="VDivider Toolbar" />
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Bulleted list" Command="{Binding BulletListCommand}">
+                                    <LucideIcon Kind="List" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Numbered list" Command="{Binding NumberedListCommand}">
+                                    <LucideIcon Kind="ListOrdered" />
+                                </Button>
+                                <Border Classes="VDivider Toolbar" />
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Web link (Ctrl+K)" Command="{Binding InsertLinkCommand}">
+                                    <LucideIcon Kind="Link" />
+                                </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsTypst}">
+                                    <Border Classes="VDivider Toolbar" />
+                                    <Button Classes="Ghost IconButton" ToolTip.Tip="Maths" Command="{Binding InsertMathsCommand}">
+                                        <LucideIcon Kind="Sigma" />
+                                    </Button>
+                                    <Button Classes="Ghost IconButton" ToolTip.Tip="Table" Command="{Binding InsertTableCommand}">
+                                        <LucideIcon Kind="Table" />
+                                    </Button>
+                                    <Button Classes="Ghost IconButton" ToolTip.Tip="Figure from an attached picture" Command="{Binding InsertFigureCommand}">
+                                        <LucideIcon Kind="ImagePlus" />
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBox Grid.Row="1" x:Name="BodyBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalAlignment="Stretch"
+                                     VerticalContentAlignment="Top" Classes="CbtSource" AutomationProperties.Name="Text"
+                                     PlaceholderText="Write here. The toolbar adds headings, lists, links and (in Typst) maths, tables and figures."
+                                     Text="{Binding Body}" />
+                            <!-- The Typst errors (4J): each names its line. -->
+                            <ItemsControl Grid.Row="2" ItemsSource="{Binding TypstErrors}" IsVisible="{Binding HasTypstErrors}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="services:TypstError">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                            <LucideIcon Kind="CircleAlert" Foreground="{DynamicResource ErrorColor}" VerticalAlignment="Top" />
+                                            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Text}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+
+                        <!-- The preview: in the theme's colours for Markdown, white pages for Typst. -->
+                        <Border x:Name="PreviewPane" Grid.Column="1" Classes="Panel">
+                            <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="GroupLabel" Text="PREVIEW" VerticalAlignment="Center" />
+                                    <Border Classes="StatusBadge" IsVisible="{Binding TypstOutOfDate}"
+                                            ToolTip.Tip="The text has errors, so the preview shows the last version that worked">
+                                        <TextBlock Text="Out of date" />
+                                    </Border>
+                                    <TextBlock Classes="Hint" IsVisible="{Binding IsDrawingTypst}" Text="Drawing…" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                                    <Panel>
+                                        <controls:CbtTextView Blocks="{Binding PreviewBlocks}" IsVisible="{Binding ShowsMarkdownPreview}" />
+                                        <ItemsControl ItemsSource="{Binding TypstPages}" IsVisible="{Binding ShowsTypstPreview}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="imaging:Bitmap">
+                                                    <Border Classes="CbtPaper">
+                                                        <Image Source="{Binding}" Stretch="Uniform" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="Hint" IsVisible="{Binding PreviewEmpty}" TextWrapping="Wrap"
+                                                   Text="The text shows here as the page will show it. Choose Edit Source to write it." />
+                                    </Panel>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </StackPanel>
                 <!-- Text: attached files (documents, pictures, videos), shown under the text on the page. -->
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsText}">
                     <Grid ColumnDefinitions="*,Auto">
@@ -99,9 +185,112 @@
                                Text="Documents, pictures and videos, up to 512 MB each. They are copied into Olympus and sync. No DICOM files or files with patient details." />
                 </StackPanel>
 
-                <!-- File: a video, a picture or a document. -->
-                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding TakesFile}">
-                    <TextBlock Classes="FieldLabel Stacked" Text="File" />
+                <!-- Section (options 5A, 5D, 5F, 5G and 5I): icons suggested from the title, the icon list the search narrows, a colour,
+                     and beside them the card as it will look. A picture (the file field below) shows as a banner with the icon over it;
+                     a section with neither icon nor picture shows its initials. -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsSection}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FieldLabel Stacked" Text="Icon" />
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSuggestedIcons}">
+                            <TextBlock Classes="Hint" Text="Suggested for the title" />
+                            <ItemsControl ItemsSource="{Binding SuggestedIcons}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CbtIconChoice">
+                                        <Button Classes="IconButton" Classes.Primary="{Binding IsChosen}" Classes.Outline="{Binding !IsChosen}"
+                                                ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                                Command="{Binding $parent[ItemsControl].((vm:CbtItemEditorViewModel)DataContext).ChooseIconCommand}"
+                                                CommandParameter="{Binding}">
+                                            <LucideIcon Kind="{Binding Kind}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <TextBox Text="{Binding IconSearch}" PlaceholderText="Search icons: heart, dose, safety, quiz …"
+                                 AutomationProperties.Name="Search icons" />
+                        <ScrollViewer MaxHeight="{DynamicResource ListHeightSm}" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding IconChoices}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CbtIconChoice">
+                                        <Button Classes="IconButton" Classes.Primary="{Binding IsChosen}" Classes.Ghost="{Binding !IsChosen}"
+                                                ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                                                Command="{Binding $parent[ItemsControl].((vm:CbtItemEditorViewModel)DataContext).ChooseIconCommand}"
+                                                CommandParameter="{Binding}">
+                                            <LucideIcon Kind="{Binding Kind}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock Classes="Hint" IsVisible="{Binding NoIconMatches}" Text="No icon matches. Try another word." />
+
+                        <TextBlock Classes="FieldLabel Stacked" Text="Colour" />
+                        <ItemsControl ItemsSource="{Binding ColorChoices}" AutomationProperties.Name="Colour">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CbtColorChoice">
+                                    <Button Classes="IconButton" Classes.Outline="{Binding IsChosen}" Classes.Ghost="{Binding !IsChosen}"
+                                            ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}"
+                                            Command="{Binding $parent[ItemsControl].((vm:CbtItemEditorViewModel)DataContext).ChooseColorCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Panel>
+                                            <Border Width="{DynamicResource IconSizeMd}" Height="{DynamicResource IconSizeMd}"
+                                                    CornerRadius="{DynamicResource FullCornerRadius}" Background="{Binding Brush}" />
+                                            <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource PrimaryForegroundColor}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsChosen}" />
+                                        </Panel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- The card as it will look on the Cards view. -->
+                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="FieldLabel Stacked" Text="Preview" />
+                        <Border Classes="Panel" Width="{DynamicResource CbtTileWidth}" ClipToBounds="True">
+                            <StackPanel>
+                                <Panel Height="{DynamicResource CbtSectionBannerHeight}" IsVisible="{Binding PreviewHasPicture}">
+                                    <Image Source="{Binding PreviewPicture}" Stretch="UniformToFill" />
+                                    <Border Classes="Panel" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="{DynamicResource InsetRowPadding}"
+                                            Padding="{DynamicResource SegmentedPadding}" IsVisible="{Binding PreviewHasIcon}">
+                                        <LucideIcon Kind="{Binding PreviewIconKind}" Size="{DynamicResource IconSizeMd}" Foreground="{Binding PreviewAccent}" />
+                                    </Border>
+                                </Panel>
+                                <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                    <Panel Width="{DynamicResource CbtSectionPictureSize}" Height="{DynamicResource CbtSectionPictureSize}" HorizontalAlignment="Left"
+                                           IsVisible="{Binding !PreviewHasPicture}">
+                                        <Border CornerRadius="{DynamicResource SmCornerRadius}" Background="{Binding PreviewAccent}" Opacity="0.16" />
+                                        <LucideIcon Kind="{Binding PreviewIconKind}" Size="{DynamicResource IconSizeMd}" Foreground="{Binding PreviewAccent}"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding PreviewHasIcon}" />
+                                        <TextBlock Text="{Binding PreviewInitials}" FontWeight="Bold" Foreground="{Binding PreviewAccent}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding PreviewShowsInitials}" />
+                                    </Panel>
+                                    <TextBlock Classes="DialogTitle" Text="{Binding PreviewTitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" FontWeight="Normal"
+                                               Text="{Binding Body}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+                <!-- File: a video, a picture or a document; a section's optional picture. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowsFileField}">
+                    <TextBlock Classes="FieldLabel Stacked" Text="{Binding FileLabel}" />
                     <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <LucideIcon Grid.Column="0" Kind="Paperclip" Size="{DynamicResource IconSizeMd}"
@@ -122,7 +311,7 @@
                         </Grid>
                     </Border>
                     <TextBlock Classes="Hint" TextWrapping="Wrap"
-                               Text="The file is copied into Olympus and syncs to the other computers (up to 512 MB)." />
+                               Text="{Binding FileHint}" />
                 </StackPanel>
 
                 <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding TakesUrl}">

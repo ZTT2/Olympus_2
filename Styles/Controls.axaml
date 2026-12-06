@@ -1209,6 +1209,16 @@
         <Setter Property="Fill" Value="{DynamicResource AccentColor}" />
     </Style>
 
+    <!-- A CBT Typst text's page (D288): white paper with the panel shadow, on the CBT page and in its editor's preview -->
+    <Style Selector="Border.CbtPaper">
+        <Setter Property="Background" Value="{DynamicResource DocumentPageColor}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PanelShadow}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="MaxWidth" Value="{DynamicResource DocumentPageWidth}" />
+    </Style>
+
     <!-- Step of a walkthrough or procedure: a card, and a drop zone between steps (its height is set where it is used) -->
     <Style Selector="Border.StepCard">
         <Setter Property="Background" Value="{DynamicResource PanelSurfaceBrush}" />
@@ -1568,6 +1578,10 @@
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeLarge}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <!-- The CBT editor's source text (Markdown or Typst, D288): the same monospace as the recovery key. -->
+    <Style Selector="TextBox.CbtSource">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
     </Style>
     <Style Selector="Border.CodeChip > TextBlock">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />

@@ -80,7 +80,7 @@ public class CbtLibraryTests
         using var db = TestDatabase.Create();
         var ct = Section("CT");
         var text = Text("Noise", ct);
-        Assert.Throws<ArgumentException>(() => Text("Inside text", text));
+        Assert.Throws<ArgumentException>(() => Text("Inside an addendum", Text("Addendum", text)));   // addenda go one level only (D288)
         Assert.Throws<ArgumentException>(() => Text("Wrong library", ct, library: CbtLibraries.Medical));
         Assert.Throws<ArgumentException>(() => Text("Gone", 9999));
     }

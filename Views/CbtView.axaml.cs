@@ -39,15 +39,24 @@ public partial class CbtView : UserControl
 
     private CbtViewModel? Page => DataContext as CbtViewModel;
 
-    private static CbtItemViewModel? ItemOf(object? source) =>
-        (source as Visual)?.FindAncestorOfType<ContentPresenter>(includeSelf: true)?.DataContext as CbtItemViewModel;
+    /// <summary>The page block (not an addendum inside it) that holds <paramref name="source"/>: the presenter of one of the page's items.</summary>
+    private ContentPresenter? PageBlockOf(object? source) => Page is { } page
+        ? (source as Visual)?.GetSelfAndVisualAncestors().OfType<ContentPresenter>()
+            .FirstOrDefault(p => p.DataContext is CbtItemViewModel i && page.Items.Contains(i))
+        : null;
+
+    /// <summary>A content row of the Cards view double-clicked: it opens (a single click shows it in the side panel).</summary>
+    private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (Page is { } page && sender is Control row && page.OpenItemCommand.CanExecute(row)) page.OpenItemCommand.Execute(row);
+    }
 
     private void OnBlockPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         ClearPress();
         if (Page is not { CanEdit: true } || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || e.Source is not Visual source) return;
         // Only the handle starts a drag: text stays selectable and buttons keep their clicks.
-        if (!IsGrip(source) || ItemOf(source) is not { } item) return;
+        if (!IsGrip(source) || PageBlockOf(source) is not { } holder || holder.DataContext is not CbtItemViewModel item) return;
         _press = e;
         _pressAt = e.GetPosition(this);
         _pressItem = item;
@@ -79,8 +88,7 @@ public partial class CbtView : UserControl
     /// <summary>The place a drop at the pointer gives (0 before the first block, the count after the last), and the block it marks.</summary>
     private (int Place, CbtItemViewModel Target, bool Above)? DropPlace(DragEventArgs e)
     {
-        if (Page is not { } page || (e.Source as Visual)?.FindAncestorOfType<ContentPresenter>(includeSelf: true) is not
-                { DataContext: CbtItemViewModel target } holder) return null;
+        if (Page is not { } page || PageBlockOf(e.Source) is not { DataContext: CbtItemViewModel target } holder) return null;
         var index = page.Items.IndexOf(target);
         if (index < 0) return null;
         var above = e.GetPosition(holder).Y < holder.Bounds.Height / 2;
