@@ -59,6 +59,46 @@
                              Text="{Binding Body}" />
                 </StackPanel>
 
+                <!-- Text: attached files (documents, pictures, videos), shown under the text on the page. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsText}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="FieldLabel Stacked" Text="Attached files" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="Outline" Command="{Binding AddAttachmentsCommand}" CommandParameter="{Binding $self}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Paperclip" />
+                                <TextBlock Text="Attach Files" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Attachments}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CbtEditorAttachment">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <LucideIcon Kind="Paperclip" Size="{DynamicResource IconSizeMd}"
+                                                    Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Name}" />
+                                        <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Hint}" />
+                                        <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Remove this file"
+                                                Command="{Binding $parent[ItemsControl].((vm:CbtItemEditorViewModel)DataContext).RemoveAttachmentCommand}"
+                                                CommandParameter="{Binding}">
+                                            <LucideIcon Kind="X" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="Documents, pictures and videos, up to 512 MB each. They are copied into Olympus and sync. No DICOM files or files with patient details." />
+                </StackPanel>
+
                 <!-- File: a video, a picture or a document. -->
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding TakesFile}">
                     <TextBlock Classes="FieldLabel Stacked" Text="File" />

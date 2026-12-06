@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -19,18 +20,27 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// The CBT page (sidebar Education and training › CBT; administrators, physicists and trainees): the shared CBT library of written
-/// and video content, in two libraries, Medical and Physics (the CBT-library decision). A library and each section is a page of
-/// ordered blocks; a section is a block too, and opens its own page, with no depth limit. The breadcrumb at the top and the outline
-/// on the left show where the page is. Administrators and physicists add, edit, order and delete; trainees read.
+/// and video content, in two libraries, Medical and Physics (D285, D286). A library and each section is a page: one ordered list
+/// where sections (rows that open their own page, with no depth limit) and content blocks mix in any order. The breadcrumb at the
+/// top shows where the page is. Search, Recently viewed and Browse (the tree of every section) are expandable panels above the
+/// page; the View switch shows the page as a list (Page) or as shelves of tiles, one per section (Shelves). Videos play inside
+/// Olympus. Administrators and physicists add, edit, order (drag or arrows) and delete; trainees read.
 /// </summary>
 public sealed partial class CbtViewModel : PageViewModel, IDisposable
 {
     public const string Lead = "Shared training library: written and video content in Medical and Physics.";
 
+    /// <summary>The most search results shown.</summary>
+    public const int MaxSearchResults = 50;
+
     /// <summary>Where the page was last, so the next visit opens there (the page is new on every visit).</summary>
     private static (string? Library, int? SectionId) _last;
 
+    /// <summary>Which of the three panels are open, kept for the session.</summary>
+    private static (bool Search, bool Recent, bool Browse) _panels = (true, false, false);
+
     private List<CbtNode> _all = new();
+    private List<(string Library, int? SectionId)> _recent;
     private readonly Action<IReadOnlyCollection<string>, IReadOnlyCollection<string>> _syncHandler;
     private bool _disposed;
 
@@ -45,11 +55,15 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         Dialog = new DialogManager();
         Dialog.Register<CbtItemEditorView, CbtItemEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
+        Dialog.Register<VideoPlayerView, VideoPlayerViewModel>();
         Toast = new ToastManager();
         var user = GlobalConfig.currentUser;
         // Nobody signed in is the test suite, which may write (ClientAccess.EnsureCanEdit); in the app the page is reached signed in.
         CanEdit = user is null || ClientAccess.CanEdit(user);
         (_library, _sectionId) = _last;
+        (_isSearchOpen, _isRecentOpen, _isBrowseOpen) = _panels;
+        _isShelves = CbtViewStore.LoadShelves();
+        _recent = CbtViewStore.LoadRecent();
         _syncHandler = (tables, _) =>
         {
             if (tables.Contains("CbtNodes", StringComparer.OrdinalIgnoreCase)) Dispatcher.UIThread.Post(ReloadAfterSync);
@@ -63,7 +77,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
 
     /// <summary>The library shown, or null on the CBT start page (the two library cards).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsInLibrary))]
+    [NotifyPropertyChangedFor(nameof(IsHome), nameof(IsInLibrary), nameof(ShowPage), nameof(ShowShelves), nameof(ShowAddBar))]
     private string? _library;
 
     /// <summary>The section shown, or null at the top of <see cref="Library"/>.</summary>
@@ -77,29 +91,136 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
 
     public BulkObservableCollection<CbtCrumb> Crumbs { get; } = new();
     public BulkObservableCollection<CbtItemViewModel> Items { get; } = new();
+
+    /// <summary>The Browse panel: both libraries and every section, opened along the path to the page shown.</summary>
     public BulkObservableCollection<CbtOutlineItem> Outline { get; } = new();
+
+    /// <summary>The Shelves view: the page's own content first ("On this page"), then one shelf per section on the page.</summary>
+    public BulkObservableCollection<CbtShelf> Shelves { get; } = new();
+
+    public BulkObservableCollection<CbtSearchResult> SearchResults { get; } = new();
+    public BulkObservableCollection<CbtRecentPage> Recent { get; } = new();
 
     /// <summary>The start page's two cards.</summary>
     public BulkObservableCollection<CbtLibraryCard> Libraries { get; } = new();
 
-    /// <summary>The outline line of the page shown (kept in step with navigation; choosing a line navigates).</summary>
+    /// <summary>The Browse line of the page shown (kept in step with navigation; choosing a line navigates).</summary>
     [ObservableProperty] private CbtOutlineItem? _selectedOutline;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmptyState), nameof(ShowEmptyReadOnly))]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyState), nameof(ShowEmptyReadOnly), nameof(ShowAddBar))]
     private bool _isEmpty;
 
     /// <summary>An empty library or section, for an account that can add.</summary>
-    public bool ShowEmptyState => IsEmpty && CanEdit;
+    public bool ShowEmptyState => IsEmpty && CanEdit && !IsSearching;
 
     /// <summary>An empty library or section, for a trainee.</summary>
-    public bool ShowEmptyReadOnly => IsEmpty && !CanEdit;
+    public bool ShowEmptyReadOnly => IsEmpty && !CanEdit && !IsSearching;
 
     public string EmptyTitle => SectionId is null ? $"{Library} has no content yet" : "This section is empty";
 
     public string EmptyHint => CanEdit
         ? "Add a section to organise the library, or add text, a video, a picture, a file or a link."
         : "An administrator or physicist adds the content.";
+
+    // ------------------------------------------------------------------ view switch and panels
+
+    /// <summary>Shelves (option 8) instead of the page list; remembered for the account.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPageView), nameof(ShowPage), nameof(ShowShelves), nameof(ShowAddBar))]
+    private bool _isShelves;
+
+    public bool IsPageView
+    {
+        get => !IsShelves;
+        set => IsShelves = !value;
+    }
+
+    partial void OnIsShelvesChanged(bool value) => CbtViewStore.SaveShelves(value);
+
+    public bool ShowPage => IsInLibrary && !IsShelves && !IsSearching;
+    public bool ShowShelves => IsInLibrary && IsShelves && !IsSearching;
+
+    /// <summary>The Add bar under the page's blocks (Page view, an account that can add, a page with blocks).</summary>
+    public bool ShowAddBar => ShowPage && CanEdit && !IsEmpty;
+
+    [ObservableProperty] private bool _isSearchOpen;
+    [ObservableProperty] private bool _isRecentOpen;
+    [ObservableProperty] private bool _isBrowseOpen;
+
+    partial void OnIsSearchOpenChanged(bool value) => _panels.Search = value;
+    partial void OnIsRecentOpenChanged(bool value) => _panels.Recent = value;
+    partial void OnIsBrowseOpenChanged(bool value) => _panels.Browse = value;
+
+    // ------------------------------------------------------------------ search
+
+    /// <summary>Words to find in titles, text, file names and web addresses of both libraries (every word must match).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSearching), nameof(ShowPage), nameof(ShowShelves), nameof(ShowAddBar), nameof(ShowEmptyState),
+        nameof(ShowEmptyReadOnly), nameof(ShowHome))]
+    private string? _searchText;
+
+    public bool IsSearching => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>The start page's library cards (hidden while results show).</summary>
+    public bool ShowHome => IsHome && !IsSearching;
+
+    [ObservableProperty] private string _searchSummary = string.Empty;
+
+    partial void OnSearchTextChanged(string? value) => RunSearch();
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = null;
+
+    private void RunSearch()
+    {
+        var terms = (SearchText ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (terms.Length == 0)
+        {
+            SearchResults.ReplaceAll([]);
+            SearchSummary = string.Empty;
+            return;
+        }
+        var byId = _all.ToDictionary(n => n.Id);
+        var phrase = string.Join(' ', terms);
+        var found = _all.Where(n => terms.All(t => SearchTextOf(n).Contains(t, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(n => n.Title.Contains(phrase, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(n => n.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        SearchResults.ReplaceAll(found.Take(MaxSearchResults).Select(n => ResultOf(n, byId)));
+        SearchSummary = found.Count switch
+        {
+            0 => "Nothing matches. Try fewer or shorter words.",
+            > MaxSearchResults => $"The first {MaxSearchResults} of {found.Count} matches",
+            _ => found.Count.Plural("match", "matches")
+        };
+    }
+
+    private static string SearchTextOf(CbtNode n) => string.Join(' ', n.Title,
+        n.Kind == CbtKinds.Text ? CbtMarkdown.PlainText(n.Body ?? string.Empty) : n.Body,
+        n.FilePath is { } f ? Path.GetFileName(f) : null, n.Url);
+
+    private CbtSearchResult ResultOf(CbtNode n, IReadOnlyDictionary<int, CbtNode> byId)
+    {
+        // The page that shows it: a section opens itself; an attachment shows on its text's page; anything else on its section's page.
+        var holder = n.IsAttachment && n.ParentId is { } textId && byId.TryGetValue(textId, out var text) ? text : n;
+        int? page = n.IsSection ? n.Id : holder.ParentId;
+        var where = new List<string> { n.Library };
+        if (holder.ParentId is { } parent && byId.TryGetValue(parent, out var section)) where.AddRange(PathOf(section).Select(p => p.Title));
+        if (n.IsAttachment && holder != n) where.Add(holder.Title);
+        return new CbtSearchResult(n.Title, string.Join(" › ", where), n.IsAttachment ? "Attached file" : CbtItemViewModel.KindLabelOf(n.Kind),
+            CbtItemViewModel.IconOf(n.Kind), n.Library, page);
+    }
+
+    [RelayCommand]
+    private void OpenSearchResult(CbtSearchResult? result)
+    {
+        if (result is null) return;
+        SearchText = null;
+        Navigate(result.Library, result.SectionId);
+    }
+
+    // ------------------------------------------------------------------ loading
 
     private bool _syncingOutline;
 
@@ -109,8 +230,6 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         Navigate(value.Library, value.SectionId);
     }
 
-    // ------------------------------------------------------------------ loading
-
     /// <summary>Reads the whole library (one query) and shows the current page.</summary>
     [RelayCommand]
     public void Reload() =>
@@ -118,6 +237,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         {
             _all = all;
             Show();
+            RunSearch();
         });
 
     private void ReloadAfterSync()
@@ -133,10 +253,10 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         Show();
     }
 
-    /// <summary>Builds the breadcrumb, the outline and the blocks of the current page from the last read.</summary>
+    /// <summary>Builds the breadcrumb, the panels and the blocks of the current page from the last read.</summary>
     private void Show()
     {
-        // A section that is gone (deleted here or on another computer) falls back to the nearest section that is still here.
+        // A section that is gone (deleted here or on another computer) falls back to the top of its library.
         if (Library is not null && SectionId is { } id && _all.All(n => n.Id != id || !n.IsSection))
             SectionId = null;
         var section = SectionId is { } sid ? _all.First(n => n.Id == sid) : null;
@@ -156,24 +276,47 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
 
         Libraries.ReplaceAll(CbtLibraries.All.Select(l =>
         {
-            var top = _all.Where(n => n.Library == l).ToList();
-            return new CbtLibraryCard(l, LibraryLead(l), CbtItemViewModel.CountText(top.Count(n => n.IsSection), top.Count(n => !n.IsSection)));
+            var all = _all.Where(n => n.Library == l && !n.IsAttachment).ToList();
+            return new CbtLibraryCard(l, LibraryLead(l), CbtItemViewModel.CountText(all.Count(n => n.IsSection), all.Count(n => !n.IsSection)));
         }));
 
-        if (Library is null) Items.ReplaceAll([]);
+        if (Library is null)
+        {
+            Items.ReplaceAll([]);
+            Shelves.ReplaceAll([]);
+        }
         else
         {
-            var children = _all.Where(n => n.Library == Library && n.ParentId == SectionId).ToList();
-            Items.ReplaceAll(children.Select((n, i) =>
-            {
-                var (s, c) = n.IsSection ? Count(n.Id) : (0, 0);
-                return new CbtItemViewModel(n, s, c, i == 0, i == children.Count - 1);
-            }));
-            foreach (var picture in Items.Where(i => i.IsPicture)) _ = picture.LoadPictureAsync();
+            Items.ReplaceAll(ItemsUnder(Library, SectionId));
+            Shelves.ReplaceAll(BuildShelves());
+            foreach (var picture in Items.Concat(Shelves.SelectMany(s => s.Tiles)).Where(i => i.IsPicture)) _ = picture.LoadPictureAsync();
         }
         IsEmpty = Library is not null && Items.Count == 0;
         OnPropertyChanged(nameof(EmptyTitle));
         BuildOutline(path);
+        RememberRecent();
+    }
+
+    /// <summary>The blocks of a page, in order, each text block with its attachments.</summary>
+    private List<CbtItemViewModel> ItemsUnder(string library, int? sectionId)
+    {
+        var children = _all.Where(n => n.Library == library && n.ParentId == sectionId && !n.IsAttachment).ToList();
+        var attachments = _all.Where(n => n.IsAttachment).ToLookup(n => n.ParentId);
+        return children.Select((n, i) =>
+        {
+            var (s, c) = n.IsSection ? Count(n.Id) : (0, 0);
+            return new CbtItemViewModel(n, s, c, i == 0, i == children.Count - 1, n.Kind == CbtKinds.Text ? attachments[n.Id] : null);
+        }).ToList();
+    }
+
+    private List<CbtShelf> BuildShelves()
+    {
+        var shelves = new List<CbtShelf>();
+        var here = Items.Where(i => i.IsContent).ToList();
+        if (here.Count > 0) shelves.Add(new CbtShelf("On this page", null, here));
+        foreach (var section in Items.Where(i => i.IsSection))
+            shelves.Add(new CbtShelf(section.Title, section.Id, ItemsUnder(section.Node.Library, section.Id)));
+        return shelves;
     }
 
     private static string LibraryLead(string library) => library == CbtLibraries.Medical
@@ -192,10 +335,10 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         return path;
     }
 
-    /// <summary>How many sections and content items are anywhere under a section.</summary>
+    /// <summary>How many sections and content items are anywhere under a section (attached files are part of their text).</summary>
     private (int Sections, int Items) Count(int sectionId)
     {
-        var under = CbtLibrary.Subtree(_all, sectionId).Where(n => n.Id != sectionId).ToList();
+        var under = CbtLibrary.Subtree(_all, sectionId).Where(n => n.Id != sectionId && !n.IsAttachment).ToList();
         return (under.Count(n => n.IsSection), under.Count(n => !n.IsSection));
     }
 
@@ -237,6 +380,39 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         }
     }
 
+    /// <summary>Puts the page shown first in Recently viewed (kept for the account) and lists the others that still exist.</summary>
+    private void RememberRecent()
+    {
+        if (Library is { } library)
+        {
+            var page = (library, SectionId);
+            if (_recent.Count == 0 || _recent[0] != page)
+            {
+                _recent.Remove(page);
+                _recent.Insert(0, page);
+                if (_recent.Count > CbtViewStore.RecentCount) _recent.RemoveRange(CbtViewStore.RecentCount, _recent.Count - CbtViewStore.RecentCount);
+                CbtViewStore.SaveRecent(_recent);
+            }
+        }
+        var byId = _all.Where(n => n.IsSection).ToDictionary(n => n.Id);
+        Recent.ReplaceAll(_recent
+            .Where(p => p != (Library, SectionId))
+            .Where(p => p.SectionId is null || byId.TryGetValue(p.SectionId.Value, out var s) && s.Library == p.Library)
+            .Select(p =>
+            {
+                if (p.SectionId is not { } id) return new CbtRecentPage(p.Library, "Library", p.Library, null, LucideIconKindFor(p.Library));
+                var trail = PathOf(byId[id]);
+                var where = string.Join(" › ", new[] { p.Library }.Concat(trail.Take(trail.Count - 1).Select(t => t.Title)));
+                return new CbtRecentPage(byId[id].Title, where, p.Library, id, LucideIconKind.FolderOpen);
+            }));
+        OnPropertyChanged(nameof(HasRecent));
+    }
+
+    private static LucideIconKind LucideIconKindFor(string library) =>
+        library == CbtLibraries.Medical ? LucideIconKind.Stethoscope : LucideIconKind.Atom;
+
+    public bool HasRecent => Recent.Count > 0;
+
     // ------------------------------------------------------------------ navigation
 
     [RelayCommand]
@@ -249,7 +425,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         Navigate(crumb.Library, crumb.SectionId);
     }
 
-    /// <summary>Goes one step up the breadcrumb (Alt+Up, Backspace).</summary>
+    /// <summary>Goes one step up the breadcrumb (Alt+Up).</summary>
     [RelayCommand]
     private void GoUp()
     {
@@ -258,37 +434,110 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         Navigate(up.Library, up.SectionId);
     }
 
-    /// <summary>Opens a section card's page.</summary>
+    /// <summary>Opens a section row's page.</summary>
     [RelayCommand]
     private void OpenSection(CbtItemViewModel? item)
     {
         if (item is { IsSection: true }) Navigate(item.Node.Library, item.Id);
     }
 
+    [RelayCommand]
+    private void OpenRecent(CbtRecentPage? page)
+    {
+        if (page is not null) Navigate(page.Library, page.SectionId);
+    }
+
+    /// <summary>A shelf's heading opens that section's page.</summary>
+    [RelayCommand]
+    private void OpenShelf(CbtShelf? shelf)
+    {
+        if (shelf?.SectionId is { } id && Library is { } library) Navigate(library, id);
+    }
+
+    /// <summary>A shelf tile: a section opens; a video plays; a picture, file or link opens; text shows on its page in the Page view.</summary>
+    [RelayCommand]
+    private async Task OpenTile(Control? anchor)
+    {
+        if (ItemOf(anchor) is not { } item) return;
+        switch (item.Kind)
+        {
+            case CbtKinds.Section:
+                Navigate(item.Node.Library, item.Id);
+                break;
+            case CbtKinds.Video:
+                await Play(anchor);
+                break;
+            case CbtKinds.Picture:
+            case CbtKinds.File:
+                await OpenFile(anchor);
+                break;
+            case CbtKinds.Link:
+                await OpenUrlOf(item, anchor);
+                break;
+            default:
+                IsShelves = false;
+                Navigate(item.Node.Library, item.Node.ParentId);
+                break;
+        }
+    }
+
     // ------------------------------------------------------------------ content
 
-    /// <summary>A video: plays its file in this computer's player, or opens its web address.</summary>
+    /// <summary>A video: plays its file inside Olympus (the video player), or opens its web address in the browser.</summary>
     [RelayCommand]
     private async Task Play(Control? anchor)
     {
         if (ItemOf(anchor) is not { IsVideo: true } item) return;
-        if (item.HasFile) await OpenFileOf(item, anchor);
-        else await OpenUrlOf(item, anchor);
+        if (!item.HasFile)
+        {
+            await OpenUrlOf(item, anchor);
+            return;
+        }
+        if (ExistingFile(item.Node, item.FileMissing) is { } file) await PlayFile(item.Title, file, anchor);
     }
 
-    /// <summary>A file block: shows a PDF in Olympus; other files open in their program.</summary>
+    /// <summary>
+    /// Plays a video file in the video player; when the player cannot start on this computer, in the computer's own player.
+    /// </summary>
+    private async Task PlayFile(string title, string file, Control? anchor)
+    {
+        if (VideoEngine.TryGet() is { } engine)
+        {
+            Dialog.CreateDialog(new VideoPlayerViewModel(Dialog, engine, title, file)).Dismissible().Show();
+            return;
+        }
+        await OpenInProgram(file, anchor);
+    }
+
+    /// <summary>A file block (and a picture): a PDF or a picture shows in Olympus; other files open in their program.</summary>
     [RelayCommand]
     private async Task OpenFile(Control? anchor)
     {
-        if (ItemOf(anchor) is not { } item) return;
-        if (item.IsPdf && item.Node.ResolvedFile is { } pdf && System.IO.File.Exists(pdf))
+        if (ItemOf(anchor) is not { } item || ExistingFile(item.Node, item.FileMissing) is not { } file) return;
+        await OpenStoredFile(item.Title, file, anchor);
+    }
+
+    /// <summary>An attachment chip under a text block.</summary>
+    [RelayCommand]
+    private async Task OpenAttachment(Control? anchor)
+    {
+        if (anchor?.DataContext is not CbtAttachmentViewModel attachment || ExistingFile(attachment.Node, attachment.FileMissing) is not { } file)
+            return;
+        if (attachment.IsVideo) await PlayFile(attachment.FileName, file, anchor);
+        else await OpenStoredFile(attachment.FileName, file, anchor);
+    }
+
+    private async Task OpenStoredFile(string title, string file, Control? anchor)
+    {
+        var kind = DocumentTypes.KindOf(file);
+        if (kind is DocumentKind.Pdf or DocumentKind.Image)
         {
-            var viewer = new DocumentViewerViewModel(Dialog, item.Title, pdf);
+            var viewer = new DocumentViewerViewModel(Dialog, title, file);
             Dialog.CreateDialog(viewer).Dismissible().Show();
             _ = viewer.LoadAsync();
             return;
         }
-        await OpenFileOf(item, anchor);
+        await OpenInProgram(file, anchor);
     }
 
     [RelayCommand]
@@ -305,15 +554,18 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
             NotifyUser("CBT", "The web address could not be opened.", success: false);
     }
 
-    private async Task OpenFileOf(CbtItemViewModel item, Control? anchor)
+    /// <summary>The item's file on this computer, or null after telling the user why not.</summary>
+    private string? ExistingFile(CbtNode node, bool missing)
     {
-        if (item.Node.ResolvedFile is not { } file || !System.IO.File.Exists(file))
-        {
-            NotifyUser("CBT", item.FileMissing
-                ? "The file is not on this computer yet. Sync brings it down; try again after the next sync."
-                : "The file could not be found.", success: false);
-            return;
-        }
+        if (node.ResolvedFile is { } file && File.Exists(file)) return file;
+        NotifyUser("CBT", missing
+            ? "The file is not on this computer yet. Sync brings it down; try again after the next sync."
+            : "The file could not be found.", success: false);
+        return null;
+    }
+
+    private async Task OpenInProgram(string file, Control? anchor)
+    {
         var result = await LauncherService.OpenFileAsync(anchor, file);
         if (result == OpenFileResult.Opened) return;
         var message = result == OpenFileResult.NotAllowed
@@ -332,11 +584,11 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
 
     // ------------------------------------------------------------------ editing
 
-    /// <summary>Adds an item of a kind at the end of the page (the Add menu and the empty state's buttons).</summary>
+    /// <summary>Adds an item of a kind at the end of the page (the Add menu, the Add bar and the empty state's buttons).</summary>
     [RelayCommand]
     private void Add(string? kind)
     {
-        if (!CanEdit || Library is null || !CbtKinds.IsKnown(kind)) return;
+        if (!CanEdit || Library is null || !CbtKinds.All.Contains(kind)) return;
         OpenEditor(new CbtItemEditorViewModel(Dialog, Library, SectionId, kind!), added: true);
     }
 
@@ -344,7 +596,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
     private void Edit(Control? anchor)
     {
         if (!CanEdit || ItemOf(anchor) is not { } item) return;
-        OpenEditor(new CbtItemEditorViewModel(Dialog, item.Node), added: false);
+        OpenEditor(new CbtItemEditorViewModel(Dialog, item.Node, item.Attachments.Select(a => a.Node)), added: false);
     }
 
     /// <summary>Edits the section the page shows (its title and description).</summary>
@@ -380,11 +632,19 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         if (Try("CBT", () => CbtLibrary.Move(item.Id, offset), failure: "Could not move the item.")) Reload();
     }
 
+    /// <summary>A block dragged to a new place on the page (0 first). The view works the place out from where it is dropped.</summary>
+    public void MoveToPlace(CbtItemViewModel item, int place)
+    {
+        if (!CanEdit) return;
+        var moved = false;
+        if (Try("CBT", () => moved = CbtLibrary.MoveToPlace(item.Id, place), failure: "Could not move the item.") && moved) Reload();
+    }
+
     [RelayCommand]
     private void Delete(Control? anchor)
     {
         if (!CanEdit || ItemOf(anchor) is not { } item) return;
-        ConfirmDelete(item.Node);
+        ConfirmDelete(item.Node, item.Attachments.Count);
     }
 
     /// <summary>Deletes the section the page shows, then shows the page above it.</summary>
@@ -392,15 +652,17 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
     private void DeleteSection()
     {
         if (!CanEdit || SectionId is not { } id || _all.FirstOrDefault(n => n.Id == id) is not { } section) return;
-        ConfirmDelete(section);
+        ConfirmDelete(section, 0);
     }
 
-    private void ConfirmDelete(CbtNode node)
+    private void ConfirmDelete(CbtNode node, int attachments)
     {
         var (sections, items) = node.IsSection ? Count(node.Id) : (0, 0);
         var message = node.IsSection && sections + items > 0
             ? $"Delete the section \"{node.Title}\" and everything in it ({CbtItemViewModel.CountText(sections, items)})? This cannot be undone."
-            : $"Delete \"{node.Title}\"? This cannot be undone.";
+            : attachments > 0
+                ? $"Delete \"{node.Title}\" and its {attachments.Plural("attached file")}? This cannot be undone."
+                : $"Delete \"{node.Title}\"? This cannot be undone.";
         var dialog = Dialog;
         dialog.CreateDialog($"Delete {CbtItemViewModel.KindLabelOf(node.Kind)}", message)
             .WithPrimaryButton("Delete", () =>
@@ -424,8 +686,12 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         AppSyncNotifier.Changed -= _syncHandler;
     }
 
-    /// <summary>Forgets where the page was (tests).</summary>
-    internal static void ResetLastLocation() => _last = (null, null);
+    /// <summary>Forgets where the page was and which panels were open (tests).</summary>
+    internal static void ResetLastLocation()
+    {
+        _last = (null, null);
+        _panels = (true, false, false);
+    }
 }
 
 /// <summary>A card of the CBT start page: one library, with its counts.</summary>
@@ -433,3 +699,17 @@ public sealed record CbtLibraryCard(string Library, string Lead, string Counts)
 {
     public LucideIconKind IconKind => Library == CbtLibraries.Medical ? LucideIconKind.Stethoscope : LucideIconKind.Atom;
 }
+
+/// <summary>One shelf of the Shelves view: the page's own content, or one section's items as tiles.</summary>
+/// <param name="SectionId">The section the shelf shows (its heading opens it), or null for the page's own content.</param>
+public sealed record CbtShelf(string Title, int? SectionId, IReadOnlyList<CbtItemViewModel> Tiles)
+{
+    public bool OpensSection => SectionId is not null;
+    public bool IsEmpty => Tiles.Count == 0;
+}
+
+/// <summary>One search result: an item, where it is, and the page that shows it.</summary>
+public sealed record CbtSearchResult(string Title, string Where, string KindLabel, LucideIconKind IconKind, string Library, int? SectionId);
+
+/// <summary>One recently viewed page: a library's top page or a section.</summary>
+public sealed record CbtRecentPage(string Title, string Where, string Library, int? SectionId, LucideIconKind IconKind);

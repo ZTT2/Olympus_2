@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -33,9 +34,10 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         Kind = kind;
     }
 
-    /// <summary>Edit an existing item.</summary>
-    public CbtItemEditorViewModel(DialogManager dialog, CbtNode existing)
+    /// <summary>Edit an existing item (a text block with its attached files).</summary>
+    public CbtItemEditorViewModel(DialogManager dialog, CbtNode existing, IEnumerable<CbtNode>? attachments = null)
     {
+        foreach (var a in attachments ?? []) Attachments.Add(new CbtEditorAttachment(a.Title, a, null));
         _dialog = dialog;
         _existing = existing;
         _library = existing.Library;
@@ -159,6 +161,55 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         StoredPath = null;
     }
 
+    // ------------------------------------------------------------------ a text block's attached files
+
+    /// <summary>The text's attached files: the saved ones still kept and the newly chosen ones (glossary: CBT attachment).</summary>
+    public System.Collections.ObjectModel.ObservableCollection<CbtEditorAttachment> Attachments { get; } = new();
+
+    /// <summary>Saved attachments taken off the list, deleted on Save.</summary>
+    private readonly List<CbtNode> _removedAttachments = new();
+
+    /// <summary>Adds files chosen outside the picker (tests, drag and drop).</summary>
+    public void AttachFiles(IEnumerable<string> paths)
+    {
+        foreach (var path in paths) Attachments.Add(new CbtEditorAttachment(Path.GetFileName(path), null, path));
+    }
+
+    [RelayCommand]
+    private async Task AddAttachments(Control? anchor)
+    {
+        if (TopLevel.GetTopLevel(anchor)?.StorageProvider is not { } storage) return;
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Attach files",
+            AllowMultiple = true,
+            FileTypeFilter = AttachableFileTypes.PickerFilter("Documents, pictures and videos", CbtLibrary.AllowedExtensions(CbtKinds.Attachment))
+        });
+        var paths = new List<string>();
+        foreach (var file in files)
+            if (file.TryGetLocalPath() is { } path) paths.Add(path);
+        AttachFiles(paths);
+    }
+
+    [RelayCommand]
+    private void RemoveAttachment(CbtEditorAttachment? attachment)
+    {
+        if (attachment is null || !Attachments.Remove(attachment)) return;
+        if (attachment.Saved is { } saved) _removedAttachments.Add(saved);
+    }
+
+    /// <summary>Deletes the attachments taken off the list and adds the new ones under the text (inside Save's attempt).</summary>
+    private void SaveAttachments(int textId, List<string> copied)
+    {
+        foreach (var removed in _removedAttachments) CbtLibrary.Delete(removed.Id);
+        foreach (var added in Attachments.Where(a => a.NewPath is not null))
+        {
+            var stored = CbtLibrary.CopyIntoLibrary(added.NewPath!, CbtKinds.Attachment);
+            copied.Add(stored);
+            CbtLibrary.Add(new CbtNode(0, _library, textId, CbtKinds.Attachment, added.Name, FilePath: stored));
+        }
+    }
+
     // ------------------------------------------------------------------ the text toolbar
 
     [RelayCommand] private void Bold() => Wrap("**", "**", "bold text");
@@ -239,13 +290,22 @@ public partial class CbtItemEditorViewModel : ViewModelBase
             ValidationMessage = "The chosen file no longer exists.";
             return;
         }
+        if (Attachments.FirstOrDefault(a => a.NewPath is { } p && !File.Exists(p)) is { } gone)
+        {
+            ValidationMessage = $"The attached file {gone.Name} no longer exists. Remove it from the list.";
+            return;
+        }
 
         CbtNode? saved = null;
-        string? copied = null;
+        var copied = new List<string>();
         ValidationMessage = Attempt(() =>
         {
             var path = StoredPath.NullIfBlank();
-            if (TakesFile && NewFile is not null) path = copied = CbtLibrary.CopyIntoLibrary(NewFile, Kind);
+            if (TakesFile && NewFile is not null)
+            {
+                path = CbtLibrary.CopyIntoLibrary(NewFile, Kind);
+                copied.Add(path);
+            }
             var node = (_existing ?? new CbtNode(0, _library, _parentId, Kind, string.Empty)) with
             {
                 Title = Title!.Trim(),
@@ -255,11 +315,12 @@ public partial class CbtItemEditorViewModel : ViewModelBase
             };
             var id = _existing is null ? CbtLibrary.Add(node) : node.Id;
             if (_existing is not null) CbtLibrary.Update(node);
+            if (IsText) SaveAttachments(id, copied);
             saved = CbtLibrary.Get(id);
         }, "Could not save the item.");
         if (ValidationMessage is not null)
         {
-            if (copied is not null) CbtLibrary.RemoveUnusedFiles([copied]);
+            if (copied.Count > 0) CbtLibrary.RemoveUnusedFiles(copied);
             return;
         }
 
@@ -269,4 +330,11 @@ public partial class CbtItemEditorViewModel : ViewModelBase
 
     [RelayCommand]
     private void Cancel() => _dialog.Close(this);
+}
+
+/// <summary>One attached file in the text editor's list: a saved attachment, or a file chosen to attach on Save.</summary>
+public sealed record CbtEditorAttachment(string Name, CbtNode? Saved, string? NewPath)
+{
+    public bool IsNew => NewPath is not null;
+    public string Hint => IsNew ? "Attached on Save" : "Attached";
 }

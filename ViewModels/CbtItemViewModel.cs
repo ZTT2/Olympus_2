@@ -17,7 +17,8 @@ namespace Olympus_2.ViewModels;
 /// </summary>
 public sealed partial class CbtItemViewModel : ObservableObject
 {
-    public CbtItemViewModel(CbtNode node, int sectionCount = 0, int contentCount = 0, bool isFirst = false, bool isLast = false)
+    public CbtItemViewModel(CbtNode node, int sectionCount = 0, int contentCount = 0, bool isFirst = false, bool isLast = false,
+        IEnumerable<CbtNode>? attachments = null)
     {
         Node = node;
         SectionCount = sectionCount;
@@ -26,7 +27,32 @@ public sealed partial class CbtItemViewModel : ObservableObject
         IsLast = isLast;
         TextBlocks = node.Kind == CbtKinds.Text ? CbtMarkdown.Parse(node.Body) : [];
         FileMissing = node.FileMissing;
+        Attachments = attachments?.Select(a => new CbtAttachmentViewModel(a)).ToList() ?? [];
     }
+
+    /// <summary>A text block's attached files, in order (glossary: CBT attachment).</summary>
+    public IReadOnlyList<CbtAttachmentViewModel> Attachments { get; }
+
+    public bool HasAttachments => Attachments.Count > 0;
+
+    /// <summary>Where a dragged block would land: above this one, below it, or neither (the drop line).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DropAbove), nameof(DropBelow))]
+    private CbtDropMarker _dropMarker;
+
+    public bool DropAbove => DropMarker == CbtDropMarker.Above;
+    public bool DropBelow => DropMarker == CbtDropMarker.Below;
+
+    /// <summary>A shelf tile opens it: a section's page, a video's player, a picture or a file; text shows on its page.</summary>
+    public string TileAction => Kind switch
+    {
+        CbtKinds.Section => "Open section",
+        CbtKinds.Video => PlayTip,
+        CbtKinds.Picture => "Show the picture",
+        CbtKinds.File => "Open the file",
+        CbtKinds.Link => "Open in the browser",
+        _ => "Read on its page"
+    };
 
     public CbtNode Node { get; }
     public int Id => Node.Id;
@@ -188,6 +214,39 @@ public sealed partial class CbtItemViewModel : ObservableObject
             return null;
         }
     }
+}
+
+/// <summary>Where a dragged CBT block would land, next to this one.</summary>
+public enum CbtDropMarker
+{
+    None,
+    Above,
+    Below
+}
+
+/// <summary>One file attached to a CBT text block, shown as a chip under the text.</summary>
+public sealed class CbtAttachmentViewModel
+{
+    public CbtAttachmentViewModel(CbtNode node)
+    {
+        Node = node;
+        FileMissing = node.FileMissing;
+    }
+
+    public CbtNode Node { get; }
+    public int Id => Node.Id;
+    public string Title => Node.Title;
+    public string FileName => string.IsNullOrWhiteSpace(Node.FilePath) ? string.Empty : Path.GetFileName(Node.FilePath);
+    public bool FileMissing { get; }
+
+    private string Extension => Path.GetExtension(Node.FilePath ?? string.Empty).TrimStart('.');
+    public bool IsVideo => Services.AttachableFileTypes.Videos.Contains(Extension, StringComparer.OrdinalIgnoreCase);
+    public bool IsPicture => Services.AttachableFileTypes.Images.Contains(Extension, StringComparer.OrdinalIgnoreCase);
+    public bool IsPdf => Extension.Equals("pdf", StringComparison.OrdinalIgnoreCase);
+
+    public LucideIconKind IconKind => IsVideo ? LucideIconKind.CirclePlay : IsPicture ? LucideIconKind.Image : LucideIconKind.Paperclip;
+
+    public string Tip => FileMissing ? $"{FileName}: not on this computer yet; it comes down with the next sync" : $"Open {FileName}";
 }
 
 /// <summary>One step of the CBT page's breadcrumb: CBT, a library, or a section. The last one is where the page is.</summary>

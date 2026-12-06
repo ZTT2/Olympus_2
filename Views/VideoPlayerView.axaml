@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.VideoPlayerView"
+             x:DataType="vm:VideoPlayerViewModel"
+             Focusable="True"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Space" Command="{Binding PlayPauseCommand}" />
+        <KeyBinding Gesture="M" Command="{Binding ToggleMuteCommand}" />
+        <KeyBinding Gesture="Left" Command="{Binding SkipCommand}" CommandParameter="-10" />
+        <KeyBinding Gesture="Right" Command="{Binding SkipCommand}" CommandParameter="10" />
+    </UserControl.KeyBindings>
+
+    <!-- The video player (D286): the widest dialog, held inside the window by the code-behind; the picture on black, the controls under it. -->
+    <shadUi:Card x:Name="Frame" Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding FileName}"
+                                   CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}">
+            <!-- Video is shown on the image viewport colour (black) in both themes, as every player does. -->
+            <Border x:Name="VideoArea" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True"
+                    PointerPressed="OnVideoPressed">
+                <Panel>
+                    <Image x:Name="Picture" Source="{Binding Frame}" Stretch="Uniform" />
+                    <!-- Messages sit on a panel over the black, so they keep the theme's own text colours. -->
+                    <Border Classes="Panel" Padding="{DynamicResource PanelPadding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            IsVisible="{Binding ShowLoading}">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <ProgressBar IsIndeterminate="True" Width="160" AutomationProperties.Name="Opening the video" />
+                            <TextBlock Classes="Secondary" Text="Opening the video…" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="Panel" Padding="{DynamicResource PanelPadding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            MaxWidth="{DynamicResource DialogWidthMd}" IsVisible="{Binding Failed}">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                            <LucideIcon Kind="VideoOff" Foreground="{DynamicResource WarningForegroundColor}" Size="{DynamicResource IconSizeLg}"
+                                        HorizontalAlignment="Center" />
+                            <TextBlock TextWrapping="Wrap" TextAlignment="Center"
+                                       Text="Olympus cannot play this video. It may use a format the built-in player does not know, or the file may be damaged." />
+                            <Button Classes="Primary" HorizontalAlignment="Center" Command="{Binding OpenInSystemPlayerCommand}"
+                                    CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ExternalLink" />
+                                    <TextBlock Text="Open in the Computer's Own Player" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Panel>
+            </Border>
+
+            <!-- Controls: play/pause, the seek bar with the time, mute and volume, and the computer's own player. -->
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <Button Grid.Column="0" Classes="Primary IconButton" ToolTip.Tip="{Binding PlayPauseTip}"
+                        Command="{Binding PlayPauseCommand}" AutomationProperties.Name="Play or pause">
+                    <LucideIcon Kind="{Binding PlayPauseIcon}" />
+                </Button>
+                <Slider Grid.Column="1" Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.05" VerticalAlignment="Center"
+                        Value="{Binding Position}" AutomationProperties.Name="Position in the video" />
+                <TextBlock Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Text="{Binding TimeText}"
+                           FontFeatures="tnum" />
+                <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="{Binding MuteTip}" Command="{Binding ToggleMuteCommand}"
+                        AutomationProperties.Name="Mute">
+                    <LucideIcon Kind="{Binding MuteIcon}" />
+                </Button>
+                <Slider Grid.Column="4" Width="120" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center"
+                        Value="{Binding Volume}" AutomationProperties.Name="Volume" />
+                <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Open in the computer's own player"
+                        Command="{Binding OpenInSystemPlayerCommand}" CommandParameter="{Binding $self}">
+                    <LucideIcon Kind="ExternalLink" />
+                </Button>
+            </Grid>
+        </Grid>
+    </shadUi:Card>
+</UserControl>

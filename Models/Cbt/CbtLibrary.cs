@@ -101,7 +101,7 @@ public static class CbtLibrary
         var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        CheckParent(transaction, clean.Library, clean.ParentId);
+        CheckParent(transaction, clean.Library, clean.ParentId, clean.Kind);
         var order = (int)Db.ScalarLong(transaction,
             "SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM CbtNodes WHERE Library = $library AND " +
             (clean.ParentId is null ? "ParentID IS NULL" : "ParentID = $parent"),
@@ -163,6 +163,25 @@ public static class CbtLibrary
     }
 
     /// <summary>
+    /// Moves an item to a place among its siblings (0 first; a place past the end is last), as a drag on the page drops it. Returns
+    /// false when it is already there.
+    /// </summary>
+    public static bool MoveToPlace(int id, int place)
+    {
+        ClientAccess.EnsureCanEdit();
+        var node = Get(id) ?? throw new ArgumentException("This item no longer exists. Another computer may have deleted it.");
+        var siblings = GetChildren(node.Library, node.ParentId);
+        var index = siblings.FindIndex(s => s.Id == id);
+        var target = Math.Clamp(place, 0, siblings.Count - 1);
+        if (index < 0 || index == target) return false;
+        var moved = siblings[index];
+        siblings.RemoveAt(index);
+        siblings.Insert(target, moved);
+        Renumber(siblings, $"Moved \"{node.Title}\" to place {target + 1}", id);
+        return true;
+    }
+
+    /// <summary>
     /// Moves an item into another section of the same library (or to the top with null), at the end. A section cannot move into
     /// itself or one of its own sections.
     /// </summary>
@@ -175,7 +194,7 @@ public static class CbtLibrary
             throw new ArgumentException("A section cannot move into itself or into one of its own sections.");
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        CheckParent(transaction, node.Library, newParentId);
+        CheckParent(transaction, node.Library, newParentId, node.Kind);
         var order = (int)Db.ScalarLong(transaction,
             "SELECT COALESCE(MAX(SortOrder), -1) + 1 FROM CbtNodes WHERE Library = $library AND " +
             (newParentId is null ? "ParentID IS NULL" : "ParentID = $parent"),
@@ -267,8 +286,11 @@ public static class CbtLibrary
     {
         CbtKinds.Video => Services.AttachableFileTypes.Videos,
         CbtKinds.Picture => Services.AttachableFileTypes.Images,
-        _ => Services.AttachableFileTypes.Documents.Where(e => e != "dcm").ToArray()
+        CbtKinds.Attachment => SafeDocuments.Concat(Services.AttachableFileTypes.Images).Concat(Services.AttachableFileTypes.Videos).ToArray(),
+        _ => SafeDocuments
     };
+
+    private static string[] SafeDocuments => Services.AttachableFileTypes.Documents.Where(e => e != "dcm").ToArray();
 
     private static string CbtKindName(string kind) => kind switch
     {
@@ -308,14 +330,27 @@ public static class CbtLibrary
         transaction.Commit();
     }
 
-    private static void CheckParent(SqliteTransaction transaction, string library, int? parentId)
+    /// <summary>
+    /// An attachment's parent is a text block of the same library; every other item's parent is a section of the same library (or
+    /// none, the top of the library).
+    /// </summary>
+    private static void CheckParent(SqliteTransaction transaction, string library, int? parentId, string kind)
     {
-        if (parentId is null) return;
+        var attachment = kind == CbtKinds.Attachment;
+        if (parentId is null)
+        {
+            if (attachment) throw new ArgumentException("A file is attached to a text item.");
+            return;
+        }
         var parent = Db.QueryFirst(transaction, "SELECT Library, Kind FROM CbtNodes WHERE ID = $id",
             r => (Library: r.Str(0), Kind: r.Str(1)), ("$id", parentId));
         if (parent.Library is null)
-            throw new ArgumentException("The section no longer exists. Another computer may have deleted it.");
-        if (parent.Kind != CbtKinds.Section || parent.Library != library)
+            throw new ArgumentException(attachment
+                ? "The text item no longer exists. Another computer may have deleted it."
+                : "The section no longer exists. Another computer may have deleted it.");
+        if (attachment && (parent.Kind != CbtKinds.Text || parent.Library != library))
+            throw new ArgumentException("A file can only be attached to a text item of the same library.");
+        if (!attachment && (parent.Kind != CbtKinds.Section || parent.Library != library))
             throw new ArgumentException("Items can only go inside a section of the same library.");
     }
 
@@ -341,7 +376,7 @@ public static class CbtLibrary
                 throw new ArgumentException("A link needs a web address.");
             case CbtKinds.Video when clean.FilePath is null && clean.Url is null:
                 throw new ArgumentException("A video needs a file or a web address.");
-            case CbtKinds.Picture or CbtKinds.File when clean.FilePath is null:
+            case CbtKinds.Picture or CbtKinds.File or CbtKinds.Attachment when clean.FilePath is null:
                 throw new ArgumentException($"A {clean.Kind.ToLowerInvariant()} needs a file.");
         }
         if (clean.Url is { } url && !IsWebAddress(url))

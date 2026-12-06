@@ -9,7 +9,7 @@
         <Product>Olympus</Product>
         <AssemblyTitle>Olympus</AssemblyTitle>
         <!-- Semantic version; raise the patch number once per branch or PR (CLAUDE.md §0c). -->
-        <Version>2.46.0</Version>
+        <Version>2.47.0</Version>
         <!-- The ViewLocator uses reflection, so never trim. -->
         <PublishTrimmed>false</PublishTrimmed>
         <!-- The test project lives in Tests/ and the sync service in Olympus.SyncService/; keep their sources and build output out of the app. -->
@@ -75,7 +75,24 @@
         <PackageReference Include="SharpZipLib" />
         <PackageReference Include="Whisper.net" />
         <PackageReference Include="Whisper.net.Runtime" />
+        <!-- CBT videos (D286): LibVLC plays them inside Olympus. Windows and macOS ship VLC's native files for the build's platform;
+             Linux uses the system's libvlc (package vlc), and without it a video opens in the computer's own player. -->
+        <PackageReference Include="LibVLCSharp" />
+        <PackageReference Include="VideoLAN.LibVLC.Windows" Condition="'$(OlympusVlcPlatform)' == 'win'" />
+        <PackageReference Include="VideoLAN.LibVLC.Mac" Condition="'$(OlympusVlcPlatform)' == 'osx'" />
     </ItemGroup>
+
+    <PropertyGroup>
+        <!-- Which native VLC files to ship: the target runtime's, or this computer's for a build without one. -->
+        <OlympusVlcPlatform Condition="$(RuntimeIdentifier.StartsWith('win'))">win</OlympusVlcPlatform>
+        <OlympusVlcPlatform Condition="$(RuntimeIdentifier.StartsWith('osx'))">osx</OlympusVlcPlatform>
+        <OlympusVlcPlatform Condition="'$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">win</OlympusVlcPlatform>
+        <OlympusVlcPlatform Condition="'$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX'))">osx</OlympusVlcPlatform>
+        <!-- Only one Windows architecture: x64, or arm64 for a win-arm64 publish (each is about 100 MB). -->
+        <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+        <VlcWindowsX64Enabled Condition="'$(RuntimeIdentifier)' == 'win-arm64'">false</VlcWindowsX64Enabled>
+        <VlcWindowsArm64Enabled Condition="'$(RuntimeIdentifier)' != 'win-arm64'">false</VlcWindowsArm64Enabled>
+    </PropertyGroup>
 
     <ItemGroup>
         <ProjectReference Include="Olympus.Sync.Contracts\Olympus.Sync.Contracts.csproj" />

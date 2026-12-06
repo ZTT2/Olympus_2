@@ -28,12 +28,16 @@ public static class CbtKinds
     public const string File = "File";
     public const string Link = "Link";
 
+    /// <summary>A file attached to a text block (glossary: CBT attachment): its parent is the text, not a section.</summary>
+    public const string Attachment = "Attachment";
+
+    /// <summary>The kinds a page shows as blocks (the Add menu); attachments show under their text.</summary>
     public static IReadOnlyList<string> All { get; } = [Section, Text, Video, Picture, File, Link];
 
-    public static bool IsKnown(string? kind) => kind is Section or Text or Video or Picture or File or Link;
+    public static bool IsKnown(string? kind) => kind is Section or Text or Video or Picture or File or Link or Attachment;
 
     /// <summary>True for the kinds that keep a file in the CBT folder (or link one elsewhere).</summary>
-    public static bool HasFile(string kind) => kind is Video or Picture or File;
+    public static bool HasFile(string kind) => kind is Video or Picture or File or Attachment;
 }
 
 /// <summary>
@@ -58,6 +62,9 @@ public sealed record CbtNode(
     DateTime? ModifiedDate = null)
 {
     public bool IsSection => Kind == CbtKinds.Section;
+
+    /// <summary>A file attached to a text block (shown under the text, never as a block of its own).</summary>
+    public bool IsAttachment => Kind == CbtKinds.Attachment;
 
     /// <summary>
     /// The stored file resolved on this computer, only inside the CBT folder (a stored path is untrusted: it may come from sync),

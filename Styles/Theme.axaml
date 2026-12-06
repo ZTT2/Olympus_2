@@ -534,6 +534,11 @@
     <Thickness x:Key="ScreenPadding">32,24</Thickness>
     <!-- The width of a PDF page at 100 % zoom in a document or report preview -->
     <x:Double x:Key="DocumentPageWidth">880</x:Double>
+    <!-- CBT Shelves view: a tile and its picture area (the sizes of a QC room tile and a style preview) -->
+    <x:Double x:Key="CbtTileWidth">280</x:Double>
+    <x:Double x:Key="CbtTileMediaHeight">150</x:Double>
+    <!-- The tile's inside: CbtTileWidth less InsetRowPadding and the border (a Button's content does not stretch) -->
+    <x:Double x:Key="CbtTileContentWidth">254</x:Double>
     <Thickness x:Key="ScreenHeaderPadding">32,20</Thickness>
     <x:Double x:Key="SectionSpacing">24</x:Double>
     <x:Double x:Key="CardIconTileSize">56</x:Double>
