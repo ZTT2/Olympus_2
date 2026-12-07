@@ -90,7 +90,7 @@
                             <Button Grid.Column="1" Classes="Ghost" Content="Clear Filters" Command="{Binding Library.ClearFiltersCommand}"
                                     IsVisible="{Binding Library.HasModelFilter}" ToolTip.Tip="Show every reference model again" />
                         </Grid>
-                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Library.ManufacturerOptions}"
+                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Manufacturer" ItemsSource="{Binding Library.ManufacturerOptions}"
                                   SelectedItem="{Binding Library.SelectedManufacturer, Mode=TwoWay}"
                                   ToolTip.Tip="Show the reference models of one manufacturer">
                             <ComboBox.ItemTemplate>
@@ -99,7 +99,7 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Library.ProductLineOptions}"
+                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Product Line" ItemsSource="{Binding Library.ProductLineOptions}"
                                   SelectedItem="{Binding Library.SelectedProductLine, Mode=TwoWay}"
                                   ToolTip.Tip="Show the reference models of one product line (Revolution, SOMATOM, Aquilion ONE …)">
                             <ComboBox.ItemTemplate>
