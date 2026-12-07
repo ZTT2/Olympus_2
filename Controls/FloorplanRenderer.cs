@@ -15,7 +15,7 @@ using Olympus_2.Services;
 namespace Olympus_2.Controls;
 
 /// <summary>Draws a floorplan; shared by the on-screen canvas and the PNG export.</summary>
-public static class FloorplanRenderer
+public static partial class FloorplanRenderer
 {
     private static readonly Typeface Font = new(FontFamily.Default);
 
@@ -74,12 +74,7 @@ public static class FloorplanRenderer
 
         // Selected zone handles
         if (selected is FloorplanZone sz && !readOnly)
-        {
-            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X, sz.Y)));
-            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X + sz.Width, sz.Y)));
-            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X + sz.Width, sz.Y + sz.Height)));
-            DrawHandle(ctx, pal, view.ToScreen(new Point(sz.X, sz.Y + sz.Height)));
-        }
+            DrawZoneHandles(ctx, pal, sz, view);
         DrawSources(ctx, model, view, pal, selected);
     }
 
@@ -98,7 +93,9 @@ public static class FloorplanRenderer
             var border = zoneColor is { } bc
                 ? new Pen(new SolidColorBrush(bc), 1.5, new DashStyle(new double[] { 4, 3 }, 0))
                 : zonePen;
-            ctx.DrawRectangle(fill, ReferenceEquals(z, selected) ? new Pen(pal.Accent, 2) : border, r);
+            var pen = ReferenceEquals(z, selected) ? new Pen(pal.Accent, 2) : border;
+            if (z.IsPolygon) ctx.DrawGeometry(fill, pen, ZoneGeometry(z, view));
+            else ctx.DrawRectangle(fill, pen, r);
 
             var lines = new[]
             {
@@ -106,7 +103,8 @@ public static class FloorplanRenderer
                 string.Format(CultureInfo.CurrentCulture, "T = {0:0.###}  ·  {1}", z.Occupancy, z.Controlled ? "Controlled" : "Uncontrolled"),
                 z.Description ?? string.Empty
             }.Where(l => l.Length > 0).ToArray();
-            DrawLabelBlock(ctx, pal, r.Center, lines, r.Width - 8, bold: true);
+            var (labelAt, labelWidth) = ZoneLabel(z, view, r);
+            DrawLabelBlock(ctx, pal, labelAt, lines, labelWidth - 8, bold: true);
         }
     }
 

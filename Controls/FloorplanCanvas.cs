@@ -23,6 +23,8 @@ public enum FloorplanTool
     /// <summary>Draws a barrier of kind Window (calculated like a wall, drawn thin and hollow).</summary>
     Window,
     Zone,
+    /// <summary>Click inside a space closed in by barriers to make an area that follows them.</summary>
+    ZoneFill,
     Source,
     Pan,
     /// <summary>Click to place <see cref="FloorplanCanvas.InsertKind"/> (a symbol, text box or image).</summary>
@@ -174,7 +176,7 @@ public partial class FloorplanCanvas : Control
 
     private enum DragMode
     {
-        None, Pan, NewWall, NewZone, MoveWall, WallStart, WallEnd, MoveZone, ZoneCorner, MoveSource,
+        None, Pan, NewWall, NewZone, MoveWall, WallStart, WallEnd, MoveZone, ZoneCorner, ZoneVertex, MoveSource,
         MoveItem, ResizeItem, RotateItem, MoveLabel, RotateLabel
     }
 
@@ -333,6 +335,12 @@ public partial class FloorplanCanvas : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == ToolProperty || change.Property == ModelProperty)
+        {
+            CancelZoneDraft();
+            _fillNotice = null;
+        }
+
         if (change.Property == ModelProperty)
         {
             _tracker?.Dispose();
@@ -405,9 +413,12 @@ public partial class FloorplanCanvas : Control
         if (Tool == FloorplanTool.SetScale && _scaleA is { } a)
             DrawScaleLine(context, palette, a, _scaleB ?? _hoverWorld ?? a);
 
+        DrawZoneDraft(context, palette);
+        DrawFillNotice(context, palette);
+
         // Live crosshair for drawing tools
         if (!IsReadOnly && _hoverWorld is { } hw
-                        && Tool is FloorplanTool.Wall or FloorplanTool.Door or FloorplanTool.Window or FloorplanTool.Zone or FloorplanTool.Source or FloorplanTool.Insert or FloorplanTool.SetScale
+                        && Tool is FloorplanTool.Wall or FloorplanTool.Door or FloorplanTool.Window or FloorplanTool.Zone or FloorplanTool.ZoneFill or FloorplanTool.Source or FloorplanTool.Insert or FloorplanTool.SetScale
                         && _drag == DragMode.None)
         {
             var s = ToScreen(hw);
@@ -463,7 +474,7 @@ public partial class FloorplanCanvas : Control
         Cursor = Tool switch
         {
             FloorplanTool.Pan => new Cursor(StandardCursorType.Hand),
-            FloorplanTool.Wall or FloorplanTool.Door or FloorplanTool.Window or FloorplanTool.Zone or FloorplanTool.Source or FloorplanTool.Insert or FloorplanTool.SetScale when !IsReadOnly
+            FloorplanTool.Wall or FloorplanTool.Door or FloorplanTool.Window or FloorplanTool.Zone or FloorplanTool.ZoneFill or FloorplanTool.Source or FloorplanTool.Insert or FloorplanTool.SetScale when !IsReadOnly
                 => new Cursor(StandardCursorType.Cross),
             _ => HitTest(screen) is null ? Cursor.Default : new Cursor(StandardCursorType.Hand)
         };
@@ -512,7 +523,7 @@ public partial class FloorplanCanvas : Control
             foreach (var z in m.Zones)
             {
                 if (ReferenceEquals(z, _dragZone)) continue;
-                foreach (var p in ZoneCorners(z))
+                foreach (var p in z.Corners())
                 {
                     var d = Geometry2D.Distance(screen, ToScreen(p));
                     if (d < bestDist)

@@ -80,6 +80,7 @@ public partial class FloorplanCanvas
             }
             case FloorplanTool.Zone:
             {
+                if (HandleZoneDraftPress(world, e)) break;
                 var p = Snap(world, null);
                 var zone = new FloorplanZone { X = p.X, Y = p.Y, Name = TextTools.NextNumbered("Area", Model.Zones.Select(z => z.Name), Model.Zones.Count + 1) };
                 Model.Zones.Add(zone);
@@ -90,6 +91,9 @@ public partial class FloorplanCanvas
                 BeginDrag(DragMode.NewZone, e);
                 break;
             }
+            case FloorplanTool.ZoneFill:
+                FillZoneAt(world);
+                break;
             case FloorplanTool.Source:
             {
                 // Clicking an existing source picks it up; anywhere else adds another source.
@@ -231,20 +235,8 @@ public partial class FloorplanCanvas
             }
         }
 
-        if (SelectedItem is FloorplanZone sz)
-        {
-            var corners = ZoneCorners(sz);
-            for (var i = 0; i < 4; i++)
-            {
-                if (Geometry2D.Distance(screen, ToScreen(corners[i])) <= HandleRadius + 3)
-                {
-                    _dragZone = sz;
-                    _dragCorner = i;
-                    BeginDrag(DragMode.ZoneCorner, e);
-                    return;
-                }
-            }
-        }
+        if (SelectedItem is FloorplanZone sz && BeginZoneHandleDrag(sz, screen, e))
+            return;
 
         // Barrier labels can be dragged anywhere; grabbing one selects its wall.
         foreach (var w in model.Walls.Reverse())
@@ -374,6 +366,9 @@ public partial class FloorplanCanvas
                 };
                 break;
             }
+            case DragMode.ZoneVertex:
+                DragZoneVertex(world, shift);
+                break;
             case DragMode.MoveZone when _dragZone is not null:
             {
                 var d = SnapDelta(world - _dragStartWorld);
@@ -459,7 +454,8 @@ public partial class FloorplanCanvas
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        DiscardStubShape();
+        if (_drag == DragMode.ZoneVertex) EndZoneVertexDrag();
+        DiscardStubShape(released: true);
         EndDrag(e.Pointer);
     }
 
@@ -476,9 +472,22 @@ public partial class FloorplanCanvas
         _dragItem = null;
     }
 
-    /// <summary>Removes the wall or zone a new-shape drag added on press when it is still click-sized.</summary>
-    private void DiscardStubShape()
+    /// <summary>
+    /// Removes the wall or zone a new-shape drag added on press when it is still click-sized. A released click
+    /// with the Area tool starts drawing an area corner by corner from that point instead.
+    /// </summary>
+    private void DiscardStubShape(bool released = false)
     {
+        if (released && _drag == DragMode.NewZone && _dragZone is { } stub && (stub.Width < 0.05 || stub.Height < 0.05)
+            && Tool == FloorplanTool.Zone)
+        {
+            Model?.Zones.Remove(stub);
+            SelectedItem = null;
+            _dragZone = null;
+            StartZoneDraft(new Point(_o1, _o2));
+            return;
+        }
+
         if (_drag == DragMode.NewWall && _dragWall is { } w && w.Length < 0.05)
         {
             Model?.Walls.Remove(w); // a click without a drag does not create a wall
@@ -528,6 +537,12 @@ public partial class FloorplanCanvas
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (HandleZoneDraftKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape && (Tool != FloorplanTool.Select || _drag != DragMode.None))
         {
             // Only a canvas that has something to cancel takes Escape; on the Select tool it goes on to the dialog's Cancel.

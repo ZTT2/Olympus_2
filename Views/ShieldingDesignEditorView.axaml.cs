@@ -34,7 +34,9 @@ public partial class ShieldingDesignEditorView : UserControl
 
     private void LeaveTool()
     {
-        if (DataContext is ShieldingDesignEditorViewModel vm) vm.CancelTool();
+        // Esc while clicking an area's corners drops those corners and keeps the Area tool.
+        if (FloorplanEditor.IsDrawingZone) FloorplanEditor.CancelZoneDraft();
+        else if (DataContext is ShieldingDesignEditorViewModel vm) vm.CancelTool();
     }
 
     private void OnScaleDistanceKeyDown(object? sender, KeyEventArgs e)

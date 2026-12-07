@@ -200,6 +200,12 @@
                                             Command="{Binding SetToolCommand}" CommandParameter="Zone">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="VectorSquare" /><TextBlock Text="Area" /></StackPanel>
                                     </Button>
+                                    <Button Classes="Ghost Tool" Classes.Active="{Binding IsZoneFillTool}"
+                                            ToolTip.Tip="Fill a room: click inside a space closed in by barriers to make an area that follows its walls"
+                                            IsEnabled="{Binding IsEditable}"
+                                            Command="{Binding SetToolCommand}" CommandParameter="ZoneFill">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="PaintBucket" /><TextBlock Text="Fill" /></StackPanel>
+                                    </Button>
                                     <Button Classes="Ghost Tool" Classes.Active="{Binding IsSetScaleTool}"
                                             ToolTip.Tip="Set the drawing's scale from two points a known distance apart"
                                             IsEnabled="{Binding IsEditable}"
@@ -633,6 +639,45 @@
                                             <TextBox Grid.Column="2" shadUi:ControlAssist.Label="width" Text="{Binding SelectedZone.Width}" />
                                             <TextBox Grid.Column="3" shadUi:ControlAssist.Label="height" Text="{Binding SelectedZone.Height}" />
                                         </Grid>
+                                        <!-- Shape: a rectangle, or corners listed for exact typing (drag a "+" on an edge to add one on the plan) -->
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="FieldValue" TextWrapping="Wrap"
+                                                       Text="{Binding SelectedZone.ShapeDisplay}" />
+                                            <Button Classes="Ghost" HorizontalAlignment="Left" IsVisible="{Binding IsZoneRectangle}"
+                                                    ToolTip.Tip="List the four corners so each can be moved or typed. On the plan, drag a corner with Alt, or an edge's +"
+                                                    Command="{Binding EditZoneCornersCommand}">
+                                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Spline" /><TextBlock Text="Edit corners" /></StackPanel>
+                                            </Button>
+                                            <Button Classes="Ghost" HorizontalAlignment="Left" IsVisible="{Binding HasZoneCorners}"
+                                                    ToolTip.Tip="Go back to the area's bounding rectangle"
+                                                    Command="{Binding MakeZoneRectangleCommand}">
+                                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="RectangleHorizontal" /><TextBlock Text="Make rectangle" /></StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                        <ItemsControl IsVisible="{Binding HasZoneCorners}" ItemsSource="{Binding ZoneCorners}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ZoneCornerRow">
+                                                    <Grid ColumnDefinitions="Auto,*,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                        <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Number}" />
+                                                        <TextBox Grid.Column="1" PlaceholderText="x (m)" ToolTip.Tip="x (m)" Text="{Binding X}" />
+                                                        <TextBox Grid.Column="2" PlaceholderText="y (m)" ToolTip.Tip="y (m)" Text="{Binding Y}" />
+                                                        <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Add a corner halfway to the next one"
+                                                                Command="{Binding $parent[ItemsControl].((vm:ShieldingDesignEditorViewModel)DataContext).AddZoneCornerCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <LucideIcon Kind="Plus" />
+                                                        </Button>
+                                                        <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Remove this corner"
+                                                                Command="{Binding $parent[ItemsControl].((vm:ShieldingDesignEditorViewModel)DataContext).RemoveZoneCornerCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <LucideIcon Kind="X" />
+                                                        </Button>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </StackPanel>
                                     <Rectangle Classes="HDivider" />
                                     <TextBlock Classes="GroupLabel" Text="DESIGN GOAL" />

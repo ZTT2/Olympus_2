@@ -39,6 +39,7 @@ public partial class ShieldingDesignEditorViewModel
         SnapToGrid = true;
     }
     public bool IsZoneTool => Tool == FloorplanTool.Zone;
+    public bool IsZoneFillTool => Tool == FloorplanTool.ZoneFill;
     public bool IsSourceTool => Tool == FloorplanTool.Source;
     public bool IsPanTool => Tool == FloorplanTool.Pan;
     public bool IsInsertTool => Tool == FloorplanTool.Insert;
@@ -111,6 +112,7 @@ public partial class ShieldingDesignEditorViewModel
             t.AutoFit = true;
 
         RebuildWallSourceChoices();
+        SyncZoneCorners();
         OnPropertyChanged(nameof(ShowWallSourceChoices));
         OnPropertyChanged(nameof(SelectedWallSourcesDisplay));
         OnPropertyChanged(nameof(SelectedSourceKindName));
@@ -130,7 +132,8 @@ public partial class ShieldingDesignEditorViewModel
         FloorplanTool.Wall => "Drag to draw a barrier. Hold Shift for horizontal/vertical. Ends snap to other walls.",
         FloorplanTool.Door => "Drag to draw a door (a thinner barrier). Ends snap to walls; Shift for horizontal/vertical.",
         FloorplanTool.Window => "Drag to draw a window (a thin, hollow barrier). Ends snap to walls; Shift for horizontal/vertical.",
-        FloorplanTool.Zone => "Drag a rectangle over the room on the other side of a barrier.",
+        FloorplanTool.Zone => "Drag a rectangle over the room on the other side of a barrier, or click corner by corner for any shape: click the first corner, double-click or press Enter to finish. Backspace takes a corner back.",
+        FloorplanTool.ZoneFill => "Click inside a room closed in by barriers to make an area that follows its walls. A gap in the walls stops the fill; draw the corners with Area instead.",
         FloorplanTool.Source => "Click to add a source; click an existing source to move it. Every barrier combines all sources unless you single some out.",
         FloorplanTool.Pan => "Drag to move the view. Scroll or + / − to zoom.",
         FloorplanTool.SetScale => DrawingImport.IsScaleMeasured

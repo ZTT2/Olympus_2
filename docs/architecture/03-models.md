@@ -347,7 +347,10 @@ The 2D floorplan model for a shielding design, stored as JSON in `ShieldingDesig
 | `FloorplanWall.ResetLabel` | - | void | Clears label offsets and rotation. |
 | `FloorplanZone` state | - | - | `[ObservableProperty]`: Id, X, Y, Width, Height, Name, Description, Color, Occupancy 1, Controlled; computed `DesignGoal` (0.1 controlled, 0.02 uncontrolled mGy/wk), `AreaType`, `Bounds`. |
 | `FloorplanZone.AreaType` setter | `value` (string) | void | Sets `Controlled` when the text is "Controlled". |
-| `FloorplanZone.Contains` | `p` (Point) | bool | Bounds contain the point. |
+| `FloorplanZone.Contains` | `p` (Point) | bool | The polygon (even-odd test) contains the point; a rectangle's bounds when there is no `Outline`. |
+| `FloorplanZone.Outline` | - | `double[]?` | Corners of a shaped area as fractions of the bounding box (x0, y0, x1, y1, ...); null = the rectangle. `IsPolygon`, `CornerCount`, `FloorArea`, `ShapeDisplay` follow it (D291). |
+| `FloorplanZone.SetCorners` / `Corners` / `MakeRectangle` | corners in metres | void / `Point[]` / void | Sets the box and the outline from absolute corners (rounded to 0.1 mm; `IsReshaping` is true while the box moves ahead of the outline); reads them back; drops the outline. |
+| `FloorplanZoneFill.Trace` (`Models/FloorplanZoneFill.cs`) | model, seed point | `List<Point>?` | The Fill tool: the outline of the space closed in by barriers around the point, or null when it leaks off the plan, the point is on a wall or there are no walls. |
 | `SourceContribution`, `NmSourceInput`, `SourceShare` (records) | - | - | Barrier-calculation inputs: label, distance, patients/week, workload (`SourceContribution`); nuclide/activity/delay/hours/vial/body transmission/void/distance (`NmSourceInput`); label, distance, workload fraction (`SourceShare`). |
 | `FloorplanSourceKinds` | - | - | XrayTube, CtIsocentre, NmSourceLocation; `DisplayName(kind)` gives the display text ("X-ray tube" by default). |
 | `FloorplanSource` state | - | - | `[ObservableProperty]`: Id, Kind, X, Y, Label, LinkedItemId, Nuclide, ActivityMBq, DelayHours, HoursAtLocation, IsVial, BodyTransmission, VoidsBeforeArriving, PatientsPerWeek, WorkloadPerPatient. |

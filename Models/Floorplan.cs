@@ -518,41 +518,6 @@ public partial class FloorplanWall : ObservableObject
     [JsonIgnore] public double Length => Geometry2D.Distance(Start, End);
 }
 
-public partial class FloorplanZone : ObservableObject
-{
-    [ObservableProperty] private string _id = Guid.NewGuid().ToString("N");
-    [ObservableProperty] private double _x;
-    [ObservableProperty] private double _y;
-    [ObservableProperty] private double _width;
-    [ObservableProperty] private double _height;
-    [ObservableProperty] private string? _name;
-    [ObservableProperty] private string? _description;
-
-    /// <summary>Display colour (hex, e.g. "#3E63DD"); null = default grey.</summary>
-    [ObservableProperty] private string? _color;
-
-    /// <summary>Occupancy factor T (0–1).</summary>
-    [ObservableProperty] private double _occupancy = 1;
-
-    /// <summary>Controlled areas use P = 0.1 mGy/wk, uncontrolled areas P = 0.02 mGy/wk (NCRP 147).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DesignGoal), nameof(AreaType))]
-    private bool _controlled;
-
-    [JsonIgnore] public double DesignGoal => Controlled ? 0.1 : 0.02;
-
-    [JsonIgnore]
-    public string AreaType
-    {
-        get => Controlled ? "Controlled" : "Uncontrolled";
-        set => Controlled = value == "Controlled";
-    }
-
-    [JsonIgnore] public Rect Bounds => new(X, Y, Width, Height);
-
-    public bool Contains(Point p) => Bounds.Contains(p);
-}
-
 /// <summary>
 /// One source's share of a barrier calculation: its source-to-occupied-point distance (m), patients per
 /// week and workload per patient (mA·min; null = the design's).

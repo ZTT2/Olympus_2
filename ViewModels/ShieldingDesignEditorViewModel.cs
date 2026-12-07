@@ -85,7 +85,7 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     // ----- CAD editor state
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSelectTool), nameof(IsWallTool), nameof(IsDoorTool), nameof(IsWindowTool),
-        nameof(IsZoneTool), nameof(IsSourceTool), nameof(IsPanTool), nameof(IsInsertTool), nameof(IsSetScaleTool), nameof(ToolHint))]
+        nameof(IsZoneTool), nameof(IsZoneFillTool), nameof(IsSourceTool), nameof(IsPanTool), nameof(IsInsertTool), nameof(IsSetScaleTool), nameof(ToolHint))]
     private FloorplanTool _tool = FloorplanTool.Select;
 
     public bool IsSetScaleTool => Tool == FloorplanTool.SetScale;
