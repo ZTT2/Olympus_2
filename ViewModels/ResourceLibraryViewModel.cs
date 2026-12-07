@@ -281,6 +281,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     /// <summary>Builds the tree, the results and the overview again (after a load, a save, a delete or a new scope).</summary>
     public void Refresh()
     {
+        ForgetStaleFilters();
         RebuildFilterOptions();
         foreach (var category in Categories)
         {
@@ -295,6 +296,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     /// <summary>The page's selected tab changed: open its node and show its overview or entry.</summary>
     internal void OnSelectedTabChanged()
     {
+        RecallFilter();   // the new tab's own choice; the tab left keeps its own
         if (RebuildFilterOptions())
         {
             RefreshAfterFilter();   // a filter the new tab doesn't have went back to All
@@ -372,7 +374,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     private IEnumerable<(ResourceEntryKind Kind, object Item)> Entries(ModalityResourcesViewModel tab)
     {
         if (InScope(ResourceEntryKind.ReferenceModel))
-            foreach (var m in tab.Models.Where(PassesModelFilter)) yield return (ResourceEntryKind.ReferenceModel, m);
+            foreach (var m in tab.Models.Where(m => PassesModelFilter(tab, m))) yield return (ResourceEntryKind.ReferenceModel, m);
         if (InScope(ResourceEntryKind.Component))
             foreach (var c in tab.Components) yield return (ResourceEntryKind.Component, c);
         if (InScope(ResourceEntryKind.Resource))
@@ -389,7 +391,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         if (InScope(ResourceEntryKind.ReferenceModel) && tab.Models.Count > 0)
         {
             var leaves = new List<LibraryLeaf>();
-            var rows = ModelRows(tab, tab.Models.Where(PassesModelFilter), Leaf, leaves);
+            var rows = ModelRows(tab, tab.Models.Where(m => PassesModelFilter(tab, m)), Leaf, leaves);
             if (leaves.Count > 0) groups.Add(new LibraryGroup("Reference models", leaves) { Rows = rows });
         }
         if (InScope(ResourceEntryKind.Component) && tab.Components.Count > 0)
@@ -417,7 +419,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
             SnippetOf(h.Item), h.Kind, new RelayCommand(() => OpenEntry(h.Tab, h.Item)))).ToList();
         ResultCountText = (hits.Count > MaxResults
             ? $"The first {MaxResults} of {hits.Count} results for “{text}”"
-            : $"{hits.Count.Plural("result")} for “{text}”") + (HasModelFilter && InScope(ResourceEntryKind.ReferenceModel) ? " · models filtered" : string.Empty);
+            : $"{hits.Count.Plural("result")} for “{text}”") + (InScope(ResourceEntryKind.ReferenceModel) && Categories.Any(c => IsFiltered(c.Tab)) ? " · models filtered" : string.Empty);
     }
 
     private void RebuildOverview()
@@ -466,7 +468,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
             return ProductLines.WithoutMake(m.Make, m.Model) is { Length: > 0 } name ? e with { Title = name } : e;
         }
 
-        var shown = tab.Models.Where(PassesModelFilter).ToList();
+        var shown = tab.Models.Where(m => PassesModelFilter(tab, m)).ToList();
         var sections = shown.GroupBy(m => ProductLines.Manufacturer(m.Make), StringComparer.OrdinalIgnoreCase)
             .OrderBy(g => g.Key == ProductLines.NoManufacturer).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
             .Select(g => new LibraryOverviewSection(g.Key, g.Count().ToString(System.Globalization.CultureInfo.CurrentCulture),

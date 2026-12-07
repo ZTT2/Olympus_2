@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
@@ -331,6 +332,11 @@ public class UiStyleServiceTests
         DemoDataService.Add(new DateTime(2026, 11, 6));
         ThemeService.Apply("Dark", "Olympus");
         var failures = new List<string>();
+        // The report designer draws its block pictures off the UI thread and keeps them in a shared cache: drawn in the
+        // background, the first Report Templates page shows grey stand-ins and later ones the cached pictures (more sheets,
+        // more controls), whatever the style. Drawn on the calling thread, every pass shows the same, finished sheets.
+        var synchronous = BlockPictureCache.Synchronous;
+        BlockPictureCache.Synchronous = true;
         try
         {
             // Every page in Modern first, then each style over every page: a style is applied once, not once per page
@@ -366,6 +372,7 @@ public class UiStyleServiceTests
         }
         finally
         {
+            BlockPictureCache.Synchronous = synchronous;
             GlobalConfig.currentUser = null;
         }
 

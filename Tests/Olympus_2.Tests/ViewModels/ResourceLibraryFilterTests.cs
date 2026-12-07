@@ -99,7 +99,7 @@ public class ResourceLibraryFilterTests
         Assert.Equal(new[] { "[GE 3]", "[Revolution 3]", "Apex", "CT", "EVO" }, Labels(ct));   // a single node is open
 
         library.SearchText = "a";
-        Assert.All(library.Results.Where(r => r.IsModel), r => Assert.Contains("Revolution", r.Title));
+        Assert.All(library.Results.Where(r => r.IsModel && r.Path.StartsWith(ModalityGroup.CT)), r => Assert.Contains("Revolution", r.Title));
         Assert.EndsWith("· models filtered", library.ResultCountText);
         library.SearchText = string.Empty;
 
@@ -128,5 +128,79 @@ public class ResourceLibraryFilterTests
         Assert.False(library.HasModelFilter);
         Assert.Equal(new[] { "All manufacturers", "GE (1)" }, library.ManufacturerOptions.Select(o => o.Label));
         Assert.Equal(1, library.Overview.Single(g => g.Heading == "Reference models").Count);
+    }
+
+    /// <summary>A filter belongs to the tab it was chosen on: the other tabs keep every model in the tree and the search.</summary>
+    [AvaloniaFact]
+    public void A_filter_narrows_only_its_own_tab()
+    {
+        using var db = TestDatabase.Create();
+        Seed();
+        var (page, library, ct) = OpenCt();
+        var xray = page.Library.Categories.Single(c => c.Name == ModalityGroup.XRay);
+
+        library.SelectedManufacturer = library.ManufacturerOptions.Single(o => o.Manufacturer == "Canon");
+        Assert.Equal(1, ct.Count);
+        Assert.Equal(1, xray.Count);   // its GE model stays
+
+        library.SearchText = "GE";
+        var models = library.Results.Where(r => r.IsModel).ToList();
+        Assert.Contains(models, r => r.Title.Contains("Definium"));   // the X-ray tab is not filtered
+        Assert.DoesNotContain(models, r => r.Path.StartsWith(ModalityGroup.CT));   // CT shows Canon only
+        Assert.EndsWith("· models filtered", library.ResultCountText);
+        library.SearchText = string.Empty;
+
+        xray.Pick.Execute(null);
+        Assert.Equal(1, library.Overview.Single(g => g.Heading == "Reference models").Count);
+        Assert.Equal(1, ct.Count);   // CT keeps its choice while hidden
+    }
+
+    /// <summary>Each tab keeps its own choice: back on a tab, its drop-downs show what was chosen there.</summary>
+    [AvaloniaFact]
+    public void A_tab_gets_its_own_filter_back()
+    {
+        using var db = TestDatabase.Create();
+        Seed();
+        var (page, library, ct) = OpenCt();
+        var xray = page.Library.Categories.Single(c => c.Name == ModalityGroup.XRay);
+
+        library.SelectedManufacturer = library.ManufacturerOptions.Single(o => o.Manufacturer == "GE");
+        library.SelectedProductLine = library.ProductLineOptions.Single(o => o.LineKey == "REVOLUTION");
+
+        xray.Pick.Execute(null);
+        Assert.False(library.HasModelFilter);
+        Assert.Equal(new[] { "All manufacturers", "GE (1)" }, library.ManufacturerOptions.Select(o => o.Label));
+
+        ct.Pick.Execute(null);
+        Assert.Equal("GE", library.SelectedManufacturer!.Manufacturer);
+        Assert.Equal("REVOLUTION", library.SelectedProductLine!.LineKey);
+        Assert.Contains(library.ProductLineOptions, o => o.LineKey == "REVOLUTION");   // the drop-down lists the chosen line
+        Assert.Equal(3, ct.Count);
+        Assert.Equal("3 of 7", library.Overview.Single().CountText);
+
+        library.ClearFiltersCommand.Execute(null);
+        xray.Pick.Execute(null);
+        ct.Pick.Execute(null);
+        Assert.False(library.HasModelFilter);   // cleared stays cleared
+        Assert.Equal(7, ct.Count);
+    }
+
+    /// <summary>A hidden tab's choice that no longer matches any model (its models were deleted) is forgotten on reload.</summary>
+    [AvaloniaFact]
+    public void A_hidden_filter_that_matches_nothing_is_forgotten()
+    {
+        using var db = TestDatabase.Create();
+        Seed();
+        var (page, library, ct) = OpenCt();
+        var canon = page.Tabs.Single(t => t.Name == ModalityGroup.CT).Models.Single(m => m.Make == "Canon Medical Systems");
+
+        library.SelectedManufacturer = library.ManufacturerOptions.Single(o => o.Manufacturer == "Canon");
+        page.Library.Categories.Single(c => c.Name == ModalityGroup.XRay).Pick.Execute(null);
+        ReferenceDataManager.DeleteReferenceModel(canon.Id);
+        page.Reload();
+
+        Assert.Equal(6, ct.Count);   // not 0
+        ct.Pick.Execute(null);
+        Assert.False(library.HasModelFilter);
     }
 }

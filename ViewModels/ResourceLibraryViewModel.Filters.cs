@@ -53,6 +53,13 @@ public sealed partial class ResourceLibraryViewModel
     /// <summary>The tree's open manufacturer and product line nodes, by tab, brand and line (this session only).</summary>
     private readonly HashSet<string> _openNodes = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Each tab's own Manufacturer and Product Line choice, by tab name: a filter narrows only the tab it was chosen on, and
+    /// that tab gets it back when it shows again. The shown tab's choice is also in the two Selected properties.
+    /// </summary>
+    private readonly Dictionary<string, (LibraryFilterOption Manufacturer, LibraryFilterOption ProductLine)> _tabFilters =
+        new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>True while the drop-downs' lists are replaced, so the selections they push back are ignored.</summary>
     private bool _buildingFilters;
 
@@ -67,7 +74,7 @@ public sealed partial class ResourceLibraryViewModel
     [NotifyPropertyChangedFor(nameof(HasModelFilter))]
     private LibraryFilterOption? _selectedProductLine = AllProductLines;
 
-    /// <summary>A manufacturer or a product line is chosen: the tree, the overview and the search show only its models.</summary>
+    /// <summary>A manufacturer or a product line is chosen on the shown tab: its tree branch, its overview and its search hits show only those models.</summary>
     public bool HasModelFilter => SelectedManufacturer is { IsAll: false } || SelectedProductLine is { IsAll: false };
 
     /// <summary>The drop-downs show: the tab lists reference models and the scope takes them.</summary>
@@ -83,10 +90,11 @@ public sealed partial class ResourceLibraryViewModel
     partial void OnSelectedProductLineChanged(LibraryFilterOption? value)
     {
         if (_buildingFilters) return;
+        RememberFilter();
         RefreshAfterFilter();
     }
 
-    /// <summary>Shows every model again (both drop-downs back to All).</summary>
+    /// <summary>Shows every model of the shown tab again (both drop-downs back to All).</summary>
     [RelayCommand]
     private void ClearFilters()
     {
@@ -98,12 +106,60 @@ public sealed partial class ResourceLibraryViewModel
         RefreshAfterFilter();
     }
 
-    /// <summary>True when the model passes the Manufacturer and Product Line filters.</summary>
-    internal bool PassesModelFilter(ReferenceModel model)
+    /// <summary>The tab's own Manufacturer and Product Line choice: the drop-downs' for the shown tab, the remembered one otherwise.</summary>
+    private (LibraryFilterOption Manufacturer, LibraryFilterOption ProductLine) FilterOf(ModalityResourcesViewModel tab) =>
+        tab == Tab ? (SelectedManufacturer ?? AllManufacturers, SelectedProductLine ?? AllProductLines)
+        : _tabFilters.TryGetValue(tab.Name, out var chosen) ? chosen : (AllManufacturers, AllProductLines);
+
+    /// <summary>True when the tab has a Manufacturer or Product Line choice of its own.</summary>
+    private bool IsFiltered(ModalityResourcesViewModel tab)
     {
+        var (manufacturer, line) = FilterOf(tab);
+        return !manufacturer.IsAll || !line.IsAll;
+    }
+
+    /// <summary>Keeps the drop-downs' choice as the shown tab's own (All on both forgets it).</summary>
+    private void RememberFilter()
+    {
+        if (Tab is not { } tab) return;
+        var (manufacturer, line) = (SelectedManufacturer ?? AllManufacturers, SelectedProductLine ?? AllProductLines);
+        if (manufacturer.IsAll && line.IsAll) _tabFilters.Remove(tab.Name);
+        else _tabFilters[tab.Name] = (manufacturer, line);
+    }
+
+    /// <summary>Puts the shown tab's remembered choice (or All) in the drop-downs, before their lists are built for it.</summary>
+    private void RecallFilter()
+    {
+        var (manufacturer, line) = Tab is { } tab && _tabFilters.TryGetValue(tab.Name, out var chosen) ? chosen : (AllManufacturers, AllProductLines);
+        _buildingFilters = true;
+        try
+        {
+            SelectedManufacturer = manufacturer;
+            SelectedProductLine = line;
+        }
+        finally
+        {
+            _buildingFilters = false;
+        }
+    }
+
+    /// <summary>
+    /// Forgets a hidden tab's choice that no longer matches any of its models (a model was renamed or deleted), so no tab
+    /// is emptied by a filter nobody can see. <see cref="RebuildFilterOptions"/> checks the shown tab's choice.
+    /// </summary>
+    private void ForgetStaleFilters()
+    {
+        foreach (var tab in Categories.Select(c => c.Tab).Where(t => t != Tab && IsFiltered(t)).ToList())
+            if (!tab.Models.Any(m => PassesModelFilter(tab, m))) _tabFilters.Remove(tab.Name);
+    }
+
+    /// <summary>True when the model passes its tab's own Manufacturer and Product Line choice.</summary>
+    internal bool PassesModelFilter(ModalityResourcesViewModel tab, ReferenceModel model)
+    {
+        var (manufacturerChoice, lineChoice) = FilterOf(tab);
         var brand = ProductLines.Manufacturer(model.Make);
-        if (SelectedManufacturer is { Manufacturer: { } b } && !string.Equals(b, brand, StringComparison.OrdinalIgnoreCase)) return false;
-        if (SelectedProductLine is { Manufacturer: { } lb, LineKey: { } line } &&
+        if (manufacturerChoice is { Manufacturer: { } b } && !string.Equals(b, brand, StringComparison.OrdinalIgnoreCase)) return false;
+        if (lineChoice is { Manufacturer: { } lb, LineKey: { } line } &&
             !(string.Equals(lb, brand, StringComparison.OrdinalIgnoreCase) && LineKeyOf(model) == line)) return false;
         return true;
     }
@@ -166,6 +222,7 @@ public sealed partial class ResourceLibraryViewModel
         {
             _buildingFilters = false;
         }
+        RememberFilter();
         OnPropertyChanged(nameof(ShowModelFilters));
         OnPropertyChanged(nameof(HasModelFilter));
         return !SameChoice(oldManufacturer, manufacturer) || !SameChoice(oldLine, productLine);
