@@ -11,15 +11,17 @@
              x:DataType="vm:DoseReportEditorViewModel"
              controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <!-- Sized to the area it is shown over in the code-behind (wider and taller than a standard dialog, so the worksheet
+         and its Result fit without scrolling); DialogWidthEditor and DialogBodyMaxHeight hold until that area is known. -->
+    <shadUi:Card x:Name="Frame" Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding DialogTitle}"
                                    Lead="The dose is worked out as you type, and the working is saved with the report."
                                    CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
 
-        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
+        <ScrollViewer x:Name="Body" Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="5*,5*,4*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Patient, exam and units -->
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
                     <TextBlock Classes="GroupLabel" Text="PATIENT" />
@@ -48,20 +50,80 @@
                         <TextBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Physicist"
                                  Text="{Binding Physicist}" />
                     </Grid>
-                    <TextBlock Classes="GroupLabel" Text="UNITS USED" />
-                    <TextBlock Classes="Hint" IsVisible="{Binding HasNoUnits}" Text="This site has no units recorded." />
-                    <ItemsControl ItemsSource="{Binding Units}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DoseUnitChoice">
-                                <CheckBox Margin="{DynamicResource ListRowMarginSm}" IsChecked="{Binding IsSelected}">
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Classes="Body" Text="{Binding Label}" />
-                                        <TextBlock Classes="Hint" Text="{Binding Detail}" />
-                                    </StackPanel>
-                                </CheckBox>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <!-- Units used: a dropdown of the site's units grouped by modality group, with a search box; ticked units show as chips -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" DataContext="{Binding UnitPicker}" x:DataType="vm:DoseUnitPicker">
+                        <!-- A read-only text box opens the dropdown, so it looks and labels like the inputs above it -->
+                        <TextBox x:Name="UnitsBox" shadUi:ControlAssist.Label="Units used" IsReadOnly="True" Cursor="Hand"
+                                 Text="{Binding Summary}" PlaceholderText="{Binding EmptyText}" IsEnabled="{Binding !HasNone}"
+                                 Tapped="OnUnitsBoxTapped" KeyDown="OnUnitsBoxKeyDown">
+                            <TextBox.InnerRightContent>
+                                <LucideIcon Kind="ChevronDown" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
+                                            Margin="{DynamicResource ToolbarDividerMargin}" IsHitTestVisible="False" />
+                            </TextBox.InnerRightContent>
+                            <FlyoutBase.AttachedFlyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                    <Border x:Name="UnitsSurface" Classes="DropdownSurface" Width="{DynamicResource SidePanelWidth}">
+                                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                                            <TextBox x:Name="UnitsSearch" Grid.Row="0" Text="{Binding Search}" IsVisible="{Binding ShowSearch}"
+                                                     PlaceholderText="Search make, model, serial number or room" />
+                                            <ScrollViewer Grid.Row="1" MaxHeight="{DynamicResource CardBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                                                <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
+                                                    <TextBlock Classes="Hint" IsVisible="{Binding HasNoMatches}" Text="No units match the search." />
+                                                    <ItemsControl ItemsSource="{Binding Groups}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:DoseUnitGroup">
+                                                                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsShown}" Margin="{DynamicResource ListRowMarginSm}">
+                                                                    <TextBlock Classes="GroupLabel" Text="{Binding Heading}" />
+                                                                    <ItemsControl ItemsSource="{Binding Units}">
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate x:DataType="vm:DoseUnitChoice">
+                                                                                <CheckBox Margin="{DynamicResource ListRowMarginSm}" IsChecked="{Binding IsSelected}" IsVisible="{Binding IsShown}">
+                                                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                                        <TextBlock Classes="Body" Text="{Binding Name}" />
+                                                                                        <TextBlock Classes="Hint" Text="{Binding Detail}" />
+                                                                                    </StackPanel>
+                                                                                </CheckBox>
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </ScrollViewer>
+                                            <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <Button Grid.Column="1" Classes="Ghost" Command="{Binding ClearAllCommand}" IsEnabled="{Binding HasSelected}">
+                                                    <TextBlock Text="Clear" />
+                                                </Button>
+                                                <Button Grid.Column="2" Classes="Primary" Click="OnUnitsDoneClick">
+                                                    <TextBlock Text="Done" />
+                                                </Button>
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+                                </Flyout>
+                            </FlyoutBase.AttachedFlyout>
+                        </TextBox>
+                        <ItemsControl ItemsSource="{Binding Selected}" IsVisible="{Binding HasSelected}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DoseUnitChoice">
+                                    <Button Classes="Secondary" ToolTip.Tip="{Binding Detail, StringFormat='{}{0} · click to remove'}"
+                                            Command="{Binding $parent[ItemsControl].((vm:DoseUnitPicker)DataContext).RemoveCommand}" CommandParameter="{Binding}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <TextBlock Text="{Binding ChipText}" />
+                                            <LucideIcon Kind="X" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                              PlaceholderText="Clinical question, assumptions, recommendations" Text="{Binding Notes}" />
                 </StackPanel>
@@ -81,7 +143,10 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Border Classes="Panel Padded">
+                </StackPanel>
+
+                <!-- Result: its own column, so it stays in view beside the worksheet as values are typed -->
+                <Border Grid.Column="2" Classes="Panel Padded" VerticalAlignment="Top">
                         <StackPanel Spacing="{DynamicResource SpaceSm}">
                             <TextBlock Classes="GroupLabel" Text="RESULT" />
                             <TextBlock Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" IsVisible="{Binding HasProblem}"
@@ -101,8 +166,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                    </Border>
-                </StackPanel>
+                </Border>
             </Grid>
         </ScrollViewer>
 
