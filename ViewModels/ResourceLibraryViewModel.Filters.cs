@@ -42,6 +42,15 @@ public sealed record LibraryFilterOption(string? Manufacturer, string? LineKey, 
 public sealed record LibraryOverviewSection(string Heading, string CountText, IReadOnlyList<LibraryOverviewEntry> Entries)
 {
     public bool HasHeading => Heading.Length > 0;
+
+    /// <summary>The entries as shown: under a product line's heading (two or more models), or alone.</summary>
+    public IReadOnlyList<LibraryOverviewLine> Lines { get; init; } = new[] { new LibraryOverviewLine(string.Empty, string.Empty, Entries) };
+}
+
+/// <summary>A product line of a manufacturer's section in the overview ("Revolution 16") with its models, or a lone model without a heading.</summary>
+public sealed record LibraryOverviewLine(string Heading, string CountText, IReadOnlyList<LibraryOverviewEntry> Entries)
+{
+    public bool HasHeading => Heading.Length > 0;
 }
 
 /// <summary>The Library's Manufacturer and Product Line filters and the reference models' branch of the tree.</summary>
@@ -75,7 +84,7 @@ public sealed partial class ResourceLibraryViewModel
     private LibraryFilterOption? _selectedProductLine = AllProductLines;
 
     /// <summary>A manufacturer or a product line is chosen on the shown tab: its tree branch, its overview and its search hits show only those models.</summary>
-    public bool HasModelFilter => SelectedManufacturer is { IsAll: false } || SelectedProductLine is { IsAll: false };
+    public bool HasModelFilter => SelectedManufacturer is { IsAll: false } || SelectedProductLine is { IsAll: false } || HasSiteFilter;
 
     /// <summary>The drop-downs show: the tab lists reference models and the scope takes them.</summary>
     public bool ShowModelFilters => Tab is { IsGeneral: false } tab && InScope(ResourceEntryKind.ReferenceModel) && tab.Models.Count > 0;
@@ -101,6 +110,7 @@ public sealed partial class ResourceLibraryViewModel
         _buildingFilters = true;
         SelectedManufacturer = AllManufacturers;
         SelectedProductLine = AllProductLines;
+        SelectedSite = AllSites;
         _buildingFilters = false;
         RebuildFilterOptions();
         RefreshAfterFilter();
@@ -111,8 +121,15 @@ public sealed partial class ResourceLibraryViewModel
         tab == Tab ? (SelectedManufacturer ?? AllManufacturers, SelectedProductLine ?? AllProductLines)
         : _tabFilters.TryGetValue(tab.Name, out var chosen) ? chosen : (AllManufacturers, AllProductLines);
 
-    /// <summary>True when the tab has a Manufacturer or Product Line choice of its own.</summary>
+    /// <summary>True when the tab's models are narrowed: its own Manufacturer or Product Line choice, or the Site filter.</summary>
     private bool IsFiltered(ModalityResourcesViewModel tab)
+    {
+        var (manufacturer, line) = FilterOf(tab);
+        return !manufacturer.IsAll || !line.IsAll || HasSiteFilter;
+    }
+
+    /// <summary>True when the tab has a Manufacturer or Product Line choice of its own.</summary>
+    private bool HasMakeFilter(ModalityResourcesViewModel tab)
     {
         var (manufacturer, line) = FilterOf(tab);
         return !manufacturer.IsAll || !line.IsAll;
@@ -149,12 +166,16 @@ public sealed partial class ResourceLibraryViewModel
     /// </summary>
     private void ForgetStaleFilters()
     {
-        foreach (var tab in Categories.Select(c => c.Tab).Where(t => t != Tab && IsFiltered(t)).ToList())
-            if (!tab.Models.Any(m => PassesModelFilter(tab, m))) _tabFilters.Remove(tab.Name);
+        foreach (var tab in Categories.Select(c => c.Tab).Where(t => t != Tab && HasMakeFilter(t)).ToList())
+            if (!tab.Models.Any(m => PassesMakeFilter(tab, m))) _tabFilters.Remove(tab.Name);
     }
 
+    /// <summary>True when the model passes the Site filter and its tab's own Manufacturer and Product Line choice.</summary>
+    internal bool PassesModelFilter(ModalityResourcesViewModel tab, ReferenceModel model) =>
+        PassesSiteFilter(model) && PassesMakeFilter(tab, model);
+
     /// <summary>True when the model passes its tab's own Manufacturer and Product Line choice.</summary>
-    internal bool PassesModelFilter(ModalityResourcesViewModel tab, ReferenceModel model)
+    private bool PassesMakeFilter(ModalityResourcesViewModel tab, ReferenceModel model)
     {
         var (manufacturerChoice, lineChoice) = FilterOf(tab);
         var brand = ProductLines.Manufacturer(model.Make);
@@ -169,7 +190,11 @@ public sealed partial class ResourceLibraryViewModel
     private void RefreshAfterFilter()
     {
         foreach (var category in Categories.Where(c => c.IsExpanded)) category.Groups = GroupsOf(category.Tab);
-        foreach (var category in Categories) category.Count = Entries(category.Tab).Count();
+        foreach (var category in Categories)
+        {
+            Count(category);
+            category.Tab.ApplyFilters();   // the Simple view's table takes the same filters
+        }
         RebuildResults();
         RebuildOverview();
         OnSelectionChanged();
@@ -182,7 +207,8 @@ public sealed partial class ResourceLibraryViewModel
     private bool RebuildFilterOptions()
     {
         var (oldManufacturer, oldLine) = (SelectedManufacturer ?? AllManufacturers, SelectedProductLine ?? AllProductLines);
-        var models = Tab is { IsGeneral: false } tab ? tab.Models.ToList() : new List<ReferenceModel>();
+        RebuildSiteOptions();
+        var models = Tab is { IsGeneral: false } tab ? tab.Models.Where(PassesSiteFilter).ToList() : new List<ReferenceModel>();
         var brands = models.GroupBy(m => ProductLines.Manufacturer(m.Make), StringComparer.OrdinalIgnoreCase)
             .OrderBy(g => g.Key == ProductLines.NoManufacturer).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
             .Select(g => new LibraryFilterOption(g.Key, null, $"{g.Key} ({g.Count()})")).ToList();

@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Olympus_2.Models;
 
-/// <summary>A unit that uses a reference model, as the Resources page lists it: the site and the unit's own label.</summary>
-public sealed record LinkedUnitRef(int UnitId, int SiteId, string SiteName, string UnitLabel);
+/// <summary>A unit that uses a reference model, as the Resources page lists it: the site, the unit's own label and whether it is retired.</summary>
+public sealed record LinkedUnitRef(int UnitId, int SiteId, string SiteName, string UnitLabel, bool IsRetired = false);
 
 /// <summary>
 /// Which units use each reference model (its linked units, and unlinked units of the same make and model, as
@@ -26,7 +26,8 @@ public sealed class ReferenceUsage
         _fitted = fitted;
         foreach (var (unit, group, siteName) in units)
         {
-            var unitRef = new LinkedUnitRef(unit.id!.Value, unit.SiteID!.Value, siteName, UnitLabel(unit));
+            var unitRef = new LinkedUnitRef(unit.id!.Value, unit.SiteID!.Value, siteName, UnitLabel(unit),
+                UnitServiceStatus.IsRetired(unit.ServiceStatus));
             if (unit.ReferenceModelID is { } id)
                 Add(_byReferenceModel, id, unitRef);
             else if (group is not null && Key(group, unit.Make, unit.Model) is { } key)

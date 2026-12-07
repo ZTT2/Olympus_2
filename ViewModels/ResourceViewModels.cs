@@ -73,7 +73,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     /// <summary>How many entries the current list holds ("6 reference models"), shown beside the category segments.</summary>
     public string Summary => IsModelsView
-        ? ModelCount.Plural("reference model")
+        ? _shownModelCount == ModelCount ? ModelCount.Plural("reference model") : $"{_shownModelCount} of {ModelCount.Plural("reference model")}"
         : IsComponentsView
             ? $"{ComponentCount.Plural(ComponentLower)}"
             : ResourceCount.Plural("document");
@@ -150,7 +150,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
             var text = _filterText.Trim();
             if (IsComponentsView) return !Components.Any(c => ComponentMatches(c, text));
             return IsModelsView
-                ? !Models.Any(m => ModelMatches(m, text))
+                ? !Models.Any(m => ModelMatches(m, text) && PassesLibraryFilters(m))
                 : !Resources.Any(r => ResourceMatches(r, text, SubTypeFilter));
         }
     }
@@ -161,7 +161,19 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     {
         FilterText = string.Empty;
         SubTypeFilter = AllTypes;
+        if (IsModelsView) ClearLibraryFilters?.Invoke();
     }
+
+    /// <summary>
+    /// The Library's Manufacturer, Product Line and Site filters for this tab's reference models (set by the Library), so the
+    /// Simple view's table shows what the Library's tree and overview show.
+    /// </summary>
+    internal Func<ReferenceModel, bool>? LibraryModelFilter { get; set; }
+
+    /// <summary>Puts the Library's Manufacturer, Product Line and Site filters back on All (the table's Clear Filter).</summary>
+    internal Action? ClearLibraryFilters { get; set; }
+
+    private bool PassesLibraryFilters(ReferenceModel m) => LibraryModelFilter?.Invoke(m) ?? true;
 
     public string EmptyListText => IsModelsView
         ? $"No {Name} reference models yet"
@@ -210,13 +222,19 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         UpdateSelectedComponent();
     }
 
-    private void ApplyFilters()
+    /// <summary>How many reference models the table shows after the filters (the Summary's "12 of 91").</summary>
+    private int _shownModelCount;
+
+    /// <summary>Filters the tables again (after the filter text, the type, or a Library filter changed).</summary>
+    internal void ApplyFilters()
     {
         var text = _filterText.Trim();
-        if (text.Length == 0)
+        if (text.Length == 0 && LibraryModelFilter is null)
             ModelSource.Filter(null);
         else
-            ModelSource.Filter(m => ModelMatches(m, text));
+            ModelSource.Filter(m => ModelMatches(m, text) && PassesLibraryFilters(m));
+        _shownModelCount = Models.Count(m => ModelMatches(m, text) && PassesLibraryFilters(m));
+        OnPropertyChanged(nameof(Summary));
         ModelSource.RefreshFilter();
 
         ComponentSource.Filter(text.Length == 0 ? null : c => ComponentMatches(c, text));

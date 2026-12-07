@@ -51,7 +51,28 @@
         <Style Selector="LucideIcon.Chevron.Open">
             <Setter Property="RenderTransform" Value="rotate(90deg)" />
         </Style>
+        <Style Selector="ItemsControl.Indented">
+            <Setter Property="Margin" Value="{DynamicResource IndentMd}" />
+        </Style>
     </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <!-- An overview entry (models, components and documents) -->
+        <DataTemplate DataType="vm:LibraryOverviewEntry" x:DataType="vm:LibraryOverviewEntry">
+            <!-- Full width, so every entry's meter ends at the same right edge (not right after its name) -->
+            <Button Classes="LibraryRow StretchRow" Command="{Binding Open}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="Hint" Text="{Binding Subtitle}" />
+                    </StackPanel>
+                    <ProgressBar Grid.Column="1" Width="{DynamicResource FieldMinWidth}" VerticalAlignment="Center"
+                                 Minimum="0" Maximum="100" Value="{Binding Percent}" IsVisible="{Binding HasMeter}"
+                                 ToolTip.Tip="{Binding Percent, StringFormat='{}{0} % of the core fields are filled'}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.DataTemplates>
 
     <!-- Library (the detail-pane rule): a rail with the search box, scope chips and the category tree; on the right the search results,
          the selected tab's overview or the selected entry's reading view -->
@@ -108,6 +129,15 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Site" ItemsSource="{Binding Library.SiteOptions}"
+                                  SelectedItem="{Binding Library.SelectedSite, Mode=TwoWay}"
+                                  ToolTip.Tip="Show only the reference models of units at your sites, or at one site (retired units don't count)">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LibrarySiteOption">
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
                 </StackPanel>
 
@@ -117,7 +147,7 @@
                             <DataTemplate x:DataType="vm:LibraryCategory">
                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
                                     <Button Classes="LibraryRow StretchRow" Classes.Current="{Binding IsCurrent}" Command="{Binding Pick}"
-                                            ToolTip.Tip="{Binding Name, StringFormat='Show {0}'}">
+                                            ToolTip.Tip="{Binding CountTip}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                             <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding IsExpanded}" Kind="ChevronRight"
                                                         Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
@@ -241,7 +271,11 @@
                                         <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
                                     </StackPanel>
                                     <Rectangle Classes="HDivider" />
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding EmptyText}" IsVisible="{Binding HasEmptyText}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasEmptyText}">
+                                        <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding EmptyText}" />
+                                        <Button Classes="Outline" Content="Clear Filters" ToolTip.Tip="Show every reference model again"
+                                                Command="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library.ClearFiltersCommand}" />
+                                    </StackPanel>
                                     <ItemsControl ItemsSource="{Binding Sections}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -256,21 +290,23 @@
                                                         <TextBlock Classes="SectionLabel" Text="{Binding Heading}" />
                                                         <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
                                                     </StackPanel>
-                                                    <ItemsControl ItemsSource="{Binding Entries}">
+                                                    <!-- Its product lines (a heading over two or more models) and lone models -->
+                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
                                                         <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="vm:LibraryOverviewEntry">
-                                                                <!-- Full width, so every entry's meter ends at the same right edge (not right after its name) -->
-                                                                <Button Classes="LibraryRow StretchRow" Command="{Binding Open}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                                            <TextBlock Classes="Hint" Text="{Binding Subtitle}" />
-                                                                        </StackPanel>
-                                                                        <ProgressBar Grid.Column="1" Width="{DynamicResource FieldMinWidth}" VerticalAlignment="Center"
-                                                                                     Minimum="0" Maximum="100" Value="{Binding Percent}" IsVisible="{Binding HasMeter}"
-                                                                                     ToolTip.Tip="{Binding Percent, StringFormat='{}{0} % of the core fields are filled'}" />
-                                                                    </Grid>
-                                                                </Button>
+                                                            <DataTemplate x:DataType="vm:LibraryOverviewLine">
+                                                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHeading}"
+                                                                                Margin="{DynamicResource IndentMd}">
+                                                                        <TextBlock Classes="RowTitle" Text="{Binding Heading}" />
+                                                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                                                    </StackPanel>
+                                                                    <ItemsControl ItemsSource="{Binding Entries}" Classes.Indented="{Binding HasHeading}" />
+                                                                </StackPanel>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>

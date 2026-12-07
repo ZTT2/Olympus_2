@@ -95,7 +95,12 @@ public sealed partial class LibraryCategory : ObservableObject
     public string Name => Tab.Name;
     public IRelayCommand Pick { get; }
 
+    /// <summary>Its entries in the scope, after the reference model filters: models, components and documents together.</summary>
     [ObservableProperty] private int _count;
+
+    /// <summary>What the count is made of: "X-Ray: 12 of 91 reference models, 3 X-ray detectors, 50 documents".</summary>
+    [ObservableProperty] private string _countTip = string.Empty;
+
     [ObservableProperty] private bool _isExpanded;
 
     /// <summary>The tab is the one shown and no entry of it is open: its overview is on the right.</summary>
@@ -157,6 +162,8 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         {
             var category = new LibraryCategory(tab, new RelayCommand(() => PickCategory(tab)));
             Categories.Add(category);
+            tab.LibraryModelFilter = m => PassesModelFilter(tab, m);
+            tab.ClearLibraryFilters = () => ClearFiltersCommand.Execute(null);
             // A save or a delete in either view changes the lists; a reload replaces them and then calls Refresh.
             NotifyCollectionChangedEventHandler changed = (_, e) =>
             {
@@ -285,7 +292,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         RebuildFilterOptions();
         foreach (var category in Categories)
         {
-            category.Count = Entries(category.Tab).Count();
+            Count(category);
             category.Groups = category.IsExpanded ? GroupsOf(category.Tab) : Array.Empty<LibraryGroup>();
         }
         RebuildResults();
@@ -358,6 +365,22 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         SearchText = string.Empty;
         _page.Open(tab, item);
         OnSelectionChanged();
+    }
+
+    /// <summary>Sets a tree node's count and the tooltip that says what it counts.</summary>
+    private void Count(LibraryCategory category)
+    {
+        var tab = category.Tab;
+        category.Count = Entries(tab).Count();
+        var parts = new List<string>();
+        if (InScope(ResourceEntryKind.ReferenceModel) && !tab.IsGeneral)
+        {
+            var shown = tab.Models.Count(m => PassesModelFilter(tab, m));
+            parts.Add(shown == tab.Models.Count ? tab.Models.Count.Plural("reference model") : $"{shown} of {tab.Models.Count.Plural("reference model")}");
+        }
+        if (InScope(ResourceEntryKind.Component) && tab.HasComponents) parts.Add($"{tab.Components.Count} {tab.ComponentsHeading}");
+        if (InScope(ResourceEntryKind.Resource)) parts.Add(tab.Resources.Count.Plural("document"));
+        category.CountTip = $"{tab.Name}: {string.Join(", ", parts)}";
     }
 
     // ------------------------------------------------------------- building
@@ -455,31 +478,6 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         OnPropertyChanged(nameof(OverviewLede));
         OnPropertyChanged(nameof(OverviewCreateText));
         OnPropertyChanged(nameof(CanCreateFirst));
-    }
-
-    /// <summary>The overview's reference models: a section per manufacturer, each model by its name without the make.</summary>
-    private LibraryOverviewGroup ModelOverview(ModalityResourcesViewModel tab, Func<object, string, int, int, LibraryOverviewEntry> entry)
-    {
-        LibraryOverviewEntry EntryOf(ReferenceModel m)
-        {
-            var total = ResourceArticleViewModel.CoreTotal(m);
-            var e = entry(m, $"{(string.IsNullOrWhiteSpace(m.UnitType) ? m.Modality : m.UnitType)} · {m.FilledCount} of {total} filled",
-                m.FilledCount, total);
-            return ProductLines.WithoutMake(m.Make, m.Model) is { Length: > 0 } name ? e with { Title = name } : e;
-        }
-
-        var shown = tab.Models.Where(m => PassesModelFilter(tab, m)).ToList();
-        var sections = shown.GroupBy(m => ProductLines.Manufacturer(m.Make), StringComparer.OrdinalIgnoreCase)
-            .OrderBy(g => g.Key == ProductLines.NoManufacturer).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
-            .Select(g => new LibraryOverviewSection(g.Key, g.Count().ToString(System.Globalization.CultureInfo.CurrentCulture),
-                g.OrderBy(m => m.Model, StringComparer.CurrentCultureIgnoreCase).Select(EntryOf).ToList()))
-            .ToList();
-        return new LibraryOverviewGroup("Reference models", shown.Count, sections.SelectMany(s => s.Entries).ToList())
-        {
-            CountText = shown.Count == tab.Models.Count ? $"{shown.Count}" : $"{shown.Count} of {tab.Models.Count}",
-            Sections = sections,
-            EmptyText = shown.Count == 0 ? "No reference models match the Manufacturer and Product Line filters." : string.Empty
-        };
     }
 
     private static string TitleOf(object item) => item switch

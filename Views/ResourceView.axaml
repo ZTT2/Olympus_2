@@ -117,7 +117,8 @@
                     <DataTemplate x:DataType="vm:ModalityResourcesViewModel">
                         <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
                             <!-- Category segments, count, filter, type, Add -->
-                            <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}">
+                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <Border Grid.Column="0" Classes="Segmented" IsVisible="{Binding HasViewChoice}">
                                     <StackPanel>
                                         <RadioButton Classes="Segment" GroupName="{Binding Name, StringFormat='ResourceCategory{0}'}"
@@ -151,6 +152,41 @@
                                     </StackPanel>
                                 </Button>
                             </Grid>
+                                <!-- The Library's reference model filters, shared with its rail (the same choice in both views) -->
+                                <Panel IsVisible="{Binding IsModelsView}" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                            DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library}"
+                                            x:DataType="vm:ResourceLibraryViewModel">
+                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Manufacturer"
+                                              ItemsSource="{Binding ManufacturerOptions}" SelectedItem="{Binding SelectedManufacturer, Mode=TwoWay}"
+                                              ToolTip.Tip="Show the reference models of one manufacturer">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LibraryFilterOption">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Product Line"
+                                              ItemsSource="{Binding ProductLineOptions}" SelectedItem="{Binding SelectedProductLine, Mode=TwoWay}"
+                                              ToolTip.Tip="Show the reference models of one product line">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LibraryFilterOption">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Site"
+                                              ItemsSource="{Binding SiteOptions}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"
+                                              ToolTip.Tip="Show only the reference models of units at your sites, or at one site (retired units don't count)">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LibrarySiteOption">
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                                </Panel>
+                            </StackPanel>
 
                             <!-- The table, and the detail pane pushed in beside it while a row is selected (the detail-pane rule) -->
                             <Grid Grid.Row="1" ColumnDefinitions="*,Auto"

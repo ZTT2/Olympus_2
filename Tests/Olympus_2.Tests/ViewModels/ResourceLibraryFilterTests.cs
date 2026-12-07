@@ -92,7 +92,7 @@ public class ResourceLibraryFilterTests
         Assert.Equal(4, ct.Count);
         Assert.Equal(new[] { "GE" }, library.Overview.Single().Sections.Select(s => s.Heading));
         Assert.Equal("4 of 7", library.Overview.Single().CountText);
-        Assert.Contains(library.Overview.Single().Entries, e => e.Title == "Revolution Apex");   // the section says the make
+        Assert.Contains(library.Overview.Single().Entries, e => e.Title == "Apex");   // the section and the line heading say the rest
 
         library.SelectedProductLine = library.ProductLineOptions.Single(o => o.LineKey == "REVOLUTION");
         Assert.Equal(3, ct.Count);
