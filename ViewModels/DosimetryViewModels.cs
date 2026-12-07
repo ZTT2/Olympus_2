@@ -540,23 +540,6 @@ public partial class DoseFieldViewModel : ObservableObject
     partial void OnValueChanged(string? value) => _changed();
 }
 
-/// <summary>A unit at the site that can be ticked as used for the exam.</summary>
-public partial class DoseUnitChoice : ObservableObject
-{
-    public DoseUnitChoice(Units unit, bool selected)
-    {
-        Unit = unit;
-        _isSelected = selected;
-    }
-
-    public Units Unit { get; }
-    public string Label => $"{ExportService.UnitLabel(Unit)} · {Unit.Modality}";
-    public string Detail => string.Join(" · ", new[] { Unit.SerialNumber is { Length: > 0 } sn ? $"S/N {sn}" : null, Unit.Room is { Length: > 0 } r ? $"Room {r}" : null }
-        .Where(x => x is not null));
-
-    [ObservableProperty] private bool _isSelected;
-}
-
 /// <summary>
 /// Adds or edits a dosimetry report: the patient, the exam, the units used, and a worksheet that calculates the dose
 /// as values are typed. Changing the exam type or method keeps any value whose field is still on the worksheet.
@@ -582,8 +565,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         _notes = copy ? null : existing?.Notes;
         if (existing is not null)
             foreach (var (k, v) in existing.Inputs) _values[k] = v;
-        foreach (var u in siteUnits.OrderBy(u => u.Modality).ThenBy(u => u.Room))
-            Units.Add(new DoseUnitChoice(u, existing?.UnitIds.Contains(u.id ?? -1) == true));
+        UnitPicker = new DoseUnitPicker(siteUnits.Select(u => new DoseUnitChoice(u, existing?.UnitIds.Contains(u.id ?? -1) == true)));
         _examType = existing?.ExamType ?? DoseReport.Radiography;
         _method = existing?.Method ?? DoseWorksheet.MethodsFor(_examType).FirstOrDefault();
         BuildFields();
@@ -592,8 +574,11 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     public Sites Site { get; }
     public string DialogTitle => _existing is null ? $"New Dose Report · {Site.Name}" : $"Edit Dose Report · {Site.Name}";
     public IReadOnlyList<string> ExamTypes => DoseReport.ExamTypes;
-    public ObservableCollection<DoseUnitChoice> Units { get; } = new();
-    public bool HasNoUnits => Units.Count == 0;
+    /// <summary>The "Units used" dropdown: the site's units grouped by modality group, with search and chips.</summary>
+    public DoseUnitPicker UnitPicker { get; }
+
+    public ObservableCollection<DoseUnitChoice> Units => UnitPicker.Choices;
+    public bool HasNoUnits => UnitPicker.HasNone;
 
     [ObservableProperty] private string? _patientMrn;
     [ObservableProperty] private string? _patientName;
@@ -695,7 +680,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
             PatientDob = dob, ExamType = ExamType, ExamDate = examDate, Physicist = Physicist, Method = Method, Notes = Notes,
             Inputs = CurrentInputs(),
             Results = Calculation.Results.ToDictionary(r => r.Key, r => r.Value, StringComparer.OrdinalIgnoreCase),
-            UnitIds = Units.Where(u => u.IsSelected && u.Unit.id is not null).Select(u => u.Unit.id!.Value).ToList()
+            UnitIds = UnitPicker.SelectedIds.ToList()
         };
         if (DoseReports.Problem(report) is { } problem)
         {
