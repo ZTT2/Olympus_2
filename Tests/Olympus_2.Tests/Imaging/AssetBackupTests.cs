@@ -156,6 +156,8 @@ public class AssetBackupTests
         await Run(dest.Path);
         var planted = Path.Combine(dest.Path, AssetBackupService.DestinationFolderName, sample.RelativeFolder, "planted.jpg");
         File.WriteAllText(planted, "not from this backup");
+        // Other tests share the asset folder, so the backup can hold more than this sample.
+        var sealedCopies = Directory.EnumerateFiles(Path.Combine(dest.Path, AssetBackupService.DestinationFolderName), "*" + AssetEncryption.EncryptedSuffix, SearchOption.AllDirectories).Count();
 
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
@@ -165,7 +167,7 @@ public class AssetBackupTests
             Assert.False(result.Completed);
             Assert.Contains(result.Errors, e => e.Contains("planted.jpg") && e.Contains("not encrypted"));
             Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(sample.Files[0])!, "planted.jpg")));
-            Assert.Equal(1, result.Copied);
+            Assert.Equal(sealedCopies, result.Copied + result.Skipped);
         }
         finally
         {
