@@ -3,97 +3,23 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Collections.ObjectModel;
-using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
-using SkiaSharp;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One named count of the chart shown, with its colour (drives both a pie chart and its legend).</summary>
-public sealed record ChartSlice(string Name, int Count, string Color)
-{
-    public IBrush Brush { get; } = Avalonia.Media.Brush.Parse(Color);
-}
-
 public partial class DashboardViewModel : PageViewModel
 {
-    // Slice colours come from the theme's ChartSeries1..8 tokens; this gray ramp is the fallback
-    // when a token cannot be found (for example before the theme is loaded).
-    private const int SliceCount = DashboardCharts.MaxSlices;
-    private static readonly string[] FallbackSliceColors =
-        { "#E8E8E8", "#C6C6CA", "#A6A6AB", "#88888D", "#6C6C71", "#545458", "#404044", "#303034" };
+    /* ===== Charts: one panel that steps through them with its arrows (the shared ChartCarousel) ===== */
 
-    private static string SliceColor(int index)
-    {
-        var app = Avalonia.Application.Current;
-        if (app != null
-            && app.TryGetResource("ChartSeries" + (index % SliceCount + 1), app.ActualThemeVariant, out var found)
-            && found is ISolidColorBrush brush)
-            return brush.Color.ToString();
-        return FallbackSliceColors[index % SliceCount];
-    }
-
-    /// <summary>Gap colour between pie slices: the card background of the current theme.</summary>
-    private static string SliceSeparatorColor => ChartStyle.Background;
-
-    /* ===== Charts: one panel that steps through them with its arrows ===== */
-
-    /// <summary>The charts, in the order the arrows step through them (empty until the first load).</summary>
-    public IReadOnlyList<DashboardChart> Charts { get; private set; } = Array.Empty<DashboardChart>();
-
-    /// <summary>Which of <see cref="Charts"/> is shown.</summary>
-    [ObservableProperty] private int _chartIndex;
-    partial void OnChartIndexChanged(int value) => ShowChart();
-
-    private DashboardChart? CurrentChart => ChartIndex >= 0 && ChartIndex < Charts.Count ? Charts[ChartIndex] : null;
-
-    /// <summary>The panel's title: the name of the chart shown.</summary>
-    public string ChartTitle => CurrentChart?.Title ?? DashboardCharts.ByModality;
-
-    /// <summary>"2 of 5", beside the arrows.</summary>
-    public string ChartPosition => Charts.Count == 0 ? string.Empty : $"{ChartIndex + 1} of {Charts.Count}";
-
-    public bool CanStepCharts => Charts.Count > 1;
-    public bool HasChartData => CurrentChart?.HasData == true;
-    public string ChartEmptyText => CurrentChart?.EmptyText ?? "No units recorded yet";
-    public bool IsPieChart => HasChartData && CurrentChart!.Kind == DashboardChartKind.Pie;
-
-    /// <summary>A chart drawn on axes: columns, rows or a line.</summary>
-    public bool IsColumnChart => HasChartData && CurrentChart!.Kind is DashboardChartKind.Columns or DashboardChartKind.Rows
-        or DashboardChartKind.Line;
-
-    /// <summary>What the chart shown counts and over which period (under the title).</summary>
-    public string ChartNote => CurrentChart?.Note ?? string.Empty;
-
-    /// <summary>
-    /// The chart titles, in carousel order: the items of the "Go to chart" dropdown. A pick runs
-    /// <see cref="GoToChartCommand"/>; the view then puts the dropdown back to its placeholder.
-    /// </summary>
-    public IReadOnlyList<string> ChartTitles { get; private set; } = Array.Empty<string>();
-
-    [RelayCommand]
-    private void GoToChart(int index)
-    {
-        if (index >= 0 && index < Charts.Count) ChartIndex = index;
-    }
-
-    /// <summary>The slices of a pie chart, or the columns of a column chart.</summary>
-    public ISeries[] ChartSeries { get; private set; } = Array.Empty<ISeries>();
-    public Axis[] ChartXAxes { get; private set; } = Array.Empty<Axis>();
-    public Axis[] ChartYAxes { get; private set; } = Array.Empty<Axis>();
-
-    /// <summary>The legend of a pie chart: each slice with its colour and count.</summary>
-    public IReadOnlyList<ChartSlice> ChartLegend { get; private set; } = Array.Empty<ChartSlice>();
+    /// <summary>The chart panel: the charts in carousel order, the one shown, its legend and the "Go to chart" titles.</summary>
+    public ChartCarousel Charts { get; } = new(DashboardCharts.ByModality, "No units recorded yet");
 
     /// <summary>The slices of the Equipment by Modality chart, whichever chart is shown.</summary>
     public IReadOnlyList<ChartSlice> ModalityBreakdown { get; private set; } = Array.Empty<ChartSlice>();
@@ -103,102 +29,15 @@ public partial class DashboardViewModel : PageViewModel
 
     public bool HasModalityBreakdown => ModalityBreakdown.Count > 0;
 
-    [RelayCommand]
-    private void NextChart()
-    {
-        if (Charts.Count > 0) ChartIndex = (ChartIndex + 1) % Charts.Count;
-    }
-
-    [RelayCommand]
-    private void PreviousChart()
-    {
-        if (Charts.Count > 0) ChartIndex = (ChartIndex - 1 + Charts.Count) % Charts.Count;
-    }
-
-    /// <summary>A count axis from zero in whole steps (no "0.5 units").</summary>
-    private static Axis CountAxis()
-    {
-        var axis = ChartStyle.Axis(labeler: v => v.ToString("0", CultureInfo.CurrentCulture));
-        axis.MinLimit = 0;
-        axis.MinStep = 1;
-        return axis;
-    }
-
-    private static IReadOnlyList<ChartSlice> Slices(DashboardChart chart) =>
-        chart.Values.Select((v, i) => new ChartSlice(v.Name, v.Count, SliceColor(i))).ToList();
-
     private void ShowCharts(IReadOnlyList<DashboardChart> charts)
     {
-        Charts = charts;
-        // Replace the dropdown's items only when the titles change (they are fixed), so its selection is kept.
-        if (!ChartTitles.SequenceEqual(charts.Select(c => c.Title)))
-        {
-            ChartTitles = charts.Select(c => c.Title).ToList();
-            OnPropertyChanged(nameof(ChartTitles));
-        }
+        Charts.Load(charts);
         ModalityBreakdown = charts.FirstOrDefault(c => c.Title == DashboardCharts.ByModality) is { } modality
-            ? Slices(modality)
+            ? ChartCarousel.Slices(modality)
             : Array.Empty<ChartSlice>();
-        if (ChartIndex >= charts.Count) ChartIndex = 0;   // raises ShowChart through the property
-        ShowChart();
         OnPropertyChanged(nameof(ModalityBreakdown));
         OnPropertyChanged(nameof(ModalityMax));
         OnPropertyChanged(nameof(HasModalityBreakdown));
-        OnPropertyChanged(nameof(CanStepCharts));
-    }
-
-    /// <summary>Builds what the chart shown draws.</summary>
-    private void ShowChart()
-    {
-        var chart = CurrentChart;
-        ChartLegend = Array.Empty<ChartSlice>();
-        ChartSeries = Array.Empty<ISeries>();
-        ChartXAxes = Array.Empty<Axis>();
-        ChartYAxes = Array.Empty<Axis>();
-        if (chart is { HasData: true, Kind: DashboardChartKind.Pie })
-        {
-            ChartLegend = Slices(chart);
-            // The outline separates slices; with a single slice it would only draw a stray line from the
-            // centre to the edge, so leave it off.
-            var separate = ChartLegend.Count(s => s.Count > 0) > 1;
-            ChartSeries = ChartLegend
-                .Select(s => (ISeries)new PieSeries<int>
-                {
-                    Values = new[] { s.Count },
-                    Name = s.Name,
-                    Fill = new SolidColorPaint(SKColor.Parse(s.Color)),
-                    Stroke = separate ? new SolidColorPaint(SKColor.Parse(SliceSeparatorColor)) { StrokeThickness = 2 } : null
-                })
-                .ToArray();
-        }
-        else if (chart is { HasData: true, Kind: DashboardChartKind.Columns or DashboardChartKind.Line })
-        {
-            var values = chart.Values.Select(v => (double?)v.Count);
-            ChartSeries = new ISeries[]
-            {
-                chart.Kind == DashboardChartKind.Line
-                    ? ChartStyle.Line(chart.Title, values, SliceColor(0))
-                    : ChartStyle.Columns(chart.Title, values, SliceColor(0))
-            };
-            ChartXAxes = new[] { ChartStyle.Axis(chart.Values.Select(v => v.Name).ToArray()) };
-            ChartYAxes = new[] { CountAxis() };
-        }
-        else if (chart is { HasData: true, Kind: DashboardChartKind.Rows })
-        {
-            // A row chart draws its first value at the bottom; reverse so the largest is on top.
-            var rows = chart.Values.Reverse().ToList();
-            ChartSeries = new ISeries[] { ChartStyle.Rows(chart.Title, rows.Select(v => (double?)v.Count), SliceColor(0)) };
-            ChartXAxes = new[] { CountAxis() };
-            ChartYAxes = new[] { ChartStyle.Axis(rows.Select(v => ChartStyle.ShortName(v.Name, 28)).ToArray()) };
-        }
-
-        foreach (var name in new[]
-                 {
-                     nameof(ChartTitle), nameof(ChartPosition), nameof(HasChartData), nameof(ChartEmptyText), nameof(IsPieChart),
-                     nameof(IsColumnChart), nameof(ChartSeries), nameof(ChartXAxes), nameof(ChartYAxes), nameof(ChartLegend),
-                     nameof(ChartNote)
-                 })
-            OnPropertyChanged(name);
     }
 
     [ObservableProperty]
@@ -380,7 +219,7 @@ public partial class DashboardViewModel : PageViewModel
     /// Rebuilds the chart shown, its legend and the Equipment by Modality key from the charts already loaded: slice colours are
     /// read from the theme when they are built, so a theme change would otherwise leave the old colours until the next refresh.
     /// </summary>
-    public void RedrawChartsForTheme() => ShowCharts(Charts);
+    public void RedrawChartsForTheme() => ShowCharts(Charts.Charts);
 
     private static User CurrentUser => GlobalConfig.currentUser ?? new User();
     private static int CurrentUserId => CurrentUser.UserId ?? -1;
