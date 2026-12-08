@@ -9,7 +9,7 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models;
 
 /// <summary>Reads and writes sites and units. Every write checks that the signed-in account may edit.</summary>
-public static class EquipmentManager
+public static partial class EquipmentManager
 {
     /// <summary>
     /// The account created in a fresh database. It has to choose a new password at first sign-in,
@@ -24,7 +24,8 @@ public static class EquipmentManager
     private const string UnitColumns =
         "ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, " +
         "LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, " +
-        "ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract";
+        "ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, " +
+        "RetiredDate, RetiredReason, ReplacedByUnitID";
 
     private static string? Day(System.DateTime? date) => date?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -166,7 +167,8 @@ public static class EquipmentManager
         PhotoPath = r.Str(9), Room = r.Str(10), LastTested = r.Date(11), CurrentStatus = r.Str(12),
         Notes = r.Str(13), Owner = r.Str(14), ReferenceModelID = r.Int(15), TestIntervalMonths = r.Int(16),
         ManufactureDate = r.Date(17), ServiceStatus = r.Str(18), InstallDate = r.Date(19), AcceptanceTestDate = r.Date(20),
-        SoftwareVersion = r.Str(21), Location = r.Str(22), ServiceContact = r.Str(23), ServiceContract = r.Str(24)
+        SoftwareVersion = r.Str(21), Location = r.Str(22), ServiceContact = r.Str(23), ServiceContract = r.Str(24),
+        RetiredDate = r.Date(25), RetiredReason = r.Str(26), ReplacedByUnitID = r.Int(27)
     };
 
     private static (string, object?)[] UnitParameters(Units u) =>

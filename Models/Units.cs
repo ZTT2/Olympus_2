@@ -53,8 +53,20 @@ public class Units
     /// <summary>The service contract number.</summary>
     public string? ServiceContract { get; set; }
 
+    /// <summary>The date the unit was retired (date part only); null unless it is retired (or was retired before dates were kept).</summary>
+    public System.DateTime? RetiredDate { get; set; }
+
+    /// <summary>Why the unit was retired, as typed in Retire Unit.</summary>
+    public string? RetiredReason { get; set; }
+
+    /// <summary>The unit that replaced this retired one (same site); null for none.</summary>
+    public int? ReplacedByUnitID { get; set; }
+
     /// <summary>True unless the unit is out of service or retired.</summary>
     public bool IsInService => UnitServiceStatus.IsInService(ServiceStatus);
+
+    /// <summary>The unit is retired: never due, hidden from unit lists unless asked for, its history read-only.</summary>
+    public bool IsRetired => UnitServiceStatus.IsRetired(ServiceStatus);
 
     /// <summary>A new object with every property copied: an editor works on this and writes it back with <see cref="CopyFrom"/> only after the save succeeded.</summary>
     public Units Clone()
@@ -92,7 +104,28 @@ public class Units
         Location = other.Location;
         ServiceContact = other.ServiceContact;
         ServiceContract = other.ServiceContract;
+        RetiredDate = other.RetiredDate;
+        RetiredReason = other.RetiredReason;
+        ReplacedByUnitID = other.ReplacedByUnitID;
     }
+
+    /// <summary>
+    /// A new unit for Duplicate Unit: the same site, modality, make, model, reference model and test interval as
+    /// <paramref name="source"/>, with no serial number, room, history, photo or anything else of its own.
+    /// </summary>
+    public static Units DuplicateOf(Units source) => new()
+    {
+        SiteID = source.SiteID,
+        Modality = source.Modality,
+        Make = source.Make,
+        Model = source.Model,
+        ReferenceModelID = source.ReferenceModelID,
+        TestIntervalMonths = source.TestIntervalMonths
+    };
+
+    /// <summary>The unit with its serial number, as a retired unit's lineage names it: "Make Model (S/N 123)".</summary>
+    public static string LabelWithSerial(Units unit) =>
+        MakeModelLabel(unit) + (string.IsNullOrWhiteSpace(unit.SerialNumber) ? "" : $" (S/N {unit.SerialNumber.Trim()})");
 
     /// <summary>Short unit label: "Make Model", falling back to the modality (file names, search, the test schedule).</summary>
     public static string MakeModelLabel(Units unit)

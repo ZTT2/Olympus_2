@@ -113,14 +113,16 @@ public static class DashboardCharts
     public static IReadOnlyList<DashboardChart> Load(IReadOnlyList<Units> units, IReadOnlyList<Sites> sites, DateTime today)
     {
         today = today.Date;
+        var allUnits = units;
+        units = units.Where(u => !u.IsRetired).ToList();   // the equipment and due-date charts count units in use; history keeps every unit
         var schedule = TestSchedule.GetSchedule(units, sites, today);
         var siteNames = sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First().Name);
-        var unitModality = units.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
+        var unitModality = allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
             .ToDictionary(g => g.Key, g => Modalities.Normalize(g.First().Modality) ?? "Unspecified");
         var from = FirstMonth(today);
         var sessions = CompletedSessions(from);
         var issues = TestIssues.Get(includeResolved: true);
-        var turnaround = TurnaroundRows(from, unitSite: units.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
+        var turnaround = TurnaroundRows(from, unitSite: allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
             .ToDictionary(g => g.Key, g => g.First().SiteID is { } sid && siteNames.TryGetValue(sid, out var n) ? n : null));
         var qc = QcRecords(QcFrom(today));
         var instruments = Read("TestInstruments", _ => InstrumentManager.GetInstruments(), new List<TestInstrument>());

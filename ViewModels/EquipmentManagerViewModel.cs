@@ -94,6 +94,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog = new DialogManager();
         Dialog.Register<SiteEditorView, SiteEditorViewModel>();
         Dialog.Register<UnitEditorView, UnitEditorViewModel>();
+        Dialog.Register<RetireUnitView, RetireUnitViewModel>();
         Dialog.Register<SpecSheetView, SpecSheetViewModel>();
         Dialog.Register<UnitReportEditorView, UnitReportEditorViewModel>();
         Dialog.Register<ServiceCallEditorView, ServiceCallEditorViewModel>();
@@ -242,7 +243,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /// <summary>Selects the unit with this id among the units shown; true when it was selected.</summary>
     public bool SelectUnit(int? unitId) => GroupedRows.Select(SourceUnit, UnitGroups, u => unitId is not null && u.id == unitId);
 
-    /// <summary>Shows only the selected site's units, optionally narrowed by the unit filter text.</summary>
+    /// <summary>Shows only the selected site's units (retired ones only with Show retired units), optionally narrowed by the unit filter text.</summary>
     private void ApplyUnitFilter()
     {
         var siteId = SelectedSiteId;
@@ -252,7 +253,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         var filtering = IsUnitFiltering;
         var shown = siteId is null
             ? new List<Units>()
-            : UnitList.Where(x => x.SiteID == siteId && (!filtering || UnitMatchesFilter(x, filter))).ToList();
+            : UnitList.Where(x => x.SiteID == siteId && (ShowRetired || !x.IsRetired) && (!filtering || UnitMatchesFilter(x, filter))).ToList();
 
         var keep = SelectedUnitItem?.id;
         _rebuilding = true;
@@ -268,6 +269,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         }
 
         OnPropertyChanged(nameof(NoUnitsMatch));
+        OnPropertyChanged(nameof(SiteHasRetiredUnits));
         if (keep is not null && SelectedUnitItem?.id != keep) UpdateSelectedUnit();
     }
 
@@ -565,6 +567,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
 
         if (unitId is null) return;
         if (!string.IsNullOrEmpty(_unitFilterString)) UnitFilterString = string.Empty;
+        if (!ShowRetired && UnitList.Any(u => u.id == unitId && u.IsRetired)) ShowRetired = true;   // a retired unit is shown to be selected
         SelectUnit(unitId);
 
         if (unitTab is { } tab) SelectedUnitTabIndex = tab;

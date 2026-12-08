@@ -58,7 +58,7 @@
                             controls:ListShortcuts.FilterBox="{Binding #UnitFilter}">
                         <Grid RowDefinitions="Auto,*">
                             <Border Grid.Row="0" Classes="PanelHeader">
-                                <Grid RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
                                     <ComboBox Grid.Row="0" HorizontalAlignment="Left" MinWidth="{DynamicResource FilterBoxMinWidth}"
                                               ToolTip.Tip="Show the site's units or its dose reports"
                                               ItemsSource="{Binding ViewModes}" SelectedItem="{Binding ViewMode}" />
@@ -72,6 +72,9 @@
                                             <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsUnitFiltering}" />
                                         </TextBox.InnerRightContent>
                                     </TextBox>
+                                    <CheckBox Grid.Row="2" Content="Show retired units" IsChecked="{Binding ShowRetired}"
+                                              IsVisible="{Binding SiteHasRetiredUnits}"
+                                              ToolTip.Tip="Retired units are hidden from the list unless this is ticked" />
                                 </Grid>
                             </Border>
                             <TreeDataGrid Grid.Row="1"

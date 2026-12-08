@@ -24,6 +24,11 @@ public sealed record SelectedUnitDetails(string? Modality, string? Make, string?
     public string? ServiceContact { get; init; }
     public string? ServiceContract { get; init; }
 
+    /// <summary>"Retired on … · Replaced by …" or "Replaces …" (<see cref="EquipmentManager.LineageText"/>); null for neither.</summary>
+    public string? Lineage { get; init; }
+    public bool HasLineage => !string.IsNullOrWhiteSpace(Lineage);
+    public bool IsRetired { get; init; }
+
     /// <summary>The linked reference model's name and "n of m core fields filled"; null without one (or before it is read).</summary>
     public string? ReferenceModelName { get; init; }
     public string? ReferenceCompleteness { get; init; }
@@ -32,8 +37,11 @@ public sealed record SelectedUnitDetails(string? Modality, string? Make, string?
     public IReadOnlyList<WorkspaceSpecSection> ModelSpecs { get; init; } = Array.Empty<WorkspaceSpecSection>();
     public bool HasModelSpecs => ModelSpecs.Count > 0;
 
-    /// <summary>The details of <paramref name="unit"/>, with no next-due text, test interval or model values yet.</summary>
-    public static SelectedUnitDetails For(Units unit) => new(
+    /// <summary>
+    /// The details of <paramref name="unit"/>, with no next-due text, test interval or model values yet. <paramref name="siteUnits"/>
+    /// names the units its retirement line may name (the unit it was replaced by, the one it replaces).
+    /// </summary>
+    public static SelectedUnitDetails For(Units unit, IEnumerable<Units>? siteUnits = null) => new(
         unit.Modality, unit.Make, unit.Model, unit.SerialNumber, unit.ModelNumber, unit.LocalID, unit.Department,
         LastTestDateText(unit), unit.CurrentStatus, NextDue: null, TestInterval: null, unit.Notes, unit.Room, unit.Owner,
         unit.PhotoPath)
@@ -45,7 +53,9 @@ public sealed record SelectedUnitDetails(string? Modality, string? Make, string?
         Installed = Day(unit.InstallDate),
         AcceptanceTest = Day(unit.AcceptanceTestDate),
         ServiceContact = unit.ServiceContact,
-        ServiceContract = unit.ServiceContract
+        ServiceContract = unit.ServiceContract,
+        Lineage = EquipmentManager.LineageText(unit, siteUnits ?? Array.Empty<Units>()),
+        IsRetired = unit.IsRetired
     };
 
     /// <summary>The unit's last test date as shown ("Never" for a unit never tested).</summary>

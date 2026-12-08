@@ -38,6 +38,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog = new DialogManager();
         Dialog.Register<SiteEditorView, SiteEditorViewModel>();
         Dialog.Register<UnitEditorView, UnitEditorViewModel>();
+        Dialog.Register<RetireUnitView, RetireUnitViewModel>();
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<SiteDocumentEditorView, SiteDocumentEditorViewModel>();
@@ -414,7 +415,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         if (record.Unit is { } unit)
         {
             RecordTitle = Units.MakeModelLabel(unit);
-            RecordHint = string.Join(" · ", new[] { UnitLine(unit), string.IsNullOrWhiteSpace(unit.SerialNumber) ? null : $"S/N {unit.SerialNumber}" }
+            RecordHint = string.Join(" · ", new[] { UnitLine(unit), string.IsNullOrWhiteSpace(unit.SerialNumber) ? null : $"S/N {unit.SerialNumber}",
+                    EquipmentManager.LineageText(unit, record.AllSiteUnits) }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
         }
         else
@@ -493,12 +495,19 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         var site = record.Site;
         if (record.Unit is { } unit)
         {
-            PrimaryAction = WorkspaceAction.Of("Start Test", () => OpenElsewhere?.Invoke(DashboardDestination.NewTest(unit.SiteID, unit.id)), primary: true);
-            MoreActions = new[]
+            // A retired unit is not tested (its history stays): its main action puts it back in service.
+            PrimaryAction = unit.IsRetired
+                ? WorkspaceAction.Of("Return to Service", () => UnitLifecycleFlow.ReturnToService(Dialog, unit, Try, ReloadRecord), primary: true)
+                : WorkspaceAction.Of("Start Test", () => OpenElsewhere?.Invoke(DashboardDestination.NewTest(unit.SiteID, unit.id)), primary: true);
+            var actions = new List<WorkspaceAction>
             {
                 WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(site, unit)),
-                WorkspaceAction.Of("Open in Equipment Manager", () => OpenInEquipmentManager(unit, null))
+                WorkspaceAction.Of("Duplicate Unit", () => UnitLifecycleFlow.Duplicate(Dialog, site, unit, NotifyUser, ReloadRecord))
             };
+            if (!unit.IsRetired)
+                actions.Add(WorkspaceAction.Of("Retire Unit…", () => UnitLifecycleFlow.Retire(Dialog, site, unit, record.AllSiteUnits, NotifyUser, ReloadRecord)));
+            actions.Add(WorkspaceAction.Of("Open in Equipment Manager", () => OpenInEquipmentManager(unit, null)));
+            MoreActions = actions;
             return;
         }
 

@@ -133,7 +133,7 @@ public sealed partial class SiteWorkspaceViewModel
     /// </summary>
     private static IReadOnlyList<WorkspaceSpecSection> UnitDetailSections(WorkspaceRecordData r, Units unit)
     {
-        var sections = new List<WorkspaceSpecSection> { UnitSpecs.UnitSection(unit, r.Units.FirstOrDefault()) };
+        var sections = new List<WorkspaceSpecSection> { UnitSpecs.UnitSection(unit, r.Units.FirstOrDefault(), siteUnits: r.AllSiteUnits) };
         if (r.ReferenceModel is { } model)
         {
             sections.Add(new WorkspaceSpecSection("Reference model",

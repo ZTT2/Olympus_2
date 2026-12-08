@@ -95,7 +95,7 @@ public partial class EquipmentManagerViewModel
                 TestInterval = due.IntervalText,
                 NextDue = due.State switch
                 {
-                    Olympus_2.Models.Testing.DueState.NotScheduled => "Not scheduled",
+                    Olympus_2.Models.Testing.DueState.NotScheduled or Olympus_2.Models.Testing.DueState.Retired => due.StateText,
                     Olympus_2.Models.Testing.DueState.NeverTested => "Now (never tested)",
                     _ => $"{due.NextDueDisplay} · {due.StateText}"
                 }
@@ -139,7 +139,10 @@ public partial class EquipmentManagerViewModel
     private void ExpandUnitDetails()
     {
         if (SelectedUnitItem is not { } unit || SelectedUnit is not { } details) return;
-        var sections = new List<WorkspaceSpecSection> { UnitSpecs.UnitSection(unit, null, details.NextDue, details.TestInterval) };
+        var sections = new List<WorkspaceSpecSection>
+        {
+            UnitSpecs.UnitSection(unit, null, details.NextDue, details.TestInterval, UnitList.Where(u => u.SiteID == unit.SiteID).ToList())
+        };
         if (details.ReferenceModelName is { } name)
         {
             sections.Add(new WorkspaceSpecSection("Reference model",
@@ -167,11 +170,12 @@ public partial class EquipmentManagerViewModel
         var unit = SelectedUnitItem;
         Loading.Forget("the unit's last test");   // a failed refresh of the unit no longer selected is dropped
         UnitSelected = unit != null;
+        SelectedUnitIsRetired = unit?.IsRetired == true;
         // The due text of the same unit stays until it is worked out again (UpdateSelectedUnitDue clears another unit's).
         var sameUnitDue = unit is not null && _dueUnitId == unit.id ? SelectedUnit : null;
         SelectedUnit = unit is null
             ? null
-            : SelectedUnitDetails.For(unit) with { NextDue = sameUnitDue?.NextDue, TestInterval = sameUnitDue?.TestInterval };
+            : SelectedUnitDetails.For(unit, UnitList.Where(u => u.SiteID == unit.SiteID)) with { NextDue = sameUnitDue?.NextDue, TestInterval = sameUnitDue?.TestInterval };
         UpdateSelectedUnitDue(unit);
         UpdateSelectedUnitModel(unit);
         UpdateSelectedUnitStatus(unit);

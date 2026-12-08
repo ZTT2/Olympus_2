@@ -109,7 +109,7 @@
                         controls:ListShortcuts.FilterBox="{Binding #UnitFilter}">
                     <Grid RowDefinitions="Auto,*">
                         <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
+                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto"
                                   ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
                                 <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Units" />
@@ -161,6 +161,9 @@
                                         <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsUnitFiltering}" />
                                     </TextBox.InnerRightContent>
                                 </TextBox>
+                                <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Content="Show retired units" IsChecked="{Binding ShowRetired}"
+                                          IsVisible="{Binding SiteHasRetiredUnits}"
+                                          ToolTip.Tip="Retired units are hidden from the list unless this is ticked" />
                               </Grid>
                         </Border>
                         <TreeDataGrid Grid.Row="1"
@@ -183,6 +186,23 @@
                                     <MenuItem Header="Add Unit" InputGesture="Ctrl+N" IsEnabled="{Binding FacilitySelected}" Command="{Binding AddNewUnitCommand}">
                                         <MenuItem.Icon>
                                             <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Duplicate Unit" IsEnabled="{Binding UnitSelected}" Command="{Binding DuplicateSelectedUnitCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Copy" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Retire Unit…" IsEnabled="{Binding UnitSelected}" IsVisible="{Binding !SelectedUnitIsRetired}"
+                                              Command="{Binding RetireSelectedUnitCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Return to Service" IsEnabled="{Binding UnitSelected}" IsVisible="{Binding SelectedUnitIsRetired}"
+                                              Command="{Binding ReturnSelectedUnitToServiceCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="ArchiveRestore" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
                                     <Separator />

@@ -22,9 +22,31 @@ public static class UnitSpecs
 {
     /// <summary>
     /// The unit's own facts (its record in the Units table and its due state: from <paramref name="due"/>, or else the texts a page
-    /// has already worked out).
+    /// has already worked out). With <paramref name="siteUnits"/>, a retired unit adds its retirement and the unit that replaced it,
+    /// and a replacement the unit it replaces.
     /// </summary>
-    public static WorkspaceSpecSection UnitSection(Units unit, DueItem? due, string? nextDueText = null, string? intervalText = null) => new("This unit", new[]
+    public static WorkspaceSpecSection UnitSection(Units unit, DueItem? due, string? nextDueText = null, string? intervalText = null,
+        IReadOnlyCollection<Units>? siteUnits = null) => new("This unit", UnitFacts(unit, due, nextDueText, intervalText)
+        .Concat(RetirementFacts(unit, siteUnits ?? Array.Empty<Units>())).ToList());
+
+    /// <summary>Retired (date and reason), Replaced by, Replaces: only those that apply.</summary>
+    internal static IEnumerable<WorkspaceFact> RetirementFacts(Units unit, IReadOnlyCollection<Units> siteUnits)
+    {
+        if (unit.IsRetired)
+        {
+            var when = unit.RetiredDate?.ToIsoDay();
+            var text = string.Join(" · ", new[] { when, unit.RetiredReason }.Where(t => !string.IsNullOrWhiteSpace(t)));
+            yield return new WorkspaceFact("Retired", text.Length > 0 ? text : "Yes");
+            if (unit.ReplacedByUnitID is { } by && siteUnits.FirstOrDefault(u => u.id == by) is { } successor)
+                yield return new WorkspaceFact("Replaced by", Units.LabelWithSerial(successor));
+        }
+
+        if (unit.id is { } id)
+            foreach (var old in siteUnits.Where(u => u.ReplacedByUnitID == id && u.IsRetired))
+                yield return new WorkspaceFact("Replaces", Units.LabelWithSerial(old));
+    }
+
+    private static WorkspaceFact[] UnitFacts(Units unit, DueItem? due, string? nextDueText, string? intervalText) => new[]
     {
         new WorkspaceFact("Make and model", Units.MakeModelLabel(unit)),
         new WorkspaceFact("Serial number", unit.SerialNumber),
@@ -44,7 +66,7 @@ public static class UnitSpecs
         new WorkspaceFact("Acceptance test", unit.AcceptanceTestDate?.ToIsoDay()),
         new WorkspaceFact("Service contact", unit.ServiceContact),
         new WorkspaceFact("Service contract", unit.ServiceContract)
-    });
+    };
 
     /// <summary>
     /// The reference model's values, one section per field section of its list (Generator, X-ray tube, Detector…): every field
