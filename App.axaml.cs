@@ -106,6 +106,7 @@ public partial class App : Application
             TemplateDraftViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
             // The testing dialog autosaves what is entered to a file every few seconds (test autosave; tests leave this null).
             TestSessionEditorViewModel.AutosaveTimerFactory = () => new Controls.DispatcherDraftTimer();
+            TestSessionEditorViewModel.ReportPreviewTimerFactory = () => new Controls.DispatcherDraftTimer();
         }
 
         Services.LogService.Info($"OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");

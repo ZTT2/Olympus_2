@@ -48,21 +48,27 @@ public partial class TestSessionEditorView : UserControl
         if (e.PropertyName is null or nameof(TestSessionEditorViewModel.CanLinkImages) or nameof(TestSessionEditorViewModel.CanEdit)
             or nameof(TestSessionEditorViewModel.IsReadOnly) or nameof(TestSessionEditorViewModel.IsTrial))
             BindImageSeriesItems();
-        if (e.PropertyName is null or nameof(TestSessionEditorViewModel.IsSideBySideShown)) ApplyLayout();
+        if (e.PropertyName is null or nameof(TestSessionEditorViewModel.IsSideBySideShown) or nameof(TestSessionEditorViewModel.IsReportPreviewShown))
+            ApplyLayout();
     }
 
     /// <summary>
     /// Side by side: Data Entry in the left column, the section's cards in the right one. Tabs: whichever pane is shown
-    /// takes the whole width.
+    /// takes the whole width. The report preview, when shown, takes a column at the right as wide as each of the others.
     /// </summary>
     private void ApplyLayout()
     {
         var split = _viewModel?.IsSideBySideShown == true;
+        var preview = _viewModel?.IsReportPreviewShown == true;
+        var space = this.TryFindResource("SpaceMd", out var gap) && gap is double d ? d : 12;
         Grid.SetColumn(DataEntryScroll, 0);
         Grid.SetColumnSpan(DataEntryScroll, split ? 1 : 2);
         Grid.SetColumn(TestsScroll, split ? 1 : 0);
         Grid.SetColumnSpan(TestsScroll, split ? 1 : 2);
-        TestsBody.ColumnSpacing = split ? (this.TryFindResource("SpaceMd", out var gap) && gap is double d ? d : 12) : 0;
+        TestsBody.ColumnSpacing = split ? space : 0;
+        PreviewSplit.ColumnDefinitions[0].Width = new GridLength(split ? 2 : 1, GridUnitType.Star);
+        PreviewSplit.ColumnDefinitions[1].Width = preview ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        PreviewSplit.ColumnSpacing = preview ? space : 0;
     }
 
     /// <summary>Edit in Data Entry: scrolls the Data Entry pane to the table (or the page's cells) once it is laid out.</summary>
