@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:SessionReportPreviewViewModel"
+             x:Class="Olympus_2.Views.SessionReportPreviewPane"
+             IsVisible="{Binding IsShown}">
+
+    <!-- The testing dialog's report preview (the Report preview switch): the report of what is entered now, page by page, each page
+         as wide as the pane. "Updating…" shows while a newer report is made; the pages stay (and the scroll position with them) until
+         it arrives. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,Auto,*">
+            <Border Grid.Row="0" Classes="SectionHeader">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Report preview" />
+                    <TextBlock Grid.Column="1" x:Name="UpdatingText" Classes="Secondary" VerticalAlignment="Center" Text="Updating…"
+                               IsVisible="{Binding IsUpdating}" />
+                </Grid>
+            </Border>
+
+            <!-- Why the report could not be made (the last pages stay below) -->
+            <TextBlock Grid.Row="1" x:Name="ErrorText" Classes="ErrorText" Margin="{DynamicResource StackGapSm}" TextWrapping="Wrap"
+                       Text="{Binding Error}" IsVisible="{Binding HasError}" />
+
+            <Border Grid.Row="2" Background="{DynamicResource SurfaceInsetColor}" ClipToBounds="True">
+                <Panel>
+                    <TextBlock Classes="Secondary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Making the report…"
+                               IsVisible="{Binding ShowPlaceholder}" />
+                    <ScrollViewer x:Name="PagesScroll" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="PagesList" ItemsSource="{Binding Pages}" Margin="{DynamicResource ScrollGutterMargin}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SessionReportPreviewPage">
+                                    <Border Background="{DynamicResource DocumentPageColor}">
+                                        <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="Both" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Panel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

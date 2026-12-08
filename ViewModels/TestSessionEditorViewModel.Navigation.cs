@@ -79,7 +79,7 @@ public partial class TestSessionEditorViewModel
         foreach (var entry in Walkthrough) entry.ReleaseImages();
     }
 
-    /// <summary>What every way of closing the dialog does first: stops the page and autosave timers, unregisters the crash saver, marks it closed, lets go of the step images.</summary>
+    /// <summary>What every way of closing the dialog does first: stops the page and autosave timers, unregisters the crash saver, marks it closed, lets go of the step images and the report preview's pages.</summary>
     private void FinishClosing()
     {
         Closing?.Invoke();
@@ -89,6 +89,7 @@ public partial class TestSessionEditorViewModel
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
         ReleaseWalkthroughImages();
+        CloseReportPreview();
     }
 
     /// <summary>Raised as the dialog closes (every way of closing), before it leaves the screen.</summary>

@@ -91,6 +91,16 @@ public sealed class PdfRenderer : IDisposable
         }
     }
 
+    /// <summary>Opens a PDF held in memory, rendering its pages to fit inside <paramref name="shortSide"/> × <paramref name="longSide"/> px.</summary>
+    public PdfRenderer(byte[] pdf, int shortSide, int longSide)
+    {
+        lock (Gate)
+        {
+            _reader = DocLib.Instance.GetDocReader(pdf, new PageDimensions(shortSide, longSide));
+            PageCount = _reader.GetPageCount();
+        }
+    }
+
     public int PageCount { get; }
 
     /// <summary>Renders a page (0-based).</summary>

@@ -46,11 +46,15 @@ public partial class TestSessionEditorViewModel
 
     public bool HasAutosaveText => AutosaveText.Length > 0;
 
-    /// <summary>The end of both constructors: nothing is autosaved until something changes; the timer starts when the dialog can autosave.</summary>
+    /// <summary>
+    /// The end of both constructors: nothing is autosaved until something changes; the timer starts when the dialog can autosave.
+    /// Then the account's Report preview choice is applied.
+    /// </summary>
     private void InitAutosave()
     {
         _autosavedState = _savedState;
         if (CanAutosave && AutosaveTimerFactory?.Invoke() is { } timer) UseAutosaveTimer(timer);
+        InitReportPreview();
     }
 
     /// <summary>Runs the autosave on <paramref name="timer"/> (the constructor's, from <see cref="AutosaveTimerFactory"/>; tests pass a fake).</summary>

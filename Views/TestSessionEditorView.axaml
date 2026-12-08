@@ -135,9 +135,9 @@
                 <TabItem Header="Tests">
                   <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
                     <!-- The band under the tabs: the tab strip at the left (the Data Entry tab with its table count, then one tab
-                         per section with its tests done); at the right the layout toggle (Tabs | Side by side), the drop-down
-                         to jump to a test of the section shown, then the Data menu -->
-                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                         per section with its tests done); at the right the layout toggle (Tabs | Side by side), the Report preview
+                         switch, the drop-down to jump to a test of the section shown, then the Data menu -->
+                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <WrapPanel Grid.Column="0" Name="TabStrip" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding ShowTabStrip}">
                             <Button Name="DataEntryTab" Classes="Outline Segment" Classes.Active="{Binding IsDataEntrySelected}"
@@ -186,7 +186,11 @@
                                              ToolTip.Tip="Data Entry on the left, the selected section's results on the right" />
                             </StackPanel>
                         </Border>
-                        <ComboBox Grid.Column="2" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
+                        <!-- Report preview: the report of what is entered now in a pane at the right; remembered per account -->
+                        <ToggleButton Grid.Column="2" Name="ReportPreviewToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Report preview"
+                                      IsChecked="{Binding IsReportPreviewShown}" IsVisible="{Binding CanShowReportPreview}"
+                                      ToolTip.Tip="Show the report beside the readings; it is made again a moment after each change (nothing is saved)" />
+                        <ComboBox Grid.Column="3" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
                                   ItemsSource="{Binding VisibleTests}" SelectedItem="{Binding JumpTarget}"
                                   PlaceholderText="{Binding GroupJumpPlaceholder}"
                                   ToolTip.Tip="Scroll to a test of the group shown">
@@ -202,7 +206,7 @@
                         </ComboBox>
                         <!-- One menu for the dialog's data actions (not the Primary): the time-savers (copy the previous readings, import a meter file), the input-page export and adding image series. Import meter file gets the Data button as
                              its anchor in code-behind (the item itself is in a popup). -->
-                        <Button Grid.Column="3" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
+                        <Button Grid.Column="4" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
                             <Button.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.Or}">
                                     <Binding Path="CanEdit" />
@@ -253,8 +257,9 @@
                     </Grid>
                     <!-- The body: the Data Entry pane and the section pane. Tabs shows one of them across the width; Side by side
                          puts Data Entry in the left column and the section in the right one, each scrolling on its own
-                         (columns set in code-behind, ApplyLayout). -->
-                    <Grid Grid.Row="1" Name="TestsBody" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                         (columns set in code-behind, ApplyLayout). The report preview pane, when switched on, is at the right of both. -->
+                    <Grid Grid.Row="1" Name="PreviewSplit" ColumnDefinitions="*,0">
+                    <Grid Grid.Column="0" Name="TestsBody" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
                     <!-- Data Entry: every input page of the session in order; pages are built after the dialog is drawn
                          (DeferredContentControl), so a suite with large pages opens at once -->
                     <ScrollViewer Grid.Column="0" Name="DataEntryScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding ShowDataEntryPane}">
@@ -316,6 +321,8 @@
                         </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
+                    </Grid>
+                    <views:SessionReportPreviewPane Grid.Column="1" Name="ReportPreviewPane" DataContext="{Binding ReportPreview}" />
                     </Grid>
                   </Grid>
                 </TabItem>
