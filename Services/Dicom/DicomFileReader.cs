@@ -507,6 +507,6 @@ public static class DicomFileReader
         return values;
     }
 
-    private static DateTime? Date(DicomDataset ds, DicomTag tag) =>
+    internal static DateTime? Date(DicomDataset ds, DicomTag tag) =>
         Text(ds, tag) is { } s && DateTime.TryParseExact(s, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
 }

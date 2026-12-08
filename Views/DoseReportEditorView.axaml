@@ -130,7 +130,32 @@
 
                 <!-- Worksheet -->
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}">
-                    <TextBlock Classes="GroupLabel" Text="WORKSHEET" />
+                    <!-- Fill from DICOM…: a file or a folder; fills only empty values and says what it filled -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Column="0" Classes="GroupLabel" Text="WORKSHEET" VerticalAlignment="Center" />
+                        <Button x:Name="FillFromDicomButton" Grid.Column="1" Classes="Outline" IsEnabled="{Binding !IsFilling}"
+                                ToolTip.Tip="Fill the empty values from a DICOM file or folder (technique, CTDIvol, exam date, patient)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Upload" />
+                                <TextBlock Text="Fill from DICOM…" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="From a file…" Command="{Binding FillFromDicomFileCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="FilePlus" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="From a folder…" Command="{Binding FillFromDicomFolderCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FillSummary}" IsVisible="{Binding HasFillSummary}" />
                     <ItemsControl ItemsSource="{Binding Fields}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:DoseFieldViewModel">

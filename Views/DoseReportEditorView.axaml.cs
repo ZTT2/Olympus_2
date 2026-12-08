@@ -4,8 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
@@ -45,6 +47,18 @@ public partial class DoseReportEditorView : UserControl
         {
             OpenUnits();
             e.Handled = true;
+        }
+    }
+
+    /// <summary>Hands the file and folder dialogs of *Fill from DICOM…* to the view model.</summary>
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is DoseReportEditorViewModel vm)
+        {
+            vm.PickDicomFile = () => PageViewHelpers.OpenFileAsync(this, "Fill from a DICOM file",
+                new FilePickerFileType("DICOM files") { Patterns = new[] { "*.dcm", "*.dicom", "*.ima", "*" } });
+            vm.PickDicomFolder = () => PageViewHelpers.OpenFolderAsync(this, "Fill from a DICOM folder");
         }
     }
 

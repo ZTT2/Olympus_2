@@ -101,6 +101,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
         _context = context;
         InnerDialog.Register<BlackoutEditorView, BlackoutEditorViewModel>();
         _blackoutEditor = OpenBlackoutEditor;
+        ConfirmWrongUnit = AskWrongUnit;
         foreach (var s in series)
         {
             var row = new SaveSeriesRow(s, chosen is null || ReferenceEquals(s, chosen));
@@ -246,6 +247,46 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
 
     /// <summary>The ids of the series saved.</summary>
     public IReadOnlyList<int> Result { get; private set; } = Array.Empty<int>();
+
+    private bool _askingWrongUnit;
+
+    /// <summary>
+    /// Asks the wrong-unit question (<see cref="SeriesUnitCheck"/>) and returns true for Save anyway. By default a dialog over
+    /// this one (Save anyway / Cancel); tests replace it.
+    /// </summary>
+    public Func<string, Task<bool>> ConfirmWrongUnit { get; set; }
+
+    /// <summary>The wrong-unit question for the ticked series (each different one once), or null when they may all be from the unit.</summary>
+    internal static string? WrongUnitWarning(Units unit, IEnumerable<SaveSeriesRow> included)
+    {
+        var warnings = included
+            .Select(r => r.Series.Slices.FirstOrDefault())
+            .OfType<DicomHeader>()
+            .Select(h => SeriesUnitCheck.Warning(h.DeviceSerial, h.StationName, h.Manufacturer, h.Model, unit))
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        return warnings.Count == 0 ? null : string.Join(Environment.NewLine, warnings);
+    }
+
+    /// <summary>The default <see cref="ConfirmWrongUnit"/>: Save anyway / Cancel over this dialog.</summary>
+    private Task<bool> AskWrongUnit(string warning)
+    {
+        var done = new TaskCompletionSource<bool>();
+        InnerDialog.CreateDialog("Different unit?", warning)
+            .WithPrimaryButton("Save anyway", () =>
+            {
+                InnerDialog.Close(true);
+                done.TrySetResult(true);
+            })
+            .WithCancelButton("Cancel", () =>
+            {
+                InnerDialog.Close(false);
+                done.TrySetResult(false);
+            })
+            .Show();
+        return done.Task;
+    }
 
     // ------------------------------------------------------------------ choices
 
@@ -399,6 +440,16 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
             if (problem == DescriptionMessage) DescriptionError = problem;
             if (problem == AmendmentReasonMessage) AmendmentReasonError = problem;
             return;
+        }
+
+        if (WrongUnitWarning(SelectedUnit!, included) is { } warning)
+        {
+            if (_askingWrongUnit) return;   // no second question while one is open
+            _askingWrongUnit = true;
+            bool confirmed;
+            try { confirmed = await ConfirmWrongUnit(warning); }
+            finally { _askingWrongUnit = false; }
+            if (!confirmed || IsSaving) return;
         }
 
         var unitId = SelectedUnit!.id!.Value;
