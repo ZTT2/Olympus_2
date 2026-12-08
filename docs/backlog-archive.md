@@ -4,6 +4,36 @@ Verified or won't-do entries moved from [backlog.md](backlog.md), newest first, 
 same entry format. Agents: do not read this file unless asked or checking whether a
 problem was seen before (`grep -n` first).
 
+### ADD-013 · Test Suites: build the base test suites (rad room, then CT, then the rest)
+- Kind: ADD
+- Status: verified (4065e164, report layouts on claude/report-gaps; verified by the user 2026-12-08)
+- Priority: P2
+- Area: Testing
+- Where: Test Suites page (one test suite per unit modality)
+- Observed: The base tests are not set up.
+- Expected: Set up all of our base tests in the test suite. Start with the rad room (X-Ray (Room)), then CT second ("pretty easy"), then the rest, completely set up so we can start testing out the utility of the app.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends: CHG-012, CHG-013
+- Notes: ASK: where do the tests, limits and formulas come from (the company's current procedures or spreadsheets)? No limits filled from memory. DONE 2026-12-08: all 19 unit modalities in `Data/Modalities.cs` have a practice suite and report template built from the practice's Excel templates (`PracticeSuites/`), shipped as the built-in "Practice defaults" release since 2.16.0. Limits came from the practice spreadsheets, not memory. Remaining small gaps per modality are listed in `PracticeSuites/README.md`.
+
+### CHG-012 · Testing: data input on one sheet, each test on its own tab
+- Kind: CHG
+- Status: verified (a65afa5a; verified by the user 2026-12-08)
+- Priority: P2
+- Area: Testing
+- Where: both: the testing dialog in a test session and Test Suites page › Edit Test
+- Observed: The test editor "doesn't track quite the way I want it to. Not bad, but we need to make a few additions."
+- Expected: An even bigger separation between the tests and the data input, more like an Excel sheet: all data inputs on one page (first tab), with a quick summary on the right-hand side of that page showing how things are going. The second, third and later tabs are the tests themselves with all the details, formulas and limits, with the summary at the very end, much as it is now.
+- Repro: n/a
+- Evidence:
+- Acceptance:
+- Size: large
+- Depends: ADD-006
+- Notes: Builds on input pages (ADD-006). ASK: which "few additions" to the test editor? Mockups before building. DONE: the testing dialog has a Data Entry tab with all inputs, one tab per test section and a Side by side layout (a65afa5a).
+
 ### BUG-001 · Tests: a demonstration image series is sometimes not saved
 - Kind: BUG
 - Status: verified (bb940add; verified by the user 2026-12-08)
