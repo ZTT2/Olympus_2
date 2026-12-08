@@ -44,6 +44,7 @@ public partial class UnitTestingViewModel : ViewModelBase
         _notify = notify;
         IsReadOnly = readOnly;
         RegisterSuiteViewer();
+        SelectedHistoryRange = HistoryRanges[^1];   // All
         SessionSource = BuildSessionSource();
         SessionSource.RowSelection!.SelectionChanged += (_, _) => SelectedSession = SessionSource.RowSelection?.SelectedItem;
         _ = new WeakThemeSubscription<UnitTestingViewModel>(this, vm => vm.RedrawChartsForTheme());
@@ -470,7 +471,7 @@ public partial class UnitTestingViewModel : ViewModelBase
     private void BuildPerformance(List<ResultPoint> results)
     {
         _performanceBuilt = true;
-        var tests = TestStatistics.Summarize(results, IdsOf);
+        var tests = MarkTrending(TestStatistics.Summarize(results, IdsOf), results);
         PerformanceTests = tests;
         var suite = HistorySuite;
         InSuiteTests = suite is null ? tests : tests.Where(t => IsInSuite(suite, t.TestId)).ToList();
@@ -496,27 +497,6 @@ public partial class UnitTestingViewModel : ViewModelBase
     }
 
     partial void OnSelectedChartTestChanged(TestAverage? value) => BuildHistory(value);
-
-    private void BuildHistory(TestAverage? test)
-    {
-        HistorySeries = Array.Empty<ISeries>();
-        HistoryKey = Array.Empty<ChartKey>();
-        if (test is null) return;
-
-        var ids = IdsOf?.Invoke(test.TestId) ?? new[] { test.TestId };
-        var points = UnitResults.Where(r => ids.Contains(r.TestId, StringComparer.OrdinalIgnoreCase) && r.Value is not null &&
-                                            r.Status is TestStatus.Pass or TestStatus.Fail or TestStatus.Recorded)
-            .OrderBy(r => r.Date).ToList();
-        if (points.Count == 0) return;
-
-        var series = new List<ISeries> { ChartStyle.Line("This unit", points.Select(p => p.Value)) };
-        var key = new List<ChartKey> { new("This unit", ChartStyle.Primary) };
-        ChartStyle.AddLimits(series, key, test.LimitMin, test.LimitMax, points.Count);
-        HistorySeries = series.ToArray();
-        HistoryKey = key;
-        HistoryXAxes = new[] { ChartStyle.Axis(points.Select(p => p.Date.ToString("yyyy-MM", CultureInfo.InvariantCulture)).ToArray()) };
-        HistoryYAxes = new[] { ChartStyle.Axis() };
-    }
 
     private void BuildUnitPassRate(IReadOnlyList<TestAverage> tests)
     {

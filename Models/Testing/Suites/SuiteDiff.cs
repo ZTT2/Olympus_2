@@ -283,6 +283,8 @@ public static class SuiteDiff
         Plain(prefix + "criteria", Blank(a.Criteria), Blank(b.Criteria), into);
         Plain(prefix + "resultUnit", Blank(a.ResultUnit), Blank(b.ResultUnit), into);
         Plain(prefix + "decimals", Num(a.Decimals), Num(b.Decimals), into);
+        Plain(prefix + "changeFlagPercent", a.ChangeFlagPercent is { } fa ? Num(fa) : null,
+            b.ChangeFlagPercent is { } fb ? Num(fb) : null, into);
         Formula(prefix + "formula", a.Formula, b.Formula, into, ref formatting);
         Formula(prefix + "when", a.When, b.When, into, ref formatting);
         Formula(prefix + "applies", a.Applies, b.Applies, into, ref formatting);

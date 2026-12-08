@@ -39,8 +39,13 @@ public static partial class SignCheck
     /// The tests a test reads (the suite's dependency graph); a Not performed test that reads a Not performed test was made Not
     /// performed by it and is not listed. Null: every Not performed test counts as marked.
     /// </param>
+    /// <param name="changeFlagOf">
+    /// A test's change flag in percent (<c>SuiteTest.ChangeFlagPercent</c>, by the session's test id); null, or a null answer,
+    /// means the default 10 %.
+    /// </param>
     public static IReadOnlyList<SignCheckItem> Find(TestSession session, TestSession? previous,
-        Func<string, IReadOnlyList<string>>? idsOf = null, Func<string, IEnumerable<string>>? dependsOn = null)
+        Func<string, IReadOnlyList<string>>? idsOf = null, Func<string, IEnumerable<string>>? dependsOn = null,
+        Func<string, double?>? changeFlagOf = null)
     {
         var results = session.CountedResults.ToList();
         var notPerformed = results.Where(r => r.Status == TestStatus.NotPerformed).Select(r => r.TestId)
@@ -60,7 +65,7 @@ public static partial class SignCheck
             else
             {
                 if (result.Status == TestStatus.Fail) problems.Add(FailedText);
-                if (SharpChange(result, idsOf, earlier) is { } change) problems.Add(change);
+                if (SharpChange(result, idsOf, earlier, changeFlagOf) is { } change) problems.Add(change);
             }
 
             if (problems.Count > 0) items.Add(new SignCheckItem(result.TestId, result.TestName, problems));
@@ -78,14 +83,14 @@ public static partial class SignCheck
 
     /// <summary>"Changed +15% since the previous test, with no note" when the result is a sharp change; otherwise null.</summary>
     private static string? SharpChange(TestResult result, Func<string, IReadOnlyList<string>>? idsOf,
-        IReadOnlyDictionary<string, TestResult> earlier)
+        IReadOnlyDictionary<string, TestResult> earlier, Func<string, double?>? changeFlagOf)
     {
         if (TestMethods.Is(result.Method, TestMethods.Checklist) || result.ResultValue is not { } value) return null;
         var ids = idsOf?.Invoke(result.TestId) is { Count: > 0 } known ? known : new[] { result.TestId };
         var before = ids.Select(id => earlier.GetValueOrDefault(id)).FirstOrDefault(r => r is not null);
         if (before?.ResultValue is not { } old || TestMethods.Is(before.Method, TestMethods.Checklist) ||
             !string.Equals(before.ResultUnit.NullIfBlank(), result.ResultUnit.NullIfBlank(), StringComparison.Ordinal) ||
-            !TestSessionFactory.IsSharpChange(old, value)) return null;
+            !TestSessionFactory.IsSharpChange(old, value, TestSessionFactory.DriftThresholdOf(changeFlagOf?.Invoke(result.TestId)))) return null;
         var change = ((value - old) / Math.Abs(old)).ToString("+0%;-0%", CultureInfo.CurrentCulture);
         return $"Changed {change} since the previous test, with no note";
     }

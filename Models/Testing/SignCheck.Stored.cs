@@ -18,12 +18,14 @@ public static partial class SignCheck
         var previous = TestManager.GetPreviousCompleted(stored.UnitId, stored.Id, stored.TestDate)?.Counted();
         Func<string, IReadOnlyList<string>>? idsOf = null;
         Func<string, IEnumerable<string>>? dependsOn = null;
+        Func<string, double?>? changeFlagOf = null;
         if (stored.SuiteVersionId is not null && ReleaseManager.AssignmentFor(stored) is { Resolved: { } resolved })
         {
             idsOf = resolved.IdsOf;
             dependsOn = SuiteDependencyGraph.Build(resolved.TestList).DependsOn;
+            changeFlagOf = id => (resolved.Find(id) ?? resolved.Find(ForEachKinds.BaseId(id)))?.Test.ChangeFlagPercent;
         }
 
-        return Find(stored, previous, idsOf, dependsOn);
+        return Find(stored, previous, idsOf, dependsOn, changeFlagOf);
     }
 }

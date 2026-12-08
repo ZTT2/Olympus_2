@@ -92,6 +92,7 @@
         "when": { "type": "string", "minLength": 1, "description": "A boolean formula over {unit.…} and {const.…} only. False leaves the test out of that unit's resolved suite. Absent means always included." },
         "previousIds": { "type": "array", "items": { "$ref": "#/$defs/previousId" }, "default": [], "description": "Ids this test had in earlier suite versions, so its history stays linked." },
         "forEach": { "enum": [ "detector", "transducer", "collimator" ], "description": "Schema 5. The test repeats once per fitted component of this kind in one test session, one result row each. Detectors only in X-ray suites, transducers only in Ultrasound, collimators only in the NM gamma camera suite. Absent means an ordinary test." },
+        "changeFlagPercent": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000, "description": "Optional, additive (no schema change). A result that moved more than this percentage from the previous test's is flagged as a sharp change. Absent means 10." },
         "reference": { "type": "string" },
         "criteria": { "type": "string" },
         "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" }, "description": "For a checklist test, the items." },

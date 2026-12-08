@@ -69,7 +69,7 @@
                             <!-- The input page docked under the formula, with Pick From Page (redesign C1, stage 2) -->
                             <views:InputPageDock x:Name="PageDock" DataContext="{Binding PagePicker}"
                                                  IsVisible="{Binding $parent[views:TestCalculationPanel].((vm:TestEditorViewModel)DataContext).PagePicker, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                            <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <Grid ColumnDefinitions="2*,*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Classes="FieldLabel Stacked" Text="Typeset preview" />
                                     <Border Classes="Callout">
@@ -85,6 +85,12 @@
                                     <TextBlock Classes="FieldLabel Stacked" Text="Decimals" />
                                     <NumericUpDown Value="{Binding Decimals}" Minimum="0" Maximum="6" FormatString="0" />
                                     <TextBlock Classes="Hint" Text="{Binding BaseDecimals, StringFormat='Base: {0}'}" IsVisible="{Binding IsDecimalsChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="3">
+                                    <TextBlock Classes="FieldLabel Stacked" Text="Change flag (%)" />
+                                    <NumericUpDown Value="{Binding ChangeFlagPercent}" Minimum="0" Maximum="1000" Increment="1" FormatString="0.##"
+                                                   PlaceholderText="10" AutomationProperties.Name="Change flag (%)"
+                                                   ToolTip.Tip="A result that moved more than this from the previous test is flagged for a second look. Empty: 10 %." />
                                 </StackPanel>
                             </Grid>
                         </StackPanel>
