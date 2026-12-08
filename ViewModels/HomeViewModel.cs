@@ -440,6 +440,8 @@ public partial class HomeViewModel : PageViewModel
             // (typing does not re-run the failed build).
             if (_searchIndex is not null)
                 foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
+            // The Actions group below: pages and general actions even without an index, a site's or unit's once it is read.
+            foreach (var action in SearchActions.Find(_searchIndex, value, GlobalConfig.currentUser)) SearchResults.Add(action);
         }
 
         SelectedHit = SearchResults.FirstOrDefault();
@@ -457,14 +459,27 @@ public partial class HomeViewModel : PageViewModel
 
     /// <summary>
     /// Opens a result: a site or unit in the Site Workspace (the Site Workspace decision), a test on the Equipment Manager's Test Results tab, or
-    /// for clients the site (and unit) on the Client Report Viewer.
+    /// for clients the site (and unit) on the Client Report Viewer. A search action runs (<see cref="RunSearchAction"/>).
     /// </summary>
     [RelayCommand]
     public void OpenSearchHit(SearchHit? hit)
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
+        if (hit.Action is { Kind: SearchActionKind.SignOut })
+        {
+            // Sign out asks about unsaved work itself.
+            CloseSearch();
+            SignOut?.Invoke();
+            return;
+        }
         if (!MayLeaveCurrentPage(() => OpenSearchHit(hit))) return;
+        if (hit.Action is { } action)
+        {
+            CloseSearch();
+            RunSearchAction(action);
+            return;
+        }
         if (CanOpenPhysicistApplications && hit.Kind != SearchHit.Test && hit.SiteId is { } siteId)
         {
             OpenSiteWorkspace(siteId, hit.UnitId);
@@ -477,6 +492,101 @@ public partial class HomeViewModel : PageViewModel
         if (CurrentView is EquipmentManagerViewModel page)
             page.Reveal(hit.SiteId, hit.UnitId, hit.Kind == SearchHit.Test ? 1 : null);
         CloseSearch();
+    }
+
+    /// <summary>Sign out (the account menu's command), set by the main window; the search box's Sign out action runs it.</summary>
+    public Action? SignOut { get; set; }
+
+    /// <summary>
+    /// Carries out a search action through the same commands as the sidebar and the pages, so each checks access again. A dialog
+    /// (Add Site, New task, Plan Visit, New Test) opens once the page it belongs to is on screen.
+    /// </summary>
+    internal void RunSearchAction(SearchAction action)
+    {
+        switch (action.Kind)
+        {
+            case SearchActionKind.GoToPage when action.Page is { } page:
+                GoToPage(page);
+                break;
+            case SearchActionKind.OpenSiteWorkspace when action.SiteId is { } siteId:
+                OpenSiteWorkspace(siteId, action.UnitId);
+                break;
+            case SearchActionKind.OpenUnit:
+                OpenEquipmentManager(page => page.Reveal(action.SiteId, action.UnitId));
+                break;
+            case SearchActionKind.NewTest when action is { SiteId: { } siteId, UnitId: { } unitId }:
+                StartNewTest(siteId, unitId);
+                break;
+            case SearchActionKind.PlanVisit:
+                if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) return;
+                OpenEquipmentManager(page =>
+                {
+                    page.Reveal(action.SiteId);
+                    WhenShown(() => page.PlanSiteVisitCommand.Execute(null));
+                });
+                break;
+            case SearchActionKind.AddSite:
+                if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) return;
+                OpenEquipmentManager(page => WhenShown(() => page.AddNewSiteCommand.Execute(null)));
+                break;
+            case SearchActionKind.NewTask:
+                GoToDashboard();
+                if (CurrentView is DashboardViewModel dashboard) WhenShown(() => dashboard.AddTaskCommand.Execute(null));
+                break;
+            case SearchActionKind.SignOut:
+                SignOut?.Invoke();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// New Test for a unit: opens it on the Equipment Manager's Test Results tab and starts a new test there (the button's command).
+    /// The one place the search box starts a test: repoint it here when a direct way to open the testing dialog exists.
+    /// </summary>
+    private void StartNewTest(int siteId, int unitId)
+    {
+        if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) return;
+        OpenEquipmentManager(page =>
+        {
+            page.Reveal(siteId, unitId, UnitTestingViewModel.TestingTab);
+            WhenShown(() =>
+            {
+                if (page.Testing.NewTestCommand.CanExecute(null)) page.Testing.NewTestCommand.Execute(null);
+            });
+        });
+    }
+
+    /// <summary>Runs a dialog step after the page just opened is laid out, so its dialog host is there to show it.</summary>
+    private static void WhenShown(Action step) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(step, Avalonia.Threading.DispatcherPriority.Background);
+
+    /// <summary>Opens a page through its sidebar command (each checks access).</summary>
+    internal void GoToPage(ApplicationPageNames page)
+    {
+        switch (page)
+        {
+            case ApplicationPageNames.Dashboard: GoToDashboard(); break;
+            case ApplicationPageNames.Boards: GoToBoards(); break;
+            case ApplicationPageNames.EquipmentManager: GoToEquipmentManager(); break;
+            case ApplicationPageNames.SiteWorkspace: GoToSiteWorkspace(); break;
+            case ApplicationPageNames.QualityControl: GoToQualityControl(); break;
+            case ApplicationPageNames.FollowUps: GoToFollowUps(); break;
+            case ApplicationPageNames.TestEquipment: GoToTestEquipment(); break;
+            case ApplicationPageNames.Shielding: GoToShielding(); break;
+            case ApplicationPageNames.Dosimetry: GoToDosimetry(); break;
+            case ApplicationPageNames.DicomViewer: GoToDicomViewer(); break;
+            case ApplicationPageNames.Resource: GoToResources(); break;
+            case ApplicationPageNames.TestSuites: GoToTestSuites(); break;
+            case ApplicationPageNames.ReportTemplates: GoToReportTemplates(); break;
+            case ApplicationPageNames.Simulation: GoToSimulation(); break;
+            case ApplicationPageNames.SimPhysics: GoToSimPhysics(); break;
+            case ApplicationPageNames.SimMed: GoToSimMed(); break;
+            case ApplicationPageNames.Cbt: GoToCbt(); break;
+            case ApplicationPageNames.ClientDashboard: GoToClientDashboard(); break;
+            case ApplicationPageNames.ClientReportViewer: GoToClientReportViewer(); break;
+            case ApplicationPageNames.Settings: GoToSettings(); break;
+            case ApplicationPageNames.Admin: GoToAdmin(); break;
+        }
     }
 
     public void CloseSearch()
