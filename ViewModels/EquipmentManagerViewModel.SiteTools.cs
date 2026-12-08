@@ -113,6 +113,25 @@ public partial class EquipmentManagerViewModel
         }, failure: "Could not export.");
     }
 
+    /// <summary>Annual Summary… (site ⋯ menu): the annual summary PDF of the selected site.</summary>
+    [RelayCommand]
+    private void ShowAnnualSummary()
+    {
+        if (SelectedSite is not { } site) return;
+        SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Summary, (t, m) => NotifyUser(t, m));
+    }
+
+    /// <summary>Regulatory Pack… is for physicists and administrators on the editable page (not the Client Report Viewer).</summary>
+    public bool CanSaveRegulatoryPack => !IsReadOnly && ClientAccess.CanEdit(GlobalConfig.currentUser);
+
+    /// <summary>Regulatory Pack… (site ⋯ menu): the regulatory pack ZIP of the selected site.</summary>
+    [RelayCommand]
+    private void ShowRegulatoryPack()
+    {
+        if (!CanSaveRegulatoryPack || SelectedSite is not { } site) return;
+        SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m));
+    }
+
     // ------------------------------------------------------------- site visits
 
     /// <summary>

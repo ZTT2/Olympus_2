@@ -110,6 +110,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<SiteSurveyView, SiteSurveyViewModel>();
         Dialog.Register<ClinicalProtocolEditorView, ClinicalProtocolEditorViewModel>();
         Dialog.Register<CopyProtocolsView, CopyProtocolsViewModel>();
+        Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
         Toast = new ToastManager();
         Testing = new UnitTestingViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += RefreshSelectedUnitStatus;

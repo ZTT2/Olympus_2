@@ -78,6 +78,19 @@
                                             <LucideIcon Kind="Contact" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Header="Annual Summary…" Command="{Binding ShowAnnualSummaryCommand}"
+                                              ToolTip.Tip="Save a PDF of the site's year: every unit's latest test, open follow-ups and due state">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="FileText" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Regulatory Pack…" Command="{Binding ShowRegulatoryPackCommand}"
+                                              IsVisible="{Binding CanSaveRegulatoryPack}"
+                                              ToolTip.Tip="Save one ZIP file for inspectors: the annual summary, test reports, shielding reports and site documents">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Package" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <Separator />
                                     <MenuItem Header="Delete site…" Classes="Destructive"
                                               IsEnabled="{Binding FacilitySelected}"
