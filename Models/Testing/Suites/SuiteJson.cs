@@ -177,6 +177,7 @@ public static partial class SuiteJson
         Put(o, "applies", t.Applies);
         Put(o, "forEach", t.ForEach);
         PutList(o, "previousIds", t.PreviousIds);
+        if (t.ChangeFlagPercent is { } changeFlag) o["changeFlagPercent"] = changeFlag;
         Put(o, "reference", t.Reference);
         Put(o, "criteria", t.Criteria);
         o["inputs"] = new JsonArray(t.Inputs.Select(i =>
@@ -564,7 +565,8 @@ public static partial class SuiteJson
         private SuiteTest Test(JsonObject t, string path, HashSet<string>? testIds, bool hasPages = false)
         {
             Known(t, path, "id", "name", "section", "kind", "reference", "criteria", "inputs", "formula", "resultUnit",
-                "decimals", "limits", "walkthrough", "sample", "when", "applies", "previousIds", "forEach");
+                "decimals", "limits", "walkthrough", "sample", "when", "applies", "previousIds", "forEach",
+                "changeFlagPercent");
             var test = new SuiteTest();
             var id = Str(t, path, "id", true);
             if (id is not null)
@@ -586,6 +588,7 @@ public static partial class SuiteJson
             test.When = Str(t, path, "when", false);
             test.Applies = Str(t, path, "applies", false);
             test.PreviousIds = PreviousIdList(t, path);
+            test.ChangeFlagPercent = ChangeFlag(t, path);
             test.ForEach = Str(t, path, "forEach", false);
             if (test.ForEach is not null && !ForEachKinds.IsKnown(test.ForEach))
                 Error(path + ".forEach", "Must be \"detector\", \"transducer\" or \"collimator\".");
@@ -653,24 +656,6 @@ public static partial class SuiteJson
             }
 
             return rule == "1" ? null : rule;
-        }
-
-        /// <summary>The <c>previousIds</c> of a test; each must follow the id rule. Null when there are none.</summary>
-        private List<string>? PreviousIdList(JsonObject t, string path)
-        {
-            if (Arr(t, path, "previousIds", false) is not { } arr) return null;
-            var result = new List<string>();
-            for (var i = 0; i < arr.Count; i++)
-            {
-                var p = $"{path}.previousIds[{i.ToString(CultureInfo.InvariantCulture)}]";
-                if (arr[i] is not JsonValue v || v.GetValueKind() != JsonValueKind.String) { Error(p, "Must be a string."); continue; }
-                var id = v.GetValue<string>().Trim();
-                if (id.Length > MaxId || !IdPattern.IsMatch(id))
-                    Error(p, $"The previous id '{id}' must match ^[a-z][A-Za-z0-9]*$ and be at most {MaxId.ToString(CultureInfo.InvariantCulture)} characters.");
-                else if (!result.Contains(id, StringComparer.Ordinal)) result.Add(id);
-            }
-
-            return result.Count == 0 ? null : result;
         }
 
         private TestWalkthrough Walkthrough(JsonObject w, string path)

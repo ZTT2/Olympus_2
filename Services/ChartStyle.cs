@@ -46,6 +46,12 @@ public static class ChartStyle
     public static string Limit => Token("ChartLimitColor", "#FFF0787B");
     public static string Grid => Token("BorderColor", "#FF333337");
 
+    /// <summary>The theme's warning colour: results beyond 2 SD and the ± 2 SD control lines.</summary>
+    public static string Warning => Token("WarningColor", "#FFC98A1E");
+
+    /// <summary>The theme's error colour: results beyond 3 SD and the ± 3 SD control lines.</summary>
+    public static string Error => Token("ErrorColor", "#FFE0686A");
+
     /// <summary>The card colour: hollow chart points and pie gaps use it so they blend into the card.</summary>
     public static string Background => Token("CardBackgroundColor", "#FF151516");
 
@@ -96,16 +102,33 @@ public static class ChartStyle
         };
     }
 
-    /// <summary>A dashed horizontal tolerance line across <paramref name="count"/> points.</summary>
-    public static LineSeries<double?> LimitLine(string name, double value, int count) => new()
+    /// <summary>A dashed horizontal tolerance line across <paramref name="count"/> points, in the limit colour unless <paramref name="color"/> is given.</summary>
+    public static LineSeries<double?> LimitLine(string name, double value, int count, string? color = null, float thickness = 2) => new()
     {
         Name = name,
         Values = Enumerable.Repeat<double?>(value, Math.Max(count, 1)).ToArray(),
         Fill = null,
-        Stroke = new SolidColorPaint(SKColor.Parse(Limit)) { StrokeThickness = 2, PathEffect = new DashEffect(new float[] { 8, 6 }) },
+        Stroke = new SolidColorPaint(SKColor.Parse(color ?? Limit)) { StrokeThickness = thickness, PathEffect = new DashEffect(new float[] { 8, 6 }) },
         GeometrySize = 0,
         LineSmoothness = 0
     };
+
+    /// <summary>Filled markers only, no line: a null value leaves its position empty (flagged results drawn over a line).</summary>
+    public static LineSeries<double?> Markers(string name, IEnumerable<double?> values, string color)
+    {
+        var c = SKColor.Parse(color);
+        return new LineSeries<double?>
+        {
+            Name = name,
+            Values = values.ToArray(),
+            Fill = null,
+            Stroke = null,
+            GeometrySize = 11,
+            GeometryStroke = new SolidColorPaint(c) { StrokeThickness = 3 },
+            GeometryFill = new SolidColorPaint(c),
+            LineSmoothness = 0
+        };
+    }
 
     public static ColumnSeries<double?> Columns(string name, IEnumerable<double?> values, string? color = null) => new()
     {

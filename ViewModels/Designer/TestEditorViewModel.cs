@@ -509,6 +509,16 @@ public sealed partial class TestEditorViewModel : ObservableObject, IDisposable
     /// <summary>The decimals of the result, 0 to 6 (the validator reports others).</summary>
     public int Decimals { get => Test.Decimals; set => Set(Test.Decimals, value, v => Test.Decimals = v); }
 
+    /// <summary>
+    /// The change flag in percent (Change flag (%)): a result that moved more than this from the previous test is flagged as a
+    /// sharp change. Empty means the default 10 %; zero or less is stored as empty.
+    /// </summary>
+    public decimal? ChangeFlagPercent
+    {
+        get => Test.ChangeFlagPercent is { } p ? (decimal)p : null;
+        set => Set(ChangeFlagPercent, value, v => Test.ChangeFlagPercent = v is { } d && d > 0 ? (double)d : null);
+    }
+
     /// <summary>The minimum limit formula.</summary>
     public string LimitMin { get => Test.Limits?.Min ?? string.Empty; set => Set(LimitMin, value, v => Limits().Min = Blank(v)); }
 

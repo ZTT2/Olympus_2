@@ -79,10 +79,12 @@ public partial class TestEntryViewModel : ObservableObject
     public bool HasReadingLines => Inputs.Count > 0 && !IsSingleRow;
 
     /// <summary>
-    /// The result moved more than 10 % from the previous test. Still judged against the limits: this only asks for a
-    /// second look, because a large change within limits is often drift, a set-up difference or a typo.
+    /// The result moved more than the test's change flag (10 % unless the suite test sets <see cref="SuiteTest.ChangeFlagPercent"/>)
+    /// from the previous test. Still judged against the limits: this only asks for a second look, because a large change within
+    /// limits is often drift, a set-up difference or a typo.
     /// </summary>
-    public bool IsSharpChange => !IsChecklist && TestSessionFactory.IsSharpChange(PreviousValue, Evaluation.Value);
+    public bool IsSharpChange => !IsChecklist &&
+        TestSessionFactory.IsSharpChange(PreviousValue, Evaluation.Value, TestSessionFactory.DriftThresholdOf(SuiteTest?.ChangeFlagPercent));
 
     public string ChangeText => IsSharpChange && PreviousValue is { } p && Evaluation.Value is { } v && Math.Abs(p) > double.Epsilon
         ? $"Changed {(v - p) / Math.Abs(p):+0%;-0%} since the previous test: check the set-up and the reading"

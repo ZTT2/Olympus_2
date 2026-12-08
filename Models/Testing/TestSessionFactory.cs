@@ -242,6 +242,13 @@ public static class TestSessionFactory
         return Math.Abs(c - p) / Math.Abs(p) > threshold;
     }
 
+    /// <summary>
+    /// The sharp-change threshold (a fraction) of a suite test's change flag in percent (<see cref="SuiteTest.ChangeFlagPercent"/>):
+    /// 15 gives 0.15; null, zero or a negative value gives <see cref="DefaultDriftThreshold"/>.
+    /// </summary>
+    public static double DriftThresholdOf(double? changeFlagPercent) =>
+        changeFlagPercent is { } percent && percent > 0 ? percent / 100 : DefaultDriftThreshold;
+
     private static TestSession NewDraft(int unitId, string unitType, string testType, DateTime testDate, string? physicist) => new()
     {
         UnitId = unitId,

@@ -100,6 +100,13 @@ public sealed class SuiteTest
     public string? ForEach { get; set; }
 
     /// <summary>
+    /// The change flag: a result that moved more than this percentage from the previous test's is flagged as a sharp change
+    /// (testing dialog, check before signing). Null means <see cref="TestSessionFactory.DefaultDriftThreshold"/> (10 %).
+    /// Optional and additive (suite file key <c>changeFlagPercent</c>, written only when set, so older content hashes hold).
+    /// </summary>
+    public double? ChangeFlagPercent { get; set; }
+
+    /// <summary>
     /// Set only on a for-each instance, never stored: the key of the fitted component under test (<see cref="ForEachExpander"/>).
     /// Empty on the one Not performed row of a unit with none of that kind fitted.
     /// </summary>

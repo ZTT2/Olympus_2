@@ -15,7 +15,16 @@
                         <StackPanel>
                             <Rectangle Classes="HDivider Subtle" />
                             <Grid Classes="MetricRow" ColumnDefinitions="2.4*,1.1*,1*,0.9*,1*,0.9*,0.6*,1*">
-                                <TextBlock Grid.Column="0" Classes="FieldValue" Text="{Binding DisplayName}" />
+                                <WrapPanel Grid.Column="0" ItemSpacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                                    <TextBlock Classes="FieldValue" Text="{Binding DisplayName}" />
+                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding IsTrending}"
+                                            ToolTip.Tip="The last three results are each more than 1 SD from this unit's mean, on the same side and moving further out.">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="TrendingUp" />
+                                            <TextBlock Text="Trending" />
+                                        </StackPanel>
+                                    </Border>
+                                </WrapPanel>
                                 <TextBlock Grid.Column="1" Classes="Body" Text="{Binding LimitText}" />
                                 <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding LatestText}" />
                                 <StackPanel Grid.Column="3" VerticalAlignment="Center">
@@ -89,10 +98,14 @@
 
                 <!-- History chart -->
                 <Border Classes="Panel Padded">
-                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
-                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Results over time" />
-                            <ComboBox Grid.Column="1" HorizontalAlignment="Right" MinWidth="{DynamicResource FieldMinWidth}" MaxWidth="{DynamicResource SidePanelWidth}" ItemsSource="{Binding ChartTests}"
+                            <CheckBox Grid.Column="2" VerticalAlignment="Center" Content="Control limits" IsChecked="{Binding ShowControlLimits}"
+                                      ToolTip.Tip="Mean ± 2 SD and ± 3 SD from this unit's own results for the test (at least 5); results beyond them are coloured." />
+                            <ComboBox Grid.Column="3" VerticalAlignment="Center" AutomationProperties.Name="Range" ItemsSource="{Binding HistoryRanges}"
+                                      SelectedItem="{Binding SelectedHistoryRange}" />
+                            <ComboBox Grid.Column="4" HorizontalAlignment="Right" MinWidth="{DynamicResource FieldMinWidth}" MaxWidth="{DynamicResource SidePanelWidth}" ItemsSource="{Binding ChartTests}"
                                       SelectedItem="{Binding SelectedChartTest}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="testing:TestAverage">
@@ -118,6 +131,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Grid.Row="3" Classes="Hint" Text="{Binding ControlLimitsNote}" IsVisible="{Binding HasControlLimitsNote}" />
                     </Grid>
                 </Border>
 

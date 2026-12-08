@@ -24,6 +24,12 @@ public sealed record TestAverage(
     ResultPoint Latest)
 {
     public bool IsNumeric => Mean is not null;
+
+    /// <summary>
+    /// The unit's last three results of this test are trending away from its mean (<see cref="ControlLimits.IsTrending"/>); set by
+    /// the Performance tab for one unit's own history, false elsewhere.
+    /// </summary>
+    public bool IsTrending { get; init; }
     public string DisplayName => string.IsNullOrWhiteSpace(Unit) ? TestName : $"{TestName} ({Unit})";
     public string MeanText => TestFormat.Number(Mean, Decimals);
     public string StandardDeviationText => TestFormat.Number(StandardDeviation, Decimals);
