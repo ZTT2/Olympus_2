@@ -85,7 +85,7 @@
 
                 <!-- Reassign: the site picked above, the physicist, then Reassign or Cancel -->
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsReassigning}">
-                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding ReassignTitle}"
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding ReassignTitle}" AutomationProperties.Name="Reassign to"
                               ItemsSource="{Binding PhysicistNames}" SelectedItem="{Binding ReassignTo, Mode=TwoWay}" />
                     <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" Content="Cancel" Command="{Binding CancelReassignCommand}" />
                     <Button Grid.Column="2" VerticalAlignment="Bottom" Command="{Binding ApplyReassignCommand}"

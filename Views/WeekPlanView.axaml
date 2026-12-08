@@ -59,7 +59,7 @@
                                             <TextBlock Classes="Hint" Text="{Binding Site.Summary}" />
                                             <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding UnitsText}" />
                                         </StackPanel>
-                                        <ComboBox Grid.Column="2" VerticalAlignment="Center" MinWidth="160"
+                                        <ComboBox Grid.Column="2" VerticalAlignment="Center" MinWidth="160" AutomationProperties.Name="Visit day"
                                                   IsEnabled="{Binding IsIncluded}" ToolTip.Tip="The day of the visit"
                                                   ItemsSource="{Binding Days}" SelectedItem="{Binding SelectedDay, Mode=TwoWay}" />
                                     </Grid>
