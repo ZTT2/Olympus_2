@@ -188,6 +188,8 @@ public partial class TestSessionEditorViewModel
         _savedRules = session.Rules;
         Result = session;
         _savedState = CurrentState();
+        _autosavedState = _savedState;
+        ClearRecovery();   // saved: the autosave file is no longer needed
     }
 
     /// <summary>

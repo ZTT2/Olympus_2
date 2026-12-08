@@ -113,6 +113,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         // If Olympus hits an unexpected error while this dialog is open, the readings are saved as a draft.
         _savedState = CurrentState();
         if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
+        InitAutosave();
     }
 
     /// <summary>
@@ -220,6 +221,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _savedState = CurrentState();
         // A trial run never saves a draft after an error, so it does not register.
         if (!IsReadOnly && !IsTrial) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
+        InitAutosave();
     }
 
     // ------------------------------------------------------------------ the resolved suite
@@ -661,6 +663,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         var session = BuildSession(TestSession.Draft);
         TestManager.SaveSession(session);
         _sessionId = session.Id;
+        ClearRecovery();   // the draft holds it now
         return $"{ExportService.UnitLabel(Unit)}, {session.TestDateDisplay}";
     }
 
@@ -765,6 +768,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     private void CloseWithoutSaving()
     {
+        ClearRecovery();   // closed on purpose: nothing to recover
         FinishClosing();
         _dialog.Close(this);
     }

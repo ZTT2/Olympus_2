@@ -79,12 +79,13 @@ public partial class TestSessionEditorViewModel
         foreach (var entry in Walkthrough) entry.ReleaseImages();
     }
 
-    /// <summary>What every way of closing the dialog does first: stops the page timer, unregisters the crash saver, marks it closed, lets go of the step images.</summary>
+    /// <summary>What every way of closing the dialog does first: stops the page and autosave timers, unregisters the crash saver, marks it closed, lets go of the step images.</summary>
     private void FinishClosing()
     {
         Closing?.Invoke();
         ChangedBanner.Dispose();
         StopPageTimer();
+        StopAutosave();
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
         ReleaseWalkthroughImages();
@@ -121,5 +122,12 @@ public partial class TestSessionEditorViewModel
         SelectGroupOf(entry);   // also leaves the Data Entry tab
         var shown = VisibleTests.ToList().IndexOf(entry);
         if (shown >= 0) ScrollRequested?.Invoke(TestsTab, shown);
+    }
+
+    /// <summary>Shows the test with this id on the Tests tab (Go to test in the check before signing); nothing when it isn't listed.</summary>
+    internal void ShowTest(string testId)
+    {
+        var index = Tests.ToList().FindIndex(t => string.Equals(t.Definition.Id, testId, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0) ShowTest(index);
     }
 }
