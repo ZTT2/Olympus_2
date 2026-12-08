@@ -11,11 +11,13 @@ using Microsoft.Extensions.Options;
 namespace Olympus.SyncService.Endpoints;
 
 public sealed record BootstrapRequest(string? Username, string? Password);
-/// <summary><see cref="DatabaseEncrypted"/>: the installation's database is encrypted (rev. 2 §4.2, Stage 1d); required unless the service allows otherwise.</summary>
-public sealed record LoginRequest(string? Username, string? Password, string? DeviceName, bool? DatabaseEncrypted = null, string? ResumeKey = null);
+/// <summary><see cref="DatabaseEncrypted"/>: the installation's database is encrypted (rev. 2 §4.2, Stage 1d); required unless the service allows otherwise.
+/// <see cref="ResumeKeyProof"/>: the resume key's signature of <see cref="ResumeKeys.RegistrationMessage"/>; a key sent without one is not kept.</summary>
+public sealed record LoginRequest(string? Username, string? Password, string? DeviceName, bool? DatabaseEncrypted = null, string? ResumeKey = null,
+    string? ResumeKeyProof = null);
 
-/// <summary>A device's proof that it holds its resume key (D299): the public key, the computer's time and the signature.</summary>
-public sealed record ResumeRequest(string? ResumeKey, long? At, string? Signature);
+/// <summary>A device's proof that it holds its resume key (D299): the public key, a nonce from <c>/auth/resume/challenge</c> and the signature.</summary>
+public sealed record ResumeRequest(string? ResumeKey, string? Nonce, string? Signature);
 public sealed record AdminPasswordRequest(string? NewPassword);
 public sealed record RefreshRequest(string? RefreshToken);
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
@@ -54,13 +56,18 @@ public static class SyncEndpoints
         {
             if (string.IsNullOrWhiteSpace(request.Username) || request.Password is null) return Error(400, "invalid_request");
             if (request.ResumeKey is not null && !ResumeKeys.IsValidPublicKey(request.ResumeKey)) return Error(400, "invalid_request");
+            // Proof of possession: a key is kept only with its signature, so nobody registers another computer's public key.
+            if (request.ResumeKey is not null && request.ResumeKeyProof is not null
+                && !ResumeKeys.Verify(request.ResumeKey, ResumeKeys.RegistrationMessage(request.ResumeKey, request.Username), request.ResumeKeyProof))
+                return Error(400, "invalid_request");
+            var resumeKey = request.ResumeKeyProof is null ? null : request.ResumeKey;
             // An installation whose database is not encrypted never gets a device (rev. 2 §4.2): refused before any password check.
             if (options.Value.RequireEncryptedInstallations && request.DatabaseEncrypted != true) return Error(403, "installation_not_encrypted");
             // Refused before the password is looked at, so a correct password during a back-off is refused too.
             var admission = throttle.Admit(request.Username, ClientAddress(context));
             if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
             var result = tokens.SignIn(request.Username, request.Password, string.IsNullOrWhiteSpace(request.DeviceName) ? "Unnamed device" : request.DeviceName.Trim(),
-                request.ResumeKey);
+                resumeKey);
             if (result.Status != SignInStatus.BadCredentials) throttle.Succeeded(admission.Ticket);
             return result.Status switch
             {
@@ -92,15 +99,21 @@ public static class SyncEndpoints
             : tokens.Refresh(request.RefreshToken) is { } pair ? Results.Ok(ToJson(pair))
             : Error(401, "invalid_token"));
 
+        // The nonce a resume signs, with the service identity and restore marker it signs beside it (D299 hardening).
+        app.MapPost("/auth/resume/challenge", (ResumeChallenges challenges, SqliteDatabase db, ServiceMarker marker) =>
+            Results.Ok(new { serviceId = db.ServiceId, restoreId = marker.RestoreId, nonce = challenges.Issue() }));
+
         // After a service restore (D299): a device whose refresh token the restored service no longer knows signs with its device
         // key. Throttled like a sign-in, by the key, so a guessed signature costs the same as a guessed password.
-        app.MapPost("/auth/resume", (ResumeRequest request, HttpContext context, TokenService tokens, LoginThrottle throttle) =>
+        app.MapPost("/auth/resume", (ResumeRequest request, HttpContext context, TokenService tokens, LoginThrottle throttle, ResumeChallenges challenges) =>
         {
-            if (string.IsNullOrEmpty(request.ResumeKey) || request.At is not { } at || string.IsNullOrEmpty(request.Signature))
+            if (string.IsNullOrEmpty(request.ResumeKey) || string.IsNullOrEmpty(request.Nonce) || string.IsNullOrEmpty(request.Signature))
                 return Error(400, "invalid_request");
             var admission = throttle.Admit("resume-key:" + request.ResumeKey, ClientAddress(context));
             if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
-            if (tokens.Resume(request.ResumeKey, at, request.Signature) is not { } pair) return Error(401, "invalid_token");
+            // The nonce is spent by this attempt whatever its outcome, so a signature works once.
+            if (!challenges.Take(request.Nonce) || tokens.Resume(request.ResumeKey, request.Nonce, request.Signature) is not { } pair)
+                return Error(401, "invalid_token");
             throttle.Succeeded(admission.Ticket);
             return Results.Ok(ToJson(pair));
         });

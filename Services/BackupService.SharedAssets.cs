@@ -92,7 +92,7 @@ public static partial class BackupService
             if (AssetEncryption.Stored() is not { } keyring) return null;
             using var buffer = new MemoryStream();
             using (var stream = entry.Open()) stream.CopyTo(buffer);
-            return Encoding.UTF8.GetString(AssetEncryption.Open(keyring, buffer.ToArray()));
+            return Encoding.UTF8.GetString(AssetEncryption.Open(keyring, buffer.ToArray(), ManifestEntry));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -171,5 +171,57 @@ public static partial class BackupService
 
         foreach (var zip in Directory.GetFiles(Folder, "*" + AssetsSuffix))
             if (!used.Contains(Path.GetFileName(zip))) DeleteQuietly(zip);
+    }
+
+    /// <summary>
+    /// Seals the plain assets ZIPs (from before 2.53.1) in the Backups folder in place, so no readable copy of the
+    /// verification photos stays beside the backups: each entry is sealed under its own name, the manifest under
+    /// <see cref="ManifestEntry"/>, and the encrypted marker is added. The backup still restores the same files. Returns how
+    /// many ZIPs were sealed; a ZIP that can't be read or written is left as it is and logged.
+    /// </summary>
+    internal static int SealPlainAssetZips()
+    {
+        if (!Directory.Exists(Folder)) return 0;
+        AssetEncryption.Keyring? keyring = null;
+        var sealedCount = 0;
+        foreach (var zipPath in Directory.GetFiles(Folder, "*" + AssetsSuffix))
+        {
+            var partial = PartialPathFor(zipPath);
+            try
+            {
+                using (var plain = ZipFile.OpenRead(zipPath))
+                {
+                    if (plain.GetEntry(EncryptedEntry) is not null) continue;
+                    keyring ??= AssetEncryption.Current();
+                    using var output = ZipFile.Open(partial, ZipArchiveMode.Create);
+                    using (var marker = output.CreateEntry(EncryptedEntry, CompressionLevel.NoCompression).Open()) marker.Write("1"u8);
+                    foreach (var entry in plain.Entries)
+                    {
+                        if (string.IsNullOrEmpty(entry.Name)) continue;
+                        using var buffer = new MemoryStream();
+                        using (var stream = entry.Open()) stream.CopyTo(buffer);
+                        var copy = output.CreateEntry(entry.FullName, CompressionLevel.NoCompression);
+                        copy.LastWriteTime = entry.LastWriteTime;
+                        using var target = copy.Open();
+                        target.Write(AssetEncryption.Seal(keyring, buffer.ToArray(), entry.FullName));
+                    }
+                }
+
+                MoveIntoPlace(partial, zipPath);
+                sealedCount++;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException
+                                          or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+            {
+                LogService.Warn($"Could not encrypt the plain assets ZIP {Path.GetFileName(zipPath)}", e);
+            }
+            finally
+            {
+                DeleteQuietly(partial);
+            }
+        }
+
+        if (sealedCount > 0) LogService.Info($"Backups: {sealedCount} plain assets ZIP(s) from before 2.53.1 encrypted in place");
+        return sealedCount;
     }
 }

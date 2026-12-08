@@ -53,6 +53,34 @@ public sealed class RestoreMarkerTests
     }
 
     [Fact]
+    public async Task A_throttled_resume_keeps_the_sign_in_and_the_next_run_resumes()
+    {
+        var (h, a, _) = await TwoAsync();
+        using var __ = h;
+        var backup = h.SnapshotService();
+        EditUnit(h, a, "SN-1", "after the backup");
+        await h.SyncAllAsync();
+        h.RestoreService(backup);
+
+        a.Interceptor.Respond = request => request.RequestUri?.AbsolutePath == "/auth/resume"
+            ? new HttpResponseMessage((System.Net.HttpStatusCode)429)
+            {
+                Content = System.Net.Http.Json.JsonContent.Create(new { error = "too_many_attempts" }),
+                Headers = { RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(2)) }
+            }
+            : null;
+        var throttled = await h.SyncAsync(a, expectSuccess: false);
+
+        Assert.False(throttled.Succeeded);
+        Assert.NotNull(a.Context.Tokens.RefreshToken);   // a 429 is not a refusal: the sign-in and the resume key stay
+        Assert.NotNull(a.Context.Tokens.ResumeKey);
+
+        a.Interceptor.Respond = null;
+        var resumed = await h.SyncAsync(a, expectSuccess: false);
+        Assert.True(resumed.Succeeded, resumed.ErrorCode);
+    }
+
+    [Fact]
     public async Task The_first_marker_is_only_stored_and_sends_nothing_again()
     {
         var (h, a, b) = await TwoAsync();

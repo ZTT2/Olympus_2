@@ -46,6 +46,7 @@ builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton(sp => new RefreshKey(sp.GetRequiredService<DataPaths>().RefreshKey));
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddSingleton(sp => new LoginThrottle(sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton(sp => new ResumeChallenges(sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<IOptions<SyncOptions>>((forwarded, sync) =>
 {
     // Believe X-Forwarded-For only from the configured proxies; the framework's default (any loopback address) is removed.

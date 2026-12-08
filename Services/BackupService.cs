@@ -255,12 +255,12 @@ public static partial class BackupService
                     var bytes = File.ReadAllBytes(file);
                     var entry = zip.CreateEntry(name, CompressionLevel.NoCompression);   // sealed bytes don't compress
                     entry.LastWriteTime = File.GetLastWriteTime(file);
-                    using (var stream = entry.Open()) stream.Write(AssetEncryption.Seal(keyring, bytes));
+                    using (var stream = entry.Open()) stream.Write(AssetEncryption.Seal(keyring, bytes, name));
                     manifest.Add(ManifestLine(name, bytes));
                 }
 
                 using (var stream = zip.CreateEntry(ManifestEntry, CompressionLevel.NoCompression).Open())
-                    stream.Write(AssetEncryption.Seal(keyring, new System.Text.UTF8Encoding(false).GetBytes(string.Join("\n", manifest))));
+                    stream.Write(AssetEncryption.Seal(keyring, new System.Text.UTF8Encoding(false).GetBytes(string.Join("\n", manifest)), ManifestEntry));
             }
 
             MoveIntoPlace(partial, zipPath);
@@ -309,7 +309,7 @@ public static partial class BackupService
             {
                 using var buffer = new MemoryStream();
                 using (var stream = entry.Open()) stream.CopyTo(buffer);
-                File.WriteAllBytes(target, AssetEncryption.Open(keyring, buffer.ToArray()));
+                File.WriteAllBytes(target, AssetEncryption.Open(keyring, buffer.ToArray(), entry.FullName));
                 File.SetLastWriteTime(target, entry.LastWriteTime.DateTime);
             }
             restored++;
@@ -459,6 +459,7 @@ public static partial class BackupService
 
         // A shared ZIP whose own backup went stays while a newer backup still references it.
         DeleteUnusedAssets();
+        SealPlainAssetZips();
         return removed;
     }
 

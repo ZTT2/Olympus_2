@@ -390,12 +390,16 @@ public sealed class Interceptor : DelegatingHandler
     /// </summary>
     public Func<HttpRequestMessage, int, Fault>? Faults { get; set; }
 
+    /// <summary>An answer the service never gave (a throttle, an outage): a non-null response is returned without sending the request.</summary>
+    public Func<HttpRequestMessage, HttpResponseMessage?>? Respond { get; set; }
+
     private int _requests;
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var fault = Faults?.Invoke(request, ++_requests) ?? Fault.None;
         if (fault == Fault.BeforeSend) throw new HttpRequestException("connection dropped before the request");
+        if (Respond?.Invoke(request) is { } canned) return canned;
         if (BeforePush is { } before && request.RequestUri?.AbsolutePath == "/sync/push")
         {
             BeforePush = null;

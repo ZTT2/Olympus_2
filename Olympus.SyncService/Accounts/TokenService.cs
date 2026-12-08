@@ -65,6 +65,16 @@ public sealed class TokenService
 
         using var connection = _db.Open();
         using var transaction = connection.BeginTransaction();
+        if (resumeKey is not null)
+        {
+            // One key, one device (unique index): a computer signing in again with a key it proved it holds takes it over.
+            using var release = connection.CreateCommand();
+            release.Transaction = transaction;
+            release.CommandText = "UPDATE Devices SET ResumeKey = NULL WHERE ResumeKey = $key";
+            release.Parameters.AddWithValue("$key", resumeKey);
+            release.ExecuteNonQuery();
+        }
+
         using (var insert = connection.CreateCommand())
         {
             insert.Transaction = transaction;
@@ -146,12 +156,13 @@ public sealed class TokenService
     /// after the device was last seen (a restore really happened since). A resumed device is seen now, so the same restore lets
     /// it resume once. Null for anything else; the caller answers <c>invalid_token</c> as for an unknown refresh token.
     /// </summary>
-    public TokenPair? Resume(string resumeKey, long at, string signature)
+    /// <param name="nonce">A nonce from <see cref="ResumeChallenges"/> that the caller has already spent; the signature covers it,
+    /// this service's identity and its current restore marker, so it can't be replayed here or on another service.</param>
+    public TokenPair? Resume(string resumeKey, string nonce, string signature)
     {
         var now = _time.GetUtcNow();
-        if (_marker?.MadeAt is not { } restoredAt) return null;
-        if (Math.Abs(now.ToUnixTimeSeconds() - at) > ResumeKeys.MaxClockSkewSeconds) return null;
-        if (!ResumeKeys.Verify(resumeKey, at, signature)) return null;
+        if (_marker?.MadeAt is not { } restoredAt || _db.ServiceId is not { } serviceId) return null;
+        if (!ResumeKeys.Verify(resumeKey, ResumeKeys.Message(resumeKey, serviceId, _marker.RestoreId, nonce), signature)) return null;
 
         using var connection = _db.Open();
         using var transaction = connection.BeginTransaction(deferred: false);

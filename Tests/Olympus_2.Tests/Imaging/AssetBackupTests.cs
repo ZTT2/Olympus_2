@@ -44,7 +44,12 @@ public class AssetBackupTests
         Path.Combine(destination, AssetBackupService.DestinationFolderName, Path.GetRelativePath(GlobalConfig.assetsRoot, source)) + AssetEncryption.EncryptedSuffix;
 
     /// <summary>The plain bytes of a sealed copy, opened with this installation's asset keys.</summary>
-    private static byte[] Opened(string sealedCopy) => AssetEncryption.Open(AssetEncryption.Stored()!, File.ReadAllBytes(sealedCopy));
+    private static byte[] Opened(string sealedCopy)
+    {
+        var folder = Path.DirectorySeparatorChar + AssetBackupService.DestinationFolderName + Path.DirectorySeparatorChar;
+        var relative = sealedCopy[(sealedCopy.IndexOf(folder, StringComparison.Ordinal) + folder.Length)..^AssetEncryption.EncryptedSuffix.Length];
+        return AssetEncryption.Open(AssetEncryption.Stored()!, File.ReadAllBytes(sealedCopy), AssetEncryption.PathContext(relative));
+    }
 
     private static int SourceFileCount() => Directory.Exists(GlobalConfig.assetsRoot)
         ? Directory.EnumerateFiles(GlobalConfig.assetsRoot, "*", SearchOption.AllDirectories)
@@ -116,8 +121,56 @@ public class AssetBackupTests
 
         Assert.True(result.Completed);
         Assert.True(File.Exists(own));
-        Assert.True(File.Exists(stray));
+        Assert.True(File.Exists(stray + AssetEncryption.EncryptedSuffix), "A plain file left in the backup is kept, sealed.");
+        Assert.False(File.Exists(stray));
+        Assert.Equal("only at the destination"u8.ToArray(), Opened(stray + AssetEncryption.EncryptedSuffix));
         Assert.True(File.Exists(Target(dest.Path, sample.Files[0])), "A file deleted from the asset folder stays in the backup.");
+    }
+
+    [Fact]
+    public async Task A_sealed_copy_from_before_path_binding_is_sealed_again()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample(1);
+        using var dest = new TempFolder();
+        await Run(dest.Path);
+        var copy = Target(dest.Path, sample.Files[0]);
+        var bytes = File.ReadAllBytes(copy);
+        "OLYA1"u8.CopyTo(bytes);   // the first form's magic: the run can't open it now, so it must write it again
+        File.WriteAllBytes(copy, bytes);
+        File.SetLastWriteTimeUtc(copy, File.GetLastWriteTimeUtc(sample.Files[0]));
+
+        var result = await Run(dest.Path);
+
+        Assert.True(result.Completed, string.Join("; ", result.Errors));
+        Assert.Equal(1, result.Copied);
+        Assert.Equal(File.ReadAllBytes(sample.Files[0]), Opened(copy));
+    }
+
+    [Fact]
+    public async Task A_plain_file_beside_sealed_copies_is_not_restored()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample(1);
+        using var dest = new TempFolder();
+        await Run(dest.Path);
+        var planted = Path.Combine(dest.Path, AssetBackupService.DestinationFolderName, sample.RelativeFolder, "planted.jpg");
+        File.WriteAllText(planted, "not from this backup");
+
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            var result = await AssetBackupService.RestoreAsync(dest.Path, null, TestContext.Current.CancellationToken);
+
+            Assert.False(result.Completed);
+            Assert.Contains(result.Errors, e => e.Contains("planted.jpg") && e.Contains("not encrypted"));
+            Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(sample.Files[0])!, "planted.jpg")));
+            Assert.Equal(1, result.Copied);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
     }
 
     [Fact]
@@ -419,7 +472,7 @@ public class AssetBackupTests
         await Run(dest.Path);
         var copy = Target(dest.Path, sample.Files[0]);
         var foreign = AssetEncryption.Keyring.Parse(Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)))!;
-        File.WriteAllBytes(copy, AssetEncryption.Seal(foreign, "someone else's photo"u8));
+        File.WriteAllBytes(copy, AssetEncryption.Seal(foreign, "someone else's photo"u8, "photo0.jpg"));
         File.WriteAllText(sample.Files[0], "kept");
 
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");

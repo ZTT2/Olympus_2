@@ -452,6 +452,18 @@ public static class SyncEngine
                             ("$t", tableName), ("$u", result.Uid));
                         break;
 
+                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Forbidden
+                                                    && AdministratorTables.Covers(table, result.Uid):
+                        // An administrator-only setting sent from another account's run (D297): a built-in seed or a version
+                        // update written on this computer. The administrator's computer sends the same; nothing to resolve here.
+                        // The service's version, when it sends one, replaces the copy here, so it is not left stale.
+                        Drop(transaction, tableName, result.Uid);
+                        if (result.Payload is { } adminVersion && result.Seq is { } adminSeq)
+                            applier.Upsert(transaction, translator, table, result.Uid, SyncPayload.Row(adminVersion), SyncPayload.Children(adminVersion),
+                                adminSeq, context.Time.GetUtcNow(), null);
+                        context.Log.Info($"Not sent: {tableName} {result.Uid} is changed by administrators only");
+                        break;
+
                     case ChangeStatus.Lost or ChangeStatus.Rejected when result.Payload is { } winner && result.Seq is { } seq:
                         lost++;
                         if (moved)
@@ -474,14 +486,6 @@ public static class SyncEngine
                             AddConflict(transaction, context, tableName, result.Uid, result.Status, result.Reason, sent.Payload, winner, seq, null);
                         }
 
-                        break;
-
-                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Forbidden
-                                                    && AdministratorTables.Covers(table, result.Uid):
-                        // An administrator-only setting sent from another account's run (D297): a built-in seed or a version
-                        // update written on this computer. The administrator's computer sends the same; nothing to resolve here.
-                        Drop(transaction, tableName, result.Uid);
-                        context.Log.Info($"Not sent: {tableName} {result.Uid} is changed by administrators only");
                         break;
 
                     case ChangeStatus.Rejected:

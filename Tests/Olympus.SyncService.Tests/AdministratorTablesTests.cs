@@ -71,6 +71,21 @@ public sealed class AdministratorTablesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_refused_change_to_a_stored_setting_brings_the_service_version_back_to_staff()
+    {
+        var (admin, physicist) = await AccountsAsync();
+        var (brand, planted) = (NewUid(), NewUid());
+        var seq = (await admin.PushOneAsync(Brand(brand, "Practice"))).Seq;
+
+        var refused = await physicist.PushOneAsync(Brand(brand, "Local edit", seq, 5));
+        var nothingStored = await physicist.PushOneAsync(Brand(planted, "Planted"));
+
+        Assert.Equal((ChangeStatus.Rejected, ChangeReason.Forbidden, seq), (refused.Status, refused.Reason, refused.Seq));
+        Assert.Contains("Practice", refused.Payload!.ToJsonString());   // the client replaces its stale copy with this
+        Assert.Null(nothingStored.Payload);
+    }
+
+    [Fact]
     public async Task A_physicist_sending_back_the_stored_copy_of_a_setting_is_not_refused()
     {
         var (admin, physicist) = await AccountsAsync();
