@@ -177,6 +177,20 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         if (_tree is not null) Reload();
     }
 
+    /// <summary>Opens a site or unit on one of its tabs, with a row selected (a Dashboard row's Open: a site document).</summary>
+    public void Show(int siteId, int? unitId, WorkspaceTabKind tab, string? row = null)
+    {
+        _pending = ((siteId, unitId), tab, row);
+        if (RecordKey == (siteId, unitId) && SelectedNode?.Key == (siteId, unitId))
+        {
+            // Already on screen: switch the tab in place.
+            _pending = null;
+            GoTo(tab, row);
+            return;
+        }
+        Show(siteId, unitId);
+    }
+
     private static (int Site, int? Unit)? LastRecord =>
         GlobalConfig.currentUser is { } user && LastRecords.TryGetValue(user, out var box) ? box.Value : null;
 

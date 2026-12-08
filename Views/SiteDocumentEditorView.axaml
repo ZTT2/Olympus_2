@@ -55,9 +55,11 @@
                                   ItemsSource="{Binding DocumentTypes}" SelectedItem="{Binding DocumentType}" />
                         <controls:DateField Grid.Row="0" Grid.Column="2" VerticalAlignment="Top" Label="Document date"
                                             SelectedDate="{Binding DocumentDate}" />
-                        <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" shadUi:ControlAssist.Label="Notes"
+                        <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"
                                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                  PlaceholderText="Anything the reader should know" Text="{Binding Notes}" />
+                        <controls:DateField Grid.Row="1" Grid.Column="2" VerticalAlignment="Top" Label="Expires on"
+                                            SelectedDate="{Binding ExpiryDate}" />
                     </Grid>
                 </StackPanel>
             </StackPanel>

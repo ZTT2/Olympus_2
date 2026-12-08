@@ -14,7 +14,7 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// Add Document and Edit Document for a site document (the site documents decision): a new document copies its file into
-/// Olympus; editing changes the title, type, date and notes, never the file.
+/// Olympus; editing changes the title, type, date, expiry date and notes, never the file.
 /// </summary>
 public partial class SiteDocumentEditorViewModel : ViewModelBase
 {
@@ -31,6 +31,7 @@ public partial class SiteDocumentEditorViewModel : ViewModelBase
         _title = existing.Title;
         _documentType = existing.DocumentType;
         _documentDate = existing.DocumentDate;
+        _expiryDate = existing.ExpiryDate;
         _notes = existing.Notes;
     }
 
@@ -48,6 +49,8 @@ public partial class SiteDocumentEditorViewModel : ViewModelBase
     [ObservableProperty] private string _documentType = SiteDocumentTypes.All[0];
     /// <summary>The date on the document; null for none.</summary>
     [ObservableProperty] private DateTime? _documentDate = DateTime.Today;
+    /// <summary>Expires on: the day the document stops being valid; null for none (optional).</summary>
+    [ObservableProperty] private DateTime? _expiryDate;
     [ObservableProperty] private string? _notes;
 
     [ObservableProperty]
@@ -107,6 +110,7 @@ public partial class SiteDocumentEditorViewModel : ViewModelBase
             Title = Title?.Trim(),
             DocumentType = DocumentType,
             DocumentDate = DocumentDate?.Date,
+            ExpiryDate = ExpiryDate?.Date,
             Notes = Notes,
             FilePath = _existing?.FilePath,
             AddedBy = _existing?.AddedBy,

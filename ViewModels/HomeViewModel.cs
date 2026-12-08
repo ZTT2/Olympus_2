@@ -220,6 +220,9 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.Resource:
                 GoToResourcesCommand.Execute(null);
                 break;
+            case ApplicationPageNames.SiteWorkspace when destination is { SiteId: { } siteId, WorkspaceTab: { } tab }:
+                OpenSiteWorkspacePage(page => page.Show(siteId, destination.UnitId, tab, destination.WorkspaceRow));
+                break;
             case ApplicationPageNames.SiteWorkspace when destination.SiteId is { } siteId:
                 OpenSiteWorkspace(siteId, destination.UnitId);
                 break;

@@ -164,6 +164,14 @@ public partial class DashboardViewModel : PageViewModel
             RebuildWorklist();
         });
 
+    /// <summary>Site documents expired or expiring soon: the worklist's Site documents group.</summary>
+    private void LoadExpiringDocuments() =>
+        _ = Loading.Run("the site documents expiring", () => SiteDocumentManager.GetExpiring(DateTime.Today), items =>
+        {
+            _documentItems = items.Select(WorkItem.For).ToList();
+            RebuildWorklist();
+        });
+
     private void LoadDueUnits() =>
         _ = Loading.Run("the tests due",
             () => TestSchedule.GetSchedule(EquipmentManager.GetUnits(), EquipmentManager.GetSites(), DateTime.Today),
@@ -505,6 +513,7 @@ public partial class DashboardViewModel : PageViewModel
         LoadDueUnits();
         LoadDueCalibrations();
         LoadQcAndFollowUps();
+        LoadExpiringDocuments();
         LoadMyOpenDrafts();
     }
 }
