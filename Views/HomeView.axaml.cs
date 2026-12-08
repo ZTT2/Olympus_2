@@ -3,7 +3,9 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using Olympus_2.Controls;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -16,6 +18,26 @@ public partial class HomeView : UserControl
         // Ctrl+K (Cmd+K on macOS) jumps to the search box from anywhere on the page.
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         if (AccountButton.Flyout is MenuFlyout accountMenu) accountMenu.Opening += OnAccountMenuOpening;
+        // Files and folders dropped anywhere on the shell open Import DICOM; the viewer's own drop targets handle theirs first.
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnFileDragOver);
+        AddHandler(DragDrop.DropEvent, OnFileDrop);
+    }
+
+    /// <summary>A drag that carries files is offered a copy; other drags (series, board cards) are left to their targets.</summary>
+    private static void OnFileDragOver(object? sender, DragEventArgs e)
+    {
+        if (SeriesDrag.TryGet(e.DataTransfer) is not null) return;
+        if (e.DataTransfer.TryGetFiles() is { Length: > 0 }) e.DragEffects = DragDropEffects.Copy;
+    }
+
+    /// <summary>Dropped files or folders that no page handled go to <see cref="HomeViewModel.DropFiles"/>.</summary>
+    private async void OnFileDrop(object? sender, DragEventArgs e)
+    {
+        if (ViewModel is not { } vm || SeriesDrag.TryGet(e.DataTransfer) is not null) return;
+        if (e.DataTransfer.TryGetFiles() is not { Length: > 0 } items) return;
+        e.Handled = true;
+        await vm.DropFiles(items.Select(i => i.TryGetLocalPath()).OfType<string>().ToList());
     }
 
     private HomeViewModel? ViewModel => DataContext as HomeViewModel;

@@ -290,13 +290,8 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
 
     // ------------------------------------------------------------------ choices
 
-    /// <summary>A unit whose serial matches the Device Serial Number, then one whose serial or room matches the Station Name.</summary>
-    private Units? MatchUnit(DicomHeader h)
-    {
-        static bool Same(string? a, string? b) => !string.IsNullOrWhiteSpace(a) && string.Equals(a.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
-        return _allUnits.FirstOrDefault(u => Same(h.DeviceSerial, u.SerialNumber))
-               ?? _allUnits.FirstOrDefault(u => Same(h.StationName, u.SerialNumber) || Same(h.StationName, u.Room));
-    }
+    /// <summary>A unit whose serial matches the Device Serial Number, then one whose serial or room matches the Station Name (<see cref="SeriesUnitCheck.BestMatch"/>).</summary>
+    private Units? MatchUnit(DicomHeader h) => SeriesUnitCheck.BestMatch(h.DeviceSerial, h.StationName, _allUnits);
 
     partial void OnSelectedSiteChanged(Sites? value)
     {

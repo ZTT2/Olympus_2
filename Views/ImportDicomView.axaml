@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.ImportDicomView"
+             x:DataType="vm:ImportDicomViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ImportCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Import DICOM" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="GroupLabel" Text="SERIES" />
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ImportDicomRow">
+                            <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                <Grid ColumnDefinitions="2*,3*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Description}" />
+                                        <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                              shadUi:ControlAssist.Label="Unit"
+                                              ItemsSource="{Binding UnitOptions}" SelectedItem="{Binding SelectedUnit}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ImportUnitChoice">
+                                                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                              shadUi:ControlAssist.Label="Test"
+                                              IsEnabled="{Binding HasUnit}"
+                                              ItemsSource="{Binding TestOptions}" SelectedItem="{Binding SelectedTest}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ImportTestChoice">
+                                                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Import" PrimaryIcon="Import" PrimaryCommand="{Binding ImportCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
