@@ -53,6 +53,7 @@ public partial class UnitTestingViewModel
     private void Present(TestSessionEditorViewModel editor)
     {
         OpenedEditor = editor;
+        EditorShown?.Invoke(editor);
         editor.Replaced += Present;   // an amendment reopened on the test list of the newest formula rules (WP-69)
         _dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>

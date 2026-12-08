@@ -144,7 +144,7 @@ public partial class EquipmentManagerViewModel
         {
             _visitSiteId = site.SiteID;
             Reveal(unit.SiteID, unit.id, 1);
-            if (Testing.NewTestCommand.CanExecute(null)) Testing.NewTestCommand.Execute(null);
+            if (unit.id is { } unitId) Testing.StartNewTest(unitId);
         });
         Dialog.CreateDialog(visit).WithCancelCallback(() => { }).Dismissible().Show();
     }

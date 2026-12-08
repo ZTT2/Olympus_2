@@ -103,9 +103,10 @@ public sealed partial class SiteWorkspaceViewModel
         WorkspaceAction.Of("View Report", () => _ = ViewReport(r.Site, s))
     };
 
-    private void OpenTest(WorkspaceSession s) =>
-        OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.EquipmentManager, s.Unit.SiteID, s.Unit.id,
-            DashboardDestination.TestResultsTab, s.Session.Id));
+    private void OpenTest(WorkspaceSession s)
+    {
+        if (s.Session.Id is { } sessionId) OpenElsewhere?.Invoke(DashboardDestination.ExistingTest(s.Unit.SiteID, s.Unit.id, sessionId));
+    }
 
     /// <summary>True while View Report builds a PDF, so a double click makes one report, not two.</summary>
     private bool _buildingReport;

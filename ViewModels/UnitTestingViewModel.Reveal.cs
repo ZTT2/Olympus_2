@@ -17,6 +17,8 @@ public partial class UnitTestingViewModel
     /// </summary>
     public void RevealSession(int unitId, int sessionId, bool open)
     {
+        _pendingNewTestUnitId = null;   // the newest request wins
+        _newTestWhenLoaded = false;
         if (_unit?.id != unitId || _sessionsUnitId != unitId)
         {
             _pendingReveal = (unitId, sessionId, open);
@@ -41,5 +43,45 @@ public partial class UnitTestingViewModel
         if (_openSessionId is not { } id) return;
         _openSessionId = null;
         if (SelectedSession?.Id == id) OpenTest();
+    }
+
+    /// <summary>A <see cref="StartNewTest"/> for a unit that is not on screen yet: the unit's id, applied when its tests load.</summary>
+    private int? _pendingNewTestUnitId;
+
+    /// <summary>Set when the unit asked for by <see cref="StartNewTest"/> is loaded: New Test runs once its tests are on screen.</summary>
+    private bool _newTestWhenLoaded;
+
+    /// <summary>
+    /// Start test from elsewhere in the app (the Dashboard, the Site Workspace, a site visit): opens the testing dialog on a
+    /// new test of the unit, as New Test does, over the unit's Test Results tab. Works while the unit is not on screen yet or
+    /// its tests are still loading: the dialog opens once its test list arrives. Nothing happens when the unit can't be
+    /// tested (New Test's own checks: access, suite assignment).
+    /// </summary>
+    public void StartNewTest(int unitId)
+    {
+        if (_unit?.id != unitId || _sessionsUnitId != unitId)
+        {
+            _pendingReveal = null;
+            _pendingNewTestUnitId = unitId;
+            return;
+        }
+
+        _pendingNewTestUnitId = null;
+        _newTestWhenLoaded = false;
+        NewTestCommand.Execute(null);
+    }
+
+    /// <summary>Takes a <see cref="StartNewTest"/> asked for before <paramref name="unitId"/> was loaded (its test list is loading now).</summary>
+    private void TakePendingNewTest(int? unitId)
+    {
+        _newTestWhenLoaded = unitId is not null && _pendingNewTestUnitId == unitId;
+        _pendingNewTestUnitId = null;
+    }
+
+    private void StartPendingNewTest()
+    {
+        if (!_newTestWhenLoaded) return;
+        _newTestWhenLoaded = false;
+        NewTestCommand.Execute(null);
     }
 }

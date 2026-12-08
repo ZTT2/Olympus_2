@@ -505,5 +505,6 @@ public partial class DashboardViewModel : PageViewModel
         LoadDueUnits();
         LoadDueCalibrations();
         LoadQcAndFollowUps();
+        LoadMyOpenDrafts();
     }
 }

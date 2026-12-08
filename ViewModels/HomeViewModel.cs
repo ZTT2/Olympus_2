@@ -202,6 +202,7 @@ public partial class HomeViewModel : PageViewModel
                 {
                     equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
                     if (destination is { SessionId: { } session, UnitId: { } unit }) equipment.Testing.RevealSession(unit, session, open: true);
+                    else if (destination is { StartsNewTest: true, UnitId: { } newTestUnit }) equipment.Testing.StartNewTest(newTestUnit);
                 });
                 break;
             case ApplicationPageNames.TestEquipment:
@@ -224,6 +225,16 @@ public partial class HomeViewModel : PageViewModel
                 break;
         }
     }
+
+    /// <summary>
+    /// Start test from anywhere in the shell: the unit on the Equipment Manager's Test Results tab with the testing dialog open
+    /// on a new test session (<see cref="DashboardDestination.NewTest"/>). Cancel leaves the unit's Test Results tab on screen.
+    /// </summary>
+    public void StartNewTest(int siteId, int unitId) => OpenDashboardDestination(DashboardDestination.NewTest(siteId, unitId));
+
+    /// <summary>Opens an existing test session (a draft to resume, a completed test) in the testing dialog, over the unit's Test Results tab.</summary>
+    public void OpenTestSession(int siteId, int unitId, int sessionId) =>
+        OpenDashboardDestination(DashboardDestination.ExistingTest(siteId, unitId, sessionId));
 
     /// <summary>
     /// Site Workspace (the Site Workspace decision): everything stored about one site or unit, beside the Equipment Manager. Administrators and
