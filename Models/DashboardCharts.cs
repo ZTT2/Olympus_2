@@ -61,6 +61,7 @@ public static class DashboardCharts
     public const string OverdueByModality = "Overdue Units by Modality";
     public const string DuePerMonth = "Units Due per Month";
     public const string SinceLastTest = "Time Since Last Test";
+    public const string DueIn90ByPhysicist = "Due in 90 Days by Physicist";
 
     // Testing
     public const string TestsPerMonth = "Tests Completed per Month";
@@ -141,6 +142,7 @@ public static class DashboardCharts
             OverdueModalities(schedule),
             DueMonths(schedule.Select(i => i.NextDue), today),
             SinceLastTested(schedule.Where(i => i.State != DueState.NotScheduled).Select(i => i.LastTested), today),
+            DueByPhysicist(schedule),
 
             CompletedPerMonth(CountByMonth(sessions.Select(s => s.Date)), today),
             OverallResults(sessions.Select(s => s.OverallResult)),
@@ -226,6 +228,15 @@ public static class DashboardCharts
         new(OverdueByModality, DashboardChartKind.Pie,
             Largest(Group(schedule.Where(i => i.IsOverdue).Select(i => Modalities.Normalize(i.Unit.Modality)), "Unspecified")),
             "No overdue units", "Overdue and never-tested units");
+
+    /// <summary>
+    /// The units due in the next 90 days (not overdue) per primary physicist, most first (the Physicist Workload table's
+    /// "Due in 90 days" column).
+    /// </summary>
+    public static DashboardChart DueByPhysicist(IEnumerable<DueItem> schedule) =>
+        new(DueIn90ByPhysicist, DashboardChartKind.Rows,
+            Largest(Group(schedule.Where(i => PhysicistWorkload.IsDueWithin(i, 90)).Select(i => i.Unit.Owner), PhysicistWorkload.Unassigned), MaxRows),
+            "No units due in the next 90 days", "Units due in the next 90 days, by primary physicist");
 
     /// <summary>The twelve months from <paramref name="today"/>'s, each with the units whose due date falls in it.</summary>
     public static DashboardChart DueMonths(IEnumerable<DateTime?> dueDates, DateTime today)

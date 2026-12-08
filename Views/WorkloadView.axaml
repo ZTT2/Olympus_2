@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:t="clr-namespace:Olympus_2.Models.Testing"
+             x:Class="Olympus_2.Views.WorkloadView"
+             x:DataType="vm:WorkloadViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Physicist Workload"
+                                   Lead="Per primary physicist (the units' Primary physicist field): sites, units in use, units due soon and overdue, draft tests and open follow-ups. Reassign gives every unit of a site one physicist."
+                                   CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <!-- One row per physicist -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <Grid ColumnDefinitions="2*,*,*,*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Grid.Column="0" Classes="GroupLabel" Text="PHYSICIST" />
+                        <TextBlock Grid.Column="1" Classes="GroupLabel" Text="SITES" />
+                        <TextBlock Grid.Column="2" Classes="GroupLabel" Text="UNITS" />
+                        <TextBlock Grid.Column="3" Classes="GroupLabel" Text="DUE IN 30 DAYS" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="4" Classes="GroupLabel" Text="DUE IN 90 DAYS" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="5" Classes="GroupLabel" Text="OVERDUE" />
+                        <TextBlock Grid.Column="6" Classes="GroupLabel" Text="DRAFTS" />
+                        <TextBlock Grid.Column="7" Classes="GroupLabel" Text="FOLLOW-UPS" />
+                    </Grid>
+                    <TextBlock Classes="Hint" IsVisible="{Binding !HasRows}" Text="No units in use yet." />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="t:WorkloadRow">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="2*,*,*,*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                        <TextBlock Grid.Column="0" Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Physicist}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Sites}" />
+                                        <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Units}" />
+                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding DueIn30}" />
+                                        <TextBlock Grid.Column="4" Classes="Body" Text="{Binding DueIn90}" />
+                                        <TextBlock Grid.Column="5" Classes="Body" Text="{Binding Overdue}" />
+                                        <TextBlock Grid.Column="6" Classes="Body" Text="{Binding OpenDrafts}" />
+                                        <TextBlock Grid.Column="7" Classes="Body" Text="{Binding OpenFollowUps}" />
+                                    </Grid>
+                                    <Rectangle Classes="HDivider Subtle" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- The sites, each with Reassign… (administrators) -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <Grid ColumnDefinitions="2*,*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Grid.Column="0" Classes="GroupLabel" Text="SITE" />
+                        <TextBlock Grid.Column="1" Classes="GroupLabel" Text="UNITS" />
+                        <TextBlock Grid.Column="2" Classes="GroupLabel" Text="PRIMARY PHYSICIST" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Sites}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="t:WorkloadSite">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="2*,*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                        <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding SiteName}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Text="{Binding Units}" />
+                                        <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding PhysicistText}" />
+                                        <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center"
+                                                IsVisible="{Binding $parent[UserControl].((vm:WorkloadViewModel)DataContext).CanReassign}"
+                                                ToolTip.Tip="Give every unit of this site one primary physicist"
+                                                Command="{Binding $parent[UserControl].((vm:WorkloadViewModel)DataContext).StartReassignCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="UserCheck" />
+                                                <TextBlock Text="Reassign…" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <Rectangle Classes="HDivider Subtle" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Reassign: the site picked above, the physicist, then Reassign or Cancel -->
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsReassigning}">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="{Binding ReassignTitle}"
+                              ItemsSource="{Binding PhysicistNames}" SelectedItem="{Binding ReassignTo, Mode=TwoWay}" />
+                    <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" Content="Cancel" Command="{Binding CancelReassignCommand}" />
+                    <Button Grid.Column="2" VerticalAlignment="Bottom" Command="{Binding ApplyReassignCommand}"
+                            ToolTip.Tip="Set the Primary physicist of every unit of the site, and of the site (recorded in the audit trail)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Check" />
+                            <TextBlock Text="Reassign" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

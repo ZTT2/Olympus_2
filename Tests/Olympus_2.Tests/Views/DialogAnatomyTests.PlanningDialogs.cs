@@ -1,0 +1,24 @@
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+using Olympus_2.Views;
+using ShadUI;
+
+namespace Olympus_2.Tests.Views;
+
+public partial class DialogAnatomyTests
+{
+    /// <summary>The Dashboard's planning dialogs: Plan Week and Physicist Workload (a viewer).</summary>
+    private static readonly Dictionary<Type, Func<TestDatabase, object>> BatchPlanningDialogs = new()
+    {
+        [typeof(WeekPlanView)] = _ =>
+        {
+            var me = new User { UserId = 1, Username = "Admin", AccessLevel = AccessLevels.Administrator };
+            return new WeekPlanViewModel(new DialogManager(), new WeekPlanInput(Array.Empty<DueItem>(), new HashSet<int>(),
+                new HashSet<string>(), new[] { me }, me, DateTime.Today));
+        },
+        [typeof(WorkloadView)] = _ => new WorkloadViewModel(new DialogManager(),
+            new User { UserId = 1, Username = "Admin", AccessLevel = AccessLevels.Administrator }, new[] { "Pat Smith" }),
+    };
+}
