@@ -139,6 +139,28 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     [ObservableProperty] private IReadOnlyList<QaWindow> _windows = [];
     [ObservableProperty] private string _analyzerName = string.Empty;
 
+    /// <summary>The analyzers for the series' modality (CT: the ACR phantom and the water phantom); a choice shows when there are several.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanChooseAnalyzer))] private IReadOnlyList<IPhantomAnalyzer> _analyzers = [];
+
+    /// <summary>The phantom analysed; picking another analyses the series again as that phantom.</summary>
+    [ObservableProperty] private IPhantomAnalyzer? _selectedAnalyzer;
+
+    public bool CanChooseAnalyzer => Analyzers.Count > 1;
+
+    // The analyzer the user picked, and the series it was picked for (a new series chooses again).
+    private string? _pickedAnalyzerId;
+    private ImportedSeries? _pickedFor;
+    private bool _settingAnalyzer;
+
+    partial void OnSelectedAnalyzerChanged(IPhantomAnalyzer? value)
+    {
+        if (_settingAnalyzer || value is null || ReferenceEquals(value, _analyzer)) return;
+        _pickedFor = _series;
+        _pickedAnalyzerId = value.Id;
+        _result = null;   // not the same-series rerun: start over with the other phantom
+        Reset();
+    }
+
     /// <summary>Baseline tolerances (the tests without an ACR limit), remembered per user.</summary>
     [ObservableProperty] private decimal _noiseTolerancePercent = (decimal)BaselineTolerances.Default.NoisePercent;
     [ObservableProperty] private decimal _resolutionToleranceLpPerCm = (decimal)BaselineTolerances.Default.ResolutionLpPerCm;
@@ -245,8 +267,22 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         HasResults = false;
         ErrorText = null;
         StatusText = FitText = BaselineStatusText = string.Empty;
+        var kept = _pane?.SavedSeries is { } savedSeries ? PhantomAnalysisStore.Load(savedSeries) : null;
+        var candidates = PhantomAnalyzers.ForModality(_series?.Modality);
         _analyzer = _series is null ? null
-            : PhantomAnalyzers.All.FirstOrDefault(a => string.Equals(a.Modality, _series.Modality, StringComparison.OrdinalIgnoreCase));
+            : (ReferenceEquals(_pickedFor, _series) ? candidates.FirstOrDefault(a => a.Id == _pickedAnalyzerId) : null)
+              ?? PhantomAnalyzers.Choose(_series.Modality, _series.Description + " " + _pane?.SavedSeries?.ScanSetting, kept?.AnalyzerId,
+                  _pane?.SavedSeries?.QcRecordId is not null);
+        _settingAnalyzer = true;
+        try
+        {
+            Analyzers = _series is null ? [] : candidates;
+            SelectedAnalyzer = _analyzer;
+        }
+        finally
+        {
+            _settingAnalyzer = false;
+        }
         OnPropertyChanged(nameof(HasAnalyzer));
         AnalyzerName = _analyzer?.Name ?? string.Empty;
         Presets = _analyzer?.RoiPresets ?? [];
@@ -269,8 +305,9 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         Stations.Clear();
         foreach (var s in _analyzer?.Stations ?? []) Stations.Add(new StationRow(s, this));
         EmptyText = _series is null ? NoSeriesText : _analyzer is null ? NoAnalyzerText : string.Empty;
-        if (_series is not null && _analyzer?.Modality == "CT")
-            SelectedFamily = PhantomAnalysisLines.GuessFamily(_series.Description + " " + _pane?.SavedSeries?.ScanSetting);
+        if (_series is not null && _analyzer?.Modality == "CT"
+            && Families.FirstOrDefault(f => f.Family == PhantomAnalysisLines.GuessFamily(_series.Description + " " + _pane?.SavedSeries?.ScanSetting).Family) is { } guessed)
+            SelectedFamily = guessed;
         if (_pane?.SavedSeries is { } saved && PhantomAnalysisStore.Load(saved) is { } stored && stored.AnalyzerId == _analyzer?.Id)
         {
             foreach (var (k, v) in stored.Pins) _pins[k] = v;

@@ -25,7 +25,17 @@
 
             <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasAnalyzer}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding AnalyzerName}" />
+                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding AnalyzerName}"
+                               IsVisible="{Binding !CanChooseAnalyzer}" />
+                    <ComboBox x:Name="PhantomBox" HorizontalAlignment="Stretch" VerticalAlignment="Center" IsVisible="{Binding CanChooseAnalyzer}"
+                              AutomationProperties.Name="Phantom" ToolTip.Tip="The phantom in this series"
+                              ItemsSource="{Binding Analyzers}" SelectedItem="{Binding SelectedAnalyzer}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="qa:IPhantomAnalyzer">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Button x:Name="AnalyseButton" Grid.Column="1" Classes="Outline" Command="{Binding AnalyseCommand}"
                             ToolTip.Tip="Find the phantom and measure it again">
                         <StackPanel Classes="ButtonContent">

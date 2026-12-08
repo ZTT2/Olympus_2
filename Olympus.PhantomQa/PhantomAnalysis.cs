@@ -184,7 +184,34 @@ public interface IPhantomAnalyzer
 /// <summary>The analyzers the app offers.</summary>
 public static class PhantomAnalyzers
 {
-    public static IReadOnlyList<IPhantomAnalyzer> All { get; } = [new Ct.AcrCt464Analyzer(), new Mr.AcrMriLargeAnalyzer()];
+    public static IReadOnlyList<IPhantomAnalyzer> All { get; } = [new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer()];
+
+    /// <summary>The analyzers for a modality, the usual one first (CT: the ACR phantom, then the water phantom).</summary>
+    public static IReadOnlyList<IPhantomAnalyzer> ForModality(string? modality) =>
+        All.Where(a => string.Equals(a.Modality, modality, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    /// <summary>
+    /// The analyzer for a series of <paramref name="modality"/>: the one its kept analysis used (<paramref name="keptId"/>), else the water
+    /// phantom for a series kept with a daily QC record or whose text (description, scan setting) names water or daily QC without naming
+    /// the ACR phantom, else the modality's usual one. Null when no analyzer reads the modality.
+    /// </summary>
+    public static IPhantomAnalyzer? Choose(string? modality, string? text, string? keptId = null, bool dailyQc = false)
+    {
+        var candidates = ForModality(modality);
+        if (candidates.FirstOrDefault(a => a.Id == keptId) is { } kept) return kept;
+        var water = candidates.FirstOrDefault(a => a.Id == Ct.WaterCtAnalyzer.AnalyzerId);
+        if (water is not null && (dailyQc || LooksLikeWater(text))) return water;
+        return candidates.FirstOrDefault();
+    }
+
+    /// <summary>Text that names a water phantom or daily QC ("Water", "Daily QA", "QC") and not the ACR phantom.</summary>
+    public static bool LooksLikeWater(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var words = System.Text.RegularExpressions.Regex.Split(text.ToUpperInvariant(), "[^A-Z0-9]+");
+        if (words.Contains("ACR")) return false;
+        return words.Any(w => w is "WATER" or "DAILY" or "QC" or "QA" or "DQA" or "DQC");
+    }
 
     /// <summary>The analyzers that accept <paramref name="series"/> as their first input.</summary>
     public static IReadOnlyList<IPhantomAnalyzer> For(QaSeries series) =>

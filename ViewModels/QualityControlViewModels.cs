@@ -290,6 +290,7 @@ public partial class QualityControlViewModel : PageViewModel
             UnitSummary = string.Empty;
             OnPropertyChanged(nameof(HasNoChecks));
             OnPropertyChanged(nameof(CanAddStandard));
+            OnPropertyChanged(nameof(CanFillFromWaterScan));
             SelectedCheck = null;
         }
 
@@ -305,6 +306,8 @@ public partial class QualityControlViewModel : PageViewModel
             var keep = _pendingCheckId ?? SelectedCheck?.Check.Id ?? _keepCheckId;
             _pendingCheckId = null;
             Checks.ReplaceAll(items.Select(item => new QcCheckRow(this, item) { IsOutOfLimit = IsOutOfLimitNow(item) }));
+            ApplyWaterScanValues();
+            OnPropertyChanged(nameof(CanFillFromWaterScan));
             _checksLoaded = true;
             UnitSummary = $"{Checks.Count.Plural("check")} · {SelectedUnit?.StatusText}";
             OnPropertyChanged(nameof(HasNoChecks));
@@ -376,7 +379,8 @@ public partial class QualityControlViewModel : PageViewModel
         if (!Try("QC", () => record = QualityControl.Record(id, DateTime.Today, value, GlobalConfig.currentUser?.DisplayName),
                 failure: "Could not record the check.")) return;
 
-        var outOfLimit = record!.Status == QualityControl.Fail;
+        LinkWaterScan(id, record!.Id);
+        var outOfLimit = record.Status == QualityControl.Fail;
         NotifyUser("QC", outOfLimit
             ? $"{row.Name}: {value} is outside {row.LimitText}. Recorded as out of limit."
             : $"{row.Name} recorded", !outOfLimit);

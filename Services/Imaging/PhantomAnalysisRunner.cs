@@ -17,19 +17,30 @@ namespace Olympus_2.Services.Imaging;
 public static class PhantomAnalysisRunner
 {
     /// <summary>The analyzer for a series' modality (CT: the ACR CT phantom; MR: the ACR large phantom), or null.</summary>
-    public static IPhantomAnalyzer? AnalyzerFor(string? modality) =>
-        PhantomAnalyzers.All.FirstOrDefault(a => string.Equals(a.Modality, modality, StringComparison.OrdinalIgnoreCase));
+    public static IPhantomAnalyzer? AnalyzerFor(string? modality) => PhantomAnalyzers.ForModality(modality).FirstOrDefault();
+
+    /// <summary>
+    /// The analyzer for a saved series (<see cref="PhantomAnalyzers.Choose"/>): the one its kept analysis used, else the water phantom for a
+    /// daily QC series or one described as water or daily QC, else its modality's usual one.
+    /// </summary>
+    public static IPhantomAnalyzer? AnalyzerFor(ImageSeries series, StoredPhantomAnalysis? stored)
+    {
+        ArgumentNullException.ThrowIfNull(series);
+        return PhantomAnalyzers.Choose(series.Modality, $"{series.SeriesDescription} {series.ScanSetting}", stored?.AnalyzerId, series.QcRecordId is not null);
+    }
 
     /// <summary>
     /// The analysis of <paramref name="series"/> as kept beside it, analysing it first when none is kept or the kept one predates the
     /// raw readings. Null when there is no analyzer for its modality, its images are not on this computer, or the phantom was not found
-    /// (and nothing was kept before). Reads and analyses off the UI thread.
+    /// (and nothing was kept before). <paramref name="analyzer"/> overrides the choice (<see cref="AnalyzerFor(ImageSeries, StoredPhantomAnalysis?)"/>).
+    /// Reads and analyses off the UI thread.
     /// </summary>
-    public static async Task<StoredPhantomAnalysis?> StoredOrRunAsync(ImageSeries series, CancellationToken token = default)
+    public static async Task<StoredPhantomAnalysis?> StoredOrRunAsync(ImageSeries series, IPhantomAnalyzer? analyzer = null, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(series);
-        if (AnalyzerFor(series.Modality) is not { } analyzer) return null;
         var stored = PhantomAnalysisStore.Load(series);
+        analyzer ??= AnalyzerFor(series, stored);
+        if (analyzer is null) return null;
         if (stored is not null && stored.AnalyzerId != analyzer.Id) stored = null;
         if (stored?.Readings is not null) return stored;
         if (ImageSeriesManager.SeriesFolder(series) is not { } folder) return stored;
