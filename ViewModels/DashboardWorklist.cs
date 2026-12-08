@@ -35,7 +35,7 @@ public enum AttentionKind
 /// <summary>What a worklist row's one labelled button does.</summary>
 public enum WorkAction
 {
-    /// <summary>"Start test": opens the unit on the Equipment Manager's Test Results tab.</summary>
+    /// <summary>"Start test": opens the testing dialog on a new test of the unit, over its Test Results tab (<see cref="DashboardDestination.NewTest"/>).</summary>
     StartTest,
 
     /// <summary>"Schedule": opens the New task dialog pre-filled for the unit's test (<see cref="DashboardViewModel.ScheduleDueTestCommand"/>).</summary>
@@ -50,13 +50,27 @@ public enum WorkAction
 /// (the same as a search result, <see cref="HomeViewModel.OpenSearchHit"/>).
 /// </summary>
 public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null,
-    int? SessionId = null)
+    int? SessionId = null, bool StartsNewTest = false)
 {
     /// <summary>On the Test Results tab: the test session to select and open (the Site Workspace's Open Test).</summary>
     public bool OpensSession => SessionId is not null;
 
     /// <summary>The Equipment Manager's Test Results tab (the unit tab a test search result opens).</summary>
     public const int TestResultsTab = 1;
+
+    /// <summary>
+    /// Start test: the unit on the Equipment Manager's Test Results tab with the testing dialog open on a new test session
+    /// (<see cref="UnitTestingViewModel.StartNewTest"/>); Cancel leaves the unit's Test Results tab on screen.
+    /// </summary>
+    public static DashboardDestination NewTest(int? siteId, int? unitId) =>
+        new(ApplicationPageNames.EquipmentManager, siteId, unitId, TestResultsTab, StartsNewTest: true);
+
+    /// <summary>
+    /// An existing test session open in the testing dialog, over the unit's Test Results tab (Open Test, Resume; see
+    /// <see cref="UnitTestingViewModel.RevealSession"/>).
+    /// </summary>
+    public static DashboardDestination ExistingTest(int? siteId, int? unitId, int sessionId) =>
+        new(ApplicationPageNames.EquipmentManager, siteId, unitId, TestResultsTab, sessionId);
 }
 
 /// <summary>
@@ -148,7 +162,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     /// <summary>Tooltip and screen-reader name of the action button, e.g. "Start test: GE AMX Navigate".</summary>
     public string ActionTip => Action switch
     {
-        WorkAction.StartTest => $"Open {Title} on its Test Results tab",
+        WorkAction.StartTest => $"Start a new test of {Title}",
         WorkAction.Schedule => "Schedule this test: choose the date and details",
         _ => Kind == AttentionKind.FollowUp ? "Open the Follow-ups page" : "Open the Test Equipment page"
     };
@@ -156,8 +170,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     /// <summary>Where "Start test" and "Open" go; null for "Schedule", which stays on the Dashboard.</summary>
     public DashboardDestination? Destination => Action switch
     {
-        WorkAction.StartTest when Unit is not null =>
-            new DashboardDestination(ApplicationPageNames.EquipmentManager, Unit.Unit.SiteID, Unit.Unit.id, DashboardDestination.TestResultsTab),
+        WorkAction.StartTest when Unit is not null => DashboardDestination.NewTest(Unit.Unit.SiteID, Unit.Unit.id),
         WorkAction.Open => new DashboardDestination(Kind == AttentionKind.FollowUp
             ? ApplicationPageNames.FollowUps
             : ApplicationPageNames.TestEquipment),

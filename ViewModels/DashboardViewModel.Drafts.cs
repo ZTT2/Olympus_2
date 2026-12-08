@@ -1,0 +1,40 @@
+using System.Collections.Generic;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>My open drafts: the signed-in account's Draft test sessions, newest first, each with Resume.</summary>
+public partial class DashboardViewModel
+{
+    /// <summary>The account's Draft test sessions (<see cref="OpenDrafts.For"/>), newest first.</summary>
+    public BulkObservableCollection<OpenDraft> MyOpenDrafts { get; } = new();
+
+    /// <summary>The card shows only when there is a draft to resume, and never for a client account.</summary>
+    public bool HasMyOpenDrafts => MyOpenDrafts.Count > 0 && CurrentUser.AccessLevel != AccessLevels.Client;
+
+    /// <summary>The card's header hint: "2 drafts".</summary>
+    public string MyOpenDraftsText => MyOpenDrafts.Count.Plural("draft");
+
+    private void LoadMyOpenDrafts()
+    {
+        var user = CurrentUser;
+        _ = Loading.Run("your open drafts",
+            () => user.AccessLevel == AccessLevels.Client ? new List<OpenDraft>() : OpenDrafts.For(user),
+            drafts =>
+            {
+                MyOpenDrafts.ReplaceAll(drafts);
+                OnPropertyChanged(nameof(HasMyOpenDrafts));
+                OnPropertyChanged(nameof(MyOpenDraftsText));
+            });
+    }
+
+    /// <summary>Resume: the draft open in the testing dialog, over its unit's Test Results tab.</summary>
+    [RelayCommand]
+    private void ResumeDraft(OpenDraft? draft)
+    {
+        if (draft is null) return;
+        OpenRequested?.Invoke(DashboardDestination.ExistingTest(draft.SiteId, draft.UnitId, draft.SessionId));
+    }
+}

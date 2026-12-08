@@ -192,6 +192,7 @@ public partial class UnitTestingViewModel : ViewModelBase
             }
 
             _pendingReveal = null;
+            TakePendingNewTest(unitId);
             Sessions.Clear();
             SessionCount = 0;
             SelectedSession = null;
@@ -220,6 +221,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                 SelectSession(_reselectSessionId);
                 _reselectSessionId = null;
                 OpenRevealedSession();
+                StartPendingNewTest();
             });
     }
 
@@ -336,8 +338,12 @@ public partial class UnitTestingViewModel : ViewModelBase
     private void OpenSuiteEditor(TestSession session, SuiteAssignment assignment, bool readOnly = false) =>
         ShowEditor(new TestSessionEditorViewModel(_dialog, _site!, _unit!, assignment.Resolved!, session, IsReadOnly || readOnly));
 
+    /// <summary>Test seam: raised when the testing dialog is shown (New Test, Open, Start test from another page).</summary>
+    internal event Action<TestSessionEditorViewModel>? EditorShown;
+
     private void ShowEditor(TestSessionEditorViewModel editor)
     {
+        EditorShown?.Invoke(editor);
         editor.Replaced += ShowEditor;   // an amendment reopened on the test list of the newest formula rules (WP-69)
         _dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>

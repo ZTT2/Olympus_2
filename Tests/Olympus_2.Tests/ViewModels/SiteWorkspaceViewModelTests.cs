@@ -152,8 +152,9 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal("Cedar Ridge", page.CrumbSiteName);
             Assert.Equal(new[] { "Overview", "Tests", "Follow-ups", "Attached Reports", "Reference Model" }, page.Tabs.Select(t => t.Label));
 
-            page.PrimaryAction!.Command.Execute(null);   // Start Test: the unit's Test Results tab on the Equipment Manager
-            Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, failing.id, DashboardDestination.TestResultsTab), asked);
+            page.PrimaryAction!.Command.Execute(null);   // Start Test: the testing dialog on a new test, over the unit's Test Results tab
+            Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, failing.id, DashboardDestination.TestResultsTab,
+                StartsNewTest: true), asked);
 
             page.GoTo(WorkspaceTabKind.ReferenceModel);
             Assert.False(page.HasReferenceModel);

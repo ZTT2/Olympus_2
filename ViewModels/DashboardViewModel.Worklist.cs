@@ -104,8 +104,8 @@ public partial class DashboardViewModel
     public event Action<DashboardDestination>? OpenRequested;
 
     /// <summary>
-    /// A row's labelled button: Start test opens the unit on the Equipment Manager's Test Results tab (it does not start
-    /// a test by itself), Schedule opens the New task dialog for the test, Open goes to Test Equipment or Follow-ups.
+    /// A row's labelled button: Start test opens the testing dialog on a new test of the unit, over its Test Results tab
+    /// (nothing is saved until the dialog's Save Draft or Complete), Schedule opens the New task dialog for the test, Open goes to Test Equipment or Follow-ups.
     /// </summary>
     [RelayCommand]
     private void RunWorkAction(WorkItem? item)

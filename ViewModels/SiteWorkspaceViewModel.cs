@@ -479,7 +479,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         var site = record.Site;
         if (record.Unit is { } unit)
         {
-            PrimaryAction = WorkspaceAction.Of("Start Test", () => OpenInEquipmentManager(unit, DashboardDestination.TestResultsTab), primary: true);
+            PrimaryAction = WorkspaceAction.Of("Start Test", () => OpenElsewhere?.Invoke(DashboardDestination.NewTest(unit.SiteID, unit.id)), primary: true);
             MoreActions = new[]
             {
                 WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(site, unit)),

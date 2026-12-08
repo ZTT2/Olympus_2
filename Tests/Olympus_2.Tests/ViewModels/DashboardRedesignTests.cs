@@ -360,7 +360,7 @@ public class DashboardRedesignTests
             dashboard.OpenRequested += opened.Add;
             WorkItem Row(AttentionKind kind) => dashboard.WorklistGroups.SelectMany(g => g.Items).First(i => i.Kind == kind);
 
-            // Overdue: Start test opens the unit on the Equipment Manager's Test Results tab (no test is started here).
+            // Overdue: Start test asks for the testing dialog on a new test of the unit, over its Test Results tab.
             var overdue = Row(AttentionKind.Overdue);
             Assert.Equal(WorkAction.StartTest, overdue.Action);
             Assert.Equal("Start test", overdue.ActionLabel);
@@ -368,7 +368,7 @@ public class DashboardRedesignTests
             dashboard.RunWorkActionCommand.Execute(overdue);
             var unitDestination = Assert.Single(opened);
             Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, overdue.Unit!.Unit.SiteID, overdue.Unit.Unit.id,
-                DashboardDestination.TestResultsTab), unitDestination);
+                DashboardDestination.TestResultsTab, StartsNewTest: true), unitDestination);
             Assert.False(TestSchedule.HasOpenTask(overdue.Unit.TaskName));
 
             // Due soon: Schedule opens the New task dialog for the test (nothing is added yet) and stays on the Dashboard.

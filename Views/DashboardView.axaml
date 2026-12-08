@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
@@ -617,6 +618,40 @@
                     </Border>
                             </StackPanel>
                         </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <!-- My open drafts: your Draft test sessions, newest first; Resume opens one in the testing dialog. Hidden when there are none. -->
+                <Border Classes="Panel" IsVisible="{Binding HasMyOpenDrafts}">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="My open drafts" />
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding MyOpenDraftsText}" />
+                            </Grid>
+                        </Border>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding MyOpenDrafts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="testing:OpenDraft">
+                                    <Border Classes="WorkRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding UnitLabel}"
+                                                           ToolTip.Tip="{Binding UnitLabel}" />
+                                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
+                                                           ToolTip.Tip="{Binding Detail}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="Outline WorkAction" VerticalAlignment="Center"
+                                                    Content="Resume" ToolTip.Tip="Open this draft in the testing dialog"
+                                                    AutomationProperties.Name="Resume draft"
+                                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ResumeDraftCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </Grid>
                 </Border>
 

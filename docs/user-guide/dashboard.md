@@ -25,13 +25,16 @@ Click **Charts** in the **Units by modality** header to open the other dashboard
 1. Look at the **Needs attention** panel ("Units, calibrations and follow-ups in one list"). It groups the rows: **Overdue for testing**, **Due soon**, **Test equipment calibration** and **Follow-ups**, each with a count.
 2. Each row shows a name, a second line of details, a status chip, and one button. Hover over the chip on a unit row to see its due date.
 3. Click the row's button:
-   - **Start test** (overdue units) opens the unit on its **Test Results** tab in the [Equipment Manager](equipment-manager.md).
+   - **Start test** (overdue units) opens the testing dialog on a new test of the unit, over its **Test Results** tab in the [Equipment Manager](equipment-manager.md). **Cancel** leaves you on that tab; nothing is saved until **Save Draft** or **Complete**.
    - **Schedule** (units due soon) opens the **New task** dialog. See the next section.
    - **Open** (calibrations and follow-ups) goes to [Test Equipment](test-equipment.md) or [Follow-ups](follow-ups.md).
 4. A line under the list reads, for example, "QC: … due · … missed · … out of limit this week | Follow-ups: … open". See [Daily QC](daily-qc.md).
 5. Click the reload button at the top right of the panel to read the page again. "Last updated" shows when it was last read.
 
 If nothing needs attention, the panel says "Nothing needs attention". If a tile filter is on and its group is empty, it says "Nothing in this group".
+
+## Resume your open drafts
+**My open drafts** (under **Today**) lists the tests you started and saved as a draft, newest first: the unit, its site, the test date and how far it got ("12 / 30 done"). Click **Resume** to open the draft in the testing dialog. The card is hidden when you have no drafts. A draft belongs to you when its **Physicist** is your name.
 
 ## Put a due test on your schedule
 1. In **Needs attention**, find the unit.

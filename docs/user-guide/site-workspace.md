@@ -33,7 +33,7 @@ such as "2 overdue", "1 due in 30 days", "1 open follow-up" or "All tests curren
 
 - A site's main button is **Add Unit…** (the unit editor). The **...** menu has **Edit Site…**, **Contacts…** and
   **Open in Equipment Manager**.
-- A unit's main button is **Start Test**, which opens the unit on the Equipment Manager's Test Results tab. The **...**
+- A unit's main button is **Start Test**, which opens the testing dialog on a new test of the unit, over its Test Results tab in the Equipment Manager (**Cancel** leaves you on that tab). The **...**
   menu has **Edit Unit…** and **Open in Equipment Manager**.
 
 ## Tabs
