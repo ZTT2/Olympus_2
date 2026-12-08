@@ -302,7 +302,27 @@
                             </Border>
 
                             <ListBox Grid.Row="1" Classes="FollowUpList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Items}" SelectedItem="{Binding InboxSelected}" SelectionMode="Single,Toggle"
-                                     AutomationProperties.Name="Follow-ups">
+                                     AutomationProperties.Name="Follow-ups" controls:ListContextMenu.SelectsRow="True">
+                                <ListBox.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Open in Site Workspace" IsVisible="{Binding CanOpenUnit}" Command="{Binding OpenUnitCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator IsVisible="{Binding CanOpenUnit}" />
+                                        <MenuItem Header="{Binding MarkSiteToldLabel}" IsEnabled="{Binding CanMarkSiteTold}" Command="{Binding MarkSiteToldCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="CalendarCheck" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Resolve" IsEnabled="{Binding CanChange}" Command="{Binding ResolveCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                    </ContextMenu>
+                                </ListBox.ContextMenu>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:IssueRow">
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">

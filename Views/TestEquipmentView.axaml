@@ -57,7 +57,34 @@
                         </Grid>
                     </Border>
 
-                    <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" />
+                    <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" controls:ListContextMenu.SelectsRow="True">
+                        <TreeDataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Edit" InputGesture="F2" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding EditCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{Binding RetireText}" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding ToggleRetiredCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <Separator IsVisible="{Binding CanEdit}" />
+                                <MenuItem Header="Add Instrument" InputGesture="Ctrl+N" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <Separator IsVisible="{Binding CanEdit}" />
+                                <MenuItem Header="Delete" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </TreeDataGrid.ContextMenu>
+                    </TreeDataGrid>
 
                     <!-- Nothing recorded yet -->
                     <StackPanel Grid.Row="1" Classes="EmptyState">

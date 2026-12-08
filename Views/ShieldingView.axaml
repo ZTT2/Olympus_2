@@ -200,7 +200,55 @@
                                       Name="DesignGrid"
                                       Source="{Binding SourceDesign}"
                                       SelectionMode="Row"
-                                      IsVisible="{Binding UnitSelected}" />
+                                      controls:ListContextMenu.SelectsRow="True"
+                                      IsVisible="{Binding UnitSelected}">
+                            <TreeDataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Open Design" InputGesture="Enter" IsEnabled="{Binding DesignSelected}" Command="{Binding ViewDesignCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Edit design" InputGesture="F2" IsEnabled="{Binding DesignSelected}" Command="{Binding EditDesignCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="View report" IsEnabled="{Binding DesignSelected}" Command="{Binding ViewDesignReportCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Export PDF…" IsEnabled="{Binding DesignSelected}" Command="{Binding GenerateReportCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Archive design…" IsVisible="{Binding CanArchiveDesign}" Command="{Binding ArchiveDesignCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Return to Draft…" IsVisible="{Binding CanReturnDesignToDraft}" Command="{Binding ReturnDesignToDraftCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="LockOpen" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="New Design" InputGesture="Ctrl+N" IsEnabled="{Binding UnitSelected}" Command="{Binding NewDesignCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="Delete design…" Classes="Destructive" InputGesture="Delete" IsEnabled="{Binding DesignSelected}" Command="{Binding DeleteDesignCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </TreeDataGrid.ContextMenu>
+                        </TreeDataGrid>
 
                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
                             <LucideIcon Kind="Monitor" />

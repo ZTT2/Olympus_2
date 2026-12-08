@@ -199,14 +199,101 @@
                                     <Grid>
                                         <TreeDataGrid Source="{Binding ModelSource}" SelectionMode="Row"
                                                       IsVisible="{Binding IsModelsView}"
-                                                      controls:ListShortcuts.OpenCommand="{Binding EditCommand}" />
+                                                      controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
+                                                      controls:ListContextMenu.SelectsRow="True">
+                                                <TreeDataGrid.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="{Binding Article.EditLabel, FallbackValue=Edit}" InputGesture="F2" IsVisible="{Binding CanChange}" IsEnabled="{Binding HasSelection}" Command="{Binding EditCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <MenuItem Header="{Binding CreateText}" InputGesture="Ctrl+N" IsVisible="{Binding CanChange}" Command="{Binding CreateCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <Separator IsVisible="{Binding CanChange}" />
+                                                        <MenuItem Header="Delete" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanChange}" IsEnabled="{Binding HasSelection}" Command="{Binding DeleteCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                    </ContextMenu>
+                                                </TreeDataGrid.ContextMenu>
+                                        </TreeDataGrid>
                                         <TreeDataGrid Source="{Binding ComponentSource}" SelectionMode="Row"
                                                       IsVisible="{Binding IsComponentsView}"
-                                                      controls:ListShortcuts.OpenCommand="{Binding EditCommand}" />
-                                        <TreeDataGrid Source="{Binding ResourceSource}" SelectionMode="Row"
+                                                      controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
+                                                      controls:ListContextMenu.SelectsRow="True">
+                                                <TreeDataGrid.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="{Binding Article.EditLabel, FallbackValue=Edit}" InputGesture="F2" IsVisible="{Binding CanChange}" IsEnabled="{Binding HasSelection}" Command="{Binding EditCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <MenuItem Header="{Binding CreateText}" InputGesture="Ctrl+N" IsVisible="{Binding CanChange}" Command="{Binding CreateCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <Separator IsVisible="{Binding CanChange}" />
+                                                        <MenuItem Header="Delete" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanChange}" IsEnabled="{Binding HasSelection}" Command="{Binding DeleteCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                    </ContextMenu>
+                                                </TreeDataGrid.ContextMenu>
+                                        </TreeDataGrid>
+                                        <TreeDataGrid x:Name="DocumentGrid" Source="{Binding ResourceSource}" SelectionMode="Row"
                                                       IsVisible="{Binding IsResourcesView}"
                                                       ToolTip.Tip="Double-click a document to view it"
-                                                      controls:ListShortcuts.OpenCommand="{Binding ViewCommand}" />
+                                                      controls:ListShortcuts.OpenCommand="{Binding ViewCommand}"
+                                                      controls:ListContextMenu.SelectsRow="True">
+                                                <TreeDataGrid.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="View" InputGesture="Enter" IsEnabled="{Binding CanView}" Command="{Binding ViewCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <MenuItem Header="Open" IsEnabled="{Binding CanOpenFile}" Command="{Binding OpenFileCommand}" CommandParameter="{Binding #DocumentGrid}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="FileText" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <MenuItem Header="Show in Folder" IsEnabled="{Binding CanOpenFile}" Command="{Binding OpenFolderCommand}" CommandParameter="{Binding #DocumentGrid}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <MenuItem Header="Open Web Address" IsEnabled="{Binding CanOpenUrl}" Command="{Binding OpenUrlCommand}" CommandParameter="{Binding #DocumentGrid}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="ExternalLink" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <MenuItem Header="Edit" InputGesture="F2" IsVisible="{Binding CanChange}" IsEnabled="{Binding HasSelection}" Command="{Binding EditCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <Separator IsVisible="{Binding CanChange}" />
+                                                        <MenuItem Header="{Binding CreateText}" InputGesture="Ctrl+N" IsVisible="{Binding CanChange}" Command="{Binding CreateCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                        <Separator IsVisible="{Binding CanChange}" />
+                                                        <MenuItem Header="Delete" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanChange}" IsEnabled="{Binding HasSelection}" Command="{Binding DeleteCommand}">
+                                                            <MenuItem.Icon>
+                                                                <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                                            </MenuItem.Icon>
+                                                        </MenuItem>
+                                                    </ContextMenu>
+                                                </TreeDataGrid.ContextMenu>
+                                        </TreeDataGrid>
 
                                         <!-- No match -->
                                         <StackPanel Classes="EmptyState">

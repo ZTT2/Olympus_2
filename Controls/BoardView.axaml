@@ -43,10 +43,24 @@
                             </Grid>
 
                             <ListBox Grid.Row="1" Classes="BoardCards" ItemsSource="{Binding Cards}" SelectionMode="Single"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" controls:ListContextMenu.SelectsRow="True">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="boards:BoardCardViewModel">
                                         <Border Classes="BoardCard" AutomationProperties.Name="{Binding AccessibleName}">
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Open" IsVisible="{Binding OpenCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding OpenCommand}" CommandParameter="{Binding}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="SquarePen" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="{Binding ActionText}" IsVisible="{Binding HasAction}" Command="{Binding ActionCommand}" CommandParameter="{Binding}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
                                             <StackPanel Spacing="{DynamicResource SpaceSm}">
                                                 <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
                                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />

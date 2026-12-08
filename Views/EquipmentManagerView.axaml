@@ -21,6 +21,9 @@
         <views:SitePicker Grid.Row="1" IsVisible="{Binding IsSitePickerOpen}"
                           Cards="{Binding SiteCards}"
                           OpenCommand="{Binding OpenSiteCommand}"
+                          EditCommand="{Binding EditSiteCardCommand}"
+                          AddUnitCommand="{Binding AddUnitToSiteCardCommand}"
+                          DeleteCommand="{Binding DeleteSiteCardCommand}"
                           AddCommand="{Binding AddNewSiteCommand}"
                           ReloadCommand="{Binding LoadSourceCommand}"
                           FilterText="{Binding SiteFilterString, Mode=TwoWay}"
@@ -162,7 +165,35 @@
                         </Border>
                         <TreeDataGrid Grid.Row="1"
                                       Source="{Binding SourceUnit}"
-                                      SelectionMode="Row" />
+                                      SelectionMode="Row"
+                                      controls:ListContextMenu.SelectsRow="True">
+                            <TreeDataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Edit Unit" InputGesture="F2" IsEnabled="{Binding UnitSelected}" Command="{Binding EditSelectedUnitCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Open in Site Workspace" IsVisible="{Binding CanOpenSiteWorkspace}" IsEnabled="{Binding FacilitySelected}" Command="{Binding OpenInSiteWorkspaceCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="Add Unit" InputGesture="Ctrl+N" IsEnabled="{Binding FacilitySelected}" Command="{Binding AddNewUnitCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="Delete Unit" Classes="Destructive" InputGesture="Delete" IsEnabled="{Binding UnitSelected}" Command="{Binding DeleteSelectedUnitCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </TreeDataGrid.ContextMenu>
+                        </TreeDataGrid>
                         <StackPanel Grid.Row="1" Classes="EmptyState">
                             <StackPanel.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -311,7 +342,29 @@
                                                       controls:ListShortcuts.AddCommand="{Binding AddReportCommand}"
                                                       controls:ListShortcuts.DeleteCommand="{Binding DeleteReportCommand}"
                                                       controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}"
-                                                      IsVisible="{Binding UnitSelected}" />
+                                                      controls:ListContextMenu.SelectsRow="True"
+                                                      IsVisible="{Binding UnitSelected}">
+                                            <TreeDataGrid.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="View Report" InputGesture="Enter" IsEnabled="{Binding HasSelectedReport}" Command="{Binding ViewReportCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="Add Report" InputGesture="Ctrl+N" Command="{Binding AddReportCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <Separator />
+                                                    <MenuItem Header="Delete Report" Classes="Destructive" InputGesture="Delete" IsEnabled="{Binding CanDeleteReport}" Command="{Binding DeleteReportCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                </ContextMenu>
+                                            </TreeDataGrid.ContextMenu>
+                                        </TreeDataGrid>
                                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
                                             <LucideIcon Kind="FileText" />
                                             <TextBlock Text="Select a unit to see its reports" />
@@ -381,7 +434,29 @@
                                                       controls:ListShortcuts.AddCommand="{Binding AddCallCommand}"
                                                       controls:ListShortcuts.DeleteCommand="{Binding DeleteCallCommand}"
                                                       controls:ListShortcuts.OpenCommand="{Binding EditCallCommand}"
-                                                      IsVisible="{Binding UnitSelected}" />
+                                                      controls:ListContextMenu.SelectsRow="True"
+                                                      IsVisible="{Binding UnitSelected}">
+                                            <TreeDataGrid.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Edit" InputGesture="Enter" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanChangeCall}" Command="{Binding EditCallCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="Add Service Call" InputGesture="Ctrl+N" IsVisible="{Binding CanEdit}" Command="{Binding AddCallCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <Separator IsVisible="{Binding CanEdit}" />
+                                                    <MenuItem Header="Delete Service Call" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanChangeCall}" Command="{Binding DeleteCallCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                </ContextMenu>
+                                            </TreeDataGrid.ContextMenu>
+                                        </TreeDataGrid>
                                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
                                             <LucideIcon Kind="Wrench" />
                                             <TextBlock Text="Select a unit to see its service log" />
@@ -448,7 +523,29 @@
                                                       controls:ListShortcuts.AddCommand="{Binding AddComponentCommand}"
                                                       controls:ListShortcuts.DeleteCommand="{Binding RemoveComponentCommand}"
                                                       controls:ListShortcuts.OpenCommand="{Binding EditComponentCommand}"
-                                                      IsVisible="{Binding UnitSelected}" />
+                                                      controls:ListContextMenu.SelectsRow="True"
+                                                      IsVisible="{Binding UnitSelected}">
+                                            <TreeDataGrid.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Edit" InputGesture="Enter" IsEnabled="{Binding CanChangeComponent}" Command="{Binding EditComponentCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="Add Component" InputGesture="Ctrl+N" IsEnabled="{Binding CanAddComponent}" Command="{Binding AddComponentCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <Separator />
+                                                    <MenuItem Header="Remove" Classes="Destructive" InputGesture="Delete" IsEnabled="{Binding CanChangeComponent}" Command="{Binding RemoveComponentCommand}">
+                                                        <MenuItem.Icon>
+                                                            <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                </ContextMenu>
+                                            </TreeDataGrid.ContextMenu>
+                                        </TreeDataGrid>
                                         <StackPanel Grid.Row="1" Classes="EmptyState">
                                             <StackPanel.IsVisible>
                                                 <MultiBinding Converter="{x:Static BoolConverters.And}">

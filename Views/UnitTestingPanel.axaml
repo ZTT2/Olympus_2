@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
              x:Class="Olympus_2.Views.UnitTestingPanel"
              x:DataType="vm:UnitTestingViewModel">
@@ -122,8 +123,61 @@
             <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNotice}"
                        Text="{Binding NoticeText}" />
         </StackPanel>
+        <!-- The same actions on a right click on a test (the row is selected first) -->
         <TreeDataGrid Grid.Row="1" Source="{Binding SessionSource}" SelectionMode="Row" IsVisible="{Binding HasUnit}"
-                      DoubleTapped="OnSessionDoubleTapped" />
+                      DoubleTapped="OnSessionDoubleTapped" controls:ListContextMenu.SelectsRow="True">
+            <TreeDataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{Binding OpenText}" IsEnabled="{Binding HasSelectedSession}" Command="{Binding OpenTestCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="ClipboardList" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Sign" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanSign}" Command="{Binding SignCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Signature" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Retest failed tests" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanRetest}" Command="{Binding RetestCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="RotateCcw" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Mark report sent" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkSent}" Command="{Binding MarkSentCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Send" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Mark acknowledged" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkAcknowledged}" Command="{Binding MarkAcknowledgedCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="MailCheck" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="View report" IsEnabled="{Binding HasSelectedSession}" Command="{Binding ViewReportCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Export PDF…" IsEnabled="{Binding HasSelectedSession}" Command="{Binding ExportReportCommand}" CommandParameter="{Binding #TestMoreButton}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="View suite" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanViewSuite}" Command="{Binding ViewSuiteCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="ListChecks" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator IsVisible="{Binding CanEdit}" />
+                    <MenuItem Header="Delete test…" Classes="Destructive" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDeleteSession}" Command="{Binding DeleteSessionCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </TreeDataGrid.ContextMenu>
+        </TreeDataGrid>
         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoUnit}">
             <LucideIcon Kind="ClipboardList" />
             <TextBlock Text="Select a unit to see its tests" />
