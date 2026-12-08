@@ -46,7 +46,11 @@ public partial class DashboardViewModel
 
     private AttentionTile[]? _tiles;
 
-    private IEnumerable<AttentionTile> AllTiles => Tiles.Append(CalibrationDueTile).Append(DocumentExpiryTile);
+    /// <summary>Open client requests (D305): no tile on the page, its rows are the worklist's "Client requests" group.</summary>
+    public AttentionTile ClientRequestTile { get; } = new(AttentionKind.ClientRequest, "Client requests",
+        "Visits and retests sites asked for", "Client requests");
+
+    private IEnumerable<AttentionTile> AllTiles => Tiles.Append(CalibrationDueTile).Append(DocumentExpiryTile).Append(ClientRequestTile);
 
     /// <summary>The worklist rows of the site documents expired or expiring soon (soonest expiry first).</summary>
     private IReadOnlyList<WorkItem> _documentItems = Array.Empty<WorkItem>();
@@ -128,6 +132,11 @@ public partial class DashboardViewModel
             ScheduleDueTest(item.Unit);
             return;
         }
+        if (item.Action == WorkAction.ScheduleRequest)
+        {
+            ScheduleClientRequest(item.Request);
+            return;
+        }
         if (item.Destination is { } destination) OpenRequested?.Invoke(destination);
     }
 
@@ -136,7 +145,7 @@ public partial class DashboardViewModel
         kind == AttentionKind.CalibrationDue ? AttentionKind.CalibrationExpired : kind;
 
     private static readonly AttentionKind[] GroupOrder =
-        { AttentionKind.Overdue, AttentionKind.DueSoon, AttentionKind.CalibrationExpired, AttentionKind.FollowUp, AttentionKind.DocumentExpiry };
+        { AttentionKind.Overdue, AttentionKind.DueSoon, AttentionKind.CalibrationExpired, AttentionKind.FollowUp, AttentionKind.ClientRequest, AttentionKind.DocumentExpiry };
 
     /// <summary>
     /// Rebuilds the tiles' counts and the worklist from <see cref="DueUnits"/>, <see cref="DueCalibrations"/>, the
@@ -151,11 +160,13 @@ public partial class DashboardViewModel
         CalibrationExpiredTile.Count = ExpiredCalibrationCount;
         CalibrationDueTile.Count = CalibrationDueCount;
         DocumentExpiryTile.Count = _documentItems.Count;
+        ClientRequestTile.Count = _requestItems.Count;
         foreach (var tile in AllTiles) tile.IsActive = tile.Kind == ActiveFilter;
 
         var items = DueUnits.Select(d => WorkItem.For(d))
             .Concat(DueCalibrations.Select(c => WorkItem.For(c)).OrderByDescending(i => i.IsFail))   // expired first
             .Concat(_followUpItems)
+            .Concat(_requestItems)
             .Concat(_documentItems)
             .ToList();
         var titles = AllTiles.GroupBy(t => GroupOf(t.Kind)).ToDictionary(g => g.Key, g => g.First().GroupTitle);

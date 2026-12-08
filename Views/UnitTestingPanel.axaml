@@ -51,6 +51,15 @@
                             <TextBlock Text="Sign" />
                         </StackPanel>
                     </Button>
+                    <!-- A client account acknowledges its site's sent report (D305) -->
+                    <Button Classes="Outline" IsVisible="{Binding CanClientAcknowledge}"
+                            ToolTip.Tip="Record today as the date your site received the selected test's report"
+                            Command="{Binding ClientAcknowledgeCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="MailCheck" />
+                            <TextBlock Text="Acknowledge" />
+                        </StackPanel>
+                    </Button>
 
                     <!-- More: the rest of the selected test's actions, its report and the suite; Delete last after a separator -->
                     <Button x:Name="TestMoreButton" Classes="Outline IconButton" ToolTip.Tip="More actions for the selected test">

@@ -38,14 +38,33 @@
 
             <views:OpenSiteBand Grid.Row="0">
                 <views:OpenSiteBand.Actions>
-                    <Button Classes="Outline" ToolTip.Tip="See every contact for this site"
-                            IsEnabled="{Binding FacilitySelected}"
-                            Command="{Binding ManageContactsCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Contact" />
-                            <TextBlock Text="Contacts" />
-                        </StackPanel>
-                    </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Outline" ToolTip.Tip="See every contact for this site"
+                                IsEnabled="{Binding FacilitySelected}"
+                                Command="{Binding ManageContactsCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Contact" />
+                                <TextBlock Text="Contacts" />
+                            </StackPanel>
+                        </Button>
+                        <!-- A client account asks for a visit or a retest (D305); the physicist schedules or declines it -->
+                        <Button Classes="Outline" IsVisible="{Binding IsClient}" IsEnabled="{Binding FacilitySelected}"
+                                ToolTip.Tip="Ask your medical physicist for a visit to this site"
+                                Command="{Binding RequestVisitCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="CalendarPlus" />
+                                <TextBlock Text="Request a Visit" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" IsVisible="{Binding IsClient}" IsEnabled="{Binding UnitSelected}"
+                                ToolTip.Tip="Ask your medical physicist to retest the selected unit"
+                                Command="{Binding RequestRetestCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="RotateCcw" />
+                                <TextBlock Text="Request a Retest" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </views:OpenSiteBand.Actions>
             </views:OpenSiteBand>
 

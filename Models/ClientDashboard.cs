@@ -57,8 +57,12 @@ public sealed record PlannedVisit(DateTime Day, int SiteId, string SiteName, IRe
 
 /// <summary>An open follow-up the site was told about, without who is responsible or how it was resolved.</summary>
 public sealed record ClientFollowUp(int Id, string TestName, string Severity, DateTime OpenedDate, DateTime NotifiedDate, Units Unit,
-    string SiteName)
+    string SiteName, FollowUpResponse? Response = null)
 {
+    /// <summary>The site's answer, if it gave one (#40, D305): "Service booked on 2026-12-10".</summary>
+    public string? ResponseText => Response is { } r ? $"Your response: {r.Text}" : null;
+    public bool HasResponse => Response is not null;
+
     public string Detail => $"Found {OpenedDate.ToString("d", CultureInfo.CurrentCulture)} · {Units.MakeModelLabel(Unit)} · {SiteName}";
     public bool IsCritical => Severity == TestIssues.Critical;
     public bool IsMajor => Severity == TestIssues.Major;
@@ -76,6 +80,9 @@ public sealed record ClientReport(int SessionId, Units Unit, string SiteName, Da
     public bool IsFail => string.Equals(OverallResult, TestStatus.Fail, StringComparison.OrdinalIgnoreCase);
     public bool IsOther => !IsPass && !IsFail;
 
+    /// <summary>A sent report not acknowledged yet: a client account may acknowledge it (#18, D305).</summary>
+    public bool CanAcknowledge => SentDate is not null && AcknowledgedDate is null;
+
     /// <summary>"Acknowledged 3/4/2026", "Sent 3/2/2026", or "Not sent yet".</summary>
     public string DeliveryText => AcknowledgedDate is { } ack ? $"Acknowledged {ack.ToString("d", CultureInfo.CurrentCulture)}"
         : SentDate is { } sent ? $"Sent {sent.ToString("d", CultureInfo.CurrentCulture)}"
@@ -89,7 +96,8 @@ public sealed record ClientDashboardData(
     IReadOnlyList<PlannedVisit> Visits,
     IReadOnlyList<ClientFollowUp> FollowUps,
     IReadOnlyList<ClientReport> Reports,
-    IReadOnlyList<DashboardChart> Charts)
+    IReadOnlyList<DashboardChart> Charts,
+    IReadOnlyList<ClientRequest>? Requests = null)
 {
     public static readonly ClientDashboardData Empty = new([], [], [], [], [], []);
 }
@@ -168,7 +176,8 @@ public static class ClientDashboard
         var doseReports = DoseReports.ForSites(inScope).Where(r => r.ExamDate.Date >= DashboardCharts.FirstMonth(today)).ToList();
 
         return new ClientDashboardData(sites, rows, visits, followUps, reports,
-            Charts(units.Where(u => !u.IsRetired).ToList(), schedule, sessions, followUps, doseReports, today));
+            Requests: ClientRequests.ForSites(inScope),
+            Charts: Charts(units.Where(u => !u.IsRetired).ToList(), schedule, sessions, followUps, doseReports, today));
     }
 
     /// <summary>
@@ -253,17 +262,18 @@ public static class ClientDashboard
     /// and the resolution are never read.
     /// </summary>
     private static List<ClientFollowUp> FollowUps(IReadOnlyDictionary<int, Units> units, Func<Units, string> siteOf) =>
-        Rows("TestIssues", c => Db.Query(c, """
-                                            SELECT i.ID, i.TestName, i.Severity, i.OpenedDate, i.NotifiedDate, s.UnitID, s.Status
+        Rows("TestIssues", c => Db.Query(c, $"""
+                                            SELECT i.ID, i.TestName, i.Severity, i.OpenedDate, i.NotifiedDate, s.UnitID, s.Status,
+                                                   {TestIssues.ResponseColumns}
                                             FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID
                                             WHERE i.ResolvedDate IS NULL AND i.VerificationID IS NULL
                                             ORDER BY i.OpenedDate, i.ID
                                             """,
                 r => (Id: r.Int(0) ?? 0, Test: r.Str(1) ?? string.Empty, Severity: r.Str(2) ?? TestIssues.Major, Opened: r.Date(3),
-                    Notified: r.Date(4), Unit: r.Int(5), Status: r.Str(6))))
+                    Notified: r.Date(4), Unit: r.Int(5), Status: r.Str(6), Response: TestIssues.ReadResponse(r, 7))))
             .Where(f => IsToldFollowUp(f.Notified, f.Status) && f.Unit is { } u && units.ContainsKey(u))
             .Select(f => new ClientFollowUp(f.Id, f.Test, f.Severity, f.Opened ?? f.Notified!.Value, f.Notified!.Value, units[f.Unit!.Value],
-                siteOf(units[f.Unit!.Value])))
+                siteOf(units[f.Unit!.Value]), f.Response))
             .OrderBy(f => Array.IndexOf(new[] { TestIssues.Critical, TestIssues.Major, TestIssues.Minor }, f.Severity) is var i and >= 0 ? i : 3)
             .ThenBy(f => f.OpenedDate)
             .ToList();

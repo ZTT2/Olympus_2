@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
@@ -54,7 +55,17 @@ public sealed class QcCheck
 }
 
 /// <summary>One performed check: when, by whom, the value, and whether it was within limits.</summary>
-public sealed record QcRecord(int Id, int CheckId, int UnitId, DateTime Performed, string? PerformedBy, double? Value, string Status, string? Notes);
+/// <summary>
+/// One recorded check. <see cref="ReviewState"/> is null for a record staff made; for a site technologist's record (D305) it is
+/// Awaiting review until a physicist reviews it, then the newest review's decision (Reviewed or Rejected, with
+/// <see cref="ReviewNote"/>).
+/// </summary>
+public sealed record QcRecord(int Id, int CheckId, int UnitId, DateTime Performed, string? PerformedBy, double? Value, string Status, string? Notes,
+    string? ReviewState = null, string? ReviewNote = null)
+{
+    public bool IsAwaitingReview => ReviewState == ClientWrites.AwaitingReview;
+    public bool IsRejected => ReviewState == QualityControl.Rejected;
+}
 
 public enum QcDueState
 {
@@ -132,6 +143,18 @@ public static class QualityControl
                                CREATE INDEX IF NOT EXISTS IX_QcChecks_Unit ON QcChecks(UnitID);
                                CREATE INDEX IF NOT EXISTS IX_QcRecords_Check ON QcRecords(CheckID, PerformedDate);
                                """);
+        // Site technologists' records (D305): Awaiting review, and who entered them; a physicist's review is its own row.
+        Db.EnsureColumns(connection, "QcRecords", ("ReviewState", "TEXT"), ("EnteredByUserID", "INTEGER"));
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS QcRecordReviews (
+                                   ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                                   RecordID  INTEGER NOT NULL,
+                                   Decision  TEXT NOT NULL,
+                                   Note  TEXT,
+                                   ReviewedBy  TEXT,
+                                   ReviewedDate  TEXT NOT NULL);
+                               CREATE INDEX IF NOT EXISTS IX_QcRecordReviews_Record ON QcRecordReviews(RecordID);
+                               """);
     }
 
     private const string CheckColumns = "ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays";
@@ -152,7 +175,8 @@ public static class QualityControl
         : frequency == QcCheck.Weekly ? QcWorkingDays.EveryDay : QcWorkingDays.MondayToFriday;
 
     private static QcRecord ReadRecord(SqliteDataReader r) => new(
-        r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2) ?? 0, r.Date(3) ?? DateTime.MinValue, r.Str(4), r.Real(5), r.Str(6) ?? Recorded, r.Str(7));
+        r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2) ?? 0, r.Date(3) ?? DateTime.MinValue, r.Str(4), r.Real(5), r.Str(6) ?? Recorded, r.Str(7),
+        r.FieldCount > 8 ? r.Str(8) : null, r.FieldCount > 9 ? r.Str(9) : null);
 
     /// <summary>
     /// A starting checklist for a modality, from the ACR QC manuals. Limits are the ACR's where it sets one; checks whose
@@ -327,10 +351,14 @@ public static class QualityControl
         return within ? Pass : Fail;
     }
 
-    /// <summary>Records a performed check. The status is worked out from the value and the check's limits.</summary>
+    /// <summary>
+    /// Records a performed check. The status is worked out from the value and the check's limits. Staff records are as they
+    /// always were; a site technologist's client account (D305) may record only a daily or weekly check of its own sites' units,
+    /// and its record is Awaiting review until a physicist reviews it.
+    /// </summary>
     public static QcRecord Record(int checkId, DateTime performed, double? value, string? performedBy, string? notes = null)
     {
-        ClientAccess.EnsureCanEdit();
+        if (!ClientAccess.IsClient(GlobalConfig.currentUser)) ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         var check = Db.Query(connection, $"SELECT {CheckColumns} FROM QcChecks WHERE ID = $id", ReadCheck, ("$id", checkId)).FirstOrDefault()
                     ?? throw new InvalidOperationException("That check no longer exists.");
@@ -339,16 +367,46 @@ public static class QualityControl
         var status = Evaluate(check, value);
         var by = string.IsNullOrWhiteSpace(performedBy) ? AuditTrail.CurrentUserName : performedBy.Trim();
         using var transaction = Db.BeginWrite(connection);
+        // A client account: a technologist of the unit's site, checked in the transaction (the guard runs before anything is written).
+        var technologist = ClientAccess.IsClient(GlobalConfig.currentUser)
+            ? ClientAccess.EnsureClientOfSite(transaction, ClientAccess.SiteOfUnit(transaction, check.UnitId), technologist: true)
+            : null;
+        var review = technologist is null ? null : ClientWrites.AwaitingReview;
         var id = (int)Db.Insert(transaction, """
-                                INSERT INTO QcRecords (CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes)
-                                VALUES ($c, $u, $d, $by, $v, $s, $n)
+                                INSERT INTO QcRecords (CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes, ReviewState, EnteredByUserID)
+                                VALUES ($c, $u, $d, $by, $v, $s, $n, $review, $entered)
                                 """,
             ("$c", checkId), ("$u", check.UnitId), ("$d", performed.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            ("$by", by), ("$v", value), ("$s", status), ("$n", notes.NullIfBlank()));
+            ("$by", by), ("$v", value), ("$s", status), ("$n", notes.NullIfBlank()), ("$review", review), ("$entered", technologist?.UserId));
         AuditTrail.Record(transaction, "QcRecord", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             "Value", null, value?.ToString("R", CultureInfo.InvariantCulture) ?? "(none)");
         transaction.Commit();
-        return new QcRecord(id, checkId, check.UnitId, performed.Date, by, value, status, notes);
+        return new QcRecord(id, checkId, check.UnitId, performed.Date, by, value, status, notes, review);
+    }
+
+    public const string Reviewed = "Reviewed";
+    public const string Rejected = "Rejected";
+
+    /// <summary>
+    /// A physicist reviews a site technologist's QC record (D305): Reviewed, or Rejected with a note. Each review is its own row
+    /// (a QC record is append-only); the newest counts. Only a record that came from a technologist is reviewed.
+    /// </summary>
+    public static void Review(int recordId, string decision, string? note, DateTime now)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (decision is not (Reviewed or Rejected)) throw new ArgumentException("Choose Reviewed or Rejected.", nameof(decision));
+        if (decision == Rejected && string.IsNullOrWhiteSpace(note)) throw new ArgumentException("Say why the record is rejected.", nameof(note));
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM QcRecords WHERE ID = $id AND ReviewState IS NOT NULL", ("$id", recordId)) == 0)
+            throw new InvalidOperationException("Only a QC record a site technologist entered is reviewed.");
+        Db.Insert(transaction, """
+                               INSERT INTO QcRecordReviews (RecordID, Decision, Note, ReviewedBy, ReviewedDate) VALUES ($r, $d, $n, $by, $at)
+                               """, ("$r", recordId), ("$d", decision), ("$n", note.NullIfBlank()), ("$by", AuditTrail.CurrentUserName),
+            ("$at", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
+        AuditTrail.Record(transaction, "QcRecord", recordId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Review", null,
+            string.IsNullOrWhiteSpace(note) ? decision : $"{decision}: {note.Trim()}");
+        transaction.Commit();
     }
 
     /// <summary>The Monday that starts the week containing the date.</summary>
@@ -449,10 +507,27 @@ public static class QualityControl
     public static DateTime? PreviousDay(QcCheck check, DateTime day) =>
         QcWorkingDays.PreviousWorkingDay(check.StoredWorkingDays, day) is { } previous && previous >= check.CreatedDate.Date ? previous : null;
 
-    /// <summary>Every record of a check, oldest first (used for trends).</summary>
+    /// <summary>Every record of a check, oldest first (used for trends), with a technologist's record's review state (D305).</summary>
     public static List<QcRecord> History(int checkId) =>
-        Db.Query("SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords WHERE CheckID = $c ORDER BY PerformedDate, ID",
-            ReadRecord, ("$c", checkId));
+        Db.Query("""
+                 SELECT q.ID, q.CheckID, q.UnitID, q.PerformedDate, q.PerformedBy, q.ResultValue, q.Status, q.Notes,
+                        COALESCE(r.Decision, q.ReviewState), r.Note
+                 FROM QcRecords q
+                 LEFT JOIN QcRecordReviews r ON r.ID = (SELECT MAX(x.ID) FROM QcRecordReviews x WHERE x.RecordID = q.ID)
+                 WHERE q.CheckID = $c ORDER BY q.PerformedDate, q.ID
+                 """, ReadRecord, ("$c", checkId));
+
+    /// <summary>How many records of the site's units (every site when null) wait for a physicist's review.</summary>
+    public static int AwaitingReviewCount(int? siteId)
+    {
+        using var connection = Db.Open();
+        if (!Db.HasColumn(connection, "QcRecords", "ReviewState")) return 0;
+        return (int)Db.ScalarLong(connection, """
+                                              SELECT COUNT(*) FROM QcRecords q
+                                              WHERE q.ReviewState = $a AND NOT EXISTS (SELECT 1 FROM QcRecordReviews x WHERE x.RecordID = q.ID)
+                                                AND ($s IS NULL OR q.UnitID IN (SELECT ID FROM Units WHERE CAST(SiteID AS INTEGER) = $s))
+                                              """, ("$a", ClientWrites.AwaitingReview), ("$s", siteId));
+    }
 
     /// <summary>
     /// Every record of the site's units performed on or after <paramref name="fromInclusive"/> and before

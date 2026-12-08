@@ -31,6 +31,15 @@ public class User
     /// <summary>The user must choose a new password (set for new accounts and password resets).</summary>
     public bool PasswordResetRequired { get; set; }
 
+    /// <summary>
+    /// A client account marked "Can enter Daily QC" on the Admin page (D305): a site technologist who adds Daily QC records for
+    /// its own sites' units. Set by administrators only; meaningless for other access levels.
+    /// </summary>
+    public bool CanEnterDailyQc { get; set; }
+
+    /// <summary>A client account that may enter Daily QC (<see cref="CanEnterDailyQc"/>): it sees the Daily QC page.</summary>
+    public bool IsDailyQcTechnologist => AccessLevel == AccessLevels.Client && CanEnterDailyQc;
+
     public bool IsAdministrator => AccessLevel == AccessLevels.Administrator;
 
     /// <summary>Administrators and physicists; clients only see the client applications.</summary>

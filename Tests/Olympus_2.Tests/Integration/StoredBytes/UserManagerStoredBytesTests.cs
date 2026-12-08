@@ -33,6 +33,7 @@ public class UserManagerStoredBytesTests
         Email=null:NULL
         Phone=text:'555-0100'
         LastLoggedIn=null:NULL
+        CanEnterDailyQc=integer:0
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Users
         ID=integer:2
@@ -54,6 +55,7 @@ public class UserManagerStoredBytesTests
         Email=null:NULL
         Phone=text:'555-0100'
         LastLoggedIn=null:NULL
+        CanEnterDailyQc=integer:0
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Users
         ID=integer:2
@@ -75,6 +77,7 @@ public class UserManagerStoredBytesTests
         Email=null:NULL
         Phone=text:'555-0100'
         LastLoggedIn=text:'9999-99-99T99:99:99.9999999Z'
+        CanEnterDailyQc=integer:0
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Users
         ID=integer:2
@@ -96,6 +99,7 @@ public class UserManagerStoredBytesTests
         Email=null:NULL
         Phone=text:'555-0100'
         LastLoggedIn=text:'9999-99-99T99:99:99.9999999Z'
+        CanEnterDailyQc=integer:0
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:1
@@ -238,6 +242,7 @@ public class UserManagerStoredBytesTests
         Email=null:NULL
         Phone=text:'555'
         LastLoggedIn=null:NULL
+        CanEnterDailyQc=integer:0
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
@@ -90,6 +91,32 @@ public static class ReportDeliveries
         Db.Execute(transaction, "UPDATE ReportDeliveries SET AcknowledgedDate = $d WHERE SessionID = $id", ("$id", sessionId), ("$d", date.Date));
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
             "ReportAcknowledgedDate", sent[0].Acknowledged is { } before ? Day(before) : null, Day(date));
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// A client account acknowledges a signed, sent report of its own site (#18, D305): sets only the acknowledged date, only
+    /// while it is empty. The physicist sees it as if Mark Acknowledged had been used; the audit row names the client account.
+    /// </summary>
+    public static void AcknowledgeAsClient(int sessionId, DateTime date)
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var session = Db.Query(transaction, """
+                                            SELECT CAST(u.SiteID AS INTEGER), s.SignedDate IS NOT NULL AND s.Status = 'Complete'
+                                            FROM TestSessions s JOIN Units u ON u.ID = s.UnitID WHERE s.ID = $id
+                                            """, r => (Site: r.Int(0), Signed: r.Bool(1) == true), ("$id", sessionId)).FirstOrDefault();
+        ClientAccess.EnsureClientOfSite(transaction, session.Site);
+        var sent = Db.Query(transaction, "SELECT SentDate, AcknowledgedDate FROM ReportDeliveries WHERE SessionID = $id",
+            r => (Sent: r.Date(0), Acknowledged: r.Date(1)), ("$id", sessionId));
+        if (!session.Signed || sent.Count == 0 || sent[0].Sent is null)
+            throw new InvalidOperationException("Only a signed report that was sent to your site can be acknowledged.");
+        if (sent[0].Acknowledged is not null) throw new InvalidOperationException("This report has already been acknowledged.");
+        var day = date.Date < sent[0].Sent!.Value.Date ? sent[0].Sent!.Value.Date : date.Date;   // never before it was sent
+        Db.Execute(transaction, "UPDATE ReportDeliveries SET AcknowledgedDate = $d WHERE SessionID = $id AND AcknowledgedDate IS NULL",
+            ("$id", sessionId), ("$d", day));
+        AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+            "ReportAcknowledgedDate", null, Day(day));
         transaction.Commit();
     }
 

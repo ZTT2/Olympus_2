@@ -28,6 +28,12 @@ public sealed class ClientScopes(IRowStore store)
     public IReadOnlyList<string> AssignedSites(Account account)
     {
         if (account.UserUid is null || store.Find(account.UserUid) is not { Deleted: false } user) return [];
+        return SitesOf(user);
+    }
+
+    /// <summary>The site Uids a synced <c>Users</c> record lists in its <c>ClientSites</c>.</summary>
+    public static IReadOnlyList<string> SitesOf(StoredRow user)
+    {
         var payload = JsonNode.Parse(user.Payload)!.AsObject();
         return SyncPayload.Children(payload)?["ClientSites"] is JsonArray sites
             ? sites.OfType<JsonObject>().Select(s => SyncPayload.LinkUid(s, "SiteID")).OfType<string>().Distinct(StringComparer.Ordinal).ToArray()

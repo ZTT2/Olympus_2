@@ -21,7 +21,7 @@ public static class UserManager
 {
     private const string Columns =
         "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
-        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn";
+        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc";
 
     public static List<User> GetUsers() =>
         Olympus_2.Data.Db.Query($"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE", Read);
@@ -185,8 +185,8 @@ public static class UserManager
     {
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
                                                             INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
-                                                                               OfficeNumber, Email, Phone)
-                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone)
+                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc)
+                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc)
                                                             """,
             [.. ProfileParameters(user), ("$password", PasswordHasher.Hash(password)), ("$reset", user.PasswordResetRequired ? 1 : 0)]);
         user.UserId = id;
@@ -200,7 +200,8 @@ public static class UserManager
     {
         var updated = Olympus_2.Data.Db.Execute(transaction, """
                                                              UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
-                                                                 Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone
+                                                                 Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone,
+                                                                 CanEnterDailyQc = $qc
                                                              WHERE ID = $id
                                                              """, [.. ProfileParameters(user), ("$id", user.UserId)]);
         if (before is not null)
@@ -216,6 +217,7 @@ public static class UserManager
                     ("OfficeNumber", before.OfficeNumber, user.OfficeNumber.NullIfBlank()),
                     ("Email", before.EMail, user.EMail),
                     ("Phone", before.PhoneNumber, user.PhoneNumber),
+                    ("CanEnterDailyQc", YesNo(before.IsDailyQcTechnologist), YesNo(user.IsDailyQcTechnologist)),
                 });
         return updated;
     }
@@ -353,6 +355,8 @@ public static class UserManager
         if (stored is not null &&
             (!string.Equals(stored.Username, user.Username, StringComparison.Ordinal) || stored.AccessLevel != user.AccessLevel))
             throw new UnauthorizedAccessException("Only an administrator can change a username or access level.");
+        if (stored is not null && stored.IsDailyQcTechnologist != user.IsDailyQcTechnologist)
+            throw new UnauthorizedAccessException("Only an administrator can change whether an account can enter Daily QC.");
     }
 
     // Compared against when the username doesn't exist (see Authenticate); made once, on first use.
@@ -436,8 +440,11 @@ public static class UserManager
     [
         ("$username", user.Username!.Trim()), ("$level", user.AccessLevel ?? AccessLevels.Default),
         ("$first", user.FirstName.NullIfBlank()), ("$last", user.LastName.NullIfBlank()), ("$title", user.Title.NullIfBlank()), ("$role", user.Role.NullIfBlank()),
-        ("$office", user.OfficeNumber.NullIfBlank()), ("$email", user.EMail.NullIfBlank()), ("$phone", user.PhoneNumber.NullIfBlank())
+        ("$office", user.OfficeNumber.NullIfBlank()), ("$email", user.EMail.NullIfBlank()), ("$phone", user.PhoneNumber.NullIfBlank()),
+        ("$qc", user.IsDailyQcTechnologist ? 1 : 0)   // only a client account is ever a site technologist (D305)
     ];
+
+    private static string YesNo(bool value) => value ? "Yes" : "No";
 
     private static User Read(SqliteDataReader r) => new()
     {
@@ -458,7 +465,8 @@ public static class UserManager
         OfficeNumber = r.Str(14),
         EMail = r.Str(15),
         PhoneNumber = r.Str(16),
-        LastLogin = r.Date(17)
+        LastLogin = r.Date(17),
+        CanEnterDailyQc = r.FieldCount > 18 && r.Bool(18) == true
     };
 
 }

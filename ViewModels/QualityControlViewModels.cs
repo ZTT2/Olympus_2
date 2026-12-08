@@ -357,7 +357,7 @@ public partial class QualityControlViewModel : PageViewModel
     /// <summary>Records a check for today with the value typed in its row.</summary>
     internal void RecordCheck(QcCheckRow row)
     {
-        if (!CanEdit || row.Check.Id is not { } id) return;
+        if (!CanRecord || row.Check.Id is not { } id) return;
         double? value = null;
         if (!string.IsNullOrWhiteSpace(row.Value))
         {
@@ -381,9 +381,10 @@ public partial class QualityControlViewModel : PageViewModel
 
         LinkWaterScan(id, record!.Id);
         var outOfLimit = record.Status == QualityControl.Fail;
+        var review = record.IsAwaitingReview ? " It waits for your medical physicist's review." : string.Empty;
         NotifyUser("QC", outOfLimit
-            ? $"{row.Name}: {value} is outside {row.LimitText}. Recorded as out of limit."
-            : $"{row.Name} recorded", !outOfLimit);
+            ? $"{row.Name}: {value} is outside {row.LimitText}. Recorded as out of limit.{review}"
+            : $"{row.Name} recorded.{review}", !outOfLimit);
         LoadUnits();
     }
 

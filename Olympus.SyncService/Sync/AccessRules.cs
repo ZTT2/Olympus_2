@@ -10,13 +10,16 @@ namespace Olympus.SyncService.Sync;
 /// their own <c>Users</c> record, only the columns everyone may push (not the username, the access level, client sites or
 /// release pins); client accounts only their own <c>Users</c> record (as a physicist) and the rows they own of a table client
 /// accounts may push. The password never travels (Q20). The practice settings in <see cref="AdministratorTables"/>, and taking
-/// a locked record back to an unlocked state, are administrators' only (D297), as they are on the desktop.
+/// a locked record back to an unlocked state, are administrators' only (D297), as they are on the desktop. A client account
+/// may also write what <see cref="ClientWrites"/> allows (D305), within its own sites (<see cref="ClientWriteCheck"/>).
 /// </summary>
 public static class AccessRules
 {
     private static readonly string[] AdministratorChildren = ["ClientSites", "UserReleasePins"];
 
-    public static bool CanUpsert(Account account, TableDef table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload)
+    /// <param name="rows">The push's writer, for a client write's sites and links (D305); without it a client write is refused.</param>
+    public static bool CanUpsert(Account account, TableDef table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload,
+        IRowWriter? rows = null)
     {
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
@@ -26,6 +29,10 @@ public static class AccessRules
             return stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload);
         if (AdministratorTables.Unlocks(table, merged, storedPayload)) return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
+        // The client writes of D305: only under a rule, within the account's own sites; never anything else of these tables.
+        if (ClientWrites.Covers(table.Name))
+            return account.AccessLevel == AccessLevel.Client && rows is not null
+                   && ClientWriteCheck.Allows(account, table, uid, merged, stored, storedPayload, rows);
         return OwnsRow(account, table, OwnerOf(table, uid, SyncPayload.Row(merged)), stored);
     }
 
@@ -39,6 +46,7 @@ public static class AccessRules
         if (table.Lock is not null && stored is { Deleted: false } && ConflictResolver.IsLocked(table, JsonNode.Parse(stored.Payload)!.AsObject()))
             return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
+        if (ClientWrites.Covers(table.Name)) return false;   // a client account never deletes what it may write (D305)
         return OwnsRow(account, table, stored?.OwnerUid ?? account.UserUid, stored);
     }
 

@@ -187,7 +187,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 25;  // 25: TestIssues.ServiceCallID, and Units.RetiredDate, RetiredReason and ReplacedByUnitID (Retire Unit) (the service call that fixes a follow-up; hidden from clients); 24: SiteDocuments.ExpiryDate, and StandardFindings (the practice's standard findings and recommendations) and its seed marker StandardFindingsSeedCompleted; 23: client row filters on CalendarTasks (planned visits) and TestIssues (follow-ups the site was told about), client-hidden columns and CalendarTaskAttachments, the client-dashboard decision; 22: CbtNodes.Icon, Color and Format (a CBT section's icon and colour, a text's format, D288); 21: CbtNodes (the CBT library: Medical and Physics sections and content blocks, their files in Cbt/); 20: the built-in component seed marker (ReferenceComponentSeedVersion) syncs, D282; 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
+    public const int Version = 26;  // 26: client writes (D305): TestIssues.ClientResponse, ClientResponseDate, ClientResponseNote and ClientResponseBy, ClientRequests, Users.CanEnterDailyQc, QcRecords.ReviewState and EnteredByUserID, QcRecordReviews, and client row filters on QcChecks, QcRecords and QcRecordReviews; 25: TestIssues.ServiceCallID, and Units.RetiredDate, RetiredReason and ReplacedByUnitID (Retire Unit) (the service call that fixes a follow-up; hidden from clients); 24: SiteDocuments.ExpiryDate, and StandardFindings (the practice's standard findings and recommendations) and its seed marker StandardFindingsSeedCompleted; 23: client row filters on CalendarTasks (planned visits) and TestIssues (follow-ups the site was told about), client-hidden columns and CalendarTaskAttachments, the client-dashboard decision; 22: CbtNodes.Icon, Color and Format (a CBT section's icon and colour, a text's format, D288); 21: CbtNodes (the CBT library: Medical and Physics sections and content blocks, their files in Cbt/); 20: the built-in component seed marker (ReferenceComponentSeedVersion) syncs, D282; 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -265,7 +265,7 @@ public static class SyncSchema
         ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions",
         ["Phantom"] = "Phantoms", ["SimulatedUnit"] = "SimulatedUnits", ["SimulatedStudy"] = "SimulatedStudies",
         ["SimMedScenario"] = "SimMedScenarios", ["SimMedDrug"] = "SimMedDrugs", ["SimMedComorbidity"] = "SimMedComorbidities", ["SimMedRun"] = "SimMedRuns", ["CbtNode"] = "CbtNodes",
-        ["StandardFinding"] = "StandardFindings"
+        ["StandardFinding"] = "StandardFindings", ["ClientRequest"] = "ClientRequests"
     }.ToFrozenDictionary();
 
     // ------------------------------------------------------------------ the catalogue
@@ -354,7 +354,8 @@ public static class SyncSchema
                 "ID# UnitID>Units Title ReportType ReportDate FilePath@Reports/{UnitID} Notes AddedBy AddedDate", site: "UnitID>Units.SiteID",
                 clientRows: "1 = 1"),
             Root("QcChecks", B, "ID# UnitID>Units Frequency Name LowLimit HighLimit Units CreatedDate Active WorkingDays", site: "UnitID>Units.SiteID",
-                note: "WorkingDays (D128) is a daily check's seven-day mask, Monday 1 to Sunday 64; weekly checks store 127."),
+                clientRows: "1 = 1",
+                note: "Client accounts pull their sites' checks, for site technologists' Daily QC (D305). WorkingDays (D128) is a daily check's seven-day mask, Monday 1 to Sunday 64; weekly checks store 127."),
             Root("ServiceCalls", B, "ID# UnitID>Units OpenedDate ClosedDate Vendor Description CreatedDate", site: "UnitID>Units.SiteID"),
             Root("ClinicalProtocols", B,
                 "ID# SiteID>Sites UnitID>?Units LibraryProtocolID>?ClinicalProtocols Kind Name BodyRegion PatientGroup Status AcrProtocol " +
@@ -367,12 +368,21 @@ public static class SyncSchema
                 note: "Kept apart from TestSessions: a signed session is locked, and sending its report is not an amendment."),
             Root("TestIssues", B,
                 "ID# SessionID>?TestSessions TestID*verification:{ShieldingVerifications}:… TestName Severity NotifiedDate Responsible " +
-                "OpenedDate ResolvedDate Resolution RetestSessionID>?TestSessions VerificationID>?ShieldingVerifications ServiceCallID>?ServiceCalls",
+                "OpenedDate ResolvedDate Resolution RetestSessionID>?TestSessions VerificationID>?ShieldingVerifications ServiceCallID>?ServiceCalls " +
+                "ClientResponse ClientResponseDate ClientResponseNote ClientResponseBy>?Users",
                 site: "SessionID>TestSessions.UnitID>Units.SiteID | VerificationID>ShieldingVerifications.UnitID>Units.SiteID",
                 clientRows: "NotifiedDate IS NOT NULL AND SessionID>TestSessions",
                 clientHidden: new() { ["Responsible"] = null, ["Resolution"] = null, ["ServiceCallID"] = null },
                 note: "SessionID is 0 for a verification follow-up. ServiceCallID is the service call that fixes it (the corrective action loop); " +
-                      "client accounts do not get the service log, so it is hidden from them."),
+                      "client accounts do not get the service log, so it is hidden from them. ClientResponse (Service booked or Fixed), its date, note and " +
+                      "account are the site's answer (D305): the one thing a client account writes on a follow-up."),
+            Root("ClientRequests", B,
+                "ID# SiteID>Sites UnitID>?Units Kind PreferredFrom PreferredTo Note Status CreatedByUserID>?Users CreatedByName CreatedDate " +
+                "DecisionNote DecidedBy DecidedDate TaskID>?CalendarTasks",
+                site: "SiteID", clientRows: "1 = 1", clientHidden: new() { ["TaskID"] = null },
+                note: "Visit and retest requests from client accounts (D305): Kind Visit or Retest (a retest names its unit), Status Open, Scheduled, " +
+                      "Declined or Withdrawn. A client inserts its own and may only withdraw its own open request; staff schedule (TaskID, the calendar " +
+                      "task made) or decline (DecisionNote). Client accounts pull their sites' requests; the task link is hidden from them."),
             Root("TestInstruments", B,
                 "ID# Name Category Make Model SerialNumber CalibrationDate CalibrationDue CalibratedBy CertificateNumber Notes Retired " +
                 "CreatedDate ModifiedDate Nuclide Activity ActivityUnit ActivityReferenceDate MaxReading ReadingUnit ActivityReferenceTime"),
@@ -497,7 +507,13 @@ public static class SyncSchema
             Root("AuditLog", C,
                 "ID# At UserName Entity EntityID*EntityUid Action Field OldValue NewValue EntityUid",
                 note: "EntityID is local text; EntityUid is the wire form of the link (design §4.3)."),
-            Root("QcRecords", C, "ID# CheckID>QcChecks UnitID>Units PerformedDate PerformedBy ResultValue Status Notes", site: "UnitID>Units.SiteID"),
+            Root("QcRecords", C, "ID# CheckID>QcChecks UnitID>Units PerformedDate PerformedBy ResultValue Status Notes ReviewState EnteredByUserID>?Users",
+                site: "UnitID>Units.SiteID", clientRows: "1 = 1",
+                note: "ReviewState is Awaiting review for a record a site technologist's client account added (D305), null for staff records; " +
+                      "the review itself is a QcRecordReviews row, since a QC record is append-only."),
+            Root("QcRecordReviews", C, "ID# RecordID>QcRecords Decision Note ReviewedBy ReviewedDate",
+                site: "RecordID>QcRecords.UnitID>Units.SiteID", clientRows: "1 = 1",
+                note: "A physicist's review of a technologist's QC record (D305): Decision Reviewed or Rejected, with a note. The newest review of a record counts."),
             Root("Releases", C,
                 "ID# Name State Notes ReportTemplate CreatedDate CreatedBy PublishedDate PublishedBy RetiredDate RetiredBy",
                 natural: new[] { "Name" }, lockPredicate: "State <> 'Draft'", clientRows: "State <> 'Draft'",
@@ -532,9 +548,10 @@ public static class SyncSchema
             // set on this installation.
             Root("Users", D,
                 "ID# FirstName LastName Username$admin Password!=" + PasswordHasher.Unusable + " PasswordResetFlag!=0 AccessLevel$admin Title Role " +
-                "Photopath@Users/{file} AddressLine1 AddressLine2 City State ZIP OfficeNumber Email Phone LastLoggedIn!",
+                "Photopath@Users/{file} AddressLine1 AddressLine2 City State ZIP OfficeNumber Email Phone LastLoggedIn! CanEnterDailyQc$admin",
                 natural: new[] { "Username" }, clientPush: true, owner: "Uid",
-                note: "Password (hash, salt and work factor in one value) and PasswordResetFlag are local only (Q20): the sync service keeps its own account hashes and its own password-change flag."),
+                note: "Password (hash, salt and work factor in one value) and PasswordResetFlag are local only (Q20): the sync service keeps its own account hashes and its own password-change flag. " +
+                      "CanEnterDailyQc marks a client account as a site technologist (D305); only an administrator sets it."),
             Child("ClientSites", "Users", "UserID", "UserID>Users SiteID>Sites", sortKey: "SiteID"),
             Child("UserReleasePins", "Users", "UserID", "UserID>Users ReleaseID>Releases PinnedDate PinnedBy", sortKey: "UserID"),
             Child("UserReleaseNotices", "Users", "UserID", "UserID>Users ReleaseID>Releases SeenDate", sortKey: "UserID"),

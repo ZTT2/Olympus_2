@@ -305,7 +305,8 @@ public partial class HomeViewModel : PageViewModel
     [RelayCommand]
     private void GoToQualityControl()
     {
-        if (!CanOpenPhysicistApplications) return;
+        // Staff, and a site technologist's client account for its own sites (D305).
+        if (!CanOpenPhysicistApplications && GlobalConfig.currentUser is not { IsDailyQcTechnologist: true }) return;
         Open(ApplicationPageNames.QualityControl, "QC");
     }
 

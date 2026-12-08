@@ -73,7 +73,7 @@
                     <TextBlock x:Name="UnitLine" Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedUnit.Line}" />
 
                     <!-- Today's value and Record: Enter records it -->
-                    <StackPanel x:Name="RecordArea" IsVisible="{Binding CanEdit}">
+                    <StackPanel x:Name="RecordArea" IsVisible="{Binding CanRecord}">
                         <TextBlock Classes="FieldLabel Stacked" Text="{Binding SelectedCheck.ValueLabel}" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBox x:Name="ValueBox" Grid.Column="0" PlaceholderText="{Binding SelectedCheck.ValuePlaceholder}"
@@ -167,7 +167,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:QcHistoryRow">
                                     <Border Classes="QcHistoryRow" Classes.Highlighted="{Binding IsHighlighted}">
-                                        <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <Grid ColumnSpacing="{DynamicResource SpaceMd}" RowDefinitions="Auto,Auto">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" SharedSizeGroup="QcHistoryDate" />
                                                 <ColumnDefinition Width="*" />
@@ -201,6 +201,26 @@
                                                     </Button.Flyout>
                                                 </Button>
                                             </Panel>
+                                            <!-- A site technologist's record (D305): its review state; staff Mark Reviewed or Reject it -->
+                                            <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                                        IsVisible="{Binding HasReview}">
+                                                <controls:StatusBadge Kind="Neutral" Icon="UserCheck" VerticalAlignment="Center" Text="{Binding ReviewText}"
+                                                                      ToolTip.Tip="Entered by a site technologist" />
+                                                <Button Classes="Ghost" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN" IsVisible="{Binding CanReview}"
+                                                        ToolTip.Tip="Accept the technologist's value" Command="{Binding MarkReviewedCommand}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Check" />
+                                                        <TextBlock Text="Mark Reviewed" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN" IsVisible="{Binding CanReview}"
+                                                        ToolTip.Tip="Reject the technologist's value, with a note" Command="{Binding RejectCommand}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="X" />
+                                                        <TextBlock Text="Reject…" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

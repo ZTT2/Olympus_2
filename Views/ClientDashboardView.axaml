@@ -6,13 +6,15 @@
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
              x:Class="Olympus_2.Views.ClientDashboardView"
              x:DataType="viewmodel:ClientDashboardViewModel">
 
     <!-- The Client Dashboard (the client-dashboard decision): the Dashboard's look for client accounts. The scope line and the
          site picker, four tiles that filter Your units, then Your units (about two thirds) beside planned visits, follow-ups,
-         reports and the charts. Read-only: each row's Open goes to the Client Report Viewer. -->
+         reports, requests and the charts. Each row's Open goes to the Client Report Viewer; a client account may also Respond to a
+         follow-up, Acknowledge a sent report and Withdraw its own open request (D305). -->
 
     <UserControl.Styles>
         <Style Selector="Button.CarouselArrow">
@@ -211,6 +213,13 @@
                                                                ToolTip.Tip="{Binding TestName}" />
                                                     <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
                                                                ToolTip.Tip="{Binding Detail}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ResponseText}" IsVisible="{Binding HasResponse}" />
+                                                    <Button Classes="Outline" HorizontalAlignment="Left" Content="Respond"
+                                                            ToolTip.Tip="Tell your medical physicist the service is booked or the fault is fixed"
+                                                            AutomationProperties.Name="{Binding TestName, StringFormat='Respond to the follow-up {0}'}"
+                                                            IsVisible="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).CanRespond}"
+                                                            Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).RespondToFollowUpCommand}"
+                                                            CommandParameter="{Binding}" />
                                                 </StackPanel>
                                                 <Border Grid.Column="1" Classes="StatusBadge" VerticalAlignment="Center"
                                                         Classes.Fail="{Binding IsCritical}" Classes.Warning="{Binding IsMajor}"
@@ -254,6 +263,18 @@
                                                         <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                                         <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
                                                         <TextBlock Classes="Hint" Text="{Binding DeliveryText}" />
+                                                        <Button Classes="Outline" HorizontalAlignment="Left" Content="Acknowledge"
+                                                                ToolTip.Tip="Record today as the date your site received this report"
+                                                                AutomationProperties.Name="{Binding Title, StringFormat='Acknowledge the report of {0}'}"
+                                                                Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).AcknowledgeReportCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <Button.IsVisible>
+                                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                    <Binding Path="CanAcknowledge" />
+                                                                    <Binding Path="$parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).CanRespond" />
+                                                                </MultiBinding>
+                                                            </Button.IsVisible>
+                                                        </Button>
                                                     </StackPanel>
                                                     <Border Grid.Column="1" Classes="StatusBadge" VerticalAlignment="Center"
                                                             Classes.Pass="{Binding IsPass}" Classes.Fail="{Binding IsFail}"
@@ -274,6 +295,42 @@
                             <StackPanel Classes="EmptyState" IsVisible="{Binding !HasReports}">
                                 <LucideIcon Kind="FileText" />
                                 <TextBlock Text="No signed reports in the last 12 months" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Visit and retest requests of the sites (D305): Withdraw for the account's own open ones -->
+                    <Border Classes="Panel">
+                        <StackPanel>
+                            <Border Classes="PanelHeader">
+                                <TextBlock Classes="PanelTitle" Text="Requests" />
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Requests}" IsVisible="{Binding HasRequests}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="viewmodel:ClientRequestRow">
+                                        <Border Classes="WorkRow">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                                </StackPanel>
+                                                <Border Grid.Column="1" Classes="StatusBadge" VerticalAlignment="Center"
+                                                        Classes.Warning="{Binding IsOpen}" Classes.Neutral="{Binding !IsOpen}">
+                                                    <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StatusText}" />
+                                                </Border>
+                                                <Button Grid.Column="2" Classes="Outline" VerticalAlignment="Center" Content="Withdraw"
+                                                        ToolTip.Tip="Withdraw this request"
+                                                        IsVisible="{Binding CanWithdraw}"
+                                                        Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).WithdrawRequestCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Classes="EmptyState" IsVisible="{Binding !HasRequests}">
+                                <LucideIcon Kind="CalendarPlus" />
+                                <TextBlock Text="No requests. Ask for a visit or a retest in the Client Report Viewer." TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -335,5 +392,8 @@
                 </StackPanel>
             </ScrollViewer>
         </Grid>
+
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

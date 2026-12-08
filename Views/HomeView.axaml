@@ -235,6 +235,16 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    <!-- A site technologist's client account enters Daily QC for its own sites (D305) -->
+                    <shadUi:SidebarItem Content="Daily QC" Route="QualityControl" Command="{Binding GoToQualityControlCommand}"
+                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsDailyQcTechnologist}"
+                                        ToolTip.Tip="Daily QC" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="ClipboardCheck" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                 </StackPanel>
                 <!-- Clients run Sim Med too (D152); everyone else has it under Education and training -->
                 <shadUi:SidebarItem Content="Sim Med" Route="SimMed" Command="{Binding GoToSimMedCommand}"

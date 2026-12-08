@@ -577,13 +577,15 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Row="0" Grid.Column="0" Classes="Hint" Text="Responsible" />
                                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.ResponsibleText}" />
                                     <TextBlock Grid.Row="1" Grid.Column="0" Classes="Hint" Text="Linked images" />
                                     <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" Text="{Binding Selected.ImagesText}" />
                                     <TextBlock Grid.Row="2" Grid.Column="0" Classes="Hint" Text="Service call" />
                                     <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.ServiceCallText}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="Hint" Text="Site response" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.SiteResponseText}" />
                                 </Grid>
                                 <Button Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanLogServiceCall}"
                                         Command="{Binding LogServiceCallCommand}"

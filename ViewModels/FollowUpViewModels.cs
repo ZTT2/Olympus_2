@@ -33,6 +33,9 @@ public sealed class IssueRow
     public string ServiceCallText => ServiceCall is not { } call ? "None"
         : $"{call.Vendor} · opened {call.OpenedDisplay}" + (call.IsOpen ? " · open" : $" · closed {call.ClosedDisplay}");
 
+    /// <summary>The site's answer from its client account (D305): "Service booked on 2026-12-10 · by Jo Bloggs · note", or "None".</summary>
+    public string SiteResponseText => Issue.Response?.Summary ?? "None";
+
     /// <summary>Artifact records (image series) linked to this follow-up.</summary>
     public int ArtifactCount { get; }
 
@@ -304,6 +307,9 @@ public partial class FollowUpsViewModel : PageViewModel
             if (row.Issue.NotifiedDate is { } told) list.Add(new(told.ToIsoDay(), "Site told", FollowUpHistoryEntry.Told));
             if (row.HasResponsible) list.Add(new(string.Empty, "Responsible: " + row.ResponsibleText, FollowUpHistoryEntry.Assigned));
             list.AddRange(ServiceCallHistory(row));
+            if (row.Issue.Response is { } answer)
+                list.Add(new(answer.Date.ToIsoDay(), $"Site response: {answer.Kind}" + (answer.Note is { } note ? $" ({note})" : string.Empty),
+                    FollowUpHistoryEntry.Service));
             if (row.Issue.RetestSessionId is not null) list.Add(new(string.Empty, "Retested", FollowUpHistoryEntry.Retested));
             if (!row.Issue.IsOpen)
                 list.Add(new(row.ResolvedText, row.Issue.IsResolvedByRetest ? "Resolved: " + row.Issue.Resolution : "Resolved",

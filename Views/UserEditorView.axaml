@@ -48,8 +48,10 @@
                           Content="Make them choose a new password when they next sign in" />
             </StackPanel>
 
-            <!-- Client accounts: which sites they can view -->
+            <!-- Client accounts: which sites they can view, and whether they enter Daily QC (a site technologist, D305) -->
             <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsClient}">
+                <CheckBox IsChecked="{Binding CanEnterDailyQc}" Content="Can enter Daily QC"
+                          ToolTip.Tip="A site technologist: adds Daily QC records for these sites' units; a physicist reviews each one" />
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                     <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="SITES THIS CLIENT CAN VIEW" />
                     <Button Grid.Column="1" Classes="Ghost" FontSize="{DynamicResource FontSizeSmall}" MinHeight="0"

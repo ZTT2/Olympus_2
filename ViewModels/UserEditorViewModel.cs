@@ -39,6 +39,7 @@ public partial class UserEditorViewModel : ViewModelBase
         _phone = existing?.PhoneNumber;
         _office = existing?.OfficeNumber;
         _accessLevelName = AccessLevels.Name(existing?.AccessLevel ?? AccessLevels.Default);
+        _canEnterDailyQc = existing?.IsDailyQcTechnologist == true;
         LoadSiteChoices(existing?.UserId);
         LoadReleasePin(existing?.UserId);
         Signature = existing?.UserId is { } id ? new SignatureEditorViewModel(id) : null;
@@ -60,7 +61,13 @@ public partial class UserEditorViewModel : ViewModelBase
 
     public string SitesHint => SiteChoices.Count == 0
         ? "There are no sites yet. Add sites on the Equipment Manager page, then assign them here."
-        : "The client sees only these sites, and their units, shielding designs and reports, in the Client Report Viewer. They can't change anything.";
+        : "The client sees only these sites, and their units, shielding designs and reports, in the Client Report Viewer. For these sites only, they can acknowledge reports, answer follow-ups and ask for visits and retests.";
+
+    /// <summary>
+    /// "Can enter Daily QC" (D305): a client account of a site technologist, which adds Daily QC records for these sites' units;
+    /// each waits for a physicist's review. Only an administrator sets it (this editor is administrators' only).
+    /// </summary>
+    [ObservableProperty] private bool _canEnterDailyQc;
 
     partial void OnAccessLevelNameChanged(string value) => OnPropertyChanged(nameof(IsClient));
 
@@ -224,6 +231,7 @@ public partial class UserEditorViewModel : ViewModelBase
         user.PhoneNumber = Phone.NullIfBlank();
         user.OfficeNumber = Office.NullIfBlank();
         user.AccessLevel = AccessLevels.FromName(AccessLevelName);
+        user.CanEnterDailyQc = IsClient && CanEnterDailyQc;
 
         if (IsNew) user.PasswordResetRequired = RequirePasswordChange;
         // Only client accounts are limited to sites; other accounts see everything, so clear any old list.

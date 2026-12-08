@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 
@@ -22,12 +23,26 @@ public sealed record TestIssue(
     string? Resolution,
     int? RetestSessionId,
     int UnitId = 0,
-    int? ServiceCallId = null)
+    int? ServiceCallId = null,
+    FollowUpResponse? Response = null)
 {
     public bool IsOpen => ResolvedDate is null;
 
     /// <summary>Resolved by a retest that passed the failed test (<see cref="TestIssues.RetestPassedPrefix"/>).</summary>
     public bool IsResolvedByRetest => Resolution?.StartsWith(TestIssues.RetestPassedPrefix, StringComparison.Ordinal) == true;
+}
+
+/// <summary>
+/// The site's answer to a follow-up it was told about (#40, D305): Service booked or Fixed, with a date, an optional note and the
+/// client account that gave it. A client never resolves a follow-up; the physicist reads this and resolves it.
+/// </summary>
+public sealed record FollowUpResponse(string Kind, DateTime Date, string? Note, string? By)
+{
+    /// <summary>"Service booked on 2026-12-10", "Fixed on 2026-12-12".</summary>
+    public string Text => $"{Kind} on {Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+
+    /// <summary>The whole answer in one line: kind and date, who, and the note.</summary>
+    public string Summary => string.Join(" · ", new[] { Text, By is null ? null : $"by {By}", Note }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 
 /// <summary>
@@ -66,6 +81,57 @@ public static class TestIssues
         Db.EnsureColumns(connection, "TestIssues", ("VerificationID", "INTEGER"));
         // The service call that fixes the follow-up (the corrective action loop): set from the service call editor.
         Db.EnsureColumns(connection, "TestIssues", ("ServiceCallID", "INTEGER"));
+        // The site's answer (D305): written by a client account, read by the physicist.
+        Db.EnsureColumns(connection, "TestIssues", ("ClientResponse", "TEXT"), ("ClientResponseDate", "TEXT"), ("ClientResponseNote", "TEXT"),
+            ("ClientResponseBy", "INTEGER"));
+    }
+
+    /// <summary>The answers a client account may give (<c>ClientWrites</c>).</summary>
+    public static readonly IReadOnlyList<string> ClientResponses = new[] { ClientWrites.ServiceBooked, ClientWrites.Fixed };
+
+    /// <summary>The columns a follow-up's client answer is read from (after <c>i.ServiceCallID</c>).</summary>
+    internal const string ResponseColumns =
+        "i.ClientResponse, i.ClientResponseDate, i.ClientResponseNote, " +
+        "(SELECT COALESCE(NULLIF(TRIM(COALESCE(u.FirstName, '') || ' ' || COALESCE(u.LastName, '')), ''), u.Username) FROM Users u WHERE u.ID = i.ClientResponseBy)";
+
+    /// <summary>The client answer read from <paramref name="first"/> on (the four <see cref="ResponseColumns"/>), or null.</summary>
+    internal static FollowUpResponse? ReadResponse(SqliteDataReader r, int first) =>
+        r.FieldCount > first + 3 && r.Str(first) is { } kind && r.Date(first + 1) is { } date
+            ? new FollowUpResponse(kind, date, r.Str(first + 2), r.Str(first + 3))
+            : null;
+
+    /// <summary>
+    /// A client account answers an open follow-up its site was told about (#40, D305): Service booked or Fixed, with the date and
+    /// an optional note. Only the four answer columns change; the follow-up stays open until the physicist resolves it.
+    /// </summary>
+    public static void RespondAsClient(int issueId, string response, DateTime date, string? note)
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var issue = Db.Query(transaction, """
+                                          SELECT CAST(u.SiteID AS INTEGER), i.NotifiedDate IS NOT NULL AND i.ResolvedDate IS NULL AND s.Status = 'Complete',
+                                                 i.ClientResponse, i.ClientResponseDate, i.ClientResponseNote
+                                          FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID JOIN Units u ON u.ID = s.UnitID
+                                          WHERE i.ID = $id AND i.VerificationID IS NULL
+                                          """, r => (Site: r.Int(0), Open: r.Bool(1) == true, Kind: r.Str(2), Date: r.Str(3), Note: r.Str(4)),
+            ("$id", issueId)).FirstOrDefault();
+        var user = ClientAccess.EnsureClientOfSite(transaction, issue.Site);
+        if (!issue.Open) throw new InvalidOperationException("Only an open follow-up your site was told about can be answered.");
+        if (!ClientResponses.Contains(response)) throw new ArgumentException("Choose Service booked or Fixed.", nameof(response));
+        if (date.Date > DateTime.Today) throw new ArgumentException("The date can't be in the future.", nameof(date));
+        var day = date.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var trimmed = note.NullIfBlank();
+        Db.Execute(transaction, """
+                                UPDATE TestIssues SET ClientResponse = $r, ClientResponseDate = $d, ClientResponseNote = $n, ClientResponseBy = $u
+                                WHERE ID = $id
+                                """, ("$r", response), ("$d", day), ("$n", trimmed), ("$u", user.UserId), ("$id", issueId));
+        AuditTrail.RecordChanges(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+        {
+            ("ClientResponse", issue.Kind, response),
+            ("ClientResponseDate", issue.Date is { } d ? d[..Math.Min(10, d.Length)] : null, day),
+            ("ClientResponseNote", issue.Note, trimmed),
+        });
+        transaction.Commit();
     }
 
     /// <summary>How the resolution of a follow-up that a passing retest closed starts ("Retest passed on 2026-12-08").</summary>
@@ -81,7 +147,7 @@ public static class TestIssues
     private static TestIssue Read(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Str(3) ?? string.Empty, r.Str(4) ?? Major, r.Date(5),
         r.Str(6), r.Date(7) ?? DateTime.MinValue, r.Date(8), r.Str(9), r.Int(10), r.FieldCount > 11 ? r.Int(11) ?? 0 : 0,
-        r.FieldCount > 12 ? r.Int(12) : null);
+        r.FieldCount > 12 ? r.Int(12) : null, ReadResponse(r, 13));
 
     /// <summary>Open issues, or every issue when <paramref name="includeResolved"/> is true; for one unit or all units.</summary>
     public static List<TestIssue> Get(int? unitId = null, bool includeResolved = false)
@@ -90,7 +156,7 @@ public static class TestIssues
         var open = includeResolved ? "" : " AND i.ResolvedDate IS NULL";
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID), i.ServiceCallID
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID), i.ServiceCallID, {ResponseColumns}
                          FROM TestIssues i
                          LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                          LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID

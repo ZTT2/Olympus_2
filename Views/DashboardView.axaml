@@ -337,6 +337,15 @@
                                                                     CommandParameter="{Binding Unit}">
                                                                 <LucideIcon Kind="CalendarClock" />
                                                             </Button>
+                                                            <!-- A client request's Decline, with a note the site sees (D305) -->
+                                                            <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Center"
+                                                                    IsVisible="{Binding CanDecline}"
+                                                                    ToolTip.Tip="Decline the request with a note the site sees"
+                                                                    AutomationProperties.Name="Decline the request"
+                                                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).DeclineClientRequestCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <LucideIcon Kind="CircleX" />
+                                                            </Button>
                                                             <!-- The row's one labelled action: Start test, Schedule or Open -->
                                                             <Button Grid.Column="3" Classes="Outline WorkAction" VerticalAlignment="Center"
                                                                     HorizontalAlignment="Right"

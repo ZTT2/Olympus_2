@@ -35,7 +35,13 @@ public enum AttentionKind
     /// Site documents expired or expiring within <see cref="SiteDocumentExpiry.ExpiresSoonDays"/> days. No tile of its own:
     /// its rows sit in the "Site documents" group at the end of the worklist.
     /// </summary>
-    DocumentExpiry
+    DocumentExpiry,
+
+    /// <summary>
+    /// Visits and retests client accounts asked for (#41, D305), still open. No tile of its own: its rows are the worklist's
+    /// "Client requests" group, each with Schedule and Decline.
+    /// </summary>
+    ClientRequest
 }
 
 /// <summary>What a worklist row's one labelled button does.</summary>
@@ -48,7 +54,10 @@ public enum WorkAction
     Schedule,
 
     /// <summary>"Open": opens the page that owns the row (Test Equipment, Follow-ups, or the site's Documents tab in the Site Workspace).</summary>
-    Open
+    Open,
+
+    /// <summary>"Schedule" on a client request: adds the calendar task and marks the request Scheduled (<see cref="ClientRequests.Schedule"/>).</summary>
+    ScheduleRequest
 }
 
 /// <summary>
@@ -147,8 +156,12 @@ public sealed partial class AttentionTile : ObservableObject
 /// (<see cref="Document"/>), with the texts the row shows and its one labelled action.
 /// </summary>
 public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, string StateText, bool IsFail, string? DueText,
-    DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null, ExpiringSiteDocument? Document = null, FollowUpEscalation? Escalation = null)
+    DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null, ExpiringSiteDocument? Document = null, FollowUpEscalation? Escalation = null,
+    ClientRequest? Request = null)
 {
+    /// <summary>A client request row also has Decline (with a note the site sees).</summary>
+    public bool CanDecline => Request is not null;
+
     /// <summary>A unit row can add its test to the schedule (the action of a due-soon row; an extra icon on an overdue row).</summary>
     public bool CanSchedule => Unit is not null;
 
@@ -165,13 +178,14 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     {
         AttentionKind.Overdue => WorkAction.StartTest,
         AttentionKind.DueSoon => WorkAction.Schedule,
+        AttentionKind.ClientRequest => WorkAction.ScheduleRequest,
         _ => WorkAction.Open
     };
 
     public string ActionLabel => Action switch
     {
         WorkAction.StartTest => "Start test",
-        WorkAction.Schedule => "Schedule",
+        WorkAction.Schedule or WorkAction.ScheduleRequest => "Schedule",
         _ => "Open"
     };
 
@@ -180,6 +194,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     {
         WorkAction.StartTest => $"Start a new test of {Title}",
         WorkAction.Schedule => "Schedule this test: choose the date and details",
+        WorkAction.ScheduleRequest => "Add the visit to the calendar on the first preferred day and tell the site it is scheduled",
         _ => Kind switch
         {
             AttentionKind.FollowUp => "Open the Follow-ups page",
@@ -237,6 +252,15 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         new(AttentionKind.DocumentExpiry, item.Document.Title ?? "Document", $"{item.SiteName} · {item.Document.DocumentType}",
             item.StateText, item.IsExpired, item.Document.ExpiryDate is { } expiry ? $"{(item.IsExpired ? "Expired on" : "Expires on")} {expiry.ToIsoDay()}" : null,
             Document: item);
+    /// <summary>
+    /// An open client request (#41, D305): what was asked for, the site or unit and the preferred dates; the chip says when it was
+    /// asked, the note is its tooltip.
+    /// </summary>
+    public static WorkItem For(ClientRequest request, string subject) =>
+        new(AttentionKind.ClientRequest, request.Title, $"{subject} · {request.PreferredText}",
+            $"Asked {request.CreatedDate.ToIsoDay()}", false,
+            string.IsNullOrWhiteSpace(request.Note) ? $"By {request.CreatedByName}" : $"By {request.CreatedByName}: {request.Note}", Request: request);
+
     /// <summary>An open follow-up escalated for its site not told or for being Critical and open too long.</summary>
     public bool IsEscalated => Escalation is not null;
 }

@@ -67,11 +67,11 @@ public sealed class ScopeAndAccountTests : IDisposable
 
         var pulled = await client.PullAllAsync();
         var upserts = pulled.Where(c => c.Op == SyncOp.Upsert).Select(c => c.Uid).ToHashSet();
-        Assert.Equal(new[] { siteA, unitA, complete, approved, model, seriesFree, clientUid }.ToHashSet(), upserts);
+        Assert.Equal(new[] { siteA, unitA, complete, approved, check, model, seriesFree, clientUid }.ToHashSet(), upserts);   // QcChecks: a site technologist's Daily QC (D305)
         // A record of its scope that it may not see arrives only as a delete; nothing outside its scope arrives at all.
         var deletes = pulled.Where(c => c.Op == SyncOp.Delete).Select(c => c.Uid).ToHashSet();
         Assert.Subset(new[] { draft, draftDesign, seriesDraft }.ToHashSet(), deletes);
-        Assert.DoesNotContain(pulled, c => c.Uid == siteB || c.Uid == unitB || c.Uid == completeB || c.Uid == check);
+        Assert.DoesNotContain(pulled, c => c.Uid == siteB || c.Uid == unitB || c.Uid == completeB);
         Assert.DoesNotContain(pulled, c => c.Table == "Users" && c.Uid != clientUid);
         var cursor = pulled.Max(c => c.Seq);
 
@@ -357,13 +357,13 @@ public sealed class ScopeAndAccountTests : IDisposable
     public void Client_accounts_pull_only_the_tables_the_Client_Report_Viewer_shows_and_the_reference_data()
     {
         // CalendarTasks and TestIssues: the Client Dashboard's planned visits and told follow-ups (ADD-014), their hidden columns stripped.
-        Assert.Equal(new[] { "CalendarTasks", "ClinicalProtocols", "DoseReports", "ImageAnnotations", "ImageSeries", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
+        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "DoseReports", "ImageAnnotations", "ImageSeries", "QcChecks", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
             "TestIssues", "TestSessions", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
         // §10.2: never other accounts, the audit trail, task attachments or test instruments.
-        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "QcChecks", "QcRecords", "ShieldingVerifications" })
+        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "ShieldingVerifications" })
             Assert.DoesNotContain(never, ClientScopes.SiteTables.Concat(ClientScopes.GlobalTables));
     }
 }

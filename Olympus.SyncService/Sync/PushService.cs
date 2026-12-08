@@ -116,7 +116,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var merged = SyncPayload.Merge(table, storedPayload, change.Row!, change.Children);
             var row = SyncPayload.Row(merged);
 
-            if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload))
+            if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w))
             {
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
                 // left stale. A client account gets nothing more (it may not see every such row).

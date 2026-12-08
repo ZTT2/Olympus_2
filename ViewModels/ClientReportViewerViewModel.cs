@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
+using Olympus_2.Views;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -21,6 +22,11 @@ namespace Olympus_2.ViewModels;
 public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewModel
 {
     public override bool IsReadOnly => true;
+
+    public ClientReportViewerViewModel()
+    {
+        Dialog.Register<ClientRequestView, ClientRequestViewModel>();
+    }
 
     protected override IReadOnlySet<int>? VisibleSiteIds() => ClientAccess.VisibleSiteIds(GlobalConfig.currentUser);
 
@@ -104,6 +110,28 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
         {
             if (await DosimetryViewModel.SaveDoseReportAsync(anchor, d) is { } saved) NotifyUser("Dosimetry", $"Report saved to {saved}");
         }, failure: "Could not export the report.");
+    }
+
+    // ------------------------------------------------------------- requests (#41, D305)
+
+    /// <summary>Request a Visit: a client account asks for a visit to the open site.</summary>
+    [RelayCommand]
+    private void RequestVisit() => OpenRequest(null);
+
+    /// <summary>Request a Retest: a client account asks for a retest of the selected unit.</summary>
+    [RelayCommand]
+    private void RequestRetest()
+    {
+        if (SourceUnit?.RowSelection?.SelectedItem?.Item is { } unit) OpenRequest(unit);
+    }
+
+    private void OpenRequest(Units? unit)
+    {
+        if (!IsClient || SwitcherSite is not { SiteID: { } siteId } site) return;
+        Dialog.CreateDialog(new ClientRequestViewModel(Dialog, siteId, site.Name ?? string.Empty, unit))
+            .WithSuccessCallback(_ => NotifyUser("Requests", "Request sent. Your medical physicist will schedule it or tell you why not."))
+            .Dismissible()
+            .Show();
     }
 
     /// <summary>Reloads (the toolbar's refresh button) and updates the scope text.</summary>

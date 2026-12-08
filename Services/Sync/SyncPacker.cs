@@ -49,6 +49,7 @@ internal static class SyncPacker
             .ToList();
 
         var translator = new SyncTranslator(transaction, assetsRoot);
+        var asClient = IsClientAccount(transaction, account);
         var changes = new List<PushChange>();
         var packed = new List<PackedChange>();
         var cut = false;
@@ -101,7 +102,7 @@ internal static class SyncPacker
 
             // The server's view of "when": the device's clock moved by the offset hello measured (§8.1).
             var changedAt = DateTimeOffset.Parse(p.ChangedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal) + clockOffset;
-            changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, SyncPayload.Row(payload).DeepClone().AsObject(),
+            changes.Add(new PushChange(p.Table, p.Uid, SyncOp.Upsert, p.BaseSeq, changedAt, ClientRow(table, payload, asClient && p.BaseSeq is not null),
                 SyncPayload.Children(payload)?.DeepClone().AsObject()));
             packed.Add(new PackedChange(p.Table, p.Uid, p.Version, hash, payload));
         }
@@ -109,6 +110,24 @@ internal static class SyncPacker
         // Deletes go once every upsert has gone: a delete's own clean-up (links cleared, rows reassigned) reaches the service first.
         var deletes = cut ? [] : PackDeletes(transaction, changes, clockOffset, account);
         return changes.Count == 0 ? null : new PackedBatch(new PushRequest(batchId, catalogueVersion, changes), packed, deletes);
+    }
+
+    /// <summary>True when the run's account is a client account here (access level 2): its changes go as client writes (D305).</summary>
+    private static bool IsClientAccount(SqliteTransaction transaction, string? account) =>
+        account is not null && Db.Query(transaction, "SELECT AccessLevel FROM Users WHERE Username = $a", r => r.Int(0), ("$a", account))
+            .FirstOrDefault() == 2;
+
+    /// <summary>
+    /// The row a change sends. A client account's change to a record the service already holds sends only the columns its
+    /// <see cref="ClientWrites"/> update rule allows (D305): the service merges them over its own copy, so the client's older or
+    /// hidden copies of the other columns are never sent back.
+    /// </summary>
+    private static JsonObject ClientRow(TableDef table, JsonObject payload, bool clientUpdate)
+    {
+        var row = SyncPayload.Row(payload).DeepClone().AsObject();
+        if (!clientUpdate || ClientWrites.Find(table.Name, ClientWriteKind.Update) is not { } rule) return row;
+        foreach (var column in row.Select(p => p.Key).Where(c => !rule.Allows(c)).ToList()) row.Remove(column);
+        return row;
     }
 
     /// <summary>

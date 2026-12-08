@@ -136,7 +136,8 @@ public partial class QualityControlViewModel
     private void LoadSites()
     {
         _ = Loading.Run("the sites",
-            () => (Sites: EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+            () => (Sites: EquipmentManager.GetSites().Where(s => VisibleSiteIds() is not { } visible || s.SiteID is { } id && visible.Contains(id))
+                    .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
                 Tallies: ReadSiteTallies(DateTime.Today)),
             loaded =>
             {

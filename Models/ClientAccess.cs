@@ -134,6 +134,37 @@ public static class ClientAccess
             throw new UnauthorizedAccessException(message);
     }
 
+    // ------------------------------------------------------------------ client writes (D305)
+
+    public const string ClientOnlyMessage = "Only a client account can do this, for its own sites.";
+    public const string OtherSiteMessage = "Your account can change only the records of the sites assigned to it.";
+    public const string NotTechnologistMessage = "Only a client account marked \"Can enter Daily QC\" can add QC records.";
+
+    /// <summary>A client account (access level Client), whatever it may write.</summary>
+    public static bool IsClient(User? user) => user?.AccessLevel == AccessLevels.Client;
+
+    /// <summary>
+    /// The guard of every client write (D305, the allow-list in <c>Olympus.Sync.Contracts.ClientWrites</c>): the signed-in account
+    /// must be a client account (not staff, not a trainee, not nobody) with <paramref name="siteId"/> among its assigned sites,
+    /// read inside the write's transaction; with <paramref name="technologist"/>, its stored "Can enter Daily QC" must be set.
+    /// Returns the account. The sync service checks the same rules again on push.
+    /// </summary>
+    internal static User EnsureClientOfSite(SqliteTransaction transaction, int? siteId, bool technologist = false)
+    {
+        if (GlobalConfig.currentUser is not { AccessLevel: AccessLevels.Client, UserId: { } userId } user)
+            throw new UnauthorizedAccessException(ClientOnlyMessage);
+        if (technologist && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Users WHERE ID = $u AND CanEnterDailyQc = 1", ("$u", userId)) == 0)
+            throw new UnauthorizedAccessException(NotTechnologistMessage);
+        if (siteId is null || Db.ScalarLong(transaction, "SELECT COUNT(*) FROM ClientSites WHERE UserID = $u AND SiteID = $s",
+                ("$u", userId), ("$s", siteId)) == 0)
+            throw new UnauthorizedAccessException(OtherSiteMessage);
+        return user;
+    }
+
+    /// <summary>The site of a unit, read in the transaction (null when the unit does not exist).</summary>
+    internal static int? SiteOfUnit(SqliteTransaction transaction, int? unitId) =>
+        unitId is null ? null : Db.Query(transaction, "SELECT CAST(SiteID AS INTEGER) FROM Units WHERE ID = $u", r => r.Int(0), ("$u", unitId)).FirstOrDefault();
+
     // ------------------------------------------------------------------ clean-up
 
     internal static void ForgetSite(SqliteTransaction transaction, int? siteId) =>

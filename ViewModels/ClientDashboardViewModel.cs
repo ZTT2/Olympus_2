@@ -273,6 +273,7 @@ public sealed partial class ClientDashboardViewModel : PageViewModel
                      nameof(HasReports)
                  })
             OnPropertyChanged(name);
+        ShowRequests(data);
     }
 
     private ClientTile Tile(ClientTileKind kind) => Tiles.First(t => t.Kind == kind);

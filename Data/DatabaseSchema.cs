@@ -130,6 +130,9 @@ public static class DatabaseSchema
                 ("RetiredDate", "DATETIME"), ("RetiredReason", "TEXT"), ("ReplacedByUnitID", "INTEGER"));
             Db.Execute(connection, IndexesSql);
 
+            // A client account marked as a site technologist enters Daily QC for its sites (D305; administrators set it).
+            Db.EnsureColumns(connection, "Users", ("CanEnterDailyQc", "INTEGER NOT NULL DEFAULT 0"));
+
             SeedDefaultAdministrator(connection);
         }
 
@@ -150,6 +153,7 @@ public static class DatabaseSchema
         UnitReportManager.CreateTables();
         TestManager.CreateTables();
         ReportDeliveries.CreateTables();
+        ClientRequests.CreateTables();
         ServiceCalls.CreateTables();
         ClinicalProtocols.CreateTables();
         Models.Cbt.CbtLibrary.CreateTables();
