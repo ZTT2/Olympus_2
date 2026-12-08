@@ -14,8 +14,9 @@ Everything in the plan's "What is built" table is merged to master; the last mer
 - Merge yourself (the user's standing rule): final check green, then detach `origin/master`, `merge --no-ff`, `push HEAD:master`.
 - Take the next free D number and version from `origin/master` right before committing. Other threads (the scanner room above all) take
   numbers fast: on a rebase, renumber yours and keep both sides' rows in `architecture.md` and `CONTEXT.md`.
-- Two tests are timing-sensitive under full-suite load and pass alone: `SimMedInternalInjuryTests.Sim_Rad_accepts_a_v4_request_and_refuses_a_newer_one`
-  and `Olympus.Sync.Tests` `CheckpointTests`. Rerun them before calling a final check red.
+- `Olympus.Sync.Tests` `CheckpointTests` is timing-sensitive under full-suite load and passes alone: rerun it before calling a
+  final check red. (`SimMedInternalInjuryTests.Sim_Rad_accepts_a_v4_request_and_refuses_a_newer_one` now waits for Sim Rad's
+  task itself, 2.56.2.)
 - Tissue library changes: edit `tools/TissueLibraryGen/research/mr.json` (cited values; a proxy says so), copy the current library to
   `tools/TissueLibraryGen/released/tissue-library@N.json`, bump `VERSION` in `assemble.py`, run it, update `TissueLibraryTests`.
 - The IT'IS tissue tables (water content, relaxation times) render with JavaScript: read them in the built-in browser, not a plain fetch.
