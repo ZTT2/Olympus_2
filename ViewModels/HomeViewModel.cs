@@ -27,6 +27,7 @@ public partial class HomeViewModel : PageViewModel
         Jobs = new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
+        NotificationCentre = CreateNotificationCentre();
         ShowStartPage();
     }
 
@@ -209,6 +210,12 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.TestEquipment:
                 GoToTestEquipmentCommand.Execute(null);
                 break;
+            case ApplicationPageNames.Dashboard:
+                GoToDashboardCommand.Execute(null);
+                break;
+            case ApplicationPageNames.QualityControl:
+                GoToQualityControlCommand.Execute(null);
+                break;
             case ApplicationPageNames.FollowUps:
                 GoToFollowUpsCommand.Execute(null);
                 break;
@@ -371,6 +378,8 @@ public partial class HomeViewModel : PageViewModel
         // The jobs indicator leaves out the study on screen, so it follows the page and the study it shows.
         if (newValue is Simulation.SimulationViewModel simulation) simulation.PropertyChanged += OnSimulationPageChanged;
         Jobs?.Refresh();
+        // The notification centre reads again whenever a page opens.
+        _ = NotificationCentre?.RefreshAsync();
     }
 
     private void OnSimulationPageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

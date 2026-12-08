@@ -22,7 +22,49 @@ public partial class HomeView : UserControl
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnFileDragOver);
         AddHandler(DragDrop.DropEvent, OnFileDrop);
+        DataContextChanged += OnDataContextChanged;
     }
+
+    private Olympus_2.ViewModels.Notifications.NotificationCentreViewModel? _notificationCentre;
+
+    /// <summary>
+    /// Wires the notification centre to this view: its timer (every few minutes), Open closing the flyout, the sync conflicts row
+    /// opening the sync status flyout, the daily summary's Open opening the bell's flyout, and the taskbar flash.
+    /// </summary>
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_notificationCentre is { } old)
+        {
+            old.OpenRequested -= OnNotificationOpened;
+            old.SyncStatusRequested -= OnSyncStatusRequested;
+            old.ShowRequested -= OnNotificationsShowRequested;
+            old.DailySummaryShown -= OnDailySummaryShown;
+        }
+        _notificationCentre = ViewModel?.NotificationCentre;
+        if (_notificationCentre is not { } centre) return;
+        centre.OpenRequested += OnNotificationOpened;
+        centre.SyncStatusRequested += OnSyncStatusRequested;
+        centre.ShowRequested += OnNotificationsShowRequested;
+        centre.DailySummaryShown += OnDailySummaryShown;
+        centre.AttachTimer(new DispatcherDraftTimer());
+    }
+
+    private void OnNotificationOpened(Olympus_2.ViewModels.DashboardDestination destination) => NotificationButton.Flyout?.Hide();
+
+    private void OnSyncStatusRequested()
+    {
+        NotificationButton.Flyout?.Hide();
+        if (!SyncStatusButton.IsVisible) return;
+        ViewModel?.SyncStatus.ShowDetailsCommand.Execute(null);
+        SyncStatusButton.Flyout?.ShowAt(SyncStatusButton);
+    }
+
+    private void OnNotificationsShowRequested()
+    {
+        if (NotificationButton.IsVisible) NotificationButton.Flyout?.ShowAt(NotificationButton);
+    }
+
+    private void OnDailySummaryShown() => Olympus_2.Services.TaskbarFlash.Flash(this.FindAncestorOfType<Window>());
 
     /// <summary>A drag that carries files is offered a copy; other drags (series, board cards) are left to their targets.</summary>
     private static void OnFileDragOver(object? sender, DragEventArgs e)

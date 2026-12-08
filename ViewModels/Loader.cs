@@ -20,7 +20,10 @@ public static class Loader
     /// <summary>Runs a read: now on this thread when <see cref="RunInline"/>, otherwise on the thread pool.</summary>
     public static Task<T> Read<T>(Func<T> read) => RunInline ? RunNow(read) : Task.Run(read);
 
-    /// <summary>Runs slow work (the sign-in password check): now when <see cref="RunHeavyInline"/>, otherwise on the thread pool.</summary>
+    /// <summary>
+    /// Runs slow work (the sign-in password check, the notification centre's background read): now when <see cref="RunHeavyInline"/>,
+    /// otherwise on the thread pool.
+    /// </summary>
     public static Task<T> Heavy<T>(Func<T> work) => RunHeavyInline ? RunNow(work) : Task.Run(work);
 
     private static Task<T> RunNow<T>(Func<T> work)
