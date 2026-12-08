@@ -80,7 +80,7 @@ public sealed partial class ManualRow(string test, string label, string unit, do
 public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposable
 {
     public const string NoSeriesText = "Open a series of a QA phantom (the ACR CT phantom) to analyse it.";
-    public const string NoAnalyzerText = "There is no phantom analysis for this kind of series yet (CT: the ACR CT phantom; MR: the ACR large phantom).";
+    public const string NoAnalyzerText = "There is no phantom analysis for this kind of series yet (CT: the ACR CT phantom or a water phantom; MR: the ACR large or medium phantom).";
     public const string ReadingText = "Reading the images…";
     public const string LocatingText = "Finding the phantom and measuring it…";
     public const string BaselineText = "Analysing the baseline series…";
@@ -295,7 +295,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
             Families = _analyzer is null ? ProtocolFamilyChoice.All : _analyzer.Families.Select(ProtocolFamilyChoice.Of).ToList();
             var savedKey = _analyzer?.Modality == "CT" ? PhantomAnalysisChoicesStore.Load().CriteriaKey : null;
             SelectedTable = Tables.FirstOrDefault(t => t.KeyAtVersion == savedKey) ?? Tables.FirstOrDefault(t => t.KeyAtVersion == CriteriaTables.AcrCt2017)
-                            ?? Tables.FirstOrDefault() ?? SelectedTable;
+                            ?? Tables.FirstOrDefault(t => t.KeyAtVersion == CriteriaTables.AcrMri2005) ?? Tables.FirstOrDefault() ?? SelectedTable;
             SelectedFamily = Families[0];
         }
         finally
@@ -427,6 +427,11 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private void Show(PhantomAnalysisResult result)
     {
         _result = result;
+        // the ACR MRI analysis found the large or the medium phantom: judge it by that phantom's table
+        if (result.Readings.TryGetValue(Olympus.PhantomQa.Mr.AcrMriLargeAnalyzer.PhantomDiameterReading, out var nominal)
+            && CriteriaTables.ForPhantomDiameter(nominal) is { } key && SelectedTable?.KeyAtVersion != key
+            && Tables.FirstOrDefault(t => t.KeyAtVersion == key) is { } table)
+            SelectedTable = table;
         if (result.Windows.Count > 0) Windows = result.Windows;
         foreach (var row in Stations)
         {

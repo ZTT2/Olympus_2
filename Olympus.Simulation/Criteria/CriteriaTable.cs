@@ -157,6 +157,12 @@ public static class CriteriaTables
     /// <summary>The ACR MRI table (large phantom, 2005 guidance) at its version.</summary>
     public const string AcrMri2005 = "acr-mri-2005@1";
 
+    /// <summary>The ACR MRI medium phantom table (2022 large and medium phantom guidance) at its version.</summary>
+    public const string AcrMriMedium2022 = "acr-mri-medium-2022@1";
+
+    /// <summary>The ACR MRI table for a phantom of this true inside diameter (mm): the medium phantom's (165 mm) or the large one's (190 mm).</summary>
+    public static string ForPhantomDiameter(double diameterMm) => diameterMm < 177.5 ? AcrMriMedium2022 : AcrMri2005;
+
     /// <summary>The tables of <paramref name="modality"/> ("CT", "MR"), newest edition first.</summary>
     public static IReadOnlyList<CriteriaTable> ForModality(string modality) =>
         All.Where(t => string.Equals(t.Modality, modality, StringComparison.OrdinalIgnoreCase)).ToList();

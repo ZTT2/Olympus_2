@@ -110,6 +110,15 @@ public class PhantomReadingMapMriTests
     }
 
     [Fact]
+    public void A_medium_phantom_analysis_says_the_geometry_constants_are_the_large_phantoms()
+    {
+        var medium = Source(20);
+        ((Dictionary<string, double>)medium.Readings)[AcrMriLargeAnalyzer.PhantomDiameterReading] = 165;
+        Assert.Contains(Plan([medium]).Notes, n => n.Contains("medium phantom", StringComparison.Ordinal));
+        Assert.DoesNotContain(Plan([Source(20)]).Notes, n => n.Contains("medium phantom", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Without_an_echo_time_the_description_decides_T1_or_T2()
     {
         var t2 = Source(80, "ACR T2");

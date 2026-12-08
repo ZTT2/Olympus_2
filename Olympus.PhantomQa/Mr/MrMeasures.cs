@@ -3,6 +3,25 @@ namespace Olympus.PhantomQa.Mr;
 /// <summary>The ACR MRI large phantom's 1 cm² high and low ROIs of the uniformity test: their means and centres (column, row).</summary>
 public sealed record UniformityReading(double Piu, double High, double Low, (double Col, double Row) HighAt, (double Col, double Row) LowAt, double LargeMean);
 
+/// <summary>
+/// An ACR MRI phantom size (Large and Medium Phantom Test Guidance, 2022): its inside diameter and length (mm), the uniformity and ghosting
+/// large ROI (mm²), the outside radius the ghosting ROIs keep clear of (mm), and the geometric accuracy tolerance (mm).
+/// </summary>
+public sealed record AcrMriPhantomSize(string Name, double DiameterMm, double LengthMm, double LargeRoiMm2, double OutsideRadiusMm, double GeometryToleranceMm)
+{
+    /// <summary>The large phantom: 190 mm across, 148 mm long, 200 cm² ROI, ±3 mm (2022; ±2 mm in 2005).</summary>
+    public static AcrMriPhantomSize Large { get; } = new("large", 190, 148, 20000, 96, 3);
+
+    /// <summary>The medium phantom: 165 mm across, 134 mm long, 160 cm² ROI, ±2 mm; 177.8 mm outside.</summary>
+    public static AcrMriPhantomSize Medium { get; } = new("medium", 165, 134, 16000, 89, 2);
+
+    /// <summary>A phantom measuring under this across (mm) is the medium one: half-way between the two.</summary>
+    public const double MediumBelowMm = 177.5;
+
+    /// <summary>The size whose diameter is nearer <paramref name="measuredMm"/>; the large phantom when nothing was measured.</summary>
+    public static AcrMriPhantomSize Of(double? measuredMm) => measuredMm is { } d && d < MediumBelowMm ? Medium : Large;
+}
+
 /// <summary>One ghosting ROI: where it is (column, row), its semi-axes along columns and rows (mm), its mean and its pixel SD.</summary>
 public sealed record GhostRoi(string Name, double Col, double Row, double SemiXMm, double SemiYMm, double Mean, double Sd);
 
@@ -200,10 +219,10 @@ public static class MrMeasures
     /// Percent integral uniformity on slice 7: the means of a 1 cm² circle moved over the 200 cm² ROI centred on the phantom; the highest
     /// and lowest give PIU = 100 × (1 − (high − low) ÷ (high + low)).
     /// </summary>
-    public static UniformityReading Uniformity(MrPlane p)
+    public static UniformityReading Uniformity(MrPlane p, double largeRoiMm2 = LargeRoiMm2)
     {
         var (cc, cr) = p.Centre;
-        double large = Math.Sqrt(LargeRoiMm2 / Math.PI), small = Math.Sqrt(SmallRoiMm2 / Math.PI);
+        double large = Math.Sqrt(largeRoiMm2 / Math.PI), small = Math.Sqrt(SmallRoiMm2 / Math.PI);
         var kernel = new List<(int Dc, int Dr)>();
         int kc = (int)Math.Ceiling(small / p.ColumnSpacingMm), kr = (int)Math.Ceiling(small / p.RowSpacingMm);
         for (int dr = -kr; dr <= kr; dr++)
@@ -241,17 +260,17 @@ public static class MrMeasures
     /// The four ghosting ROIs (10 cm² ellipses, long side along the edge) centred between the phantom and each edge of the field of view,
     /// and the ghosting ratio |(top + bottom) − (left + right)| ÷ (2 × the large ROI's mean); null when a gap is too narrow for an ROI.
     /// </summary>
-    public static (double Ratio, IReadOnlyList<GhostRoi> Rois)? Ghosting(MrPlane p, double largeMean)
+    public static (double Ratio, IReadOnlyList<GhostRoi> Rois)? Ghosting(MrPlane p, double largeMean, double outsideRadiusMm = OutsideRadiusMm)
     {
         var (cc, cr) = p.Centre;
-        double topGap = cr * p.RowSpacingMm - OutsideRadiusMm, bottomGap = (p.Rows - 1 - cr) * p.RowSpacingMm - OutsideRadiusMm;
-        double leftGap = cc * p.ColumnSpacingMm - OutsideRadiusMm, rightGap = (p.Columns - 1 - cc) * p.ColumnSpacingMm - OutsideRadiusMm;
+        double topGap = cr * p.RowSpacingMm - outsideRadiusMm, bottomGap = (p.Rows - 1 - cr) * p.RowSpacingMm - outsideRadiusMm;
+        double leftGap = cc * p.ColumnSpacingMm - outsideRadiusMm, rightGap = (p.Columns - 1 - cc) * p.ColumnSpacingMm - outsideRadiusMm;
         var rois = new List<GhostRoi>();
         foreach (var (name, gap, vertical, sign) in new[] { ("Top", topGap, true, -1), ("Bottom", bottomGap, true, 1), ("Left", leftGap, false, -1), ("Right", rightGap, false, 1) })
         {
             if (gap < 4) return null;
             double semiMinor = Math.Min(gap * 0.25, 4.5), semiMajor = GhostRoiMm2 / (Math.PI * semiMinor);
-            double offset = OutsideRadiusMm + gap / 2;
+            double offset = outsideRadiusMm + gap / 2;
             double col = vertical ? cc : cc + sign * offset / p.ColumnSpacingMm, row = vertical ? cr + sign * offset / p.RowSpacingMm : cr;
             double sx = vertical ? semiMajor : semiMinor, sy = vertical ? semiMinor : semiMajor;
             double sum = 0, sumSquares = 0;

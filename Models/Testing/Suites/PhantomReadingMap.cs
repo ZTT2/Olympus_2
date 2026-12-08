@@ -199,6 +199,8 @@ public static class PhantomReadingMap
                              ("Slice 5 - UR to LL", AcrMriLargeAnalyzer.DiameterReading(5, 135), "Slice 5 diameter, upper right to lower left"),
                          })
                     if (RowOf(geometry.Table, label) is { } row) Add(s, geometry, row, "measured", R(key), "0.0", what);
+                if (R(AcrMriLargeAnalyzer.PhantomDiameterReading) is { } nominal && nominal < AcrMriPhantomSize.MediumBelowMm)
+                    Notes.Add($"{s.Name}: the medium phantom (165 mm across, 134 mm long). The Geometry page judges against its own constants (the large phantom's 190 mm and 148 mm in the practice suite): check them before signing.");
                 if (R(AcrMriLargeAnalyzer.LengthReading) is null)
                     Notes.Add($"{s.Name}: the localizer length needs the sagittal localizer: open it with this series in the viewer's QA tab, or enter it by hand.");
             }

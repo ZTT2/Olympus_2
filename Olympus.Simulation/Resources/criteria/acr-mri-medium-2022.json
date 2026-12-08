@@ -1,0 +1,20 @@
+{
+  "key": "acr-mri-medium-2022",
+  "version": 1,
+  "name": "ACR MRI 2022 (medium phantom)",
+  "modality": "MR",
+  "source": "ACR MRI Accreditation Program, Large and Medium Phantom Test Guidance (10/2022), medium phantom values; numbers only",
+  "limits": [
+    { "test": "geometric:length", "max": 2, "source": "ACR large and medium phantom test guidance 2022, Table 3 (medium: 134 mm ±2.0 mm)" },
+    { "test": "geometric:slice-1", "max": 2, "source": "ACR large and medium phantom test guidance 2022, Table 3 (medium: 165 mm ±2.0 mm)" },
+    { "test": "geometric:slice-5", "max": 2, "source": "ACR large and medium phantom test guidance 2022, Table 3 (medium: 165 mm ±2.0 mm)" },
+    { "test": "high-contrast", "max": 1.0, "source": "ACR large and medium phantom test guidance 2022 §2.4" },
+    { "test": "slice-thickness", "min": 4.3, "max": 5.7, "source": "ACR large and medium phantom test guidance 2022 §3.4" },
+    { "test": "slice-position:1", "max": 7, "shouldMax": 4, "source": "ACR large and medium phantom test guidance 2022 §4.4" },
+    { "test": "slice-position:11", "max": 7, "shouldMax": 4, "source": "ACR large and medium phantom test guidance 2022 §4.4" },
+    { "test": "piu", "families": ["mrBelowThreeTesla"], "min": 90, "source": "ACR large and medium phantom test guidance 2022, Table 4 (medium)" },
+    { "test": "piu", "families": ["mrThreeTesla"], "min": 85, "source": "ACR large and medium phantom test guidance 2022, Table 4 (medium)" },
+    { "test": "ghosting", "max": 0.030, "source": "ACR large and medium phantom test guidance 2022 §6.4" },
+    { "test": "low-contrast", "families": ["mrThreeTesla"], "min": 37, "source": "ACR large and medium phantom test guidance 2022 §7.4" }
+  ]
+}

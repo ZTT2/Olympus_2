@@ -5,7 +5,7 @@ using Olympus.Simulation.Criteria;
 namespace Olympus.PhantomQa.Mr;
 
 /// <summary>
-/// Phantom analysis of the ACR MRI large phantom (Phantom Test Guidance, 2005) on one of the four 11-slice axial series (ACR T1, ACR T2 or
+/// Phantom analysis of the ACR MRI large or medium phantom (Phantom Test Guidance, 2005; Large and Medium Phantom Test Guidance, 2022; the size from slice 7's width) on one of the four 11-slice axial series (ACR T1, ACR T2 or
 /// the site's), with the sagittal localizer of the same study when the viewer has it. Slices are numbered from the end that shows the
 /// slice-thickness insert (slice 1). Measured: geometric accuracy (localizer length, slice 1 and slice 5 diameters), slice thickness
 /// (ramps), slice position (wedge bars on slices 1 and 11), percent integral uniformity and percent-signal ghosting (slice 7). Read by
@@ -21,6 +21,9 @@ public sealed class AcrMriLargeAnalyzer : IPhantomAnalyzer
     private static readonly int[] StationSlices = [1, 5, 7, 8, 9, 10, 11];
 
     public static string StationId(int slice) => $"slice-{slice}";
+
+    /// <summary>Raw reading: the true inside diameter of the phantom found (190 mm large, 165 mm medium).</summary>
+    public const string PhantomDiameterReading = "mr:phantom-diameter";
 
     /// <summary>Raw reading: the inside length on the sagittal localizer, mm.</summary>
     public const string LengthReading = "mr:length";
@@ -41,7 +44,7 @@ public sealed class AcrMriLargeAnalyzer : IPhantomAnalyzer
     public static string GhostRoiId(string side) => "ghost-" + side.ToLowerInvariant();
 
     public string Id => AnalyzerId;
-    public string Name => "ACR MRI phantom (large)";
+    public string Name => "ACR MRI phantom (large or medium)";
     public string Modality => "MR";
 
     public IReadOnlyList<InputRole> Inputs { get; } =
@@ -50,7 +53,7 @@ public sealed class AcrMriLargeAnalyzer : IPhantomAnalyzer
     public IReadOnlyList<StationInfo> Stations { get; } = StationSlices.Select(s => new StationInfo(StationId(s), $"Slice {s}")).ToList();
 
     public IReadOnlyList<QaRoiPreset> RoiPresets { get; } =
-        [new(Acr2005Preset, "ACR 2005", "Uniformity 200 cm² with 1 cm² high and low ROIs; ghosting ROIs 10 cm²")];
+        [new(Acr2005Preset, "ACR 2005", "Uniformity 200 cm² (medium phantom 160 cm²) with 1 cm² high and low ROIs; ghosting ROIs 10 cm²")];
 
     /// <summary>MR windows depend on the image's signal: each analysis sets them (<see cref="PhantomAnalysisResult.Windows"/>).</summary>
     public IReadOnlyList<QaWindow> Windows { get; } = [];
@@ -104,6 +107,11 @@ public sealed class AcrMriLargeAnalyzer : IPhantomAnalyzer
         var fit = new PhantomFit(stations, 0, false, notes);
 
         double water = Slice(7).Water;
+        // the large (190 mm) or the medium (165 mm) phantom, by its width on slice 7
+        var size = AcrMriPhantomSize.Of(MrMeasures.Diameter(Slice(7), 0));
+        readings[PhantomDiameterReading] = size.DiameterMm;
+        if (size == AcrMriPhantomSize.Medium)
+            notes.Add(F($"The medium phantom ({size.DiameterMm:0} mm across, {size.LengthMm:0} mm long): judge it with the ACR MRI medium phantom criteria (geometry ±{size.GeometryToleranceMm:0} mm, PIU 90 %, 85 % at 3 T)."));
         QaWindow full = new("Full", water * 1.2, water * 0.6), edges = new("Edges at half signal", Math.Max(1, water * 0.02), water / 2),
             lowContrast = new("Low contrast", water * 0.3, water * 0.95), background = new("Background", Math.Max(1, water * 0.1), water * 0.05);
         var metrics = new List<QaMetric>();
@@ -116,13 +124,13 @@ public sealed class AcrMriLargeAnalyzer : IPhantomAnalyzer
             && MrMeasures.LocalizerLength(ToPlane(sagittal)) is { } length)
         {
             readings[LengthReading] = length;
-            metrics.Add(Value("geometric:length", geometry, "Length on the localizer", "mm", length, MrMeasures.LengthMm, Math.Abs(length - MrMeasures.LengthMm),
-                F($"Inside end-to-end length, true {MrMeasures.LengthMm:0} mm"), edges));
+            metrics.Add(Value("geometric:length", geometry, "Length on the localizer", "mm", length, size.LengthMm, Math.Abs(length - size.LengthMm),
+                F($"Inside end-to-end length, true {size.LengthMm:0} mm"), edges));
         }
         else
             metrics.Add(Missing("geometric:length", geometry, "Length on the localizer", "mm", "Open the sagittal localizer of the same study in the viewer.", edges));
-        metrics.Add(Diameters("geometric:slice-1", "Diameters, slice 1", 1, Slice(1), [(90, "top–bottom"), (0, "left–right")], edges, readings));
-        metrics.Add(Diameters("geometric:slice-5", "Diameters, slice 5", 5, Slice(5), [(90, "top–bottom"), (0, "left–right"), (45, "diagonal ↘"), (135, "diagonal ↙")], edges, readings));
+        metrics.Add(Diameters("geometric:slice-1", "Diameters, slice 1", 1, Slice(1), [(90, "top–bottom"), (0, "left–right")], edges, readings, size));
+        metrics.Add(Diameters("geometric:slice-5", "Diameters, slice 5", 5, Slice(5), [(90, "top–bottom"), (0, "left–right"), (45, "diagonal ↘"), (135, "diagonal ↙")], edges, readings, size));
 
         metrics.Add(new QaMetric("high-contrast", "High-contrast resolution", "Smallest holes resolved (worse direction)", "mm", null, null, null,
             "Slice 1, magnified 2–4×: the smallest hole size (1.1, 1.0 or 0.9 mm) with all 4 holes of a row (right–left) and of a column (top–bottom) distinct; enter the larger of the two.",
@@ -157,20 +165,20 @@ public sealed class AcrMriLargeAnalyzer : IPhantomAnalyzer
         // uniformity and ghosting (p16–19), slice 7
         var seven = Slice(7);
         double z7 = v.SliceCentresZMm[IndexOf(7)];
-        var u = MrMeasures.Uniformity(seven);
+        var u = MrMeasures.Uniformity(seven, size.LargeRoiMm2);
         readings[PhantomReadings.Mean(UniformityLargeRoi)] = u.LargeMean;
         readings[PhantomReadings.Mean(UniformityHighRoi)] = u.High;
         readings[PhantomReadings.Mean(UniformityLowRoi)] = u.Low;
         metrics.Add(Value("piu", "Uniformity", "Percent integral uniformity", "%", u.Piu, null, u.Piu,
-            F($"High {u.High:0} · low {u.Low:0} (1 cm² ROIs inside the 200 cm² ROI)"), full) with { RoiId = UniformityLargeRoi });
+            F($"High {u.High:0} · low {u.Low:0} (1 cm² ROIs inside the {size.LargeRoiMm2 / 100:0} cm² ROI)"), full) with { RoiId = UniformityLargeRoi });
         var (cx, cy) = seven.ToMm(seven.Centre.Col, seven.Centre.Row);
-        rois.Add(new QaRoi(UniformityLargeRoi, "Uniformity ROI (200 cm²)", StationId(7), z7, cx, cy, Math.Sqrt(MrMeasures.LargeRoiMm2 / Math.PI)));
+        rois.Add(new QaRoi(UniformityLargeRoi, F($"Uniformity ROI ({size.LargeRoiMm2 / 100:0} cm²)"), StationId(7), z7, cx, cy, Math.Sqrt(size.LargeRoiMm2 / Math.PI)));
         var (hx, hy) = seven.ToMm(u.HighAt.Col, u.HighAt.Row);
         var (lx, ly) = seven.ToMm(u.LowAt.Col, u.LowAt.Row);
         double small = Math.Sqrt(MrMeasures.SmallRoiMm2 / Math.PI);
         rois.Add(new QaRoi(UniformityHighRoi, "High signal (1 cm²)", StationId(7), z7, hx, hy, small));
         rois.Add(new QaRoi(UniformityLowRoi, "Low signal (1 cm²)", StationId(7), z7, lx, ly, small));
-        if (MrMeasures.Ghosting(seven, u.LargeMean) is { } ghosting)
+        if (MrMeasures.Ghosting(seven, u.LargeMean, size.OutsideRadiusMm) is { } ghosting)
         {
             metrics.Add(Value("ghosting", "Ghosting", "Ghosting ratio", "", ghosting.Ratio, null, ghosting.Ratio,
                 string.Join(" · ", ghosting.Rois.Select(g => F($"{g.Name} {g.Mean:0.0}"))) + F($" · large ROI {u.LargeMean:0}"), background) with { RoiId = "ghost-top" });
@@ -199,15 +207,15 @@ public sealed class AcrMriLargeAnalyzer : IPhantomAnalyzer
     private static MrPlane ToPlane(QaSlice s) => new(s.Values, s.Rows, s.Columns, s.RowSpacingMm, s.ColumnSpacingMm);
 
     private static QaMetric Diameters(string test, string label, int slice, MrPlane p, (double Angle, string Name)[] directions, QaWindow window,
-        Dictionary<string, double> readings)
+        Dictionary<string, double> readings, AcrMriPhantomSize size)
     {
         var values = directions.Select(d => (d.Name, Value: MrMeasures.Diameter(p, d.Angle))).ToList();
         foreach (var (d, v) in directions.Zip(values))
             if (v.Value is { } mm) readings[DiameterReading(slice, d.Angle)] = mm;
         if (values.Any(v => v.Value is null)) return Missing(test, "Geometric accuracy", label, "mm", "The phantom's edge was not found in every direction.", window);
-        var worst = values.MaxBy(v => Math.Abs(v.Value!.Value - MrMeasures.DiameterMm));
-        string detail = string.Join(" · ", values.Select(v => F($"{v.Name} {v.Value:0.0}"))) + F($" mm; true {MrMeasures.DiameterMm:0} mm");
-        return Value(test, "Geometric accuracy", label, "mm", worst.Value!.Value, MrMeasures.DiameterMm, Math.Abs(worst.Value!.Value - MrMeasures.DiameterMm), detail, window);
+        var worst = values.MaxBy(v => Math.Abs(v.Value!.Value - size.DiameterMm));
+        string detail = string.Join(" · ", values.Select(v => F($"{v.Name} {v.Value:0.0}"))) + F($" mm; true {size.DiameterMm:0} mm");
+        return Value(test, "Geometric accuracy", label, "mm", worst.Value!.Value, size.DiameterMm, Math.Abs(worst.Value!.Value - size.DiameterMm), detail, window);
     }
 
     private static QaMetric Value(string test, string group, string label, string unit, double measured, double? expected, double judged, string detail, QaWindow window) =>

@@ -110,6 +110,38 @@ public class MrMeasuresTests
         Assert.InRange(MrMeasures.Ghosting(ghosted, Water)!.Value.Ratio, 0.045, 0.055);
     }
 
+    [Theory]
+    [InlineData(165, "medium")]
+    [InlineData(190, "large")]
+    public void The_phantom_size_follows_its_width(double diameter, string expected)
+    {
+        var p = Paint((_, _) => Water, diameter: diameter);
+        var size = AcrMriPhantomSize.Of(MrMeasures.Diameter(p, 0));
+        Assert.Equal(expected, size.Name);
+        Assert.Equal(diameter, size.DiameterMm);
+        Assert.Equal("large", AcrMriPhantomSize.Of(null).Name);
+    }
+
+    [Fact]
+    public void The_medium_phantom_has_its_own_criteria_table()
+    {
+        Assert.Equal(Olympus.Simulation.Criteria.CriteriaTables.AcrMriMedium2022, Olympus.Simulation.Criteria.CriteriaTables.ForPhantomDiameter(165));
+        Assert.Equal(Olympus.Simulation.Criteria.CriteriaTables.AcrMri2005, Olympus.Simulation.Criteria.CriteriaTables.ForPhantomDiameter(190));
+        var medium = Olympus.Simulation.Criteria.CriteriaTables.Get(Olympus.Simulation.Criteria.CriteriaTables.AcrMriMedium2022);
+        // PIU 89 % passes the large phantom's 87.5 % but fails the medium phantom's 90 % below 3 T
+        Assert.Equal(Olympus.Simulation.Criteria.CriteriaOutcome.Fail,
+            medium.Evaluate("piu", Olympus.Simulation.Criteria.ProtocolFamily.MrBelowThreeTesla, 89).Outcome);
+    }
+
+    [Fact]
+    public void The_medium_phantom_keeps_room_for_the_ghosting_ROIs_its_smaller_outside_leaves()
+    {
+        // the 165 mm phantom 26 mm right of centre in a 250 mm field: 3 mm past the large phantom's 96 mm outside radius, 10 mm past the medium's 89 mm
+        var p = Paint((_, _) => Water, cx: 26, diameter: 165, outside: (_, _) => 10);
+        Assert.Null(MrMeasures.Ghosting(p, Water));
+        Assert.NotNull(MrMeasures.Ghosting(p, Water, AcrMriPhantomSize.Medium.OutsideRadiusMm));
+    }
+
     [Fact]
     public void Each_ghosting_ROI_carries_its_mean_and_pixel_SD()
     {
