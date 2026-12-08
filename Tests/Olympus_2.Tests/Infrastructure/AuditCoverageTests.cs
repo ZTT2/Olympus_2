@@ -40,7 +40,8 @@ public class AuditCoverageTests
             {
                 ["FacilityName"] = "FacilityName", ["SiteName"] = "SiteName", ["AddressLine1"] = "AddressLine1", ["AddressLine2"] = "AddressLine2",
                 ["City"] = "City", ["State"] = "State", ["ZIP"] = "ZIP", ["Photopath"] = "Photopath", ["Shortcode"] = "Shortcode",
-                ["CurrentTestStatus"] = "CurrentTestStatus", ["Owner"] = "Owner"
+                ["CurrentTestStatus"] = "CurrentTestStatus", ["Owner"] = "Owner",
+                ["Latitude"] = "Latitude", ["Longitude"] = "Longitude"
             },
             new Dictionary<string, string>()),
         new("User", "Models/UserManager.cs", "UpdateProfile", "Users",
