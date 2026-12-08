@@ -18,8 +18,9 @@ public static class AccessRules
     private static readonly string[] AdministratorChildren = ["ClientSites", "UserReleasePins"];
 
     /// <param name="rows">The push's writer, for a client write's sites and links (D305); without it a client write is refused.</param>
+    /// <param name="now">The push's time, for a client write's dates (D305); the current time when not given.</param>
     public static bool CanUpsert(Account account, TableDef table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload,
-        IRowWriter? rows = null)
+        IRowWriter? rows = null, DateTimeOffset? now = null)
     {
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
@@ -32,7 +33,7 @@ public static class AccessRules
         // The client writes of D305: only under a rule, within the account's own sites; never anything else of these tables.
         if (ClientWrites.Covers(table.Name))
             return account.AccessLevel == AccessLevel.Client && rows is not null
-                   && ClientWriteCheck.Allows(account, table, uid, merged, stored, storedPayload, rows);
+                   && ClientWriteCheck.Allows(account, table, uid, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow);
         return OwnsRow(account, table, OwnerOf(table, uid, SyncPayload.Row(merged)), stored);
     }
 

@@ -365,13 +365,14 @@ public static class QualityControl
         if (!check.Active) throw new InvalidOperationException("That check has been retired, so a value can't be recorded for it.");
         if (performed.Date > DateTime.Today) throw new ArgumentException("A check can't be recorded for a future date.", nameof(performed));
         var status = Evaluate(check, value);
-        var by = string.IsNullOrWhiteSpace(performedBy) ? AuditTrail.CurrentUserName : performedBy.Trim();
         using var transaction = Db.BeginWrite(connection);
         // A client account: a technologist of the unit's site, checked in the transaction (the guard runs before anything is written).
         var technologist = ClientAccess.IsClient(GlobalConfig.currentUser)
             ? ClientAccess.EnsureClientOfSite(transaction, ClientAccess.SiteOfUnit(transaction, check.UnitId), technologist: true)
             : null;
         var review = technologist is null ? null : ClientWrites.AwaitingReview;
+        // A technologist's record names the signed-in account, as the sync service sets it (D305); staff may name who did it.
+        var by = technologist?.DisplayName ?? (string.IsNullOrWhiteSpace(performedBy) ? AuditTrail.CurrentUserName : performedBy.Trim());
         var id = (int)Db.Insert(transaction, """
                                 INSERT INTO QcRecords (CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes, ReviewState, EnteredByUserID)
                                 VALUES ($c, $u, $d, $by, $v, $s, $n, $review, $entered)

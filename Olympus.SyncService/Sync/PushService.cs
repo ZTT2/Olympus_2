@@ -116,7 +116,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var merged = SyncPayload.Merge(table, storedPayload, change.Row!, change.Children);
             var row = SyncPayload.Row(merged);
 
-            if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w))
+            if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload, w, now))
             {
                 // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
                 // left stale. A client account gets nothing more (it may not see every such row).
@@ -147,7 +147,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             if (resolution.Status == ChangeStatus.Accepted && resolution.Unchanged && deletedParents.Count == 0)
                 return (new ChangeResult(uid, ChangeStatus.Accepted, stored!.Seq), true);
 
-            // An edit beats a delete (§8.4): the record's delete group and every deleted ancestor come back first.
+            // An edit beats a delete (§8.4): the record's delete group and every deleted ancestor come back first. Never for a
+            // client account (D305): its write is refused instead (ClientWriteCheck already refuses one that names a deleted record).
+            if ((resolution.Restores || deletedParents.Count > 0) && auth.Account.AccessLevel == AccessLevel.Client)
+                return (Rejected(uid, ChangeReason.Forbidden), false);
             if (resolution.Restores || deletedParents.Count > 0)
             {
                 var accepted = resolution.Status == ChangeStatus.Accepted && !resolution.Unchanged;

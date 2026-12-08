@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace Olympus.Sync.Contracts;
@@ -16,7 +17,8 @@ public enum ClientWriteKind
 /// stored record must meet (an update), <see cref="After"/> the condition the record must meet once written.
 /// <see cref="OwnColumn"/> is a link to <c>Users</c> that must name the client account itself. <see cref="TechnologistOnly"/>:
 /// only a client account marked "Can enter Daily QC" (<c>Users.CanEnterDailyQc</c>). <see cref="SameParent"/>: the record the
-/// first link names must belong to the record the second names (a QC check of the same unit).
+/// first link names must belong to the record the second names (a QC check of the same unit). <see cref="NameColumn"/>: a
+/// column holding the account's name as text, which the sync service sets to the account's display name on accept.
 /// </summary>
 public sealed record ClientWriteRule(
     string Table,
@@ -26,7 +28,8 @@ public sealed record ClientWriteRule(
     string? After = null,
     string? OwnColumn = null,
     bool TechnologistOnly = false,
-    (string Link, string Parent)? SameParent = null)
+    (string Link, string Parent)? SameParent = null,
+    string? NameColumn = null)
 {
     public bool Allows(string column) => Columns.Contains(column, StringComparer.OrdinalIgnoreCase);
 }
@@ -36,7 +39,9 @@ public sealed record ClientWriteRule(
 /// checked by the sync service"). Every other write by a client account is refused, by the app (<c>ClientAccess</c>) and by the
 /// sync service on push (<c>forbidden</c>, as for the administrator-only tables of D297). On top of each rule: the record's site
 /// (directly or through its unit or session) must be one of the account's own sites, every link the client sets must point at
-/// a live record of that site (or at the account itself), and a client account never deletes these records.
+/// a live record of that site (or at the account itself), every required link of the record points at a live record, an
+/// update is of a record the account can see, the values pass <see cref="ValueProblem"/>, and a client account never deletes
+/// these records.
 /// </summary>
 public static class ClientWrites
 {
@@ -65,7 +70,7 @@ public static class ClientWrites
         new("ClientRequests", ClientWriteKind.Insert,
             ["SiteID", "UnitID", "Kind", "PreferredFrom", "PreferredTo", "Note", "Status", "CreatedByUserID", "CreatedByName", "CreatedDate"],
             After: "Kind IN ('Visit', 'Retest') AND (Kind = 'Visit' OR UnitID IS NOT NULL) AND Status IN ('" + Open + "', '" + Withdrawn + "')",
-            OwnColumn: "CreatedByUserID"),
+            OwnColumn: "CreatedByUserID", NameColumn: "CreatedByName"),
         new("ClientRequests", ClientWriteKind.Update, ["Status"],
             Before: "Status = '" + Open + "'",
             After: "Status = '" + Withdrawn + "'",
@@ -75,7 +80,7 @@ public static class ClientWrites
         new("QcRecords", ClientWriteKind.Insert,
             ["CheckID", "UnitID", "PerformedDate", "PerformedBy", "ResultValue", "Status", "Notes", "ReviewState", "EnteredByUserID"],
             After: "ReviewState = '" + AwaitingReview + "' AND Status IN ('Pass', 'Fail', 'Recorded') AND PerformedDate IS NOT NULL",
-            OwnColumn: "EnteredByUserID", TechnologistOnly: true, SameParent: ("CheckID", "UnitID")),
+            OwnColumn: "EnteredByUserID", TechnologistOnly: true, SameParent: ("CheckID", "UnitID"), NameColumn: "PerformedBy"),
     ];
 
     private static readonly FrozenSet<string> TableNames = Rules.Select(r => r.Table).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
@@ -125,4 +130,74 @@ public static class ClientWrites
         if (rule.OwnColumn is { } own && SyncPayload.LinkUid(written, own) != userUid) return $"{own} must name the client account itself";
         return null;
     }
+
+    /// <summary>Dates a client writes for something that has happened: never later than tomorrow (clock skew allowed).</summary>
+    private static readonly FrozenSet<string> EventDates =
+        new[] { "AcknowledgedDate", "ClientResponseDate", "CreatedDate", "PerformedDate" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Dates a client writes for something planned (a request's preferred days): any real date.</summary>
+    private static readonly FrozenSet<string> PlanDates = new[] { "PreferredFrom", "PreferredTo" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A date a client writes and the date it may not be before (the stored one, or another the client writes).</summary>
+    private static readonly (string Earlier, string Later)[] DateOrder =
+        [("SentDate", "AcknowledgedDate"), ("NotifiedDate", "ClientResponseDate"), ("PreferredFrom", "PreferredTo")];
+
+    /// <summary>Numbers a client writes (a QC record's value: QC values are numbers; a pass/fail check has none).</summary>
+    private static readonly FrozenSet<string> Numbers = new[] { "ResultValue" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A date as written: an ISO date (<c>yyyy-MM-dd</c>, optionally with a time) that parses, else null.</summary>
+    public static DateTime? ParseDate(string? text) =>
+        text is { Length: >= 10 } && text[4] == '-' && text[7] == '-' && (text.Length == 10 || text[10] is 'T' or ' ')
+        && text[..10].Remove(7, 1).Remove(4, 1).All(char.IsAsciiDigit)
+        && DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d) ? d : null;
+
+    /// <summary>
+    /// The value part of a rule: every date column the client may set is an ISO date that parses; a date of something that
+    /// happened (<see cref="EventDates"/>) is no later than tomorrow by <paramref name="now"/> (UTC, clock skew allowed); an
+    /// acknowledgement is not before the report was sent, an answer not before the site was told, a last preferred day not
+    /// before the first; and a QC value is a number. <paramref name="row"/> is the record as it would be written (an update:
+    /// merged over the stored one). Returns null when allowed, else the reason.
+    /// </summary>
+    public static string? ValueProblem(ClientWriteRule rule, JsonObject row, DateTimeOffset now)
+    {
+        var latest = now.UtcDateTime.Date.AddDays(1);
+        foreach (var column in rule.Columns)
+        {
+            if (row[column] is not JsonValue value) continue;
+            var isEvent = EventDates.Contains(column);
+            if (isEvent || PlanDates.Contains(column))
+            {
+                if (ParseDate(value.TryGetValue<string>(out var text) ? text : null) is not { } date) return $"{column} is not a date";
+                if (isEvent && date.Date > latest) return $"{column} is in the future";
+            }
+            if (Numbers.Contains(column) && !IsNumber(value)) return $"{column} is not a number";
+        }
+        foreach (var (earlier, later) in DateOrder)
+        {
+            if (!rule.Allows(later) || DateOf(row, later) is not { } after || DateOf(row, earlier) is not { } before) continue;
+            if (after.Date < before.Date) return $"{later} is before {earlier}";
+        }
+        return null;
+    }
+
+    private static DateTime? DateOf(JsonObject row, string column) =>
+        row[column] is JsonValue v && v.TryGetValue<string>(out var text) ? ParseDate(text) : null;
+
+    private static bool IsNumber(JsonValue value) =>
+        value.TryGetValue<double>(out var d) ? double.IsFinite(d)
+        : value.TryGetValue<long>(out _) || value.TryGetValue<decimal>(out _)
+          || (value.TryGetValue<string>(out var s) && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var p) && double.IsFinite(p));
+
+    /// <summary>An account's display name: "First Last", falling back to the username (as <c>User.DisplayName</c> in the app).</summary>
+    public static string DisplayName(string? firstName, string? lastName, string? username)
+    {
+        var name = string.Join(" ", new[] { firstName, lastName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return name.Length > 0 ? name : username ?? string.Empty;
+    }
+
+    /// <summary>The display name of a <c>Users</c> row (synced columns).</summary>
+    public static string DisplayName(JsonObject userRow) =>
+        DisplayName(Text(userRow, "FirstName"), Text(userRow, "LastName"), Text(userRow, "Username"));
+
+    private static string? Text(JsonObject row, string column) => row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 }

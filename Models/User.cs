@@ -51,15 +51,8 @@ public class User
     /// <summary>Administrators, physicists and trainees: Sim Rad, CBT, Resources and the DICOM Viewer (D163).</summary>
     public bool CanUseEducationApplications => AccessLevels.CanUseEducationApplications(AccessLevel);
 
-    /// <summary>"First Last", falling back to the username.</summary>
-    public string DisplayName
-    {
-        get
-        {
-            var name = string.Join(" ", new[] { FirstName, LastName }.Where(s => !string.IsNullOrWhiteSpace(s)));
-            return name.Length > 0 ? name : Username ?? string.Empty;
-        }
-    }
+    /// <summary>"First Last", falling back to the username (the sync service names a client account the same way, D305).</summary>
+    public string DisplayName => Olympus.Sync.Contracts.ClientWrites.DisplayName(FirstName, LastName, Username);
 
     public string AccessLevelName => AccessLevels.Name(AccessLevel);
 

@@ -64,18 +64,19 @@ public sealed class ClientWritesTests : IDisposable
     private PushChange Acknowledge(string delivery, string date = "2026-11-09") =>
         Up("ReportDeliveries", delivery, Row(("AcknowledgedDate", date)), _seq[delivery], Clock.At(1));
 
-    private PushChange Respond(string issue, string by, string response = ClientWrites.ServiceBooked) =>
-        Up("TestIssues", issue, Row(("ClientResponse", response), ("ClientResponseDate", "2026-11-09"), ("ClientResponseNote", "Engineer Tuesday"),
+    private PushChange Respond(string issue, string by, string response = ClientWrites.ServiceBooked, string date = "2026-11-09") =>
+        Up("TestIssues", issue, Row(("ClientResponse", response), ("ClientResponseDate", date), ("ClientResponseNote", "Engineer Tuesday"),
             ("ClientResponseBy", Link(by))), _seq[issue], Clock.At(1));
 
     private static PushChange Request(string uid, string site, string by, string? unit = null, string kind = "Visit", string status = ClientWrites.Open) =>
         Up("ClientRequests", uid, Row(("SiteID", Link(site)), ("UnitID", unit is null ? null : Link(unit)), ("Kind", kind), ("PreferredFrom", "2026-12-14"),
             ("PreferredTo", null), ("Note", "Room 2 please"), ("Status", status), ("CreatedByUserID", Link(by)), ("CreatedByName", "Jo"),
-            ("CreatedDate", "2026-12-08 10:00:00"), ("DecisionNote", null), ("DecidedBy", null), ("DecidedDate", null)));
+            ("CreatedDate", "2026-11-08 10:00:00"), ("DecisionNote", null), ("DecidedBy", null), ("DecidedDate", null)));
 
-    private static PushChange QcRecord(string uid, string check, string unit, string by, string? review = ClientWrites.AwaitingReview) =>
-        Up("QcRecords", uid, Row(("CheckID", Link(check)), ("UnitID", Link(unit)), ("PerformedDate", "2026-12-08"), ("PerformedBy", "Tech"),
-            ("ResultValue", 1.5), ("Status", "Recorded"), ("Notes", null), ("ReviewState", review), ("EnteredByUserID", Link(by))));
+    private static PushChange QcRecord(string uid, string check, string unit, string by, string? review = ClientWrites.AwaitingReview,
+        JsonNode? value = null) =>
+        Up("QcRecords", uid, Row(("CheckID", Link(check)), ("UnitID", Link(unit)), ("PerformedDate", "2026-11-08"), ("PerformedBy", "Tech"),
+            ("ResultValue", value ?? JsonValue.Create(1.5)), ("Status", "Recorded"), ("Notes", null), ("ReviewState", review), ("EnteredByUserID", Link(by))));
 
     private static void Forbidden(ChangeResult result) =>
         Assert.Equal((ChangeStatus.Rejected, ChangeReason.Forbidden), (result.Status, result.Reason));
@@ -126,7 +127,7 @@ public sealed class ClientWritesTests : IDisposable
         Assert.Contains("Dr Who", stored);   // the hidden Responsible stays as staff set it
 
         Assert.Equal(ChangeStatus.Accepted, (await client.PushOneAsync(Up("TestIssues", _issueA,
-            Row(("ClientResponse", ClientWrites.Fixed), ("ClientResponseDate", "2026-11-12"), ("ClientResponseBy", Link(me))), accepted.Seq, Clock.At(2)))).Status);
+            Row(("ClientResponse", ClientWrites.Fixed), ("ClientResponseDate", "2026-11-09"), ("ClientResponseBy", Link(me))), accepted.Seq, Clock.At(2)))).Status);
         Assert.Equal(ChangeStatus.Rejected, (await client.PushOneAsync(Del("TestIssues", _issueA, Store.Find(_issueA)!.Seq))).Status);
     }
 
@@ -230,5 +231,126 @@ public sealed class ClientWritesTests : IDisposable
                     $"{rule.Table}.{column}");
             if (rule.OwnColumn is { } own) Assert.Equal("Users", table.Column(own)!.Target);
         }
+    }
+
+    // ------------------------------------------------------------------ deleted records, hidden records, values, names
+
+    /// <summary>Marks a record deleted in the service's store alone, leaving the records that point at it live.</summary>
+    private void MarkDeleted(string uid)
+    {
+        using var w = Store.BeginWrite();
+        var row = w.Find(uid)!;
+        w.Put(row with { Seq = w.AllocateSeq(), Deleted = true, ClientVisible = false }, null);
+        w.Commit();
+    }
+
+    [Fact]
+    public async Task A_client_write_never_changes_or_names_a_deleted_record()
+    {
+        await SetUpAsync();
+        var (tech, techUid) = await ClientAsync("tech", technologist: true);
+
+        MarkDeleted(_checkA);   // an insert linking to a deleted check
+        Forbidden(await tech.PushOneAsync(QcRecord(NewUid(), _checkA, _unitA, techUid)));
+        MarkDeleted(_unitA2);   // an insert linking to a deleted unit (its check is live)
+        Forbidden(await tech.PushOneAsync(QcRecord(NewUid(), _checkA2, _unitA2, techUid)));
+
+        MarkDeleted(_deliveryA);   // an update of a deleted record
+        Forbidden(await tech.PushOneAsync(Acknowledge(_deliveryA)));
+        Assert.True(Store.Find(_deliveryA)!.Deleted);
+    }
+
+    [Fact]
+    public async Task A_client_update_whose_required_parent_was_deleted_is_refused_and_restores_nothing()
+    {
+        await SetUpAsync();
+        var (client, me) = await ClientAsync("cli");
+        var request = NewUid();
+        var added = await client.PushOneAsync(Request(request, _siteA, me));
+        Assert.Equal(ChangeStatus.Accepted, added.Status);
+
+        MarkDeleted(_sessionA);   // the report's session; the delivery itself stays live
+        Forbidden(await client.PushOneAsync(Acknowledge(_deliveryA)));
+        Assert.True(Store.Find(_sessionA)!.Deleted);   // "an edit beats a delete" is not for a client account
+
+        MarkDeleted(_siteA);   // the request's site
+        Forbidden(await client.PushOneAsync(Up("ClientRequests", request, Row(("Status", ClientWrites.Withdrawn)), added.Seq, Clock.At(1))));
+        Assert.True(Store.Find(_siteA)!.Deleted);
+        Assert.Contains(ClientWrites.Open, Store.Find(request)!.Payload);
+    }
+
+    [Fact]
+    public async Task A_client_can_not_answer_a_follow_up_hidden_from_it()
+    {
+        await SetUpAsync();
+        var (client, me) = await ClientAsync("cli");
+        var (draft, hidden) = (NewUid(), NewUid());
+        var pushed = await _admin.PushAsync(TestSession(draft, _unitA, "Draft"), Issue(hidden, draft, "2026-11-02"));
+        Assert.All(pushed.Results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
+        foreach (var r in pushed.Results) _seq[r.Uid] = r.Seq!.Value;
+        Assert.False(Store.Find(hidden)!.ClientVisible);   // told and open, but of a session the site does not see
+
+        Forbidden(await client.PushOneAsync(Respond(hidden, me)));
+    }
+
+    [Fact]
+    public async Task A_clients_dates_are_real_ordered_and_not_in_the_future_and_a_QC_value_is_a_number()
+    {
+        await SetUpAsync();
+        var (client, me) = await ClientAsync("cli");
+        var (tech, techUid) = await ClientAsync("tech", technologist: true);
+
+        Forbidden(await client.PushOneAsync(Acknowledge(_deliveryA, "09/11/2026")));   // not an ISO date
+        Forbidden(await client.PushOneAsync(Acknowledge(_deliveryA, "2026-02-30")));   // does not parse
+        Forbidden(await client.PushOneAsync(Acknowledge(_deliveryA, "2026-11-02")));   // before the report was sent
+        Forbidden(await client.PushOneAsync(Acknowledge(_deliveryA, "2026-11-10")));   // later than tomorrow
+        Forbidden(await client.PushOneAsync(Respond(_issueA, me, date: "2026-11-01")));   // before the site was told
+        Forbidden(await client.PushOneAsync(Respond(_issueA, me, date: "2026-12-25")));
+
+        var late = Request(NewUid(), _siteA, me);
+        late.Row!["PreferredTo"] = "2026-12-01";   // before the first preferred day
+        Forbidden(await client.PushOneAsync(late));
+        var future = Request(NewUid(), _siteA, me);
+        future.Row!["CreatedDate"] = "2027-01-01 10:00:00";
+        Forbidden(await client.PushOneAsync(future));
+
+        Forbidden(await tech.PushOneAsync(QcRecord(NewUid(), _checkA, _unitA, techUid, value: "high")));
+        var tomorrow = QcRecord(NewUid(), _checkA, _unitA, techUid);
+        tomorrow.Row!["PerformedDate"] = "2026-11-12";
+        Forbidden(await tech.PushOneAsync(tomorrow));
+
+        Assert.Equal(ChangeStatus.Accepted, (await client.PushOneAsync(Acknowledge(_deliveryA, "2026-11-09T00:00:00.0000000"))).Status);
+        Assert.Equal(ChangeStatus.Accepted, (await client.PushOneAsync(Respond(_issueA, me, date: "2026-11-02"))).Status);
+        Assert.Equal(ChangeStatus.Accepted, (await tech.PushOneAsync(QcRecord(NewUid(), _checkA, _unitA, techUid, value: 2))).Status);
+    }
+
+    [Fact]
+    public async Task The_service_names_the_account_on_a_request_and_a_QC_record_whatever_the_client_typed()
+    {
+        await SetUpAsync();
+        var (client, me) = await ClientAsync("cli");
+        var (tech, techUid) = await ClientAsync("tech", technologist: true);
+        var (request, record) = (NewUid(), NewUid());
+
+        Assert.Equal(ChangeStatus.Accepted, (await client.PushOneAsync(Request(request, _siteA, me))).Status);   // typed "Jo"
+        Assert.Equal("cli", SyncPayload.Row(JsonNode.Parse(Store.Find(request)!.Payload)!.AsObject())["CreatedByName"]!.GetValue<string>());
+        Assert.Equal(ChangeStatus.Accepted, (await tech.PushOneAsync(QcRecord(record, _checkA, _unitA, techUid))).Status);   // typed "Tech"
+        Assert.Equal("tech", SyncPayload.Row(JsonNode.Parse(Store.Find(record)!.Payload)!.AsObject())["PerformedBy"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_client_can_not_move_its_request_to_another_site_or_unit()
+    {
+        await SetUpAsync();
+        var (client, me) = await ClientAsync("cli", sites: [_siteA, _siteB]);
+        var request = NewUid();
+        var added = await client.PushOneAsync(Request(request, _siteA, me));
+        Assert.Equal(ChangeStatus.Accepted, added.Status);
+
+        Forbidden(await client.PushOneAsync(Up("ClientRequests", request,
+            Row(("SiteID", Link(_siteB)), ("Status", ClientWrites.Withdrawn)), added.Seq, Clock.At(1))));
+        Forbidden(await client.PushOneAsync(Up("ClientRequests", request,
+            Row(("UnitID", Link(_unitA2)), ("Status", ClientWrites.Withdrawn)), added.Seq, Clock.At(1))));
+        Assert.Contains(_siteA, Store.Find(request)!.Payload);
     }
 }

@@ -9,17 +9,26 @@ namespace Olympus.SyncService.Sync;
 /// The sync service's check of a client account's write to a table of <see cref="ClientWrites"/> (D305). Allowed only when a
 /// rule covers it (<see cref="ClientWrites.ColumnProblem"/>: columns, states and the account's own link), the record's site
 /// is one of the account's sites, every link the client set points at a live record of that same site (or at the account
-/// itself), a QC record's check belongs to its unit, and a technologist-only rule meets a technologist's account. Anything
-/// else is refused (<c>forbidden</c>), as a non-administrator's change to an administrator-only table is (D297).
+/// itself), every required link (and the link the record's site comes through) points at a live record, so a client write
+/// never brings back a deleted record (§8.4's "an edit beats a delete" is for staff), an update is of a record the account can
+/// see (the pull's own rule), the values pass <see cref="ClientWrites.ValueProblem"/>, a QC record's check belongs to its
+/// unit, and a technologist-only rule meets a technologist's account. Anything else is refused (<c>forbidden</c>), as a
+/// non-administrator's change to an administrator-only table is (D297). On accept, a rule's name column is set to the
+/// account's display name (it is never the client's free text).
 /// </summary>
 public static class ClientWriteCheck
 {
-    /// <summary>True when the client account may write <paramref name="merged"/> over <paramref name="stored"/>.</summary>
+    /// <summary>
+    /// True when the client account may write <paramref name="merged"/> over <paramref name="stored"/> at <paramref name="now"/>.
+    /// When true, the rule's name column of <paramref name="merged"/> holds the account's display name.
+    /// </summary>
     public static bool Allows(Account account, TableDef table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload,
-        IRowWriter rows)
+        IRowWriter rows, DateTimeOffset now)
     {
         if (account.UserUid is not { } me) return false;
         if (stored is { Deleted: true }) return false;   // a deleted record never comes back from a client
+        // Only a record the account can see (as the pull decides): never one hidden from its sites' view.
+        if (stored is not null && !stored.ClientVisible && (stored.OwnerUid is null || stored.OwnerUid != me)) return false;
         var kind = stored is null ? ClientWriteKind.Insert : ClientWriteKind.Update;
         if (ClientWrites.Find(table.Name, kind) is not { } rule) return false;
 
@@ -29,6 +38,7 @@ public static class ClientWriteCheck
         var row = SyncPayload.Row(merged);
         var before = storedPayload is null ? null : SyncPayload.Row(storedPayload);
         if (ClientWrites.ColumnProblem(rule, row, before, me) is not null) return false;
+        if (ClientWrites.ValueProblem(rule, row, now) is not null) return false;
 
         if (rows.Find(me) is not { Deleted: false } user) return false;
         var userRow = SyncPayload.Row(JsonNode.Parse(user.Payload)!.AsObject());
@@ -51,9 +61,29 @@ public static class ClientWriteCheck
             if (linked.SiteUid != site) return false;
         }
 
+        // Every required link, and the link the site comes through, points at a live record: the push would otherwise bring
+        // a deleted parent and its ancestors back on the client's behalf.
+        foreach (var column in table.Columns.Where(c => c.Kind == ColumnKind.Link && (!c.Optional || SiteLinks(table).Contains(c.Name))))
+        {
+            if (SyncPayload.LinkUid(row, column.Name) is not { } target)
+            {
+                if (!column.Optional) return false;
+                continue;
+            }
+            if (SyncSchema.Find(column.Target!) is not { IsRecord: true }) continue;
+            if (rows.Find(target) is not { Deleted: false }) return false;
+        }
+
         if (rule.SameParent is { } same
             && (SyncPayload.LinkUid(row, same.Link) is not { } child || rows.Find(child)?.ParentUid != SyncPayload.LinkUid(row, same.Parent)))
             return false;
+
+        if (rule.NameColumn is { } name) row[name] = ClientWrites.DisplayName(userRow);
         return true;
     }
+
+    /// <summary>The link columns a table's site path starts with (<c>SessionID</c> of <c>SessionID&gt;TestSessions.UnitID&gt;…</c>).</summary>
+    private static HashSet<string> SiteLinks(TableDef table) =>
+        (table.SitePath ?? "").Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        .Select(a => a.Split('.')[0].Split('>')[0]).ToHashSet(StringComparer.OrdinalIgnoreCase);
 }

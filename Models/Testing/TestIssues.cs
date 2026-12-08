@@ -110,15 +110,17 @@ public static class TestIssues
         using var transaction = Db.BeginWrite(connection);
         var issue = Db.Query(transaction, """
                                           SELECT CAST(u.SiteID AS INTEGER), i.NotifiedDate IS NOT NULL AND i.ResolvedDate IS NULL AND s.Status = 'Complete',
-                                                 i.ClientResponse, i.ClientResponseDate, i.ClientResponseNote
+                                                 i.ClientResponse, i.ClientResponseDate, i.ClientResponseNote, i.NotifiedDate
                                           FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID JOIN Units u ON u.ID = s.UnitID
                                           WHERE i.ID = $id AND i.VerificationID IS NULL
-                                          """, r => (Site: r.Int(0), Open: r.Bool(1) == true, Kind: r.Str(2), Date: r.Str(3), Note: r.Str(4)),
+                                          """, r => (Site: r.Int(0), Open: r.Bool(1) == true, Kind: r.Str(2), Date: r.Str(3), Note: r.Str(4), Notified: r.Date(5)),
             ("$id", issueId)).FirstOrDefault();
         var user = ClientAccess.EnsureClientOfSite(transaction, issue.Site);
         if (!issue.Open) throw new InvalidOperationException("Only an open follow-up your site was told about can be answered.");
         if (!ClientResponses.Contains(response)) throw new ArgumentException("Choose Service booked or Fixed.", nameof(response));
         if (date.Date > DateTime.Today) throw new ArgumentException("The date can't be in the future.", nameof(date));
+        if (issue.Notified is { } told && date.Date < told.Date)
+            throw new ArgumentException("The date can't be before your site was told about the follow-up.", nameof(date));
         var day = date.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var trimmed = note.NullIfBlank();
         Db.Execute(transaction, """

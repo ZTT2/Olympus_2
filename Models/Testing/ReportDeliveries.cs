@@ -112,6 +112,7 @@ public static class ReportDeliveries
         if (!session.Signed || sent.Count == 0 || sent[0].Sent is null)
             throw new InvalidOperationException("Only a signed report that was sent to your site can be acknowledged.");
         if (sent[0].Acknowledged is not null) throw new InvalidOperationException("This report has already been acknowledged.");
+        if (date.Date > DateTime.Today) throw new ArgumentException("The date can't be in the future.", nameof(date));
         var day = date.Date < sent[0].Sent!.Value.Date ? sent[0].Sent!.Value.Date : date.Date;   // never before it was sent
         Db.Execute(transaction, "UPDATE ReportDeliveries SET AcknowledgedDate = $d WHERE SessionID = $id AND AcknowledgedDate IS NULL",
             ("$id", sessionId), ("$d", day));

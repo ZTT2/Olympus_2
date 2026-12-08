@@ -245,4 +245,28 @@ public class ClientWritesTests
         GlobalConfig.currentUser = trainee;
         Assert.Throws<UnauthorizedAccessException>(() => QualityControl.Record(check, Today, 1, null));
     }
+
+    [Fact]
+    public void A_clients_dates_and_names_meet_the_sync_services_rules_before_anything_is_written()
+    {
+        using var db = TestDatabase.Create();
+        var seed = SeedSites(db);
+        var session = Session(seed.NorthUnit);
+        ReportDeliveries.MarkSent(session, Today.AddDays(-5));
+        var issue = Issue(Session(seed.NorthUnit));   // told on 2026-12-01
+        var check = QualityControl.AddCheck(new QcCheck { UnitId = seed.NorthUnit.id!.Value, Name = "Noise" });
+        var tech = Add(seed, "tech", AccessLevels.Client, dailyQc: true, seed.North);
+
+        GlobalConfig.currentUser = tech;
+        Assert.Throws<ArgumentException>(() => ReportDeliveries.AcknowledgeAsClient(session, Today.AddDays(2)));   // in the future
+        Assert.Null(ReportDeliveries.All()[session].AcknowledgedDate);
+        Assert.Throws<ArgumentException>(() => TestIssues.RespondAsClient(issue, ClientWrites.Fixed, new DateTime(2026, 11, 30), null));   // before told
+        Assert.Throws<ArgumentException>(() => TestIssues.RespondAsClient(issue, ClientWrites.Fixed, Today.AddDays(2), null));
+
+        // The technologist's record names the signed-in account, whatever was typed (the sync service sets the same name).
+        Assert.Equal("tech", QualityControl.Record(check, Today, 2, "Someone else").PerformedBy);
+        var request = ClientRequests.Add(seed.North, null, ClientRequests.Visit, null, null, null, DateTime.Now);
+        Assert.Equal(tech.DisplayName, ClientRequests.Get(request)!.CreatedByName);
+        Assert.Equal(tech.DisplayName, ClientWrites.DisplayName(tech.FirstName, tech.LastName, tech.Username));
+    }
 }
