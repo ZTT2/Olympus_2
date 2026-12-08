@@ -45,6 +45,7 @@ public partial class App : Application
         collection.AddSingleton<ResourceViewModel>();
         collection.AddTransient<ShieldingViewModel>();
         collection.AddTransient<ClientReportViewerViewModel>();
+        collection.AddTransient<ClientDashboardViewModel>();
         collection.AddTransient<TestEquipmentViewModel>();
         collection.AddTransient<QualityControlViewModel>();
         collection.AddTransient<DosimetryViewModel>();
@@ -77,6 +78,7 @@ public partial class App : Application
             ApplicationPageNames.Cbt => new CbtViewModel(),
             ApplicationPageNames.SimPhysics => new SimPhysicsViewModel(),
             ApplicationPageNames.SiteWorkspace => x.GetRequiredService<SiteWorkspaceViewModel>(),
+            ApplicationPageNames.ClientDashboard => x.GetRequiredService<ClientDashboardViewModel>(),
             _ => throw new InvalidOperationException()
         });
         collection.AddSingleton<PageFactory>();

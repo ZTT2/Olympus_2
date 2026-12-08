@@ -67,7 +67,7 @@ public class SyncSchemaTests
         Assert.Equal(49, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents, ClinicalProtocols
         Assert.Equal(44, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents, ClinicalProtocols; ImageSeries and ImageAnnotations have one
         Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations" or "SimulatedStudies" or "SimulationReconstructions" or "SimRadScanScores");
-        Assert.Equal(22, SyncSchema.Version);                                        // 22: CbtNodes.Icon; 21: CbtNodes; 20: component seed marker syncs (D282); 19: ClinicalProtocols; 7: QcChecks.WorkingDays (D128); 8: TestSessions.FormulaRules (WP-69); 9: ReleaseItemTemplates (D141); 10: ShieldingDesigns group A, JSON paths (D145); 11: client row filters, RefuseLockedDelete (D147); 12: Sim Med storage (D152); 13: seed markers sync (D166); 14: a child row's own Uid travels (D200); 15: DoseNotificationLevels; 17: SimRadScanScores local only (D270); 18: Units service status and lifecycle fields
+        Assert.Equal(23, SyncSchema.Version);                                        // 23: client dashboard filters and client-hidden columns (ADD-014); 22: CbtNodes.Icon; 21: CbtNodes; 20: component seed marker syncs (D282); 19: ClinicalProtocols; 7: QcChecks.WorkingDays (D128); 8: TestSessions.FormulaRules (WP-69); 9: ReleaseItemTemplates (D141); 10: ShieldingDesigns group A, JSON paths (D145); 11: client row filters, RefuseLockedDelete (D147); 12: Sim Med storage (D152); 13: seed markers sync (D166); 14: a child row's own Uid travels (D200); 15: DoseNotificationLevels; 17: SimRadScanScores local only (D270); 18: Units service status and lifecycle fields
         Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
@@ -121,6 +121,40 @@ public class SyncSchemaTests
                     .Single(c => c.Name == column.Name).NotNull;
                 Assert.True(!notNull || column.Placeholder is not null, $"{table.Name}.{column.Name} is NOT NULL and local only: it needs a placeholder");
             }
+    }
+
+    [Fact]
+    public void A_client_hidden_column_is_nullable_has_a_default_or_has_a_placeholder()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        using var connection = db.Open();
+        foreach (var table in SyncSchema.Tables)
+            foreach (var column in table.Columns.Where(c => c.ClientHidden))
+            {
+                var info = Db.Query(connection, $"PRAGMA table_info({table.Name})",
+                        r => (Name: r.GetString(1), NotNull: r.GetInt32(3) == 1, HasDefault: !r.IsDBNull(4)))
+                    .Single(c => c.Name == column.Name);
+                Assert.True(!info.NotNull || info.HasDefault || column.Placeholder is not null,
+                    $"{table.Name}.{column.Name} is NOT NULL and hidden from clients: it needs a placeholder");
+            }
+    }
+
+    [Fact]
+    public void The_client_dashboard_decision_is_in_the_catalogue()
+    {
+        // ADD-014: a client sees a planned visit's date, site and units, and a told follow-up without its owner or resolution.
+        var tasks = SyncSchema.Find("CalendarTasks")!;
+        foreach (var name in new[] { "Name", "Description", "Notes", "AssignedUserID", "CreatedByUserID", "AssignedUserName", "FollowUpID" })
+            Assert.True(tasks.Column(name)!.ClientHidden, $"CalendarTasks.{name} is hidden from clients");
+        foreach (var name in new[] { "StartAt", "EndAt", "UnitID", "SiteID", "IsScheduled", "IsCompleted" })
+            Assert.False(tasks.Column(name)!.ClientHidden, $"CalendarTasks.{name} reaches clients");
+        Assert.True(SyncSchema.Find("CalendarTaskAttachments")!.HiddenFromClients);
+        Assert.Null(tasks.ParentLink);                                               // deleting a site or unit keeps its tasks
+
+        var issues = SyncSchema.Find("TestIssues")!;
+        Assert.True(issues.Column("Responsible")!.ClientHidden);
+        Assert.True(issues.Column("Resolution")!.ClientHidden);
+        Assert.False(issues.Column("Severity")!.ClientHidden);
     }
 
     [Fact]

@@ -45,6 +45,7 @@ public sealed class PageScreenshotTests
         (ApplicationPageNames.ReportTemplates, "GoToReportTemplatesCommand"),
         (ApplicationPageNames.Admin, "GoToAdminCommand"),
         (ApplicationPageNames.Settings, "GoToSettingsCommand"),
+        (ApplicationPageNames.ClientDashboard, "GoToClientDashboardCommand"),
         (ApplicationPageNames.ClientReportViewer, "GoToClientReportViewerCommand"),
     ];
 
@@ -65,6 +66,7 @@ public sealed class PageScreenshotTests
         ApplicationPageNames.Admin => new AdminViewModel(),
         ApplicationPageNames.TestSuites => new TestSuitesViewModel(),
         ApplicationPageNames.Settings => new SettingsViewModel(),
+        ApplicationPageNames.ClientDashboard => new ClientDashboardViewModel(),
         ApplicationPageNames.ClientReportViewer => new ClientReportViewerViewModel(),
         ApplicationPageNames.TestEquipment => new TestEquipmentViewModel(),
         ApplicationPageNames.QualityControl => new QualityControlViewModel(),

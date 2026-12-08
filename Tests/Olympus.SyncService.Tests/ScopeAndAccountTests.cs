@@ -90,6 +90,62 @@ public sealed class ScopeAndAccountTests : IDisposable
     }
 
     [Fact]
+    public async Task A_client_pulls_its_planned_visits_and_told_follow_ups_without_the_hidden_fields()
+    {
+        var admin = await AdminAsync();
+        var (siteA, siteB, unitA, unitB, session, draft) = (NewUid(), NewUid(), NewUid(), NewUid(), NewUid(), NewUid());
+        await admin.PushAsync(Site(siteA, "A"), Site(siteB, "B"), Unit(unitA, siteA, "SN-A"), Unit(unitB, siteB, "SN-B"),
+            TestSession(session, unitA, "Complete"), TestSession(draft, unitA));
+
+        static PushChange Task(string uid, JsonObject where, int scheduled = 1, int completed = 0, JsonObject? children = null)
+        {
+            var row = Row(("Name", "Swap the CT tube"), ("Notes", "Bring the spare"), ("StartAt", "2027-01-05 09:00"), ("EndAt", "2027-01-05 12:00"),
+                ("IsScheduled", scheduled), ("IsCompleted", completed), ("CreatedAt", "2026-12-01"));
+            foreach (var (k, v) in where) row[k] = v?.DeepClone();
+            return Up("CalendarTasks", uid, row, children: children);
+        }
+
+        static PushChange Issue(string uid, string sessionUid, string? notified) =>
+            Up("TestIssues", uid, Row(("SessionID", Link(sessionUid)), ("TestID", "T1"), ("TestName", "Noise"), ("Severity", "Major"),
+                ("NotifiedDate", notified), ("Responsible", "Service engineer"), ("OpenedDate", "2026-11-30"), ("Resolution", "Pending parts")));
+
+        var (byUnit, bySite, otherSite, done, unscheduled) = (NewUid(), NewUid(), NewUid(), NewUid(), NewUid());
+        var (told, untold, fromDraft) = (NewUid(), NewUid(), NewUid());
+        var attachments = new JsonObject
+        {
+            ["CalendarTaskAttachments"] = new JsonArray(Row(("FileName", "quote.pdf"), ("ContentType", "application/pdf"), ("AddedAt", "2026-12-01")))
+        };
+        await admin.PushAsync(Task(byUnit, Row(("UnitID", Link(unitA))), children: attachments), Task(bySite, Row(("SiteID", Link(siteA)))),
+            Task(otherSite, Row(("UnitID", Link(unitB)))), Task(done, Row(("UnitID", Link(unitA))), completed: 1),
+            Task(unscheduled, Row(("SiteID", Link(siteA))), scheduled: 0),
+            Issue(told, session, "2026-12-01"), Issue(untold, session, null), Issue(fromDraft, draft, "2026-12-01"));
+        var (client, _) = await AccountAsync(admin, "cli", AccessLevel.Client, siteA);
+
+        var pulled = await client.PullAllAsync();
+        var upserts = pulled.Where(c => c.Op == SyncOp.Upsert).ToDictionary(c => c.Uid);
+        Assert.True(upserts.ContainsKey(byUnit) && upserts.ContainsKey(bySite) && upserts.ContainsKey(told));
+        foreach (var hidden in new[] { otherSite, done, unscheduled, untold, fromDraft }) Assert.False(upserts.ContainsKey(hidden));
+        Assert.DoesNotContain(pulled, c => c.Uid == otherSite);                                 // outside its scope: nothing at all
+
+        var visit = upserts[byUnit];
+        Assert.Equal("2027-01-05 09:00", visit.Row!["StartAt"]!.GetValue<string>());
+        Assert.Equal(unitA, visit.Row["UnitID"]!["uid"]!.GetValue<string>());
+        foreach (var column in new[] { "Name", "Notes", "AssignedUserID", "CreatedByUserID" }) Assert.False(visit.Row.ContainsKey(column), column);
+        Assert.False(visit.Children?.ContainsKey("CalendarTaskAttachments") ?? false);
+
+        var followUp = upserts[told].Row!;
+        Assert.Equal("Major", followUp["Severity"]!.GetValue<string>());
+        Assert.False(followUp.ContainsKey("Responsible"));
+        Assert.False(followUp.ContainsKey("Resolution"));
+
+        // Staff pull the same records whole.
+        var staff = (await admin.PullAllAsync()).Where(c => c.Op == SyncOp.Upsert).ToDictionary(c => c.Uid);
+        Assert.Equal("Swap the CT tube", staff[byUnit].Row!["Name"]!.GetValue<string>());
+        Assert.Single(staff[byUnit].Children!["CalendarTaskAttachments"]!.AsArray());
+        Assert.Equal("Pending parts", staff[told].Row!["Resolution"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task A_client_pushes_only_its_own_profile_and_presets()
     {
         var admin = await AdminAsync();
@@ -298,13 +354,14 @@ public sealed class ScopeAndAccountTests : IDisposable
     [Fact]
     public void Client_accounts_pull_only_the_tables_the_Client_Report_Viewer_shows_and_the_reference_data()
     {
-        Assert.Equal(new[] { "ClinicalProtocols", "DoseReports", "ImageAnnotations", "ImageSeries", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
-            "TestSessions", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
+        // CalendarTasks and TestIssues: the Client Dashboard's planned visits and told follow-ups (ADD-014), their hidden columns stripped.
+        Assert.Equal(new[] { "CalendarTasks", "ClinicalProtocols", "DoseReports", "ImageAnnotations", "ImageSeries", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
+            "TestIssues", "TestSessions", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
-        // §10.2: never other accounts, the audit trail, calendar tasks or test instruments.
-        foreach (var never in new[] { "AuditLog", "CalendarTasks", "TestInstruments", "Users", "QcChecks", "QcRecords", "ShieldingVerifications" })
+        // §10.2: never other accounts, the audit trail, task attachments or test instruments.
+        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "QcChecks", "QcRecords", "ShieldingVerifications" })
             Assert.DoesNotContain(never, ClientScopes.SiteTables.Concat(ClientScopes.GlobalTables));
     }
 }

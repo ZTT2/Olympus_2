@@ -387,4 +387,25 @@ public sealed class CheckpointTests
         Assert.Contains(translator.Unresolved, u => u.TargetUid == missing && u.Column == "TestID");
         transaction.Rollback();
     }
+
+    [Fact]
+    public async Task A_planned_visit_pulled_without_its_client_hidden_columns_is_stored_with_their_placeholders()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var applier = new SyncApplier(a.Context);
+        // What a client pulls of a calendar task (ADD-014): no name, notes, assignee or creator. The app enforces foreign keys, so
+        // the hidden assignee is a real local account.
+        var visit = new Olympus.Sync.Contracts.PulledChange("CalendarTasks", Olympus.Sync.Contracts.SyncUid.New(), 9, Olympus.Sync.Contracts.SyncOp.Upsert,
+            DateTimeOffset.UtcNow, Row: new System.Text.Json.Nodes.JsonObject
+            {
+                ["StartAt"] = "2027-01-05T09:00:00", ["EndAt"] = "2027-01-05T12:00:00", ["CreatedAt"] = "2026-12-01T10:00:00", ["IsCompleted"] = 0,
+                ["IsScheduled"] = 1
+            });
+
+        await applier.ApplyAsync([visit], TestContext.Current.CancellationToken);
+        Assert.Equal(1, Count(a, "SELECT COUNT(*) FROM CalendarTasks WHERE Uid = $u AND Name = 'Planned visit' AND AssignedUserID IN (SELECT ID FROM Users) AND CreatedByUserID = 0 AND Notes IS NULL",
+            ("$u", visit.Uid)));
+        Assert.Equal(0, Count(a, "SELECT COUNT(*) FROM SyncConflicts"));
+    }
 }

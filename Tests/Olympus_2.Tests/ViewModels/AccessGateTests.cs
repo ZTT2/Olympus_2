@@ -85,7 +85,7 @@ public class AccessGateTests
             SignIn(who);
             var home = NewHome();
             var start = home.CurrentPageName;
-            Assert.Equal(who == "client" ? ApplicationPageNames.ClientReportViewer : ApplicationPageNames.Settings, start);
+            Assert.Equal(who == "client" ? ApplicationPageNames.ClientDashboard : ApplicationPageNames.Settings, start);
 
             foreach (var (name, _, command) in PhysicistPages)
             {

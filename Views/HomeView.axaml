@@ -219,6 +219,14 @@
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
                                Text="CLIENT APPLICATIONS" />
+                    <shadUi:SidebarItem Content="Client Dashboard" Route="ClientDashboard" Command="{Binding GoToClientDashboardCommand}"
+                                        ToolTip.Tip="Client Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="LayoutDashboard" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem Content="Client Report Viewer" Route="ClientReportViewer" Command="{Binding GoToClientReportViewerCommand}"
                                         ToolTip.Tip="Client Report Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>

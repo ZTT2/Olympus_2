@@ -351,6 +351,7 @@ public class ClientAccessTests
             ApplicationPageNames.Settings => new SettingsViewModel(),
             ApplicationPageNames.Admin => new AdminViewModel(),
             ApplicationPageNames.ClientReportViewer => new ClientReportViewerViewModel(),
+            ApplicationPageNames.ClientDashboard => new ClientDashboardViewModel(),
             _ => new DashboardViewModel()
         });
         return new MainViewModel(factory);
@@ -368,8 +369,8 @@ public class ClientAccessTests
         var home = Assert.IsType<HomeViewModel>(main.CurrentPage);
         Assert.False(main.CanUsePhysicistApplications);
         Assert.False(main.IsAdministrator);
-        Assert.IsType<ClientReportViewerViewModel>(home.CurrentView);   // starts on the client page
-        Assert.Equal("Client Report Viewer", home.ViewTitleName);
+        Assert.IsType<ClientDashboardViewModel>(home.CurrentView);      // starts on the Client Dashboard (D296)
+        Assert.Equal("Client Dashboard", home.ViewTitleName);
 
         // None of the physicist pages (or Admin) open, however they're asked for.
         home.GoToDashboardCommand.Execute(null);
@@ -377,8 +378,10 @@ public class ClientAccessTests
         home.GoToShieldingCommand.Execute(null);
         home.GoToResourcesCommand.Execute(null);
         home.GoToAdminCommand.Execute(null);
+        Assert.IsType<ClientDashboardViewModel>(home.CurrentView);
+        Assert.Equal("Client Dashboard", home.ViewTitleName);
+        home.GoToClientReportViewerCommand.Execute(null);
         Assert.IsType<ClientReportViewerViewModel>(home.CurrentView);
-        Assert.Equal("Client Report Viewer", home.ViewTitleName);
         home.GoToSettingsCommand.Execute(null);
         Assert.IsType<SettingsViewModel>(home.CurrentView);           // and their own settings
 

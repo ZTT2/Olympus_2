@@ -526,7 +526,10 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
         return null;
     }
 
-    /// <summary>Values for NOT NULL columns a pulled payload never carries: a local-only placeholder (§4.2), the unusable hash (D137).</summary>
+    /// <summary>
+    /// Values for NOT NULL columns a pulled payload never carries: a local-only placeholder (§4.2), the unusable hash (D137), a
+    /// client-hidden column's placeholder.
+    /// </summary>
     private IEnumerable<(string Column, object? Value)> NewRowDefaults(TableDef table, List<(string Column, object? Value)> given)
     {
         var have = Columns(table.Name);
@@ -538,8 +541,18 @@ internal sealed class SyncTranslator(SqliteTransaction transaction, string asset
             else if (table.Name == "Users" && column.Name == "Password") yield return (column.Name, PasswordHasher.Unusable);
             else if (table.Name == "Users" && column.Name == "PasswordResetFlag") yield return (column.Name, 0L);
             else if (column.Kind == ColumnKind.LocalOnly && column.Placeholder is { } placeholder) yield return (column.Name, placeholder);
+            // A client-hidden column never reaches a client installation (the client-dashboard decision): a NOT NULL one gets its placeholder.
+            else if (column.ClientHidden && column.Placeholder is { } hiddenPlaceholder)
+                yield return (column.Name, hiddenPlaceholder == SyncSchema.SignedInUserPlaceholder ? SignedInUserId() : (object?)hiddenPlaceholder);
         }
     }
+
+    /// <summary>The signed-in account's Users ID (D192's SyncSession), else the first account's: a hidden assignee that the foreign key accepts.</summary>
+    private long? SignedInUserId() =>
+        (Exists("SyncSession")
+            ? Db.Query(transaction, "SELECT u.ID FROM Users u JOIN SyncSession s ON s.Account = u.Username", r => (long?)r.GetInt64(0)).FirstOrDefault()
+            : null)
+        ?? Db.Query(transaction, "SELECT MIN(ID) FROM Users", r => r.IsDBNull(0) ? null : (long?)r.GetInt64(0)).FirstOrDefault();
 
     // ------------------------------------------------------------------ helpers
 

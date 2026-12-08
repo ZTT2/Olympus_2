@@ -24,5 +24,6 @@ public enum ApplicationPageNames
     Cbt,
     UnlockDatabase,
     SimPhysics,
-    SiteWorkspace
+    SiteWorkspace,
+    ClientDashboard
 }

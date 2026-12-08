@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Data;
+using Olympus_2.Models.Dosimetry;
+using Olympus_2.Models.Testing;
+
+namespace Olympus_2.Models;
+
+/// <summary>One unit on the Client Dashboard: its due item, its work state as a client reads it and what involves it.</summary>
+public sealed record ClientUnitRow(DueItem Due, WorkState Work, bool HasPlannedVisit, int OpenFollowUps)
+{
+    public Units Unit => Due.Unit;
+
+    /// <summary>The status chip: the work state in a client's words (<see cref="ClientDashboard.StateText"/>).</summary>
+    public string StateText => ClientDashboard.StateText(Work, Due);
+
+    public bool IsOverdue => Due.IsOverdue;
+    public bool IsDueSoon => Due.IsDueSoon;
+
+    /// <summary>The unit's make and model (the row's title).</summary>
+    public string Title => Due.UnitLabel;
+
+    /// <summary>Modality, room and serial number under the title (the site is the group's heading).</summary>
+    public string Detail => string.Join(" · ", new[]
+    {
+        Modalities.Normalize(Unit.Modality),
+        string.IsNullOrWhiteSpace(Unit.Room) ? null : $"Room {Unit.Room}",
+        string.IsNullOrWhiteSpace(Unit.SerialNumber) ? null : $"S/N {Unit.SerialNumber}"
+    }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+    /// <summary>"Last tested 3/2/2026 · next due 3/2/2027", or "Never tested".</summary>
+    public string DueText => Due.LastTested is { } last
+        ? $"Last tested {last.ToString("d", CultureInfo.CurrentCulture)} · next due {Due.NextDueDisplay}"
+        : Due.State == DueState.NotScheduled ? "Not tested yet" : "Never tested";
+}
+
+/// <summary>
+/// A planned visit: the day, the site and the units that one or more open scheduled calendar tasks cover. Nothing else
+/// of a task (name, notes, assignee, attachments) is part of it (the client-dashboard decision).
+/// </summary>
+public sealed record PlannedVisit(DateTime Day, int SiteId, string SiteName, IReadOnlyList<Units> Units)
+{
+    /// <summary>"Tue", over the day number.</summary>
+    public string Weekday => Day.ToString("ddd", CultureInfo.CurrentCulture);
+
+    public string DayNumber => Day.ToString("%d", CultureInfo.CurrentCulture);
+
+    /// <summary>"December 15, 2026" (tooltip and screen-reader name).</summary>
+    public string DateText => Day.ToString("D", CultureInfo.CurrentCulture);
+
+    /// <summary>"Whole site" for a visit to the site as a whole; else the units' make and model.</summary>
+    public string UnitsText => Units.Count == 0 ? "Whole site" : string.Join(", ", Units.Select(Models.Units.MakeModelLabel));
+}
+
+/// <summary>An open follow-up the site was told about, without who is responsible or how it was resolved.</summary>
+public sealed record ClientFollowUp(int Id, string TestName, string Severity, DateTime OpenedDate, DateTime NotifiedDate, Units Unit,
+    string SiteName)
+{
+    public string Detail => $"Found {OpenedDate.ToString("d", CultureInfo.CurrentCulture)} · {Units.MakeModelLabel(Unit)} · {SiteName}";
+    public bool IsCritical => Severity == TestIssues.Critical;
+    public bool IsMajor => Severity == TestIssues.Major;
+    public bool IsMinor => !IsCritical && !IsMajor;
+}
+
+/// <summary>A signed test report of a client's unit, with when it was sent and acknowledged.</summary>
+public sealed record ClientReport(int SessionId, Units Unit, string SiteName, DateTime TestDate, string? OverallResult, DateTime? SentDate,
+    DateTime? AcknowledgedDate)
+{
+    public string Title => Units.MakeModelLabel(Unit);
+    public string Detail => $"Tested {TestDate.ToString("d", CultureInfo.CurrentCulture)} · {SiteName}";
+    public string ResultText => string.IsNullOrWhiteSpace(OverallResult) ? "No result" : OverallResult;
+    public bool IsPass => string.Equals(OverallResult, TestStatus.Pass, StringComparison.OrdinalIgnoreCase);
+    public bool IsFail => string.Equals(OverallResult, TestStatus.Fail, StringComparison.OrdinalIgnoreCase);
+    public bool IsOther => !IsPass && !IsFail;
+
+    /// <summary>"Acknowledged 3/4/2026", "Sent 3/2/2026", or "Not sent yet".</summary>
+    public string DeliveryText => AcknowledgedDate is { } ack ? $"Acknowledged {ack.ToString("d", CultureInfo.CurrentCulture)}"
+        : SentDate is { } sent ? $"Sent {sent.ToString("d", CultureInfo.CurrentCulture)}"
+        : "Not sent yet";
+}
+
+/// <summary>Everything the Client Dashboard shows, for the sites it was asked for.</summary>
+public sealed record ClientDashboardData(
+    IReadOnlyList<Sites> Sites,
+    IReadOnlyList<ClientUnitRow> Units,
+    IReadOnlyList<PlannedVisit> Visits,
+    IReadOnlyList<ClientFollowUp> FollowUps,
+    IReadOnlyList<ClientReport> Reports,
+    IReadOnlyList<DashboardChart> Charts)
+{
+    public static readonly ClientDashboardData Empty = new([], [], [], [], [], []);
+}
+
+/// <summary>
+/// The Client Dashboard's reads (the client-dashboard decision): a client's units with their due and work states, the planned
+/// visits, the follow-ups its sites were told about, the signed reports and a few charts, all limited to the sites asked for.
+/// <para>
+/// The two client rules here are copied into the sync catalogue's client row filters (<c>CalendarTasks</c>, <c>TestIssues</c>), so
+/// a client installation holds exactly what this page shows; <c>ClientRowFilterTests</c> keeps them equal. The planned web
+/// portal reads the same queries.
+/// </para>
+/// </summary>
+public static class ClientDashboard
+{
+    /// <summary>How far ahead planned visits are listed.</summary>
+    public const int VisitDays = 90;
+
+    /// <summary>How far back signed reports are listed.</summary>
+    public const int ReportMonths = 12;
+
+    /// <summary>A calendar task a client sees as a planned visit: on the schedule and not completed (the catalogue's filter).</summary>
+    public static bool IsPlannedVisit(bool isScheduled, bool isCompleted) => isScheduled && !isCompleted;
+
+    /// <summary>
+    /// A follow-up a client sees: the site was told about it, and it is about a test session the client sees (Complete). A
+    /// shielding verification's follow-up is not shown: clients don't get verifications (the catalogue's filter).
+    /// </summary>
+    public static bool IsToldFollowUp(DateTime? notifiedDate, string? sessionStatus) =>
+        notifiedDate is not null && string.Equals(sessionStatus, TestSession.Complete, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A work state in a client's words. Awaiting service and Awaiting retest are the practice's own steps: a client reads them
+    /// as "In progress". An overdue unit says by how much ("12 days overdue").
+    /// </summary>
+    public static string StateText(WorkState state, DueItem due) => state switch
+    {
+        WorkState.Done => "Up to date",
+        WorkState.Overdue => due.StateText,
+        WorkState.DueSoon => due.StateText,
+        WorkState.AwaitingRetest or WorkState.AwaitingService => "In progress",
+        _ => UnitWork.Text(state)
+    };
+
+    /// <summary>
+    /// Reads the dashboard for the sites in <paramref name="visibleSiteIds"/> (null: every site, for administrators and
+    /// physicists checking what clients see), narrowed to <paramref name="siteId"/> when one is picked.
+    /// </summary>
+    public static ClientDashboardData Load(IReadOnlySet<int>? visibleSiteIds, int? siteId, DateTime today)
+    {
+        today = today.Date;
+        var sites = EquipmentManager.GetSites()
+            .Where(s => s.SiteID is { } id && (visibleSiteIds is null || visibleSiteIds.Contains(id)))
+            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        var inScope = sites.Select(s => s.SiteID!.Value).Where(id => siteId is null || id == siteId).ToHashSet();
+        if (inScope.Count == 0) return ClientDashboardData.Empty with { Sites = sites };
+
+        var siteNames = sites.ToDictionary(s => s.SiteID!.Value, s => s.Name ?? string.Empty);
+        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } s && inScope.Contains(s)).ToList();
+        var unitsById = units.ToDictionary(u => u.id!.Value);
+        string SiteOf(Units u) => u.SiteID is { } s && siteNames.TryGetValue(s, out var n) ? n : string.Empty;
+
+        var schedule = TestSchedule.GetSchedule(units, sites, today);
+        var work = UnitWork.For(schedule);
+        var visits = Visits(unitsById, inScope, siteNames, today);
+        var followUps = FollowUps(unitsById, SiteOf);
+        var visitUnits = visits.SelectMany(v => v.Units.Count == 0
+            ? units.Where(u => u.SiteID == v.SiteId).Select(u => u.id!.Value)
+            : v.Units.Select(u => u.id!.Value)).ToHashSet();
+        var followUpCounts = followUps.GroupBy(f => f.Unit.id!.Value).ToDictionary(g => g.Key, g => g.Count());
+
+        var rows = schedule.Select(item => new ClientUnitRow(item, work.GetValueOrDefault(item.Unit.id!.Value, WorkState.Done),
+            visitUnits.Contains(item.Unit.id!.Value), followUpCounts.GetValueOrDefault(item.Unit.id!.Value))).ToList();
+        var sessions = CompleteSessions(unitsById, DashboardCharts.FirstMonth(today));
+        var reports = Reports(sessions, unitsById, SiteOf, today);
+        var doseReports = DoseReports.ForSites(inScope).Where(r => r.ExamDate.Date >= DashboardCharts.FirstMonth(today)).ToList();
+
+        return new ClientDashboardData(sites, rows, visits, followUps, reports,
+            Charts(units, schedule, sessions, followUps, doseReports, today));
+    }
+
+    /// <summary>
+    /// The charts a client sees, about its own units only: due states, due dates ahead, time since the last test, modalities,
+    /// tests completed, their results, the told follow-ups and the dose reports. No QC, test equipment, shielding status or
+    /// physicist workload: those are the practice's own work.
+    /// </summary>
+    private static IReadOnlyList<DashboardChart> Charts(IReadOnlyList<Units> units, IReadOnlyList<DueItem> schedule,
+        IReadOnlyList<SessionRow> sessions, IReadOnlyList<ClientFollowUp> followUps, IReadOnlyList<DoseReport> doseReports, DateTime today)
+    {
+        static DashboardChart Yours(DashboardChart chart) =>
+            chart.Note == "All units" ? chart with { Note = "Your units" } : chart;
+
+        return new[]
+        {
+            Yours(DashboardCharts.DueStates(schedule.Select(i => i.State))),
+            DashboardCharts.DueMonths(schedule.Select(i => i.NextDue), today),
+            DashboardCharts.SinceLastTested(schedule.Where(i => i.State != DueState.NotScheduled).Select(i => i.LastTested), today),
+            Yours(DashboardCharts.Modality(units)),
+            DashboardCharts.CompletedPerMonth(DashboardCharts.CountByMonth(sessions.Select(s => s.TestDate)), today),
+            DashboardCharts.OverallResults(sessions.Select(s => s.OverallResult)),
+            DashboardCharts.FollowUps(followUps.Select(f => f.Severity)) with { Note = "Open follow-ups your sites were told about" },
+            DashboardCharts.ExamTypes(doseReports.Select(r => r.ExamType)),
+        };
+    }
+
+    // ------------------------------------------------------------------ reads
+
+    private sealed record SessionRow(int Id, int UnitId, DateTime TestDate, string? OverallResult, bool IsSigned);
+
+    /// <summary>The rows <paramref name="read"/> returns, or none when <paramref name="table"/> does not exist yet.</summary>
+    private static List<T> Rows<T>(string table, Func<SqliteConnection, List<T>> read)
+    {
+        using var connection = Db.Open();
+        return Db.TableExists(connection, table) ? read(connection) : new List<T>();
+    }
+
+    /// <summary>
+    /// Open scheduled tasks linked to a unit or a site in scope, from today to <see cref="VisitDays"/> ahead, one visit per day
+    /// and site. Tasks linked only by name are not counted: on a client installation a task's name never arrives.
+    /// </summary>
+    private static List<PlannedVisit> Visits(IReadOnlyDictionary<int, Units> units, IReadOnlySet<int> sites,
+        IReadOnlyDictionary<int, string> siteNames, DateTime today)
+    {
+        var last = today.AddDays(VisitDays + 1);
+        var tasks = Rows("CalendarTasks", c => Db.Query(c, Db.HasColumn(c, "CalendarTasks", "UnitID")
+                ? "SELECT StartAt, UnitID, SiteID, IsScheduled, IsCompleted FROM CalendarTasks WHERE UnitID IS NOT NULL OR SiteID IS NOT NULL"
+                : "SELECT StartAt, NULL, NULL, 1, IsCompleted FROM CalendarTasks WHERE 0 = 1",
+            r => (Start: r.Date(0), Unit: r.Int(1), Site: r.Int(2), Scheduled: r.Bool(3) ?? true, Completed: r.Bool(4) ?? false)));
+        var visits = new List<(DateTime Day, int Site, Units? Unit)>();
+        foreach (var task in tasks)
+        {
+            if (!IsPlannedVisit(task.Scheduled, task.Completed) || task.Start is not { } start) continue;
+            if (start.Date < today || start.Date >= last) continue;
+            if (task.Unit is { } unitId)
+            {
+                // A task for a unit outside the scope says nothing to this client, even when its site is in scope.
+                if (units.TryGetValue(unitId, out var unit)) visits.Add((start.Date, unit.SiteID!.Value, unit));
+            }
+            else if (task.Site is { } siteId && sites.Contains(siteId))
+            {
+                visits.Add((start.Date, siteId, null));
+            }
+        }
+
+        return visits.GroupBy(v => (v.Day, v.Site))
+            .Select(g =>
+            {
+                // A whole-site task that day covers every unit: the visit lists none, which reads "Whole site".
+                var whole = g.Any(v => v.Unit is null);
+                var listed = whole
+                    ? (IReadOnlyList<Units>)[]
+                    : g.Select(v => v.Unit!).DistinctBy(u => u.id).OrderBy(u => Units.MakeModelLabel(u), StringComparer.CurrentCultureIgnoreCase).ToList();
+                return new PlannedVisit(g.Key.Day, g.Key.Site, siteNames.GetValueOrDefault(g.Key.Site, string.Empty), listed);
+            })
+            .OrderBy(v => v.Day).ThenBy(v => v.SiteName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Open follow-ups of units in scope that the site was told about and whose test session the client sees. Who is responsible
+    /// and the resolution are never read.
+    /// </summary>
+    private static List<ClientFollowUp> FollowUps(IReadOnlyDictionary<int, Units> units, Func<Units, string> siteOf) =>
+        Rows("TestIssues", c => Db.Query(c, """
+                                            SELECT i.ID, i.TestName, i.Severity, i.OpenedDate, i.NotifiedDate, s.UnitID, s.Status
+                                            FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID
+                                            WHERE i.ResolvedDate IS NULL AND i.VerificationID IS NULL
+                                            ORDER BY i.OpenedDate, i.ID
+                                            """,
+                r => (Id: r.Int(0) ?? 0, Test: r.Str(1) ?? string.Empty, Severity: r.Str(2) ?? TestIssues.Major, Opened: r.Date(3),
+                    Notified: r.Date(4), Unit: r.Int(5), Status: r.Str(6))))
+            .Where(f => IsToldFollowUp(f.Notified, f.Status) && f.Unit is { } u && units.ContainsKey(u))
+            .Select(f => new ClientFollowUp(f.Id, f.Test, f.Severity, f.Opened ?? f.Notified!.Value, f.Notified!.Value, units[f.Unit!.Value],
+                siteOf(units[f.Unit!.Value])))
+            .OrderBy(f => Array.IndexOf(new[] { TestIssues.Critical, TestIssues.Major, TestIssues.Minor }, f.Severity) is var i and >= 0 ? i : 3)
+            .ThenBy(f => f.OpenedDate)
+            .ToList();
+
+    /// <summary>Complete test sessions of units in scope since <paramref name="from"/> (what a client installation holds).</summary>
+    private static List<SessionRow> CompleteSessions(IReadOnlyDictionary<int, Units> units, DateTime from) =>
+        Rows("TestSessions", c => Db.Query(c, "SELECT ID, UnitID, TestDate, OverallResult, SignedDate FROM TestSessions WHERE Status = $s",
+                r => (Id: r.Int(0) ?? 0, Unit: r.Int(1), Date: r.Date(2), Result: r.Str(3), Signed: r.Str(4)),
+                ("$s", TestSession.Complete)))
+            .Where(s => s.Unit is { } u && units.ContainsKey(u) && s.Date is { } d && d.Date >= from)
+            .Select(s => new SessionRow(s.Id, s.Unit!.Value, s.Date!.Value.Date, s.Result, !string.IsNullOrWhiteSpace(s.Signed)))
+            .ToList();
+
+    /// <summary>Signed reports of the last <see cref="ReportMonths"/> months, newest first, with their delivery dates.</summary>
+    private static List<ClientReport> Reports(IReadOnlyList<SessionRow> sessions, IReadOnlyDictionary<int, Units> units,
+        Func<Units, string> siteOf, DateTime today)
+    {
+        var from = today.AddMonths(-ReportMonths);
+        using var connection = Db.Open();
+        var deliveries = Db.TableExists(connection, "ReportDeliveries") ? ReportDeliveries.All() : new Dictionary<int, ReportDelivery>();
+        return sessions.Where(s => s.IsSigned && s.TestDate >= from)
+            .OrderByDescending(s => s.TestDate).ThenByDescending(s => s.Id)
+            .Select(s =>
+            {
+                deliveries.TryGetValue(s.Id, out var delivery);
+                return new ClientReport(s.Id, units[s.UnitId], siteOf(units[s.UnitId]), s.TestDate, s.OverallResult, delivery?.SentDate,
+                    delivery?.AcknowledgedDate);
+            })
+            .ToList();
+    }
+}

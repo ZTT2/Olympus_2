@@ -82,4 +82,27 @@ public sealed class ClientRowFilterTests
             Assert.True(appSees.Contains(uidOf[name]) == catalogue, $"series linked to {name}: app {appSees.Contains(uidOf[name])}, catalogue {catalogue}");
         }
     }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void Calendar_tasks_a_client_sees_are_the_planned_visits(bool scheduled, bool completed) =>
+        Assert.Equal(ClientDashboard.IsPlannedVisit(scheduled, completed),
+            SyncSchema.Find("CalendarTasks")!.ClientFilter!.Matches(new JsonObject { ["IsScheduled"] = scheduled ? 1 : 0, ["IsCompleted"] = completed ? 1 : 0 }));
+
+    [Theory]
+    [InlineData(true, TestSession.Complete)]
+    [InlineData(true, TestSession.Draft)]
+    [InlineData(false, TestSession.Complete)]
+    [InlineData(true, null)]
+    public void Follow_ups_a_client_sees_are_those_the_site_was_told_of_from_a_complete_session(bool notified, string? sessionStatus)
+    {
+        var row = new JsonObject { ["NotifiedDate"] = notified ? "2026-12-01" : null };
+        if (sessionStatus is not null) row["SessionID"] = new JsonObject { ["uid"] = "s1" };
+        var catalogue = SyncSchema.Find("TestIssues")!.ClientFilter!.Matches(row,
+            (table, uid) => table == "TestSessions" && uid == "s1" && sessionStatus == TestSession.Complete);
+        Assert.Equal(ClientDashboard.IsToldFollowUp(notified ? new DateTime(2026, 12, 1) : null, sessionStatus), catalogue);
+    }
 }

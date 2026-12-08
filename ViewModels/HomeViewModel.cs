@@ -125,7 +125,7 @@ public partial class HomeViewModel : PageViewModel
     public static bool CanOpenEducationApplications =>
         GlobalConfig.currentUser?.CanUseEducationApplications == true;
 
-    /// <summary>Where each sign-in starts: the Dashboard, Sim Med for trainees, or for clients the Client Report Viewer.</summary>
+    /// <summary>Where each sign-in starts: the Dashboard, Sim Med for trainees, or for clients the Client Dashboard.</summary>
     public void ShowStartPage()
     {
         // A new sign-in never meets the last user's page: the start page opens without asking that page anything. (Sign out
@@ -135,7 +135,7 @@ public partial class HomeViewModel : PageViewModel
         {
             if (CanOpenPhysicistApplications) GoToDashboard();
             else if (GlobalConfig.currentUser is { IsTrainee: true }) GoToSimMed();
-            else if (GlobalConfig.currentUser is not null) GoToClientReportViewer();
+            else if (GlobalConfig.currentUser is not null) GoToClientDashboard();
             else GoToSettings();
         }
         finally
@@ -153,6 +153,28 @@ public partial class HomeViewModel : PageViewModel
     {
         if (GlobalConfig.currentUser is null or { IsTrainee: true }) return;
         Open(ApplicationPageNames.ClientReportViewer, "Client Report Viewer");
+    }
+
+    /// <summary>
+    /// The Client Dashboard (the client-dashboard decision): a client's units, what is overdue and due, planned visits, told
+    /// follow-ups, reports and charts, for its assigned sites. Not for trainees. Its rows open the Client Report Viewer.
+    /// </summary>
+    [RelayCommand]
+    private void GoToClientDashboard()
+    {
+        if (GlobalConfig.currentUser is null or { IsTrainee: true }) return;
+        Open<ClientDashboardViewModel>(ApplicationPageNames.ClientDashboard, "Client Dashboard", dashboard =>
+        {
+            dashboard.OpenRequested -= OpenClientDashboardDestination;
+            dashboard.OpenRequested += OpenClientDashboardDestination;
+        });
+    }
+
+    /// <summary>Opens a Client Dashboard row's site or unit in the Client Report Viewer, on the tab the row names.</summary>
+    internal void OpenClientDashboardDestination(ClientDashboardDestination destination)
+    {
+        GoToClientReportViewer();
+        if (CurrentView is ClientReportViewerViewModel viewer) viewer.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
     }
 
     [RelayCommand]

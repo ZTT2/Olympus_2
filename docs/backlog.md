@@ -490,7 +490,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-014 · Client applications: client dashboard
 - Kind: ADD
-- Status: open
+- Status: fixed (pending)
 - Priority: P2
 - Area: App structure
 - Where: Sidebar › Client applications (next to Client Report Viewer)
@@ -498,10 +498,10 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Expected: A client dashboard similar to the physicist or admin Dashboard: what's overdue, what's due, and when we're planning to go there. Clients see only their units and things that involve their units, plus some graphs or data, "just something that they can actually look at".
 - Repro: n/a
 - Evidence:
-- Acceptance:
+- Acceptance: Signed in as a client with some sites assigned, the app opens on Client Dashboard. Only those sites' units show. The four tiles filter the unit list. Planned visits list only scheduled, open tasks with date, site and units (no task name). Open follow-ups list only ones the site was told about, without Responsible or Resolution. Every row opens the Client Report Viewer on that unit. A client installation's sync copy holds the same rows and no hidden fields (D296).
 - Size: large
 - Depends:
-- Notes: ASK: desktop app only, or also the planned client web portal (`claude/multi-user-sync-plan.md`)? Planned visits would come from calendar tasks, which today match units by name; check what a client may see before showing them.
+- Notes: Built 2026-12-08 (D296, 2.53.0, catalogue 23). Desktop app; the planned web portal can read the same `ClientDashboard` queries. Zack chose limited fields. Open question in the plan doc: Awaiting service/retest shown to clients as "In progress" (built) or by name. Earlier note: ASK: desktop app only, or also the planned client web portal (`claude/multi-user-sync-plan.md`)? Planned visits would come from calendar tasks, which today match units by name; check what a client may see before showing them.
 
 ### ADD-015 · DICOM Viewer: automatic ACR analysis of real CT and MR series
 - Kind: ADD

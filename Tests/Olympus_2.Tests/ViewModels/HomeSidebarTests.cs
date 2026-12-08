@@ -36,7 +36,7 @@ public class HomeSidebarTests
         ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
         ("ReportTemplates", "Report Templates"),
         ("Simulation", "Sim Rad"), ("SimPhysics", "Sim Physics"), ("SimMed", "Sim Med"), ("Cbt", "CBT"),
-        ("ClientReportViewer", "Client Report Viewer"),
+        ("ClientDashboard", "Client Dashboard"), ("ClientReportViewer", "Client Report Viewer"),
     ];
 
     private static readonly string[] SectionLabels = ["PHYSICS TESTING", "RADIATION SAFETY", "PHYSICS TOOLS", "EDUCATION AND TRAINING", "CLIENT APPLICATIONS"];
@@ -89,6 +89,7 @@ public class HomeSidebarTests
             (home.GoToResourcesCommand, ApplicationPageNames.Resource, "Resources"),
             (home.GoToTestSuitesCommand, ApplicationPageNames.TestSuites, "Test Suites"),
             (home.GoToReportTemplatesCommand, ApplicationPageNames.ReportTemplates, "Report Templates"),
+            (home.GoToClientDashboardCommand, ApplicationPageNames.ClientDashboard, "Client Dashboard"),
             (home.GoToClientReportViewerCommand, ApplicationPageNames.ClientReportViewer, "Client Report Viewer"),
             (home.GoToSettingsCommand, ApplicationPageNames.Settings, "Settings"),
             (home.GoToAdminCommand, ApplicationPageNames.Admin, "Administration"),
@@ -139,12 +140,13 @@ public class HomeSidebarTests
     }
 
     [Fact]
-    public void Clients_start_on_the_client_report_viewer_and_cannot_open_physicist_pages()
+    public void Clients_start_on_the_Client_Dashboard_and_cannot_open_physicist_pages()
     {
         using var db = TestDatabase.Create();
         var home = NewHome(AccessLevels.Client);
 
-        Assert.Equal(ApplicationPageNames.ClientReportViewer, home.CurrentPageName);
+        Assert.Equal(ApplicationPageNames.ClientDashboard, home.CurrentPageName);   // D296
+        home.GoToClientReportViewerCommand.Execute(null);
         home.GoToEquipmentManagerCommand.Execute(null);
         home.GoToSiteWorkspaceCommand.Execute(null);
         home.GoToShieldingCommand.Execute(null);
@@ -175,6 +177,7 @@ public class HomeSidebarTests
         home.GoToDosimetryCommand.Execute(null);
         home.GoToTestSuitesCommand.Execute(null);
         home.GoToClientReportViewerCommand.Execute(null);
+        home.GoToClientDashboardCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.SimMed, home.CurrentPageName);
 
         (IRelayCommand Command, ApplicationPageNames Page)[] education =
@@ -331,7 +334,7 @@ public class HomeSidebarTests
         Assert.Equal(new[]
         {
             "Dashboard", "Boards", "Equipment Manager", "Site Workspace", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
-            "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Report Viewer",
+            "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Dashboard", "Client Report Viewer",
         }, shown.Select(i => i.Content as string));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);
         Assert.False(all.Single(i => i.Route == "ReportTemplates").IsEffectivelyVisible);

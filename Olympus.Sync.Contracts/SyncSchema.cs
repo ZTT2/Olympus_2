@@ -72,7 +72,8 @@ public sealed record ColumnDef(
     string? Placeholder = null,
     string? Transform = null,
     PushLevel Push = PushLevel.Everyone,
-    IReadOnlyList<string>? JsonPaths = null);
+    IReadOnlyList<string>? JsonPaths = null,
+    bool ClientHidden = false);
 
 /// <summary>
 /// A required link column held by a record of <see cref="RecordTable"/>: on the root row, or on its aggregate child rows of
@@ -104,7 +105,9 @@ public sealed record TableDef(
     string? ClientRows = null,
     bool RefuseLockedDelete = false,
     string? Owner = null,
-    IReadOnlyList<string>? LifecycleColumns = null)
+    IReadOnlyList<string>? LifecycleColumns = null,
+    bool HiddenFromClients = false,
+    bool SiteIsParent = true)
 {
     /// <summary>
     /// Root columns a locked row may still change: its lifecycle (retire a published version or release; archive an Approved
@@ -143,7 +146,7 @@ public sealed record TableDef(
         get
         {
             ColumnDef? link = null;
-            if (SitePath is { } site)
+            if (SitePath is { } site && SiteIsParent)
             {
                 var first = site.Split('>')[0].Split('.')[0];
                 link = Column(first) is { Kind: ColumnKind.Link } c && !string.Equals(c.Target, Name, StringComparison.OrdinalIgnoreCase) ? c : null;
@@ -176,18 +179,27 @@ public sealed record TableDef(
 /// <c>Col@rule</c> path with its folder rule (<c>[_{hex8}]</c>: an optional suffix of 8 hex characters);
 /// <c>Col&amp;rule</c> JSON with paths inside it (listed in <c>jsonPaths</c>), each translated by the folder rule; <c>Col!</c> local only (<c>Col!=text</c> with a placeholder);
 /// <c>Col~</c> derived; <c>Col^year</c> synced as a transform; <c>Col$admin</c> pushable by administrators only.
+/// A root's <c>clientHidden</c> columns (and a child declared <c>clientHidden</c>) sync to staff but never reach a client
+/// account (the client-dashboard decision): the service leaves them out of a client's pull and a new row on the client
+/// gets the listed placeholder instead.
 /// </para>
 /// </summary>
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 22;  // 22: CbtNodes.Icon, Color and Format (a CBT section's icon and colour, a text's format, D288); 21: CbtNodes (the CBT library: Medical and Physics sections and content blocks, their files in Cbt/); 20: the built-in component seed marker (ReferenceComponentSeedVersion) syncs, D282; 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
+    public const int Version = 23;  // 23: client row filters on CalendarTasks (planned visits) and TestIssues (follow-ups the site was told about), client-hidden columns and CalendarTaskAttachments, the client-dashboard decision; 22: CbtNodes.Icon, Color and Format (a CBT section's icon and colour, a text's format, D288); 21: CbtNodes (the CBT library: Medical and Physics sections and content blocks, their files in Cbt/); 20: the built-in component seed marker (ReferenceComponentSeedVersion) syncs, D282; 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
 
     /// <summary>The Uid column name.</summary>
     public const string UidColumn = "Uid";
+
+    /// <summary>
+    /// A client-hidden Users link's placeholder: the installation's signed-in account (else its first account). The app's
+    /// database enforces its foreign keys, so a hidden assignee cannot be a made-up ID.
+    /// </summary>
+    public const string SignedInUserPlaceholder = "@signed-in";
 
     private static readonly TableDef[] All = Build();
 
@@ -356,6 +368,8 @@ public static class SyncSchema
                 "ID# SessionID>?TestSessions TestID*verification:{ShieldingVerifications}:… TestName Severity NotifiedDate Responsible " +
                 "OpenedDate ResolvedDate Resolution RetestSessionID>?TestSessions VerificationID>?ShieldingVerifications",
                 site: "SessionID>TestSessions.UnitID>Units.SiteID | VerificationID>ShieldingVerifications.UnitID>Units.SiteID",
+                clientRows: "NotifiedDate IS NOT NULL AND SessionID>TestSessions",
+                clientHidden: new() { ["Responsible"] = null, ["Resolution"] = null },
                 note: "SessionID is 0 for a verification follow-up."),
             Root("TestInstruments", B,
                 "ID# Name Category Make Model SerialNumber CalibrationDate CalibrationDue CalibratedBy CertificateNumber Notes Retired " +
@@ -403,15 +417,25 @@ public static class SyncSchema
                 "ID# Name Description StartAt EndAt Notes AssignedUserID>?Users CreatedByUserID>?Users CreatedAt IsCompleted CompletedAt " +
                 "IsApproved ApprovedByUserID>?Users ApprovedAt BoardID>?TaskBoards ColumnID>?TaskBoardColumns CardOrder IsScheduled " +
                 "UnitID>?Units SiteID>?Sites FollowUpID>?TestIssues AssignedUserName",
+                site: "SiteID | UnitID>Units.SiteID", siteIsParent: false,
+                clientRows: "IsScheduled = '1' AND IsCompleted = '0'",
+                clientHidden: new()
+                {
+                    ["Name"] = "Planned visit", ["Description"] = null, ["Notes"] = null, ["AssignedUserID"] = SignedInUserPlaceholder, ["CreatedByUserID"] = "0",
+                    ["CompletedAt"] = null, ["IsApproved"] = null, ["ApprovedByUserID"] = null, ["ApprovedAt"] = null, ["BoardID"] = null,
+                    ["ColumnID"] = null, ["CardOrder"] = null, ["FollowUpID"] = null, ["AssignedUserName"] = null
+                },
                 note: "Boards: a task sits in one column of one board. AssignedUserName is set only for an archived task whose account " +
-                      "was deleted (it then shows instead of the account's name). A finished task is never deleted; archived is derived from its dates."),
+                      "was deleted (it then shows instead of the account's name). A finished task is never deleted; archived is derived from its dates. " +
+                      "Client accounts get their sites' open scheduled tasks as planned visits: dates, site and unit only (the client-dashboard decision); " +
+                      "the site is not the task's parent, because deleting a site or unit keeps its tasks."),
             Root("TaskBoards", B, "ID# Name SortOrder ArchiveAfterDays IsClosed IsDefault CreatedByUserID>?Users CreatedAt",
                 note: "Task boards (Boards page). The default board's Uid is deterministic by table."),
             Root("TaskBoardColumns", B, "ID# BoardID>TaskBoards Name ColumnType SortOrder TaskLimit SeedKey",
                 note: "A record of its own, not a child, because CalendarTasks.ColumnID links to it. The default board's seeded columns " +
                       "(SeedKey set) have a deterministic Uid by seed key."),
             Child("CalendarTaskAttachments", "CalendarTasks", "TaskID",
-                "ID# TaskID>CalendarTasks FileName ContentType Data AddedAt", sortKey: "ID",
+                "ID# TaskID>CalendarTasks FileName ContentType Data AddedAt", sortKey: "ID", clientHidden: true,
                 note: "BLOB column: Stage 4 sets the size limit."),
             Root("PracticeBrand", B, "Id# Name ContactLines LogoPath@Practice/logo-{n} UpdatedAt UpdatedBy", clientRows: "1 = 1",
                 note: "Singleton (Id = 1), added by OLY-50 after the design. Its Uid is deterministic by table."),
@@ -539,9 +563,16 @@ public static class SyncSchema
     private static TableDef Root(string name, SyncGroup group, string columns, string[]? natural = null, string? site = null,
         string? lockPredicate = null, string? version = null, string? localOnlyRows = null, bool clientPush = false,
         string[]? syncedKeys = null, Dictionary<string, string[]>? jsonPaths = null, string? note = null, string? clientRows = null,
-        bool refuseLockedDelete = false, string? owner = null, string[]? lifecycle = null)
+        bool refuseLockedDelete = false, string? owner = null, string[]? lifecycle = null, Dictionary<string, string?>? clientHidden = null,
+        bool siteIsParent = true)
     {
         var cols = Parse(columns);
+        foreach (var (column, placeholder) in clientHidden ?? [])
+        {
+            var i = cols.FindIndex(c => c.Name == column && c.Kind is ColumnKind.Synced or ColumnKind.Link);
+            if (i < 0) throw new InvalidOperationException($"{name}.{column} is client-hidden but is not a synced or link column.");
+            cols[i] = cols[i] with { ClientHidden = true, Placeholder = placeholder };
+        }
         foreach (var (column, paths) in jsonPaths ?? [])
         {
             var i = cols.FindIndex(c => c.Name == column && c.Kind == ColumnKind.JsonPaths);
@@ -552,11 +583,13 @@ public static class SyncSchema
             throw new InvalidOperationException($"{name}.{bare.Name} is declared with '&' but has no JSON paths.");
         return new TableDef(name, group, cols, NaturalKey: natural, SitePath: site, LockPredicate: lockPredicate,
             VersionColumn: version, LocalOnlyRows: localOnlyRows, ClientCanPush: clientPush, SyncedKeys: syncedKeys, Note: note,
-            ClientRows: clientRows, RefuseLockedDelete: refuseLockedDelete, Owner: owner, LifecycleColumns: lifecycle);
+            ClientRows: clientRows, RefuseLockedDelete: refuseLockedDelete, Owner: owner, LifecycleColumns: lifecycle, SiteIsParent: siteIsParent);
     }
 
-    private static TableDef Child(string name, string parent, string parentColumn, string columns, string? sortKey = null, string? note = null) =>
-        new(name, SyncGroup.EditableRecords, Parse(columns), Parent: parent, ParentColumn: parentColumn, SortKey: sortKey, HasUid: false, Note: note);
+    private static TableDef Child(string name, string parent, string parentColumn, string columns, string? sortKey = null, string? note = null,
+        bool clientHidden = false) =>
+        new(name, SyncGroup.EditableRecords, Parse(columns), Parent: parent, ParentColumn: parentColumn, SortKey: sortKey, HasUid: false, Note: note,
+            HiddenFromClients: clientHidden);
 
     private static List<ColumnDef> Parse(string columns) =>
         columns.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(ParseColumn).ToList();
