@@ -122,15 +122,14 @@ public static class ClientDashboard
         notifiedDate is not null && string.Equals(sessionStatus, TestSession.Complete, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// A work state in a client's words. Awaiting service and Awaiting retest are the practice's own steps: a client reads them
-    /// as "In progress". An overdue unit says by how much ("12 days overdue").
+    /// A work state in a client's words. Awaiting service and Awaiting retest keep their names: the unit is waiting, not in
+    /// progress (Zack, 2026-12-08). An overdue unit says by how much ("12 days overdue").
     /// </summary>
     public static string StateText(WorkState state, DueItem due) => state switch
     {
         WorkState.Done => "Up to date",
         WorkState.Overdue => due.StateText,
         WorkState.DueSoon => due.StateText,
-        WorkState.AwaitingRetest or WorkState.AwaitingService => "In progress",
         _ => UnitWork.Text(state)
     };
 

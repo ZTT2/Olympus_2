@@ -152,6 +152,12 @@ public class ClientDashboardTests
         }
     }
 
+    [Theory]
+    [InlineData(WorkState.AwaitingService)]
+    [InlineData(WorkState.AwaitingRetest)]
+    public void A_unit_waiting_on_service_or_a_retest_says_so_to_a_client(WorkState state) =>
+        Assert.Equal(UnitWork.Text(state), ClientDashboard.StateText(state, null!));   // waiting, not "In progress"
+
     [AvaloniaFact]
     public void A_client_with_no_sites_sees_an_empty_dashboard()
     {
