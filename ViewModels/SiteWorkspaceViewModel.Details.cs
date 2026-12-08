@@ -247,6 +247,11 @@ public sealed partial class SiteWorkspaceViewModel
             {
                 new WorkspaceFact("Document type", document.DocumentType),
                 new WorkspaceFact("Document date", document.DocumentDate?.ToIsoDay()),
+                new WorkspaceFact("Expires on", document.ExpiryDate is { } expiry
+                    ? document.ExpiryStateOn(DateTime.Today) is DocumentExpiryState.Current
+                        ? expiry.ToIsoDay()
+                        : $"{expiry.ToIsoDay()} ({SiteDocumentExpiry.Text(expiry, DateTime.Today).ToLowerInvariant()})"
+                    : null, SiteDocumentExpiry.NeedsAttention(document.ExpiryDate, DateTime.Today)),
                 new WorkspaceFact("Added by", document.AddedBy),
                 new WorkspaceFact("Added", document.AddedDate?.ToLocalTime().ToIsoDay())
             },

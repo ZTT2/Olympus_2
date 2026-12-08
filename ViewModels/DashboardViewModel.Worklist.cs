@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 
 namespace Olympus_2.ViewModels;
@@ -33,12 +34,22 @@ public partial class DashboardViewModel
     public AttentionTile CalibrationDueTile { get; } = new(AttentionKind.CalibrationDue, "Calibration due",
         $"Due in {TestInstrument.DueSoonDays} days, or not recorded", CalibrationGroupTitle);
 
+    /// <summary>
+    /// Site documents expired or expiring within <see cref="SiteDocumentExpiry.ExpiresSoonDays"/> days. Not a tile on the page
+    /// (its rows are the worklist's "Site documents" group); kept, like <see cref="CalibrationDueTile"/>, for its count and title.
+    /// </summary>
+    public AttentionTile DocumentExpiryTile { get; } = new(AttentionKind.DocumentExpiry, "Site documents",
+        $"Expired or expiring in {SiteDocumentExpiry.ExpiresSoonDays} days", "Site documents");
+
     /// <summary>The four tiles on the page, left to right.</summary>
     public IReadOnlyList<AttentionTile> Tiles => _tiles ??= new[] { OverdueTile, DueSoonTile, FollowUpsTile, CalibrationExpiredTile };
 
     private AttentionTile[]? _tiles;
 
-    private IEnumerable<AttentionTile> AllTiles => Tiles.Append(CalibrationDueTile);
+    private IEnumerable<AttentionTile> AllTiles => Tiles.Append(CalibrationDueTile).Append(DocumentExpiryTile);
+
+    /// <summary>The worklist rows of the site documents expired or expiring soon (soonest expiry first).</summary>
+    private IReadOnlyList<WorkItem> _documentItems = Array.Empty<WorkItem>();
 
     /// <summary>Test equipment whose calibration has expired (part of <see cref="DueCalibrations"/>).</summary>
     public int ExpiredCalibrationCount => DueCalibrations.Count(c => c.IsExpired);
@@ -88,14 +99,14 @@ public partial class DashboardViewModel
 
     public string WorklistHint => IsFiltered
         ? "Filtered by the tile above"
-        : "Units, calibrations and follow-ups in one list";
+        : "Units, calibrations, follow-ups and site documents in one list";
 
     /// <summary>The empty state: nothing at all, or nothing in the filtered group.</summary>
     public string WorklistEmptyTitle => IsFiltered ? "Nothing in this group" : "Nothing needs attention";
 
     public string WorklistEmptyHint => IsFiltered
         ? "Clear the filter to see the other groups."
-        : $"No units are overdue or due in the next {TestSchedule.DueSoonDays} days, every test equipment calibration is current, and no follow-ups are open.";
+        : $"No units are overdue or due in the next {TestSchedule.DueSoonDays} days, every test equipment calibration is current, no follow-ups are open and no site document expires in the next {SiteDocumentExpiry.ExpiresSoonDays} days.";
 
     /// <summary>
     /// Asks the shell to open another page ("Start test" and "Open"); the view passes it to the shell, as a search
@@ -105,7 +116,8 @@ public partial class DashboardViewModel
 
     /// <summary>
     /// A row's labelled button: Start test opens the testing dialog on a new test of the unit, over its Test Results tab
-    /// (nothing is saved until the dialog's Save Draft or Complete), Schedule opens the New task dialog for the test, Open goes to Test Equipment or Follow-ups.
+    /// (nothing is saved until the dialog's Save Draft or Complete), Schedule opens the New task dialog for the test, Open goes to Test Equipment,
+    /// Follow-ups or the site's Documents tab in the Site Workspace.
     /// </summary>
     [RelayCommand]
     private void RunWorkAction(WorkItem? item)
@@ -124,11 +136,11 @@ public partial class DashboardViewModel
         kind == AttentionKind.CalibrationDue ? AttentionKind.CalibrationExpired : kind;
 
     private static readonly AttentionKind[] GroupOrder =
-        { AttentionKind.Overdue, AttentionKind.DueSoon, AttentionKind.CalibrationExpired, AttentionKind.FollowUp };
+        { AttentionKind.Overdue, AttentionKind.DueSoon, AttentionKind.CalibrationExpired, AttentionKind.FollowUp, AttentionKind.DocumentExpiry };
 
     /// <summary>
-    /// Rebuilds the tiles' counts and the worklist from <see cref="DueUnits"/>, <see cref="DueCalibrations"/> and the
-    /// open follow-ups.
+    /// Rebuilds the tiles' counts and the worklist from <see cref="DueUnits"/>, <see cref="DueCalibrations"/>, the
+    /// open follow-ups and the site documents expired or expiring soon.
     /// </summary>
     private void RebuildWorklist()
     {
@@ -138,11 +150,13 @@ public partial class DashboardViewModel
         FollowUpsTile.Hint = $"{UnreportedFollowUpCount} not yet reported to the site";
         CalibrationExpiredTile.Count = ExpiredCalibrationCount;
         CalibrationDueTile.Count = CalibrationDueCount;
+        DocumentExpiryTile.Count = _documentItems.Count;
         foreach (var tile in AllTiles) tile.IsActive = tile.Kind == ActiveFilter;
 
         var items = DueUnits.Select(d => WorkItem.For(d))
             .Concat(DueCalibrations.Select(c => WorkItem.For(c)).OrderByDescending(i => i.IsFail))   // expired first
             .Concat(_followUpItems)
+            .Concat(_documentItems)
             .ToList();
         var titles = AllTiles.GroupBy(t => GroupOf(t.Kind)).ToDictionary(g => g.Key, g => g.First().GroupTitle);
         WorklistGroups.ReplaceAll(GroupOrder

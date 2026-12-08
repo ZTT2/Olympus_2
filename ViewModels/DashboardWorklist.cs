@@ -29,7 +29,13 @@ public enum AttentionKind
     CalibrationDue,
 
     /// <summary>Open follow-ups (<see cref="TestIssue.IsOpen"/>).</summary>
-    FollowUp
+    FollowUp,
+
+    /// <summary>
+    /// Site documents expired or expiring within <see cref="SiteDocumentExpiry.ExpiresSoonDays"/> days. No tile of its own:
+    /// its rows sit in the "Site documents" group at the end of the worklist.
+    /// </summary>
+    DocumentExpiry
 }
 
 /// <summary>What a worklist row's one labelled button does.</summary>
@@ -41,17 +47,22 @@ public enum WorkAction
     /// <summary>"Schedule": opens the New task dialog pre-filled for the unit's test (<see cref="DashboardViewModel.ScheduleDueTestCommand"/>).</summary>
     Schedule,
 
-    /// <summary>"Open": opens the page that owns the row (Test Equipment or Follow-ups).</summary>
+    /// <summary>"Open": opens the page that owns the row (Test Equipment, Follow-ups, or the site's Documents tab in the Site Workspace).</summary>
     Open
 }
 
 /// <summary>
 /// Where the Dashboard asks the shell to go: a page and, on the Equipment Manager, a site, unit and unit tab
-/// (the same as a search result, <see cref="HomeViewModel.OpenSearchHit"/>).
+/// (the same as a search result, <see cref="HomeViewModel.OpenSearchHit"/>); on the Site Workspace, a site, tab and row.
 /// </summary>
 public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null,
-    int? SessionId = null, bool StartsNewTest = false)
+    int? SessionId = null, bool StartsNewTest = false, WorkspaceTabKind? WorkspaceTab = null, string? WorkspaceRow = null)
 {
+    /// <summary>A site document on its site's Documents tab in the Site Workspace (a Site documents row's Open).</summary>
+    public static DashboardDestination SiteDocument(SiteDocument document) =>
+        new(ApplicationPageNames.SiteWorkspace, document.SiteId, WorkspaceTab: WorkspaceTabKind.Documents,
+            WorkspaceRow: SiteWorkspaceViewModel.DocumentKey(document));
+
     /// <summary>On the Test Results tab: the test session to select and open (the Site Workspace's Open Test).</summary>
     public bool OpensSession => SessionId is not null;
 
@@ -127,11 +138,11 @@ public sealed partial class AttentionTile : ObservableObject
 
 /// <summary>
 /// One row of the worklist: a unit due for testing (<see cref="Unit"/>), a test equipment calibration
-/// (<see cref="Calibration"/>) or an open follow-up (<see cref="FollowUp"/>), with the texts the row shows and its
-/// one labelled action.
+/// (<see cref="Calibration"/>), an open follow-up (<see cref="FollowUp"/>) or a site document expired or expiring soon
+/// (<see cref="Document"/>), with the texts the row shows and its one labelled action.
 /// </summary>
 public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, string StateText, bool IsFail, string? DueText,
-    DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null)
+    DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null, ExpiringSiteDocument? Document = null)
 {
     /// <summary>A unit row can add its test to the schedule (the action of a due-soon row; an extra icon on an overdue row).</summary>
     public bool CanSchedule => Unit is not null;
@@ -164,13 +175,19 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     {
         WorkAction.StartTest => $"Start a new test of {Title}",
         WorkAction.Schedule => "Schedule this test: choose the date and details",
-        _ => Kind == AttentionKind.FollowUp ? "Open the Follow-ups page" : "Open the Test Equipment page"
+        _ => Kind switch
+        {
+            AttentionKind.FollowUp => "Open the Follow-ups page",
+            AttentionKind.DocumentExpiry => "Open the site's Documents in the Site Workspace",
+            _ => "Open the Test Equipment page"
+        }
     };
 
     /// <summary>Where "Start test" and "Open" go; null for "Schedule", which stays on the Dashboard.</summary>
     public DashboardDestination? Destination => Action switch
     {
         WorkAction.StartTest when Unit is not null => DashboardDestination.NewTest(Unit.Unit.SiteID, Unit.Unit.id),
+        WorkAction.Open when Document is not null => DashboardDestination.SiteDocument(Document.Document),
         WorkAction.Open => new DashboardDestination(Kind == AttentionKind.FollowUp
             ? ApplicationPageNames.FollowUps
             : ApplicationPageNames.TestEquipment),
@@ -203,6 +220,15 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         return new WorkItem(AttentionKind.FollowUp, issue.TestName, detail, critical ? "Critical follow-up" : "Follow-up open",
             critical, null, FollowUp: issue);
     }
+
+    /// <summary>
+    /// A site document expired or expiring soon: its title, then the site and document type; the chip says "Expired" (error
+    /// colour) or "Expires in n days", with the expiry date beside it.
+    /// </summary>
+    public static WorkItem For(ExpiringSiteDocument item) =>
+        new(AttentionKind.DocumentExpiry, item.Document.Title ?? "Document", $"{item.SiteName} · {item.Document.DocumentType}",
+            item.StateText, item.IsExpired, item.Document.ExpiryDate is { } expiry ? $"{(item.IsExpired ? "Expired on" : "Expires on")} {expiry.ToIsoDay()}" : null,
+            Document: item);
 }
 
 /// <summary>A titled group of the worklist, e.g. "Overdue for testing (3)".</summary>

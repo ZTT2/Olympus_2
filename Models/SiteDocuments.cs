@@ -23,6 +23,12 @@ public sealed class SiteDocument
     /// <summary>The date on the document (issued, signed); null for none.</summary>
     public DateTime? DocumentDate { get; set; }
 
+    /// <summary>The day the document stops being valid (a certificate's expiry date); null for none. Valid through that day.</summary>
+    public DateTime? ExpiryDate { get; set; }
+
+    /// <summary>The document's expiry state on <paramref name="today"/> (<see cref="SiteDocumentExpiry"/>).</summary>
+    public DocumentExpiryState ExpiryStateOn(DateTime today) => SiteDocumentExpiry.StateOf(ExpiryDate, today);
+
     /// <summary>Portable path under the Assets folder ("SiteDocuments/4/Registration 2026.pdf").</summary>
     public string? FilePath { get; set; }
 
@@ -46,6 +52,62 @@ public sealed class SiteDocument
             return ext.Length == 0 ? "File" : ext;
         }
     }
+}
+
+/// <summary>Where a site document stands against its expiry date (<see cref="SiteDocumentExpiry.StateOf"/>).</summary>
+public enum DocumentExpiryState
+{
+    /// <summary>No expiry date recorded.</summary>
+    None,
+
+    /// <summary>Expires more than <see cref="SiteDocumentExpiry.ExpiresSoonDays"/> days from today.</summary>
+    Current,
+
+    /// <summary>Expires today or within <see cref="SiteDocumentExpiry.ExpiresSoonDays"/> days.</summary>
+    ExpiresSoon,
+
+    /// <summary>The expiry date has passed.</summary>
+    Expired
+}
+
+/// <summary>The expiry state of a site document and the texts the Documents list and the Dashboard show for it.</summary>
+public static class SiteDocumentExpiry
+{
+    /// <summary>A document expiring within this many days needs attention (the Dashboard's Site documents group).</summary>
+    public const int ExpiresSoonDays = 60;
+
+    public static DocumentExpiryState StateOf(DateTime? expiry, DateTime today)
+    {
+        if (expiry is not { } e) return DocumentExpiryState.None;
+        if (e.Date < today.Date) return DocumentExpiryState.Expired;
+        return e.Date <= today.Date.AddDays(ExpiresSoonDays) ? DocumentExpiryState.ExpiresSoon : DocumentExpiryState.Current;
+    }
+
+    /// <summary>Needs attention: expired or expiring within <see cref="ExpiresSoonDays"/> days.</summary>
+    public static bool NeedsAttention(DateTime? expiry, DateTime today) =>
+        StateOf(expiry, today) is DocumentExpiryState.Expired or DocumentExpiryState.ExpiresSoon;
+
+    /// <summary>"Expired", "Expires today", "Expires tomorrow", "Expires in 12 days", else the date; "—" for none.</summary>
+    public static string Text(DateTime? expiry, DateTime today) => StateOf(expiry, today) switch
+    {
+        DocumentExpiryState.None => "—",
+        DocumentExpiryState.Expired => "Expired",
+        DocumentExpiryState.ExpiresSoon => (expiry!.Value.Date - today.Date).Days switch
+        {
+            0 => "Expires today",
+            1 => "Expires tomorrow",
+            var n => $"Expires in {n.Plural("day")}"
+        },
+        _ => expiry!.Value.ToIsoDay()
+    };
+}
+
+/// <summary>A site document that needs attention (expired or expiring soon), with its site's name, for the Dashboard.</summary>
+public sealed record ExpiringSiteDocument(SiteDocument Document, string SiteName, DateTime Today)
+{
+    public DocumentExpiryState State => Document.ExpiryStateOn(Today);
+    public bool IsExpired => State == DocumentExpiryState.Expired;
+    public string StateText => SiteDocumentExpiry.Text(Document.ExpiryDate, Today);
 }
 
 public static class SiteDocumentTypes
@@ -84,27 +146,44 @@ public static class SiteDocumentManager
                        AddedDate  TEXT);
                    CREATE INDEX IF NOT EXISTS IX_SiteDocuments_Site ON SiteDocuments(SiteID);
                    """);
+        using var connection = Db.Open();
+        Db.EnsureColumns(connection, "SiteDocuments", ("ExpiryDate", "TEXT"));   // 2.57: a document's expiry date
     }
 
     /// <summary>A site's documents, newest first.</summary>
     public static List<SiteDocument> ForSite(int siteId) =>
         Db.Query("""
-                 SELECT ID, SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate
+                 SELECT ID, SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate, ExpiryDate
                  FROM SiteDocuments WHERE SiteID = $site
                  ORDER BY COALESCE(DocumentDate, AddedDate) DESC, ID DESC
                  """, Read, ("$site", siteId));
 
     public static SiteDocument? Get(int id) =>
         Db.Query("""
-                 SELECT ID, SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate
+                 SELECT ID, SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate, ExpiryDate
                  FROM SiteDocuments WHERE ID = $id
                  """, Read, ("$id", id)).FirstOrDefault();
 
     private static SiteDocument Read(SqliteDataReader r) => new()
     {
         Id = r.GetInt32(0), SiteId = r.GetInt32(1), Title = r.GetString(2), DocumentType = r.GetString(3), DocumentDate = r.Date(4),
-        FilePath = r.GetString(5), Notes = r.Str(6), AddedBy = r.Str(7), AddedDate = r.Date(8)
+        FilePath = r.GetString(5), Notes = r.Str(6), AddedBy = r.Str(7), AddedDate = r.Date(8), ExpiryDate = r.Date(9)
     };
+
+    /// <summary>
+    /// Documents of every site that are expired or expire within <see cref="SiteDocumentExpiry.ExpiresSoonDays"/> days of
+    /// <paramref name="today"/>, soonest expiry first (the Dashboard's Needs attention).
+    /// </summary>
+    public static List<ExpiringSiteDocument> GetExpiring(DateTime today) =>
+        Db.Query("""
+                 SELECT d.ID, d.SiteID, d.Title, d.DocumentType, d.DocumentDate, d.FilePath, d.Notes, d.AddedBy, d.AddedDate, d.ExpiryDate, s.SiteName
+                 FROM SiteDocuments d JOIN Sites s ON s.ID = d.SiteID
+                 WHERE d.ExpiryDate IS NOT NULL AND d.ExpiryDate <> ''
+                 """, r => new ExpiringSiteDocument(Read(r), r.Str(10) ?? "Site", today.Date))
+            .Where(d => SiteDocumentExpiry.NeedsAttention(d.Document.ExpiryDate, today))
+            .OrderBy(d => d.Document.ExpiryDate)
+            .ThenBy(d => d.SiteName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
 
     /// <summary>Why the document's details can't be saved, or null.</summary>
     public static string? Problem(SiteDocument document)
@@ -148,13 +227,13 @@ public static class SiteDocumentManager
             if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE ID = $s", ("$s", document.SiteId)) == 0)
                 throw new ArgumentException("The site no longer exists.");
             var id = (int)Db.Insert(transaction, """
-                                    INSERT INTO SiteDocuments (SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate)
-                                    VALUES ($site, $title, $type, $date, $path, $notes, $by, $added)
+                                    INSERT INTO SiteDocuments (SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate, ExpiryDate)
+                                    VALUES ($site, $title, $type, $date, $path, $notes, $by, $added, $expiry)
                                     """,
                 ("$site", document.SiteId), ("$title", document.Title!.Trim()), ("$type", document.DocumentType),
                 ("$date", document.DocumentDate?.ToIsoDay()), ("$path", document.FilePath),
                 ("$notes", document.Notes.NullIfBlank()), ("$by", document.AddedBy),
-                ("$added", added.ToString("O", CultureInfo.InvariantCulture)));
+                ("$added", added.ToString("O", CultureInfo.InvariantCulture)), ("$expiry", document.ExpiryDate?.ToIsoDay()));
             AuditTrail.Record(transaction, Entity, Text(id), AuditTrail.Created, "Title", null, document.Title.Trim());
             transaction.Commit();
             document.Id = id;
@@ -167,7 +246,7 @@ public static class SiteDocumentManager
         }
     }
 
-    /// <summary>Saves the title, type, date and notes (the file stays). Each changed field gets an audit row.</summary>
+    /// <summary>Saves the title, type, date, expiry date and notes (the file stays). Each changed field gets an audit row.</summary>
     public static void Update(SiteDocument document)
     {
         ClientAccess.EnsureCanEdit();
@@ -175,19 +254,21 @@ public static class SiteDocumentManager
         if (Problem(document) is { } problem) throw new ArgumentException(problem);
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        var before = Db.Query(transaction, "SELECT Title, DocumentType, DocumentDate, Notes FROM SiteDocuments WHERE ID = $id",
-            r => (Title: r.Str(0), Type: r.Str(1), Date: r.Str(2), Notes: r.Str(3)), ("$id", id)).FirstOrDefault();
+        var before = Db.Query(transaction, "SELECT Title, DocumentType, DocumentDate, Notes, ExpiryDate FROM SiteDocuments WHERE ID = $id",
+            r => (Title: r.Str(0), Type: r.Str(1), Date: r.Str(2), Notes: r.Str(3), Expiry: r.Str(4)), ("$id", id)).FirstOrDefault();
         if (before.Title is null) throw new InvalidOperationException("The document no longer exists.");
-        var after = (Title: document.Title!.Trim(), Type: document.DocumentType, Date: document.DocumentDate?.ToIsoDay(), Notes: document.Notes.NullIfBlank());
+        var after = (Title: document.Title!.Trim(), Type: document.DocumentType, Date: document.DocumentDate?.ToIsoDay(), Notes: document.Notes.NullIfBlank(),
+            Expiry: document.ExpiryDate?.ToIsoDay());
         Db.Execute(transaction, """
-                                UPDATE SiteDocuments SET Title = $title, DocumentType = $type, DocumentDate = $date, Notes = $notes
+                                UPDATE SiteDocuments SET Title = $title, DocumentType = $type, DocumentDate = $date, Notes = $notes, ExpiryDate = $expiry
                                 WHERE ID = $id
                                 """,
-            ("$id", id), ("$title", after.Title), ("$type", after.Type), ("$date", after.Date), ("$notes", after.Notes));
+            ("$id", id), ("$title", after.Title), ("$type", after.Type), ("$date", after.Date), ("$notes", after.Notes),
+            ("$expiry", after.Expiry));
         AuditTrail.RecordChanges(transaction, Entity, Text(id), new (string, string?, string?)[]
         {
             ("Title", before.Title, after.Title), ("DocumentType", before.Type, after.Type),
-            ("DocumentDate", before.Date, after.Date), ("Notes", before.Notes, after.Notes)
+            ("DocumentDate", before.Date, after.Date), ("ExpiryDate", before.Expiry, after.Expiry), ("Notes", before.Notes, after.Notes)
         });
         transaction.Commit();
     }
@@ -206,7 +287,7 @@ public static class SiteDocumentManager
         using (var transaction = Db.BeginWrite(connection))
         {
             // The row's own path, not the caller's copy.
-            stored = Db.Query(transaction, "SELECT ID, SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate FROM SiteDocuments WHERE ID = $id",
+            stored = Db.Query(transaction, "SELECT ID, SiteID, Title, DocumentType, DocumentDate, FilePath, Notes, AddedBy, AddedDate, ExpiryDate FROM SiteDocuments WHERE ID = $id",
                 Read, ("$id", id)).FirstOrDefault();
             if (stored is null) return;
             shared = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM SiteDocuments WHERE ID <> $id AND FilePath = $p",

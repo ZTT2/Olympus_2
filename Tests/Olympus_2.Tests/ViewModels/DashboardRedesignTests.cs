@@ -96,7 +96,7 @@ public class DashboardRedesignTests
             Assert.Equal(new[] { "Overdue for testing (2)", "Due soon (1)", "Test equipment calibration (3)", "Follow-ups (2)" },
                 dashboard.WorklistGroups.Select(g => g.Header));
             Assert.Equal("Needs attention", dashboard.WorklistTitle);
-            Assert.Equal("Units, calibrations and follow-ups in one list", dashboard.WorklistHint);
+            Assert.Equal("Units, calibrations, follow-ups and site documents in one list", dashboard.WorklistHint);
 
             // Calibrations due soon or not recorded stay in the calibration group, under the expired one.
             var calibrations = dashboard.WorklistGroups.Single(g => g.Kind == AttentionKind.CalibrationExpired).Items;

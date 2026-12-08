@@ -301,11 +301,12 @@ public sealed partial class SiteWorkspaceViewModel
 
             case WorkspaceTabKind.Documents:
                 SetList("Documents", r.Documents.Count.Plural("document"),
-                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 136) },
+                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 136), new WorkspaceColumn("Expires", 150) },
                     r.Documents.Select(d => new WorkspaceRow(DocumentKey(d), d.Title ?? "Document", $"{d.FileType}{(string.IsNullOrWhiteSpace(d.AddedBy) ? "" : " · added by " + d.AddedBy)}", new[]
                     {
                         new WorkspaceCell(d.DocumentType),
-                        new WorkspaceCell((d.DocumentDate ?? d.AddedDate)?.ToIsoDay() ?? "—")
+                        new WorkspaceCell((d.DocumentDate ?? d.AddedDate)?.ToIsoDay() ?? "—"),
+                        ExpiryCell(d, DateTime.Today)
                     })),
                     key => DocumentDetail(r, key), "No documents", "Add the site's certificates, summaries and letters.",
                     "Documents of the whole site. Reports of one unit are on Attached Reports.",
@@ -331,6 +332,21 @@ public sealed partial class SiteWorkspaceViewModel
     internal static string DesignKey(WorkspaceDesign d) => "sh" + d.Design.DesignID;
     internal static string ReportKey(WorkspaceReport r) => "r" + r.Report.Id;
     internal static string DocumentKey(SiteDocument d) => "doc" + d.Id;
+
+    /// <summary>
+    /// A document's Expires cell: a Fail chip "Expired", a Warning chip "Expires in n days" within
+    /// <see cref="SiteDocumentExpiry.ExpiresSoonDays"/> days, else the date as text ("—" for none).
+    /// </summary>
+    internal static WorkspaceCell ExpiryCell(SiteDocument d, DateTime today)
+    {
+        var text = SiteDocumentExpiry.Text(d.ExpiryDate, today);
+        return d.ExpiryStateOn(today) switch
+        {
+            DocumentExpiryState.Expired => WorkspaceCell.Badge(StatusBadgeCell.Fail, text),
+            DocumentExpiryState.ExpiresSoon => WorkspaceCell.Badge(StatusBadgeCell.Warning, text),
+            _ => new WorkspaceCell(text)
+        };
+    }
 
     /// <summary>A unit row's second line: its serial number (the modality is the group heading above it).</summary>
     private static string UnitSubtitle(Units unit) =>
