@@ -125,8 +125,11 @@ public static class SimMedVoice
     /// <summary>The console's default microphone, or null where voice isn't supported.</summary>
     public static IVoiceRecorder? CreateRecorder() => OperatingSystem.IsWindows() ? new WinMmVoiceRecorder() : null;
 
-    /// <summary>Whisper over the downloaded model.</summary>
+    /// <summary>Whisper over the downloaded model, prompted with the drug names.</summary>
     public static ISpeechToText CreateRecognizer(string modelPath) => new WhisperSpeechToText(modelPath);
+
+    /// <summary>Whisper over the downloaded model with a prompt of the caller's (the testing dialog's voice entry: readings).</summary>
+    public static ISpeechToText CreateRecognizer(string modelPath, string prompt) => new WhisperSpeechToText(modelPath, prompt);
 
     /// <summary>Whisper's encoder frames per second of audio (1500 for its 30 s window).</summary>
     public const int ContextFramesPerSecond = 50;
@@ -223,9 +226,12 @@ public sealed class WhisperSpeechToText : ISpeechToText
     private readonly WhisperFactory _factory;
     private readonly Dictionary<int, WhisperProcessor> _processors = [];
     private readonly object _gate = new();
+    private readonly string _prompt;
 
-    public WhisperSpeechToText(string modelPath)
+    /// <param name="prompt">Words Whisper should expect; Sim Med's drug names when not given.</param>
+    public WhisperSpeechToText(string modelPath, string? prompt = null)
     {
+        _prompt = prompt ?? SimMedVoice.Prompt;
         _factory = WhisperFactory.FromPath(modelPath);
         Processor(SimMedVoice.MinAudioContext);
     }
@@ -237,7 +243,7 @@ public sealed class WhisperSpeechToText : ISpeechToText
             if (_processors.TryGetValue(audioContext, out var p)) return p;
             p = _factory.CreateBuilder()
                 .WithLanguage("en")
-                .WithPrompt(SimMedVoice.Prompt)
+                .WithPrompt(_prompt)
                 .WithAudioContextSize(audioContext)
                 .WithThreads(Math.Clamp(Environment.ProcessorCount / 2, 2, 8))
                 .WithSingleSegment()

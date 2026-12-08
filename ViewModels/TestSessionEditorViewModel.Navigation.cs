@@ -88,6 +88,8 @@ public partial class TestSessionEditorViewModel
         StopAutosave();
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
+        ClosePhone();
+        CloseVoice();
         ReleaseWalkthroughImages();
     }
 

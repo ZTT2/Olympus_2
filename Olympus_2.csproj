@@ -67,6 +67,7 @@
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <!-- Direct reference at the version Avalonia.Skia already brings (LiveCharts asks for 2.88.9; the higher one wins). -->
         <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="QRCoder" />
         <PackageReference Include="QuestPDF" />
         <PackageReference Include="ShadUI" />
         <PackageReference Include="TreeDataGrid.Controls.Avalonia" />

@@ -85,6 +85,16 @@ public sealed class RemotePairing
         lock (_gate) return _tokens.Contains(token);
     }
 
+    /// <summary>Makes a new code and keeps the paired devices (the phone companion's codes are good for one pairing).</summary>
+    public void ReplaceCode()
+    {
+        lock (_gate)
+        {
+            _wrong = 0;
+            Code = NewCode();
+        }
+    }
+
     /// <summary>Forgets every paired device and makes a new code.</summary>
     public void Reset()
     {
@@ -119,6 +129,9 @@ public sealed record RemoteHttpRequest(string Method, string Path, IReadOnlyDict
 {
     /// <summary>The bearer token, if any.</summary>
     public string? Token => Headers.TryGetValue("authorization", out var a) && a.StartsWith("Bearer ", StringComparison.Ordinal) ? a[7..].Trim() : null;
+
+    /// <summary>The body as sent (a photo from the phone companion); <see cref="Body"/> is the same read as UTF-8 text.</summary>
+    public byte[] BodyBytes { get; init; } = [];
 }
 
 /// <summary>Reads and writes the small slice of HTTP/1.1 the bedside remote needs (pure; size limits included).</summary>
@@ -130,13 +143,15 @@ public static class RemoteHttp
     /// Reads a complete request from <paramref name="data"/>: null while more bytes are needed; throws
     /// <see cref="FormatException"/> for a request that is malformed or too big.
     /// </summary>
-    public static RemoteHttpRequest? TryParse(ReadOnlySpan<byte> data)
+    public static RemoteHttpRequest? TryParse(ReadOnlySpan<byte> data) => TryParse(data, MaxRequestBytes);
+
+    /// <summary>As <see cref="TryParse(ReadOnlySpan{byte})"/>, with a size limit of the caller's (headers and body together).</summary>
+    public static RemoteHttpRequest? TryParse(ReadOnlySpan<byte> data, int maxBytes)
     {
-        if (data.Length > MaxRequestBytes) throw new FormatException("Request too large.");
-        var text = Encoding.ASCII.GetString(data);
-        var end = text.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+        if (data.Length > maxBytes) throw new FormatException("Request too large.");
+        var end = data.IndexOf("\r\n\r\n"u8);
         if (end < 0) return null;
-        var lines = text[..end].Split("\r\n");
+        var lines = Encoding.ASCII.GetString(data[..end]).Split("\r\n");
         var first = lines[0].Split(' ');
         if (first.Length != 3 || !first[2].StartsWith("HTTP/1.", StringComparison.Ordinal) || !first[1].StartsWith('/'))
             throw new FormatException("Not an HTTP request.");
@@ -150,15 +165,15 @@ public static class RemoteHttp
         if (headers.ContainsKey("transfer-encoding")) throw new FormatException("Send a Content-Length.");
         var length = 0;
         if (headers.TryGetValue("content-length", out var cl)
-            && (!int.TryParse(cl, NumberStyles.None, CultureInfo.InvariantCulture, out length) || length > MaxRequestBytes))
+            && (!int.TryParse(cl, NumberStyles.None, CultureInfo.InvariantCulture, out length) || length > maxBytes))
             throw new FormatException("Bad length.");
-        var bodyStart = Encoding.ASCII.GetByteCount(text[..(end + 4)]);
+        var bodyStart = end + 4;
         if (data.Length - bodyStart < length) return null;
-        var body = Encoding.UTF8.GetString(data.Slice(bodyStart, length));
+        var bodyBytes = data.Slice(bodyStart, length);
         var path = first[1];
         var query = path.IndexOf('?');
         if (query >= 0) path = path[..query];
-        return new RemoteHttpRequest(first[0], path, headers, body);
+        return new RemoteHttpRequest(first[0], path, headers, Encoding.UTF8.GetString(bodyBytes)) { BodyBytes = bodyBytes.ToArray() };
     }
 
     /// <summary>A complete response with the remote's safety headers; the connection closes after it.</summary>
@@ -168,7 +183,7 @@ public static class RemoteHttp
         var reason = status switch
         {
             200 => "OK", 202 => "Accepted", 400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden",
-            404 => "Not Found", 405 => "Method Not Allowed", 413 => "Payload Too Large", _ => "Error",
+            404 => "Not Found", 405 => "Method Not Allowed", 410 => "Gone", 413 => "Payload Too Large", _ => "Error",
         };
         var head = $"HTTP/1.1 {status} {reason}\r\n" +
                    $"Content-Type: {contentType}\r\n" +
