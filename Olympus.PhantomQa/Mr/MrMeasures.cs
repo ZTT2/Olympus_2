@@ -3,8 +3,8 @@ namespace Olympus.PhantomQa.Mr;
 /// <summary>The ACR MRI large phantom's 1 cm² high and low ROIs of the uniformity test: their means and centres (column, row).</summary>
 public sealed record UniformityReading(double Piu, double High, double Low, (double Col, double Row) HighAt, (double Col, double Row) LowAt, double LargeMean);
 
-/// <summary>One ghosting ROI: where it is (column, row), its semi-axes along columns and rows (mm) and its mean.</summary>
-public sealed record GhostRoi(string Name, double Col, double Row, double SemiXMm, double SemiYMm, double Mean);
+/// <summary>One ghosting ROI: where it is (column, row), its semi-axes along columns and rows (mm), its mean and its pixel SD.</summary>
+public sealed record GhostRoi(string Name, double Col, double Row, double SemiXMm, double SemiYMm, double Mean, double Sd);
 
 /// <summary>
 /// The ACR MRI large phantom measures (Phantom Test Guidance, 2005), done as the guidance does them by eye, on profiles: an edge or the
@@ -254,7 +254,7 @@ public static class MrMeasures
             double offset = OutsideRadiusMm + gap / 2;
             double col = vertical ? cc : cc + sign * offset / p.ColumnSpacingMm, row = vertical ? cr + sign * offset / p.RowSpacingMm : cr;
             double sx = vertical ? semiMajor : semiMinor, sy = vertical ? semiMinor : semiMajor;
-            double sum = 0;
+            double sum = 0, sumSquares = 0;
             long n = 0;
             for (int r = 0; r < p.Rows; r++)
                 for (int c = 0; c < p.Columns; c++)
@@ -262,12 +262,15 @@ public static class MrMeasures
                     double ex = (c - col) * p.ColumnSpacingMm / sx, ey = (r - row) * p.RowSpacingMm / sy;
                     if (ex * ex + ey * ey <= 1)
                     {
-                        sum += p.At(r, c);
+                        double value = p.At(r, c);
+                        sum += value;
+                        sumSquares += value * value;
                         n++;
                     }
                 }
             if (n == 0) return null;
-            rois.Add(new GhostRoi(name, col, row, sx, sy, sum / n));
+            double mean = sum / n;
+            rois.Add(new GhostRoi(name, col, row, sx, sy, mean, n > 1 ? Math.Sqrt(Math.Max(0, (sumSquares - n * mean * mean) / (n - 1))) : 0));
         }
         if (!(largeMean > 0)) return null;
         double ratio = Math.Abs(rois[0].Mean + rois[1].Mean - (rois[2].Mean + rois[3].Mean)) / (2 * largeMean);

@@ -111,6 +111,19 @@ public class MrMeasuresTests
     }
 
     [Fact]
+    public void Each_ghosting_ROI_carries_its_mean_and_pixel_SD()
+    {
+        var p = Paint((_, _) => Water, outside: (_, _) => 10);
+        // the background becomes a checkerboard of 0 and 20: mean 10, SD 10
+        for (int i = 0; i < p.Values.Length; i++)
+            if (Math.Abs(p.Values[i] - 10) < 1e-3) p.Values[i] = (i / Size + i % Size) % 2 == 0 ? 0 : 20;
+        var rois = MrMeasures.Ghosting(p, Water)!.Value.Rois;
+        Assert.Equal(new[] { "Top", "Bottom", "Left", "Right" }, rois.Select(g => g.Name));
+        Assert.All(rois, g => Assert.InRange(g.Mean, 9, 11));
+        Assert.All(rois, g => Assert.InRange(g.Sd, 9.5, 10.5));
+    }
+
+    [Fact]
     public void A_gap_too_narrow_for_the_ghosting_ROIs_gives_no_ratio()
     {
         var p = Paint((_, _) => Water, cx: 25);

@@ -122,6 +122,9 @@ public static class PhantomReadings
     /// <summary>The header's slice thickness, mm.</summary>
     public const string SliceThicknessMm = "header:slice-thickness";
 
+    /// <summary>The header's echo time, ms (MR).</summary>
+    public const string EchoTimeMs = "header:echo-time";
+
     /// <summary>The distance between the ACR CT phantom's two module-3 beads, mm.</summary>
     public const string BeadDistanceMm = "bead-distance";
 
@@ -131,13 +134,14 @@ public static class PhantomReadings
     /// <summary>The pixel SD of ROI <paramref name="roiId"/>, in the series' units.</summary>
     public static string Sd(string roiId) => $"roi:{roiId}:sd";
 
-    /// <summary>The header values every analysis carries into its readings: kVp and slice thickness, when the series has them.</summary>
+    /// <summary>The header values every analysis carries into its readings: kVp, slice thickness and echo time, when the series has them.</summary>
     public static Dictionary<string, double> FromHeader(QaSeries series)
     {
         ArgumentNullException.ThrowIfNull(series);
         var readings = new Dictionary<string, double>();
         if (series.Number(QaAttributes.Kvp) is { } kvp) readings[Kvp] = kvp;
         if (series.Number(QaAttributes.SliceThicknessMm) is { } t) readings[SliceThicknessMm] = t;
+        if (series.Number(QaAttributes.EchoTimeMs) is { } te) readings[EchoTimeMs] = te;
         return readings;
     }
 }

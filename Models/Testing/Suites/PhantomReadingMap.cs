@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Olympus.PhantomQa;
 using Olympus.PhantomQa.Ct;
+using Olympus.PhantomQa.Mr;
 using Olympus.Simulation.Criteria;
 
 namespace Olympus_2.Models.Testing.Suites;
@@ -31,13 +32,33 @@ public sealed record PhantomFillPlan(IReadOnlyList<PhantomCellFill> Cells, IRead
 /// Maps phantom analyses to the input page cells of a test session (pure; glossary: Phantom reading fill). The ACR CT phantom fills the CT
 /// (ACR) suite's phantom tables, found by their ids (<c>ctNumbers</c>, <c>contrast</c>, <c>resolution</c>, <c>uniformity</c>,
 /// <c>thickness</c>, <c>ctKvp</c>, <c>distance</c>) and rows by their labels, so a suite without one of them just gets fewer cells. A
-/// value confirmed by eye (the wire count) is filled only once confirmed. Pass/fail stays with the suite's own formulas.
+/// value confirmed by eye (the wire count) is filled only once confirmed. The ACR MRI large phantom fills the MRI suite's tables by page
+/// and table id (<c>geometry.measurements</c>, <c>sliceThickness.protocols</c>, <c>slicePosition.bars</c>, <c>coils.volume</c>): an
+/// echo time under <see cref="T2EchoTimeMs"/> fills the ACR T1 rows, otherwise the ACR T2 rows; geometry comes from the T1 series.
+/// The hole arrays and spoke counts are read per direction and per slice on the pages, so they stay for the physicist to enter.
+/// Pass/fail stays with the suite's own formulas.
 /// </summary>
 public static class PhantomReadingMap
 {
     /// <summary>The CT tables a fill writes, by id.</summary>
     public const string CtNumbersTable = "ctNumbers", ContrastTable = "contrast", ResolutionTable = "resolution", UniformityTable = "uniformity",
         ThicknessTable = "thickness", KvpTable = "ctKvp", DistanceTable = "distance";
+
+    /// <summary>The MRI suite's (page, table) ids a fill writes.</summary>
+    public static readonly (string Page, string Table) GeometryTable = ("geometry", "measurements"), SliceThicknessTable = ("sliceThickness", "protocols"),
+        SlicePositionTable = ("slicePosition", "bars"), CoilsTable = ("coils", "volume");
+
+    /// <summary>An MR series with an echo time at or above this (ms) is taken as the ACR T2 series; below it, ACR T1 (TE 20 against 80).</summary>
+    public const double T2EchoTimeMs = 50;
+
+    /// <summary>Whether an ACR MRI analysis is of the ACR T2 series: by echo time, else "T2" in its description.</summary>
+    public static bool IsT2(PhantomFillSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return source.Readings.TryGetValue(PhantomReadings.EchoTimeMs, out var te) && double.IsFinite(te)
+            ? te >= T2EchoTimeMs
+            : $"{source.Name} {source.Description}".Contains("T2", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// The cells <paramref name="sources"/> would fill on <paramref name="pages"/>. <paramref name="stored"/> gives a cell's stored text
@@ -55,7 +76,10 @@ public static class PhantomReadingMap
         var ct = sources.Where(s => s.AnalyzerId == AcrCt464Analyzer.AnalyzerId)
             .OrderBy(s => s.Family == ProtocolFamily.AdultAbdomen ? -1 : (int)s.Family).ToList();
         foreach (var source in ct) planner.Ct(source, ReferenceEquals(source, ct[0]));
-        foreach (var other in sources.Where(s => s.AnalyzerId != AcrCt464Analyzer.AnalyzerId))
+        var mr = sources.Where(s => s.AnalyzerId == AcrMriLargeAnalyzer.AnalyzerId).OrderBy(IsT2).ToList();
+        foreach (var source in mr) planner.Mr(source, ReferenceEquals(source, mr[0]));
+        if (mr.Count > 0) planner.MrManualNotes();
+        foreach (var other in sources.Where(s => s.AnalyzerId is not (AcrCt464Analyzer.AnalyzerId or AcrMriLargeAnalyzer.AnalyzerId)))
             planner.Notes.Add($"{other.Name}: this suite has no readings that analysis fills yet.");
         if (sources.Count > 0 && planner.Cells.Count == 0 && planner.Notes.Count == 0)
             planner.Notes.Add("Nothing to fill: this test's pages already hold these values, or have no place for them.");
@@ -154,6 +178,84 @@ public static class PhantomReadingMap
             if (Table(DistanceTable) is { } distance && R(PhantomReadings.BeadDistanceMm) is { } d && distance.Table.Rows.Labels is { Count: > 0 })
                 Add(s, distance, 1, "meas", d, "0.##", "Module 3 bead distance");
         }
+
+        public void Mr(PhantomFillSource s, bool first)
+        {
+            double? R(string key) => s.Readings.TryGetValue(key, out var v) && double.IsFinite(v) ? v : null;
+            bool t2 = IsT2(s);
+            string protocol = t2 ? "ACR T2" : "ACR T1";
+
+            // geometric accuracy: from the first (T1) series only, one direction per row
+            if (first && Table(GeometryTable) is { } geometry)
+            {
+                foreach (var (label, key, what) in new[]
+                         {
+                             ("Sag. Localizer - Vertical", AcrMriLargeAnalyzer.LengthReading, "Length on the sagittal localizer"),
+                             ("Slice 1 - Vertical", AcrMriLargeAnalyzer.DiameterReading(1, 90), "Slice 1 diameter, top–bottom"),
+                             ("Slice 1 - Horizontal", AcrMriLargeAnalyzer.DiameterReading(1, 0), "Slice 1 diameter, left–right"),
+                             ("Slice 5 - Vertical", AcrMriLargeAnalyzer.DiameterReading(5, 90), "Slice 5 diameter, top–bottom"),
+                             ("Slice 5 - Horizontal", AcrMriLargeAnalyzer.DiameterReading(5, 0), "Slice 5 diameter, left–right"),
+                             ("Slice 5 - UL to LR", AcrMriLargeAnalyzer.DiameterReading(5, 45), "Slice 5 diameter, upper left to lower right"),
+                             ("Slice 5 - UR to LL", AcrMriLargeAnalyzer.DiameterReading(5, 135), "Slice 5 diameter, upper right to lower left"),
+                         })
+                    if (RowOf(geometry.Table, label) is { } row) Add(s, geometry, row, "measured", R(key), "0.0", what);
+                if (R(AcrMriLargeAnalyzer.LengthReading) is null)
+                    Notes.Add($"{s.Name}: the localizer length needs the sagittal localizer: open it with this series in the viewer's QA tab, or enter it by hand.");
+            }
+
+            // slice thickness: the two ramp lengths on the protocol's row
+            if (Table(SliceThicknessTable) is { } thickness)
+            {
+                if (RowOf(thickness.Table, protocol) is { } row)
+                {
+                    Add(s, thickness, row, "topLength", R(AcrMriLargeAnalyzer.RampTopReading), "0.0", "Top ramp length, slice 1");
+                    Add(s, thickness, row, "bottomLength", R(AcrMriLargeAnalyzer.RampBottomReading), "0.0", "Bottom ramp length, slice 1");
+                }
+                else NoRow(s, thickness, protocol);
+            }
+
+            // slice position: the protocol's two rows are slices 1 and 11, in that order
+            if (Table(SlicePositionTable) is { } position)
+            {
+                var rows = Enumerable.Range(1, position.Table.Rows.Labels?.Count ?? 0).Where(r => SameLabel(RowName(position.Table, r), protocol)).ToList();
+                if (rows.Count >= 2)
+                    foreach (var (slice, row) in new[] { (1, rows[0]), (11, rows[1]) })
+                    {
+                        if (R(AcrMriLargeAnalyzer.BarReading(slice, false)) is not { } left || R(AcrMriLargeAnalyzer.BarReading(slice, true)) is not { } right) continue;
+                        string longer = right >= left ? "Right" : "Left";
+                        if (Effective(position, row, "longer") != longer) AddText(s, position, row, "longer", longer, $"Longer wedge bar, slice {slice}");
+                        Add(s, position, row, "diff", Math.Abs(right - left), "0.0", $"Bar length difference, slice {slice}");
+                    }
+                else NoRow(s, position, protocol);
+            }
+
+            // SNR, ghosting and uniformity: the head coil's row 1 (T1) or 2 (T2), slice 7
+            if (Table(CoilsTable) is { } coils)
+            {
+                int row = t2 ? 2 : 1;
+                Add(s, coils, row, "sigMean", R(PhantomReadings.Mean(AcrMriLargeAnalyzer.UniformityLargeRoi)), "0.0", "Large ROI mean, slice 7");
+                Add(s, coils, row, "sigMax", R(PhantomReadings.Mean(AcrMriLargeAnalyzer.UniformityHighRoi)), "0.0", "High-signal ROI mean, slice 7");
+                Add(s, coils, row, "sigMin", R(PhantomReadings.Mean(AcrMriLargeAnalyzer.UniformityLowRoi)), "0.0", "Low-signal ROI mean, slice 7");
+                foreach (var (prefix, side) in new[] { ("l", "Left"), ("r", "Right"), ("t", "Top"), ("b", "Bottom") })
+                {
+                    string roi = AcrMriLargeAnalyzer.GhostRoiId(side);
+                    Add(s, coils, row, prefix + "Mean", R(PhantomReadings.Mean(roi)), "0.00", $"{side} ghosting ROI mean");
+                    Add(s, coils, row, prefix + "Sd", R(PhantomReadings.Sd(roi)), "0.00", $"{side} ghosting ROI SD");
+                }
+            }
+        }
+
+        /// <summary>Says once which MRI readings stay by hand: the analysis confirms a single total, the pages want each direction and slice.</summary>
+        public void MrManualNotes()
+        {
+            if (Table(("resolution", "holes")) is not null || Table(("lowContrast", "spokes")) is not null)
+                Notes.Add("High-contrast resolution (per hole array) and low-contrast spokes (per slice) are read by eye: enter them on their pages.");
+        }
+
+        private (SuitePage Page, PageTable Table)? Table((string Page, string Table) id) =>
+            pages.FirstOrDefault(p => p.Id == id.Page)?.Tables.FirstOrDefault(t => t.Id == id.Table) is { } table
+                ? (pages.First(p => p.Id == id.Page), table)
+                : null;
 
         private (SuitePage Page, PageTable Table)? Table(string id)
         {
