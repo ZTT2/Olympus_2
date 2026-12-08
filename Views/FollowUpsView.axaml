@@ -340,10 +340,14 @@
                                                     </Grid>
                                                     <TextBlock Grid.Column="2" Classes="Body" FontWeight="SemiBold" Classes.Old="{Binding IsOld}" MinWidth="{DynamicResource PageCellMinWidth}" TextAlignment="Right" Text="{Binding AgeText}" />
                                                 </Grid>
-                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                                     <controls:StatusBadge Grid.Column="0" Kind="{Binding RowBadgeClass}" Text="{Binding RowBadgeText}" />
-                                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding PlaceText}" ToolTip.Tip="{Binding PlaceText}" />
-                                                    <TextBlock Grid.Column="2" Classes="Hint" Classes.NotTold="{Binding IsSiteNotTold}" VerticalAlignment="Center" Text="{Binding ToldText}" />
+                                                    <!-- Escalated: site not told after 7 days, or Critical open over 30 days -->
+                                                    <Panel Grid.Column="1" IsVisible="{Binding IsEscalated}" ToolTip.Tip="{Binding EscalationTip}">
+                                                        <controls:StatusBadge Kind="Fail" Icon="Clock" Text="{Binding EscalationText}" />
+                                                    </Panel>
+                                                    <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding PlaceText}" ToolTip.Tip="{Binding PlaceText}" />
+                                                    <TextBlock Grid.Column="3" Classes="Hint" Classes.NotTold="{Binding IsSiteNotTold}" VerticalAlignment="Center" Text="{Binding ToldText}" />
                                                 </Grid>
                                             </StackPanel>
                                         </Grid>

@@ -201,7 +201,9 @@ public partial class DashboardViewModel : PageViewModel
             var units = EquipmentManager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
             var critical = issues.Count(i => i.Severity == TestIssues.Critical);
             var untold = issues.Count(i => i.IsOpen && i.NotifiedDate is null);
-            var rows = issues.Select(i => WorkItem.For(i, units.GetValueOrDefault(i.UnitId), DateTime.Today)).ToList();
+            // Escalated follow-ups (site not told after 7 days, Critical open over 30) first, then the oldest first.
+            var rows = issues.Select(i => WorkItem.For(i, units.GetValueOrDefault(i.UnitId), DateTime.Today))
+                .OrderByDescending(r => r.IsEscalated).ToList();
             return (due, missed, failed, open: issues.Count, critical, untold, rows);
         }, summary =>
         {

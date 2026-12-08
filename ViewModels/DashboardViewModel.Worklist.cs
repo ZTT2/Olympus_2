@@ -63,7 +63,7 @@ public partial class DashboardViewModel
     /// <summary>Open follow-ups whose site has not been told yet.</summary>
     [ObservableProperty] private int _unreportedFollowUpCount;
 
-    /// <summary>The worklist rows of the open follow-ups (oldest first).</summary>
+    /// <summary>The worklist rows of the open follow-ups (escalated first, then the oldest first).</summary>
     private IReadOnlyList<WorkItem> _followUpItems = Array.Empty<WorkItem>();
 
     /// <summary>The tile the worklist is filtered to; null shows every group.</summary>

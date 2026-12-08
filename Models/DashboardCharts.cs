@@ -18,13 +18,27 @@ public enum DashboardChartKind { Pie, Columns, Rows, Line }
 /// <summary>One named count of a dashboard chart (a pie slice, a column, a row or a point of a line).</summary>
 public sealed record ChartValue(string Name, int Count);
 
+/// <summary>
+/// One line of a line chart with several lines: a value per point (null where there is nothing to show) and one
+/// overall value for its legend.
+/// </summary>
+public sealed record ChartLine(string Name, IReadOnlyList<double?> Values, int? Overall);
+
 /// <summary>One of the charts the Dashboard steps through, as data.</summary>
 /// <param name="EmptyText">Shown instead of the chart when every count is zero.</param>
 /// <param name="Note">What is counted and over which period, shown under the title (empty for none).</param>
+/// <param name="IsMeasure">
+/// The values are measures (such as median days), not counts: a zero is data, and only an empty list has nothing to show.
+/// </param>
+/// <param name="Lines">
+/// A line chart with several lines (one per measure, with a legend); <see cref="Values"/> then names the points.
+/// </param>
 public sealed record DashboardChart(string Title, DashboardChartKind Kind, IReadOnlyList<ChartValue> Values, string EmptyText,
-    string Note = "")
+    string Note = "", bool IsMeasure = false, IReadOnlyList<ChartLine>? Lines = null)
 {
-    public bool HasData => Values.Any(v => v.Count > 0);
+    public bool HasData => Lines is not null ? Lines.Any(l => l.Values.Any(v => v is not null))
+        : IsMeasure ? Values.Count > 0
+        : Values.Any(v => v.Count > 0);
 }
 
 /// <summary>
@@ -55,6 +69,9 @@ public static class DashboardCharts
     public const string SessionsByModality = "Test Sessions by Modality";
     public const string FailedResultsPerMonth = "Failed Test Results per Month";
     public const string MostFailedTests = "Most Failed Tests";
+    public const string TurnaroundPerMonth = "Report Turnaround per Month";
+    public const string TurnaroundByPhysicist = "Days to Report Sent by Physicist";
+    public const string TurnaroundBySite = "Days to Report Sent by Site";
 
     // Follow-ups
     public const string FollowUpsBySeverity = "Open Follow-ups by Severity";
@@ -103,6 +120,8 @@ public static class DashboardCharts
         var from = FirstMonth(today);
         var sessions = CompletedSessions(from);
         var issues = TestIssues.Get(includeResolved: true);
+        var turnaround = TurnaroundRows(from, unitSite: units.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
+            .ToDictionary(g => g.Key, g => g.First().SiteID is { } sid && siteNames.TryGetValue(sid, out var n) ? n : null));
         var qc = QcRecords(QcFrom(today));
         var instruments = Read("TestInstruments", _ => InstrumentManager.GetInstruments(), new List<TestInstrument>());
         var doseReports = DoseReports(from);
@@ -127,6 +146,9 @@ public static class DashboardCharts
             SessionModalities(sessions.Select(s => s.UnitId is { } id && unitModality.TryGetValue(id, out var m) ? m : null)),
             FailedPerMonth(FailedResultMonths(from), today),
             MostFailed(FailedTests(from)),
+            Turnaround(turnaround, today),
+            TurnaroundPhysicists(turnaround),
+            TurnaroundSites(turnaround),
 
             FollowUps(issues.Where(i => i.IsOpen).Select(i => i.Severity)),
             FollowUpsOpened(CountByMonth(issues.Select(i => i.OpenedDate)), today),
@@ -272,6 +294,72 @@ public static class DashboardCharts
     public static DashboardChart MostFailed(IEnumerable<ChartValue> failuresByTest) =>
         new(MostFailedTests, DashboardChartKind.Rows, Largest(failuresByTest, MaxRows),
             "No failed test results in the last 12 months", "Failed tests in complete test sessions, " + Last12Months);
+
+    /// <summary>The names of the three lines of <see cref="Turnaround"/>, in order.</summary>
+    public static readonly IReadOnlyList<string> TurnaroundLines = new[] { "Test to signed", "Test to sent", "Test to acknowledged" };
+
+    /// <summary>
+    /// The twelve months up to <paramref name="today"/>'s, by the month of the test date: the median days from the test
+    /// date to signed, to the report sent and to the site's acknowledgement (a line each, a gap in a month with none).
+    /// The legend gives each median over the twelve months.
+    /// </summary>
+    public static DashboardChart Turnaround(IEnumerable<TurnaroundRow> rows, DateTime today)
+    {
+        var first = FirstMonth(today);
+        var list = rows.Where(r => r.TestDate.Date >= first).ToList();
+        var months = Enumerable.Range(0, Months).Select(i => first.AddMonths(i)).ToList();
+        var measures = new Func<TurnaroundRow, int?>[] { r => r.DaysToSigned, r => r.DaysToSent, r => r.DaysToAcknowledged };
+        var lines = measures.Select((days, i) => new ChartLine(TurnaroundLines[i],
+            months.Select(m => Median(list.Where(r => MonthKey(r.TestDate) == MonthKey(m)).Select(days))).ToList(),
+            RoundDays(Median(list.Select(days))))).ToList();
+        var labels = months.Select(m => new ChartValue(m.ToString("MMM yy", CultureInfo.CurrentCulture), 0)).ToList();
+        return new(TurnaroundPerMonth, DashboardChartKind.Line, labels, "No signed tests in the last 12 months",
+            "Median days from the test date, signed tests by month of the test, " + Last12Months + "; legend: median over the 12 months",
+            IsMeasure: true, Lines: lines);
+    }
+
+    /// <summary>The median days from the test date to the report sent, per physicist, the slowest on top.</summary>
+    public static DashboardChart TurnaroundPhysicists(IEnumerable<TurnaroundRow> rows) =>
+        new(TurnaroundByPhysicist, DashboardChartKind.Rows, SlowestMedians(rows, r => r.Physicist, "Not recorded"),
+            "No reports sent for tests of the last 12 months", MedianDaysToSentNote, IsMeasure: true);
+
+    /// <summary>The median days from the test date to the report sent, per site, the slowest on top.</summary>
+    public static DashboardChart TurnaroundSites(IEnumerable<TurnaroundRow> rows) =>
+        new(TurnaroundBySite, DashboardChartKind.Rows, SlowestMedians(rows, r => r.SiteName, "No site"),
+            "No reports sent for tests of the last 12 months", MedianDaysToSentNote, IsMeasure: true);
+
+    private const string MedianDaysToSentNote =
+        "Median days from the test date to the report sent, signed tests of the " + Last12Months + ", slowest first";
+
+    /// <summary>
+    /// The median days to the report sent per name, the largest first; beyond <see cref="MaxRows"/> the rest become "Other"
+    /// (the median of their reports together). Tests whose report was not sent are left out.
+    /// </summary>
+    private static List<ChartValue> SlowestMedians(IEnumerable<TurnaroundRow> rows, Func<TurnaroundRow, string?> name, string blank)
+    {
+        string Key(TurnaroundRow r) => string.IsNullOrWhiteSpace(name(r)) ? blank : name(r)!.Trim();
+        var groups = rows.Where(r => r.DaysToSent is not null)
+            .GroupBy(Key, StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => (Name: g.Key, Days: g.Select(r => r.DaysToSent!.Value).ToList()))
+            .Select(g => (g.Name, g.Days, Median: RoundDays(Median(g.Days.Select(d => (int?)d)))!.Value))
+            .OrderByDescending(g => g.Median).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        if (groups.Count <= MaxRows) return groups.Select(g => new ChartValue(g.Name, g.Median)).ToList();
+        var head = groups.Take(MaxRows - 1).Select(g => new ChartValue(g.Name, g.Median)).ToList();
+        head.Add(new ChartValue("Other", RoundDays(Median(groups.Skip(MaxRows - 1).SelectMany(g => g.Days).Select(d => (int?)d)))!.Value));
+        return head;
+    }
+
+    /// <summary>The median of the values that are not null; null when there are none.</summary>
+    public static double? Median(IEnumerable<int?> values)
+    {
+        var sorted = values.Where(v => v is not null).Select(v => v!.Value).OrderBy(v => v).ToList();
+        if (sorted.Count == 0) return null;
+        var mid = sorted.Count / 2;
+        return sorted.Count % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0;
+    }
+
+    /// <summary>A median in whole days (a half rounds up).</summary>
+    public static int? RoundDays(double? days) => days is { } d ? (int)Math.Round(d, MidpointRounding.AwayFromZero) : null;
 
     /* ===================== Follow-ups ===================== */
 
@@ -435,6 +523,28 @@ public static class DashboardCharts
     private sealed record DoseRow(DateTime Date, string? ExamType);
 
     /// <summary>
+    /// The signed, complete test sessions tested since <paramref name="from"/>, with their report delivery (if any) and
+    /// the unit's site name.
+    /// </summary>
+    private static List<TurnaroundRow> TurnaroundRows(DateTime from, IReadOnlyDictionary<int, string?> unitSite)
+    {
+        var deliveries = ReportDeliveries.All();
+        return Read("TestSessions", c => Db.Query(c,
+                    "SELECT ID, TestDate, SignedDate, UnitID, Physicist FROM TestSessions " +
+                    "WHERE Status = $s AND SignedDate IS NOT NULL AND TestDate >= $from",
+                    r => (Id: r.Int(0) ?? 0, Date: ParseDate(r.Str(1)), Signed: ParseDate(r.Str(2)), UnitId: r.Int(3), Physicist: r.Str(4)),
+                    ("$s", TestSession.Complete), ("$from", From(from)))
+                .Where(r => r.Date is not null)
+                .Select(r =>
+                {
+                    var delivery = deliveries.GetValueOrDefault(r.Id);
+                    return new TurnaroundRow(r.Date!.Value, r.Signed, delivery?.SentDate, delivery?.AcknowledgedDate, r.Physicist,
+                        r.UnitId is { } u ? unitSite.GetValueOrDefault(u) : null);
+                }).ToList(),
+            new List<TurnaroundRow>());
+    }
+
+    /// <summary>
     /// Runs <paramref name="read"/> when <paramref name="table"/> exists, else returns <paramref name="none"/>: a chart
     /// whose area was never opened (no table yet) shows its empty text instead of failing the whole carousel.
     /// </summary>
@@ -501,4 +611,19 @@ public static class DashboardCharts
     private static List<ChartValue> Statuses(string table, string sql, params (string Name, object? Value)[] parameters) =>
         Read(table, c => Db.Query(c, sql, r => new ChartValue(r.Str(0) ?? string.Empty, r.Int(1) ?? 0), parameters),
             new List<ChartValue>());
+}
+
+/// <summary>
+/// One signed test for the turnaround charts: its test date, when it was signed, when its report was sent and
+/// acknowledged (null when not yet), its physicist and its unit's site.
+/// </summary>
+public sealed record TurnaroundRow(DateTime TestDate, DateTime? Signed, DateTime? Sent, DateTime? Acknowledged, string? Physicist,
+    string? SiteName)
+{
+    public int? DaysToSigned => DaysFromTest(Signed);
+    public int? DaysToSent => DaysFromTest(Sent);
+    public int? DaysToAcknowledged => DaysFromTest(Acknowledged);
+
+    /// <summary>Whole days from the test date to <paramref name="day"/> (never below zero).</summary>
+    private int? DaysFromTest(DateTime? day) => day is { } d ? Math.Max(0, (d.Date - TestDate.Date).Days) : null;
 }

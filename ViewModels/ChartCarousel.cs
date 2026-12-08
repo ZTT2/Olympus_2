@@ -14,10 +14,19 @@ using SkiaSharp;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One named count of the chart shown, with its colour (drives both a pie chart and its legend).</summary>
+/// <summary>
+/// One named count of the chart shown, with its colour (drives both a pie chart and its legend), or one line of a line
+/// chart with several lines and the overall value its legend shows (<see cref="Shown"/>).
+/// </summary>
 public sealed record ChartSlice(string Name, int Count, string Color)
 {
     public IBrush Brush { get; } = Avalonia.Media.Brush.Parse(Color);
+
+    /// <summary>The legend's value when it is not the count (a line's "4 d").</summary>
+    public string? Shown { get; init; }
+
+    /// <summary>The legend's value: <see cref="Shown"/>, else the count.</summary>
+    public string CountText => Shown ?? Count.ToString(CultureInfo.CurrentCulture);
 }
 
 /// <summary>
@@ -80,11 +89,14 @@ public sealed partial class ChartCarousel(string placeholderTitle = "", string e
     public bool IsPie => HasData && Current!.Kind == DashboardChartKind.Pie;
     public bool IsAxes => HasData && Current!.Kind is DashboardChartKind.Columns or DashboardChartKind.Rows or DashboardChartKind.Line;
 
+    /// <summary>A line chart with several lines: its legend (<see cref="Legend"/>) sits beside the chart.</summary>
+    public bool HasLineLegend => IsAxes && Legend.Count > 0;
+
     public ISeries[] Series { get; private set; } = Array.Empty<ISeries>();
     public Axis[] XAxes { get; private set; } = Array.Empty<Axis>();
     public Axis[] YAxes { get; private set; } = Array.Empty<Axis>();
 
-    /// <summary>The legend of a pie chart: each slice with its colour and count.</summary>
+    /// <summary>The legend of a pie chart (each slice with its colour and count) or of a chart with several lines.</summary>
     public IReadOnlyList<ChartSlice> Legend { get; private set; } = Array.Empty<ChartSlice>();
 
     /// <summary>Tooltip and screen-reader name of the Previous arrow.</summary>
@@ -153,6 +165,17 @@ public sealed partial class ChartCarousel(string placeholderTitle = "", string e
                 Stroke = separate ? new SolidColorPaint(SKColor.Parse(ChartStyle.Background)) { StrokeThickness = 2 } : null
             }).ToArray();
         }
+        else if (chart is { HasData: true, Kind: DashboardChartKind.Line, Lines: { } lines })
+        {
+            // One line per measure, each with the overall value in the legend ("4 d"; "—" when it has none).
+            Legend = lines.Select((l, i) => new ChartSlice(l.Name, l.Overall ?? 0, SliceColor(i))
+            {
+                Shown = l.Overall is { } overall ? $"{overall.ToString(CultureInfo.CurrentCulture)} d" : "—"
+            }).ToList();
+            Series = lines.Select((l, i) => (ISeries)ChartStyle.Line(l.Name, l.Values, SliceColor(i))).ToArray();
+            XAxes = new[] { ChartStyle.Axis(chart.Values.Select(v => v.Name).ToArray()) };
+            YAxes = new[] { CountAxis() };
+        }
         else if (chart is { HasData: true, Kind: DashboardChartKind.Columns or DashboardChartKind.Line })
         {
             var values = chart.Values.Select(v => (double?)v.Count);
@@ -176,7 +199,7 @@ public sealed partial class ChartCarousel(string placeholderTitle = "", string e
         foreach (var name in new[]
                  {
                      nameof(Title), nameof(Note), nameof(Position), nameof(HasData), nameof(EmptyText), nameof(IsPie), nameof(IsAxes),
-                     nameof(Series), nameof(XAxes), nameof(YAxes), nameof(Legend), nameof(PreviousTip), nameof(NextTip)
+                     nameof(Series), nameof(XAxes), nameof(YAxes), nameof(Legend), nameof(HasLineLegend), nameof(PreviousTip), nameof(NextTip)
                  })
             OnPropertyChanged(name);
     }

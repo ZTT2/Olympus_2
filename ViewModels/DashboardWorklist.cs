@@ -142,7 +142,7 @@ public sealed partial class AttentionTile : ObservableObject
 /// (<see cref="Document"/>), with the texts the row shows and its one labelled action.
 /// </summary>
 public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, string StateText, bool IsFail, string? DueText,
-    DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null, ExpiringSiteDocument? Document = null)
+    DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null, ExpiringSiteDocument? Document = null, FollowUpEscalation? Escalation = null)
 {
     /// <summary>A unit row can add its test to the schedule (the action of a due-soon row; an extra icon on an overdue row).</summary>
     public bool CanSchedule => Unit is not null;
@@ -207,7 +207,8 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
 
     /// <summary>
     /// An open follow-up: its test, then the unit and how long it has been open, or when the site was told.
-    /// A critical follow-up's chip is in the error colour.
+    /// A critical follow-up's chip is in the error colour; an escalated one (<see cref="FollowUpEscalation"/>) says why
+    /// ("Not told 9 days", "Open 41 days"), also in the error colour.
     /// </summary>
     public static WorkItem For(TestIssue issue, Units? unit, DateTime today)
     {
@@ -217,8 +218,10 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
             : $"open {days.Plural("day")}";
         var detail = unit is null ? when : $"{ExportService.UnitLabel(unit)} · {when}";
         var critical = issue.Severity == TestIssues.Critical;
-        return new WorkItem(AttentionKind.FollowUp, issue.TestName, detail, critical ? "Critical follow-up" : "Follow-up open",
-            critical, null, FollowUp: issue);
+        var escalation = FollowUpEscalation.Of(issue, days);
+        var state = escalation?.Text ?? (critical ? "Critical follow-up" : "Follow-up open");
+        return new WorkItem(AttentionKind.FollowUp, issue.TestName, detail, state, critical || escalation is not null,
+            escalation?.Reason, FollowUp: issue, Escalation: escalation);
     }
 
     /// <summary>
@@ -229,6 +232,8 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         new(AttentionKind.DocumentExpiry, item.Document.Title ?? "Document", $"{item.SiteName} · {item.Document.DocumentType}",
             item.StateText, item.IsExpired, item.Document.ExpiryDate is { } expiry ? $"{(item.IsExpired ? "Expired on" : "Expires on")} {expiry.ToIsoDay()}" : null,
             Document: item);
+    /// <summary>An open follow-up escalated for its site not told or for being Critical and open too long.</summary>
+    public bool IsEscalated => Escalation is not null;
 }
 
 /// <summary>A titled group of the worklist, e.g. "Overdue for testing (3)".</summary>

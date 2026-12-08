@@ -253,6 +253,7 @@ public class WorkStateAndChartsTests
         DashboardCharts.DuePerMonth, DashboardCharts.SinceLastTest,
         DashboardCharts.TestsPerMonth, DashboardCharts.SessionsByOverallResult, DashboardCharts.SessionsByPhysicist,
         DashboardCharts.SessionsByModality, DashboardCharts.FailedResultsPerMonth, DashboardCharts.MostFailedTests,
+        DashboardCharts.TurnaroundPerMonth, DashboardCharts.TurnaroundByPhysicist, DashboardCharts.TurnaroundBySite,
         DashboardCharts.FollowUpsBySeverity, DashboardCharts.FollowUpsPerMonth, DashboardCharts.FollowUpsByAge,
         DashboardCharts.QcByResult, DashboardCharts.QcPerWeek,
         DashboardCharts.InstrumentsByCalibrationState, DashboardCharts.InstrumentsByCategory,
