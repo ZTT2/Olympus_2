@@ -1,0 +1,164 @@
+<!-- The Annual Protocol Review dialog of a CT or MR unit (Protocols tab): Compare with (an earlier annual review), the summary,
+     each protocol with its values now / at that review / in the reference set and its flags, Save PDF and Save CSV, and
+     Record Annual Review (staff): reviewer, date and notes. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.AnnualProtocolReviewView"
+             x:DataType="vm:AnnualProtocolReviewViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.Changed">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Annual Protocol Review" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled"
+                      Margin="{DynamicResource StackGap}">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+
+                <!-- Compare with · only changes · exports -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Compare with" IsVisible="{Binding HasReviews}"
+                                  ItemsSource="{Binding Reviews}" SelectedItem="{Binding Baseline}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoReviews}"
+                                   Text="No annual review recorded yet: the protocols are shown against the reference set only. Record one to compare with next year." />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BaselineNotes}" IsVisible="{Binding HasBaselineNotes}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Bottom">
+                        <Button Classes="Outline" Command="{Binding SavePdfCommand}" ToolTip.Tip="Save the comparison as a PDF report">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileDown" />
+                                <TextBlock Text="Save PDF…" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Outline" Command="{Binding SaveCsvCommand}" ToolTip.Tip="Save the comparison as a spreadsheet, one line per value">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Sheet" />
+                                <TextBlock Text="Save CSV…" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Record Annual Review -->
+                <Border Classes="Panel" IsVisible="{Binding IsRecording}">
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource SectionPadding}">
+                        <TextBlock Classes="GroupLabel" Text="RECORD ANNUAL REVIEW" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="Keeps the unit's protocols as they are now, with the reviewer and notes, for next year's comparison, and marks each protocol in use reviewed." />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <TextBox VerticalAlignment="Top" shadUi:ControlAssist.Label="Reviewer *" Text="{Binding Reviewer}" />
+                            <controls:DateField Grid.Column="1" Label="Review date *" SelectedDate="{Binding ReviewDate}" />
+                        </Grid>
+                        <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MinHeight="{DynamicResource NotesMinHeight}" PlaceholderText="What was checked, what was changed, what to follow up" Text="{Binding Notes}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
+                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelRecordCommand}" />
+                            <Button Classes="Primary" Command="{Binding SaveReviewCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Save" />
+                                    <TextBlock Text="Record Review" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Summary -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="GroupLabel" Text="{Binding SummaryText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <CheckBox Grid.Column="1" Content="Only changes and flags" IsChecked="{Binding OnlyChanges}" />
+                </Grid>
+                <TextBlock Classes="Hint" Text="{Binding EmptyText}" IsVisible="{Binding ShowEmpty}" />
+
+                <!-- Each protocol -->
+                <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding HasRows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:ProtocolReviewRow">
+                            <Border Classes="Panel">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource SectionPadding}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Classes="Hint" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <controls:StatusBadge Grid.Column="1" Kind="{Binding ChangeClass}" Text="{Binding ChangeText}" VerticalAlignment="Top" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Flags}" IsVisible="{Binding HasFlags}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:ProtocolReviewFlag">
+                                                <controls:StatusBadge Kind="{Binding Kind}" Text="{Binding Text}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Grid ColumnDefinitions="2.2*,1.3*,1.3*,*,0.9*,1.3*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Grid.Column="0" Classes="Hint" Text="Value" />
+                                        <TextBlock Grid.Column="1" Classes="Hint" Text="Now" />
+                                        <TextBlock Grid.Column="2" Classes="Hint" Text="Last review" />
+                                        <TextBlock Grid.Column="3" Classes="Hint" Text="Change" />
+                                        <TextBlock Grid.Column="4" Classes="Hint" Text="%" />
+                                        <TextBlock Grid.Column="5" Classes="Hint" Text="Reference" />
+                                        <TextBlock Grid.Column="6" Classes="Hint" Text="vs reference" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Values}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:ProtocolReviewValue">
+                                                <Grid ColumnDefinitions="2.2*,1.3*,1.3*,*,0.9*,1.3*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Grid.Column="0" Text="{Binding LabelText}" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding CurrentText}" TextWrapping="Wrap" Classes.Changed="{Binding IsChanged}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding LastText}" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding DeltaText}" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding PercentText}" />
+                                                    <TextBlock Grid.Column="5" Text="{Binding ReferenceText}" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="6" Text="{Binding ReferencePercentText}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="Hint" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Outline" Content="Close" Command="{Binding CloseCommand}" />
+                    <Button Classes="Primary" IsVisible="{Binding ShowRecordButton}" Command="{Binding StartRecordCommand}"
+                            ToolTip.Tip="Keep the protocols as reviewed now, with the reviewer and notes">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ClipboardCheck" />
+                            <TextBlock Text="Record Annual Review…" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
