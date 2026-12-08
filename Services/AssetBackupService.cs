@@ -21,6 +21,9 @@ public sealed record AssetBackupResult(int Copied, int Skipped, long Bytes, IRea
 /// stays in the backup. The half-saved series in <c>Images/.staging</c> and other writers' in-flight <c>.tmp</c> files are skipped. Files are copied on the thread
 /// pool; each run is audited and logged. Database backups stay small: the database, the verification photos and the practice brand
 /// (logo and letterhead) only (spec U4).
+/// <para>Each copy is sealed with the asset key (D300, <see cref="AssetEncryption"/>) and named with
+/// <see cref="AssetEncryption.EncryptedSuffix"/>; a plain copy an earlier version left at the destination is removed once its
+/// sealed copy is in place (the one thing a run removes there). <see cref="RestoreAsync"/> opens them again.</para>
 /// </summary>
 public static class AssetBackupService
 {
@@ -135,6 +138,16 @@ public static class AssetBackupService
             return new AssetBackupResult(0, 0, 0, new[] { Unavailable(destination) }, false);
         }
 
+        AssetEncryption.Keyring keyring;
+        try
+        {
+            keyring = AssetEncryption.Current();
+        }
+        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        {
+            return new AssetBackupResult(0, 0, 0, new[] { "The asset key could not be read from the database: " + e.Message }, false);
+        }
+
         var source = GlobalConfig.assetsRoot;
         var files = Directory.Exists(source)
             ? Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories)
@@ -154,13 +167,14 @@ public static class AssetBackupService
                 errors.Add("Cancelled before every file was copied.");
                 break;
             }
-            var target = Path.Combine(root, relative);
+            var plainTarget = Path.Combine(root, relative);
+            var target = plainTarget + AssetEncryption.EncryptedSuffix;
             string? partial = null;
             try
             {
                 var info = new FileInfo(full);
                 var existing = new FileInfo(target);
-                if (existing.Exists && existing.Length == info.Length
+                if (existing.Exists && existing.Length == info.Length + AssetEncryption.Overhead
                     && Math.Abs((existing.LastWriteTimeUtc - info.LastWriteTimeUtc).TotalSeconds) < 2)
                 {
                     skipped++;
@@ -169,13 +183,16 @@ public static class AssetBackupService
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                     partial = target + PartialSuffix;
-                    File.Copy(full, partial, overwrite: true);
+                    File.WriteAllBytes(partial, AssetEncryption.Seal(keyring, File.ReadAllBytes(full)));
                     File.SetLastWriteTimeUtc(partial, info.LastWriteTimeUtc);
                     File.Move(partial, target, overwrite: true);
                     partial = null;
                     copied++;
                     bytes += info.Length;
                 }
+
+                // A plain copy from before D300: its sealed copy is in place now, so the readable one goes.
+                if (File.Exists(plainTarget)) File.Delete(plainTarget);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -191,4 +208,75 @@ public static class AssetBackupService
         return new AssetBackupResult(copied, skipped, bytes, errors, !cancelled && errors.Count == 0);
     }
 
+
+    /// <summary>
+    /// Copies an asset backup back into the asset folder (D300): each sealed copy under
+    /// <c>&lt;destination&gt;/Olympus Assets</c> is opened with this database's asset keys and written where it came from,
+    /// replacing a same-named file; nothing is deleted. A plain copy from before 2.53.1 is copied as it is. Administrators
+    /// only. On another computer, restore the old installation's database backup first (with its recovery key): the asset
+    /// keys travel in the database.
+    /// </summary>
+    public static async Task<AssetBackupResult> RestoreAsync(string destination, IProgress<(int Done, int Total)>? progress, CancellationToken ct)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can restore the asset backup.");
+        var result = await Task.Run(() => RestoreCore(destination, progress, ct), CancellationToken.None);
+        var summary = $"{result.Copied.ToString(CultureInfo.InvariantCulture)} restored, {result.Errors.Count.ToString(CultureInfo.InvariantCulture)} problems";
+        if (result.Completed) LogService.Info($"Asset backup restored from {destination}: {summary}.");
+        else LogService.Warn($"Asset backup restore from {destination} did not complete: {summary}. {string.Join(" | ", result.Errors.Take(10))}");
+        return result;
+    }
+
+    private static AssetBackupResult RestoreCore(string destination, IProgress<(int Done, int Total)>? progress, CancellationToken ct)
+    {
+        var root = Path.Combine(destination ?? "", DestinationFolderName);
+        if (string.IsNullOrWhiteSpace(destination) || !Directory.Exists(root))
+            return new AssetBackupResult(0, 0, 0, new[] { Unavailable(destination ?? "") }, false);
+        var keyring = AssetEncryption.Stored();
+        var assets = Path.GetFullPath(GlobalConfig.assetsRoot);
+        var files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Where(f => !f.EndsWith(PartialSuffix, StringComparison.OrdinalIgnoreCase)).ToList();
+        var errors = new List<string>();
+        int restored = 0, done = 0;
+        long bytes = 0;
+        progress?.Report((0, files.Count));
+        foreach (var file in files)
+        {
+            if (ct.IsCancellationRequested)
+            {
+                errors.Add("Cancelled before every file was restored.");
+                break;
+            }
+            var relative = Path.GetRelativePath(root, file);
+            var sealedCopy = relative.EndsWith(AssetEncryption.EncryptedSuffix, StringComparison.OrdinalIgnoreCase);
+            if (sealedCopy) relative = relative[..^AssetEncryption.EncryptedSuffix.Length];
+            // A plain copy whose sealed copy is here too: the sealed one wins.
+            else if (File.Exists(file + AssetEncryption.EncryptedSuffix)) { progress?.Report((++done, files.Count)); continue; }
+            var target = Path.GetFullPath(Path.Combine(assets, relative));
+            try
+            {
+                if (!target.StartsWith(assets + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    progress?.Report((++done, files.Count));
+                    continue;
+                }
+                var data = File.ReadAllBytes(file);
+                if (sealedCopy)
+                    data = AssetEncryption.Open(keyring ?? throw new InvalidDataException("This database holds no asset key."), data);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                var partial = target + PartialSuffix;
+                File.WriteAllBytes(partial, data);
+                File.SetLastWriteTimeUtc(partial, File.GetLastWriteTimeUtc(file));
+                File.Move(partial, target, overwrite: true);
+                restored++;
+                bytes += data.Length;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                errors.Add($"{relative}: {e.Message}");
+            }
+            progress?.Report((++done, files.Count));
+        }
+
+        return new AssetBackupResult(restored, 0, bytes, errors, errors.Count == 0);
+    }
 }

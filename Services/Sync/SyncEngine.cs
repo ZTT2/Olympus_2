@@ -476,6 +476,14 @@ public static class SyncEngine
 
                         break;
 
+                    case ChangeStatus.Rejected when result.Reason == ChangeReason.Forbidden
+                                                    && AdministratorTables.Covers(table, result.Uid):
+                        // An administrator-only setting sent from another account's run (D297): a built-in seed or a version
+                        // update written on this computer. The administrator's computer sends the same; nothing to resolve here.
+                        Drop(transaction, tableName, result.Uid);
+                        context.Log.Info($"Not sent: {tableName} {result.Uid} is changed by administrators only");
+                        break;
+
                     case ChangeStatus.Rejected:
                         lost++;
                         Db.Execute(transaction, "UPDATE SyncOutbox SET State = 'Blocked', BlockReason = $r WHERE TableName = $t AND RowUid = $u",

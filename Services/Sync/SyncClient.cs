@@ -65,9 +65,12 @@ public sealed class SyncClient(SyncContext context)
     /// </summary>
     public async Task SignInAsync(string username, string password, string deviceName, CancellationToken cancel)
     {
+        // A new resume key with each sign-in (D299): the service keeps the public half to let this device resume after a restore.
+        var (publicKey, privateKey) = ResumeKeys.Create();
         using var response = await context.Http.PostAsJsonAsync("/auth/login",
-            new { username, password, deviceName, databaseEncrypted = context.DatabaseEncrypted }, Json, cancel).ConfigureAwait(false);
+            new { username, password, deviceName, databaseEncrypted = context.DatabaseEncrypted, resumeKey = publicKey }, Json, cancel).ConfigureAwait(false);
         await TakeTokensAsync(response, cancel).ConfigureAwait(false);
+        context.Tokens.SaveResumeKey(privateKey);
     }
 
     /// <summary>
@@ -238,6 +241,9 @@ public sealed class SyncClient(SyncContext context)
             using var response = await context.Http.PostAsJsonAsync("/auth/refresh", new { refreshToken = refresh }, Json, cancel).ConfigureAwait(false);
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
+                // The service was restored to a point before this device's last refresh (D299): it proves it holds its resume key
+                // and gets a new chain. The service allows that only after a restore, so this is one extra call otherwise.
+                if (await ResumeAsync(cancel).ConfigureAwait(false)) return;
                 // Revoked (a password change elsewhere, an administrator) or expired: sign in again (§10.3).
                 context.Tokens.Save(null);
                 throw new SyncRefusedException("invalid_token", "The sync sign-in has expired or was revoked; sign in again.");
@@ -249,6 +255,30 @@ public sealed class SyncClient(SyncContext context)
         {
             RefreshTurn.Release();
         }
+    }
+
+    private async Task<bool> ResumeAsync(CancellationToken cancel)
+    {
+        if (context.Tokens.ResumeKey is not { } privateKey) return false;
+        string publicKey, signature;
+        var at = context.Time.GetUtcNow().ToUnixTimeSeconds();
+        try
+        {
+            publicKey = ResumeKeys.PublicKeyOf(privateKey);
+            signature = ResumeKeys.Sign(privateKey, publicKey, at);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            return false;   // an unreadable stored key: sign in again
+        }
+
+        using var response = await context.Http.PostAsJsonAsync("/auth/resume", new { resumeKey = publicKey, at, signature }, Json, cancel)
+            .ConfigureAwait(false);
+        // Only a refusal ends the sign-in. A throttled or unavailable service (429, a 5xx while a restored service starts)
+        // throws here as any failed call does, keeping the refresh token and the resume key for the next run.
+        if (response.StatusCode == HttpStatusCode.Unauthorized) return false;
+        await TakeTokensAsync(response, cancel).ConfigureAwait(false);
+        return true;
     }
 
     private async Task TakeTokensAsync(HttpResponseMessage response, CancellationToken cancel)

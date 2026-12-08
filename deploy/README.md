@@ -112,11 +112,18 @@ records accepted in Litestream's last ~10 s. The service notices at start-up: it
 `rows.db`, never backed up) is missing on a new volume, or says it had committed more than the restored `rows.db` holds.
 It then makes a new marker, and `/sync/hello` tells every computer. Each computer sends again the records and deletes
 it had sent since the restored point, re-checks its files so the missing ones are uploaded again, and pulls everything
-from the start. Nothing to do by hand, with three things to know:
+from the start. Nothing to do by hand, with four things to know:
 
-- **Computers may ask to sign in again.** The restore rolls back each device's sign-in chain too: a computer that synced
-  in the seconds before the restored point (after a restore from a nightly row-store copy: nearly all of them) shows
-  *Sign in again* once. That is expected; no data is lost.
+- **Computers stay signed in (D299).** The restore rolls back each device's sign-in chain too, so a computer that synced
+  after the restored point presents a sign-in the service no longer knows. It then proves it is the same device with the
+  resume key it made at sign-in and carries on. Only a computer that first signed in *after* the restored point (the
+  service has no record of it at all), or one signed in before 2.53.1 (no resume key), shows *Sign in again* once.
+- **On a new volume, revoke again what was revoked after the restored point.** The restore brings back devices revoked
+  since then (they are rows in `rows.db`). On the same volume the `revocations` file beside `rows.db` (never backed up,
+  like the marker) still lists them, so they can't resume; on a new volume that file is gone and they could resume like
+  the rest (only while their restored sign-in has not run out). Find them in the service log (`docker compose logs sync`, the
+  `DELETE /devices/…` lines since the restored point) or in the newest access-log archive in the bucket, and revoke them
+  again in Administration › Multi-user Sync › Devices. When in doubt about a lost or stolen laptop, revoke it again.
 - **A computer that never comes back** can't send its changes again. A file only it held stays missing on the others.
 - **A delete made in the last seconds before the loss** can come back on every computer; delete it again.
 

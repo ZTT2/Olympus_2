@@ -9,7 +9,8 @@ namespace Olympus.SyncService.Sync;
 /// Who may push what (design §10.2, D18): administrators everything; physicists everything except other accounts and, on
 /// their own <c>Users</c> record, only the columns everyone may push (not the username, the access level, client sites or
 /// release pins); client accounts only their own <c>Users</c> record (as a physicist) and the rows they own of a table client
-/// accounts may push. The password never travels (Q20).
+/// accounts may push. The password never travels (Q20). The practice settings in <see cref="AdministratorTables"/>, and taking
+/// a locked record back to an unlocked state, are administrators' only (D297), as they are on the desktop.
 /// </summary>
 public static class AccessRules
 {
@@ -19,6 +20,11 @@ public static class AccessRules
     {
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
+        // Administrator-only settings (D297): another account may only send back what the service already holds (an
+        // installation's copy of a built-in seed), which changes nothing.
+        if (AdministratorTables.Covers(table, uid))
+            return stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload);
+        if (AdministratorTables.Unlocks(table, merged, storedPayload)) return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         return OwnsRow(account, table, OwnerOf(table, uid, SyncPayload.Row(merged)), stored);
     }
@@ -27,6 +33,11 @@ public static class AccessRules
     {
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
+        if (AdministratorTables.Covers(table, stored?.Uid ?? "")) return false;
+        // A locked record (an Approved or Archived shielding design) is never deleted from another account's computer: the
+        // desktop refuses it (D127), and delete-then-recreate would get round the unlock rule above (D297).
+        if (table.Lock is not null && stored is { Deleted: false } && ConflictResolver.IsLocked(table, JsonNode.Parse(stored.Payload)!.AsObject()))
+            return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         return OwnsRow(account, table, stored?.OwnerUid ?? account.UserUid, stored);
     }

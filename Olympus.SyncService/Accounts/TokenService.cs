@@ -31,13 +31,18 @@ public sealed class TokenService
     private readonly SyncOptions _options;
     private readonly TimeProvider _time;
     private readonly RefreshKey _refreshKey;
+    private readonly ServiceMarker? _marker;
+    private readonly RevocationJournal? _revocations;
     // A real hash to check against when the user name is unknown, so both failures take the same time.
     private readonly string _dummyHash;
     internal string DummyHash => _dummyHash;
 
-    public TokenService(SqliteDatabase db, AccountStore accounts, IOptions<SyncOptions> options, TimeProvider time, RefreshKey refreshKey)
+    public TokenService(SqliteDatabase db, AccountStore accounts, IOptions<SyncOptions> options, TimeProvider time, RefreshKey refreshKey,
+        ServiceMarker? marker = null, RevocationJournal? revocations = null)
     {
         _refreshKey = refreshKey;
+        _marker = marker;
+        _revocations = revocations;
         _db = db;
         _accounts = accounts;
         _options = options.Value;
@@ -45,7 +50,8 @@ public sealed class TokenService
         _dummyHash = PasswordHasher.Hash(Guid.NewGuid().ToString("N"), _options.PasswordIterations);
     }
 
-    public SignInResult SignIn(string username, string password, string deviceName)
+    /// <param name="resumeKey">The device's public resume key (D299; <see cref="ResumeKeys"/>), kept to let it resume after a restore; null for none.</param>
+    public SignInResult SignIn(string username, string password, string deviceName, string? resumeKey = null)
     {
         var account = _accounts.FindByUsername(username.Trim());
         var passwordOk = PasswordHasher.Verify(password, account?.PasswordHash ?? _dummyHash);
@@ -63,9 +69,10 @@ public sealed class TokenService
         {
             insert.Transaction = transaction;
             insert.CommandText = """
-                INSERT INTO Devices (DeviceUid, AccountUid, Name, RefreshHash, RefreshExpiresAt, CreatedAt, LastSeenAt, RevokedAt)
-                VALUES ($device, $account, $name, $hash, $expires, $now, $now, NULL)
+                INSERT INTO Devices (DeviceUid, AccountUid, Name, RefreshHash, RefreshExpiresAt, CreatedAt, LastSeenAt, RevokedAt, ResumeKey)
+                VALUES ($device, $account, $name, $hash, $expires, $now, $now, NULL, $key)
                 """;
+            insert.Parameters.AddWithValue("$key", (object?)resumeKey ?? DBNull.Value);
             insert.Parameters.AddWithValue("$device", deviceUid);
             insert.Parameters.AddWithValue("$account", account.AccountUid);
             insert.Parameters.AddWithValue("$name", deviceName);
@@ -130,6 +137,62 @@ public sealed class TokenService
         return tokens;
     }
 
+    /// <summary>
+    /// Starts a new refresh chain for a device the service was restored under (D299, architecture §12). A restore rolls each
+    /// device's refresh chain back with <c>rows.db</c>, so a computer that refreshed after the restored point presents a token
+    /// the service no longer knows. It proves it is the device with the key it gave at sign-in (<see cref="ResumeKeys"/>):
+    /// allowed only while the device is not revoked (in <c>rows.db</c> or in the <see cref="RevocationJournal"/>, which a restore
+    /// does not roll back), its account may sign in, its restored refresh chain has not expired, and the restore marker was made
+    /// after the device was last seen (a restore really happened since). A resumed device is seen now, so the same restore lets
+    /// it resume once. Null for anything else; the caller answers <c>invalid_token</c> as for an unknown refresh token.
+    /// </summary>
+    public TokenPair? Resume(string resumeKey, long at, string signature)
+    {
+        var now = _time.GetUtcNow();
+        if (_marker?.MadeAt is not { } restoredAt) return null;
+        if (Math.Abs(now.ToUnixTimeSeconds() - at) > ResumeKeys.MaxClockSkewSeconds) return null;
+        if (!ResumeKeys.Verify(resumeKey, at, signature)) return null;
+
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction(deferred: false);
+        string deviceUid, accountUid, lastSeenText, expiresText;
+        using (var select = connection.CreateCommand())
+        {
+            select.Transaction = transaction;
+            select.CommandText = "SELECT DeviceUid, AccountUid, LastSeenAt, RefreshExpiresAt FROM Devices WHERE ResumeKey = $key AND RevokedAt IS NULL";
+            select.Parameters.AddWithValue("$key", resumeKey);
+            using var reader = select.ExecuteReader();
+            if (!reader.Read()) return null;
+            (deviceUid, accountUid, lastSeenText, expiresText) = (reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3));
+            if (reader.Read()) return null;   // one key, one device: two rows means something is wrong, so nobody resumes
+        }
+
+        var lastSeen = SqliteDatabase.FromText(lastSeenText);
+        if (lastSeen >= restoredAt) return null;
+        // The restored chain must still be live: a device whose sign-in had run out signs in again, as it would without a restore.
+        if (SqliteDatabase.FromText(expiresText) <= now) return null;
+        if (_revocations?.Blocks(deviceUid, accountUid, lastSeen) == true) return null;
+        var account = _accounts.FindByUid(accountUid);
+        if (account is null || account.Disabled || account.PasswordChangeRequired) return null;
+
+        var refresh = NewToken();
+        var refreshExpires = now.AddDays(_options.RefreshTokenDays);
+        using (var update = connection.CreateCommand())
+        {
+            update.Transaction = transaction;
+            update.CommandText = "UPDATE Devices SET RefreshHash = $new, RefreshExpiresAt = $expires, LastSeenAt = $now WHERE DeviceUid = $device";
+            update.Parameters.AddWithValue("$new", Hash(refresh));
+            update.Parameters.AddWithValue("$expires", SqliteDatabase.ToText(refreshExpires));
+            update.Parameters.AddWithValue("$now", SqliteDatabase.ToText(now));
+            update.Parameters.AddWithValue("$device", deviceUid);
+            update.ExecuteNonQuery();
+        }
+
+        var tokens = IssueAccessToken(connection, transaction, deviceUid, refresh, refreshExpires, now);
+        transaction.Commit();
+        return tokens;
+    }
+
     private static (string DeviceUid, string AccountUid, string ExpiresText, bool Revoked)? FindByRefreshHash(
         SqliteConnection connection, SqliteTransaction transaction, string hash)
     {
@@ -180,6 +243,8 @@ public sealed class TokenService
         var found = Execute(connection, transaction, "UPDATE Devices SET RevokedAt = $now WHERE DeviceUid = $device AND RevokedAt IS NULL", deviceUid) == 1
                     || Exists(connection, transaction, deviceUid);
         Execute(connection, transaction, "DELETE FROM AccessTokens WHERE DeviceUid = $device", deviceUid);
+        // Kept across a restore (D299). Written before the commit: a rollback leaves a line that only refuses a resume.
+        if (found) _revocations?.Device(deviceUid, _time.GetUtcNow());
         return found;
     }
 

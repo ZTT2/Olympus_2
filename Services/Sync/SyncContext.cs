@@ -60,11 +60,18 @@ public sealed record SyncContext(
     public override string ToString() => $"{nameof(SyncContext)}({Http.BaseAddress})";
 }
 
-/// <summary>Keeps the device's refresh token between runs (§10.3).</summary>
+/// <summary>Keeps the device's refresh token between runs (§10.3), and its resume key for resuming after a service restore (D299).</summary>
 public interface ISyncTokenStore
 {
     string? RefreshToken { get; }
+
+    /// <summary>Keeps the refresh token; null forgets it and the resume key (signed out).</summary>
     void Save(string? refreshToken);
+
+    /// <summary>The private half of the resume key (PKCS#8), or null when this store keeps none.</summary>
+    byte[]? ResumeKey => null;
+
+    void SaveResumeKey(byte[] privateKey) { }
 }
 
 /// <summary>Told after each committed pull batch which tables and records changed (§11.3).</summary>
@@ -84,7 +91,15 @@ public interface ISyncLog
 public sealed class MemoryTokenStore(string? refreshToken = null) : ISyncTokenStore
 {
     public string? RefreshToken { get; private set; } = refreshToken;
-    public void Save(string? refreshToken) => RefreshToken = refreshToken;
+    public byte[]? ResumeKey { get; private set; }
+
+    public void Save(string? refreshToken)
+    {
+        RefreshToken = refreshToken;
+        if (refreshToken is null) ResumeKey = null;
+    }
+
+    public void SaveResumeKey(byte[] privateKey) => ResumeKey = privateKey;
 }
 
 /// <summary>A notifier that tells nobody.</summary>

@@ -336,14 +336,16 @@ public sealed class ScopeAndAccountTests : IDisposable
         if (table.Owner is { } owner && owner != SyncSchema.UidColumn) row[owner] = Link(me);
         var payload = SyncPayload.Compose(table, row, null);
 
-        // A new record: administrators always; physicists anything but an account; clients only a row they own.
+        // A new record: administrators always; physicists anything but an account and the administrator-only settings (D297);
+        // clients only a row they own.
+        var staffTable = tableName != "Users" && !AdministratorTables.Tables.Contains(tableName);
         Assert.True(AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
-        Assert.Equal(tableName != "Users", AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));
+        Assert.Equal(staffTable, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));
         Assert.Equal(ClientOwned(tableName), AccessRules.CanUpsert(Level(AccessLevel.Client), table, uid, payload, null, null));
 
         // Deletes follow the same split; nobody but an administrator deletes an account.
         Assert.True(AccessRules.CanDelete(Level(AccessLevel.Administrator), table, null));
-        Assert.Equal(tableName != "Users", AccessRules.CanDelete(Level(AccessLevel.Physicist), table, null));
+        Assert.Equal(staffTable, AccessRules.CanDelete(Level(AccessLevel.Physicist), table, null));
         Assert.Equal(ClientOwned(tableName), AccessRules.CanDelete(Level(AccessLevel.Client), table, null));
     }
 

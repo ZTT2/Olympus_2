@@ -12,7 +12,10 @@ namespace Olympus.SyncService.Endpoints;
 
 public sealed record BootstrapRequest(string? Username, string? Password);
 /// <summary><see cref="DatabaseEncrypted"/>: the installation's database is encrypted (rev. 2 §4.2, Stage 1d); required unless the service allows otherwise.</summary>
-public sealed record LoginRequest(string? Username, string? Password, string? DeviceName, bool? DatabaseEncrypted = null);
+public sealed record LoginRequest(string? Username, string? Password, string? DeviceName, bool? DatabaseEncrypted = null, string? ResumeKey = null);
+
+/// <summary>A device's proof that it holds its resume key (D299): the public key, the computer's time and the signature.</summary>
+public sealed record ResumeRequest(string? ResumeKey, long? At, string? Signature);
 public sealed record AdminPasswordRequest(string? NewPassword);
 public sealed record RefreshRequest(string? RefreshToken);
 public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewPassword);
@@ -50,12 +53,14 @@ public static class SyncEndpoints
         app.MapPost("/auth/login", (LoginRequest request, HttpContext context, TokenService tokens, LoginThrottle throttle, IOptions<SyncOptions> options) =>
         {
             if (string.IsNullOrWhiteSpace(request.Username) || request.Password is null) return Error(400, "invalid_request");
+            if (request.ResumeKey is not null && !ResumeKeys.IsValidPublicKey(request.ResumeKey)) return Error(400, "invalid_request");
             // An installation whose database is not encrypted never gets a device (rev. 2 §4.2): refused before any password check.
             if (options.Value.RequireEncryptedInstallations && request.DatabaseEncrypted != true) return Error(403, "installation_not_encrypted");
             // Refused before the password is looked at, so a correct password during a back-off is refused too.
             var admission = throttle.Admit(request.Username, ClientAddress(context));
             if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
-            var result = tokens.SignIn(request.Username, request.Password, string.IsNullOrWhiteSpace(request.DeviceName) ? "Unnamed device" : request.DeviceName.Trim());
+            var result = tokens.SignIn(request.Username, request.Password, string.IsNullOrWhiteSpace(request.DeviceName) ? "Unnamed device" : request.DeviceName.Trim(),
+                request.ResumeKey);
             if (result.Status != SignInStatus.BadCredentials) throttle.Succeeded(admission.Ticket);
             return result.Status switch
             {
@@ -86,6 +91,19 @@ public static class SyncEndpoints
             string.IsNullOrEmpty(request.RefreshToken) ? Error(400, "invalid_request")
             : tokens.Refresh(request.RefreshToken) is { } pair ? Results.Ok(ToJson(pair))
             : Error(401, "invalid_token"));
+
+        // After a service restore (D299): a device whose refresh token the restored service no longer knows signs with its device
+        // key. Throttled like a sign-in, by the key, so a guessed signature costs the same as a guessed password.
+        app.MapPost("/auth/resume", (ResumeRequest request, HttpContext context, TokenService tokens, LoginThrottle throttle) =>
+        {
+            if (string.IsNullOrEmpty(request.ResumeKey) || request.At is not { } at || string.IsNullOrEmpty(request.Signature))
+                return Error(400, "invalid_request");
+            var admission = throttle.Admit("resume-key:" + request.ResumeKey, ClientAddress(context));
+            if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
+            if (tokens.Resume(request.ResumeKey, at, request.Signature) is not { } pair) return Error(401, "invalid_token");
+            throttle.Succeeded(admission.Ticket);
+            return Results.Ok(ToJson(pair));
+        });
 
         app.MapPost("/auth/logout", (HttpContext context, TokenService tokens) =>
         {

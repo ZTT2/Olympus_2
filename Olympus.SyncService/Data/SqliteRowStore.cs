@@ -18,12 +18,15 @@ public sealed class SqliteRowStore : IRowStore
     private readonly SqliteDatabase _db;
     private readonly SemaphoreSlim _writer = new(1, 1);
     private readonly Action<long>? _committed;
+    private readonly RevocationJournal? _revocations;
 
     /// <param name="committed">Called inside the writer after a commit that numbered changes, with the highest <c>Seq</c> (the restore marker, D213).</param>
-    public SqliteRowStore(SqliteDatabase db, Action<long>? committed = null)
+    /// <param name="revocations">Keeps the sign-out of a deleted user's devices across a restore (D299).</param>
+    public SqliteRowStore(SqliteDatabase db, Action<long>? committed = null, RevocationJournal? revocations = null)
     {
         _db = db;
         _committed = committed;
+        _revocations = revocations;
     }
 
     public long AllocateSeq()
@@ -69,7 +72,7 @@ public sealed class SqliteRowStore : IRowStore
         _writer.Wait();
         try
         {
-            return new Writer(_db.Open(), _writer, _committed);
+            return new Writer(_db.Open(), _writer, _committed, _revocations);
         }
         catch
         {
@@ -159,14 +162,16 @@ public sealed class SqliteRowStore : IRowStore
         private readonly SqliteTransaction _transaction;
         private readonly SemaphoreSlim _gate;
         private readonly Action<long>? _committed;
+        private readonly RevocationJournal? _revocations;
         private long _lastSeq;
         private bool _done;
 
-        public Writer(SqliteConnection connection, SemaphoreSlim gate, Action<long>? committed)
+        public Writer(SqliteConnection connection, SemaphoreSlim gate, Action<long>? committed, RevocationJournal? revocations)
         {
             _connection = connection;
             _gate = gate;
             _committed = committed;
+            _revocations = revocations;
             _transaction = connection.BeginTransaction(deferred: false);   // BEGIN IMMEDIATE
         }
 
@@ -290,6 +295,7 @@ public sealed class SqliteRowStore : IRowStore
             {
                 Execute("UPDATE Devices SET RevokedAt = $a WHERE AccountUid = $b AND RevokedAt IS NULL", SqliteDatabase.ToText(now), accountUid);
                 Execute("DELETE FROM AccessTokens WHERE DeviceUid IN (SELECT DeviceUid FROM Devices WHERE AccountUid = $a)", accountUid);
+                _revocations?.Account(accountUid, now);   // a restore must not let its devices resume (D299)
             }
             return true;
         }

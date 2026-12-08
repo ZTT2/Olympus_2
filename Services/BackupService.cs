@@ -228,7 +228,8 @@ public static partial class BackupService
 
     /// <summary>
     /// Writes the included asset files to a ZIP (entries relative to Assets) with a manifest of them (<see cref="ManifestEntry"/>,
-    /// hashed from the same bytes the ZIP holds); returns how many files. No files, no ZIP.
+    /// hashed from the same bytes the ZIP holds); returns how many files. No files, no ZIP. Every entry and the manifest are
+    /// sealed with the asset key (D300, <see cref="AssetEncryption"/>); <see cref="EncryptedEntry"/> marks the ZIP as sealed.
     /// </summary>
     public static int WriteAssets(string zipPath)
     {
@@ -241,23 +242,25 @@ public static partial class BackupService
 
         // Written beside the real ZIP and moved over it when complete, so a failure leaves the old ZIP untouched.
         var partial = PartialPathFor(zipPath);
+        var keyring = AssetEncryption.Current();
         try
         {
             using (var zip = ZipFile.Open(partial, ZipArchiveMode.Create))
             {
+                using (var marker = zip.CreateEntry(EncryptedEntry, CompressionLevel.NoCompression).Open()) marker.Write("1"u8);
                 var manifest = new List<string>(files.Count);
                 foreach (var file in files)
                 {
                     var name = EntryName(file);
                     var bytes = File.ReadAllBytes(file);
-                    var entry = zip.CreateEntry(name, CompressionLevel.Fastest);
+                    var entry = zip.CreateEntry(name, CompressionLevel.NoCompression);   // sealed bytes don't compress
                     entry.LastWriteTime = File.GetLastWriteTime(file);
-                    using (var stream = entry.Open()) stream.Write(bytes);
+                    using (var stream = entry.Open()) stream.Write(AssetEncryption.Seal(keyring, bytes));
                     manifest.Add(ManifestLine(name, bytes));
                 }
 
-                using (var writer = new StreamWriter(zip.CreateEntry(ManifestEntry, CompressionLevel.Fastest).Open(), new System.Text.UTF8Encoding(false)))
-                    writer.Write(string.Join("\n", manifest));
+                using (var stream = zip.CreateEntry(ManifestEntry, CompressionLevel.NoCompression).Open())
+                    stream.Write(AssetEncryption.Seal(keyring, new System.Text.UTF8Encoding(false).GetBytes(string.Join("\n", manifest))));
             }
 
             MoveIntoPlace(partial, zipPath);
@@ -290,15 +293,25 @@ public static partial class BackupService
         var root = Path.GetFullPath(GlobalConfig.assetsRoot);
         var restored = 0;
         using var zip = ZipFile.OpenRead(zipPath);
+        // A sealed ZIP (D300) opens with the restored database's asset keys; one from before 2.53.1 is plain.
+        var keyring = zip.GetEntry(EncryptedEntry) is null ? null
+            : AssetEncryption.Stored() ?? throw new InvalidDataException("The backup's asset files are encrypted, but the database holds no asset key.");
         foreach (var entry in zip.Entries)
         {
-            if (string.IsNullOrEmpty(entry.Name)) continue;
+            if (string.IsNullOrEmpty(entry.Name) || entry.FullName == EncryptedEntry || entry.FullName == ManifestEntry) continue;
             var relative = entry.FullName.Replace('\\', '/');
             if (!IncludedAssetFolders.Any(f => relative.StartsWith(f + "/", StringComparison.OrdinalIgnoreCase))) continue;
             var target = Path.GetFullPath(Path.Combine(new[] { root }.Concat(relative.Split('/')).ToArray()));
             if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            entry.ExtractToFile(target, overwrite: true);
+            if (keyring is null) entry.ExtractToFile(target, overwrite: true);
+            else
+            {
+                using var buffer = new MemoryStream();
+                using (var stream = entry.Open()) stream.CopyTo(buffer);
+                File.WriteAllBytes(target, AssetEncryption.Open(keyring, buffer.ToArray()));
+                File.SetLastWriteTime(target, entry.LastWriteTime.DateTime);
+            }
             restored++;
         }
 
@@ -530,6 +543,8 @@ public static partial class BackupService
     private static BackupInfo RestoreLocked(string path, DateTime now, DatabaseKey? sourceKey)
     {
         var safety = CreateBackup(BeforeRestorePrefix, now);
+        // The asset keys of the database being replaced stay usable after the restore (D300).
+        var assetKeys = AssetEncryption.Stored();
 
         // The SQLite backup API copies between encrypted databases (re-encrypting another computer's backup with this
         // computer's key) but refuses a plain source: a plain backup is encrypted into a temporary copy first (D148).
@@ -561,6 +576,15 @@ public static partial class BackupService
         finally
         {
             if (encrypted is not null) DeletePartial(encrypted);
+        }
+
+        try
+        {
+            AssetEncryption.KeepKeys(assetKeys);
+        }
+        catch (SqliteException e)
+        {
+            LogService.Error("Could not keep the asset keys across the restore", e);
         }
 
         // The photos saved with the backup (older backups have none).

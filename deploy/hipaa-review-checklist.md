@@ -47,8 +47,9 @@ it is not legal advice and does not replace the practice's own risk analysis.
 - **Automatic sign-out** (row 19): not checked as part of the sync work.
 - **Service identity at join** is not pinned to a service-side id (3b security review, Later).
 - **A server restore** is now noticed by the computers, which send again what the service lost (D213; runbook
-  *Disaster recovery*). Left: computers that synced just before the restored point must sign in again, and a delete in
-  Litestream's last seconds can come back (architecture §12, D213).
+  *Disaster recovery*). Computers that synced after the restored point resume with their resume key (D299); devices
+  revoked after the restored point must be revoked again by hand (runbook), and a delete in Litestream's last seconds can
+  come back (architecture §12, D213).
 
 **Decision:** ☐ approved for real patient data  ☐ approved with conditions (below)  ☐ not approved
 

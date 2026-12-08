@@ -596,16 +596,18 @@ public partial class UnitTestingViewModel : ViewModelBase
         _ = Loading.Run("the comparison with this model's other units",
             () =>
             {
-                var units = PerformanceAverages.FindUnits(group, unit.ReferenceModelID, unit.Make, unit.Model);
-                return (Fleet: units,
+                // A client account compares only with units at its own sites (D298).
+                var sites = GlobalConfig.currentUser is { } user ? ClientAccess.VisibleSiteIds(user) : null;
+                var units = PerformanceAverages.FindUnits(group, unit.ReferenceModelID, unit.Make, unit.Model, sites);
+                return (Fleet: units, OwnSitesOnly: sites is not null,
                     UnitResults: known ?? TestManager.GetResults(new[] { unitId }),
                     FleetResults: TestManager.GetResults(units.Select(u => u.UnitId).ToList()));
             },
-            data => BuildComparison(unit, data.Fleet, data.UnitResults, data.FleetResults));
+            data => BuildComparison(unit, data.Fleet, data.UnitResults, data.FleetResults, data.OwnSitesOnly));
     }
 
     private void BuildComparison(Units unit,List<PerformanceAverages.UnitRef> fleet, List<ResultPoint> unitResults,
-        List<ResultPoint> fleetResults)
+        List<ResultPoint> fleetResults, bool ownSitesOnly = false)
     {
         _comparisonBuilt = true;
         _unitResults = unitResults;
@@ -615,9 +617,11 @@ public partial class UnitTestingViewModel : ViewModelBase
         var sites = fleet.Select(u => u.SiteId).Distinct().Count();
         var testedUnits = _fleetResults.Select(r => r.UnitId).Distinct().Count();
 
-        ComparisonSummary =
-            $"Compared with all {fleet.Count.Plural("unit")} of the {unit.Make} {unit.Model} in Olympus " +
-            $"({testedUnits} tested, across {sites.Plural("site")}), including this one.";
+        ComparisonSummary = !ownSitesOnly
+            ? $"Compared with all {fleet.Count.Plural("unit")} of the {unit.Make} {unit.Model} in Olympus " +
+              $"({testedUnits} tested, across {sites.Plural("site")}), including this one."
+            : $"Compared with the {fleet.Count.Plural("unit")} of the {unit.Make} {unit.Model} at your sites " +
+              $"({testedUnits} tested, across {sites.Plural("site")}), including this one. Other clients' units are not included.";
 
         if (unitTests.Count == 0)
         {
@@ -693,31 +697,6 @@ public partial class UnitTestingViewModel : ViewModelBase
     private static string Percent(double? rate) =>
         rate is { } r ? (r * 100).ToString("0", CultureInfo.CurrentCulture) + " %" : "—";
 
-}
-
-/// <summary>One test on the Reference Comparisons tab: this unit's average against the model's.</summary>
-public sealed record ComparisonRow(TestAverage Unit, TestAverage Fleet)
-{
-    public string TestId => Fleet.TestId;
-    public string TestName => Fleet.TestName;
-    public string DisplayName => Fleet.DisplayName;
-    public string LimitText => Fleet.LimitText;
-    public string UnitMean => Unit.IsNumeric ? Unit.MeanText : "—";
-    public string FleetMean => Fleet.IsNumeric ? Fleet.MeanText : "—";
-    public string FleetSd => Fleet.IsNumeric ? Fleet.StandardDeviationText : "—";
-    public string UnitPassRate => Unit.PassRateText;
-    public string FleetPassRate => Fleet.PassRateText;
-    public double? ZScore => TestStatistics.ZScore(Unit.Mean, Fleet);
-
-    public string DifferenceText => Unit.Mean is { } u && Fleet.Mean is { } f
-        ? (u - f >= 0 ? "+" : "−") + TestFormat.Number(Math.Abs(u - f), Fleet.Decimals) +
-          (ZScore is { } z ? $" ({z.ToString("+0.0;−0.0;0.0", CultureInfo.CurrentCulture)} SD)" : "")
-        : "—";
-
-    /// <summary>The unit's average is 2 or more standard deviations from the model's.</summary>
-    public bool IsUnusual => ZScore is { } z && Math.Abs(z) >= 2;
-
-    public string Flag => IsUnusual ? "Unusual" : "";
 }
 
 /// <summary>

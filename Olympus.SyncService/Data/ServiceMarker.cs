@@ -33,8 +33,14 @@ public sealed class ServiceMarker
     /// <summary>The row store's <c>Seq</c> when <see cref="RestoreId"/> was made.</summary>
     public long RestoredSeq => _state.RestoredSeq;
 
+    /// <summary>
+    /// When <see cref="RestoreId"/> was made (D299): a device last seen before it may have refreshed its sign-in after the
+    /// restored point, so it may resume with its resume key. Null for a marker written before D299 (no resume).
+    /// </summary>
+    public DateTimeOffset? MadeAt => _state.MadeAt;
+
     /// <summary>Reads the marker, or makes a new id when the file is missing, unreadable or ahead of the row store.</summary>
-    public static ServiceMarker Load(string path, long currentSeq, ILogger? log = null)
+    public static ServiceMarker Load(string path, long currentSeq, ILogger? log = null, DateTimeOffset? now = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         State? stored = null;
@@ -50,7 +56,7 @@ public sealed class ServiceMarker
         if (stored is { RestoreId.Length: > 0 } && currentSeq >= stored.HighestSeq)
             return new ServiceMarker(path, stored with { HighestSeq = Math.Max(stored.HighestSeq, currentSeq) });
 
-        var state = new State(NewId(), currentSeq, currentSeq);
+        var state = new State(NewId(), currentSeq, currentSeq, now ?? DateTimeOffset.UtcNow);
         if (stored is not null)
             log?.LogWarning("The row store is at Seq {Current}, below the {Highest} this service had committed: it was restored. " +
                             "New restore marker {Id}; the computers send their newer changes again.", currentSeq, stored.HighestSeq, state.RestoreId);
@@ -84,5 +90,5 @@ public sealed class ServiceMarker
 
     private static string NewId() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
 
-    private sealed record State(string RestoreId, long RestoredSeq, long HighestSeq);
+    private sealed record State(string RestoreId, long RestoredSeq, long HighestSeq, DateTimeOffset? MadeAt = null);
 }

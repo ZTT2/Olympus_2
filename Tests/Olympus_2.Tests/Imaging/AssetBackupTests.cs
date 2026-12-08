@@ -39,8 +39,12 @@ public class AssetBackupTests
         }
     }
 
+    /// <summary>The sealed copy of an asset file in the backup (D300).</summary>
     private static string Target(string destination, string source) =>
-        Path.Combine(destination, AssetBackupService.DestinationFolderName, Path.GetRelativePath(GlobalConfig.assetsRoot, source));
+        Path.Combine(destination, AssetBackupService.DestinationFolderName, Path.GetRelativePath(GlobalConfig.assetsRoot, source)) + AssetEncryption.EncryptedSuffix;
+
+    /// <summary>The plain bytes of a sealed copy, opened with this installation's asset keys.</summary>
+    private static byte[] Opened(string sealedCopy) => AssetEncryption.Open(AssetEncryption.Stored()!, File.ReadAllBytes(sealedCopy));
 
     private static int SourceFileCount() => Directory.Exists(GlobalConfig.assetsRoot)
         ? Directory.EnumerateFiles(GlobalConfig.assetsRoot, "*", SearchOption.AllDirectories)
@@ -66,7 +70,8 @@ public class AssetBackupTests
         Assert.Equal(SourceFileCount(), result.Copied);
         foreach (var f in sample.Files)
         {
-            Assert.Equal(File.ReadAllBytes(f), File.ReadAllBytes(Target(dest.Path, f)));
+            Assert.True(AssetEncryption.IsSealed(File.ReadAllBytes(Target(dest.Path, f))));
+            Assert.Equal(File.ReadAllBytes(f), Opened(Target(dest.Path, f)));
             Assert.Equal(File.GetLastWriteTimeUtc(f), File.GetLastWriteTimeUtc(Target(dest.Path, f)));
         }
         Assert.True(BackupService.Settings.LastAssetBackup >= before);
@@ -88,7 +93,7 @@ public class AssetBackupTests
         Assert.True(second.Completed);
         Assert.Equal(2, second.Copied);
         Assert.Equal(SourceFileCount() - 2, second.Skipped);
-        Assert.Equal("changed photo, a different size", File.ReadAllText(Target(dest.Path, sample.Files[1])));
+        Assert.Equal("changed photo, a different size", System.Text.Encoding.UTF8.GetString(Opened(Target(dest.Path, sample.Files[1]))));
         Assert.True(File.Exists(Target(dest.Path, added)));
         Assert.Equal(0, (await Run(dest.Path)).Copied);
     }
@@ -352,6 +357,115 @@ public class AssetBackupTests
         {
             BackupService.Settings.AssetBackupFolder = null;
             BackupService.SaveSettings();
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
+    public async Task A_plain_copy_from_before_encryption_is_replaced_by_a_sealed_one()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample(1);
+        using var dest = new TempFolder();
+        var plainCopy = Target(dest.Path, sample.Files[0])[..^AssetEncryption.EncryptedSuffix.Length];
+        Directory.CreateDirectory(Path.GetDirectoryName(plainCopy)!);
+        File.Copy(sample.Files[0], plainCopy);
+
+        var result = await Run(dest.Path);
+
+        Assert.True(result.Completed, string.Join("; ", result.Errors));
+        Assert.False(File.Exists(plainCopy), "The readable copy left by an older version is removed once the sealed one is written.");
+        Assert.Equal(File.ReadAllBytes(sample.Files[0]), Opened(Target(dest.Path, sample.Files[0])));
+    }
+
+    [Fact]
+    public async Task Restore_brings_the_files_back_and_is_for_administrators_only()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample(2);
+        using var dest = new TempFolder();
+        var original = File.ReadAllBytes(sample.Files[0]);
+        await Run(dest.Path);
+        File.Delete(sample.Files[0]);
+        File.WriteAllText(sample.Files[1], "changed after the backup");
+
+        var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.restore", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
+        GlobalConfig.currentUser = client;
+        try
+        {
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                AssetBackupService.RestoreAsync(dest.Path, null, TestContext.Current.CancellationToken));
+
+            GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+            var result = await AssetBackupService.RestoreAsync(dest.Path, null, TestContext.Current.CancellationToken);
+
+            Assert.True(result.Completed, string.Join("; ", result.Errors));
+            Assert.Equal(original, File.ReadAllBytes(sample.Files[0]));
+            Assert.StartsWith("photo 1 ", File.ReadAllText(sample.Files[1]));
+            Assert.Empty(Directory.EnumerateFiles(sample.Folder, "*" + AssetBackupService.PartialSuffix));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
+    public async Task A_sealed_copy_from_another_installation_is_not_restored()
+    {
+        using var db = TestDatabase.Create();
+        using var sample = new Sample(1);
+        using var dest = new TempFolder();
+        await Run(dest.Path);
+        var copy = Target(dest.Path, sample.Files[0]);
+        var foreign = AssetEncryption.Keyring.Parse(Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)))!;
+        File.WriteAllBytes(copy, AssetEncryption.Seal(foreign, "someone else's photo"u8));
+        File.WriteAllText(sample.Files[0], "kept");
+
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            var result = await AssetBackupService.RestoreAsync(dest.Path, null, TestContext.Current.CancellationToken);
+
+            Assert.False(result.Completed);
+            Assert.Contains(result.Errors, e => e.Contains("photo0.jpg"));
+            Assert.Equal("kept", File.ReadAllText(sample.Files[0]));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Backups_page_warns_when_the_asset_drive_is_not_encrypted()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        try
+        {
+            var admin = new AdminViewModel();
+            var page = admin.AssetBackup;
+
+            page.CheckDrive = _ => Task.FromResult(DriveEncryption.Off);
+            page.Load();
+            await page.DriveCheck;
+            Assert.True(page.HasDriveEncryptionWarning);
+            Assert.Equal(DriveEncryptionCheck.Warning, page.DriveEncryptionWarning);
+
+            page.CheckDrive = _ => Task.FromResult(DriveEncryption.Unknown);
+            page.Load();
+            await page.DriveCheck;
+            Assert.False(page.HasDriveEncryptionWarning);
+
+            page.CheckDrive = _ => Task.FromResult(DriveEncryption.On);
+            page.Load();
+            await page.DriveCheck;
+            Assert.False(page.HasDriveEncryptionWarning);
+        }
+        finally
+        {
             GlobalConfig.currentUser = null;
         }
     }

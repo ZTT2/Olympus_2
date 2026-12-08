@@ -16,7 +16,8 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Admin › Backups › Asset backup: folder, *Back up assets now*, run after automatic backups, last run, storage used.
+/// Admin › Backups › Asset backup: folder, *Back up assets now*, *Restore assets…*, run after automatic backups, last run,
+/// storage used, and a warning when the asset folder's drive is not encrypted (D300).
 /// It holds no reference to the page: its toasts go through <c>notify</c> and its reads report on the page's load banner.
 /// </summary>
 public sealed partial class AssetBackupViewModel : ViewModelBase
@@ -45,8 +46,15 @@ public sealed partial class AssetBackupViewModel : ViewModelBase
     [ObservableProperty] private bool _assetBackupAfterAutomatic = BackupService.Settings.AssetBackupAfterAutomatic;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BackUpAssetsNowCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BackUpAssetsNowCommand), nameof(RestoreAssetsCommand))]
     private bool _isAssetBackupRunning;
+
+    /// <summary>Shown when the asset folder's drive has no BitLocker or FileVault (D300); empty otherwise or when unknown.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDriveEncryptionWarning))]
+    private string _driveEncryptionWarning = string.Empty;
+
+    public bool HasDriveEncryptionWarning => DriveEncryptionWarning.Length > 0;
 
     /// <summary>0–100 while an asset backup runs.</summary>
     [ObservableProperty] private double _assetBackupProgress;
@@ -100,7 +108,17 @@ public sealed partial class AssetBackupViewModel : ViewModelBase
         }
         OnPropertyChanged(nameof(AssetBackupSummary));
         AssetStorageRefresh = RefreshAssetStorageAsync();
+        DriveCheck = CheckDriveAsync();
     }
+
+    /// <summary>The drive check the page started on its own (tests wait on it).</summary>
+    internal Task DriveCheck { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The check itself; tests replace it.</summary>
+    internal Func<string, Task<DriveEncryption>> CheckDrive { get; set; } = DriveEncryptionCheck.CheckAsync;
+
+    private async Task CheckDriveAsync() =>
+        DriveEncryptionWarning = await CheckDrive(GlobalConfig.assetsRoot) == DriveEncryption.Off ? DriveEncryptionCheck.Warning : string.Empty;
 
     /// <summary>The storage refresh the page started on its own (tests wait on it instead of a delay).</summary>
     internal Task AssetStorageRefresh { get; private set; } = Task.CompletedTask;
@@ -142,6 +160,53 @@ public sealed partial class AssetBackupViewModel : ViewModelBase
     }
 
     private bool CanBackUpAssets => HasAssetBackupFolder && !IsAssetBackupRunning;
+
+    private bool CanRestoreAssets => !IsAssetBackupRunning;
+
+    /// <summary>
+    /// *Restore Assets…*: opens the sealed copies of an asset backup (the chosen folder, the one holding "Olympus Assets") into
+    /// the asset folder, replacing same-named files (D300). Another computer's asset backup opens once its database backup is
+    /// restored here, because the asset keys travel in the database.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRestoreAssets))]
+    private async Task RestoreAssets(Control? anchor)
+    {
+        if (anchor is null || TopLevel.GetTopLevel(anchor) is not { } top) return;
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Choose the folder that holds \"" + AssetBackupService.DestinationFolderName + "\""
+        });
+        if (folders.Select(f => f.TryGetLocalPath()).OfType<string>().FirstOrDefault() is not { } folder) return;
+        await RestoreAssetsFrom(folder);
+    }
+
+    internal async Task RestoreAssetsFrom(string folder)
+    {
+        IsAssetBackupRunning = true;
+        AssetBackupProgress = 0;
+        AssetBackupProgressText = "Restoring asset files…";
+        var progress = new Progress<(int Done, int Total)>(p =>
+        {
+            AssetBackupProgress = p.Total == 0 ? 100 : 100.0 * p.Done / p.Total;
+            AssetBackupProgressText = $"{p.Done.ToString(CultureInfo.CurrentCulture)} of {p.Total.ToString(CultureInfo.CurrentCulture)} files";
+        });
+        try
+        {
+            var problem = await AttemptAsync(async () =>
+            {
+                var result = await AssetBackupService.RestoreAsync(folder, progress, CancellationToken.None);
+                NotifyUser("Backups", result.Completed
+                    ? $"{result.Copied.ToString(CultureInfo.CurrentCulture)} asset files restored."
+                    : $"The asset restore didn't complete: {result.Errors.FirstOrDefault()}", success: result.Completed);
+            }, "The asset restore failed.");
+            if (problem is not null) NotifyUser("Backups", problem, success: false);
+        }
+        finally
+        {
+            IsAssetBackupRunning = false;
+            AssetBackupProgressText = string.Empty;
+        }
+    }
 
     /// <summary>*Back up assets now*: copies new and changed asset files to the chosen folder, with progress.</summary>
     [RelayCommand(CanExecute = nameof(CanBackUpAssets))]

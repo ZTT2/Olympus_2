@@ -29,9 +29,19 @@ builder.Services.AddSingleton(sp =>
 {
     var db = sp.GetRequiredService<SqliteDatabase>();
     var seq = new SqliteRowStore(db).CurrentSeq();
-    return ServiceMarker.Load(sp.GetRequiredService<DataPaths>().RestoreMarker, seq, sp.GetRequiredService<ILoggerFactory>().CreateLogger<ServiceMarker>());
+    return ServiceMarker.Load(sp.GetRequiredService<DataPaths>().RestoreMarker, seq, sp.GetRequiredService<ILoggerFactory>().CreateLogger<ServiceMarker>(),
+        sp.GetRequiredService<TimeProvider>().GetUtcNow());
 });
-builder.Services.AddSingleton<IRowStore>(sp => new SqliteRowStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<ServiceMarker>().Committed));
+builder.Services.AddSingleton(sp =>
+{
+    var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger<RevocationJournal>();
+    return new RevocationJournal(sp.GetRequiredService<DataPaths>().Revocations)
+    {
+        WriteFailed = e => log.LogError(e, "A sign-out could not be written to the revocations file; revoke it again after a restore")
+    };
+});
+builder.Services.AddSingleton<IRowStore>(sp => new SqliteRowStore(sp.GetRequiredService<SqliteDatabase>(), sp.GetRequiredService<ServiceMarker>().Committed,
+    sp.GetRequiredService<RevocationJournal>()));
 builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton(sp => new RefreshKey(sp.GetRequiredService<DataPaths>().RefreshKey));
 builder.Services.AddSingleton<TokenService>();

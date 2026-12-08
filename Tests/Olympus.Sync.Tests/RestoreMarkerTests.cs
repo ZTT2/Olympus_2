@@ -32,19 +32,24 @@ public sealed class RestoreMarkerTests
         return (h, a, b);
     }
 
-    /// <summary>
-    /// The restore rolls back each device's refresh-token chain, so a computer that refreshed after the backup is signed out
-    /// (<c>invalid_token</c>) and signs in again, as a user would (one that did not sync since keeps working); the restore marker is kept in its database across that.
-    /// </summary>
-    private static async Task SignInAgainAsync(SyncHarness h, params Installation[] installations)
+    [Fact]
+    public async Task After_a_restore_computers_that_refreshed_since_the_backup_resume_without_signing_in_again()
     {
-        foreach (var at in installations)
+        var (h, a, b) = await TwoAsync();
+        using var _ = h;
+        var backup = h.SnapshotService();
+        EditUnit(h, a, "SN-1", "after the backup");
+        await h.SyncAllAsync();   // both refresh their sign-in after the backup
+
+        h.RestoreService(backup);
+
+        foreach (var at in new[] { a, b })
         {
             var result = await h.SyncAsync(at, expectSuccess: false);
-            if (result.Succeeded) continue;   // its token was issued before the backup
-            Assert.Equal("invalid_token", result.ErrorCode);
-            await h.SignInAsync(at, SyncHarness.AdminUsername);
+            Assert.True(result.Succeeded, result.ErrorCode);
         }
+        await h.SyncAllAsync();
+        Assert.Equal("after the backup", Scalar(b, "SELECT Notes FROM Units WHERE SerialNumber = 'SN-1'"));
     }
 
     [Fact]
@@ -78,7 +83,6 @@ public sealed class RestoreMarkerTests
         var sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
 
         h.RestoreService(backup);
-        await SignInAgainAsync(h, a, b);
         Assert.False(h.Service<Olympus.SyncService.Files.BlobStore>().Exists(sha));
         Assert.Equal(0, h.ServiceCount("SELECT COUNT(*) FROM Rows WHERE Uid = $u", ("$u", report)));
 
@@ -110,7 +114,6 @@ public sealed class RestoreMarkerTests
         await h.SyncAsync(a);
 
         h.RestoreService(backup, newVolume: true);
-        await SignInAgainAsync(h, a, b);
         await Later();
         EditUnit(h, b, "SN-1", "B, after the restore");
         await h.SyncAsync(b);

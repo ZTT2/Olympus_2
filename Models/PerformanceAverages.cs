@@ -24,8 +24,8 @@ public sealed record PerformanceSummary(
 }
 
 /// <summary>
-/// The average test performance of every unit of a make and model, across all sites, worked out from
-/// the completed test sessions recorded in Olympus. The Equipment Manager's Reference Comparisons tab
+/// The average test performance of every unit of a make and model, across all sites (a client account: its own sites,
+/// D298), worked out from the completed test sessions recorded in Olympus. The Equipment Manager's Reference Comparisons tab
 /// compares a single unit with these averages.
 /// </summary>
 public static class PerformanceAverages
@@ -57,9 +57,15 @@ public static class PerformanceAverages
 
     /// <summary>
     /// Units of this make and model in the modality group: those linked to the reference model, plus
-    /// unlinked units with the same make and model.
+    /// unlinked units with the same make and model. A signed-in client account gets only the units at its own sites
+    /// (D298): averages of other clients' units are their results too. With nobody signed in (start-up, tests) every unit.
     /// </summary>
-    public static List<UnitRef> FindUnits(string modality, int? referenceModelId, string? make, string? model)
+    public static List<UnitRef> FindUnits(string modality, int? referenceModelId, string? make, string? model) =>
+        FindUnits(modality, referenceModelId, make, model,
+            GlobalConfig.currentUser is { } user ? ClientAccess.VisibleSiteIds(user) : null);
+
+    /// <summary><see cref="FindUnits(string,int?,string?,string?)"/> limited to <paramref name="siteIds"/> (null: every site).</summary>
+    public static List<UnitRef> FindUnits(string modality, int? referenceModelId, string? make, string? model, IReadOnlySet<int>? siteIds)
     {
         if (referenceModelId is null && (string.IsNullOrWhiteSpace(make) || string.IsNullOrWhiteSpace(model)))
             return new List<UnitRef>();
@@ -72,6 +78,7 @@ public static class PerformanceAverages
             ("$ref", referenceModelId), ("$make", make?.Trim() ?? ""), ("$model", model?.Trim() ?? ""));
 
         return rows.Where(r => string.Equals(ModalityGroup.ForModality(r.Modality)?.Name, modality, StringComparison.OrdinalIgnoreCase))
+            .Where(r => siteIds is null || siteIds.Contains(r.Site))
             .Select(r => new UnitRef(r.Id, r.Site))
             .ToList();
     }

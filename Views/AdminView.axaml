@@ -297,7 +297,14 @@
                                 </Border>
                                 <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                                     <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="The backups above hold the database and verification photos. The asset backup copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive. Nothing in that folder is ever deleted." />
+                                               Text="The backups above hold the database and verification photos. The asset backup copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive, encrypted so only this practice's Olympus can open them. Nothing in that folder is ever deleted." />
+                                    <Border Classes="Callout Warning" IsVisible="{Binding AssetBackup.HasDriveEncryptionWarning}">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
+                                                       Text="{Binding AssetBackup.DriveEncryptionWarning}" />
+                                        </Grid>
+                                    </Border>
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                         <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                    Text="{Binding AssetBackup.AssetBackupFolderText}" ToolTip.Tip="{Binding AssetBackup.AssetBackupFolder}" />
@@ -317,13 +324,22 @@
                                         <ProgressBar Minimum="0" Maximum="100" Value="{Binding AssetBackup.AssetBackupProgress}" />
                                         <TextBlock Classes="Hint" Text="{Binding AssetBackup.AssetBackupProgressText}" />
                                     </StackPanel>
-                                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding AssetBackup.BackUpAssetsNowCommand}"
-                                            ToolTip.Tip="Copy new and changed asset files to the asset backup folder now">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="HardDriveDownload" />
-                                            <TextBlock Text="Back up assets now" />
-                                        </StackPanel>
-                                    </Button>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Outline" Command="{Binding AssetBackup.BackUpAssetsNowCommand}"
+                                                ToolTip.Tip="Copy new and changed asset files to the asset backup folder now">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="HardDriveDownload" />
+                                                <TextBlock Text="Back up assets now" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Outline" Command="{Binding AssetBackup.RestoreAssetsCommand}" CommandParameter="{Binding $self}"
+                                                ToolTip.Tip="Put the files of an asset backup back into the asset folder, replacing files with the same name">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ArchiveRestore" />
+                                                <TextBlock Text="Restore Assets…" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
                                 </StackPanel>
                             </Grid>
                         </Border>

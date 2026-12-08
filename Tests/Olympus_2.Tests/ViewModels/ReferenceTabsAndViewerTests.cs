@@ -98,6 +98,49 @@ public class PerformanceAveragesTests
         Assert.False(summary.HasMetrics);                                                             // nothing tested yet
     }
 
+    [Fact]
+    public void A_client_account_compares_only_with_units_at_its_own_sites()
+    {
+        using var db = TestDatabase.Create();
+        var (north, _) = db.AddSiteAndUnit("North Clinic", "SN-N");
+        var (south, _) = db.AddSiteAndUnit("South Clinic", "SN-S");
+        var modelId = ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
+        using (var c = db.Open())
+        {
+            foreach (var (siteId, serial) in new[] { (north.SiteID, "CT-N"), (south.SiteID, "CT-S1"), (south.SiteID, "CT-S2") })
+            {
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = "INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ReferenceModelID) VALUES ($s, $m, 'GE', 'Revolution', $sn, $r)";
+                cmd.Parameters.AddWithValue("$s", siteId);
+                cmd.Parameters.AddWithValue("$m", Modalities.CT);
+                cmd.Parameters.AddWithValue("$sn", serial);
+                cmd.Parameters.AddWithValue("$r", modelId);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        try
+        {
+            GlobalConfig.currentUser = null;
+            Assert.Equal(3, PerformanceAverages.CountUnits(ModalityGroup.CT, "GE", "Revolution", modelId));   // nobody signed in: every site
+            var clientId = UserManager.AddUser(new User { Username = "client", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass");
+            ClientAccess.SetSites(clientId, new[] { north.SiteID!.Value });
+
+            GlobalConfig.currentUser = new User { UserId = 99, FirstName = "Test", LastName = "Physicist", AccessLevel = AccessLevels.Physicist };
+            Assert.Equal(3, PerformanceAverages.CountUnits(ModalityGroup.CT, "GE", "Revolution", modelId));
+
+            GlobalConfig.currentUser = UserManager.GetUser(clientId);
+            var units = PerformanceAverages.FindUnits(ModalityGroup.CT, modelId, "GE", "Revolution");
+            Assert.Single(units);
+            Assert.All(units, u => Assert.Equal(north.SiteID, u.SiteId));
+            Assert.Equal(1, PerformanceAverages.Tabulate(ModalityGroup.CT, modelId, "GE", "Revolution").SiteCount);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
     [AvaloniaFact]
     public void The_tab_shows_tiles_a_table_and_two_charts_once_units_are_tested()
     {

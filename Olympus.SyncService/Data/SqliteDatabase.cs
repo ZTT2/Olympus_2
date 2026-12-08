@@ -60,6 +60,7 @@ public sealed class SqliteDatabase
         EnsureColumn(connection, "Blobs", "UnreferencedSince", "TEXT NULL");   // Stage 4 clean-up (D203)
         EnsureColumn(connection, "AccessLog", "Refused", "INTEGER NULL");       // Stage 5: changes refused as forbidden (D211)
         EnsureColumn(connection, "ServerState", "ServiceId", "TEXT NULL");      // the service identity (D229)
+        EnsureColumn(connection, "Devices", "ResumeKey", "TEXT NULL");          // the device's public resume key, for resuming after a restore (D299)
         ServiceId = EnsureServiceId(connection);
         using (var index = connection.CreateCommand())
         {

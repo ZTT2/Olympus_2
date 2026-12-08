@@ -45,8 +45,15 @@ public class VerificationPhotoBackupTests
             Assert.True(backup.HasAssets);
             Assert.EndsWith(" assets.zip", backup.AssetsPath);
             using (var zip = System.IO.Compression.ZipFile.OpenRead(backup.AssetsPath))
-                Assert.Equal(new[] { "Shielding/Verifications/5/a.jpg", "Shielding/Verifications/6/b.png", "olympus-assets.manifest" },
+            {
+                Assert.Equal(new[] { "Shielding/Verifications/5/a.jpg", "Shielding/Verifications/6/b.png", "olympus-assets.encrypted", "olympus-assets.manifest" },
                     zip.Entries.Select(e => e.FullName).OrderBy(n => n, StringComparer.Ordinal));
+                // Each photo is sealed with the installation's asset key (D300), not stored readable in the ZIP.
+                using var entry = zip.GetEntry("Shielding/Verifications/5/a.jpg")!.Open();
+                using var bytes = new MemoryStream();
+                entry.CopyTo(bytes);
+                Assert.True(AssetEncryption.IsSealed(bytes.ToArray()));
+            }
             Assert.Single(BackupService.GetBackups());                                    // the ZIP isn't listed as a backup
         }
         finally

@@ -21,6 +21,9 @@ public static partial class BackupService
     /// <summary>The entry at the root of an assets ZIP that lists its files (path, length, SHA-256); restore ignores it.</summary>
     internal const string ManifestEntry = "olympus-assets.manifest";
 
+    /// <summary>The entry that marks an assets ZIP whose files are sealed with the asset key (D300).</summary>
+    internal const string EncryptedEntry = "olympus-assets.encrypted";
+
     /// <summary>The reference file that goes with a backup file.</summary>
     public static string AssetsReferencePathFor(string backupPath) =>
         Path.Combine(Path.GetDirectoryName(Path.GetFullPath(backupPath)) ?? "", Path.GetFileNameWithoutExtension(backupPath) + AssetsReferenceSuffix);
@@ -84,9 +87,12 @@ public static partial class BackupService
         try
         {
             using var zip = ZipFile.OpenRead(zipPath);
-            if (zip.GetEntry(ManifestEntry) is not { } entry) return null;
-            using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
-            return reader.ReadToEnd();
+            // A plain ZIP from before D300 is never shared by a new backup: its files would stay readable.
+            if (zip.GetEntry(EncryptedEntry) is null || zip.GetEntry(ManifestEntry) is not { } entry) return null;
+            if (AssetEncryption.Stored() is not { } keyring) return null;
+            using var buffer = new MemoryStream();
+            using (var stream = entry.Open()) stream.CopyTo(buffer);
+            return Encoding.UTF8.GetString(AssetEncryption.Open(keyring, buffer.ToArray()));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
