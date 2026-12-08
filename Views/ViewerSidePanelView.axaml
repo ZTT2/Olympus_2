@@ -22,15 +22,23 @@
                 <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="img:Annotation">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                 <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding Label}" PlaceholderText="{Binding Kind}" />
-                                <Button Grid.Row="0" Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this measurement"
+                                <!-- Send to reading: one value goes straight in; several (an ROI's mean, SD, area, min, max) open a menu. -->
+                                <Button Grid.Row="0" Grid.Column="1" Classes="Ghost IconButton" Click="OnSendToReadingClick"
+                                        IsVisible="{Binding HasValues}"
+                                        IsEnabled="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).CanSendToReading}"
+                                        ToolTip.Tip="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).SendToReadingTip}"
+                                        ToolTip.ShowOnDisabled="True">
+                                    <LucideIcon Kind="Send" />
+                                </Button>
+                                <Button Grid.Row="0" Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Delete this measurement"
                                         Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).DeleteAnnotationCommand}"
                                         CommandParameter="{Binding}">
                                     <LucideIcon Kind="Trash" />
                                 </Button>
-                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding ValueText}" />
-                                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="Secondary" TextWrapping="Wrap" Text="{Binding DetailText}"
+                                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="Secondary" TextWrapping="Wrap" Text="{Binding ValueText}" />
+                                <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Classes="Secondary" TextWrapping="Wrap" Text="{Binding DetailText}"
                                            IsVisible="{Binding DetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </Grid>
                         </DataTemplate>
@@ -42,7 +50,7 @@
                     <TextBlock Classes="Hint" Text="Choose a tool, then draw on the image." />
                 </StackPanel>
                 <TextBlock Grid.Row="1" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
-                           Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one." />
+                           Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one. Send enters a value in the reading you clicked in the testing dialog." />
             </Grid>
         </TabItem>
         <TabItem Header="Header">

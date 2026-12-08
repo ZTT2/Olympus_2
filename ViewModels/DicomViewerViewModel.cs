@@ -94,6 +94,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         // sync). The hosted constructor chains to this one. Unsubscribed in Dispose: the event is static.
         WindowPresetManager.Reload();
         WindowPresetManager.Changed += OnCustomPresetsChanged;
+        _focusedReadings.Changed += OnFocusedReadingChanged;
     }
 
     private void OnCustomPresetsChanged(object? sender, EventArgs e)
@@ -545,6 +546,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         if (IsDisposed) return;
         IsDisposed = true;
         WindowPresetManager.Changed -= OnCustomPresetsChanged;
+        _focusedReadings.Changed -= OnFocusedReadingChanged;
         PhantomAnalysis.Dispose();
         // The side panel window shares this view model: close it first, so it never shows a disposed page.
         if (SidePanelMode == SidePanelMode.PoppedOut) SidePanelWindowCloseRequested?.Invoke(this, EventArgs.Empty);

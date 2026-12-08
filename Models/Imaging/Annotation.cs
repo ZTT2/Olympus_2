@@ -53,6 +53,25 @@ public sealed partial class Annotation : ObservableObject
     /// <summary>The caption and value lines of the measurement label; empty when there is no value to show.</summary>
     public IReadOnlyList<LabelLine> LabelLines { get; private set; } = Array.Empty<LabelLine>();
 
+    /// <summary>
+    /// The values Send to reading offers, first the one a plain send uses (an ROI's mean, a distance's length, an angle);
+    /// each rounded as the label shows it. Empty for a note or before the slice is measured.
+    /// </summary>
+    public IReadOnlyList<MeasurementValue> Values
+    {
+        get => _values;
+        private set
+        {
+            _values = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasValues));
+        }
+    }
+    private IReadOnlyList<MeasurementValue> _values = Array.Empty<MeasurementValue>();
+
+    /// <summary>True when Send to reading has a value to enter (the Measurements tab shows its Send button).</summary>
+    public bool HasValues => _values.Count > 0;
+
     partial void OnLabelChanged(string value)
     {
         if (Kind != AnnotationKind.Text) return;
@@ -67,6 +86,7 @@ public sealed partial class Annotation : ObservableObject
         var c = CultureInfo.CurrentCulture;
         var units = f.Units.Length > 0 ? " " + f.Units : string.Empty;
         var lines = new List<LabelLine>();
+        var values = new List<MeasurementValue>();
         string text;
         switch (Kind)
         {
@@ -75,10 +95,15 @@ public sealed partial class Annotation : ObservableObject
                     ? mm.ToString("0.0", c) + " mm"
                     : ImageGeometry.DistancePixels(Points[0], Points[1]).ToString("0.0", c) + " px";
                 lines.Add(new LabelLine("", text));
+                values.Add(ImageGeometry.DistanceMm(f, Points[0], Points[1]) is { } lengthMm
+                    ? new MeasurementValue("Length", Math.Round(lengthMm, 1), "mm")
+                    : new MeasurementValue("Length", Math.Round(ImageGeometry.DistancePixels(Points[0], Points[1]), 1), "px"));
                 break;
             case AnnotationKind.Angle when Points.Count >= 3:
-                text = ImageGeometry.AngleDegrees(Points[0], Points[1], Points[2], f).ToString("0.0", c) + "°";
+                var degrees = ImageGeometry.AngleDegrees(Points[0], Points[1], Points[2], f);
+                text = degrees.ToString("0.0", c) + "°";
                 lines.Add(new LabelLine("", text));
+                values.Add(new MeasurementValue("Angle", Math.Round(degrees, 1), "°"));
                 break;
             case AnnotationKind.Ellipse or AnnotationKind.Rectangle or AnnotationKind.Freehand:
                 var shape = Kind switch { AnnotationKind.Ellipse => RoiShape.Ellipse, AnnotationKind.Rectangle => RoiShape.Rectangle, _ => RoiShape.Freehand };
@@ -94,6 +119,11 @@ public sealed partial class Annotation : ObservableObject
                 }
                 if (Suffix is not null) lines.Add(new LabelLine("Δ", Suffix.Replace("Δ", "").Trim()));
                 DetailText = $"Min {Stats.Min.ToString("0.0", c)}  Max {Stats.Max.ToString("0.0", c)}  Pixels {Stats.PixelCount.ToString(c)}";
+                values.Add(new MeasurementValue("Mean", Math.Round(Stats.Mean, 1), f.Units));
+                values.Add(new MeasurementValue("SD", Math.Round(Stats.StandardDeviation, 1), f.Units));
+                if (Stats.AreaMm2 is { } roiArea) values.Add(new MeasurementValue("Area", Math.Round(roiArea, 1), "mm²"));
+                values.Add(new MeasurementValue("Min", Math.Round(Stats.Min, 1), f.Units));
+                values.Add(new MeasurementValue("Max", Math.Round(Stats.Max, 1), f.Units));
                 break;
             case AnnotationKind.Profile when Points.Count >= 2:
                 Profile = LineProfile.Sample(f, Points[0], Points[1]);
@@ -103,12 +133,16 @@ public sealed partial class Annotation : ObservableObject
                 text = $"Length {length} {unit}  FWHM {(Fwhm is { } w ? w.ToString("0.0", c) + " " + unit : "—")}";
                 lines.Add(new LabelLine("Length", length + " " + unit));
                 lines.Add(new LabelLine("FWHM", Fwhm is { } w2 ? w2.ToString("0.0", c) + " " + unit : "—"));
+                values.Add(new MeasurementValue("Length", Math.Round(Profile.Distances[^1], 1), unit));
+                if (Fwhm is { } w3) values.Add(new MeasurementValue("FWHM", Math.Round(w3, 1), unit));
                 break;
             case AnnotationKind.Probe when Points.Count >= 1:
                 var px = (int)Math.Floor(Points[0].X); var py = (int)Math.Floor(Points[0].Y);
                 text = px >= 0 && py >= 0 && px < f.Width && py < f.Height
                     ? $"({px}, {py}): {f.ValueAt(px, py).ToString("0.##", c)}{units}"
                     : "Outside the image";
+                if (px >= 0 && py >= 0 && px < f.Width && py < f.Height)
+                    values.Add(new MeasurementValue("Value", Math.Round(f.ValueAt(px, py), 2), f.Units));
                 lines.Add(new LabelLine("", text));
                 break;
             case AnnotationKind.Text:
@@ -121,6 +155,7 @@ public sealed partial class Annotation : ObservableObject
         }
         ValueText = Suffix is null ? text : text + Suffix;
         LabelLines = lines;
+        Values = values;
     }
 
     /// <summary>Forgets the value (while an ROI is being drawn or before its slice is decoded).</summary>
@@ -130,6 +165,7 @@ public sealed partial class Annotation : ObservableObject
         ValueText = string.Empty;
         DetailText = string.Empty;
         LabelLines = Array.Empty<LabelLine>();
+        Values = Array.Empty<MeasurementValue>();
     }
 
     /// <summary>Moves every point by (dx, dy) pixels.</summary>
@@ -139,6 +175,13 @@ public sealed partial class Annotation : ObservableObject
     }
 
     public bool IsRoi => Kind is AnnotationKind.Ellipse or AnnotationKind.Rectangle or AnnotationKind.Freehand;
+}
+
+/// <summary>One value of a measurement that Send to reading can enter: its name ("Mean"), the number as the label rounds it, and its unit.</summary>
+public sealed record MeasurementValue(string Name, double Value, string Unit)
+{
+    /// <summary>"Mean 12.3 HU": the line of the Send to reading submenu.</summary>
+    public string Caption(CultureInfo culture) => $"{Name} {Value.ToString(culture)}{(Unit.Length > 0 ? (Unit == "°" ? Unit : " " + Unit) : string.Empty)}";
 }
 
 public abstract record OverlayPrimitive(bool Highlighted);
