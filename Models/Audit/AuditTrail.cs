@@ -140,6 +140,36 @@ public static class AuditTrail
                  FROM AuditLog WHERE Entity = $e AND EntityID = $id ORDER BY ID DESC
                  """, Read, ("$e", entity), ("$id", entityId));
 
+    /// <summary>
+    /// Every entry of a test session and of its results (entity <c>TestResult</c>, id <c>{session}/{test}</c>), oldest first: what
+    /// the amendment diff is rebuilt from. The id range keeps the (Entity, EntityID) index in use.
+    /// </summary>
+    public static List<AuditEntry> ForTestSession(int sessionId)
+    {
+        var id = sessionId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return Db.Query("""
+                        SELECT ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
+                        FROM AuditLog
+                        WHERE (Entity = 'TestSession' AND EntityID = $id)
+                           OR (Entity = 'TestResult' AND EntityID >= $from AND EntityID < $to)
+                        ORDER BY ID
+                        """, Read, ("$id", id), ("$from", id + "/"), ("$to", id + "0"));
+    }
+
+    /// <summary>
+    /// How many result entries written with this session's amendments lost their record link: an amendment synced from another
+    /// installation names its results by that installation's session ID, which arrives empty (only catalogue entities carry a Uid).
+    /// </summary>
+    public static long UnlinkedResultChanges(int sessionId)
+    {
+        using var connection = Db.Open();
+        return Db.ScalarLong(connection, """
+                      SELECT COUNT(*) FROM AuditLog
+                      WHERE Entity = 'TestResult' AND EntityID = ''
+                        AND At IN (SELECT At FROM AuditLog WHERE Entity = 'TestSession' AND EntityID = $id AND Action = 'Amended')
+                      """, ("$id", sessionId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
     /// <summary>The newest entries across the whole database (for the admin view), newest first.</summary>
     public static List<AuditEntry> Recent(int limit = 500) =>
         Db.Query("""

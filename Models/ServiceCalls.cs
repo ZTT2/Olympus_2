@@ -54,6 +54,19 @@ public static class ServiceCalls
     public static List<ServiceCall> Get(int unitId) =>
         Db.Query($"SELECT {Columns} FROM ServiceCalls WHERE UnitID = $u ORDER BY OpenedDate DESC, ID DESC", Read, ("$u", unitId));
 
+    /// <summary>The service calls of these units, newest first (the unit timeline); empty when the table does not exist yet.</summary>
+    public static List<ServiceCall> ForUnits(IEnumerable<int> unitIds)
+    {
+        try
+        {
+            return unitIds.Distinct().SelectMany(Get).OrderByDescending(c => c.OpenedDate).ThenByDescending(c => c.Id).ToList();
+        }
+        catch (SqliteException e) when (DatabaseSchema.IsMissingTable(e))
+        {
+            return new List<ServiceCall>();   // no service log table in this database yet
+        }
+    }
+
     /// <summary>The units that have an open service call; empty when the table does not exist yet.</summary>
     public static HashSet<int> OpenUnitIds()
     {

@@ -34,8 +34,10 @@ public sealed partial class SiteWorkspaceViewModel
                 (r.Unit is null ? UnitTitle(r, i.UnitId) + " · " : "") + AgeDays(r, i.OpenedDate).Plural("day") + (i.NotifiedDate is null ? " · site not told" : ""),
                 WorkspaceBadge.Of(SeverityKind(i.Severity), i.Severity), Go(WorkspaceTabKind.FollowUps, IssueKey(i)))).ToList(),
             "No open follow-ups.", open.Count > 0 ? Go(WorkspaceTabKind.FollowUps) : null);
-        var activity = new OverviewCard("Activity", $"last {Math.Min(ActivityLength, Activity(r).Count)} events", Array.Empty<OverviewItem>(),
-            Array.Empty<WorkspaceFact>(), Activity(r), "Nothing recorded yet.");
+        var events = Activity(r);
+        var activity = new OverviewCard("Activity", $"last {events.Count} events", Array.Empty<OverviewItem>(),
+            Array.Empty<WorkspaceFact>(), events, "Nothing recorded yet.",
+            r.Unit is null ? null : new RelayCommand(() => ShowTimeline(r)), ViewAllText: "View Timeline");
 
         if (r.Unit is { } unit)
         {
@@ -90,30 +92,13 @@ public sealed partial class SiteWorkspaceViewModel
     }
 
     /// <summary>
-    /// The newest events of the record, built from what is stored (the Site Workspace decision): completed and signed tests, follow-ups opened, told
-    /// and resolved, and (for a site) dose reports by exam date.
+    /// The newest events of the record, built from what is stored (the Site Workspace decision): each unit's timeline events
+    /// (<see cref="UnitTimeline"/>: tests, signatures, reports sent, follow-ups, service calls, install and retirement) and, for a
+    /// site, dose reports by exam date and documents added.
     /// </summary>
     private IReadOnlyList<ActivityEvent> Activity(WorkspaceRecordData r)
     {
-        var events = new List<ActivityEvent>();
-        foreach (var s in r.Sessions)
-        {
-            var what = (s.Session.IsSigned ? "Test signed · " : "Test completed · ") + (s.Session.ProtocolName ?? s.Session.TestType) +
-                       (s.Count is { } c ? " · " + c.Text : "");
-            events.Add(new ActivityEvent(s.Session.SignedDate ?? s.Session.TestDate, what, WhereOf(r, s.Unit), StatusBadgeCell.Accent,
-                LucideIconKind.ClipboardCheck, Go(WorkspaceTabKind.Tests, SessionKey(s))));
-        }
-
-        foreach (var i in r.FollowUps)
-        {
-            var go = i.IsOpen ? Go(WorkspaceTabKind.FollowUps, IssueKey(i)) : Go(WorkspaceTabKind.FollowUps);
-            var where = r.UnitById(i.UnitId) is { } u ? WhereOf(r, u) : "Unit";
-            events.Add(new ActivityEvent(i.OpenedDate, "Follow-up opened · " + i.TestName, where, StatusBadgeCell.Warning, LucideIconKind.TriangleAlert, go));
-            if (i.NotifiedDate is { } told)
-                events.Add(new ActivityEvent(told, "Site told · " + i.TestName, where, StatusBadgeCell.Pass, LucideIconKind.Send, go));
-            if (i.ResolvedDate is { } resolved)
-                events.Add(new ActivityEvent(resolved, "Follow-up resolved · " + i.TestName, where, StatusBadgeCell.Pass, LucideIconKind.CircleCheck, go));
-        }
+        var events = UnitEvents(r).Select(x => x.Event).ToList();
 
         foreach (var d in r.DoseReports)
             events.Add(new ActivityEvent(d.ExamDate, $"Dose report · {d.ExamType} · {d.PatientMrn}", "Site", StatusBadgeCell.Neutral,

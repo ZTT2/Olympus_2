@@ -95,7 +95,7 @@
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Title}" />
                             <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Meta}" TextTrimming="CharacterEllipsis" />
                             <Button Grid.Column="2" Classes="Ghost" IsVisible="{Binding HasViewAll}" Command="{Binding ViewAll}"
-                                    Content="View All" ToolTip.Tip="{Binding Title, StringFormat='Show every item: {0}'}" />
+                                    Content="{Binding ViewAllLabel}" ToolTip.Tip="{Binding Title, StringFormat='Show every item: {0}'}" />
                             <Button Grid.Column="3" Classes="Ghost" IsVisible="{Binding CanExpand}" Command="{Binding Expand}"
                                     ToolTip.Tip="{Binding Title, StringFormat='Open {0} in a large window'}" AutomationProperties.Name="Expand">
                                 <StackPanel Classes="ButtonContent">

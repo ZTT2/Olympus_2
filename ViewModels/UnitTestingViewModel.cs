@@ -126,7 +126,7 @@ public partial class UnitTestingViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText), nameof(CanSign),
         nameof(CanRetest), nameof(RetestTip), nameof(OpenTip), nameof(CanMarkSent), nameof(CanMarkAcknowledged),
-        nameof(CanEmailReport))]
+        nameof(CanEmailReport), nameof(CanCompareVersions))]
     private TestSession? _selectedSession;
 
     /// <summary>A signed test whose report has not been marked as sent.</summary>

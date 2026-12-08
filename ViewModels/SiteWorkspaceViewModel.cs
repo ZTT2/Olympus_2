@@ -43,6 +43,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<SiteDocumentEditorView, SiteDocumentEditorViewModel>();
         Dialog.Register<SpecSheetView, SpecSheetViewModel>();
+        Dialog.Register<UnitTimelineView, UnitTimelineViewModel>();
         Toast = new ToastManager();
         Reload();
     }

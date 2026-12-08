@@ -60,8 +60,14 @@ end with buttons such as **Open Unit Record**, **Open in Follow-ups**, **Open in
 
 ## The Activity card
 
-Activity is built from what is already stored: tests completed and signed, follow-ups opened, told to the site and
-resolved, and dose reports by exam date. The newest 10 are shown.
+Activity is built from what is already stored: tests completed and signed, reports sent and acknowledged, follow-ups
+opened, told to the site and resolved, service calls opened and closed, the unit's installation, acceptance test,
+reference model and software version changes, retirement and replacement, and (for a site) dose reports by exam date
+and documents added. The newest 10 are shown.
+
+On a unit, **View Timeline** opens every event of the unit, newest first and grouped by year. The chips at the top
+(All, Unit, Tests, Reports, Follow-ups, Service) keep one kind of event. Click an event to open it: a test or a
+follow-up opens on its tab, a service call opens the unit's Service Log in the Equipment Manager.
 
 ## Site documents
 

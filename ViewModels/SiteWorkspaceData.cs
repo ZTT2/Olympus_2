@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
@@ -43,8 +44,20 @@ public sealed record WorkspaceRecordData(
     IReadOnlyList<(Units Unit, string SiteName)> SameModelUnits,
     DateTime Today,
     IReadOnlyList<WorkspaceSpecSection>? ModelSpecs = null,
-    IReadOnlyList<Units>? SiteUnits = null)
+    IReadOnlyList<Units>? SiteUnits = null,
+    IReadOnlyList<ServiceCall>? UnitServiceCalls = null,
+    IReadOnlyDictionary<int, ReportDelivery>? SessionDeliveries = null,
+    IReadOnlyList<AuditEntry>? UnitAudit = null)
 {
+    /// <summary>The service calls of the units in the record (the unit timeline and the Activity card).</summary>
+    public IReadOnlyList<ServiceCall> ServiceCalls => UnitServiceCalls ?? Array.Empty<ServiceCall>();
+
+    /// <summary>The report deliveries of the record's test sessions, by session ID.</summary>
+    public IReadOnlyDictionary<int, ReportDelivery> Deliveries => SessionDeliveries ?? new Dictionary<int, ReportDelivery>();
+
+    /// <summary>A unit record's audited changes to the unit (added, reference model, software version); empty for a site.</summary>
+    public IReadOnlyList<AuditEntry> UnitChanges => UnitAudit ?? Array.Empty<AuditEntry>();
+
     /// <summary>Every unit of the site, retired ones too (a retired unit's replacement, a replacement's retired unit).</summary>
     public IReadOnlyList<Units> AllSiteUnits => SiteUnits ?? Array.Empty<Units>();
 
@@ -123,8 +136,15 @@ public static class SiteWorkspaceData
                 .Select(u => (u, u.SiteID is { } s && siteNames.TryGetValue(s, out var n) ? n : string.Empty)).ToList();
         }
 
+        // The unit timeline's other sources (the Activity card shows the newest of them): service calls, report deliveries and,
+        // for a unit, its audited changes.
+        var calls = ServiceCalls.ForUnits(scope.Select(u => u.id!.Value));
+        var deliveries = scope.SelectMany(u => ReportDeliveries.ForUnit(u.id!.Value))
+            .GroupBy(d => d.Key).ToDictionary(g => g.Key, g => g.First().Value);
+        var unitAudit = unit is null ? new List<AuditEntry>() : AuditTrail.For("Unit", unit.id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
         return new WorkspaceRecordData(site, unit, due, workspaceSessions, followUps, doses, shielding, reports, contacts,
             documents, model, sameModel, today.Date,
-            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits);
+            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit);
     }
 }
