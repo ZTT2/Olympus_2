@@ -155,6 +155,7 @@ public partial class MainViewModel : PageViewModel
         if (home is HomeViewModel h)
         {
             h.ResetSearch();
+            h.SignOut ??= () => LogoutCommand.Execute(null);   // the search box's Sign out action
             h.ShowStartPage();
             h.SyncStatus.Refresh();
         }

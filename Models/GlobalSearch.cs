@@ -14,7 +14,16 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
     public const string Unit = "Unit";
     public const string Test = "Test";
 
-    public string Icon => Kind switch { Site => "Hospital", Unit => "Monitor", _ => "ClipboardList" };
+    /// <summary>A search action (<see cref="SearchActions"/>): <see cref="Action"/> says what it does.</summary>
+    public const string ActionKind = "Action";
+
+    /// <summary>What a search action does (null for a site, unit or test).</summary>
+    public SearchAction? Action { get; init; }
+
+    /// <summary>The group caption shown above this row ("Actions" on the first search action), or null.</summary>
+    public string? GroupHeader { get; init; }
+
+    public string Icon => Kind switch { Site => "Hospital", Unit => "Monitor", ActionKind => "Play", _ => "ClipboardList" };
 }
 
 /// <summary>
@@ -94,8 +103,7 @@ public static class GlobalSearch
     /// <summary>Hits for the query from a prepared index.</summary>
     public static List<SearchHit> Find(SearchIndex index, string? query, int limit = DefaultLimit)
     {
-        var words = (query ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(w => w.ToLowerInvariant()).ToArray();
+        var words = Words(query);
         if (words.Length == 0) return new List<SearchHit>();
         return index.Entries
             .Where(e => words.All(w => e.Fields.Any(f => f.Contains(w, StringComparison.Ordinal))))
@@ -106,6 +114,11 @@ public static class GlobalSearch
 
     /// <summary>Reads the index and searches it (for one-off searches and tests).</summary>
     public static List<SearchHit> Find(string? query, int limit = DefaultLimit) => Find(BuildIndex(), query, limit);
+
+    /// <summary>The query's words, lower case.</summary>
+    internal static string[] Words(string? query) =>
+        (query ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(w => w.ToLowerInvariant()).ToArray();
 
     private static string Norm(string? s) => (s ?? string.Empty).ToLowerInvariant();
     private static string? Prefixed(string prefix, string? s) => string.IsNullOrWhiteSpace(s) ? null : prefix + s;

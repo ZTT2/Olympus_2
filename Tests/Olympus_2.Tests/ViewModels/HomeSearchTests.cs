@@ -23,7 +23,7 @@ public class HomeSearchTests
 
             var expected = GlobalSearch.Find(GlobalSearch.BuildIndex(), "Searchable", 12).Count;
             Assert.NotEqual(0, expected);
-            Assert.Equal(expected, home.SearchResults.Count);
+            Assert.Equal(expected, home.SearchResults.Count(h => h.Kind != SearchHit.ActionKind));   // the Actions group follows
             Assert.Same(home.SearchResults[0], home.SelectedHit);
         }
         finally

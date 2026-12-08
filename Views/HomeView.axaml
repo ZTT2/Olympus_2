@@ -385,12 +385,12 @@
                             </Button.Flyout>
                         </Button>
                     </Panel>
-                    <!-- Search everything (Ctrl+K): sites, units and tests. Trainees see no sites, so it is hidden from them (D163). -->
+                    <!-- Search everything (Ctrl+K): sites, units and tests, then the Actions group (search actions). Trainees see no sites, so it is hidden from them (D163). -->
                     <Panel Grid.Column="4" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
                         <TextBox Name="SearchBox"
-                                 PlaceholderText="Search sites, units, tests…  (Ctrl+K)"
-                                 ToolTip.Tip="Search sites, units, serial numbers and tests (Ctrl+K)"
+                                 PlaceholderText="Search sites, units, tests, actions…  (Ctrl+K)"
+                                 ToolTip.Tip="Search sites, units, serial numbers and tests, or go to a page or start an action (Ctrl+K)"
                                  AutomationProperties.Name="Search"
                                  Text="{Binding SearchText}"
                                  GotFocus="OnSearchGotFocus"
@@ -411,11 +411,14 @@
                                              SelectedItem="{Binding SelectedHit}" Tapped="OnSearchListTapped">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="m:SearchHit">
-                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                                    <Border Grid.Column="0" Classes="StatusBadge Neutral">
+                                                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <!-- The first search action starts the Actions group -->
+                                                    <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Classes="Hint" Text="{Binding GroupHeader}"
+                                                               IsVisible="{Binding GroupHeader, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                    <Border Grid.Row="1" Grid.Column="0" Classes="StatusBadge Neutral">
                                                         <TextBlock Text="{Binding Kind}" />
                                                     </Border>
-                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                         <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                                         <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
                                                     </StackPanel>

@@ -22,8 +22,17 @@ can see it, the main tasks step by step, and the messages you may meet. Words fo
    sign-in screen, **Exit** (or Esc) asks "Exiting Application".
 
 Administrators and physicists start on the [Dashboard](dashboard.md); client accounts start on the
-[Client Report Viewer](client-report-viewer.md). The header search box ("Search sites, units, serial
-numbers, tests… (Ctrl+K)") finds sites, units and tests in the sites you can see.
+[Client Report Viewer](client-report-viewer.md). The header search box ("Search sites, units, tests,
+actions… (Ctrl+K)") finds sites, units and tests in the sites you can see. Below them, under
+**Actions**, it lists what you can do from there:
+
+- **Go to** any page you can open, for example type "dosim" for **Go to Dosimetry**.
+- **Add Site**, **New task** and **Sign out** (clients get the pages and Sign out only).
+- For a site you typed: **Plan Visit at …** and **Open … in Site Workspace**.
+- For a unit you typed (a serial number, room or model): **New Test for …** (opens the unit's Test
+  Results tab and starts a test) and **Open … in Equipment Manager**.
+
+Up and Down move through the list, Enter runs the highlighted row, Esc closes it.
 
 | Message | What to do |
 |---|---|
