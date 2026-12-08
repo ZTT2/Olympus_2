@@ -459,6 +459,23 @@
                                 <TextBlock Classes="Body" TextWrapping="Wrap"
                                            Text="Tick the instruments used for this test. They are printed on the report with their calibration. An instrument whose calibration had expired by the test date can't be used to complete a test." />
                             </Border>
+                            <!-- Use Kit: ticks every instrument of an equipment kit for the unit's modality (expired ones are skipped) -->
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding SessionEquipment.ShowKits}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <ComboBox MinWidth="{DynamicResource FieldMinWidth}" VerticalAlignment="Center" AutomationProperties.Name="Equipment kit"
+                                              ItemsSource="{Binding SessionEquipment.Kits}" SelectedItem="{Binding SessionEquipment.SelectedKit}"
+                                              ToolTip.Tip="Equipment kits for this modality (Test Equipment page › Kits)" />
+                                    <Button Classes="Outline" VerticalAlignment="Center" Command="{Binding SessionEquipment.UseKitCommand}"
+                                            ToolTip.Tip="Tick every instrument of the kit; instruments whose calibration expired by the test date are skipped">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Package" />
+                                            <TextBlock Text="Use Kit" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding SessionEquipment.HasKitNote}"
+                                           Text="{Binding SessionEquipment.KitNote}" />
+                            </StackPanel>
                             <TextBlock Classes="FieldLabel" Text="{Binding SessionEquipment.InstrumentsSummary}" />
                             <TextBlock Classes="Hint" IsVisible="{Binding !SessionEquipment.HasInstruments}" TextWrapping="Wrap"
                                        Text="No test equipment recorded yet. Add your meters, chambers and phantoms on the Test Equipment page." />

@@ -511,7 +511,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     /// <summary>The Test Equipment tab: the instruments to choose from and which were used.</summary>
     public SessionEquipmentViewModel SessionEquipment { get; }
 
-    private void LoadInstruments(TestSession? existing) => SessionEquipment.Load(existing, IsReadOnly, TestDate ?? DateTime.Today);
+    private void LoadInstruments(TestSession? existing) => SessionEquipment.Load(existing, IsReadOnly, TestDate ?? DateTime.Today, Unit.Modality);
 
     partial void OnTestDateTextChanged(string? value)
     {

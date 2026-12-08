@@ -10,7 +10,7 @@ namespace Olympus_2.ViewModels;
 /// The testing dialog's Test Equipment tab: the instruments to choose from (active ones, plus any the session recorded
 /// as they were then) and which were used. It holds no reference to the dialog: the dialog says whether it can edit.
 /// </summary>
-public sealed class SessionEquipmentViewModel : ViewModelBase
+public sealed partial class SessionEquipmentViewModel : ViewModelBase
 {
     private readonly Func<bool> _canEdit;
 
@@ -35,12 +35,14 @@ public sealed class SessionEquipmentViewModel : ViewModelBase
     /// Fills the list for a session (null for a new one). Viewing only (<paramref name="readOnly"/>) lists only what was used.
     /// A completed test keeps the calibration it was tested with; a draft picks up a recalibration made since.
     /// </summary>
-    public void Load(TestSession? existing, bool readOnly, DateTime testDate)
+    /// <param name="modality">The unit's modality: Use Kit offers the kits for it (and those for any modality).</param>
+    public void Load(TestSession? existing, bool readOnly, DateTime testDate, string? modality = null)
     {
         var used = existing?.Instruments ?? new List<SessionInstrument>();
         var active = new List<TestInstrument>();
         // A failed read leaves the list empty (logged); the session's own instruments are still shown below.
         Attempt(() => active = InstrumentManager.GetInstruments(), "Could not load the test equipment.");
+        if (!readOnly) LoadKits(modality, testDate);
 
         var keepRecorded = existing?.IsComplete == true;
         foreach (var instrument in active)
@@ -60,6 +62,7 @@ public sealed class SessionEquipmentViewModel : ViewModelBase
     /// <summary>Re-checks every calibration against a new test date.</summary>
     public void Evaluate(DateTime testDate)
     {
+        _testDate = testDate.Date;
         foreach (var instrument in Instruments) instrument.Evaluate(testDate);
     }
 

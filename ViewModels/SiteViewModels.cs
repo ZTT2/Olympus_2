@@ -242,9 +242,11 @@ public partial class SiteVisitViewModel : ViewModelBase
         // A dialog has no banner: a failed read is logged and shown as the dialog's message; the rows stay as they were.
         IReadOnlyList<VisitItem> plan = Array.Empty<VisitItem>();
         var done = new List<VisitSessionRow>();
+        var warnings = new List<string>();
         var failure = Attempt(() =>
         {
             plan = SiteVisit.Plan(Site.SiteID ?? 0, Day);
+            warnings = ReadEquipmentWarnings(plan);
             var completed = SiteVisitReport.CompletedOn(Site.SiteID ?? 0, Day);
             var deliveries = completed.Count > 0 ? ReportDeliveries.All() : new Dictionary<int, ReportDelivery>();
             foreach (var (unit, session) in completed)
@@ -255,10 +257,12 @@ public partial class SiteVisitViewModel : ViewModelBase
         {
             Items.ReplaceAll(plan);
             DoneToday.ReplaceAll(done);
+            EquipmentWarnings.ReplaceAll(warnings);
         }
 
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(HasDoneToday));
+        OnPropertyChanged(nameof(HasEquipmentWarnings));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(CanSignAll));
         OnPropertyChanged(nameof(SignAllTip));

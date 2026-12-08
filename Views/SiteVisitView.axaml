@@ -6,6 +6,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="700"
              x:Class="Olympus_2.Views.SiteVisitView"
              x:DataType="vm:SiteVisitViewModel"
@@ -20,6 +21,22 @@
             <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
                     <TextBlock Classes="Hint" Text="{Binding Summary}" />
+                    <!-- Equipment kits for the visit's modalities: calibration lapsing before the visit, booked by someone else -->
+                    <Border Classes="Callout" IsVisible="{Binding HasEquipmentWarnings}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" />
+                                <TextBlock Classes="FieldLabel" Text="Test equipment" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding EquipmentWarnings}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="sys:String">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                     <ItemsControl ItemsSource="{Binding Items}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="m:VisitItem">

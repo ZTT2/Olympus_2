@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="760"
+             x:Class="Olympus_2.Views.InstrumentKitsView"
+             x:DataType="vm:InstrumentKitsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Equipment Kits"
+                                   Lead="Instruments taken together for one modality. Use Kit in the testing dialog ticks them all; the site visit plan warns when one is out of calibration or booked."
+                                   CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+            <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+
+                <!-- The kits -->
+                <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                    <Button Grid.Row="0" HorizontalAlignment="Left" Classes="Primary" Command="{Binding AddCommand}" ToolTip.Tip="Start a new kit">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add Kit" />
+                        </StackPanel>
+                    </Button>
+                    <Panel Grid.Row="1">
+                        <ListBox Name="KitList" BorderThickness="0" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:InstrumentKitRow">
+                                    <StackPanel Classes="StackXs">
+                                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
+                                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoKits}">
+                            <LucideIcon Kind="Package" />
+                            <TextBlock Text="No equipment kits yet." />
+                            <TextBlock Classes="Hint" Text="Add one to tick its instruments in one go." />
+                        </StackPanel>
+                    </Panel>
+                </Grid>
+
+                <!-- The kit being edited -->
+                <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="{DynamicResource SpaceLg}">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" Text="{Binding EditorTitle}" />
+                            <Rectangle Classes="HDivider" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Name *" PlaceholderText="e.g. CT kit" MaxLength="80" Text="{Binding EditName}" />
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality"
+                                      ItemsSource="{Binding ModalityOptions}" SelectedItem="{Binding EditModality}" />
+                        </Grid>
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" Text="INSTRUMENTS *" />
+                            <Rectangle Classes="HDivider" />
+                            <ItemsControl ItemsSource="{Binding Choices}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:KitInstrumentChoice">
+                                        <CheckBox IsChecked="{Binding IsSelected}">
+                                            <StackPanel Classes="StackXs">
+                                                <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MinHeight="{DynamicResource NotesMinHeight}" PlaceholderText="Where the kit is kept, what else to pack"
+                                 Text="{Binding EditNotes}" />
+                        <Button HorizontalAlignment="Left" Classes="Destructive" IsVisible="{Binding CanDelete}" Command="{Binding DeleteCommand}"
+                                ToolTip.Tip="Delete this kit (its instruments stay in the equipment list)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Trash" />
+                                <TextBlock Text="Delete Kit" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="Save Kit" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -52,6 +52,11 @@ public static class InstrumentManager
             ("Nuclide", "TEXT"), ("Activity", "REAL"), ("ActivityUnit", "TEXT"), ("ActivityReferenceDate", "TEXT"),
             ("ActivityReferenceTime", "TEXT"),
             ("MaxReading", "REAL"), ("ReadingUnit", "TEXT"));
+
+        // Equipment kits, checkouts and bookings, check-source constancy readings.
+        InstrumentKits.CreateTables();
+        InstrumentBookings.CreateTables();
+        CheckSourceConstancy.CreateTables();
     }
 
     private const string Columns =
@@ -206,6 +211,9 @@ public static class InstrumentManager
         if (UsageCount(transaction, instrumentId) > 0)
             throw new InvalidOperationException("This instrument was used in recorded tests or shielding verifications, so it can't be deleted. Retire it instead.");
         var existing = GetInstrument(instrumentId);
+        InstrumentKits.ForgetInstrument(transaction, instrumentId);
+        InstrumentBookings.ForgetInstrument(transaction, instrumentId);
+        CheckSourceConstancy.ForgetInstrument(transaction, instrumentId);
         Db.Execute(transaction, "DELETE FROM TestInstruments WHERE ID = $id", ("$id", instrumentId));
         if (existing is not null)
             AuditTrail.Record(transaction, Entity, instrumentId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Instrument",
