@@ -473,4 +473,21 @@ public static class QualityControl
     public static List<QcRecord> OutOfLimit(int unitId, DateTime since) =>
         Db.Query("SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords WHERE UnitID = $u AND Status = 'Fail' AND PerformedDate >= $s ORDER BY PerformedDate DESC, ID DESC",
             ReadRecord, ("$u", unitId), ("$s", since.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+
+    /// <summary>
+    /// Records of active daily checks marked Fail on or after the given day, every unit, newest first, each with its check's name
+    /// (the notification centre's "QC out of limit" group).
+    /// </summary>
+    public static List<QcFailedRecord> DailyOutOfLimitSince(DateTime since) =>
+        Db.Query("""
+                 SELECT r.ID, r.CheckID, r.UnitID, r.PerformedDate, r.PerformedBy, r.ResultValue, r.Status, r.Notes, c.Name
+                 FROM QcRecords r JOIN QcChecks c ON c.ID = r.CheckID
+                 WHERE r.Status = 'Fail' AND c.Frequency = 'Daily' AND c.Active = 1 AND r.PerformedDate >= $s
+                 ORDER BY r.PerformedDate DESC, r.ID DESC
+                 """,
+            r => new QcFailedRecord(ReadRecord(r), r.Str(8) ?? string.Empty),
+            ("$s", since.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
 }
+
+/// <summary>A QC record marked Fail and the name of its check (<see cref="QualityControl.DailyOutOfLimitSince"/>).</summary>
+public sealed record QcFailedRecord(QcRecord Record, string CheckName);

@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Notifications"
+             mc:Ignorable="d" d:DesignWidth="580"
+             x:DataType="vm:NotificationCentreViewModel"
+             x:Class="Olympus_2.Views.NotificationCentreFlyoutView">
+
+    <!-- The notification centre's flyout, opened by the header's bell: Mark all read, then the notifications grouped by kind
+         (newest first in each group), each with its status chip, "New" while unread, and Open. -->
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Width="{DynamicResource SidePanelWidth}">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Notifications" />
+            <Button x:Name="MarkAllReadButton" Grid.Column="1" Classes="Outline" Command="{Binding MarkAllReadCommand}"
+                    IsEnabled="{Binding HasUnread}" ToolTip.Tip="Mark every notification listed now as read">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="CheckCheck" />
+                    <TextBlock Text="Mark all read" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <TextBlock x:Name="NothingText" Grid.Row="1" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasItems}"
+                   Text="Nothing needs your attention: no units due this week, calibrations due, escalated follow-ups, expiring site documents, tasks due today, QC out of limit or sync conflicts." />
+
+        <ScrollViewer Grid.Row="2" MaxHeight="{DynamicResource CardBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding HasItems}">
+            <ItemsControl x:Name="NotificationGroups" ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NotificationGroup">
+                        <StackPanel>
+                            <Border Classes="WorkGroupBand">
+                                <TextBlock Classes="WorkGroupTitle" Text="{Binding Header}" />
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:NotificationRow">
+                                        <Border Classes="WorkRow" AutomationProperties.Name="{Binding AccessibleName}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <Border Classes="StatusBadge Info" IsVisible="{Binding IsUnread}">
+                                                            <TextBlock Text="New" />
+                                                        </Border>
+                                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                                   Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                                    </StackPanel>
+                                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
+                                                               ToolTip.Tip="{Binding Detail}" />
+                                                </StackPanel>
+                                                <!-- Status chip: icon and words, never colour alone -->
+                                                <Border Grid.Column="1" Classes="StatusBadge" VerticalAlignment="Center"
+                                                        Classes.Fail="{Binding IsFail}" Classes.Warning="{Binding IsWarning}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                        <LucideIcon Kind="TriangleAlert" />
+                                                        <TextBlock Text="{Binding StateText}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Button Grid.Column="2" Classes="Outline WorkAction" VerticalAlignment="Center" Content="Open"
+                                                        ToolTip.Tip="{Binding OpenTip}"
+                                                        Command="{Binding $parent[UserControl].((vm:NotificationCentreViewModel)DataContext).OpenCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services;
+using Olympus_2.Services.Notifications;
+
+namespace Olympus_2.ViewModels.Notifications;
+
+/// <summary>
+/// Builds the notification centre's items from what <see cref="NotificationSources"/> read (pure: no database, no clock). The
+/// units, calibrations, follow-ups and site documents take their texts from the Dashboard's worklist rows (<see cref="WorkItem"/>),
+/// so both say the same thing.
+/// </summary>
+public static class NotificationBuilder
+{
+    /// <summary>Units due within this many days are listed (the Dashboard's "Due soon" reaches further).</summary>
+    public const int UnitDueDays = 7;
+
+    /// <summary>Every notification, grouped by kind in <see cref="NotificationKind"/> order, newest first in each group.</summary>
+    public static IReadOnlyList<NotificationItem> Build(NotificationSources sources, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        var today = now.Date;
+        var items = new List<NotificationItem>();
+        items.AddRange(Units(sources, today));
+        items.AddRange(sources.Calibrations.Select(c =>
+        {
+            var row = WorkItem.For(c);
+            return new NotificationItem(NotificationKind.Calibration,
+                $"calibration:{c.Instrument.Id}:{c.State}:{Day(c.Instrument.CalibrationDue)}", row.Title, row.Detail, row.StateText,
+                row.IsFail, c.Instrument.CalibrationDue ?? today, row.Destination);
+        }));
+        items.AddRange(FollowUps(sources, today));
+        items.AddRange(sources.Documents.Select(d =>
+        {
+            var row = WorkItem.For(d);
+            return new NotificationItem(NotificationKind.SiteDocument,
+                $"document:{d.Document.Id}:{d.State}:{Day(d.Document.ExpiryDate)}", row.Title, row.Detail, row.StateText,
+                row.IsFail, d.Document.ExpiryDate ?? today, row.Destination);
+        }));
+        items.AddRange(Tasks(sources, now));
+        items.AddRange(sources.QcFailures.Select(f =>
+        {
+            var unit = sources.Units.GetValueOrDefault(f.Record.UnitId);
+            var performed = f.Record.Performed.ToString("d", CultureInfo.CurrentCulture);
+            var detail = unit is null ? performed : $"{ExportService.UnitLabel(unit)} · {performed}";
+            return new NotificationItem(NotificationKind.QcOutOfLimit, $"qc:{f.Record.Id}", f.CheckName, detail, "Out of limit", true,
+                f.Record.Performed, new DashboardDestination(ApplicationPageNames.QualityControl));
+        }));
+        if (sources.SyncConflicts > 0)
+            items.Add(new NotificationItem(NotificationKind.SyncConflict, $"sync:{sources.SyncConflicts}",
+                sources.SyncConflicts.Plural("sync conflict"), "Review them in the sync status at the foot of the sidebar",
+                "Needs review", false, now, null, sources.SyncConflicts));
+
+        return items.OrderBy(i => i.Kind).ThenByDescending(i => i.When).ThenBy(i => i.Title, StringComparer.CurrentCulture).ToList();
+    }
+
+    /// <summary>Overdue (or never tested) units, and units due within <see cref="UnitDueDays"/> days; Open shows the unit's Test Results.</summary>
+    private static IEnumerable<NotificationItem> Units(NotificationSources sources, DateTime today)
+    {
+        foreach (var due in sources.Schedule)
+        {
+            var kind = due.IsOverdue ? NotificationKind.UnitOverdue
+                : due.IsDueSoon && due.DaysUntilDue <= UnitDueDays ? NotificationKind.UnitDueThisWeek
+                : (NotificationKind?)null;
+            if (kind is null) continue;
+            var row = WorkItem.For(due);
+            yield return new NotificationItem(kind.Value, $"unit:{kind}:{due.Unit.id}:{Day(due.NextDue)}", row.Title, row.Detail,
+                row.StateText, row.IsFail, due.NextDue ?? today,
+                new DashboardDestination(ApplicationPageNames.EquipmentManager, due.Unit.SiteID, due.Unit.id, DashboardDestination.TestResultsTab));
+        }
+    }
+
+    /// <summary>Open follow-ups that are escalated (site not told, or Critical and open too long); Open goes to Follow-ups.</summary>
+    private static IEnumerable<NotificationItem> FollowUps(NotificationSources sources, DateTime today)
+    {
+        foreach (var issue in sources.FollowUps)
+        {
+            var row = WorkItem.For(issue, sources.Units.GetValueOrDefault(issue.UnitId), today);
+            if (row.Escalation is not { } escalation) continue;
+            yield return new NotificationItem(NotificationKind.FollowUp,
+                $"followup:{issue.Id}:{(escalation.SiteNotTold ? "nottold" : "")}{(escalation.CriticalOpenTooLong ? "critical" : "")}",
+                row.Title, row.Detail, row.StateText, true, issue.OpenedDate, row.Destination);
+        }
+    }
+
+    /// <summary>The account's scheduled tasks not completed that end by the end of today (overdue ones too); Open goes to the Dashboard.</summary>
+    private static IEnumerable<NotificationItem> Tasks(NotificationSources sources, DateTime now)
+    {
+        var endOfToday = now.Date.AddDays(1);
+        foreach (var task in sources.MyTasks.Where(t => t.IsScheduled && !t.IsCompleted && t.EndAt <= endOfToday))
+        {
+            var overdue = task.EndAt < now;
+            var when = task.StartAt.Date == now.Date ? "Today" : task.StartAt.ToString("d", CultureInfo.CurrentCulture);
+            var detail = string.Join(" · ", new[] { when, task.ScheduleText, task.LinkText }.Where(p => !string.IsNullOrWhiteSpace(p)));
+            yield return new NotificationItem(NotificationKind.Task, $"task:{task.Id}:{Day(task.EndAt)}:{(overdue ? "overdue" : "today")}",
+                task.Name, detail, overdue ? "Overdue" : "Due today", overdue, task.EndAt,
+                new DashboardDestination(ApplicationPageNames.Dashboard));
+        }
+    }
+
+    private static string Day(DateTime? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "none";
+}

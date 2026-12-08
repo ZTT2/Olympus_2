@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using Olympus_2.Data;
+
+namespace Olympus_2.ViewModels.Notifications;
+
+/// <summary>The kinds of notification; each is one group of the notification centre, in this order.</summary>
+public enum NotificationKind
+{
+    /// <summary>Units past their test due date, or never tested.</summary>
+    UnitOverdue,
+
+    /// <summary>Units due within <see cref="NotificationBuilder.UnitDueDays"/> days.</summary>
+    UnitDueThisWeek,
+
+    /// <summary>Test equipment whose calibration has expired, is due soon or is not recorded.</summary>
+    Calibration,
+
+    /// <summary>Open follow-ups escalated (<see cref="Models.Testing.FollowUpEscalation"/>).</summary>
+    FollowUp,
+
+    /// <summary>Site documents expired or expiring soon.</summary>
+    SiteDocument,
+
+    /// <summary>The signed-in account's calendar tasks due today or overdue.</summary>
+    Task,
+
+    /// <summary>Daily QC records out of limit in the last seven days.</summary>
+    QcOutOfLimit,
+
+    /// <summary>The signed-in account's sync conflicts (one notification for all of them).</summary>
+    SyncConflict
+}
+
+/// <summary>
+/// One notification: what it is about, the texts the row shows, when it happened or is due (newest first in its group), where
+/// Open goes (null for sync conflicts: Open shows the sync status flyout), and the key its read state is kept under. The key
+/// names the situation too (the due date, the escalation, the conflict count), so the same thing in a new situation is unread
+/// again.
+/// </summary>
+public sealed record NotificationItem(NotificationKind Kind, string Key, string Title, string Detail, string StateText, bool IsFail,
+    DateTime When, DashboardDestination? Destination, int Count = 1)
+{
+    /// <summary>The group heading of a kind.</summary>
+    public static string GroupTitle(NotificationKind kind) => kind switch
+    {
+        NotificationKind.UnitOverdue => "Overdue for testing",
+        NotificationKind.UnitDueThisWeek => "Due this week",
+        NotificationKind.Calibration => "Test equipment calibration",
+        NotificationKind.FollowUp => "Escalated follow-ups",
+        NotificationKind.SiteDocument => "Site documents",
+        NotificationKind.Task => "My tasks due",
+        NotificationKind.QcOutOfLimit => "QC out of limit",
+        _ => "Sync conflicts"
+    };
+
+    /// <summary>The page Open goes to, for its tooltip.</summary>
+    public string OpenTip => Destination?.Page switch
+    {
+        ApplicationPageNames.EquipmentManager => "Open the unit in the Equipment Manager",
+        ApplicationPageNames.TestEquipment => "Open the Test Equipment page",
+        ApplicationPageNames.FollowUps => "Open the Follow-ups page",
+        ApplicationPageNames.SiteWorkspace => "Open the site's Documents in the Site Workspace",
+        ApplicationPageNames.Dashboard => "Open the Dashboard's schedule",
+        ApplicationPageNames.QualityControl => "Open the QC page",
+        _ => "Show the sync status and its conflicts"
+    };
+}
+
+/// <summary>A notification as the flyout shows it: unread ones are marked.</summary>
+public sealed record NotificationRow(NotificationItem Item, bool IsUnread)
+{
+    public string Title => Item.Title;
+    public string Detail => Item.Detail;
+    public string StateText => Item.StateText;
+    public bool IsFail => Item.IsFail;
+    public bool IsWarning => !Item.IsFail;
+    public string OpenTip => Item.OpenTip;
+
+    /// <summary>Screen-reader name, e.g. "Unread: GE Optima CT660, Overdue".</summary>
+    public string AccessibleName => $"{(IsUnread ? "Unread: " : "")}{Title}, {StateText}";
+}
+
+/// <summary>A titled group of the notification centre, e.g. "Due this week (3)".</summary>
+public sealed record NotificationGroup(NotificationKind Kind, IReadOnlyList<NotificationRow> Rows)
+{
+    public string Header => $"{NotificationItem.GroupTitle(Kind)} ({Rows.Count})";
+}

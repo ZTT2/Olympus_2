@@ -382,6 +382,21 @@
                         </Grid>
                     </Border>
 
+                    <!-- Notifications (administrators and physicists): the daily summary, kept for this account on this computer -->
+                    <Border x:Name="NotificationsPanel" Grid.Row="2" Grid.Column="1" Classes="Panel" VerticalAlignment="Top"
+                            IsVisible="{Binding CanUseNotifications}">
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Border Grid.Row="0" Classes="PanelHeader">
+                                <TextBlock Classes="PanelTitle" Text="Notifications" />
+                            </Border>
+                            <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                <CheckBox x:Name="DailySummaryBox" Content="Daily summary" IsChecked="{Binding DailySummary}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                           Text="Once a day, from 07:00, a notice counts what needs attention (units due this week, calibrations, escalated follow-ups and more); its Open shows the notifications. Kept for your account on this computer." />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
                     <!-- Password -->
                     <Border Grid.Row="1" Grid.Column="0" Classes="Panel" VerticalAlignment="Top">
                         <Grid RowDefinitions="Auto,Auto">

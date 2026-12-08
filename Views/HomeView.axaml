@@ -347,7 +347,7 @@
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="0,0,0,1"
                     Padding="{DynamicResource HeaderPadding}">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <ToggleButton Grid.Column="0"
                                   Name="Toggler"
                                   Width="{DynamicResource IconButtonSize}"
@@ -385,8 +385,29 @@
                             </Button.Flyout>
                         </Button>
                     </Panel>
+                    <!-- The notification centre (administrators and physicists): the bell with its unread count; its flyout lists overdue
+                         and due units, calibrations, escalated follow-ups, expiring site documents, my tasks due, QC out of limit and sync
+                         conflicts, each with Open, and Mark all read -->
+                    <Button x:Name="NotificationButton" Grid.Column="4" Classes="Ghost" VerticalAlignment="Center"
+                            IsVisible="{Binding NotificationCentre.IsAvailable}"
+                            AutomationProperties.Name="{Binding NotificationCentre.ButtonTip}"
+                            ToolTip.Tip="{Binding NotificationCentre.ButtonTip}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="Bell" Size="{DynamicResource IconSizeSm}" />
+                            <Border Classes="StatusBadge Fail" IsVisible="{Binding NotificationCentre.HasUnread}">
+                                <TextBlock x:Name="NotificationBadgeText" Text="{Binding NotificationCentre.BadgeText}" />
+                            </Border>
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                <Border Classes="DropdownSurface">
+                                    <views:NotificationCentreFlyoutView x:Name="NotificationFlyout" DataContext="{Binding NotificationCentre}" />
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                     <!-- Search everything (Ctrl+K): sites, units and tests, then the Actions group (search actions). Trainees see no sites, so it is hidden from them (D163). -->
-                    <Panel Grid.Column="4" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
+                    <Panel Grid.Column="5" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
                         <TextBox Name="SearchBox"
                                  PlaceholderText="Search sites, units, tests, actions…  (Ctrl+K)"

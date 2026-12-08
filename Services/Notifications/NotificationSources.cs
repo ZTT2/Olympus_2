@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
+using Olympus_2.Models;
+using Olympus_2.Models.Qc;
+using Olympus_2.Models.Testing;
+
+namespace Olympus_2.Services.Notifications;
+
+/// <summary>
+/// What the notification centre is built from, read with the Dashboard's own queries (its Needs attention worklist): the test
+/// schedule, the test equipment calibrations due, the open follow-ups, the site documents expiring, the signed-in account's
+/// tasks, the daily QC records out of limit in the last <see cref="QcDays"/> days, and the account's sync conflicts (the count the
+/// sync status indicator already holds, filled in by the caller).
+/// </summary>
+public sealed record NotificationSources(
+    IReadOnlyList<DueItem> Schedule,
+    IReadOnlyList<CalibrationDueItem> Calibrations,
+    IReadOnlyList<TestIssue> FollowUps,
+    IReadOnlyDictionary<int, Units> Units,
+    IReadOnlyList<ExpiringSiteDocument> Documents,
+    IReadOnlyList<CalendarTask> MyTasks,
+    IReadOnlyList<QcFailedRecord> QcFailures,
+    int SyncConflicts = 0)
+{
+    /// <summary>Daily QC records out of limit are listed for this many days, today included.</summary>
+    public const int QcDays = 7;
+
+    public static NotificationSources Empty { get; } = new(Array.Empty<DueItem>(), Array.Empty<CalibrationDueItem>(),
+        Array.Empty<TestIssue>(), new Dictionary<int, Units>(), Array.Empty<ExpiringSiteDocument>(), Array.Empty<CalendarTask>(),
+        Array.Empty<QcFailedRecord>());
+
+    /// <summary>
+    /// Runs <paramref name="read"/> through <paramref name="run"/> (the thread pool in the app); null (logged) when the database
+    /// can't be read, so the notification centre keeps what it shows.
+    /// </summary>
+    public static async Task<NotificationSources?> TryReadAsync(Func<NotificationSources> read,
+        Func<Func<NotificationSources>, Task<NotificationSources>> run)
+    {
+        try
+        {
+            return await run(read);
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not read the notifications", e);
+            return null;
+        }
+    }
+
+    /// <summary>Reads everything for the account <paramref name="userId"/> at <paramref name="now"/> (any thread; throws on a database error).</summary>
+    public static NotificationSources Read(int userId, DateTime now)
+    {
+        var today = now.Date;
+        var units = EquipmentManager.GetUnits();
+        var schedule = TestSchedule.GetSchedule(units, EquipmentManager.GetSites(), today);
+        return new NotificationSources(
+            schedule,
+            InstrumentManager.GetCalibrationsDue(today),
+            TestIssues.Get(),
+            units.Where(u => u.id is not null).ToDictionary(u => u.id!.Value),
+            SiteDocumentManager.GetExpiring(today),
+            CalendarTaskRepository.GetTasksAssignedTo(userId, now),
+            QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)));
+    }
+}
