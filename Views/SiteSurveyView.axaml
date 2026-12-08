@@ -1,0 +1,215 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.SiteSurveyView"
+             x:DataType="vm:SiteSurveyViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <Panel>
+    <!-- Sized to the window minus a margin in code-behind (WindowFill), as the testing dialog it shows. -->
+    <Border x:Name="SurveyCard" Classes="Panel" Padding="{DynamicResource SectionBodyPadding}" Width="{DynamicResource DialogWidthEditor}"
+            Height="{DynamicResource EditorMinHeight}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+
+            <!-- ================= The rail: the visit's units in order, with where each stands ================= -->
+            <Grid Grid.Column="0" Width="{DynamicResource InspectorWidth}" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <controls:DialogHeader Grid.Row="0" Title="{Binding Title}" Lead="{Binding DayText}" CloseCommand="{Binding CloseCommand}" />
+                <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding ProgressText}" />
+                <ListBox Grid.Row="2" Name="UnitList" BorderThickness="0" ItemsSource="{Binding Units}" SelectedItem="{Binding CurrentRow, Mode=TwoWay}"
+                         AutomationProperties.Name="Units of the visit">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SurveyUnitRow">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Grid.Column="0" Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
+                                    <controls:StatusBadge Grid.Column="1" Kind="{Binding BadgeKind}" Text="{Binding StateText}" />
+                                </Grid>
+                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Outcome}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding !HasUnits}">
+                    <LucideIcon Kind="CalendarCheck" />
+                    <TextBlock Text="Nothing to test at this site" />
+                    <TextBlock Classes="Hint" Text="No unit is overdue, never tested or due within 30 days." />
+                </StackPanel>
+                <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Button Grid.Column="0" Classes="Outline" HorizontalAlignment="Left" ToolTip.Tip="Save the test on screen and close the survey (Esc)"
+                            Command="{Binding CloseCommand}" Content="Close" />
+                    <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding ShowsUnitActions}"
+                            ToolTip.Tip="Save the test on screen and sum up the visit: Sign All, Visit Report, Mark Reports Sent"
+                            Command="{Binding FinishCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Flag" />
+                            <TextBlock Text="Finish" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Grid>
+
+            <!-- ================= The current unit: its testing dialog in place, then the unit actions ================= -->
+            <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowsUnitActions}">
+                <Panel Grid.Row="0">
+                    <ContentControl Name="EditorHost" Content="{Binding Editor}" IsVisible="{Binding HasEditor}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="vm:TestSessionEditorViewModel">
+                                <views:TestSessionEditorView />
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding IsCurrentSkipped}">
+                        <LucideIcon Kind="SkipForward" />
+                        <TextBlock Text="Skipped on this visit" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CurrentSkipReason}" />
+                        <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding UndoSkipCommand}" Content="Undo Skip" />
+                    </StackPanel>
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding HasUnitProblem}">
+                        <LucideIcon Kind="TriangleAlert" />
+                        <TextBlock Text="This unit's test can't be opened" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding UnitProblem}" />
+                    </StackPanel>
+                </Panel>
+
+                <!-- Previous and Next unit, Images, Skip (with its reason); Save Draft and Complete & Next are the test's own buttons. -->
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasUnits}">
+                    <Button Grid.Column="0" Classes="Outline" IsEnabled="{Binding CanGoPrevious}" ToolTip.Tip="Save this test and go to the unit above"
+                            Command="{Binding PreviousUnitCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ChevronLeft" />
+                            <TextBlock Text="Previous Unit" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="Outline" IsEnabled="{Binding CanGoNext}" ToolTip.Tip="Save this test and go to the unit below"
+                            Command="{Binding NextUnitCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <TextBlock Text="Next Unit" />
+                            <LucideIcon Kind="ChevronRight" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="Outline" IsEnabled="{Binding HasEditor}"
+                            ToolTip.Tip="The test's Images tab: the unit's image series, Add from unit library, open in the DICOM Viewer"
+                            Command="{Binding OpenImagesCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Images" />
+                            <TextBlock Text="Images" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Grid.Column="3" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                               IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Outline" IsVisible="{Binding !IsSkipping}" IsEnabled="{Binding CanSkip}"
+                                ToolTip.Tip="Leave this unit untested on this visit, with a reason" ToolTip.ShowOnDisabled="True"
+                                Command="{Binding StartSkipCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="SkipForward" />
+                                <TextBlock Text="Skip" />
+                            </StackPanel>
+                        </Button>
+                        <TextBox IsVisible="{Binding IsSkipping}" Width="{DynamicResource FormFieldWidth}"
+                                 PlaceholderText="Why it is not tested (room in use, unit down …)" Text="{Binding SkipReason}" />
+                        <Button Classes="Outline" IsVisible="{Binding IsSkipping}" Command="{Binding CancelSkipCommand}" Content="Cancel" />
+                        <Button Classes="Destructive" IsVisible="{Binding IsSkipping}" Command="{Binding SkipCommand}" Content="Skip Unit" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- ================= The finish step: the visit summed up, Sign All, Visit Report, Mark Reports Sent ================= -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsFinishing}">
+                <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="SectionTitle" Text="Visit Summary" />
+                    <TextBlock Classes="Hint" Text="{Binding SummaryText}" />
+                </StackPanel>
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ScrollGutterMargin}">
+                        <ItemsControl Name="SummaryList" ItemsSource="{Binding Units}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SurveyUnitRow">
+                                    <StackPanel>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldValue" Text="{Binding Label}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Outcome}" />
+                                            </StackPanel>
+                                            <controls:StatusBadge Grid.Column="1" VerticalAlignment="Center" Kind="{Binding BadgeKind}" Text="{Binding StateText}" />
+                                        </Grid>
+                                        <Rectangle Classes="HDivider Subtle" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- The site visit plan's reports of the day: a signed test whose report is not marked sent has a tick -->
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding Visit.HasDoneToday}">
+                            <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="COMPLETED TODAY" />
+                            <ItemsControl ItemsSource="{Binding Visit.DoneToday}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:VisitSessionRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <CheckBox Grid.Column="0" IsVisible="{Binding CanTick}" IsChecked="{Binding IsChecked}"
+                                                      ToolTip.Tip="Include this report in Mark Reports Sent">
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Label}" />
+                                            </CheckBox>
+                                            <TextBlock Grid.Column="0" Classes="Body" TextWrapping="Wrap" IsVisible="{Binding ShowsCheckMark}"
+                                                       Text="{Binding Label, StringFormat='✓ {0}'}" />
+                                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding StateText}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}"
+                                  IsVisible="{Binding Visit.CanMarkReportsSent}">
+                                <controls:DateField Grid.Column="0" Label="Sent on" SelectedDate="{Binding Visit.SentDate}" />
+                                <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom"
+                                        ToolTip.Tip="Record the date as the sent date of every ticked signed test's report"
+                                        Command="{Binding Visit.MarkReportsSentCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Send" />
+                                        <TextBlock Text="Mark Reports Sent" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Button Grid.Column="0" Classes="Outline" IsVisible="{Binding HasUnits}" Command="{Binding BackToUnitsCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ChevronLeft" />
+                            <TextBlock Text="Back to Units" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                               IsVisible="{Binding Visit.HasMessage}" Text="{Binding Visit.Message}" />
+                    <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding Visit.CanSignAll}"
+                            ToolTip.Tip="{Binding Visit.SignAllTip}" ToolTip.ShowOnDisabled="True"
+                            Command="{Binding Visit.SignAllCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Signature" />
+                            <TextBlock Text="Sign All" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="One PDF with every test completed at this site today"
+                            Command="{Binding Visit.ExportVisitReportCommand}" CommandParameter="{Binding $self}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileDown" />
+                            <TextBlock Text="Visit Report" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <!-- Sign All's Sign Test and Check Before Signing open over the summary. -->
+                <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Visit.InnerDialog}" />
+            </Grid>
+        </Grid>
+    </Border>
+    <!-- Recover or Discard autosaved work opens over the survey. -->
+    <shadUi:DialogHost Manager="{Binding InnerDialog}" />
+    </Panel>
+</UserControl>

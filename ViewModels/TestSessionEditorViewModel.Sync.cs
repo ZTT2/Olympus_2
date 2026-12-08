@@ -25,7 +25,7 @@ public partial class TestSessionEditorViewModel
             next = new TestSessionEditorViewModel(_dialog, Site, Unit, Protocol, fresh) { ProtocolProblem = ProtocolProblem };
         IsReplaced = true;
         FinishClosing();
-        _dialog.Close(this);
+        CloseForReplacement();
         Replaced?.Invoke(next);
     }
 }

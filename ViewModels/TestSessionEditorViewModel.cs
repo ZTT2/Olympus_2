@@ -446,7 +446,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
     public bool CanSaveDraft => CanEdit && !IsSigned;
     public bool NeedsAmendmentReason => CanEdit && IsSigned;
-    public string CompleteText => IsSigned ? "Save Amendment" : "Complete";
+    public string CompleteText => IsSigned ? "Save Amendment" : InSurvey ? "Complete & Next" : "Complete";
 
     public string SignedText => _existing is { IsSigned: true } s
         ? $"Signed by {s.SignedBy}, {s.SignedCredentials} on {s.SignedDate!.Value.ToLocalTime():d} · version {s.Version}"
@@ -598,7 +598,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         if (IsTrial) return false;
         if (!Persist(status)) return false;
         FinishClosing();
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        CloseDialog(saved: true);
         return true;
     }
 
@@ -688,7 +688,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         TestReportService.GeneratePdfAsync(Site, Unit, session, new RenderOptions(ClientCopy: true), CancellationToken.None);
 
     [RelayCommand]
-    private void Cancel() => RequestClose();
+    private void Cancel() { if (_surveyLeave is { } leave) leave(); else RequestClose(); }   // in the survey: leave the survey
 
     /// <summary>True when something entered differs from what was last saved (or, if never saved, from what the dialog opened with) and can still be saved.</summary>
     public bool HasUnsavedChanges => !IsReadOnly && !IsTrial && !IsClosed && _savedState != CurrentState();
@@ -770,7 +770,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
     {
         ClearRecovery();   // closed on purpose: nothing to recover
         FinishClosing();
-        _dialog.Close(this);
+        CloseDialog(saved: false);
     }
 
     /// <summary>What can be saved, in a form that can be compared. Empty text counts as nothing entered.</summary>

@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -25,6 +25,7 @@ public partial class TestSessionEditorView : UserControl
     public TestSessionEditorView()
     {
         InitializeComponent();
+        _fill = new WindowFill(this, EditorCard);
         // Tunnel, so Enter is seen before a TextBox or ComboBox acts on it.
         TestsList.AddHandler(KeyDownEvent, OnReadingKeyDown, RoutingStrategies.Tunnel);
         AnchorDataMenu();
@@ -99,6 +100,7 @@ public partial class TestSessionEditorView : UserControl
         _viewModel = DataContext as TestSessionEditorViewModel;
         BindImageSeriesItems();
         ApplyLayout();
+        ApplyFill();
         if (_viewModel is not null)
         {
             _viewModel.ScrollRequested += OnScrollRequested;
@@ -162,13 +164,7 @@ public partial class TestSessionEditorView : UserControl
         base.OnAttachedToVisualTree(e);
         _window = TopLevel.GetTopLevel(this) as Window;
         if (_window is not null) _window.Closing += OnWindowClosing;
-        // The dialog host covers the page area (not the sidebar); without one (a test window) the window is the area.
-        _area = this.FindAncestorOfType<ShadUI.DialogHost>() ?? (Control?)TopLevel.GetTopLevel(this);
-        if (_area is not null)
-        {
-            _area.PropertyChanged += OnAreaPropertyChanged;
-            FitToWindow();
-        }
+        ApplyFill();
         Dispatcher.UIThread.Post(() =>
         {
             if (_viewModel is not { CanEdit: true } vm) return;
@@ -200,117 +196,44 @@ public partial class TestSessionEditorView : UserControl
         base.OnDetachedFromVisualTree(e);
         if (_window is not null) _window.Closing -= OnWindowClosing;
         _window = null;
-        if (_area is not null) _area.PropertyChanged -= OnAreaPropertyChanged;
-        // ShadUI takes the dialog off the screen once its fade-out is over, so the host goes back at once.
-        RestoreHost(now: true);
-        _area = null;
-    }
-
-    /// <summary>The area the dialog is shown over: the page's dialog host, else the window.</summary>
-    private Control? _area;
-
-    private void OnAreaPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == BoundsProperty || e.Property == TopLevel.ClientSizeProperty) FitToWindow();
+        _fill.Detach();
     }
 
     /// <summary>
-    /// The testing dialog fills the window's content area (below the window's own title bar and caption buttons), less a margin
-    /// on each side: a session can hold dozens of tests and large input pages, and Side by side needs the width. It is shown
-    /// over a page's dialog host, which covers only the page area (not the sidebar or the header), so while it is open that host
-    /// is stretched over the content area (and the clipping of its ancestors is turned off). The stretch is set at animation
-    /// priority over the host's own margin and clipping, so putting it back removes it and the host's own values (local or from
-    /// a style) show again. Without a host (a test window) the window is the area. The design-time size (DialogWidthEditor,
-    /// EditorMinHeight) stays as the size until the area is known.
+    /// The testing dialog fills the window's content area less a margin (<see cref="WindowFill"/>): a session can hold dozens of
+    /// tests and large input pages, and Side by side needs the width. Shown inside the survey (<see cref="SiteSurveyView"/>), the
+    /// survey fills the window and the testing dialog's card fills the survey's main area instead.
     /// </summary>
-    private void FitToWindow()
+    private readonly WindowFill _fill;
+
+    /// <summary>Fits the card to the window, or (in the survey) lets it fill the space it is given.</summary>
+    private void ApplyFill()
     {
-        if (_area is null || _closing) return;
-        var margin = this.TryFindResource("EditorWindowMargin", out var m) && m is double d ? d : 24;
-        var size = _area is TopLevel top ? top.ClientSize : _area.Bounds.Size;
-        if (size.Width <= 0 || size.Height <= 0) return;
-        if (_area is not TopLevel && ContentAreaIn(_area) is { } content &&
-            (content.X < -0.5 || content.Y < -0.5 || content.Right > size.Width + 0.5 || content.Bottom > size.Height + 0.5))
+        // In the survey the footer is narrower (the units are beside it): the key hints give way to the buttons.
+        KeyHints.IsVisible = _viewModel?.InSurvey != true;
+        if (_viewModel?.InSurvey == true)
         {
-            // Stretch the host over the content area; the size change calls this again, then with the content area as the area.
-            var now = _area.Margin;
-            Unclip();
-            var previous = _stretch;
-            _stretch = _area.SetValue(MarginProperty, new Thickness(now.Left + content.X, now.Top + content.Y,
-                now.Right - (content.Right - size.Width), now.Bottom - (content.Bottom - size.Height)), BindingPriority.Animation);
-            previous?.Dispose();
+            _fill.Detach();
+            EditorCard.Width = double.NaN;
+            EditorCard.Height = double.NaN;
+            EditorCard.HorizontalAlignment = HorizontalAlignment.Stretch;
+            EditorCard.VerticalAlignment = VerticalAlignment.Stretch;
             return;
         }
 
-        EditorCard.Width = Math.Max(640, size.Width - 2 * margin);
-        EditorCard.Height = Math.Max(480, size.Height - 2 * margin);
+        if (TopLevel.GetTopLevel(this) is not null) _fill.Attach();
     }
-
-    /// <summary>True once the dialog is closing: the host is put back and not stretched again.</summary>
-    private bool _closing;
 
     private void OnClosing()
     {
-        _closing = true;
-        RestoreHost(now: false);
+        if (_viewModel?.InSurvey != true) _fill.Closing();
     }
 
-    /// <summary>
-    /// How long the host stays stretched after the dialog starts closing: ShadUI's DialogHost fades the dialog and its backdrop
-    /// out over 0.2 s and then takes the dialog off the screen, which puts the host back (on detach); this is the fallback should
-    /// that not happen. Not at once, so the backdrop does not jump back to the page area while it fades. Zero: at once.
-    /// </summary>
-    internal static TimeSpan RestoreDelay { get; set; } = TimeSpan.FromMilliseconds(250);
-
-    /// <summary>The host's stretched margin (an animation-priority value; disposing it puts the host's own margin back), or null.</summary>
-    private IDisposable? _stretch;
-
-    /// <summary>The ancestors' clipping turned off so the host can reach past the page area (disposing each turns it back on).</summary>
-    private readonly List<IDisposable> _unclipped = new();
-
-    private void Unclip()
+    /// <summary>How long the host stays stretched after the dialog starts closing (<see cref="WindowFill.RestoreDelay"/>).</summary>
+    internal static TimeSpan RestoreDelay
     {
-        if (_area is null) return;
-        foreach (var visual in _area.GetVisualAncestors())
-        {
-            if (visual is TopLevel) break;
-            if (!visual.ClipToBounds) continue;
-            if (visual.SetValue(ClipToBoundsProperty, false, BindingPriority.Animation) is { } undo) _unclipped.Add(undo);
-        }
-    }
-
-    /// <summary>Puts the page's dialog host back over the page area, <paramref name="now"/> or after <see cref="RestoreDelay"/>; once.</summary>
-    private void RestoreHost(bool now)
-    {
-        var stretch = _stretch;
-        var clips = _unclipped.ToList();
-        _stretch = null;
-        _unclipped.Clear();
-        if (stretch is null && clips.Count == 0) return;
-        void Restore()
-        {
-            stretch?.Dispose();
-            foreach (var clip in clips) clip.Dispose();
-        }
-
-        if (now || RestoreDelay <= TimeSpan.Zero) Restore();
-        else DispatcherTimer.RunOnce(Restore, RestoreDelay);
-    }
-
-    /// <summary>
-    /// The window's content area in the coordinates of <paramref name="area"/>: the window's Content (the app's whole page, below
-    /// a title bar drawn by the window's template), else the client area. Null when it cannot be worked out.
-    /// </summary>
-    internal static Rect? ContentAreaIn(Visual area)
-    {
-        if (TopLevel.GetTopLevel(area) is not { } top || top.ClientSize.Width <= 0) return null;
-        var (from, size) = top is ContentControl { Content: Visual content } && content.Bounds.Width > 0 && content.Bounds.Height > 0
-            ? (content, content.Bounds.Size)
-            : ((Visual)top, top.ClientSize);
-        if (from.TranslatePoint(new Point(0, 0), area) is not { } topLeft ||
-            from.TranslatePoint(new Point(size.Width, size.Height), area) is not { } bottomRight) return null;
-        var rect = new Rect(topLeft, bottomRight).Normalize();
-        return rect.Width > 0 && rect.Height > 0 ? rect : null;
+        get => WindowFill.RestoreDelay;
+        set => WindowFill.RestoreDelay = value;
     }
 
     /// <summary>The window's close button asks about unsaved changes as Close does, and the window closes once they are dealt with.</summary>

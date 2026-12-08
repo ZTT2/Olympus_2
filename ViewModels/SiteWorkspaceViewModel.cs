@@ -368,6 +368,9 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     [ObservableProperty] private string _crumbSiteName = string.Empty;
     [ObservableProperty] private IReadOnlyList<WorkspaceBadge> _headerBadges = Array.Empty<WorkspaceBadge>();
     [ObservableProperty] private WorkspaceAction? _primaryAction;
+
+    /// <summary>The Outline button beside the primary one: Start Survey on a site's record (the survey of its visit); null on a unit's.</summary>
+    [ObservableProperty] private WorkspaceAction? _secondaryAction;
     [ObservableProperty] private IReadOnlyList<WorkspaceAction> _moreActions = Array.Empty<WorkspaceAction>();
 
     private void LoadRecord((int Site, int? Unit) key)
@@ -494,6 +497,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         if (record.Unit is { } unit)
         {
             PrimaryAction = WorkspaceAction.Of("Start Test", () => OpenElsewhere?.Invoke(DashboardDestination.NewTest(unit.SiteID, unit.id)), primary: true);
+            SecondaryAction = null;
             MoreActions = new[]
             {
                 WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(site, unit)),
@@ -503,6 +507,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         }
 
         PrimaryAction = WorkspaceAction.Of("Add Unit…", () => OpenUnitEditor(site, null), primary: true);
+        SecondaryAction = WorkspaceAction.Of("Start Survey", () => OpenElsewhere?.Invoke(DashboardDestination.Survey(site.SiteID)));
         MoreActions = new[]
         {
             WorkspaceAction.Of("Edit Site…", () => OpenSiteEditor(site)),

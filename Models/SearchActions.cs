@@ -14,6 +14,7 @@ public enum SearchActionKind
     NewTest,
     OpenSiteWorkspace,
     PlanVisit,
+    StartSurvey,
     AddSite,
     NewTask,
     SignOut
@@ -27,7 +28,7 @@ public sealed record SearchActionPage(ApplicationPageNames Page, string Label, F
 
 /// <summary>
 /// The actions the search box (Ctrl+K) lists below its sites, units and tests: Go to a page, Add Site, New task and Sign out, and
-/// for each matching site or unit Plan Visit, Open in Site Workspace, Open in Equipment Manager and New Test. Only actions the
+/// for each matching site or unit Plan Visit, Start survey, Open in Site Workspace, Open in Equipment Manager and New Test. Only actions the
 /// account may carry out are listed: the same checks as the sidebar and the pages (clients get no action that writes). Matching
 /// is like <see cref="GlobalSearch"/>: every word typed must appear in the action's words or in its site's or unit's fields.
 /// Pure: building and filtering read nothing but the index and the account.
@@ -101,6 +102,8 @@ public static class SearchActions
         {
             case SearchHit.Site:
                 list.Add(Entry($"Plan Visit at {hit.Title}", hit.Subtitle, new SearchAction(SearchActionKind.PlanVisit, SiteId: siteId), "plan visit"));
+                list.Add(Entry($"Start survey at {hit.Title}", hit.Subtitle, new SearchAction(SearchActionKind.StartSurvey, SiteId: siteId),
+                    "start survey visit testing"));
                 list.Add(Entry($"Open {hit.Title} in Site Workspace", hit.Subtitle,
                     new SearchAction(SearchActionKind.OpenSiteWorkspace, SiteId: siteId), "open site workspace"));
                 break;

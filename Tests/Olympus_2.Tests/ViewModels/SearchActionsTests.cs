@@ -21,7 +21,7 @@ public class SearchActionsTests
     };
 
     private static readonly SearchActionKind[] Writing =
-        [SearchActionKind.AddSite, SearchActionKind.NewTask, SearchActionKind.PlanVisit, SearchActionKind.NewTest];
+        [SearchActionKind.AddSite, SearchActionKind.NewTask, SearchActionKind.PlanVisit, SearchActionKind.StartSurvey, SearchActionKind.NewTest];
 
     private static List<string> Titles(IEnumerable<SearchHit> hits) => hits.Select(h => h.Title).ToList();
 

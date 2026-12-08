@@ -660,7 +660,7 @@
                         <TextBlock Classes="Hint" VerticalAlignment="Center" Text="close" />
                     </StackPanel>
                 </StackPanel>
-                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowSessionActions}"
+                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowExportPdf}"
                         Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />

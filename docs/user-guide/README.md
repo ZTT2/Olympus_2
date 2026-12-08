@@ -28,7 +28,7 @@ actions… (Ctrl+K)") finds sites, units and tests in the sites you can see. Bel
 
 - **Go to** any page you can open, for example type "dosim" for **Go to Dosimetry**.
 - **Add Site**, **New task** and **Sign out** (clients get the pages and Sign out only).
-- For a site you typed: **Plan Visit at …** and **Open … in Site Workspace**.
+- For a site you typed: **Plan Visit at …**, **Start survey at …** (see [Survey a site](equipment-manager.md#survey-a-site-one-screen-for-the-whole-visit)) and **Open … in Site Workspace**.
 - For a unit you typed (a serial number, room or model): **New Test for …** (opens the unit's Test
   Results tab and starts a test) and **Open … in Equipment Manager**.
 

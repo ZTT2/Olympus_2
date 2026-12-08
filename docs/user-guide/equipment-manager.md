@@ -142,6 +142,16 @@ The list to pick from is the catalogue on the [Resources](resources.md) page. Wh
 3. Click **Export Plan** to save the plan as a spreadsheet, or **Visit Report** to make one PDF of all tests completed at this site today (listed under **COMPLETED TODAY**).
 4. When all units are done, Olympus shows "Every unit due at <site> has been tested. Export the visit report from Plan Visit."
 
+## Survey a site (one screen for the whole visit)
+Physicists and administrators only. Start it with **Start Survey** in the **Site Visit** dialog, with **Start Survey** on a site in the [Site Workspace](site-workspace.md), or by typing "start survey" and the site's name in the search box (**Start survey at …**).
+1. The survey fills the window. On the left are the visit's units, most urgent first, each with its state: **To do**, **In progress** (a draft), **Completed**, **Signed** or **Skipped**. Click a unit to go to it.
+2. On the right is the unit's test, the same as the testing dialog. A unit with a draft opens that draft; otherwise a new test starts with the test equipment of the previous unit already ticked (only instruments still calibrated on the test date).
+3. **Complete & Next** completes the test and opens the next unit still to test. **Save Draft** saves and keeps the unit on screen. **Previous Unit** and **Next Unit** move without completing: what you entered is saved as a draft.
+4. **Images** opens the test's Images tab (the unit's image series, **Add from unit library**, open in the DICOM Viewer).
+5. **Skip** leaves a unit untested on this visit: type the reason and click **Skip Unit**. A skipped unit shows its reason; **Undo Skip** brings it back. Skips are kept while the survey is open.
+6. **Finish** (or completing the last unit) shows the **Visit Summary**: each unit with its passed and failed counts or its skip reason. From there use **Sign All**, **Visit Report** and **Mark Reports Sent**, as in the Site Visit dialog. **Back to Units** returns to the units.
+7. **Close** (or Esc) saves the test on screen as a draft and closes the survey.
+
 ## Export to a spreadsheet
 1. Click the spreadsheet button in the Units pane (tooltip "Export to a spreadsheet (CSV)").
 2. Choose **Units at this site** or **Test results (selected unit, or the whole site)**.

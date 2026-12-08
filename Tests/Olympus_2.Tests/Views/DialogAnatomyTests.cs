@@ -191,6 +191,7 @@ public partial class DialogAnatomyTests
     {
         { "SignTestView", true },
         { "TestSessionEditorView", true },
+        { "SiteSurveyView", true },
         { "ExistingFilesView", true },
         { "LeaveScreenView", true },
         { "FormulaDialogView", false },

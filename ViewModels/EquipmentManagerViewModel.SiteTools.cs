@@ -145,8 +145,32 @@ public partial class EquipmentManagerViewModel
             _visitSiteId = site.SiteID;
             Reveal(unit.SiteID, unit.id, 1);
             if (unit.id is { } unitId) Testing.StartNewTest(unitId);
-        }, changed: Testing.Refresh);
+        }, changed: Testing.Refresh, startSurvey: () => ShowSurvey(site));
         Dialog.CreateDialog(visit).WithCancelCallback(() => { }).Dismissible().Show();
+    }
+
+    /// <summary>Start Survey (the site visit plan, the Site Workspace, the search box): the survey of the selected site.</summary>
+    [RelayCommand]
+    private void StartSurvey()
+    {
+        if (IsReadOnly || !ClientAccess.CanEdit(Olympus_2.Data.GlobalConfig.currentUser) || SelectedSite is not { } site) return;
+        ShowSurvey(site);
+    }
+
+    /// <summary>Test seam: the survey last opened.</summary>
+    internal SiteSurveyViewModel? Survey { get; private set; }
+
+    /// <summary>Shows the survey of a site over the page; the unit on screen re-reads its tests when it closes.</summary>
+    private void ShowSurvey(Sites site)
+    {
+        _visitSiteId = null;
+        var survey = new SiteSurveyViewModel(Dialog, site, closed: () =>
+        {
+            Survey = null;
+            if (Testing.HasUnit) Testing.Refresh();
+        });
+        Survey = survey;
+        Dialog.CreateDialog(survey).WithCancelCallback(() => { }).Show();
     }
 
     /// <summary>After a test started from the plan, the plan comes back with what is left (or ends when nothing is).</summary>

@@ -203,6 +203,7 @@ public partial class HomeViewModel : PageViewModel
                     equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
                     if (destination is { SessionId: { } session, UnitId: { } unit }) equipment.Testing.RevealSession(unit, session, open: true);
                     else if (destination is { StartsNewTest: true, UnitId: { } newTestUnit }) equipment.Testing.StartNewTest(newTestUnit);
+                    else if (destination.StartsSurvey) WhenShown(() => equipment.StartSurveyCommand.Execute(null));
                 });
                 break;
             case ApplicationPageNames.TestEquipment:
@@ -527,6 +528,9 @@ public partial class HomeViewModel : PageViewModel
                     page.Reveal(action.SiteId);
                     WhenShown(() => page.PlanSiteVisitCommand.Execute(null));
                 });
+                break;
+            case SearchActionKind.StartSurvey when action.SiteId is { } siteId:
+                if (ClientAccess.CanEdit(GlobalConfig.currentUser)) OpenDashboardDestination(DashboardDestination.Survey(siteId));
                 break;
             case SearchActionKind.AddSite:
                 if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) return;

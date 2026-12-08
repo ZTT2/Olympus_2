@@ -261,7 +261,7 @@ public partial class TestSessionEditorViewModel
         next._savedState = null;   // nothing of the amendment is saved yet
         IsReplaced = true;
         FinishClosing();
-        _dialog.Close(this);
+        CloseForReplacement();
         Replaced?.Invoke(next);
     }
 }

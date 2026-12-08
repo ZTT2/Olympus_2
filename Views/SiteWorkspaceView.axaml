@@ -408,6 +408,9 @@
                         </ItemsControl>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                        <Button Classes="Outline" IsVisible="{Binding SecondaryAction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                ToolTip.Tip="Test the site's due units one after another on one screen, then sign them all"
+                                Content="{Binding SecondaryAction.Label, FallbackValue=''}" Command="{Binding SecondaryAction.Command}" />
                         <Button Classes="Primary" Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}" />
                         <Button Classes="Outline IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
                             <LucideIcon Kind="Ellipsis" />

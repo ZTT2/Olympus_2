@@ -56,7 +56,8 @@ public enum WorkAction
 /// (the same as a search result, <see cref="HomeViewModel.OpenSearchHit"/>); on the Site Workspace, a site, tab and row.
 /// </summary>
 public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null,
-    int? SessionId = null, bool StartsNewTest = false, WorkspaceTabKind? WorkspaceTab = null, string? WorkspaceRow = null)
+    int? SessionId = null, bool StartsNewTest = false, WorkspaceTabKind? WorkspaceTab = null, string? WorkspaceRow = null,
+    bool StartsSurvey = false)
 {
     /// <summary>A site document on its site's Documents tab in the Site Workspace (a Site documents row's Open).</summary>
     public static DashboardDestination SiteDocument(SiteDocument document) =>
@@ -82,6 +83,10 @@ public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId
     /// </summary>
     public static DashboardDestination ExistingTest(int? siteId, int? unitId, int sessionId) =>
         new(ApplicationPageNames.EquipmentManager, siteId, unitId, TestResultsTab, sessionId);
+
+    /// <summary>Start Survey: the site on the Equipment Manager with the survey of its visit open over it (<c>StartSurveyCommand</c>).</summary>
+    public static DashboardDestination Survey(int? siteId) =>
+        new(ApplicationPageNames.EquipmentManager, siteId, StartsSurvey: true);
 }
 
 /// <summary>

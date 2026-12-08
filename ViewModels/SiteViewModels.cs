@@ -190,17 +190,21 @@ public partial class SiteVisitViewModel : ViewModelBase
     private readonly DialogManager _dialog;
     private readonly Action<Units> _startTest;
     private readonly Action? _changed;
+    private readonly Action? _startSurvey;
 
     /// <param name="dialog">The page's dialog manager, which shows this dialog.</param>
     /// <param name="site">The site visited.</param>
     /// <param name="startTest">Starts a unit's test (after this dialog has closed).</param>
     /// <param name="day">The visit day; null: today.</param>
     /// <param name="changed">Called after Sign All or Mark Reports Sent changed a test session (the page re-reads its tests).</param>
-    public SiteVisitViewModel(DialogManager dialog, Sites site, Action<Units> startTest, DateTime? day = null, Action? changed = null)
+    /// <param name="startSurvey">Starts the survey of the site (after this dialog has closed); null: no Start Survey.</param>
+    public SiteVisitViewModel(DialogManager dialog, Sites site, Action<Units> startTest, DateTime? day = null, Action? changed = null,
+        Action? startSurvey = null)
     {
         _dialog = dialog;
         _startTest = startTest;
         _changed = changed;
+        _startSurvey = startSurvey;
         Site = site;
         Day = (day ?? DateTime.Today).Date;
         _sentDate = Day;
@@ -267,6 +271,19 @@ public partial class SiteVisitViewModel : ViewModelBase
         _dialog.Close(this);
         // The testing dialog opens once this one has closed.
         Dispatcher.UIThread.Post(() => _startTest(item.Unit), DispatcherPriority.Background);
+    }
+
+    /// <summary>Start Survey: physicists and administrators, where the page that opened the plan can show the survey.</summary>
+    public bool CanStartSurvey => CanEdit && _startSurvey is not null;
+
+    /// <summary>Start Survey: the plan closes and the survey of the site opens, on its most urgent unit.</summary>
+    [RelayCommand]
+    private void StartSurvey()
+    {
+        if (!CanStartSurvey) return;
+        _dialog.Close(this);
+        // The survey opens once this dialog has closed.
+        Dispatcher.UIThread.Post(() => _startSurvey!(), DispatcherPriority.Background);
     }
 
     [RelayCommand]

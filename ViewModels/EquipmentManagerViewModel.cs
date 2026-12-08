@@ -105,6 +105,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<SignCheckView, SignCheckViewModel>();
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<SiteVisitView, SiteVisitViewModel>();
+        Dialog.Register<SiteSurveyView, SiteSurveyViewModel>();
         Dialog.Register<ClinicalProtocolEditorView, ClinicalProtocolEditorViewModel>();
         Dialog.Register<CopyProtocolsView, CopyProtocolsViewModel>();
         Toast = new ToastManager();
