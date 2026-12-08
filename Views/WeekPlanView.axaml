@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.WeekPlanView"
+             x:DataType="vm:WeekPlanViewModel"
+             controls:DialogKeys.SaveCommand="{Binding CreateTasksCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Plan Week"
+                                   Lead="Site visits for a week: the sites with units overdue or due soon, most urgent first, one site a day while it fits the daily limit. Untick a site or move it to another day, then Create Tasks."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <StackPanel Spacing="{DynamicResource SpaceLg}">
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Week"
+                          ItemsSource="{Binding Weeks}" SelectedItem="{Binding Week, Mode=TwoWay}" />
+                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Physicist"
+                          IsEnabled="{Binding CanChoosePhysicist}"
+                          ToolTip.Tip="The units whose Primary physicist is this physicist; administrators can choose another"
+                          ItemsSource="{Binding Physicists}" SelectedItem="{Binding Physicist, Mode=TwoWay}" />
+                <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Units due within"
+                          ToolTip.Tip="Overdue and never-tested units are always planned"
+                          ItemsSource="{Binding WindowChoices}" SelectedItem="{Binding Window, Mode=TwoWay}" />
+                <ComboBox Grid.Column="3" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Daily limit"
+                          ToolTip.Tip="The time on site a day holds at most"
+                          ItemsSource="{Binding LimitChoices}" SelectedItem="{Binding Limit, Mode=TwoWay}" />
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding Days}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WeekPlanDay">
+                        <TextBlock Classes="Hint" Text="{Binding Text}" Classes.ErrorText="{Binding IsOverLimit}"
+                                   ToolTip.Tip="Planned time on this day" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="{DynamicResource ScrollGutterMargin}">
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasSites}" Text="{Binding EmptyText}" />
+                    <ItemsControl ItemsSource="{Binding Sites}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WeekPlanSiteRow">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                        <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding IsIncluded}"
+                                                  ToolTip.Tip="Plan a visit to this site" />
+                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="FieldValue" Text="{Binding Site.SiteName}" />
+                                            <TextBlock Classes="Hint" Text="{Binding Site.Summary}" />
+                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding UnitsText}" />
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="2" VerticalAlignment="Center" MinWidth="160"
+                                                  IsEnabled="{Binding IsIncluded}" ToolTip.Tip="The day of the visit"
+                                                  ItemsSource="{Binding Days}" SelectedItem="{Binding SelectedDay, Mode=TwoWay}" />
+                                    </Grid>
+                                    <Rectangle Classes="HDivider Subtle" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <TextBlock Classes="Hint" Text="{Binding Summary}" IsVisible="{Binding HasSites}" />
+            <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Create Tasks" PrimaryIcon="CalendarCheck" PrimaryCommand="{Binding CreateTasksCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

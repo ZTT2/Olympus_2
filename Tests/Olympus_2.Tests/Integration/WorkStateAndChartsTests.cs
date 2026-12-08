@@ -250,7 +250,7 @@ public class WorkStateAndChartsTests
     {
         DashboardCharts.ByModality, DashboardCharts.BySite, DashboardCharts.ByMake, DashboardCharts.ByPrimaryPhysicist,
         DashboardCharts.ByWorkState, DashboardCharts.ByDueState, DashboardCharts.OverdueBySite, DashboardCharts.OverdueByModality,
-        DashboardCharts.DuePerMonth, DashboardCharts.SinceLastTest,
+        DashboardCharts.DuePerMonth, DashboardCharts.SinceLastTest, DashboardCharts.DueIn90ByPhysicist,
         DashboardCharts.TestsPerMonth, DashboardCharts.SessionsByOverallResult, DashboardCharts.SessionsByPhysicist,
         DashboardCharts.SessionsByModality, DashboardCharts.FailedResultsPerMonth, DashboardCharts.MostFailedTests,
         DashboardCharts.TurnaroundPerMonth, DashboardCharts.TurnaroundByPhysicist, DashboardCharts.TurnaroundBySite,

@@ -392,7 +392,7 @@
 
                         <!-- Header: "Today" and the date, the zoom (Day / Week / Month), New task -->
                         <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <!-- A grid, not a horizontal stack: in a narrow card the date shortens behind its ellipsis
                                      instead of running under the zoom buttons -->
                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" VerticalAlignment="Center"
@@ -412,8 +412,14 @@
                                             ToolTip.Tip="Show the month" Command="{Binding SetZoomCommand}"
                                             CommandParameter="{x:Static viewmodel:CalendarZoom.Month}" />
                                 </StackPanel>
+                                <!-- Plan Week: site visits for a week from the units due (administrators and physicists) -->
+                                <Button Grid.Column="2" Classes="Outline IconButton" AutomationProperties.Name="Plan Week"
+                                        VerticalAlignment="Center" IsVisible="{Binding CanPlanWeek}" Command="{Binding PlanWeekCommand}"
+                                        ToolTip.Tip="Plan Week: suggest site visits for a week from the units due, then add them to the calendar">
+                                    <LucideIcon Kind="CalendarRange" />
+                                </Button>
                                 <!-- Export menu: the schedule as a calendar file, and the billing CSV (administrators and physicists) -->
-                                <Button Grid.Column="2" Classes="Outline IconButton" AutomationProperties.Name="Export"
+                                <Button Grid.Column="3" Classes="Outline IconButton" AutomationProperties.Name="Export"
                                         VerticalAlignment="Center" ToolTip.Tip="Export to a calendar file or a billing spreadsheet">
                                     <LucideIcon Kind="FileDown" />
                                     <Button.Flyout>
@@ -425,7 +431,7 @@
                                     </Button.Flyout>
                                 </Button>
                                 <!-- Icon only (named and with a tip): with a label it left no room for the title in a narrow card -->
-                                <Button Grid.Column="3" Classes="Outline IconButton" Command="{Binding AddTaskCommand}" AutomationProperties.Name="New task"
+                                <Button Grid.Column="4" Classes="Outline IconButton" Command="{Binding AddTaskCommand}" AutomationProperties.Name="New task"
                                         VerticalAlignment="Center" ToolTip.Tip="New task on the selected day">
                                     <LucideIcon Kind="Plus" />
                                 </Button>
@@ -695,12 +701,21 @@
                 <Border Classes="Panel">
                     <Grid RowDefinitions="Auto,Auto">
                         <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Units by modality" />
                                 <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            Text="{Binding UnitsAndSitesText}" ToolTip.Tip="{Binding UpToDateText}" />
+                                <!-- Physicist Workload (administrators): units and due dates per primary physicist, Reassign per site -->
+                                <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Center" IsVisible="{Binding CanShowWorkload}"
+                                        Command="{Binding ShowWorkloadCommand}" AutomationProperties.Name="Workload"
+                                        ToolTip.Tip="Units, due dates, drafts and follow-ups per primary physicist; reassign a site's units">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Users" />
+                                        <TextBlock Text="Workload…" />
+                                    </StackPanel>
+                                </Button>
                                 <!-- Every dashboard chart, one at a time: the chooser and the arrows, in a flyout -->
-                                <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Center"
+                                <Button Grid.Column="3" Classes="Ghost" VerticalAlignment="Center"
                                         ToolTip.Tip="Show every dashboard chart, one at a time" AutomationProperties.Name="Charts">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="ChartColumn" />

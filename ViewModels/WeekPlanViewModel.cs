@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>A labelled choice of the Plan Week dialog's lists (a week's Monday, a visit day or Next week, a number).</summary>
+public sealed record PlanChoice<T>(T Value, string Label)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>What Plan Week works from, read by the Dashboard: the units' schedule, what is on the calendar already and the physicists to choose from.</summary>
+public sealed record WeekPlanInput(IReadOnlyList<DueItem> Schedule, IReadOnlySet<int> ScheduledUnitIds, IReadOnlySet<string> OpenTaskNames,
+    IReadOnlyList<User> Physicists, User Viewer, DateTime Today);
+
+/// <summary>One site of the plan: ticked to plan it, and the day it goes on (a working day of the week or Next week).</summary>
+public partial class WeekPlanSiteRow : ObservableObject
+{
+    private readonly Action _changed;
+
+    public WeekPlanSiteRow(WeekPlanSite site, IReadOnlyList<PlanChoice<DateTime?>> days, DateTime? suggested, Action changed)
+    {
+        Site = site;
+        Days = days;
+        _selectedDay = days.FirstOrDefault(d => d.Value == suggested) ?? days[^1];
+        _changed = changed;
+    }
+
+    public WeekPlanSite Site { get; }
+    public IReadOnlyList<PlanChoice<DateTime?>> Days { get; }
+
+    [ObservableProperty] private bool _isIncluded = true;
+    [ObservableProperty] private PlanChoice<DateTime?> _selectedDay;
+
+    partial void OnIsIncludedChanged(bool value) => _changed();
+    partial void OnSelectedDayChanged(PlanChoice<DateTime?> value) => _changed();
+
+    /// <summary>The units, one line: "GE Revolution (overdue), Hologic Selenia".</summary>
+    public string UnitsText => string.Join(", ", Site.Units.Select(u => u.IsOverdue ? $"{u.UnitLabel} (overdue)" : u.UnitLabel));
+}
+
+/// <summary>One working day of the plan with its planned time ("Mon 15 Dec · 5.5 h of 7 h").</summary>
+public sealed record WeekPlanDay(string Text, bool IsOverLimit);
+
+/// <summary>
+/// The Plan Week dialog: suggests site visits for a week (<see cref="WeekPlanner"/>) for one physicist's units (by Primary
+/// physicist), lets the user tick sites and move them to another day, then Create Tasks adds the calendar tasks
+/// (<see cref="WeekPlanner.Tasks"/>). <see cref="Result"/> is the number of tasks added.
+/// </summary>
+public partial class WeekPlanViewModel : ViewModelBase
+{
+    private readonly DialogManager _dialog;
+    private readonly WeekPlanInput _input;
+    private bool _building;
+
+    public WeekPlanViewModel(DialogManager dialog, WeekPlanInput input)
+    {
+        _dialog = dialog;
+        _input = input;
+        var thisMonday = WeekPlanner.MondayOf(input.Today);
+        Weeks = new[] { "This week", "Next week", "In 2 weeks", "In 3 weeks" }
+            .Select((label, i) => new PlanChoice<DateTime>(thisMonday.AddDays(7 * i),
+                $"{label} ({thisMonday.AddDays(7 * i).ToString("MMM d", CultureInfo.CurrentCulture)})"))
+            .ToList();
+        Physicists = input.Physicists.Select(p => new PlanChoice<User>(p, p.DisplayName)).ToList();
+        WindowChoices = new[] { 30, WeekPlanner.DefaultWindowDays, 60, 90 }.Select(d => new PlanChoice<int>(d, $"{d} days")).ToList();
+        LimitChoices = new[] { 5, 6, WeekPlanner.DefaultDailyLimitMinutes / 60, 8, 9 }.Select(h => new PlanChoice<int>(h * 60, $"{h} h")).ToList();
+        _week = Weeks[1];
+        _physicist = Physicists.FirstOrDefault(p => p.Value.UserId == input.Viewer.UserId) ?? Physicists.FirstOrDefault();
+        _window = WindowChoices[1];
+        _limit = LimitChoices[2];
+        Build();
+    }
+
+    public IReadOnlyList<PlanChoice<DateTime>> Weeks { get; }
+    public IReadOnlyList<PlanChoice<User>> Physicists { get; }
+    public IReadOnlyList<PlanChoice<int>> WindowChoices { get; }
+    public IReadOnlyList<PlanChoice<int>> LimitChoices { get; }
+
+    /// <summary>Administrators plan for any physicist with units; a physicist plans their own.</summary>
+    public bool CanChoosePhysicist => _input.Viewer.IsAdministrator && Physicists.Count > 1;
+
+    [ObservableProperty] private PlanChoice<DateTime> _week;
+    [ObservableProperty] private PlanChoice<User>? _physicist;
+    [ObservableProperty] private PlanChoice<int> _window;
+    [ObservableProperty] private PlanChoice<int> _limit;
+
+    partial void OnWeekChanged(PlanChoice<DateTime> value) => Build();
+    partial void OnPhysicistChanged(PlanChoice<User>? value) => Build();
+    partial void OnWindowChanged(PlanChoice<int> value) => Build();
+    partial void OnLimitChanged(PlanChoice<int> value) => Build();
+
+    public BulkObservableCollection<WeekPlanSiteRow> Sites { get; } = new();
+    public BulkObservableCollection<WeekPlanDay> Days { get; } = new();
+
+    public bool HasSites => Sites.Count > 0;
+
+    public string EmptyText => Physicist is null
+        ? "No physicist to plan for."
+        : $"No units of {Physicist.Label} are overdue or due in the next {Window.Value} days, or they are on the calendar already.";
+
+    /// <summary>"4 sites · 12 units · 2 for next week".</summary>
+    [ObservableProperty] private string _summary = string.Empty;
+
+    [ObservableProperty] private string? _errorMessage;
+
+    public int? Result { get; private set; }
+
+    /// <summary>Plans the week again from the choices (a changed week, physicist, window or limit drops the user's moves).</summary>
+    private void Build()
+    {
+        ErrorMessage = null;
+        var days = WeekPlanner.WorkingDays(Week.Value, _input.Today);
+        var dayChoices = days.Select(d => new PlanChoice<DateTime?>(d, d.ToString("ddd MMM d", CultureInfo.CurrentCulture)))
+            .Append(new PlanChoice<DateTime?>(null, "Next week")).ToList();
+        var physicist = Physicist?.Value;
+        var units = physicist is null
+            ? new List<DueItem>()
+            : _input.Schedule.Where(i => WeekPlanner.IsPrimaryPhysicist(i.Unit.Owner, physicist)).ToList();
+        var plan = WeekPlanner.Plan(units, Week.Value, _input.Today, Window.Value, Limit.Value,
+            i => i.Unit.id is { } id && _input.ScheduledUnitIds.Contains(id) || _input.OpenTaskNames.Contains(i.TaskName));
+        _building = true;
+        Sites.ReplaceAll(plan.Select(e => new WeekPlanSiteRow(e.Site, dayChoices, e.Day, Recount)));
+        _building = false;
+        OnPropertyChanged(nameof(HasSites));
+        OnPropertyChanged(nameof(EmptyText));
+        Recount();
+    }
+
+    /// <summary>The time planned per day and the summary, after a tick or a move.</summary>
+    private void Recount()
+    {
+        if (_building) return;
+        var chosen = Sites.Where(s => s.IsIncluded).ToList();
+        var days = Sites.FirstOrDefault()?.Days.Where(d => d.Value is not null) ?? Enumerable.Empty<PlanChoice<DateTime?>>();
+        Days.ReplaceAll(days.Select(d =>
+        {
+            var minutes = chosen.Where(s => s.SelectedDay.Value == d.Value).Sum(s => s.Site.Minutes);
+            return new WeekPlanDay($"{d.Label} · {WeekPlanner.HoursText(minutes)}", minutes > Limit.Value);
+        }));
+        var later = chosen.Count(s => s.SelectedDay.Value is null);
+        Summary = string.Join(" · ", new[]
+        {
+            chosen.Count.Plural("site"), chosen.Sum(s => s.Site.Units.Count).Plural("unit"),
+            later > 0 ? $"{later} for next week" : null
+        }.Where(s => s is not null));
+        CreateTasksCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanCreateTasks() => Physicist is not null && Sites.Any(s => s.IsIncluded && s.SelectedDay.Value is not null);
+
+    /// <summary>Adds a "Site visit" task per ticked site on its day, and a linked "Test due" task per unit, assigned to the physicist.</summary>
+    [RelayCommand(CanExecute = nameof(CanCreateTasks))]
+    private void CreateTasks()
+    {
+        ErrorMessage = null;
+        if (Physicist is not { } physicist) return;
+        var tasks = WeekPlanner.Tasks(Sites.Where(s => s.IsIncluded).Select(s => new WeekPlanEntry(s.Site, s.SelectedDay.Value)), physicist.Value);
+        var added = 0;
+        ErrorMessage = Attempt(() =>
+        {
+            foreach (var task in tasks)
+            {
+                CalendarTaskRepository.SaveTask(task, Array.Empty<TaskAttachment>(), Array.Empty<int>(), _input.Viewer);
+                added++;
+            }
+        }, "Could not add the tasks to the calendar.");
+        if (ErrorMessage is not null)
+        {
+            if (added > 0) ErrorMessage += $" {added.Plural("task")} were added before the error.";
+            return;
+        }
+
+        Result = added;
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        Result = null;
+        _dialog.Close(this);
+    }
+}
