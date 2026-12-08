@@ -32,10 +32,12 @@ public static class PhantomAnalysisRunner
     /// <summary>
     /// The analysis of <paramref name="series"/> as kept beside it, analysing it first when none is kept or the kept one predates the
     /// raw readings. Null when there is no analyzer for its modality, its images are not on this computer, or the phantom was not found
-    /// (and nothing was kept before). <paramref name="analyzer"/> overrides the choice (<see cref="AnalyzerFor(ImageSeries, StoredPhantomAnalysis?)"/>).
+    /// (and nothing was kept before). <paramref name="keep"/> false saves nothing beside the series (the admin validation of signed tests).
+    /// <paramref name="analyzer"/> overrides the choice (<see cref="AnalyzerFor(ImageSeries, StoredPhantomAnalysis?)"/>).
     /// Reads and analyses off the UI thread.
     /// </summary>
-    public static async Task<StoredPhantomAnalysis?> StoredOrRunAsync(ImageSeries series, IPhantomAnalyzer? analyzer = null, CancellationToken token = default)
+    public static async Task<StoredPhantomAnalysis?> StoredOrRunAsync(ImageSeries series, IPhantomAnalyzer? analyzer = null, bool keep = true,
+        CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(series);
         var stored = PhantomAnalysisStore.Load(series);
@@ -56,8 +58,28 @@ public static class PhantomAnalysisRunner
             new PhantomAnalysisSettings(preset, pins), token), token);
         var fresh = ToStored(analyzer.Id, preset, pins, result, stored?.Confirmed ?? new Dictionary<string, double>()) with { Family = stored?.Family };
         if (fresh.Measured.Count == 0) return stored;
-        if (PhantomAnalysisStore.CanKeepWith(series)) PhantomAnalysisStore.Save(series, fresh);
+        if (keep && PhantomAnalysisStore.CanKeepWith(series)) PhantomAnalysisStore.Save(series, fresh);
         return fresh;
+    }
+
+    /// <summary>A kept analysis as a fill source: the family it was judged as, else the one its scan setting and description suggest.</summary>
+    public static Olympus_2.Models.Testing.Suites.PhantomFillSource FillSource(ImageSeries s, string name, StoredPhantomAnalysis stored)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        ArgumentNullException.ThrowIfNull(stored);
+        var family = Enum.TryParse<Olympus.Simulation.Criteria.ProtocolFamily>(stored.Family, out var f) ? f
+            : stored.AnalyzerId == Olympus.PhantomQa.Ct.AcrCt464Analyzer.AnalyzerId ? Olympus.PhantomQa.Ct.AcrCt464Analyzer.GuessFamily($"{s.ScanSetting} {s.SeriesDescription}")
+            : stored.AnalyzerId == Olympus.PhantomQa.Ct.WaterCtAnalyzer.AnalyzerId ? Olympus.Simulation.Criteria.ProtocolFamily.AdultHead
+            : Olympus.Simulation.Criteria.ProtocolFamily.MrBelowThreeTesla;
+        return new Olympus_2.Models.Testing.Suites.PhantomFillSource(name, stored.AnalyzerId, family, stored.Measured, stored.Confirmed,
+            stored.Readings ?? new Dictionary<string, double>(), s.SeriesDescription ?? s.ScanSetting);
+    }
+
+    /// <summary>The name a fill or a validation gives a series: its scan setting, else its description, else its number.</summary>
+    public static string SeriesName(ImageSeries s)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return s.ScanSetting is { Length: > 0 } setting ? setting : s.SeriesDescription is { Length: > 0 } d ? d : $"Series {s.Id}";
     }
 
     /// <summary>A result as it is kept beside its series: every finite measured value (manual ones only once confirmed) and the raw readings.</summary>

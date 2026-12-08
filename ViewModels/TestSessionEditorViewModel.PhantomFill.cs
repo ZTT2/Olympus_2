@@ -94,16 +94,8 @@ public partial class TestSessionEditorViewModel
 
     private string? StoredPageText(string pageId, string tableId, string columnId, int row) => TableOf(pageId, tableId)?.Stored(row, columnId);
 
-    private static string SeriesName(ImageSeries s) =>
-        s.ScanSetting is { Length: > 0 } setting ? setting : s.SeriesDescription is { Length: > 0 } d ? d : $"Series {s.Id}";
+    private static string SeriesName(ImageSeries s) => PhantomAnalysisRunner.SeriesName(s);
 
-    /// <summary>A kept analysis as a fill source: the family it was judged as, else the one its scan setting and description suggest.</summary>
-    internal static PhantomFillSource Source(ImageSeries s, string name, StoredPhantomAnalysis stored)
-    {
-        var family = Enum.TryParse<ProtocolFamily>(stored.Family, out var f) ? f
-            : stored.AnalyzerId == AcrCt464Analyzer.AnalyzerId ? AcrCt464Analyzer.GuessFamily($"{s.ScanSetting} {s.SeriesDescription}")
-            : ProtocolFamily.MrBelowThreeTesla;
-        return new PhantomFillSource(name, stored.AnalyzerId, family, stored.Measured, stored.Confirmed,
-            stored.Readings ?? new Dictionary<string, double>(), s.SeriesDescription ?? s.ScanSetting);
-    }
+    /// <summary>A kept analysis as a fill source (<see cref="PhantomAnalysisRunner.FillSource"/>).</summary>
+    internal static PhantomFillSource Source(ImageSeries s, string name, StoredPhantomAnalysis stored) => PhantomAnalysisRunner.FillSource(s, name, stored);
 }

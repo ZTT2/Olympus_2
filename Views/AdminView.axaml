@@ -534,6 +534,14 @@
                                                 <TextBlock Text="Audit Trail" />
                                             </StackPanel>
                                         </Button>
+                                        <Button Classes="Outline" Command="{Binding ValidatePhantomAnalysisCommand}"
+                                                CommandParameter="{Binding $self}" IsEnabled="{Binding CanValidatePhantomAnalysis}"
+                                                ToolTip.Tip="Runs the phantom analysis over every signed test's images and saves how its readings compare with the typed ones">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="ScanSearch" />
+                                                <TextBlock Text="Check Phantom Analysis…" />
+                                            </StackPanel>
+                                        </Button>
                                         <Button Classes="Outline" Command="{Binding AddDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
                                             <StackPanel Classes="ButtonContent">
                                                 <LucideIcon Kind="Plus" />
