@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -406,6 +407,8 @@ public partial class HomeViewModel : PageViewModel
     public void RefreshSearchIndex()
     {
         var generation = _searchGeneration;
+        // New or changed documents are read into the document index in the background.
+        _ = DocumentIndex.RefreshInBackground();
         _ = Loading.Run("the search index", GlobalSearch.BuildIndex, index =>
         {
             if (generation != _searchGeneration) return;
@@ -444,6 +447,8 @@ public partial class HomeViewModel : PageViewModel
             // (typing does not re-run the failed build).
             if (_searchIndex is not null)
                 foreach (var hit in GlobalSearch.Find(_searchIndex, value, 12)) SearchResults.Add(hit);
+            // The Documents group: text inside attached PDFs (the local document index).
+            foreach (var hit in DocumentIndex.Hits(value, GlobalConfig.currentUser)) SearchResults.Add(hit);
             // The Actions group below: pages and general actions even without an index, a site's or unit's once it is read.
             foreach (var action in SearchActions.Find(_searchIndex, value, GlobalConfig.currentUser)) SearchResults.Add(action);
         }
@@ -470,6 +475,13 @@ public partial class HomeViewModel : PageViewModel
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
+        if (hit.Kind == SearchHit.Document)
+        {
+            // A dialog over the current page: nothing is left.
+            CloseSearch();
+            OpenDocument(hit);
+            return;
+        }
         if (hit.Action is { Kind: SearchActionKind.SignOut })
         {
             // Sign out asks about unsaved work itself.

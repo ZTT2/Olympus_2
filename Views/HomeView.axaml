@@ -385,12 +385,12 @@
                             </Button.Flyout>
                         </Button>
                     </Panel>
-                    <!-- Search everything (Ctrl+K): sites, units and tests, then the Actions group (search actions). Trainees see no sites, so it is hidden from them (D163). -->
+                    <!-- Search everything (Ctrl+K): sites, units and tests, the Documents group (text inside attached PDFs), then the Actions group (search actions). Trainees see no sites, so it is hidden from them (D163). -->
                     <Panel Grid.Column="4" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
                         <TextBox Name="SearchBox"
-                                 PlaceholderText="Search sites, units, tests, actions…  (Ctrl+K)"
-                                 ToolTip.Tip="Search sites, units, serial numbers and tests, or go to a page or start an action (Ctrl+K)"
+                                 PlaceholderText="Search sites, units, tests, documents, actions…  (Ctrl+K)"
+                                 ToolTip.Tip="Search sites, units, serial numbers, tests and the text of attached documents, or go to a page or start an action (Ctrl+K)"
                                  AutomationProperties.Name="Search"
                                  Text="{Binding SearchText}"
                                  GotFocus="OnSearchGotFocus"
@@ -421,6 +421,10 @@
                                                     <StackPanel Grid.Row="1" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                                         <TextBlock Classes="FieldValue" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
                                                         <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
+                                                        <!-- A document's text around the match (Documents group) -->
+                                                        <TextBlock Classes="Hint" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                                   Text="{Binding Snippet}"
+                                                                   IsVisible="{Binding Snippet, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                     </StackPanel>
                                                 </Grid>
                                             </DataTemplate>

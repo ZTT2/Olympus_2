@@ -253,6 +253,8 @@ public partial class App : Application
         Dispatcher.UIThread.Post(() => Task.Run(() => Services.StartupTasks.RunDeferred(DateTime.Now)), DispatcherPriority.Background);
         // The sync file registry (D146) is kept current in the background: a pass now and every 10 minutes.
         Dispatcher.UIThread.Post(() => Services.SyncAttachmentHasher.Start(TimeSpan.FromMinutes(10)), DispatcherPriority.Background);
+        // The text of attached PDFs for the search box (Documents group): new and changed files are read in the background.
+        Dispatcher.UIThread.Post(() => _ = Services.DocumentIndex.RefreshInBackground(), DispatcherPriority.Background);
         // The sync schedule (D167): a restore waits for a sync run to stop before it replaces the database.
         Services.BackupService.DatabaseRestoring += (_, _) => Services.Sync.AppSync.CancelRun();
         // Runs only while a server address is saved and the signed-in account holds a token here (3b).

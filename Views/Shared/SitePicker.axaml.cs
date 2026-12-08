@@ -74,6 +74,10 @@ public partial class SitePicker : UserControl
     public static readonly StyledProperty<ICommand?> ReloadCommandProperty =
         AvaloniaProperty.Register<SitePicker, ICommand?>(nameof(ReloadCommand));
 
+    /// <summary>Import Sites and Units… (the icon button left of Reload; its parameter is the button); null hides it.</summary>
+    public static readonly StyledProperty<ICommand?> ImportCommandProperty =
+        AvaloniaProperty.Register<SitePicker, ICommand?>(nameof(ImportCommand));
+
     /// <summary>An optional line under the top row (the Client Report Viewer's "which sites you see").</summary>
     public static readonly StyledProperty<string?> NoteProperty =
         AvaloniaProperty.Register<SitePicker, string?>(nameof(Note));
@@ -142,6 +146,7 @@ public partial class SitePicker : UserControl
     public string? SummaryText { get => GetValue(SummaryTextProperty); set => SetValue(SummaryTextProperty, value); }
     public ICommand? ClearFilterCommand { get => GetValue(ClearFilterCommandProperty); set => SetValue(ClearFilterCommandProperty, value); }
     public ICommand? ReloadCommand { get => GetValue(ReloadCommandProperty); set => SetValue(ReloadCommandProperty, value); }
+    public ICommand? ImportCommand { get => GetValue(ImportCommandProperty); set => SetValue(ImportCommandProperty, value); }
     public string? Note { get => GetValue(NoteProperty); set => SetValue(NoteProperty, value); }
     public string? EmptyHint { get => GetValue(EmptyHintProperty); set => SetValue(EmptyHintProperty, value); }
     public string AddText { get => GetValue(AddTextProperty); set => SetValue(AddTextProperty, value); }

@@ -37,6 +37,7 @@ public partial class HomeViewModel
         var dialog = new DialogManager();
         dialog.Register<ImportDicomView, ImportDicomViewModel>();
         dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
+        dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         return dialog;
     }
 

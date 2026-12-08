@@ -17,7 +17,7 @@
           controls:ListShortcuts.ReloadCommand="{Binding $parent[views:SitePicker].ReloadCommand}"
           controls:ListShortcuts.FilterBox="{Binding #FilterBox}">
 
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
             <TextBox Grid.Column="0" x:Name="FilterBox"
                      MinWidth="{DynamicResource FilterBoxMinWidth}"
                      Width="{DynamicResource SearchBoxWidth}"
@@ -38,7 +38,14 @@
                        TextTrimming="CharacterEllipsis"
                        Text="{Binding $parent[views:SitePicker].SummaryText}"
                        ToolTip.Tip="{Binding $parent[views:SitePicker].SummaryText}" />
-            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload sites (F5)"
+            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Import Sites and Units… from a spreadsheet (CSV)"
+                    AutomationProperties.Name="Import Sites and Units"
+                    IsVisible="{Binding $parent[views:SitePicker].ImportCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Command="{Binding $parent[views:SitePicker].ImportCommand}"
+                    CommandParameter="{Binding $self}">
+                <LucideIcon Kind="FileUp" />
+            </Button>
+            <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Reload sites (F5)"
                     AutomationProperties.Name="Reload sites"
                     IsVisible="{Binding $parent[views:SitePicker].ReloadCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Command="{Binding $parent[views:SitePicker].ReloadCommand}">
