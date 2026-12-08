@@ -442,5 +442,8 @@
                             Margin="{DynamicResource PagePadding}"
                             Content="{Binding CurrentView}" />
         </Grid>
+
+        <!-- Import DICOM (files dropped anywhere on the shell) and the Save to unit dialogs that follow it. -->
+        <shadUi:DialogHost Grid.Column="0" Grid.ColumnSpan="2" Manager="{Binding Dialog}" />
     </Grid>
 </UserControl>

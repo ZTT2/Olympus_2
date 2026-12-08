@@ -48,6 +48,27 @@ public static class SeriesUnitCheck
         return null;
     }
 
+    /// <summary>
+    /// The unit a series most likely comes from (the save dialog's unit guess, *Import DICOM*): the unit whose serial number is the
+    /// series' Device Serial Number, then one whose serial number or room is its Station Name; an exact match (letters and digits)
+    /// before one that holds the other (<see cref="SameId"/>). Null when nothing matches.
+    /// </summary>
+    public static Units? BestMatch(string? deviceSerial, string? stationName, IEnumerable<Units> units)
+    {
+        var list = units as IReadOnlyList<Units> ?? units.ToList();
+        var serial = Key(deviceSerial);
+        var station = Key(stationName);
+        if (serial is null && station is null) return null;
+        bool Exact(string? a, string? b) => a is not null && a == Key(b);
+        bool BySerial(Units u, Func<string?, string?, bool> same) => same(serial, u.SerialNumber);
+        bool ByStation(Units u, Func<string?, string?, bool> same) => same(station, u.SerialNumber) || same(station, u.Room);
+        bool Similar(string? a, string? b) => SameId(a, Key(b));
+        return list.FirstOrDefault(u => BySerial(u, Exact))
+               ?? list.FirstOrDefault(u => ByStation(u, Exact))
+               ?? list.FirstOrDefault(u => BySerial(u, Similar))
+               ?? list.FirstOrDefault(u => ByStation(u, Similar));
+    }
+
     /// <summary>"Make Model" of the unit, or "the unit" when neither is set.</summary>
     public static string UnitName(Units unit)
     {
