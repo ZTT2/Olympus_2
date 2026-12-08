@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SignCheckView"
+             x:DataType="vm:SignCheckViewModel"
+             controls:DialogKeys.CancelCommand="{Binding GoBackCommand}">
+    <!-- The check before signing: a confirm prompt with two real choices (Go back, Sign anyway), so it keeps its own buttons
+         instead of a DialogFooter. Sign anyway is not a default button: Enter must never sign. Esc and the header's Close go back. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Check Before Signing" Lead="{Binding Lead}" CloseCommand="{Binding GoBackCommand}" />
+        </shadUi:Card.Header>
+
+        <StackPanel Spacing="{DynamicResource SpaceMd}">
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
+            <ScrollViewer MaxHeight="{DynamicResource ListHeightSm}" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl Name="CheckItems" ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SignCheckRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <StackPanel Grid.Column="0" Classes="StackXxs" VerticalAlignment="Center">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding TestName}" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ProblemText}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Outline Small" VerticalAlignment="Center" IsVisible="{Binding CanGoTo}"
+                                        Content="Go to test" ToolTip.Tip="Open the test in the testing dialog to add a note"
+                                        Command="{Binding GoToCommand}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Button Grid.Column="1" Classes="Outline" Content="Go back" Command="{Binding GoBackCommand}" />
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding SignAnywayCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Signature" />
+                        <TextBlock Text="Sign anyway" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

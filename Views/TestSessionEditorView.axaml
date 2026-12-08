@@ -631,6 +631,9 @@
                         </Panel>
                     </StackPanel>
                     <TextBlock Classes="Hint" Text="{Binding Summary.ProgressText}" />
+                    <!-- Test autosave: when what is entered was last written to the autosave file (not the database). -->
+                    <TextBlock Classes="Hint" Name="AutosaveText" Text="{Binding AutosaveText}" IsVisible="{Binding HasAutosaveText}"
+                               ToolTip.Tip="Kept on this computer only, so a crash or a closed laptop loses nothing. Save Draft keeps it in the test." />
                 </StackPanel>
                 <ProgressBar Grid.Column="1" Name="SessionProgress" Classes="SessionProgress"
                              Maximum="{Binding Summary.TotalCount}" Value="{Binding Summary.DoneCount}"

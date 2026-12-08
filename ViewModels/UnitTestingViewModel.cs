@@ -279,11 +279,26 @@ public partial class UnitTestingViewModel : ViewModelBase
         OpenEditor(null, original);
     }
 
-    /// <summary>Signs the selected completed test (name, credentials, date). It is then locked; changes become amendments.</summary>
+    /// <summary>
+    /// Signs the selected completed test (name, credentials, date). It is then locked; changes become amendments. The check
+    /// before signing comes first: when it finds a test to look at, it asks Go back or Sign anyway.
+    /// </summary>
     [RelayCommand]
     private void Sign()
     {
         if (!CanSign || SelectedSession is not { Id: { } id } session) return;
+        if (SignCheckFor(id) is { Count: > 0 } items)
+        {
+            ShowSignCheck(session, items);
+            return;
+        }
+
+        ShowSigner(session);
+    }
+
+    /// <summary>The Sign Test dialog itself (Sign and Lock).</summary>
+    private void ShowSigner(TestSession session)
+    {
         var signer = new SignTestViewModel(_dialog, session);
         _dialog.CreateDialog(signer)
             .WithSuccessCallback(_ =>
@@ -335,26 +350,6 @@ public partial class UnitTestingViewModel : ViewModelBase
     /// <summary>Opens the testing dialog on a resolved suite.</summary>
     private void OpenSuiteEditor(TestSession session, SuiteAssignment assignment, bool readOnly = false) =>
         ShowEditor(new TestSessionEditorViewModel(_dialog, _site!, _unit!, assignment.Resolved!, session, IsReadOnly || readOnly));
-
-    private void ShowEditor(TestSessionEditorViewModel editor)
-    {
-        editor.Replaced += ShowEditor;   // an amendment reopened on the test list of the newest formula rules (WP-69)
-        _dialog.CreateDialog(editor)
-            .WithSuccessCallback(_ =>
-            {
-                Refresh();
-                var failed = editor.Result?.CountedResults.Count(r => r.Status == TestStatus.Fail) ?? 0;
-                _notify("Testing", editor.Result switch
-                {
-                    { IsSigned: true } => "Amendment saved",
-                    { IsComplete: true } when failed > 0 => $"Test completed: {failed.Plural("failed item")} added to Follow-ups",
-                    { IsComplete: true } => "Test completed",
-                    _ => "Test saved as a draft"
-                }, true);
-            })
-            .WithCancelCallback(() => { if (!editor.IsReplaced) EditorCancelled?.Invoke(); })
-            .Show();
-    }
 
     /// <summary>Re-reads sessions and results after a change.</summary>
     private void Refresh()

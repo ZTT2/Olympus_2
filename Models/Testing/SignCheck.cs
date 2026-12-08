@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace Olympus_2.Models.Testing;
+
+/// <summary>One test the check before signing found something to look at: the test and what is missing.</summary>
+/// <param name="TestId">The test's id in the session.</param>
+/// <param name="TestName">The test's name, as the dialog lists it.</param>
+/// <param name="Problems">What the physicist may want to fix, one short phrase each.</param>
+public sealed record SignCheckItem(string TestId, string TestName, IReadOnlyList<string> Problems)
+{
+    /// <summary>The problems as one line ("Failed, with no note; changed +15% since the previous test, with no note").</summary>
+    public string ProblemText => string.Join("; ", Problems);
+}
+
+/// <summary>
+/// The check before signing (Sign and Lock): what a reviewer would ask about a completed test session before it is locked.
+/// It lists the tests marked Not performed with no note, the results that are a sharp change from the previous test with no
+/// note, and the failed tests with no note (the note is where the physicist writes the recommendation; the follow-up is opened
+/// for every failed test by itself, so it says nothing). Pure: the caller reads the session and the previous test.
+/// </summary>
+public static class SignCheck
+{
+    /// <summary>The phrase for a test marked Not performed without a note.</summary>
+    public const string NotPerformedText = "Not performed, with no note";
+
+    /// <summary>The phrase for a failed test without a note.</summary>
+    public const string FailedText = "Failed, with no note or recommendation";
+
+    /// <summary>
+    /// The tests of <paramref name="session"/> to look at before signing, in session order; empty when there is nothing.
+    /// </summary>
+    /// <param name="session">The completed test session about to be signed.</param>
+    /// <param name="previous">The unit's previous completed test (what the testing dialog compares with), or null.</param>
+    /// <param name="idsOf">A test's ids, current first then its previous ids (<c>ResolvedSuite.IdsOf</c>); null: the id alone.</param>
+    /// <param name="dependsOn">
+    /// The tests a test reads (the suite's dependency graph); a Not performed test that reads a Not performed test was made Not
+    /// performed by it and is not listed. Null: every Not performed test counts as marked.
+    /// </param>
+    public static IReadOnlyList<SignCheckItem> Find(TestSession session, TestSession? previous,
+        Func<string, IReadOnlyList<string>>? idsOf = null, Func<string, IEnumerable<string>>? dependsOn = null)
+    {
+        var results = session.CountedResults.ToList();
+        var notPerformed = results.Where(r => r.Status == TestStatus.NotPerformed).Select(r => r.TestId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var earlier = new Dictionary<string, TestResult>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in previous?.CountedResults ?? Enumerable.Empty<TestResult>()) earlier.TryAdd(row.TestId, row);
+
+        var items = new List<SignCheckItem>();
+        foreach (var result in results.OrderBy(r => r.SortOrder))
+        {
+            if (!string.IsNullOrWhiteSpace(result.Notes)) continue;   // a note answers every question below
+            var problems = new List<string>();
+            if (result.Status == TestStatus.NotPerformed)
+            {
+                if (IsMarked(result, notPerformed, dependsOn)) problems.Add(NotPerformedText);
+            }
+            else
+            {
+                if (result.Status == TestStatus.Fail) problems.Add(FailedText);
+                if (SharpChange(result, idsOf, earlier) is { } change) problems.Add(change);
+            }
+
+            if (problems.Count > 0) items.Add(new SignCheckItem(result.TestId, result.TestName, problems));
+        }
+
+        return items;
+    }
+
+    /// <summary>True when the physicist marked the test Not performed (not made so by a test it reads).</summary>
+    private static bool IsMarked(TestResult result, IReadOnlySet<string> notPerformed, Func<string, IEnumerable<string>>? dependsOn)
+    {
+        if (result.Inputs.GetValueOrDefault(":markedNotPerformed") == "true") return true;
+        return dependsOn is null || !dependsOn(result.TestId).Any(id => notPerformed.Contains(id));
+    }
+
+    /// <summary>"Changed +15% since the previous test, with no note" when the result is a sharp change; otherwise null.</summary>
+    private static string? SharpChange(TestResult result, Func<string, IReadOnlyList<string>>? idsOf,
+        IReadOnlyDictionary<string, TestResult> earlier)
+    {
+        if (TestMethods.Is(result.Method, TestMethods.Checklist) || result.ResultValue is not { } value) return null;
+        var ids = idsOf?.Invoke(result.TestId) is { Count: > 0 } known ? known : new[] { result.TestId };
+        var before = ids.Select(id => earlier.GetValueOrDefault(id)).FirstOrDefault(r => r is not null);
+        if (before?.ResultValue is not { } old || TestMethods.Is(before.Method, TestMethods.Checklist) ||
+            !string.Equals(before.ResultUnit.NullIfBlank(), result.ResultUnit.NullIfBlank(), StringComparison.Ordinal) ||
+            !TestSessionFactory.IsSharpChange(old, value)) return null;
+        var change = ((value - old) / Math.Abs(old)).ToString("+0%;-0%", CultureInfo.CurrentCulture);
+        return $"Changed {change} since the previous test, with no note";
+    }
+}
