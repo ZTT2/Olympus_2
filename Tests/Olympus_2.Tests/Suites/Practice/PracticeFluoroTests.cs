@@ -202,4 +202,14 @@ public class PracticeFluoroTests
         var radiographic = flat[flat.IndexOf("Radiographic Mode: kVp Accuracy", StringComparison.Ordinal)..];
         Assert.True(Regex.Matches(radiographic, "Pass / Fail").Count >= 5, radiographic[..Math.Min(400, radiographic.Length)]);
     }
+
+    [Fact]
+    public void The_notification_values_print_as_gauges_with_the_minutes_to_each_value()
+    {
+        var (_, text) = Render("fl-carm-01", "fluoro-c-arm.olympus-template.json", Modalities.FluoroCArm);
+        var flat = Regex.Replace(text, @"\s+", " ");
+        var notify = flat[flat.IndexOf("Estimated Time to Notification Values", StringComparison.Ordinal)..];
+        foreach (var gy in new[] { "2 Gy:", "5 Gy:", "15 Gy:" }) Assert.Contains(gy, notify);
+        Assert.Contains(" min", notify);
+    }
 }

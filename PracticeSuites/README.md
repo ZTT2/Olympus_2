@@ -219,8 +219,9 @@ a `notes` block (`source: "page"`) that prints it when filled; the Mini C-Arm te
 Closed in 2.51.4: the physical checklist merges its repeated category cells (`mergeRepeated`); the kVp, ESE and image quality tables print the Excel's
 "Pass Criteria" column (± 5 %, ± 35 %, ≥ 24 mesh, ≤ 3.1 mm: fixed-text columns); the kVp table has the tube current column (a new reading `generator.stations.cur`, not
 read by any formula); a test not performed prints N/A in the section results; the Radiographic O-Arm tables print a Pass / Fail per row and each section has its Comments box.
-Gaps against the Excel: the notification-value gauges are bar charts (minutes to 2, 5, 15 Gy); the Cine row prints only when it has readings; the body outline sits on the
-notification page.
+Closed in 2.56.1: the notification values are gauges as in the Excel (a half dial per mode with bands to 2, 5 and 15 Gy, each labelled with the minutes to reach it;
+chart kind `gauge`), and the body outline sits beside the ESE rate comparison chart, as on the Excel's ESE sheet. Kept on purpose: the Cine row of the
+dose rate table prints only when it has readings (the Excel prints a blank row on a unit without cine).
 
 ## MRI (`mri/`)
 
@@ -473,8 +474,8 @@ Canon (Volume SUV Bias) it is recorded only until the practice supplies the limi
 | PET image uniformity | Formula refers to AFA (a typo), so the centre ROI is left out | All five ROIs |
 | PET sensitivity limits | Siemens and Canon cells read "INSERT ... VALUE" | The GE limits (0.8 to 1.5) for every vendor |
 
-Not built, and what the printed pages still differ in: the Excel prints metric rows by detector columns (the report prints one row per
-detector, which is how the input tables are laid out); the Excel's pasted sample pictures (SMPTE pattern, phantom images) are not extracted: the picture slots are the
+What the printed pages still differ in: since 2.56.1 the uniformity, sensitivity, energy resolution and count rate results print a metric per row and a
+detector per column, as the Excel (`transpose`; the GE cardiac CZT module and MBI tables keep a row per detector); the Excel's pasted sample pictures (SMPTE pattern, phantom images) are not extracted: the picture slots are the
 `keyImages` blocks ("Images", "Transaxial Images", "Fused Images"), which print the images the physicist attaches; the report prints
 "Not performed" rows in the summary for tests that were not done (printed N/A); the Excel's per-section Comments boxes are one-row Comments tables on every page a test reads, printed under the first results table of the section when filled in (`nm/notes.mjs`). The spare "Findings noted" and "Weeks reviewed" columns are gone. PET image co-registration is two tests (gantry alignment answer; PET to CT distance, strict `< pixel size`, replacing the 0.0001 offset).
 The 2025 GE workbooks have no System Interlocks section, so those cases mark `interlocks` not performed.
@@ -781,6 +782,6 @@ Where the suite deliberately differs from the Excel:
 | `stx-upright-02` | Partial sample | The dose-test skip is an extraction gap (V5 sheet lays the tomosynthesis phantom block out differently), not a suite fault |
 
 Since 2.51.4 the test summary fits on one page (compact summary rows). Gaps against the Excel: the unit assembly and artifact sections have a one-row Comments table printed under them (the Phantom sheets' comments are the Comments column of their tables);
-page readings carry no display decimals, so a table prints what was typed; the sample report is 17 pages (upright) against the Excel's 14 because the
+since 2.56.1 the tables print readings at their decimals (`readingDecimals`; collimation measurements at 0.1 mm, as the Excel's formats); the sample report is 17 pages (upright) against the Excel's 14 because the
 equipment page and the summary break differently. The golden cases replay the V10 upright and V1 prone completed reports, the GE V3 sample and a V5 upright
 (partial expectations). The DCF-dependent tests are checked in a second upright case against independently computed values, not the Excel's cached ones.

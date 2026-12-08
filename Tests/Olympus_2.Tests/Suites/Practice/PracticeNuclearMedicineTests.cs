@@ -203,4 +203,15 @@ public class PracticeNuclearMedicineTests
         Assert.DoesNotContain("Accuracy of CT Number", string.Join("\n", pages.Skip(2)));    // not performed on this report: only the summary lists it
         Assert.Contains("Medical Physicist Credentials", pages[^1]);
     }
+
+    [Fact]
+    public void The_uniformity_results_print_a_metric_per_row_and_a_detector_per_column()
+    {
+        var run = PracticeHarness.Evaluate(Folder, PracticeHarness.Case(Folder, "nm-gc-01"));
+        var (_, pages) = PracticeHarness.Render(Folder, "nm-gamma-camera.olympus-template.json", Modalities.NMGammaCamera, run);
+        var text = string.Join("\n", pages);
+        var uniformity = text[text.IndexOf("Intrinsic Uniformity & Artifact Evaluation", StringComparison.Ordinal)..];
+        uniformity = uniformity[..uniformity.IndexOf("Pass criteria", StringComparison.Ordinal)];
+        Assert.True(uniformity.IndexOf("Detector 1", StringComparison.Ordinal) < uniformity.IndexOf("Integral", StringComparison.Ordinal), uniformity);
+    }
 }

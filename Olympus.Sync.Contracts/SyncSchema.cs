@@ -539,7 +539,7 @@ public static class SyncSchema
                 syncedKeys: new[]
                 {
                     "DefaultReleaseID", "SuiteSeedCompleted", "PracticeDefaultsCompleted", "PracticeMakeTemplatesCompleted", "PracticeShotTableCompleted",
-                    "PracticeReportLayoutCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion"
+                    "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion"
                 },
                 clientRows: "1 = 1",
                 note: "Only the listed keys sync: the default release and the seed markers, which say what the shared data already holds, so a " +

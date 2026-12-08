@@ -138,7 +138,7 @@ public static class ReportDataLines
         if (string.IsNullOrWhiteSpace(line)) return null;
         var format = kind == "numberLine" ? "label | value" : "label | x formula | y formula | style";
         if (Series(line, kind) is not { } series) return $"Series '{line.Trim()}' must be written {format}";
-        if (kind != "numberLine" && kind != "bar" && !SeriesStyles.Contains(series.Style, StringComparer.Ordinal))
+        if (kind != "numberLine" && kind != "bar" && kind != "gauge" && !SeriesStyles.Contains(series.Style, StringComparer.Ordinal))
             return $"'{series.Style}' is not a series style; use {string.Join(", ", SeriesStyles)}";
         return FormulaProblem(series.X) ?? FormulaProblem(series.Y);
     }

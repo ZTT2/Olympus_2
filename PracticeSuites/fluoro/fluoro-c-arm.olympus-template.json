@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Fluoroscopic template V11.",
-    "contentHash": "02eb599f872ff556e62757c340a918ff4b48791178ecc470f2403498981ae0b5"
+    "contentHash": "5f2f26790edff607dd2b2bbb9a261251c38d2ba71fac51c8f7707fe7ee6e9fee"
   },
   "layout": {
     "page": {
@@ -864,62 +864,12 @@
         "children": null
       },
       {
-        "type": "dataChart",
-        "id": "b58",
-        "props": {
-          "title": "ESE Rate Comparison",
-          "kind": "bar",
-          "series": [
-            "Normal | | {data.dose.rates.meas.1}",
-            "HLC/Boost | | {data.dose.rates.meas.6}",
-            "Cine | | {data.dose.rates.meas.7}"
-          ],
-          "height": 110,
-          "yLabel": "mGy/min"
-        },
-        "when": "{test.doseRates.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "pageBreak",
-        "id": "b59",
-        "props": {},
-        "when": "{test.doseRates.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "heading",
-        "id": "b60",
-        "props": {
-          "text": "Estimated Time to Notification Values",
-          "level": 2,
-          "color": "accent",
-          "rule": false
-        },
-        "when": "{test.doseRates.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "text",
-        "id": "b61",
-        "props": {
-          "text": "In fluoroscopy, notification values are used as benchmarks for fluoroscopy users to be aware of potential adverse radiation effects. Longer and more complex fluoroscopy procedures have a high chance of producing tissue reactions in patients at the irradiated area. These notification values are typically set at 2 Gy, 5 Gy and 15 Gy of exposure, where 2 Gy is the threshold at which skin erythema may occur and at 15 Gy erythema can progress into deep lesions and necrosis, for which long term recovery and surgical intervention may be required. The estimated time to reach these notification values based upon average measured patient exposure rates below. These times may vary according to patient thickness and variation of fluoroscopy acquisition settings.",
-          "style": "caption"
-        },
-        "when": "{test.doseRates.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "columns",
-        "id": "b66",
+        "id": "b60",
         "props": {
           "widths": [
             1,
-            2
+            3
           ]
         },
         "when": null,
@@ -928,7 +878,7 @@
           [
             {
               "type": "image",
-              "id": "b62",
+              "id": "b58",
               "props": {
                 "image": "ReportTemplates/images/69e2bc28f7284b3627a0a5d205a4f937.png",
                 "width": 70,
@@ -942,60 +892,110 @@
           [
             {
               "type": "dataChart",
-              "id": "b63",
+              "id": "b59",
               "props": {
-                "title": "Normal",
+                "title": "ESE Rate Comparison",
                 "kind": "bar",
                 "series": [
-                  "2 Gy | | 2000 / {data.dose.rates.meas.1}",
-                  "5 Gy | | 5000 / {data.dose.rates.meas.1}",
-                  "15 Gy | | 15000 / {data.dose.rates.meas.1}"
+                  "Normal | | {data.dose.rates.meas.1}",
+                  "HLC/Boost | | {data.dose.rates.meas.6}",
+                  "Cine | | {data.dose.rates.meas.7}"
                 ],
                 "height": 110,
-                "yLabel": "min"
+                "yLabel": "mGy/min"
               },
               "when": "{test.doseRates.performed}",
-              "tags": [],
-              "children": null
-            },
-            {
-              "type": "dataChart",
-              "id": "b64",
-              "props": {
-                "title": "HLC/Boost",
-                "kind": "bar",
-                "series": [
-                  "2 Gy | | 2000 / {data.dose.rates.meas.6}",
-                  "5 Gy | | 5000 / {data.dose.rates.meas.6}",
-                  "15 Gy | | 15000 / {data.dose.rates.meas.6}"
-                ],
-                "height": 110,
-                "yLabel": "min"
-              },
-              "when": "{test.doseRates.performed} and {unit.hlc}",
-              "tags": [],
-              "children": null
-            },
-            {
-              "type": "dataChart",
-              "id": "b65",
-              "props": {
-                "title": "Cine",
-                "kind": "bar",
-                "series": [
-                  "2 Gy | | 2000 / {data.dose.rates.meas.7}",
-                  "5 Gy | | 5000 / {data.dose.rates.meas.7}",
-                  "15 Gy | | 15000 / {data.dose.rates.meas.7}"
-                ],
-                "height": 110,
-                "yLabel": "min"
-              },
-              "when": "{test.doseRates.performed} and {unit.cine}",
               "tags": [],
               "children": null
             }
           ]
         ]
+      },
+      {
+        "type": "pageBreak",
+        "id": "b61",
+        "props": {},
+        "when": "{test.doseRates.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "heading",
+        "id": "b62",
+        "props": {
+          "text": "Estimated Time to Notification Values",
+          "level": 2,
+          "color": "accent",
+          "rule": false
+        },
+        "when": "{test.doseRates.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "text",
+        "id": "b63",
+        "props": {
+          "text": "In fluoroscopy, notification values are used as benchmarks for fluoroscopy users to be aware of potential adverse radiation effects. Longer and more complex fluoroscopy procedures have a high chance of producing tissue reactions in patients at the irradiated area. These notification values are typically set at 2 Gy, 5 Gy and 15 Gy of exposure, where 2 Gy is the threshold at which skin erythema may occur and at 15 Gy erythema can progress into deep lesions and necrosis, for which long term recovery and surgical intervention may be required. The estimated time to reach these notification values based upon average measured patient exposure rates below. These times may vary according to patient thickness and variation of fluoroscopy acquisition settings.",
+          "style": "caption"
+        },
+        "when": "{test.doseRates.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "dataChart",
+        "id": "b64",
+        "props": {
+          "title": "Normal",
+          "kind": "gauge",
+          "series": [
+            "2 Gy | 2 | 2000 / {data.dose.rates.meas.1}",
+            "5 Gy | 5 | 5000 / {data.dose.rates.meas.1}",
+            "15 Gy | 15 | 15000 / {data.dose.rates.meas.1}"
+          ],
+          "height": 90,
+          "yLabel": "min"
+        },
+        "when": "{test.doseRates.performed}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "dataChart",
+        "id": "b65",
+        "props": {
+          "title": "HLC/Boost",
+          "kind": "gauge",
+          "series": [
+            "2 Gy | 2 | 2000 / {data.dose.rates.meas.6}",
+            "5 Gy | 5 | 5000 / {data.dose.rates.meas.6}",
+            "15 Gy | 15 | 15000 / {data.dose.rates.meas.6}"
+          ],
+          "height": 90,
+          "yLabel": "min"
+        },
+        "when": "{test.doseRates.performed} and {unit.hlc}",
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "dataChart",
+        "id": "b66",
+        "props": {
+          "title": "Cine",
+          "kind": "gauge",
+          "series": [
+            "2 Gy | 2 | 2000 / {data.dose.rates.meas.7}",
+            "5 Gy | 5 | 5000 / {data.dose.rates.meas.7}",
+            "15 Gy | 15 | 15000 / {data.dose.rates.meas.7}"
+          ],
+          "height": 90,
+          "yLabel": "min"
+        },
+        "when": "{test.doseRates.performed} and {unit.cine}",
+        "tags": [],
+        "children": null
       },
       {
         "type": "pageBreak",

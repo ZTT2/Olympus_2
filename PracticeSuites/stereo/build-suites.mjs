@@ -84,10 +84,10 @@ const basePages = () => [
   ] },
   { id: "collimation", name: "Collimation", tables: [
     { id: "light", label: "X-ray field to light field coincidence", rowLabel: "Edge", rows: fixed(geometry),
-      columns: [reading("lf", "Physical measurement", "mm"), reading("fg", "f(geom)", "", [1.038, 1.038, 1.038, 1.038], 3), reading("sid", "SID", "cm", [70, 70, 70, 70]),
+      columns: [reading("lf", "Physical measurement", "mm", null, 1), reading("fg", "f(geom)", "", [1.038, 1.038, 1.038, 1.038], 3), reading("sid", "SID", "cm", [70, 70, 70, 70]),
         calc("corr", "Corrected deviation", "{lf} times {fg}", "mm", 3)] },
     { id: "receptor", label: "X-ray field to image receptor alignment", rowLabel: "Edge", rows: fixed(geometry),
-      columns: [reading("meas", "Measured deviation", "mm"), reading("fermf", "f(ERMF)", "", [1.035, 1.035, 1.035, 1.035], 3), calc("corr", "f(ERMF) corrected", "{meas} times {fermf}", "mm", 3)] },
+      columns: [reading("meas", "Measured deviation", "mm", null, 1), reading("fermf", "f(ERMF)", "", [1.035, 1.035, 1.035, 1.035], 3), calc("corr", "f(ERMF) corrected", "{meas} times {fermf}", "mm", 3)] },
     { id: "window", label: "Biopsy window", rowLabel: "", rows: fixed(["Biopsy window generally centered over digital image receptor"]),
       columns: [choice("answer", "Pass / Fail", ["Pass", "Fail"])] },
   ] },

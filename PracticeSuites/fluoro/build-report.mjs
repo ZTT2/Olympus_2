@@ -79,8 +79,8 @@ const build = (kind) => {
     ];
   };
 
-  const notify = (title, row, when) => chart(title, "bar",
-    [2, 5, 15].map((gy) => `${gy} Gy | | ${gy * 1000} / {data.dose.rates.meas.${row}}`), { yLabel: "min", height: 110 }, when);
+  const notify = (title, row, when) => chart(title, "gauge",
+    [2, 5, 15].map((gy) => `${gy} Gy | ${gy} | ${gy * 1000} / {data.dose.rates.meas.${row}}`), { yLabel: "min", height: 90 }, when);
 
   const body = [...k.front(),
     // Checklists
@@ -128,17 +128,19 @@ const build = (kind) => {
       [], `${performed("doseRates")} and not ${performed("ese")}`),
     results("Dose rate", performed("doseRates")),
     ...(mini ? [] : [comments("dose.comments.text")]),
-    chart("ESE Rate Comparison", "bar",
-      [`Normal | | {data.dose.rates.${mini ? "irp" : "meas"}.1}`, ...(mini ? [] : [`HLC/Boost | | {data.dose.rates.meas.6}`, `Cine | | {data.dose.rates.meas.7}`])],
-      { yLabel: rateUnit, height: 110 }, performed("doseRates")),
+    // As the Excel: the body outline (the entrance point) beside the rate comparison chart.
+    columns([1, 3],
+      [image("body-outline.png", 70, {}, performed("doseRates"))],
+      [chart("ESE Rate Comparison", "bar",
+        [`Normal | | {data.dose.rates.${mini ? "irp" : "meas"}.1}`, ...(mini ? [] : [`HLC/Boost | | {data.dose.rates.meas.6}`, `Cine | | {data.dose.rates.meas.7}`])],
+        { yLabel: rateUnit, height: 110 }, performed("doseRates"))]),
     pageBreak(performed("doseRates")),
     // Notification values
     heading("Estimated Time to Notification Values", 2, performed("doseRates")),
     block("text", { text: NOTIFY, style: "caption" }, performed("doseRates")),
-    columns([1, 2],
-      [image("body-outline.png", 70, {}, performed("doseRates"))],
-      [notify("Normal", 1, performed("doseRates")),
-       ...(mini ? [] : [notify("HLC/Boost", 6, `${performed("doseRates")} and {unit.hlc}`), notify("Cine", 7, `${performed("doseRates")} and {unit.cine}`)])]),
+    // The Excel's notification-value dials: one gauge per mode, bands to 2, 5 and 15 Gy labelled with the minutes to reach them.
+    notify("Normal", 1, performed("doseRates")),
+    ...(mini ? [] : [notify("HLC/Boost", 6, `${performed("doseRates")} and {unit.hlc}`), notify("Cine", 7, `${performed("doseRates")} and {unit.cine}`)]),
     pageBreak(),
     // Maximum exposure rate
     heading("Maximum Exposure Rate"),

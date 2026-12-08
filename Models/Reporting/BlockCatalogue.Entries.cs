@@ -197,6 +197,8 @@ public static partial class BlockCatalogue
             Prop("skipUnusedRows", "Skip unused rows", PropertyKind.Boolean, Bool(true)),
             Prop("shadeBlanks", "Shade blank cells", PropertyKind.Boolean, Bool(true)),
             Prop("decimals", "Decimals", PropertyKind.Integer, null, min: 0, max: 6),
+            Prop("readingDecimals", "Print readings at their decimals", PropertyKind.Boolean, Bool(false)),
+            Prop("transpose", "Turn the table (rows become columns)", PropertyKind.Boolean, Bool(false)),
             Prop("row", "Only this row", PropertyKind.Integer, null, min: 1, max: 999),
             Prop("hideWhenEmpty", "Hide when there is nothing to print", PropertyKind.Boolean, Bool(false)),
             Prop("hideColumnWhen", "Hide a column when (column id | condition)", PropertyKind.TextList, Empty()),
@@ -208,7 +210,7 @@ public static partial class BlockCatalogue
         entries.Add(new BlockDescription("dataChart", "Data Chart", "chart-scatter", BodyColumn,
         [
             Prop("title", "Title", PropertyKind.TokenText, Str("")),
-            Prop("kind", "Kind", PropertyKind.Choice, Str("scatter"), choices: ["scatter", "line", "bar", "numberLine"]),
+            Prop("kind", "Kind", PropertyKind.Choice, Str("scatter"), choices: ["scatter", "line", "bar", "numberLine", "gauge"]),
             Prop("height", "Height", PropertyKind.Number, Num(160), min: 40, max: 600),
             Prop("xLabel", "X axis label", PropertyKind.Text, Str("")),
             Prop("yLabel", "Y axis label", PropertyKind.Text, Str("")),

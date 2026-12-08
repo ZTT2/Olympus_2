@@ -34,6 +34,8 @@ const not = (a) => `not (${a})`;
 const GE_PLANAR = and(IS_GE, not(IS_CZT));
 
 const P = performed;
+// The Excel prints these results with a metric per row and a detector per column: the tables are turned.
+const TURN = { transpose: true };
 const SPECT_TESTS = ["spectUniformity", "spectNoise", "spectRods", "spectSpheres"];
 
 // ---- building blocks -------------------------------------------------------------------------------------------------
@@ -62,7 +64,7 @@ const CRIT = {
 const floodSection = (title, page, section, tests, families, setupIds) => {
   const out = [heading(title, 2, P(...tests)), setup(page, setupIds, P(...tests))];
   for (const [cond, metrics, criteria] of families) {
-    out.push(pageData(page, "results", ["#row | Detector", ...metrics, "ok | Within Limits"], [`Results | ${metrics.length + 2}`], and(P(...tests), cond)));
+    out.push(pageData(page, "results", ["#row | Detector", ...metrics, "ok | Within Limits"], [`Results | ${metrics.length + 2}`], and(P(...tests), cond), TURN));
     out.push(block("text", { text: `Pass criteria: ${criteria}`, style: "caption" }, and(P(...tests), cond)));
   }
   out.push(pageData(page, "check", ["#row | Artifacts", "answer | Pass / Fail"], [], P(tests[1])));
@@ -118,9 +120,9 @@ const sensitivity = [
   cells("sensitivity", ["drawTime | Time of Draw | h", "assay | Initial Assay Activity | µCi", "residual | Residual Activity | µCi", "net | Net Activity | µCi"], P("sensitivity", "sensitivityAir")),
   block("text", { text: "Phantom placement: 3 cm in air", style: "caption" }, and(P("sensitivity"), IS_MBI)),
   block("text", { text: "Phantom placement: surface", style: "caption" }, and(P("sensitivity"), not(IS_MBI))),
-  pageData("sensitivity", "det", ["#row | Detector", "acqTime | Acquisition Start | h", "counts | Counts", "elapsed | Elapsed | h", "sens | Sensitivity | cpm/µCi"], ["Results | 5"], P("sensitivity")),
+  pageData("sensitivity", "det", ["#row | Detector", "acqTime | Acquisition Start | h", "counts | Counts", "elapsed | Elapsed | h", "sens | Sensitivity | cpm/µCi"], ["Results | 5"], P("sensitivity"), TURN),
   block("text", { text: "Phantom placement: 10 cm in air", style: "caption" }, P("sensitivityAir")),
-  pageData("sensitivity", "air", ["#row | Detector", "acqTime | Acquisition Start | h", "counts | Counts", "elapsed | Elapsed | h", "sens | Sensitivity | cpm/µCi"], ["Results | 5"], P("sensitivityAir")),
+  pageData("sensitivity", "air", ["#row | Detector", "acqTime | Acquisition Start | h", "counts | Counts", "elapsed | Elapsed | h", "sens | Sensitivity | cpm/µCi"], ["Results | 5"], P("sensitivityAir"), TURN),
   // GE cardiac CZT: one point source at the focal point.
   pageData("cztFlood", "source", ["prep | Source Preparation Time | h", "activity | Activity at Preparation | mCi", "start | Acquisition Start | h", "elapsed | Elapsed | h",
     "decayed | Activity at Acquisition | mCi", "counts | Total Counts | kcts", "sens | System Sensitivity | cps/MBq"], ["Results | 7"], P("czSensitivity")),
@@ -134,7 +136,7 @@ const spectrumChart = (d, n) => chart(`Detector ${n}`, "line",
 const energy = [
   heading("Energy Resolution", 2, P("energyRes", "czEnergy", "dsEnergy")),
   setup("energyRes", ["isotope", "peak", "window", "collimator"], P("energyRes")),
-  pageData("energyRes", "results", ["#row | Detector", "peak | Measured Peak | keV", "fwhm | FWHM | keV", "er | Energy Resolution | %"], ["Results | 4"], `${P("energyRes")} and ${not(spectrumWhen)}`),
+  pageData("energyRes", "results", ["#row | Detector", "peak | Measured Peak | keV", "fwhm | FWHM | keV", "er | Energy Resolution | %"], ["Results | 4"], `${P("energyRes")} and ${not(spectrumWhen)}`, TURN),
   // Siemens and Philips: the 16-point spectrum of each detector.
   pageData("energyRes", "low", ["#row | Energy", "kev | Energy | keV", "d1 | Detector 1 Counts", "d2 | Detector 2 Counts"], ["Spectrum, rising edge | 4"], spectrumWhen),
   pageData("energyRes", "high", ["#row | Energy", "kev | Energy | keV", "d1 | Detector 1 Counts", "d2 | Detector 2 Counts"], ["Spectrum, falling edge | 4"], spectrumWhen),
@@ -150,7 +152,7 @@ const energy = [
 const countRate = [
   heading("Count Rate Performance", 2, P("countRate", "countRateSeries", "czCountRate")),
   pageData("countRate", "setup", ["window | Window"], ["Acquisition Parameters | 1"], P("countRate", "countRateSeries")),
-  pageData("countRate", "rate", ["#row | Detector", "peak | Maximum Count Rate | kcps"], ["Results | 2"], P("countRate")),
+  pageData("countRate", "rate", ["#row | Detector", "peak | Maximum Count Rate | kcps"], ["Results | 2"], P("countRate"), TURN),
   pageData("countRate", "series", ["#row | Copper Plates", "d1 | Detector 1 | kcps", "d2 | Detector 2 | kcps"], ["Results | 3"], P("countRateSeries")),
   chart("Count Rate vs. Copper Attenuation", "line", ["Detector 1 | {data.countRate.series.plates} | {data.countRate.series.d1} | points", "Detector 2 | {data.countRate.series.plates} | {data.countRate.series.d2} | points"],
     { xLabel: "Copper Plates", yLabel: "kcps", height: 105 }, P("countRateSeries")),

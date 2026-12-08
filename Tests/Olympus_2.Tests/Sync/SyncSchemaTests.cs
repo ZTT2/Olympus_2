@@ -174,7 +174,7 @@ public class SyncSchemaTests
         Assert.Equal(new[]
         {
             "DefaultReleaseID", "SuiteSeedCompleted", "PracticeDefaultsCompleted", "PracticeMakeTemplatesCompleted", "PracticeShotTableCompleted",
-            "PracticeReportLayoutCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion"
+            "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion"
         }, SyncSchema.Find("AppSettings")!.SyncedKeys!.ToArray());
         Assert.DoesNotContain("SuiteSeedLastError", SyncSchema.Find("AppSettings")!.SyncedKeys!);
         Assert.Equal(SyncGroup.LockedRecords, SyncSchema.Find("TestResults")!.Group);      // a child follows its root

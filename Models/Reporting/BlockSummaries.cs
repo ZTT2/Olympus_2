@@ -175,6 +175,7 @@ public static class BlockSummaries
             "line" => "line chart",
             "bar" => "bar chart",
             "numberLine" => "number line",
+            "gauge" => "gauge",
             _ => "scatter chart"
         };
         return $"{kind}, {block.Strings("series").Count.Plural("series", "series")}";

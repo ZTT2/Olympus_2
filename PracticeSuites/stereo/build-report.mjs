@@ -12,7 +12,7 @@ const IS_GE = '{unit.brand} = "GE"';
 
 const k = reportKit({ dir: here, title: "Stereotactic Breast Biopsy Physics Evaluation" });
 const { block, text, heading, columns, pageData, results, performed, pageBreak } = k;
-const kv = (page, table, cols, when = null, extra = {}) => pageData(page, table, cols, [], when, extra);
+const kv = (page, table, cols, when = null, extra = {}) => pageData(page, table, cols, [], when, { readingDecimals: true, ...extra });
 const notes = (page, when = null) => block("notes", { title: "Comments", source: "page", pageItem: `${page}.comments.text`, style: "practice", hideWhenEmpty: true }, when);
 const fixedRows = { skipUnusedRows: false };
 

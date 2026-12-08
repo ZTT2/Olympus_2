@@ -6,7 +6,7 @@ namespace Olympus_2.Data;
 /// <summary>
 /// Small key/value settings kept in the database (not the settings file), so they travel with
 /// backups: <c>DefaultReleaseID</c>, <c>SuiteSeedCompleted</c>, <c>SuiteSeedLastError</c>,
-/// <c>SuiteSeedFallbacks</c>, <c>PracticeDefaultsCompleted</c>, <c>PracticeMakeTemplatesCompleted</c>, <c>PracticeShotTableCompleted</c>, <c>PracticeReportLayoutCompleted</c>, <c>PracticeDefaultsLastError</c>. The table exists only once the suite steps of
+/// <c>SuiteSeedFallbacks</c>, <c>PracticeDefaultsCompleted</c>, <c>PracticeMakeTemplatesCompleted</c>, <c>PracticeShotTableCompleted</c>, <c>PracticeReportLayoutCompleted</c>, <c>PracticeReportLeftoversCompleted</c>, <c>PracticeDefaultsLastError</c>. The table exists only once the suite steps of
 /// <see cref="DatabaseSchema.EnsureCreated(bool)"/> have run; reading before that answers null.
 /// </summary>
 public static class AppSettings
@@ -33,12 +33,19 @@ public static class AppSettings
     public const string PracticeShotTableCompleted = "PracticeShotTableCompleted";
 
     /// <summary>
-    /// Set when the practice defaults hold the report layout fixes of 2.51.4 (fixed-text and per-row Pass / Fail columns, one block per
+    /// Set when the practice defaults hold the report layout fixes of 2.55.1 (fixed-text and per-row Pass / Fail columns, one block per
     /// ultrasound transducer, merged cells, N/A for tests not performed): written with the practice defaults on a new database, or by the
     /// one-time step that publishes the changed suite and report template versions on a database that got the practice defaults before;
     /// <c>PracticeDefaults</c>.
     /// </summary>
     public const string PracticeReportLayoutCompleted = "PracticeReportLayoutCompleted";
+
+    /// <summary>
+    /// Set when the practice defaults hold the remaining report layout fixes of 2.56.1 (stereotactic readings at their decimals,
+    /// fluoroscopy notification gauges and body outline, NM results by detector column), the same way as
+    /// <see cref="PracticeReportLayoutCompleted"/>; <c>PracticeDefaults</c>.
+    /// </summary>
+    public const string PracticeReportLeftoversCompleted = "PracticeReportLeftoversCompleted";
 
     /// <summary>The message of the last failed practice defaults step (any of them), or no row.</summary>
     public const string PracticeDefaultsLastError = "PracticeDefaultsLastError";

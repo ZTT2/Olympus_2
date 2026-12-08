@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Stereo templates: Affirm Upright V10, Affirm Prone Biopsy V1, GE Serena V3.",
-    "contentHash": "aed0e6e8017920b215a0860d4152b864dea2c5597cf9269f56aa80326b72c661"
+    "contentHash": "957841b3618b2a759fe6bab8672b7b7bba2540f2ce6cd9ec258e30f9228223a6"
   },
   "layout": {
     "page": {
@@ -479,7 +479,8 @@
             "model | Model",
             "serial | Serial No."
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -523,7 +524,8 @@
             "kvp | kVp",
             "density | Density"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{unit.brand} != \"GE\"",
         "tags": [],
@@ -542,7 +544,8 @@
             "kvp | kVp",
             "density | Density"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{unit.brand} != \"GE\"",
         "tags": [],
@@ -561,7 +564,8 @@
             "kvp | kVp",
             "density | Density"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{unit.brand} != \"GE\"",
         "tags": [],
@@ -590,7 +594,8 @@
             "#row | Assembly Checks",
             "answer | Pass / Fail"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -670,7 +675,8 @@
             "corr | Corrected Deviation | mm",
             "sid | SID | cm"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -701,7 +707,8 @@
             "fermf | f(ERMF)",
             "corr | f(ERMF) Corrected | mm"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -717,7 +724,8 @@
             "#row | Pass / Fail",
             "answer | "
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -772,7 +780,8 @@
             "par | Bars Parallel to AC Axis | lp/mm",
             "perp | Bars Perpendicular to AC Axis | lp/mm"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -804,7 +813,8 @@
             "par | Bars Parallel to AC Axis | lp/mm",
             "perp | Bars Perpendicular to AC Axis | lp/mm"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -863,7 +873,8 @@
             "err | Error | %",
             "covp | COV | %"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -918,7 +929,8 @@
             "req | Minimum Allowed | mm Al",
             "hvl | Measured HVL | mm Al"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -988,7 +1000,8 @@
             "cnr | CNR Correction Factor",
             "corr | Corrected Pixel Value"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.aecContact.performed}",
         "tags": [],
@@ -1024,7 +1037,8 @@
             "cnr | CNR Correction Factor",
             "corr | Corrected Pixel Value"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.aecDbt.performed}",
         "tags": [],
@@ -1078,7 +1092,8 @@
             "kvp | kVp",
             "mas | mAs"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -1098,7 +1113,8 @@
             "dev | SD",
             "snr | SNR"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -1165,7 +1181,8 @@
             "expMr | Manual Exposure | mR",
             "mode | AEC Mode / Position"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.agd.performed}",
         "tags": [],
@@ -1182,7 +1199,8 @@
             "mas | mAs",
             "agd | AGD Displayed | mGy"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.agd.performed}",
         "tags": [],
@@ -1256,7 +1274,8 @@
             "expMr | Manual Exposure | mR",
             "mode | AEC Mode / Position"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.agdDbt.performed}",
         "tags": [],
@@ -1273,7 +1292,8 @@
             "mas | mAs",
             "agd | AGD Displayed | mGy"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.agdDbt.performed}",
         "tags": [],
@@ -1359,7 +1379,8 @@
                   "hvl | HVL | mm Al",
                   "expMr | Manual Exposure | mR"
                 ],
-                "skipUnusedRows": false
+                "skipUnusedRows": false,
+                "readingDecimals": true
               },
               "when": "{test.agdCedm.performed}",
               "tags": [],
@@ -1376,7 +1397,8 @@
                   "mas | mAs",
                   "agd | AGD Displayed | mGy"
                 ],
-                "skipUnusedRows": true
+                "skipUnusedRows": true,
+                "readingDecimals": true
               },
               "when": "{test.agdCedm.performed}",
               "tags": [],
@@ -1396,7 +1418,8 @@
                   "hvl | HVL | mm Al",
                   "expMr | Manual Exposure | mR"
                 ],
-                "skipUnusedRows": false
+                "skipUnusedRows": false,
+                "readingDecimals": true
               },
               "when": "{test.agdCedm.performed}",
               "tags": [],
@@ -1413,7 +1436,8 @@
                   "mas | mAs",
                   "agd | AGD Displayed | mGy"
                 ],
-                "skipUnusedRows": true
+                "skipUnusedRows": true,
+                "readingDecimals": true
               },
               "when": "{test.agdCedm.performed}",
               "tags": [],
@@ -1476,7 +1500,8 @@
             "serial | Serial Number",
             "type | Phantom Type"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -1511,7 +1536,8 @@
             "masses | Masses Seen",
             "comments | Comments"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": null,
         "tags": [],
@@ -1529,7 +1555,8 @@
             "step | Exp. Comp. Step",
             "ei | Exposure Index"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{unit.brand} != \"GE\"",
         "tags": [],
@@ -1547,7 +1574,8 @@
             "ww | Window Width",
             "wl | Window Level"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{unit.brand} = \"GE\"",
         "tags": [],
@@ -1582,7 +1610,8 @@
             "masses | Masses Seen",
             "comments | Comments"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.phantomIqDbt.performed}",
         "tags": [],
@@ -1601,7 +1630,8 @@
             "ei | Exposure Index",
             "slice | Image Slice Number"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "({test.phantomIqDbt.performed}) and ({unit.brand} != \"GE\")",
         "tags": [],
@@ -1620,7 +1650,8 @@
             "ww | Window Width",
             "wl | Window Level"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "({test.phantomIqDbt.performed}) and ({unit.brand} = \"GE\")",
         "tags": [],
@@ -1682,7 +1713,8 @@
             "answer | Pass / Fail",
             "comments | Comments"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.artifact.performed}",
         "tags": [],
@@ -1749,7 +1781,8 @@
             "z | Z | mm",
             "dev | Largest Deviation | mm"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.localization.performed}",
         "tags": [],
@@ -1814,7 +1847,8 @@
             "limit | Upper Limit",
             "over | Above Limit"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.geFlat2d.performed}",
         "tags": [],
@@ -1830,7 +1864,8 @@
             "#row | Check",
             "answer | Result"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geFlat2d.performed}",
         "tags": [],
@@ -1861,7 +1896,8 @@
             "limit | Upper Limit",
             "over | Above Limit"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.geFlat3d.performed}",
         "tags": [],
@@ -1892,7 +1928,8 @@
             "limit | Upper Limit",
             "over | Above Limit"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.geFlatCesm.performed}",
         "tags": [],
@@ -1908,7 +1945,8 @@
             "#row | Check",
             "answer | Result"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geFlatCesm.performed}",
         "tags": [],
@@ -1980,7 +2018,8 @@
             "answer | Pass / Fail",
             "comments | Comments"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geArtifact2d.performed}",
         "tags": [],
@@ -2010,7 +2049,8 @@
             "answer | Pass / Fail",
             "comments | Comments"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geArtifact3d.performed}",
         "tags": [],
@@ -2040,7 +2080,8 @@
             "answer | Pass / Fail",
             "comments | Comments"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geArtifactCesm.performed}",
         "tags": [],
@@ -2103,7 +2144,8 @@
             "masMax | mAs Upper Limit",
             "aop | AOP"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.geSnr.performed}",
         "tags": [],
@@ -2121,7 +2163,8 @@
             "lo | Lower Limit",
             "hi | Upper Limit"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.geSnr.performed}",
         "tags": [],
@@ -2195,7 +2238,8 @@
             "hvl | Measured HVL | mm Al",
             "gc | g x c Factor"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geAgd2d.performed}",
         "tags": [],
@@ -2215,7 +2259,8 @@
             "eseSys | ESE System | mGy",
             "agdSys | AGD System | mGy"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "readingDecimals": true
         },
         "when": "{test.geAgd2d.performed}",
         "tags": [],
@@ -2270,7 +2315,8 @@
             "hvl | HVL | mm Al",
             "gc | g x c Factor"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geAgd3d.performed}",
         "tags": [],
@@ -2328,7 +2374,8 @@
             "#row | Check",
             "answer | Result"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geNeedleGantry.performed}",
         "tags": [],
@@ -2381,7 +2428,8 @@
             "dy | ΔY | mm",
             "dz | ΔZ | mm"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "readingDecimals": true
         },
         "when": "{test.geLocalization.performed}",
         "tags": [],

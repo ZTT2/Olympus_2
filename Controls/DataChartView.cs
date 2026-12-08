@@ -90,9 +90,10 @@ public sealed class DataChartView : Control
 
         // The legend (more than one named series) and the fit labels take a row at the bottom.
         var legend = plot.Series.Select((s, i) => (s.Label, Brush: SeriesBrush(i))).Where(s => s.Label.Length > 0).ToList();
-        var showLegend = legend.Count > 1;
+        var showLegend = legend.Count > 1 && plot.Kind != "gauge";
         var height = Bounds.Height - (showLegend ? lineHeight + 4 : 0);
         if (plot.Kind == "numberLine") NumberLine(context, plot, Bounds.Width, height, ink, muted, limit);
+        else if (plot.Kind == "gauge") Gauge(context, plot, chart.YLabel, Bounds.Width, height, ink);
         else Cartesian(context, chart, Bounds.Width, height, ink, muted, grid, limit, lineHeight);
 
         if (showLegend)
@@ -265,6 +266,41 @@ public sealed class DataChartView : Control
             var brush = l.Style == "dashed" ? limit : muted;
             context.DrawLine(new Pen(brush, 1.5, l.Style == "dashed" ? new DashStyle(new double[] { 4, 3 }, 0) : null), new Point(x, axis - 5), new Point(x, axis + 10));
             DrawText(context, text, x, axis + 12 + lineHeight / 2 + tickRows[i] * lineHeight, brush);
+        }
+    }
+
+    /// <summary>A gauge: the report's half dial (<see cref="DataChartBlock.GaugeBands"/>), each band labelled outside the dial.</summary>
+    private void Gauge(DrawingContext context, ChartPlot plot, string unit, double width, double height, IBrush ink)
+    {
+        var bands = DataChartBlock.GaugeBands(plot);
+        if (bands.Count == 0) return;
+        var lineHeight = Label("0", ink).Height;
+        var cx = width / 2;
+        var cy = height - 6;
+        var outer = Math.Min(width / 2 - 110, height - lineHeight - 12);
+        if (outer < 12) return;
+        var inner = outer * 0.55;
+        var background = Brush("CardBackgroundColor");
+        foreach (var (from, to, label, value, series) in bands)
+        {
+            var (ax, ay) = DataChartBlock.DialPoint(cx, cy, outer, from);
+            var (bx, by) = DataChartBlock.DialPoint(cx, cy, outer, to);
+            var (ix, iy) = DataChartBlock.DialPoint(cx, cy, inner, to);
+            var (jx, jy) = DataChartBlock.DialPoint(cx, cy, inner, from);
+            var geometry = new StreamGeometry();
+            using (var g = geometry.Open())
+            {
+                g.BeginFigure(new Point(ax, ay), true);
+                g.ArcTo(new Point(bx, by), new Size(outer, outer), 0, false, SweepDirection.Clockwise);
+                g.LineTo(new Point(ix, iy));
+                g.ArcTo(new Point(jx, jy), new Size(inner, inner), 0, false, SweepDirection.CounterClockwise);
+                g.EndFigure(true);
+            }
+            context.DrawGeometry(SeriesBrush(series), new Pen(background, 1.5), geometry);
+            var mid = (from + to) / 2;
+            var (lx, ly) = DataChartBlock.DialPoint(cx, cy, outer + 8, mid);
+            DrawText(context, DataChartBlock.GaugeLabel(label, value, unit), lx, ly - (mid is >= 0.4 and <= 0.6 ? lineHeight / 2 : 0), ink,
+                mid < 0.4 ? "end" : mid > 0.6 ? "start" : "middle");
         }
     }
 

@@ -56,7 +56,7 @@ internal sealed class DataChartBlock : IBlockRenderer
                     });
             });
             var legend = plot.Series.Where(s => s.Label.Length > 0).ToList();
-            if (legend.Count > 1 || (legend.Count == 1 && plot.Kind != "numberLine" && (plot.Kind != "bar" || block.Flag("grouped"))))
+            if (plot.Kind != "gauge" && (legend.Count > 1 || (legend.Count == 1 && plot.Kind != "numberLine" && (plot.Kind != "bar" || block.Flag("grouped")))))
                 col.Item().PaddingTop(3).AlignCenter().Row(row =>
                 {
                     row.Spacing(10);
@@ -89,8 +89,8 @@ internal sealed class DataChartBlock : IBlockRenderer
         return Plot(block, scope, context.Layout.Styles.Accent);
     }
 
-    /// <summary>The chart kind of a block: scatter unless it names line, bar or numberLine.</summary>
-    internal static string KindOf(ReportBlock block) => block.Str("kind") is "line" or "bar" or "numberLine" ? block.Str("kind")! : "scatter";
+    /// <summary>The chart kind of a block: scatter unless it names line, bar, numberLine or gauge.</summary>
+    internal static string KindOf(ReportBlock block) => block.Str("kind") is "line" or "bar" or "numberLine" or "gauge" ? block.Str("kind")! : "scatter";
 
     /// <summary>
     /// The chart's series and lines evaluated in a given formula scope (the report's, or the testing dialog's live one); failing
@@ -278,6 +278,7 @@ internal sealed class DataChartBlock : IBlockRenderer
         var svg = new StringBuilder();
         svg.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{N(width)}\" height=\"{N(height)}\" viewBox=\"0 0 {N(width)} {N(height)}\">");
         if (plot.Kind == "numberLine") NumberLine(svg, plot, width, height);
+        else if (plot.Kind == "gauge") Gauge(svg, plot, block.Str("yLabel") ?? string.Empty, width, height);
         else Cartesian(svg, plot, block, width, height);
         svg.Append("</svg>");
         return svg.ToString();
@@ -489,6 +490,64 @@ internal sealed class DataChartBlock : IBlockRenderer
             var color = l.Style == "dashed" ? ReportStyle.FailColor : ReportStyle.Muted;
             Line(svg, x, axis - 4, x, axis + 8, color, 1, l.Style == "dashed");
             Text(svg, x, axis + 17 + tickRows[i] * 10, text, color: color);
+        }
+    }
+
+    /// <summary>
+    /// The bands of a gauge, in order: each series is a band of a half dial from the previous band's end (0 for the first) to its x,
+    /// as fractions of the last end, with its label and its value (y). Bands that do not move forward are left out.
+    /// </summary>
+    internal static IReadOnlyList<(double From, double To, string Label, double Value, int Series)> GaugeBands(ChartPlot plot)
+    {
+        var ends = plot.Series.Select((s, i) => (Series: i, s.Label, Point: s.Points.Count > 0 ? s.Points[0] : ((double, double)?)null))
+            .Where(b => b.Point is { } p && p.Item1 > 0 && double.IsFinite(p.Item2)).ToList();
+        var bands = new List<(double, double, string, double, int)>();
+        if (ends.Count == 0) return bands;
+        var max = ends.Max(b => b.Point!.Value.Item1);
+        var from = 0.0;
+        foreach (var (series, label, point) in ends)
+        {
+            var to = point!.Value.Item1 / max;
+            if (to <= from) continue;
+            bands.Add((from, to, label, point.Value.Item2, series));
+            from = to;
+        }
+        return bands;
+    }
+
+    /// <summary>A point on the half dial of a gauge: fraction 0 is the left end, 1 the right end, over the top.</summary>
+    internal static (double X, double Y) DialPoint(double cx, double cy, double radius, double fraction) =>
+        (cx - radius * Math.Cos(Math.PI * fraction), cy - radius * Math.Sin(Math.PI * fraction));
+
+    /// <summary>The label of a gauge band: its name and its value with the unit, e.g. "2 Gy: 12.5 min".</summary>
+    internal static string GaugeLabel(string label, double value, string unit) =>
+        (label.Length > 0 ? label + ": " : string.Empty) + value.ToString("0.#", CultureInfo.InvariantCulture) + (unit.Length > 0 ? " " + unit : string.Empty);
+
+    /// <summary>
+    /// A gauge: a half dial split into the series' bands (as the Excel's notification-value dials), each labelled outside the dial
+    /// with its name and value.
+    /// </summary>
+    private static void Gauge(StringBuilder svg, ChartPlot plot, string unit, double width, double height)
+    {
+        var bands = GaugeBands(plot);
+        if (bands.Count == 0) return;
+        var cx = width / 2;
+        var cy = height - 6;
+        var outer = Math.Min(width / 2 - 70, height - 24);
+        if (outer < 12) return;
+        var inner = outer * 0.55;
+        foreach (var (from, to, label, value, series) in bands)
+        {
+            var (ax, ay) = DialPoint(cx, cy, outer, from);
+            var (bx, by) = DialPoint(cx, cy, outer, to);
+            var (cx2, cy2) = DialPoint(cx, cy, inner, to);
+            var (dx, dy) = DialPoint(cx, cy, inner, from);
+            svg.Append($"<path d=\"M {N(ax)} {N(ay)} A {N(outer)} {N(outer)} 0 0 1 {N(bx)} {N(by)} L {N(cx2)} {N(cy2)} ")
+                .Append($"A {N(inner)} {N(inner)} 0 0 0 {N(dx)} {N(dy)} Z\" fill=\"{plot.Series[series].Color}\" stroke=\"#FFFFFF\" stroke-width=\"1.5\"/>");
+            var mid = (from + to) / 2;
+            var (lx, ly) = DialPoint(cx, cy, outer + 6, mid);
+            var anchor = mid < 0.4 ? "end" : mid > 0.6 ? "start" : "middle";
+            Text(svg, lx, ly - (anchor == "middle" ? 2 : 0), GaugeLabel(label, value, unit), anchor);
         }
     }
 

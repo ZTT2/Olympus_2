@@ -37,7 +37,7 @@ public sealed class PracticeBlocksTests
                 Rows = new PageRows { Mode = PageRows.Fixed, Labels = new() { "A", "B", "C", "D" } },
                 Columns =
                 {
-                    new PageColumn { Id = "lux", Label = "Lux", Unit = "lx", Kind = PageColumn.Reading },
+                    new PageColumn { Id = "lux", Label = "Lux", Unit = "lx", Kind = PageColumn.Reading, Decimals = 1 },
                     new PageColumn { Id = "calc", Label = "Calc", Kind = PageColumn.Calculated, Formula = "{lux} * 0.3315 - 14.423", Decimals = 1 },
                     new PageColumn { Id = "note", Label = "Note", Kind = PageColumn.Text }
                 }
@@ -231,6 +231,41 @@ public sealed class PracticeBlocksTests
     }
 
     [Fact]
+    public void Readings_print_as_typed_unless_the_block_asks_for_their_decimals()
+    {
+        Assert.Equal("100 Lux", Built(PageDataBlockOf())!.Rows[0][1]);
+        Assert.Equal("100.0 Lux", Built(PageDataBlockOf(",\"readingDecimals\":true"))!.Rows[0][1]);
+        Assert.Equal("bright", Built(PageDataBlockOf(",\"readingDecimals\":true"))!.Rows[2][3]);   // text as typed
+    }
+
+    [Fact]
+    public void A_turned_table_prints_a_row_per_column_and_a_column_per_row()
+    {
+        var table = Built(PageDataBlockOf(",\"transpose\":true,\"group\":[\"Results | 4\"]"))!;
+        Assert.Equal(new[] { "", "A", "C", "D" }, table.Headers);
+        Assert.Equal(new[] { "Brightness", "100 Lux", "250 Lux", "400 Lux" }, table.Rows[0]);
+        Assert.Equal(new[] { "Calc", "Note" }, table.Rows.Skip(1).Select(r => r[0]));
+        Assert.Equal(new[] { ("Results", 4) }, table.Groups.Select(g => (g.Header, g.Span)));
+        Assert.Contains("250Lux", Flat(Pages(Context(), PageDataBlockOf(",\"transpose\":true"))));
+    }
+
+    [Fact]
+    public void A_gauge_draws_a_band_per_series_up_to_its_end_labelled_with_its_value()
+    {
+        var block = ReportTestContext.Block("dataChart", "{\"kind\":\"gauge\",\"yLabel\":\"min\",\"series\":[\"2 Gy | 2 | 2000 / {data.light.t.lux.4}\",\"5 Gy | 5 | 5000 / {data.light.t.lux.4}\",\"15 Gy | 15 | 15000 / {data.light.t.lux.4}\"]}");
+        var plot = DataChartBlock.Plot(block, ReportPageData.Prepare(Context(), new ReportLayout { Body = { block } }));
+        var bands = DataChartBlock.GaugeBands(plot);
+        Assert.Equal(new[] { 0.0, 0.133333, 0.333333 }, bands.Select(b => System.Math.Round(b.From, 6)));
+        Assert.Equal(1.0, bands[^1].To);
+        var svg = DataChartBlock.Svg(plot, block, 300, 90);
+        Assert.Equal(3, svg.Split("<path").Length - 1);
+        Assert.Contains("2 Gy: 5 min", svg);        // 2000 / 400
+        Assert.Contains("15 Gy: 37.5 min", svg);
+        Assert.Equal("gauge", DataChartBlock.KindOf(block));
+        Assert.Null(ReportDataLines.SeriesProblem("2 Gy | 2 | 1000", "gauge"));
+    }
+
+    [Fact]
     public void Repeated_values_and_blanks_under_a_value_merge_into_one_cell()
     {
         IReadOnlyList<IReadOnlyList<string>> rows = new[] { new[] { "x", "a" }, new[] { "x", "" }, new[] { "y", "" }, new[] { "y", "b" } };
@@ -268,6 +303,7 @@ public sealed class PracticeBlocksTests
     [InlineData("line", "Readings | {data.light.t.lux} | {data.light.t.calc} | line")]
     [InlineData("bar", "Readings | | {data.light.t.lux}")]
     [InlineData("numberLine", "Mean | mean({data.light.t.calc})")]
+    [InlineData("gauge", "2 Gy | 2 | 2000 / {data.light.t.lux.4}")]
     public void Each_chart_kind_renders(string kind, string series)
     {
         var flat = Flat(Pages(Context(), Chart(kind, series, "Other | 1 | {test.kvp.result}")));

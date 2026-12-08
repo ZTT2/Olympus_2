@@ -181,7 +181,7 @@ public sealed class BlockPropertiesTests : IDisposable
         Assert.Equal("Data Chart", vm.Title);
         Assert.True(Field(vm, "series").IsList);
         Assert.True(Field(vm, "lines").IsList);
-        Assert.Equal(new[] { "scatter", "line", "bar", "numberLine" }, Field(vm, "kind").Choices);
+        Assert.Equal(new[] { "scatter", "line", "bar", "numberLine", "gauge" }, Field(vm, "kind").Choices);
 
         var table = Open(HostWith(Block("pageData", "b1")), "b1");
         Assert.True(Field(table, "columns").IsList);

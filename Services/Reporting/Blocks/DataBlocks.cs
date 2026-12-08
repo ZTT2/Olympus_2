@@ -134,7 +134,7 @@ internal sealed class PageDataBlock : IBlockRenderer
                 }
 
                 var text = ReportPageData.CellText(table.Cell(column.Id, row), column.Kind, decimals ?? column.Decimals,
-                    fixedRows ? PageDemoData.At(column.Defaults, row) : null, forceDecimals: decimals is not null);
+                    fixedRows ? PageDemoData.At(column.Defaults, row) : null, forceDecimals: decimals is not null || block.Flag("readingDecimals"));
                 cells.Add(text.Length > 0 && line.Suffix is { } suffix ? text + " " + suffix : text);
             }
             printed.Add(cells);
@@ -159,8 +159,32 @@ internal sealed class PageDataBlock : IBlockRenderer
             ids = ids.Where((_, i) => Keep(i)).ToList();
         }
 
+        if (block.Flag("transpose")) return Transpose(groups, headers, printed);
         var spans = Spans(printed, ids, block.Strings("mergeRepeated"), block.Strings("mergeBlanks"));
         return new PrintedPageData(groups, headers, wide, printed, spans);
+    }
+
+    /// <summary>
+    /// A table turned on its side (<c>transpose</c>), as the practice's NM sheets print a metric per row and a detector per column:
+    /// the first column's cells (the row labels) become the headers, after a blank corner, and every other column becomes a row
+    /// led by its header. One super-header that spanned the whole table spans the whole turned table; other super-headers are dropped.
+    /// </summary>
+    internal static PrintedPageData Transpose(IReadOnlyList<PageDataGroupLine> groups, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
+    {
+        var turnedHeaders = new List<string> { string.Empty };
+        turnedHeaders.AddRange(rows.Select(r => r.Count > 0 ? r[0] : string.Empty));
+        var turned = new List<IReadOnlyList<string>>();
+        for (var c = 1; c < headers.Count; c++)
+        {
+            var row = new List<string> { headers[c] };
+            row.AddRange(rows.Select(r => c < r.Count ? r[c] : string.Empty));
+            turned.Add(row);
+        }
+        var turnedGroups = groups.Count == 1 && groups[0].Span == headers.Count
+            ? new List<PageDataGroupLine> { groups[0] with { Span = turnedHeaders.Count } }
+            : new List<PageDataGroupLine>();
+        var wide = turnedHeaders.Select((_, i) => i == 0).ToList();
+        return new PrintedPageData(turnedGroups, turnedHeaders, wide, turned);
     }
 
     /// <summary>The ids of the columns whose <c>hideColumnWhen</c> condition is true for this test session (a condition that fails keeps the column).</summary>
@@ -232,7 +256,7 @@ internal sealed class PageDataBlock : IBlockRenderer
         {
             if (page.Definition.Cells.FirstOrDefault(c => c.Id == line.Id) is not { } cell) continue;
             var text = ReportPageData.CellText(page.Cells.TryGetValue(cell.Id, out var slot) ? slot : new CellSlot(), cell.Kind,
-                decimals ?? cell.Decimals, null, forceDecimals: decimals is not null);
+                decimals ?? cell.Decimals, null, forceDecimals: decimals is not null || block.Flag("readingDecimals"));
             if (text.Length > 0 && line.Suffix is { } suffix) text += " " + suffix;
             found.Add((line.Header ?? ReportContextBuilder.WithUnit(cell.Label ?? cell.Id, cell.Unit), text));
         }

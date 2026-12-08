@@ -52,9 +52,10 @@ public sealed record PracticeSuiteFile(string Modality, string SuiteFile, IReadO
 /// templates step uses the same check, since the files it reads are the current ones.
 /// </para>
 /// <para>
-/// A database that got the practice defaults before the report layout fixes of 2.51.4 gets them once the same way (marker
+/// A database that got the practice defaults before the report layout fixes of 2.55.1 gets them once the same way (marker
 /// <c>PracticeReportLayoutCompleted</c>): the changed suites (fluoroscopy) and report templates become new published versions in a new
-/// release, which becomes the practice default under the same rule.
+/// release, which becomes the practice default under the same rule. The fifth step (marker <c>PracticeReportLeftoversCompleted</c>, 2.56.1:
+/// stereotactic readings at their decimals, the fluoroscopy notification gauges and body outline, NM results by detector column) does the same.
 /// </para>
 /// </summary>
 public static class PracticeDefaults
@@ -139,13 +140,14 @@ public static class PracticeDefaults
 
     /// <summary>
     /// What is left to write on this database: "defaults" (everything), "make templates" (only the make templates), "shot table" (the
-    /// X-ray suites' one shot table), "report layout" (the report layout fixes of 2.51.4), or null. Every step publishes the current files, so a later marker is set with an earlier step.
+    /// X-ray suites' one shot table), "report layout" (the report layout fixes of 2.55.1), "report leftovers" (those of 2.56.1), or null. Every step publishes the current files, so a later marker is set with an earlier step.
     /// </summary>
     private static string? Step(SqliteConnection connection) =>
         AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) is null ? "defaults"
         : AppSettings.Get(connection, AppSettings.PracticeMakeTemplatesCompleted) is null ? "make templates"
         : AppSettings.Get(connection, AppSettings.PracticeShotTableCompleted) is null ? "shot table"
         : AppSettings.Get(connection, AppSettings.PracticeReportLayoutCompleted) is null ? "report layout"
+        : AppSettings.Get(connection, AppSettings.PracticeReportLeftoversCompleted) is null ? "report leftovers"
         : null;
 
     /// <summary>
@@ -206,7 +208,8 @@ public static class PracticeDefaults
                     "defaults" => Apply(transaction, plan, DateTime.UtcNow),
                     "make templates" => Republish(transaction, plan, DateTime.UtcNow, MakeTemplatesNotes),
                     "shot table" => Republish(transaction, plan, DateTime.UtcNow, ShotTableNotes),
-                    _ => Republish(transaction, plan, DateTime.UtcNow, ReportLayoutNotes)
+                    "report layout" => Republish(transaction, plan, DateTime.UtcNow, ReportLayoutNotes),
+                    _ => Republish(transaction, plan, DateTime.UtcNow, ReportLeftoversNotes)
                 };
                 transaction.Commit();
             }
@@ -218,7 +221,8 @@ public static class PracticeDefaults
                               $"{plan.Suites.Sum(s => s.Templates.Count).ToString(CultureInfo.InvariantCulture)} report templates ({makeTemplates} for specific makes), release '{releaseName}'",
                 "make templates" => $"Practice defaults' make templates added: {makeTemplates} templates for specific makes, release '{releaseName}'",
                 "shot table" => $"Practice defaults' X-ray shot table added: the X-ray suites and report templates are published again, release '{releaseName}'",
-                _ => $"Practice defaults' report layout fixes added: the changed suites and report templates are published again, release '{releaseName}'"
+                "report layout" => $"Practice defaults' report layout fixes added: the changed suites and report templates are published again, release '{releaseName}'",
+                _ => $"Practice defaults' remaining report layout fixes added: the changed suites and report templates are published again, release '{releaseName}'"
             });
             return LastResult = new SeedResult(SeedOutcome.Seeded);
         }
@@ -301,6 +305,10 @@ public static class PracticeDefaults
                                              "specific makes. The reports follow the practice's Excel pages more closely: Pass Criteria and per-row Pass / Fail " +
                                              "columns, one block per ultrasound transducer, merged cells, and N/A for a test not performed.";
 
+    private const string ReportLeftoversNotes = "The practice's own test suites and test report templates, built into Olympus, with the templates for " +
+                                                "specific makes. Stereotactic readings print at their decimals, the fluoroscopy notification values are gauges with the " +
+                                                "body outline beside the rate chart, and the NM results print a metric per row and a detector per column, as in the Excel.";
+
     private const string MakeTemplatesNotes = "The practice's own test suites and test report templates, built into Olympus, with the templates " +
                                               "for specific makes: Siemens and GE mammography units and GE and Hologic DEXA units get their own test report.";
 
@@ -337,7 +345,8 @@ public static class PracticeDefaults
         var stamp = now.ToString("O", CultureInfo.InvariantCulture);
         AppSettings.Remove(t, AppSettings.PracticeDefaultsLastError);
         if (defaults) AppSettings.Set(t, AppSettings.PracticeDefaultsCompleted, stamp);
-        foreach (var marker in new[] { AppSettings.PracticeMakeTemplatesCompleted, AppSettings.PracticeShotTableCompleted, AppSettings.PracticeReportLayoutCompleted })
+        foreach (var marker in new[] { AppSettings.PracticeMakeTemplatesCompleted, AppSettings.PracticeShotTableCompleted, AppSettings.PracticeReportLayoutCompleted,
+                     AppSettings.PracticeReportLeftoversCompleted })
             if (defaults || AppSettings.Get(t, marker) is null) AppSettings.Set(t, marker, stamp);
     }
 

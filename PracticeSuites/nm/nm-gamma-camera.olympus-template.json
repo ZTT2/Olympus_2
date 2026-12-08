@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Siemens V6, GE V3, CardioMD, Digirad, GE CZT, GE MBI and D-SPECT gamma camera templates.",
-    "contentHash": "9093bb21e6d5d6089958627249d24dc668b33e4a117ec4101b247fe62512ad06"
+    "contentHash": "3220e7421f2c79939df0b4a72a8070dec168b79a006d6000a7a0f8f43dca1d90"
   },
   "layout": {
     "page": {
@@ -446,7 +446,8 @@
           "group": [
             "Results | 8"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ({unit.brand} = \"GE\")",
         "tags": [],
@@ -477,7 +478,8 @@
           "group": [
             "Results | 3"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
         "tags": [],
@@ -511,7 +513,8 @@
           "group": [
             "Results | 6"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "({test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}) and ((not ({unit.brand} = \"GE\")) and (not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")))",
         "tags": [],
@@ -636,7 +639,8 @@
           "group": [
             "Results | 8"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and (({unit.brand} = \"GE\") and (not ({unit.model} = \"MyoSPECT\" or {unit.model} = \"MyoSPECT ES\" or {unit.model} = \"Discovery NM 530c\" or {unit.model} = \"Discovery NM/CT 570c\" or {unit.model} = \"Discovery NM 570c\" or {unit.model} = \"Alcyone\")))",
         "tags": [],
@@ -667,7 +671,8 @@
           "group": [
             "Results | 3"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")",
         "tags": [],
@@ -699,7 +704,8 @@
           "group": [
             "Results | 4"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ({unit.brand} = \"Digirad\")",
         "tags": [],
@@ -733,7 +739,8 @@
           "group": [
             "Results | 6"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "({test.systemUniformity.performed} or {test.systemArtifacts.performed}) and ((not ({unit.brand} = \"GE\")) and ((not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\")) and (not ({unit.brand} = \"Digirad\"))))",
         "tags": [],
@@ -1689,7 +1696,8 @@
           "group": [
             "Results | 5"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "{test.sensitivity.performed}",
         "tags": [],
@@ -1722,7 +1730,8 @@
           "group": [
             "Results | 5"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "{test.sensitivityAir.performed}",
         "tags": [],
@@ -1836,7 +1845,8 @@
           "group": [
             "Results | 4"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "{test.energyRes.performed} and not (({test.energyRes.performed}) and ({unit.brand} = \"Siemens\" or {unit.brand} = \"Philips\") and not ({unit.model} = \"CardioMD\" or {unit.model} = \"c.cam\"))",
         "tags": [],
@@ -2069,7 +2079,8 @@
           "group": [
             "Results | 2"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "transpose": true
         },
         "when": "{test.countRate.performed}",
         "tags": [],
