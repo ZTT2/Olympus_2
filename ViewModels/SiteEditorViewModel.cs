@@ -9,6 +9,7 @@ using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
+using Olympus_2.Services.Maps;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -25,16 +26,21 @@ public partial class SiteEditorViewModel : ViewModelBase
     private string? _testStatus;
     private bool _photoChanged;
 
-    public SiteEditorViewModel(DialogManager dialog, Sites? site)
+    /// <param name="geocoder">Find from Address's geocoder; default the app's (tests pass one with a fake handler).</param>
+    public SiteEditorViewModel(DialogManager dialog, Sites? site, Geocoder? geocoder = null)
     {
         _dialog = dialog;
         _existing = site;
+        Location = new SiteLocationEditorViewModel(geocoder ?? Geocoder.ForApp(), () => SiteLocation.Address(Al1, Al2, City, State, Zip));
         ChangedBanner = new RecordChangedBannerViewModel("Sites", site?.SiteID, ReloadFromDatabase);
         if (site is not null) Fill(site);
     }
 
     /// <summary>"Changed on another computer by …. Reload" while this site is open (3b W6).</summary>
     public RecordChangedBannerViewModel ChangedBanner { get; }
+
+    /// <summary>The Latitude and Longitude fields with Find from Address (the Site Map's pins).</summary>
+    public SiteLocationEditorViewModel Location { get; }
 
     private void Fill(Sites site)
     {
@@ -48,6 +54,7 @@ public partial class SiteEditorViewModel : ViewModelBase
         Shortcode = site.Shortcode;
         FacilityName = site.FacilityName;
         Owner = site.Owner;
+        Location.Fill(site.Latitude, site.Longitude);
 
         // Show the current photo.
         var previous = Photo;
@@ -137,6 +144,12 @@ public partial class SiteEditorViewModel : ViewModelBase
             return;
         }
 
+        if (!Location.TryRead(out var latitude, out var longitude))
+        {
+            ValidationMessage = Location.LatitudeError ?? Location.LongitudeError;
+            return;
+        }
+
         // Work on a copy: the site in the list changes only after the save succeeded.
         var site = _existing?.Clone() ?? new Sites();
         site.Name = Name?.Trim();
@@ -148,6 +161,8 @@ public partial class SiteEditorViewModel : ViewModelBase
         site.Shortcode = Shortcode?.Trim();
         site.FacilityName = FacilityName?.Trim();
         site.Owner = Owner?.Trim();
+        site.Latitude = latitude;
+        site.Longitude = longitude;
         if (!IsNew) site.CurrentTestStatus = _testStatus;
 
         // A new file name for each new photo: a refused or failed save never replaces another site's photo file.

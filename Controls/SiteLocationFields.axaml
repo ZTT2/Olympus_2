@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d"
+             x:DataType="vm:SiteLocationEditorViewModel"
+             x:Class="Olympus_2.Controls.SiteLocationFields">
+
+    <!-- A site's Latitude and Longitude with Find from Address (the site editor and the Site Map's Add location panel).
+         Placed as <controls:SiteLocationFields DataContext="{Binding Location}" />. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
+            <TextBox Grid.Row="0" Grid.Column="0" PlaceholderText="e.g. 40.7128" shadUi:ControlAssist.Label="Latitude" AutomationProperties.Name="Latitude"
+                     Text="{Binding LatitudeText}"
+                     Classes.Error="{Binding LatitudeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding LatitudeError}"
+                       IsVisible="{Binding LatitudeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBox Grid.Row="0" Grid.Column="1" PlaceholderText="e.g. -74.006" shadUi:ControlAssist.Label="Longitude" AutomationProperties.Name="Longitude"
+                     Text="{Binding LongitudeText}"
+                     Classes.Error="{Binding LongitudeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="ErrorText" TextWrapping="Wrap" Text="{Binding LongitudeError}"
+                       IsVisible="{Binding LongitudeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button Grid.Row="0" Grid.Column="2" Classes="Outline" VerticalAlignment="Bottom"
+                    Command="{Binding FindFromAddressCommand}"
+                    ToolTip.Tip="Look up the coordinates of the address above on OpenStreetMap (only the address is sent)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Search" />
+                    <TextBlock Text="Find from Address" />
+                </StackPanel>
+            </Button>
+        </Grid>
+        <TextBlock Classes="Hint" Text="Looking up the address…" IsVisible="{Binding IsFinding}" />
+        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding FindMessage}"
+                   IsVisible="{Binding FindMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <!-- The place found: used only after Use This Location -->
+        <Border Classes="Callout" IsVisible="{Binding HasFound}">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding FoundText}" />
+                <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Content="Discard" Command="{Binding DiscardFoundCommand}" />
+                <Button Grid.Column="2" VerticalAlignment="Center" Command="{Binding UseFoundCommand}"
+                        ToolTip.Tip="Put these coordinates in the Latitude and Longitude fields">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Check" />
+                        <TextBlock Text="Use This Location" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+        <TextBlock Classes="Hint" Text="Geocoding © OpenStreetMap contributors (Nominatim)"
+                   IsVisible="{Binding HasFound}" />
+    </StackPanel>
+</UserControl>

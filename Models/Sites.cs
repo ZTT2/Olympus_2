@@ -15,6 +15,15 @@ public class Sites
     public string? FacilityName { get; set; }
     public string? Owner { get; set; }
 
+    /// <summary>The site's latitude in degrees (WGS 84, north positive), for the Site Map; null when not set.</summary>
+    public double? Latitude { get; set; }
+
+    /// <summary>The site's longitude in degrees (WGS 84, east positive); null when not set.</summary>
+    public double? Longitude { get; set; }
+
+    /// <summary>True when the site has both coordinates (it can be shown on the Site Map).</summary>
+    public bool HasLocation => Latitude is not null && Longitude is not null;
+
     /// <summary>A new object with every property copied: an editor works on this and writes it back with <see cref="CopyFrom"/> only after the save succeeded.</summary>
     public Sites Clone()
     {
@@ -38,5 +47,7 @@ public class Sites
         Shortcode = other.Shortcode;
         FacilityName = other.FacilityName;
         Owner = other.Owner;
+        Latitude = other.Latitude;
+        Longitude = other.Longitude;
     }
 }

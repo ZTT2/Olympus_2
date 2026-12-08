@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
+             x:Class="Olympus_2.Views.SiteMapView"
+             x:DataType="vm:SiteMapViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Site Map"
+                                   Lead="Sites with a location, coloured by their most urgent unit: red overdue or awaiting retest or service, amber due within 30 days or under way, green done. Click a pin to open the site in Site Workspace."
+                                   CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <!-- Filters -->
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox Grid.Column="0" MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Physicist"
+                              ItemsSource="{Binding PhysicistChoices}" SelectedItem="{Binding SelectedPhysicist, Mode=TwoWay}"
+                              ToolTip.Tip="Only the sites of this primary physicist" />
+                    <CheckBox Grid.Column="1" VerticalAlignment="Center" Content="Due within 30 days" IsChecked="{Binding DueWithin30Days}"
+                              ToolTip.Tip="Only sites with a unit overdue or due within 30 days" />
+                    <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Summary}" />
+                </Grid>
+
+                <!-- The map: drag to pan, wheel or + / - to zoom -->
+                <Border Classes="Panel" Height="{DynamicResource SiteMapHeight}">
+                    <Grid>
+                        <controls:SiteMapCanvas x:Name="Map" Viewport="{Binding Viewport}" Pins="{Binding Pins}" TileSource="{Binding TileSource}"
+                                                PinCommand="{Binding OpenSiteCommand}" AutomationProperties.Name="Site Map" />
+                        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Outline IconButton" AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in" Command="{Binding ZoomInCommand}">
+                                <LucideIcon Kind="Plus" />
+                            </Button>
+                            <Button Classes="Outline IconButton" AutomationProperties.Name="Zoom out" ToolTip.Tip="Zoom out" Command="{Binding ZoomOutCommand}">
+                                <LucideIcon Kind="Minus" />
+                            </Button>
+                            <Button Classes="Outline IconButton" AutomationProperties.Name="Show all" ToolTip.Tip="Show every site on the map" Command="{Binding FitCommand}">
+                                <LucideIcon Kind="Maximize" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Sites without coordinates -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasMissing}">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="SITES WITHOUT A LOCATION" />
+                        <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding IsFindingAll}" Content="Stop" Command="{Binding CancelFindAllCommand}" />
+                        <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanFindAllMissing}" Command="{Binding FindAllMissingCommand}"
+                                ToolTip.Tip="Look up every site without a location from its address on OpenStreetMap (one a second; only the addresses are sent) and save what is found">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Search" />
+                                <TextBlock Text="Find All Missing" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FindAllProgress}"
+                               IsVisible="{Binding FindAllProgress, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl ItemsSource="{Binding Missing}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:SiteWithoutLocation">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                        <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding AddressText}" />
+                                        <Button Grid.Column="2" Classes="Outline" VerticalAlignment="Center"
+                                                IsVisible="{Binding $parent[UserControl].((vm:SiteMapViewModel)DataContext).CanEditLocations}"
+                                                ToolTip.Tip="Enter this site's coordinates, or find them from its address"
+                                                Command="{Binding $parent[UserControl].((vm:SiteMapViewModel)DataContext).StartAddLocationCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="MapPinPlus" />
+                                                <TextBlock Text="Add Location" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <Rectangle Classes="HDivider Subtle" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Add Location: the site picked above, its coordinates, then Save or Cancel -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsLocating}">
+                    <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding LocatingTitle}" />
+                    <controls:SiteLocationFields DataContext="{Binding Location}" />
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Column="0" Classes="ErrorText" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding LocationMessage}"
+                                   IsVisible="{Binding LocationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <Button Grid.Column="1" Classes="Outline" Content="Cancel" Command="{Binding CancelAddLocationCommand}" />
+                        <Button Grid.Column="2" Command="{Binding SaveLocationCommand}" ToolTip.Tip="Save the coordinates to the site (recorded in the audit trail)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Save" />
+                                <TextBlock Text="Save Location" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

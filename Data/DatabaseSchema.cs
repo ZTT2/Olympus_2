@@ -130,6 +130,9 @@ public static class DatabaseSchema
                 ("RetiredDate", "DATETIME"), ("RetiredReason", "TEXT"), ("ReplacedByUnitID", "INTEGER"));
             Db.Execute(connection, IndexesSql);
 
+            // 2.61: a site's coordinates for the Site Map (degrees, WGS 84; synced like the other Sites columns).
+            Db.EnsureColumns(connection, "Sites", ("Latitude", "REAL"), ("Longitude", "REAL"));
+
             // A client account marked as a site technologist enters Daily QC for its sites (D305; administrators set it).
             Db.EnsureColumns(connection, "Users", ("CanEnterDailyQc", "INTEGER NOT NULL DEFAULT 0"));
 
