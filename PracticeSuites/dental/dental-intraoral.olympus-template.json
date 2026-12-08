@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's dental Excel templates.",
-    "contentHash": "b1277b4b8a796778d47fc7d80db8d1f2de3e577c912125098194bd8cc49107d2"
+    "contentHash": "ba3b2453adf7d1714ab4260aec4f4ccc257f564c97d45b73f977b50a237fd092"
   },
   "layout": {
     "page": {
@@ -587,7 +587,8 @@
           "filter": "section",
           "section": "Generator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -685,7 +686,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -899,7 +901,8 @@
           "filter": "section",
           "section": "Output",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],

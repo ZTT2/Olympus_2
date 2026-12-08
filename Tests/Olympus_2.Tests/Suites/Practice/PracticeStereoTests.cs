@@ -111,4 +111,13 @@ public class PracticeStereoTests
         Assert.DoesNotContain("Automatic Exposure Control (AEC) Function Performance", text);
         Assert.DoesNotContain("Contrast Enhanced Digital Mammography (CEDM) Option", text);
     }
+
+    [Fact]
+    public void The_summary_fits_on_one_page_as_the_Excel_does()
+    {
+        var c = PracticeHarness.Case(Folder, "stx-upright-01");
+        var (_, pages) = PracticeHarness.Render(Folder, "stereo.olympus-template.json", Modalities.MammoStereotactic, PracticeHarness.Evaluate(Folder, c));
+        Assert.Contains("TEST RESULTS SUMMARY", pages[1]);
+        Assert.Contains("Stereotactic Equipment Evaluation", pages[2]);   // the body starts on the page after the summary
+    }
 }

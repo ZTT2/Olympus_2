@@ -193,6 +193,70 @@ public sealed class PracticeBlocksTests
         Assert.DoesNotContain("GHOST", Flat(Pages(ReportTestContext.Sample(), missing, Text("AFTER", id: "b2"))));
     }
 
+    private static PrintedPageData? Built(ReportBlock block, ReportContext? context = null) =>
+        PageDataBlock.Build(block, ReportPageData.Prepare(context ?? Context(), new ReportLayout { Body = { block } }));
+
+    [Fact]
+    public void One_row_prints_only_that_row_and_an_unused_row_prints_nothing()
+    {
+        Assert.Equal(new[] { "C" }, Built(PageDataBlockOf(",\"row\":3"))!.Rows.Select(r => r[0]));
+        Assert.Null(Built(PageDataBlockOf(",\"row\":2")));   // row B has no readings
+        var flat = Flat(Pages(Context(), PageDataBlockOf(",\"row\":2,\"hideWhenEmpty\":true"), Text("AFTER", id: "b2")));
+        Assert.DoesNotContain("LIGHTCHECK", flat);
+        Assert.Contains("AFTER", flat);
+    }
+
+    [Fact]
+    public void A_fixed_text_column_prints_its_text_on_every_row()
+    {
+        var block = ReportTestContext.Block("pageData", "{\"page\":\"light\",\"table\":\"t\",\"columns\":[\"#row\",\"lux\",\"=± 5 % | Pass Criteria\"]}");
+        var table = Built(block)!;
+        Assert.Equal(new[] { "Row", "Lux (lx)", "Pass Criteria" }, table.Headers);
+        Assert.All(table.Rows, r => Assert.Equal("± 5 %", r[2]));
+        Assert.DoesNotContain(TemplateValidator.Validate(new ReportLayout { Body = { block } }, "Any", Context().Suite), p => p.Message.Contains("column"));
+    }
+
+    [Fact]
+    public void A_blank_column_or_one_whose_condition_holds_is_left_out_and_its_super_header_narrows()
+    {
+        // Row A has no note: the Note column is left out, and the "Other" super-header over Calc and Note spans one column.
+        var table = Built(PageDataBlockOf(",\"row\":1,\"hideBlankColumns\":[\"note\"],\"group\":[\"Readings | 2\",\"Other | 2\"]"))!;
+        Assert.Equal(new[] { "Position", "Brightness", "Calc" }, table.Headers);
+        Assert.Equal(new[] { ("Readings", 2), ("Other", 1) }, table.Groups.Select(g => (g.Header, g.Span)));
+        // Row D has one: the column stays.
+        Assert.Contains("Note", Built(PageDataBlockOf(",\"row\":4,\"hideBlankColumns\":[\"note\"]"))!.Headers);
+
+        Assert.DoesNotContain("Calc", Built(PageDataBlockOf(",\"hideColumnWhen\":[\"calc | 1 = 1\"]"))!.Headers);
+        Assert.Contains("Calc", Built(PageDataBlockOf(",\"hideColumnWhen\":[\"calc | 1 = 2\"]"))!.Headers);
+    }
+
+    [Fact]
+    public void Repeated_values_and_blanks_under_a_value_merge_into_one_cell()
+    {
+        IReadOnlyList<IReadOnlyList<string>> rows = new[] { new[] { "x", "a" }, new[] { "x", "" }, new[] { "y", "" }, new[] { "y", "b" } };
+        var spans = PageDataBlock.Spans(rows, new[] { "c1", "c2" }, new[] { "c1" }, new[] { "c2" })!;
+        Assert.Equal(new[] { 2, 0, 2, 0 }, spans.Select(r => r[0]));
+        Assert.Equal(new[] { 3, 0, 0, 1 }, spans.Select(r => r[1]));
+        Assert.Null(PageDataBlock.Spans(rows, new[] { "c1", "c2" }, Array.Empty<string>(), Array.Empty<string>()));
+
+        // Drawn: rows A to D with B blank; Lux merges B into A, and the PDF still renders every value.
+        var flat = Flat(Pages(Context(), PageDataBlockOf(",\"skipUnusedRows\":false,\"mergeBlanks\":[\"lux\"],\"mergeRepeated\":[\"calc\"]")));
+        Assert.Contains("100Lux", flat);
+        Assert.Contains("400Lux", flat);
+    }
+
+    [Fact]
+    public void A_summary_table_prints_its_text_for_a_test_not_performed_and_takes_indented_and_compact_rows()
+    {
+        var standard = ReportTestContext.Block("summaryTable", "{\"columns\":[\"test\",\"status\"],\"notPerformedText\":\"N/A\"}");
+        var flat = Flat(Pages(Context(), standard));
+        Assert.Contains("N/A", flat);
+        Assert.DoesNotContain("Notperformed", flat);
+
+        var practice = ReportTestContext.Block("summaryTable", "{\"columns\":[\"test\",\"status\"],\"style\":\"practice\",\"indent\":[\"hvl\"],\"compact\":true}");
+        Assert.Contains("N/A", Flat(Pages(Context(), practice)));
+    }
+
     // ------------------------------------------------------------------ data chart
 
     private static ReportBlock Chart(string kind, params string[] series) => ReportTestContext.Block("dataChart",

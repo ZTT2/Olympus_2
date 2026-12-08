@@ -13,10 +13,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const TITLE = "DEXA Physics Evaluation";
 const full = { skipUnusedRows: false };   // typed tables print every row, as the Excel does
 
-// A test the physicist marks Not performed hides its section (heading, table and results).
-const section = (k, id, title, table, results = title) => {
+// A test the physicist marks Not performed hides its section (heading and table). The Excel's Test Results sheet prints the tables
+// only: the results are on the summary page, so the sections carry no Test / Result / Limits / Status table.
+const section = (k, id, title, table) => {
   const when = k.performed(id);
-  return [k.heading(title, 2, when), ...table(when), k.results(results, when)];
+  return [k.heading(title, 2, when), ...table(when)];
 };
 const scatter = (k, id) => section(k, id, "Radiation Scatter Measurements", (when) => [
   k.pageData("scatter", "rows", ["#row | Location", "rate | Highest Measured Rate (mR/hr)", "operator | Operator Station Beyond Required Distance"], [], when, full)]);
@@ -31,7 +32,8 @@ const scatter = (k, id) => section(k, id, "Radiation Scatter Measurements", (whe
       k.pageData("results", "total", ["#row | Region", "area | Area (cm²)", "bmc | BMC (g)", "bmd | BMD (g/cm2)"], [], when, full),
       k.pageCells("geMedium", ["bmdMedium | BMD Medium (3.000 mA) (g/cm²)", "deviation | Deviation (%)"], when, { cellLayout: "row" })]),
     ...section(k, "geBmdCal", "BMD Calibration", (when) => [
-      k.pageData("geCal", "rows", ["#row | Test", "avg | Mean (g/cm²)", "covPct | COV (%)", "result | Pass / Fail"], [], when, full)]),
+      // The Excel merges one COV cell beside BMD High; the COV entered on the first row prints across the rows under it.
+      k.pageData("geCal", "rows", ["#row | Test", "avg | Mean (g/cm²)", "covPct | COV (%)", "result | Pass / Fail"], [], when, { ...full, mergeBlanks: ["covPct"] })]),
     ...section(k, "geComp", "Composition Calibration", (when) => [
       k.pageData("geComp", "rows", ["#row | Test", "lower | Lower Limit", "avg | Mean", "upper | Upper Limit", "qc | QC Result"], [], when, full)]),
     ...scatter(k, "geScatter"),

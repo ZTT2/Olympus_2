@@ -212,4 +212,17 @@ public class PracticeDexaTests
         Assert.DoesNotContain("BMD Calibration", text);
         Assert.DoesNotContain("Quality Assurance Summary", text);
     }
+
+    [Fact]
+    public void The_sections_print_only_their_tables_as_the_Excel_does()
+    {
+        foreach (var c in PracticeHarness.Cases(Folder))
+        {
+            var id = c.GetProperty("case").GetString()!;
+            var template = id.Contains("hologic", StringComparison.OrdinalIgnoreCase) ? "dexa-hologic.olympus-template.json" : "dexa-ge.olympus-template.json";
+            var run = PracticeHarness.Evaluate(Folder, c);
+            var (_, pages) = PracticeHarness.Render(Folder, template, Modalities.DEXA, run);
+            Assert.DoesNotContain("Limits", string.Join("\n", pages.Skip(2)));   // no Test / Result / Limits / Status table after the summary
+        }
+    }
 }

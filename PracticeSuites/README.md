@@ -216,10 +216,11 @@ sheets that has a Comments box (the two checklists, kVp, HVL, ESE, maximum rate,
 a `notes` block (`source: "page"`) that prints it when filled; the Mini C-Arm template has none on its ESE sheet, so none there. The mini ESE headers are shortened
 (units in a caption) so they do not wrap mid-word. Image-quality history years print as whole numbers (automatic).
 
-Gaps against the Excel: the notification-value gauges are bar charts (minutes to 2, 5, 15 Gy); merged category cells in the physical checklist repeat per row; the Cine row
-prints only when it has readings; the Excel's "Pass Criteria" text column for kVp (± 5 %), ESE (± 35 %) and image quality is not printed (the limits are in the results table); no
-mA column on the kVp table; the body outline sits on the notification page; "Not performed" wraps in the summary; the Radiographic O-Arm sections have no comments boxes or
-per-row Pass / Fail.
+Closed in 2.51.4: the physical checklist merges its repeated category cells (`mergeRepeated`); the kVp, ESE and image quality tables print the Excel's
+"Pass Criteria" column (± 5 %, ± 35 %, ≥ 24 mesh, ≤ 3.1 mm: fixed-text columns); the kVp table has the tube current column (a new reading `generator.stations.cur`, not
+read by any formula); a test not performed prints N/A in the section results; the Radiographic O-Arm tables print a Pass / Fail per row and each section has its Comments box.
+Gaps against the Excel: the notification-value gauges are bar charts (minutes to 2, 5, 15 Gy); the Cine row prints only when it has readings; the body outline sits on the
+notification page.
 
 ## MRI (`mri/`)
 
@@ -308,11 +309,10 @@ Where the suite deliberately differs from the Excel (the template types most Pas
 | Mechanical inspection comments | A Comments column per component | Printed as a Comments column |
 | Column result prints | "Pass" / "Fail" text | Text calculated columns: the geometric accuracy, R&C and image display result columns print Pass / Fail under the "Within Limit" / "All Targets Observed" / "Within Limits" headers. The spare "Findings noted" columns of the choice tables are gone (a table of choices needs no reading column) |
 
-Gaps against the Excel: the Excel prints a block per transducer, the report prints one table per group of columns with a row per transducer
-(a page data block cannot print one row at a time); the transducer model is printed in the first table only, later tables are keyed by
-transducer number; the Pass/Fail printed per transducer in the inventory is its overall result; the monitor password note and the per-transducer
-Comments boxes: the inventory box, the transducer evaluation box and the image display box are one-row Comments tables, printed under their sections when filled in (the inventory also prints its Comments column). The summary's Transducer Evaluation sub-rows are not indented and the
-instruments panel lists the session's instruments (the Excel prints one fixed instrument line): both are the shared summary page.
+Since 2.51.4 the report prints a block per transducer, as the Excel does: "Transducer n" with its inventory line, then its uniformity and sensitivity,
+geometric accuracy, resolution and contrast rows and its Pass / Fail results (each table prints row n only, `pageData.row`; an unused transducer prints nothing),
+and the summary prints the transducer tests as sub-rows of Transducer Evaluation (`indent`). Gaps against the Excel: the Pass/Fail printed per transducer in the inventory is its overall result; the monitor password note and the per-transducer
+Comments boxes: the inventory box, the transducer evaluation box and the image display box are one-row Comments tables, printed under their sections when filled in (the inventory also prints its Comments column). The instruments panel lists the session's instruments (the Excel prints one fixed instrument line): it is the shared summary page.
 
 ## Mammography (`mammo/`): design and differences from the Excel
 
@@ -402,7 +402,7 @@ its luminance readings from the V8 workbook because V9 leaves them blank). The D
 numeric tests, the two-monitor workstation, the ACR matching test and every Fail and boundary value are covered by hand-built cases marked SYNTHETIC in `origin`,
 with expected values worked out from the Excel's printed limits. `untouched-*` cases check that nothing passes with no entry.
 
-Gaps: report blocks cannot hide the Monitor 2 column of an item table on a single-monitor workstation (it prints N/A).
+Since 2.51.4 the item tables leave out the Monitor 2 column on a single-monitor workstation (every answer N/A or blank: `hideBlankColumns`).
 ## Nuclear Medicine (`nm/`)
 
 Gamma camera: one suite, `nm-gamma-camera.olympus-suite.json` (37 tests, 19 input pages), built by `build-suites.mjs`; PET:
@@ -605,7 +605,7 @@ The V6 template holds no trend readings and no DEXA results, so those tests are 
 
 Cleanup: the choice-only tables (GE QA summary, Hologic body composition calibration) no longer carry a spare "Findings noted" column, and the Hologic trend table prints the Excel's "< ±1.5 %" column as a Pass / Fail text ("Within Limit"). Neither Test Results sheet has a Comments box (only the Summary, which the kit prints).
 
-Gaps against the Excel: the Summary sheet's Unfors serial numbers come from the instruments list; the report also prints a Test / Result / Limits / Status table under each section; the GE COV is entered per row (the Excel merges one COV cell next to BMD High in the sample), so the Medium and Low COV cells print as blanks.
+Gaps against the Excel: the Summary sheet's Unfors serial numbers come from the instruments list. Since 2.51.4 the sections print their tables only (no Test / Result / Limits / Status table, as the Excel), and the GE COV entered beside BMD High prints as one merged cell over the Medium and Low rows (`mergeBlanks`).
 ## Cabinet X-ray (`cabinet/`)
 
 The three Excel templates have no macros and no Data Entry sheet: the only switches are hand-made. The Brevera template hides the tube
@@ -734,8 +734,7 @@ extends the fixture (idempotent); `tools/extract-golden.py` rebuilds the origina
 Cleanup: the panoramic kVp, timer and HVL tables print per-row Pass / Fail as the intraoral ones do; the checklist, filtration, program, CBCT visual, collimation, artifact and judgement tables are
 choice or text only (no spare "Findings noted" column). The panoramic and CBCT forms have no Comments boxes (they are not Excel templates).
 
-Gaps: iCAT-only and Carestream-only tests appear on the summary as Not performed for the other make;
-the panoramic kV, timer, HVL, reproducibility and dose tests have no completed report: their golden cases are synthetic (`dental-pano-syn-pass`, `-limits-missed`, `-fixed-time`, derived from the real Alaska case); 21 CFR 1020.31 (radiographic) and 1020.33 (CT) are not tested beyond the HVL.
+Gaps: the panoramic kV, timer, HVL, reproducibility and dose tests have no completed report: their golden cases are synthetic (`dental-pano-syn-pass`, `-limits-missed`, `-fixed-time`, derived from the real Alaska case); 21 CFR 1020.31 (radiographic) and 1020.33 (CT) are not tested beyond the HVL.
 
 ## Stereotactic breast biopsy (`stereo/`)
 
@@ -781,7 +780,7 @@ Where the suite deliberately differs from the Excel:
 | Checklists | The Excel's cells are blank | No default answers (assembly, collimation window, technologist QC, artifacts, GE maps and needle checks, phantom type); the golden cases enter the answers (Pass; Mini phantom) |
 | `stx-upright-02` | Partial sample | The dose-test skip is an extraction gap (V5 sheet lays the tomosynthesis phantom block out differently), not a suite fault |
 
-Gaps against the Excel: the test summary runs onto a second page (about 37 rows); the unit assembly and artifact sections have a one-row Comments table printed under them (the Phantom sheets' comments are the Comments column of their tables);
+Since 2.51.4 the test summary fits on one page (compact summary rows). Gaps against the Excel: the unit assembly and artifact sections have a one-row Comments table printed under them (the Phantom sheets' comments are the Comments column of their tables);
 page readings carry no display decimals, so a table prints what was typed; the sample report is 17 pages (upright) against the Excel's 14 because the
 equipment page and the summary break differently. The golden cases replay the V10 upright and V1 prone completed reports, the GE V3 sample and a V5 upright
 (partial expectations). The DCF-dependent tests are checked in a second upright case against independently computed values, not the Excel's cached ones.

@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Radiographic V21 Excel template.",
-    "contentHash": "775ffd7b7c50182fc220b10e372903a16c3cba017fe23e0a1fc4d5822e622def"
+    "contentHash": "ef04c2620b18c2de7c42034ff5c84bbfa0dcc5b76d28f4fa8671d7e926031112"
   },
   "layout": {
     "page": {
@@ -539,7 +539,8 @@
           "filter": "section",
           "section": "Generator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -628,7 +629,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -721,7 +723,8 @@
           "filter": "section",
           "section": "Output",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -794,7 +797,8 @@
           "filter": "section",
           "section": "Patient dose",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.ese.performed}",
         "tags": [],
@@ -1040,7 +1044,8 @@
           "filter": "section",
           "section": "Collimator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.fieldIndicator.performed} or {test.fieldAlignment.performed} or {test.lightBrightness.performed}",
         "tags": [],

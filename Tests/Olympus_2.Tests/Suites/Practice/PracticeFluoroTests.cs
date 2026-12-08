@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -179,5 +180,26 @@ public class PracticeFluoroTests
         Assert.Contains("Entrance Skin Exposure (ESE)", text);
         Assert.DoesNotContain("Boost/HLC", text);
         Assert.DoesNotContain("Image Quality - 3D", text);
+    }
+
+    [Fact]
+    public void The_kVp_ESE_and_image_quality_tables_print_their_pass_criteria_and_the_kVp_table_its_tube_current()
+    {
+        var (_, text) = Render("fl-carm-01", "fluoro-c-arm.olympus-template.json", Modalities.FluoroCArm);
+        var flat = Regex.Replace(text, @"\s+", " ");
+        Assert.Contains("Pass Criteria", flat);
+        foreach (var criterion in new[] { "± 5 %", "± 35 %", "≥ 24 mesh", "≤ 3.1 mm" }) Assert.Contains(criterion, flat);
+        var body = flat[flat.IndexOf("General Fluoroscopic Requirements Checklist", StringComparison.Ordinal)..];   // after the summary page
+        var kvp = body.Split("kVp Accuracy")[1].Split("kVp vs.")[0];      // the kVp accuracy table, before the output table
+        Assert.Contains("mA", kvp);
+    }
+
+    [Fact]
+    public void The_O_arm_radiographic_mode_tables_print_a_pass_or_fail_per_row()
+    {
+        var (_, text) = Render("fl-oarm-02", "fluoro-c-arm.olympus-template.json", Modalities.FluoroCArm);
+        var flat = Regex.Replace(text, @"\s+", " ");
+        var radiographic = flat[flat.IndexOf("Radiographic Mode: kVp Accuracy", StringComparison.Ordinal)..];
+        Assert.True(Regex.Matches(radiographic, "Pass / Fail").Count >= 5, radiographic[..Math.Min(400, radiographic.Length)]);
     }
 }

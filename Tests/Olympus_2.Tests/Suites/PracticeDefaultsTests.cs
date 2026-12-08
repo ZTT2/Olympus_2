@@ -566,4 +566,50 @@ public class PracticeDefaultsTests
         Assert.Single(UpgradeBackups());
         Assert.Equal(PracticeRelease().Id, ReleaseManager.DefaultRelease()!.Id);
     }
+    [Fact]
+    public void A_database_from_before_the_report_layout_fixes_gets_the_changed_versions_once_in_a_new_release_that_becomes_the_default()
+    {
+        using var on = new On();
+        using var db = TestDatabase.Create(includeSuites: true);
+        var builtIn = PracticeRelease();
+        var oldItems = ReleaseManager.GetItems(builtIn.Id);
+        using (var c = db.Open())
+        {
+            // As before the fixes: the Fluoroscopy (Room) suite and the Ultrasound template were other versions, and the marker is missing.
+            Db.Execute(c, "UPDATE TestSuiteVersions SET ContentHash = 'old-' || ContentHash WHERE SuiteID IN (SELECT ID FROM TestSuites WHERE Modality = $m)",
+                ("$m", Modalities.FluoroRoom));
+            Db.Execute(c, "UPDATE ReportTemplateVersions SET ContentHash = 'old-' || ContentHash WHERE TemplateID IN (SELECT ID FROM ReportTemplates WHERE Name = 'Ultrasound')");
+            AppSettings.Remove(c, AppSettings.PracticeReportLayoutCompleted);
+        }
+        var suites = Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions");
+        var templates = Scalar(db, "SELECT COUNT(*) FROM ReportTemplateVersions");
+        PracticeDefaults.ResetState();
+        Assert.True(PracticeDefaults.Pending());
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);                        // the first start of this version
+
+        Assert.Equal(SeedOutcome.Seeded, PracticeDefaults.LastResult!.Outcome);
+        Assert.False(PracticeDefaults.Pending());
+        Assert.NotNull(AppSettings.Get(AppSettings.PracticeReportLayoutCompleted));
+        var release = ReleaseManager.DefaultRelease()!;
+        Assert.Equal(PracticeDefaults.ReleaseName + " 2", release.Name);
+        var items = ReleaseManager.GetItems(release.Id);
+        var fluoro = (Old: oldItems.Single(i => i.Modality == Modalities.FluoroRoom), New: items.Single(i => i.Modality == Modalities.FluoroRoom));
+        var us = (Old: oldItems.Single(i => i.Modality == Modalities.Ultrasound), New: items.Single(i => i.Modality == Modalities.Ultrasound));
+        var ct = (Old: oldItems.Single(i => i.Modality == Modalities.CT), New: items.Single(i => i.Modality == Modalities.CT));
+        Assert.NotEqual(fluoro.Old.SuiteVersionId, fluoro.New.SuiteVersionId);
+        Assert.Equal(fluoro.Old.TemplateVersionID, fluoro.New.TemplateVersionID);
+        Assert.Equal(us.Old.SuiteVersionId, us.New.SuiteVersionId);
+        Assert.NotEqual(us.Old.TemplateVersionID, us.New.TemplateVersionID);
+        Assert.Equal((ct.Old.SuiteVersionId, ct.Old.TemplateVersionID), (ct.New.SuiteVersionId, ct.New.TemplateVersionID));   // reused by content hash
+        Assert.Equal(suites + 1, Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions"));
+        Assert.Equal(templates + 1, Scalar(db, "SELECT COUNT(*) FROM ReportTemplateVersions"));
+        // The old release is published, so it is never changed.
+        Assert.Equal(oldItems.Select(i => (i.Modality, i.SuiteVersionId, i.TemplateVersionID)),
+            ReleaseManager.GetItems(builtIn.Id).Select(i => (i.Modality, i.SuiteVersionId, i.TemplateVersionID)));
+
+        DatabaseSchema.EnsureCreated(includeSuites: true);                        // a second start changes nothing
+        Assert.Equal(release.Id, ReleaseManager.DefaultRelease()!.Id);
+        Assert.Equal(suites + 1, Scalar(db, "SELECT COUNT(*) FROM TestSuiteVersions"));
+    }
 }

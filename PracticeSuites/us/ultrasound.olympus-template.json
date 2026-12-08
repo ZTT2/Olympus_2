@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Ultrasound template V5.",
-    "contentHash": "3c5fac2cb789a3c5ffaa4997d6c7fd045c07d705b16229156a3b4765ecb160e6"
+    "contentHash": "78e33022ce8b12b4ce2a71d12a32cdf60ba7c59d3281ed5fb7efe3e7752d63d5"
   },
   "layout": {
     "page": {
@@ -334,7 +334,15 @@
                 "filter": "all",
                 "groupBySection": false,
                 "style": "practice",
-                "statusColor": false
+                "statusColor": false,
+                "indent": [
+                  "allEvaluated",
+                  "uniformity",
+                  "sensitivity",
+                  "geometric",
+                  "contrast",
+                  "spatialResolution"
+                ]
               },
               "when": null,
               "tags": [],
@@ -496,7 +504,8 @@
           "filter": "section",
           "section": "Mechanical inspection",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -522,29 +531,44 @@
           "page": "transducers",
           "table": "inventory",
           "columns": [
-            "#row | No.",
             "model | Transducer Model",
             "array | Array Type",
+            "serial | Serial No.",
             "setting | Exam Setting",
             "freq | Default Frequency",
             "gain | Gain",
             "ti | Thermal Index",
             "mi | Mech. Index"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "row": 1,
+          "hideWhenEmpty": true,
+          "title": "Transducer 1"
         },
         "when": null,
         "tags": [],
         "children": null
       },
       {
-        "type": "heading",
+        "type": "pageData",
         "id": "b37",
         "props": {
-          "text": "Uniformity and Artifact Evaluation and Transducer Sensitivity",
-          "level": 3,
-          "color": "accent",
-          "rule": false
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 1,
+          "hideWhenEmpty": true
         },
         "when": null,
         "tags": [],
@@ -557,19 +581,20 @@
           "page": "transducers",
           "table": "eval",
           "columns": [
-            "#row | Transducer No.",
-            "uniformity | Uniformity",
-            "artifacts | Artifacts Observed",
-            "mech | Mechanical Inspection",
-            "dop | Depth of Penetration | cm",
-            "ringDown | Ring Down | mm"
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
           ],
           "group": [
-            " | 1",
-            "Uniformity and Artifact Evaluation | 3",
-            "Transducer Sensitivity | 2"
+            "Geometric Accuracy | 7"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "row": 1,
+          "hideWhenEmpty": true
         },
         "when": null,
         "tags": [],
@@ -580,26 +605,39 @@
         "id": "b39",
         "props": {
           "page": "transducers",
-          "table": "inventory",
+          "table": "eval",
           "columns": [
-            "#row | No.",
-            "model | Transducer Model",
-            "sens | System Sensitivity Pass/Fail"
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
           ],
-          "skipUnusedRows": true
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 1,
+          "hideWhenEmpty": true
         },
         "when": null,
         "tags": [],
         "children": null
       },
       {
-        "type": "heading",
+        "type": "pageData",
         "id": "b40",
         "props": {
-          "text": "Geometric Accuracy",
-          "level": 3,
-          "color": "accent",
-          "rule": false
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 1,
+          "hideWhenEmpty": true
         },
         "when": null,
         "tags": [],
@@ -610,31 +648,46 @@
         "id": "b41",
         "props": {
           "page": "transducers",
-          "table": "eval",
+          "table": "inventory",
           "columns": [
-            "#row | Transducer No.",
-            "horizT | Horizontal Target | cm",
-            "horizM | Horizontal Measured | cm",
-            "errH | Horizontal Error (%) | %",
-            "vertT | Vertical Target | cm",
-            "vertM | Vertical Measured | cm",
-            "errV | Vertical Error (%) | %",
-            "geo | Within Limit"
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "row": 2,
+          "hideWhenEmpty": true,
+          "title": "Transducer 2"
         },
         "when": null,
         "tags": [],
         "children": null
       },
       {
-        "type": "heading",
+        "type": "pageData",
         "id": "b42",
         "props": {
-          "text": "Resolution & Contrast",
-          "level": 3,
-          "color": "accent",
-          "rule": false
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 2,
+          "hideWhenEmpty": true
         },
         "when": null,
         "tags": [],
@@ -647,14 +700,20 @@
           "page": "transducers",
           "table": "eval",
           "columns": [
-            "#row | Transducer No.",
-            "axial | Vertical Cyst Diameter | mm",
-            "lateral | Horizontal Cyst Diameter | mm",
-            "targets | 1 mm Targets Observed?",
-            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
-            "rc | All Targets Observed"
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
           ],
-          "skipUnusedRows": true
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 2,
+          "hideWhenEmpty": true
         },
         "when": null,
         "tags": [],
@@ -665,13 +724,1229 @@
         "id": "b44",
         "props": {
           "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 2,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b45",
+        "props": {
+          "page": "transducers",
           "table": "inventory",
           "columns": [
-            "#row | No.",
-            "model | Transducer Model",
-            "res | Spatial Resolution Pass/Fail"
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
           ],
-          "skipUnusedRows": true
+          "skipUnusedRows": true,
+          "row": 2,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b46",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 3,
+          "hideWhenEmpty": true,
+          "title": "Transducer 3"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b47",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 3,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b48",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 3,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b49",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 3,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b50",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 3,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b51",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 4,
+          "hideWhenEmpty": true,
+          "title": "Transducer 4"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b52",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 4,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b53",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 4,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b54",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 4,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b55",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 4,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b56",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 5,
+          "hideWhenEmpty": true,
+          "title": "Transducer 5"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b57",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 5,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b58",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 5,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b59",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 5,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b60",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 5,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b61",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 6,
+          "hideWhenEmpty": true,
+          "title": "Transducer 6"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b62",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 6,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b63",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 6,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b64",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 6,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b65",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 6,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b66",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 7,
+          "hideWhenEmpty": true,
+          "title": "Transducer 7"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b67",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 7,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b68",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 7,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b69",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 7,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b70",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 7,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b71",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 8,
+          "hideWhenEmpty": true,
+          "title": "Transducer 8"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b72",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 8,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b73",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 8,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b74",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 8,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b75",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 8,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b76",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 9,
+          "hideWhenEmpty": true,
+          "title": "Transducer 9"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b77",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 9,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b78",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 9,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b79",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 9,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b80",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 9,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b81",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 10,
+          "hideWhenEmpty": true,
+          "title": "Transducer 10"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b82",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 10,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b83",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 10,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b84",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 10,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b85",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 10,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b86",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 11,
+          "hideWhenEmpty": true,
+          "title": "Transducer 11"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b87",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 11,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b88",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 11,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b89",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 11,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b90",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 11,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b91",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "model | Transducer Model",
+            "array | Array Type",
+            "serial | Serial No.",
+            "setting | Exam Setting",
+            "freq | Default Frequency",
+            "gain | Gain",
+            "ti | Thermal Index",
+            "mi | Mech. Index"
+          ],
+          "skipUnusedRows": true,
+          "row": 12,
+          "hideWhenEmpty": true,
+          "title": "Transducer 12"
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b92",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "uniformity | Uniformity",
+            "artifacts | Artifacts Observed",
+            "mech | Mechanical Inspection",
+            "dop | Depth of Penetration | cm",
+            "ringDown | Ring Down | mm"
+          ],
+          "group": [
+            "Uniformity and Artifact Evaluation | 3",
+            "Transducer Sensitivity | 2"
+          ],
+          "skipUnusedRows": true,
+          "row": 12,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b93",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "horizT | Horizontal Target | cm",
+            "horizM | Horizontal Measured | cm",
+            "errH | Horizontal Error (%) | %",
+            "vertT | Vertical Target | cm",
+            "vertM | Vertical Measured | cm",
+            "errV | Vertical Error (%) | %",
+            "geo | Within Limit"
+          ],
+          "group": [
+            "Geometric Accuracy | 7"
+          ],
+          "skipUnusedRows": true,
+          "row": 12,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b94",
+        "props": {
+          "page": "transducers",
+          "table": "eval",
+          "columns": [
+            "axial | Vertical Cyst Diameter | mm",
+            "lateral | Horizontal Cyst Diameter | mm",
+            "targets | 1 mm Targets Observed?",
+            "grayscale | -6, -3, 3, 6 dB Targets Observed?",
+            "rc | All Targets Observed"
+          ],
+          "group": [
+            "Resolution & Contrast | 5"
+          ],
+          "skipUnusedRows": true,
+          "row": 12,
+          "hideWhenEmpty": true
+        },
+        "when": null,
+        "tags": [],
+        "children": null
+      },
+      {
+        "type": "pageData",
+        "id": "b95",
+        "props": {
+          "page": "transducers",
+          "table": "inventory",
+          "columns": [
+            "sens | System Sensitivity Pass/Fail",
+            "res | Spatial Resolution Pass/Fail",
+            "overall | Transducer Pass/Fail"
+          ],
+          "skipUnusedRows": true,
+          "row": 12,
+          "hideWhenEmpty": true
         },
         "when": null,
         "tags": [],
@@ -679,7 +1954,7 @@
       },
       {
         "type": "notes",
-        "id": "b45",
+        "id": "b96",
         "props": {
           "title": "Comments",
           "source": "page",
@@ -693,7 +1968,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b46",
+        "id": "b97",
         "props": {
           "title": "",
           "columns": [
@@ -705,7 +1980,8 @@
           "filter": "section",
           "section": "Transducers",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -713,7 +1989,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b47",
+        "id": "b98",
         "props": {},
         "when": null,
         "tags": [],
@@ -721,7 +1997,7 @@
       },
       {
         "type": "heading",
-        "id": "b48",
+        "id": "b99",
         "props": {
           "text": "Image Display",
           "level": 2,
@@ -734,7 +2010,7 @@
       },
       {
         "type": "columns",
-        "id": "b52",
+        "id": "b103",
         "props": {
           "widths": [
             1,
@@ -747,7 +2023,7 @@
           [
             {
               "type": "pageData",
-              "id": "b49",
+              "id": "b100",
               "props": {
                 "page": "monitor",
                 "table": "steps",
@@ -763,7 +2039,7 @@
             },
             {
               "type": "pageData",
-              "id": "b50",
+              "id": "b101",
               "props": {
                 "page": "monitor",
                 "table": "",
@@ -782,7 +2058,7 @@
           [
             {
               "type": "dataChart",
-              "id": "b51",
+              "id": "b102",
               "props": {
                 "title": "Luminance Response Curve",
                 "kind": "line",
@@ -802,7 +2078,7 @@
       },
       {
         "type": "columns",
-        "id": "b57",
+        "id": "b108",
         "props": {
           "widths": [
             1,
@@ -815,7 +2091,7 @@
           [
             {
               "type": "pageData",
-              "id": "b53",
+              "id": "b104",
               "props": {
                 "page": "monitor",
                 "table": "visual",
@@ -833,7 +2109,7 @@
           [
             {
               "type": "heading",
-              "id": "b54",
+              "id": "b105",
               "props": {
                 "text": "Luminance Uniformity",
                 "level": 3,
@@ -846,7 +2122,7 @@
             },
             {
               "type": "pageData",
-              "id": "b55",
+              "id": "b106",
               "props": {
                 "page": "monitor",
                 "table": "uniformity",
@@ -862,7 +2138,7 @@
             },
             {
               "type": "pageData",
-              "id": "b56",
+              "id": "b107",
               "props": {
                 "page": "monitor",
                 "table": "",
@@ -883,7 +2159,7 @@
       },
       {
         "type": "notes",
-        "id": "b58",
+        "id": "b109",
         "props": {
           "title": "Comments",
           "source": "page",
@@ -897,7 +2173,7 @@
       },
       {
         "type": "summaryTable",
-        "id": "b59",
+        "id": "b110",
         "props": {
           "title": "",
           "columns": [
@@ -909,7 +2185,8 @@
           "filter": "section",
           "section": "Image display",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -917,7 +2194,7 @@
       },
       {
         "type": "pageBreak",
-        "id": "b60",
+        "id": "b111",
         "props": {},
         "when": null,
         "tags": [],
@@ -925,7 +2202,7 @@
       },
       {
         "type": "text",
-        "id": "b61",
+        "id": "b112",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -939,7 +2216,7 @@
       },
       {
         "type": "columns",
-        "id": "b67",
+        "id": "b118",
         "props": {
           "widths": [
             3,
@@ -952,7 +2229,7 @@
           [
             {
               "type": "heading",
-              "id": "b62",
+              "id": "b113",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -965,7 +2242,7 @@
             },
             {
               "type": "text",
-              "id": "b63",
+              "id": "b114",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -977,7 +2254,7 @@
             },
             {
               "type": "spacer",
-              "id": "b64",
+              "id": "b115",
               "props": {
                 "height": 14
               },
@@ -987,7 +2264,7 @@
             },
             {
               "type": "text",
-              "id": "b65",
+              "id": "b116",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -1001,7 +2278,7 @@
           [
             {
               "type": "image",
-              "id": "b66",
+              "id": "b117",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -1017,7 +2294,7 @@
       },
       {
         "type": "spacer",
-        "id": "b68",
+        "id": "b119",
         "props": {
           "height": 6
         },
@@ -1027,7 +2304,7 @@
       },
       {
         "type": "text",
-        "id": "b69",
+        "id": "b120",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -1041,7 +2318,7 @@
       },
       {
         "type": "columns",
-        "id": "b74",
+        "id": "b125",
         "props": {
           "widths": [
             3,
@@ -1054,7 +2331,7 @@
           [
             {
               "type": "text",
-              "id": "b70",
+              "id": "b121",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -1066,7 +2343,7 @@
             },
             {
               "type": "spacer",
-              "id": "b71",
+              "id": "b122",
               "props": {
                 "height": 14
               },
@@ -1076,7 +2353,7 @@
             },
             {
               "type": "text",
-              "id": "b72",
+              "id": "b123",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -1090,7 +2367,7 @@
           [
             {
               "type": "image",
-              "id": "b73",
+              "id": "b124",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -1106,7 +2383,7 @@
       },
       {
         "type": "spacer",
-        "id": "b75",
+        "id": "b126",
         "props": {
           "height": 10
         },
@@ -1116,7 +2393,7 @@
       },
       {
         "type": "image",
-        "id": "b76",
+        "id": "b127",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

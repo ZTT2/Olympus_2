@@ -127,4 +127,14 @@ public class PracticeMonitorTests
         foreach (var heading in new[] { "Calibration", "SMPTE Pattern Assessment", "Image Quality Check" }) Assert.Contains(heading, text);
         Assert.DoesNotContain("Radiologist Workstation (RW) Monitor QC", text);
     }
+
+    [Theory]
+    [InlineData("barco-v9-2026", false)]
+    [InlineData("acr-dbi-2024", false)]
+    [InlineData("acr-synth-two-monitors-pass", true)]
+    public void The_Monitor_2_column_prints_only_on_a_two_monitor_workstation(string caseId, bool twoMonitors)
+    {
+        var (_, text) = Render(caseId);
+        Assert.Equal(twoMonitors, text.Contains("Monitor 2", StringComparison.Ordinal));
+    }
 }

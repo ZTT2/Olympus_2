@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Radiographic Cabinet V6, Brevera V1 and Baggage Scanner V1 Excel templates.",
-    "contentHash": "8dbf0ec01892a91ba83c166f0c9c5f83a36b3a199597bdb675f36c29e3f21d4e"
+    "contentHash": "83f22cc47317071011bcd201075ecdd110afcedc7eff935bca8b44e4502a1ed7"
   },
   "layout": {
     "page": {
@@ -656,7 +656,8 @@
           "filter": "section",
           "section": "ACR Wax Phantom",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.phantomSnr.performed}",
         "tags": [],
@@ -724,7 +725,8 @@
           "filter": "section",
           "section": "Field-of-View Uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.uniformity.performed}",
         "tags": [],
@@ -858,7 +860,8 @@
           "filter": "section",
           "section": "Radiation Survey",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],

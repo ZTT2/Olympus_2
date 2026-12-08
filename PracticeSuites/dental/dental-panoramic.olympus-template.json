@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Panorex annual survey form.",
-    "contentHash": "66a9faf2dbe3ae2e3902c19fec601e40231caf3257f904226375874f2c87d123"
+    "contentHash": "22b341c70905b11f56fa91dad9085b68d2145cfddba69e113d7e55106b03a5ea"
   },
   "layout": {
     "page": {
@@ -447,7 +447,8 @@
           "filter": "section",
           "section": "Regulatory",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -514,7 +515,8 @@
           "filter": "section",
           "section": "Exposure values",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -718,7 +720,8 @@
           "filter": "section",
           "section": "Generator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -788,7 +791,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -871,7 +875,8 @@
           "filter": "section",
           "section": "Output",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -923,7 +928,8 @@
           "filter": "section",
           "section": "Patient dose",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],

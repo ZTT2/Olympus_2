@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Stereo templates: Affirm Upright V10, Affirm Prone Biopsy V1, GE Serena V3.",
-    "contentHash": "5e5c942e7fd5f0ee942cdede6e32d943f8c77dc56070c731cf1028cfdae4adb5"
+    "contentHash": "aed0e6e8017920b215a0860d4152b864dea2c5597cf9269f56aa80326b72c661"
   },
   "layout": {
     "page": {
@@ -305,9 +305,9 @@
         "id": "b26",
         "props": {
           "widths": [
-            11,
+            13,
             1,
-            9
+            7
           ]
         },
         "when": null,
@@ -330,7 +330,8 @@
                 "filter": "all",
                 "groupBySection": false,
                 "style": "practice",
-                "statusColor": false
+                "statusColor": false,
+                "compact": true
               },
               "when": null,
               "tags": [],
@@ -340,7 +341,7 @@
               "type": "spacer",
               "id": "b23",
               "props": {
-                "height": 24
+                "height": 4
               },
               "when": null,
               "tags": [],
@@ -623,7 +624,8 @@
           "filter": "section",
           "section": "Assembly",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -735,7 +737,8 @@
           "filter": "section",
           "section": "Collimation",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -821,7 +824,8 @@
           "filter": "section",
           "section": "Resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -879,7 +883,8 @@
           "filter": "section",
           "section": "kVp",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -933,7 +938,8 @@
           "filter": "section",
           "section": "HVL",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1038,7 +1044,8 @@
           "filter": "section",
           "section": "AEC",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.aecContact.performed} or {test.aecDbt.performed}",
         "tags": [],
@@ -1111,7 +1118,8 @@
           "filter": "section",
           "section": "Uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1194,7 +1202,8 @@
           "filter": "section",
           "section": "BEE and AGD (Conventional)",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.agd.performed}",
         "tags": [],
@@ -1284,7 +1293,8 @@
           "filter": "section",
           "section": "BEE and AGD (Tomosynthesis)",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.agdDbt.performed}",
         "tags": [],
@@ -1426,7 +1436,8 @@
           "filter": "section",
           "section": "BEE and AGD (CEDM)",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.agdCedm.performed}",
         "tags": [],
@@ -1629,7 +1640,8 @@
           "filter": "section",
           "section": "Phantom Image Quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1704,7 +1716,8 @@
           "filter": "section",
           "section": "Artifact",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.artifact.performed}",
         "tags": [],
@@ -1756,7 +1769,8 @@
           "filter": "section",
           "section": "Localization",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.localization.performed}",
         "tags": [],
@@ -1914,7 +1928,8 @@
           "filter": "section",
           "section": "Flat-field calibration",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.geFlat2d.performed} or {test.geFlat3d.performed} or {test.geFlatCesm.performed}",
         "tags": [],
@@ -2045,7 +2060,8 @@
           "filter": "section",
           "section": "Artifact",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.geArtifact2d.performed} or {test.geArtifact3d.performed} or {test.geArtifactCesm.performed}",
         "tags": [],
@@ -2125,7 +2141,8 @@
           "filter": "section",
           "section": "AOP and SNR",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.geSnr.performed}",
         "tags": [],
@@ -2218,7 +2235,8 @@
           "filter": "section",
           "section": "BEE and AGD (2D)",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.geAgd2d.performed}",
         "tags": [],
@@ -2272,7 +2290,8 @@
           "filter": "section",
           "section": "BEE and AGD (3D)",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.geAgd3d.performed}",
         "tags": [],
@@ -2329,7 +2348,8 @@
           "filter": "section",
           "section": "Needle holder",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.geNeedleGantry.performed}",
         "tags": [],
@@ -2381,7 +2401,8 @@
           "filter": "section",
           "section": "Localization",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.geLocalization.performed}",
         "tags": [],

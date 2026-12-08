@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's GE mammography Excel templates.",
-    "contentHash": "599a4cc6fdf698f1b811a74100071dca166c6f7f940242952cc6da98b67840e6"
+    "contentHash": "9d1f1487b25cf42abf0722ec34812f15f2fac633dac7c535499d48fe20dfbaa1"
   },
   "layout": {
     "page": {
@@ -416,7 +416,8 @@
           "filter": "section",
           "section": "Technologist QC",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -449,7 +450,8 @@
           "filter": "section",
           "section": "Unit assembly",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -730,7 +732,8 @@
           "filter": "section",
           "section": "IQST",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -750,7 +753,8 @@
           "filter": "section",
           "section": "Phantom image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -936,7 +940,8 @@
           "filter": "section",
           "section": "AOP and SNR",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -956,7 +961,8 @@
           "filter": "section",
           "section": "kVp and HVL",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -976,7 +982,8 @@
           "filter": "section",
           "section": "Output",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1043,7 +1050,8 @@
           "filter": "section",
           "section": "DBT",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.dbt}",
         "tags": [],
@@ -1063,7 +1071,8 @@
           "filter": "section",
           "section": "Compression",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1083,7 +1092,8 @@
           "filter": "section",
           "section": "AWS monitor",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],

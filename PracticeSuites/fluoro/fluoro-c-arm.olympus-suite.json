@@ -301,6 +301,12 @@
                 ]
               },
               {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "mA"
+              },
+              {
                 "id": "meas",
                 "label": "Unfors kVp",
                 "kind": "reading",
@@ -1134,6 +1140,13 @@
                 "formula": "({avg} - {set}) / {set} times 100",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" abs({err}) <= 5, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -1202,6 +1215,13 @@
                 "formula": "({avg} - {set}) / {set} times 100",
                 "decimals": 2,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" abs({err}) <= 5, \"Fail\" \"otherwise\")",
+                "decimals": 0
               }
             ]
           },
@@ -1332,6 +1352,31 @@
                 "formula": "{hvl} - {req}",
                 "decimals": 2,
                 "unit": "mm Al"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {margin} >= 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1400,6 +1445,24 @@
                 "formula": "{mr} / {mas}",
                 "decimals": 2,
                 "unit": "mR/mAs"
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1532,6 +1595,31 @@
                 "kind": "calculated",
                 "formula": "cases(1 \"if\" {mas} < {lo}, 1 \"if\" {mas} > {hi}, 0 \"otherwise\")",
                 "decimals": 0
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {out} = 0, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }
@@ -1611,6 +1699,31 @@
                 "formula": "{esd} / {drl} times 100",
                 "decimals": 0,
                 "unit": "%"
+              },
+              {
+                "id": "ok",
+                "label": "Pass / Fail",
+                "kind": "calculated",
+                "formula": "cases(\"Pass\" \"if\" {ratio} <= 100, \"Fail\" \"otherwise\")",
+                "decimals": 0
+              }
+            ]
+          },
+          {
+            "id": "comments",
+            "label": "Comments",
+            "rowLabel": "",
+            "rows": {
+              "mode": "fixed",
+              "labels": [
+                "Comments"
+              ]
+            },
+            "columns": [
+              {
+                "id": "text",
+                "label": "Comments",
+                "kind": "text"
               }
             ]
           }

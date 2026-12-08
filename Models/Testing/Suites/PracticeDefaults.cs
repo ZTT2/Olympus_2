@@ -51,6 +51,11 @@ public sealed record PracticeSuiteFile(string Modality, string SuiteFile, IReadO
 /// administrator chose another default, the new release is published for them to choose and the default is left alone. The make
 /// templates step uses the same check, since the files it reads are the current ones.
 /// </para>
+/// <para>
+/// A database that got the practice defaults before the report layout fixes of 2.51.4 gets them once the same way (marker
+/// <c>PracticeReportLayoutCompleted</c>): the changed suites (fluoroscopy) and report templates become new published versions in a new
+/// release, which becomes the practice default under the same rule.
+/// </para>
 /// </summary>
 public static class PracticeDefaults
 {
@@ -134,12 +139,13 @@ public static class PracticeDefaults
 
     /// <summary>
     /// What is left to write on this database: "defaults" (everything), "make templates" (only the make templates), "shot table" (the
-    /// X-ray suites' one shot table), or null. Every step publishes the current files, so a later marker is set with an earlier step.
+    /// X-ray suites' one shot table), "report layout" (the report layout fixes of 2.51.4), or null. Every step publishes the current files, so a later marker is set with an earlier step.
     /// </summary>
     private static string? Step(SqliteConnection connection) =>
         AppSettings.Get(connection, AppSettings.PracticeDefaultsCompleted) is null ? "defaults"
         : AppSettings.Get(connection, AppSettings.PracticeMakeTemplatesCompleted) is null ? "make templates"
         : AppSettings.Get(connection, AppSettings.PracticeShotTableCompleted) is null ? "shot table"
+        : AppSettings.Get(connection, AppSettings.PracticeReportLayoutCompleted) is null ? "report layout"
         : null;
 
     /// <summary>
@@ -199,7 +205,8 @@ public static class PracticeDefaults
                 {
                     "defaults" => Apply(transaction, plan, DateTime.UtcNow),
                     "make templates" => Republish(transaction, plan, DateTime.UtcNow, MakeTemplatesNotes),
-                    _ => Republish(transaction, plan, DateTime.UtcNow, ShotTableNotes)
+                    "shot table" => Republish(transaction, plan, DateTime.UtcNow, ShotTableNotes),
+                    _ => Republish(transaction, plan, DateTime.UtcNow, ReportLayoutNotes)
                 };
                 transaction.Commit();
             }
@@ -210,7 +217,8 @@ public static class PracticeDefaults
                 "defaults" => $"Practice defaults set up: {plan.Suites.Count.ToString(CultureInfo.InvariantCulture)} practice suites, " +
                               $"{plan.Suites.Sum(s => s.Templates.Count).ToString(CultureInfo.InvariantCulture)} report templates ({makeTemplates} for specific makes), release '{releaseName}'",
                 "make templates" => $"Practice defaults' make templates added: {makeTemplates} templates for specific makes, release '{releaseName}'",
-                _ => $"Practice defaults' X-ray shot table added: the X-ray suites and report templates are published again, release '{releaseName}'"
+                "shot table" => $"Practice defaults' X-ray shot table added: the X-ray suites and report templates are published again, release '{releaseName}'",
+                _ => $"Practice defaults' report layout fixes added: the changed suites and report templates are published again, release '{releaseName}'"
             });
             return LastResult = new SeedResult(SeedOutcome.Seeded);
         }
@@ -289,6 +297,10 @@ public static class PracticeDefaults
     private const string ShotTableNotes = "The practice's own test suites and test report templates, built into Olympus, with the templates for specific " +
                                            "makes. The X-ray (Room and Portable) data entry is one table of shots: the kVp, time, exposure and HVL of an exposure are entered on one row.";
 
+    private const string ReportLayoutNotes = "The practice's own test suites and test report templates, built into Olympus, with the templates for " +
+                                             "specific makes. The reports follow the practice's Excel pages more closely: Pass Criteria and per-row Pass / Fail " +
+                                             "columns, one block per ultrasound transducer, merged cells, and N/A for a test not performed.";
+
     private const string MakeTemplatesNotes = "The practice's own test suites and test report templates, built into Olympus, with the templates " +
                                               "for specific makes: Siemens and GE mammography units and GE and Hologic DEXA units get their own test report.";
 
@@ -325,7 +337,7 @@ public static class PracticeDefaults
         var stamp = now.ToString("O", CultureInfo.InvariantCulture);
         AppSettings.Remove(t, AppSettings.PracticeDefaultsLastError);
         if (defaults) AppSettings.Set(t, AppSettings.PracticeDefaultsCompleted, stamp);
-        foreach (var marker in new[] { AppSettings.PracticeMakeTemplatesCompleted, AppSettings.PracticeShotTableCompleted })
+        foreach (var marker in new[] { AppSettings.PracticeMakeTemplatesCompleted, AppSettings.PracticeShotTableCompleted, AppSettings.PracticeReportLayoutCompleted })
             if (defaults || AppSettings.Get(t, marker) is null) AppSettings.Set(t, marker, stamp);
     }
 

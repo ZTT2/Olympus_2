@@ -16,7 +16,7 @@ const kv = (page, table, cols, when = null, extra = {}) => pageData(page, table,
 const notes = (page, when = null) => block("notes", { title: "Comments", source: "page", pageItem: `${page}.comments.text`, style: "practice", hideWhenEmpty: true }, when);
 const fixedRows = { skipUnusedRows: false };
 
-const body = [...k.front(),
+const body = [...k.front({ compact: true }),
   // Equipment page
   heading("Stereotactic Equipment Evaluation"),
   columns([1, 1],

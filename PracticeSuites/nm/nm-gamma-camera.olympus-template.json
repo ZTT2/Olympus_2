@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Siemens V6, GE V3, CardioMD, Digirad, GE CZT, GE MBI and D-SPECT gamma camera templates.",
-    "contentHash": "de876a94a08a26a442c7add64185cef1db893b58534d1955a2ee411e35a98bf9"
+    "contentHash": "9093bb21e6d5d6089958627249d24dc668b33e4a117ec4101b247fe62512ad06"
   },
   "layout": {
     "page": {
@@ -558,7 +558,8 @@
           "filter": "section",
           "section": "Intrinsic uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.intrinsicUniformity.performed} or {test.intrinsicArtifacts.performed}",
         "tags": [],
@@ -779,7 +780,8 @@
           "filter": "section",
           "section": "System uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.systemUniformity.performed} or {test.systemArtifacts.performed}",
         "tags": [],
@@ -903,7 +905,8 @@
           "filter": "section",
           "section": "System uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.czUniformity.performed} or {test.czArtifacts.performed}",
         "tags": [],
@@ -1013,7 +1016,8 @@
           "filter": "section",
           "section": "System uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.mbiUniformity.performed} or {test.mbiArtifacts.performed}",
         "tags": [],
@@ -1117,7 +1121,8 @@
           "filter": "section",
           "section": "Uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.dsUniformity.performed} or {test.dsArtifacts.performed}",
         "tags": [],
@@ -1277,7 +1282,8 @@
           "filter": "section",
           "section": "Intrinsic spatial resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.intrinsicBars.performed} or {test.intrinsicFwhm.performed}",
         "tags": [],
@@ -1368,7 +1374,8 @@
           "filter": "section",
           "section": "Extrinsic spatial resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.extrinsicRes.performed}",
         "tags": [],
@@ -1569,7 +1576,8 @@
           "filter": "section",
           "section": "Extrinsic spatial resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.mbiBars.performed} or {test.mbiFwhm.performed} or {test.mbiRegistration.performed}",
         "tags": [],
@@ -1758,7 +1766,8 @@
           "filter": "section",
           "section": "Sensitivity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.sensitivity.performed} or {test.sensitivityAir.performed} or {test.czSensitivity.performed} or {test.dsSensitivity.performed}",
         "tags": [],
@@ -1995,7 +2004,8 @@
           "filter": "section",
           "section": "Energy resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.energyRes.performed} or {test.czEnergy.performed} or {test.dsEnergy.performed}",
         "tags": [],
@@ -2139,7 +2149,8 @@
           "filter": "section",
           "section": "Count rate performance",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.countRate.performed} or {test.countRateSeries.performed} or {test.czCountRate.performed}",
         "tags": [],
@@ -2588,7 +2599,8 @@
           "filter": "section",
           "section": "Video display",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.videoDisplay.performed}",
         "tags": [],
@@ -2845,7 +2857,8 @@
           "filter": "section",
           "section": "System performance for SPECT",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.spectUniformity.performed} or {test.spectNoise.performed} or {test.spectRods.performed} or {test.spectSpheres.performed}",
         "tags": [],

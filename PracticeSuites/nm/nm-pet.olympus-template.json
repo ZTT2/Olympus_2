@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's PET Template V2 (Apr 2025).",
-    "contentHash": "70231ffb86999f4dff4a8778876cc29640c5ce4e4d357ff9a6fa2dc915a8d161"
+    "contentHash": "0e01870de11c0f119804421bc247f5821cdf1517bf61679f1907d4a0f0a831f6"
   },
   "layout": {
     "page": {
@@ -504,7 +504,8 @@
           "filter": "section",
           "section": "Spatial resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.spatialResolution.performed}",
         "tags": [],
@@ -590,7 +591,8 @@
           "filter": "section",
           "section": "Count rate performance",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.countRate.performed}",
         "tags": [],
@@ -664,7 +666,8 @@
           "filter": "section",
           "section": "Sensitivity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.sensitivity.performed} or {test.activityFactor.performed}",
         "tags": [],
@@ -766,7 +769,8 @@
           "filter": "section",
           "section": "Image uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.imageUniformity.performed}",
         "tags": [],
@@ -984,7 +988,8 @@
           "filter": "section",
           "section": "Image quality phantom",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.imageQuality.performed}",
         "tags": [],
@@ -1100,7 +1105,8 @@
           "filter": "section",
           "section": "Accuracy of CT number",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.ctNumber.performed}",
         "tags": [],
@@ -1265,7 +1271,8 @@
           "filter": "section",
           "section": "Accuracy of SUV",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.suvAccuracy.performed}",
         "tags": [],
@@ -1380,7 +1387,8 @@
           "filter": "section",
           "section": "Image co-registration",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.coRegistration.performed} or {test.coRegistrationAlignment.performed}",
         "tags": [],
@@ -1531,7 +1539,8 @@
           "filter": "section",
           "section": "Processing monitor",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.videoDisplay.performed}",
         "tags": [],

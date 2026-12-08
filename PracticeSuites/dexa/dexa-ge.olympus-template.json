@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's DEXA GE template V5.",
-    "contentHash": "e6b7e67518e5d49da160dd1f867a92b702cb6d9f2b2f21a91bc008f197b16014"
+    "contentHash": "14fe4bd7d077bc9aaccfe75dec1e8c382a1e19ca78fcbe79c2b239ba6fd0abc1"
   },
   "layout": {
     "page": {
@@ -419,28 +419,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b30",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Quality Assurance Summary",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.geQa.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b31",
+        "id": "b30",
         "props": {
           "text": "DEXA Results Summary",
           "level": 2,
@@ -453,7 +433,7 @@
       },
       {
         "type": "pageData",
-        "id": "b32",
+        "id": "b31",
         "props": {
           "page": "results",
           "table": "total",
@@ -471,7 +451,7 @@
       },
       {
         "type": "pageData",
-        "id": "b33",
+        "id": "b32",
         "props": {
           "page": "geMedium",
           "table": "",
@@ -486,28 +466,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b34",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "DEXA Results Summary",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.geResults.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b35",
+        "id": "b33",
         "props": {
           "text": "BMD Calibration",
           "level": 2,
@@ -520,7 +480,7 @@
       },
       {
         "type": "pageData",
-        "id": "b36",
+        "id": "b34",
         "props": {
           "page": "geCal",
           "table": "rows",
@@ -530,27 +490,10 @@
             "covPct | COV (%)",
             "result | Pass / Fail"
           ],
-          "skipUnusedRows": false
-        },
-        "when": "{test.geBmdCal.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
-        "type": "summaryTable",
-        "id": "b37",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "BMD Calibration",
-          "groupBySection": false,
-          "testColor": "accent"
+          "skipUnusedRows": false,
+          "mergeBlanks": [
+            "covPct"
+          ]
         },
         "when": "{test.geBmdCal.performed}",
         "tags": [],
@@ -558,7 +501,7 @@
       },
       {
         "type": "heading",
-        "id": "b38",
+        "id": "b35",
         "props": {
           "text": "Composition Calibration",
           "level": 2,
@@ -571,7 +514,7 @@
       },
       {
         "type": "pageData",
-        "id": "b39",
+        "id": "b36",
         "props": {
           "page": "geComp",
           "table": "rows",
@@ -589,28 +532,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b40",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Composition Calibration",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.geComp.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b41",
+        "id": "b37",
         "props": {
           "text": "Radiation Scatter Measurements",
           "level": 2,
@@ -623,7 +546,7 @@
       },
       {
         "type": "pageData",
-        "id": "b42",
+        "id": "b38",
         "props": {
           "page": "scatter",
           "table": "rows",
@@ -639,28 +562,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b43",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Radiation Scatter Measurements",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.geScatter.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "pageBreak",
-        "id": "b44",
+        "id": "b39",
         "props": {},
         "when": null,
         "tags": [],
@@ -668,7 +571,7 @@
       },
       {
         "type": "text",
-        "id": "b45",
+        "id": "b40",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -682,7 +585,7 @@
       },
       {
         "type": "columns",
-        "id": "b51",
+        "id": "b46",
         "props": {
           "widths": [
             3,
@@ -695,7 +598,7 @@
           [
             {
               "type": "heading",
-              "id": "b46",
+              "id": "b41",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -708,7 +611,7 @@
             },
             {
               "type": "text",
-              "id": "b47",
+              "id": "b42",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -720,7 +623,7 @@
             },
             {
               "type": "spacer",
-              "id": "b48",
+              "id": "b43",
               "props": {
                 "height": 14
               },
@@ -730,7 +633,7 @@
             },
             {
               "type": "text",
-              "id": "b49",
+              "id": "b44",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -744,7 +647,7 @@
           [
             {
               "type": "image",
-              "id": "b50",
+              "id": "b45",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -760,7 +663,7 @@
       },
       {
         "type": "spacer",
-        "id": "b52",
+        "id": "b47",
         "props": {
           "height": 6
         },
@@ -770,7 +673,7 @@
       },
       {
         "type": "text",
-        "id": "b53",
+        "id": "b48",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -784,7 +687,7 @@
       },
       {
         "type": "columns",
-        "id": "b58",
+        "id": "b53",
         "props": {
           "widths": [
             3,
@@ -797,7 +700,7 @@
           [
             {
               "type": "text",
-              "id": "b54",
+              "id": "b49",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -809,7 +712,7 @@
             },
             {
               "type": "spacer",
-              "id": "b55",
+              "id": "b50",
               "props": {
                 "height": 14
               },
@@ -819,7 +722,7 @@
             },
             {
               "type": "text",
-              "id": "b56",
+              "id": "b51",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -833,7 +736,7 @@
           [
             {
               "type": "image",
-              "id": "b57",
+              "id": "b52",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -849,7 +752,7 @@
       },
       {
         "type": "spacer",
-        "id": "b59",
+        "id": "b54",
         "props": {
           "height": 10
         },
@@ -859,7 +762,7 @@
       },
       {
         "type": "image",
-        "id": "b60",
+        "id": "b55",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

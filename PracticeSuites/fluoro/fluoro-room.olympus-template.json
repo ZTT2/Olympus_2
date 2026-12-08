@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Fluoroscopic template V11.",
-    "contentHash": "da39e9308eef27412164f2468c8f87a5157f41a00b7cff6f33e98f1e8e88b03c"
+    "contentHash": "d01943fd1982bb02a5108edf6bfa14f45f8585ecff926bbf1af07752fcdf1570"
   },
   "layout": {
     "page": {
@@ -456,7 +456,10 @@
             "#row | Checklist Item",
             "answer | Pass / Fail"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "mergeRepeated": [
+            "category"
+          ]
         },
         "when": null,
         "tags": [],
@@ -490,7 +493,8 @@
           "filter": "section",
           "section": "Checklists",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -525,8 +529,10 @@
           "table": "stations",
           "columns": [
             "set | kVp",
+            "cur | mA",
             "meas | Measured kVp",
             "err | % Error | %",
+            "=± 5 % | Pass Criteria",
             "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
@@ -549,7 +555,8 @@
           "filter": "section",
           "section": "Generator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -688,7 +695,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -791,6 +799,7 @@
             "meas | Measured mGy/min",
             "disp | Displayed mGy/min",
             "err | % Error | %",
+            "=± 35 % | Pass Criteria",
             "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
@@ -833,7 +842,8 @@
           "filter": "section",
           "section": "Dose rate",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.doseRates.performed}",
         "tags": [],
@@ -1054,7 +1064,8 @@
           "filter": "section",
           "section": "Maximum exposure rate",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1160,6 +1171,7 @@
             "kvp | kVp",
             "cur | mA",
             "mesh | Observed Mesh",
+            "=≥ 24 mesh | Pass Criteria",
             "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
@@ -1194,6 +1206,7 @@
             "cur | mA",
             "contrast | % Contrast | %",
             "target | Smallest Visible Target | mm",
+            "=≤ 3.1 mm | Pass Criteria",
             "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
@@ -1245,7 +1258,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],

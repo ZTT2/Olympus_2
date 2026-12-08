@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Radiographic V21 Excel template.",
-    "contentHash": "ce52fcd7350f9f787ceaca74b0440a8027985d083c3c56391011567190c149bb"
+    "contentHash": "83886bdb49ba750f11a0999a9dfb4b5f80a7e40e6e267bc2ee98f9b931ffad14"
   },
   "layout": {
     "page": {
@@ -539,7 +539,8 @@
           "filter": "section",
           "section": "Generator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -628,7 +629,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -721,7 +723,8 @@
           "filter": "section",
           "section": "Output",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -920,7 +923,8 @@
           "filter": "section",
           "section": "AEC",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.tableAecBalance.performed} or {test.wallAecBalance.performed}",
         "tags": [],
@@ -993,7 +997,8 @@
           "filter": "section",
           "section": "Patient dose",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.ese.performed}",
         "tags": [],
@@ -1239,7 +1244,8 @@
           "filter": "section",
           "section": "Collimator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.fieldIndicator.performed} or {test.fieldAlignment.performed} or {test.lightBrightness.performed}",
         "tags": [],
