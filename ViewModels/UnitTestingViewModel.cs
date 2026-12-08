@@ -217,6 +217,7 @@ public partial class UnitTestingViewModel : ViewModelBase
             {
                 Sessions.ReplaceAll(sessions);
                 SessionCount = Sessions.Count;
+                OnPropertyChanged(nameof(CanMarkAllSent));
                 SelectedSession = null;
                 SelectSession(_reselectSessionId);
                 _reselectSessionId = null;
@@ -356,8 +357,8 @@ public partial class UnitTestingViewModel : ViewModelBase
     /// <summary>Test seam: raised when the testing dialog is shown (New Test, Open, Start test from another page).</summary>
     internal event Action<TestSessionEditorViewModel>? EditorShown;
 
-    /// <summary>Re-reads sessions and results after a change.</summary>
-    private void Refresh()
+    /// <summary>Re-reads sessions and results after a change (also after Sign All or Mark Reports Sent on the visit plan).</summary>
+    internal void Refresh()
     {
         // The same unit again: its Internal Copy tick and its selected test stay (Load is for another unit).
         var internalCopy = InternalCopy;

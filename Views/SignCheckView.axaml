@@ -24,12 +24,15 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:SignCheckRow">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <StackPanel Grid.Column="0" Classes="StackXxs" VerticalAlignment="Center">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <!-- Sign all: the unit and test above the first line of each test session -->
+                                <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Classes="GroupLabel" TextWrapping="Wrap"
+                                           IsVisible="{Binding HasHeading}" Text="{Binding Heading}" />
+                                <StackPanel Grid.Row="1" Grid.Column="0" Classes="StackXxs" VerticalAlignment="Center">
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding TestName}" />
                                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ProblemText}" />
                                 </StackPanel>
-                                <Button Grid.Column="1" Classes="Outline Small" VerticalAlignment="Center" IsVisible="{Binding CanGoTo}"
+                                <Button Grid.Row="1" Grid.Column="1" Classes="Outline Small" VerticalAlignment="Center" IsVisible="{Binding CanGoTo}"
                                         Content="Go to test" ToolTip.Tip="Open the test in the testing dialog to add a note"
                                         Command="{Binding GoToCommand}" />
                             </Grid>

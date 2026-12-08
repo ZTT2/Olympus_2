@@ -71,6 +71,13 @@
                                         <LucideIcon Kind="Send" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem Header="Mark all signed as sent" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkAllSent}"
+                                          ToolTip.Tip="Record today as the sent date of every signed test of this unit whose report is not marked sent." ToolTip.ShowOnDisabled="True"
+                                          Command="{Binding MarkAllSentCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Send" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Mark acknowledged" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkAcknowledged}"
                                           ToolTip.Tip="Record today as the date the site acknowledged the selected test's sent report." ToolTip.ShowOnDisabled="True"
                                           Command="{Binding MarkAcknowledgedCommand}">

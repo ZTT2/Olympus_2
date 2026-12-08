@@ -182,19 +182,30 @@ public partial class SiteContactsViewModel : ViewModelBase
 /// <summary>
 /// Today's site visit: every unit at the site that is overdue, never tested, or due within 30 days, most urgent first.
 /// Start testing a unit from here; when its test is completed the plan comes back with the units still to do. The
-/// visit report puts every test completed at the site that day into one PDF.
+/// visit report puts every test completed at the site that day into one PDF. Sign All and Mark Reports Sent act on the tests
+/// completed that day (<c>SiteVisitViewModel.Signing.cs</c>).
 /// </summary>
 public partial class SiteVisitViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly Action<Units> _startTest;
+    private readonly Action? _changed;
 
-    public SiteVisitViewModel(DialogManager dialog, Sites site, Action<Units> startTest, DateTime? day = null)
+    /// <param name="dialog">The page's dialog manager, which shows this dialog.</param>
+    /// <param name="site">The site visited.</param>
+    /// <param name="startTest">Starts a unit's test (after this dialog has closed).</param>
+    /// <param name="day">The visit day; null: today.</param>
+    /// <param name="changed">Called after Sign All or Mark Reports Sent changed a test session (the page re-reads its tests).</param>
+    public SiteVisitViewModel(DialogManager dialog, Sites site, Action<Units> startTest, DateTime? day = null, Action? changed = null)
     {
         _dialog = dialog;
         _startTest = startTest;
+        _changed = changed;
         Site = site;
         Day = (day ?? DateTime.Today).Date;
+        _sentDate = Day;
+        InnerDialog.Register<Olympus_2.Views.SignTestView, SignTestViewModel>();
+        InnerDialog.Register<Olympus_2.Views.SignCheckView, SignCheckViewModel>();
         Reload();
     }
 
@@ -204,7 +215,8 @@ public partial class SiteVisitViewModel : ViewModelBase
     public string DayText => Day.ToString("D", System.Globalization.CultureInfo.CurrentCulture);
 
     public BulkObservableCollection<VisitItem> Items { get; } = new();
-    public BulkObservableCollection<string> DoneToday { get; } = new();
+    /// <summary>The tests completed at the site on the visit day, with their signature and report state.</summary>
+    public BulkObservableCollection<VisitSessionRow> DoneToday { get; } = new();
 
     public bool HasItems => Items.Count > 0;
     public bool HasDoneToday => DoneToday.Count > 0;
@@ -224,12 +236,14 @@ public partial class SiteVisitViewModel : ViewModelBase
     {
         // A dialog has no banner: a failed read is logged and shown as the dialog's message; the rows stay as they were.
         IReadOnlyList<VisitItem> plan = Array.Empty<VisitItem>();
-        var done = new List<string>();
+        var done = new List<VisitSessionRow>();
         var failure = Attempt(() =>
         {
             plan = SiteVisit.Plan(Site.SiteID ?? 0, Day);
-            foreach (var (unit, session) in SiteVisitReport.CompletedOn(Site.SiteID ?? 0, Day))
-                done.Add($"{ExportService.UnitLabel(unit)} · {unit.Modality} · {session.OverallResult}");
+            var completed = SiteVisitReport.CompletedOn(Site.SiteID ?? 0, Day);
+            var deliveries = completed.Count > 0 ? ReportDeliveries.All() : new Dictionary<int, ReportDelivery>();
+            foreach (var (unit, session) in completed)
+                done.Add(new VisitSessionRow(unit, session, deliveries.GetValueOrDefault(session.Id ?? 0), CanEdit));
         }, "Could not plan the visit.");
         if (failure is not null) Message = failure;
         else
@@ -241,6 +255,9 @@ public partial class SiteVisitViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(HasDoneToday));
         OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(CanSignAll));
+        OnPropertyChanged(nameof(SignAllTip));
+        OnPropertyChanged(nameof(CanMarkReportsSent));
     }
 
     [RelayCommand]

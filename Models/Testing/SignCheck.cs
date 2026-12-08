@@ -21,7 +21,7 @@ public sealed record SignCheckItem(string TestId, string TestName, IReadOnlyList
 /// note, and the failed tests with no note (the note is where the physicist writes the recommendation; the follow-up is opened
 /// for every failed test by itself, so it says nothing). Pure: the caller reads the session and the previous test.
 /// </summary>
-public static class SignCheck
+public static partial class SignCheck
 {
     /// <summary>The phrase for a test marked Not performed without a note.</summary>
     public const string NotPerformedText = "Not performed, with no note";

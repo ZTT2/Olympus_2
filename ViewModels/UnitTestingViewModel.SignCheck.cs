@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Olympus_2.Models.Testing;
-using Olympus_2.Models.Testing.Suites;
-using Olympus_2.Models.Testing.Suites.Formulas;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -11,27 +9,13 @@ namespace Olympus_2.ViewModels;
 public partial class UnitTestingViewModel
 {
     /// <summary>
-    /// What the check before signing finds in the stored test session: compared with the unit's previous completed test, through
-    /// the suite of its stamped version (renamed tests, and which Not performed tests a test it reads made so). Empty when nothing
+    /// What the check before signing finds in the stored test session (<see cref="SignCheck.ForStored"/>). Empty when nothing
     /// is found or the test can't be read (logged: signing goes on as before).
     /// </summary>
     internal IReadOnlyList<SignCheckItem> SignCheckFor(int sessionId)
     {
         IReadOnlyList<SignCheckItem> items = Array.Empty<SignCheckItem>();
-        Attempt(() =>
-        {
-            if (TestManager.GetSession(sessionId) is not { } stored) return;
-            var previous = TestManager.GetPreviousCompleted(stored.UnitId, stored.Id, stored.TestDate)?.Counted();
-            Func<string, IReadOnlyList<string>>? idsOf = null;
-            Func<string, IEnumerable<string>>? dependsOn = null;
-            if (stored.SuiteVersionId is not null && ReleaseManager.AssignmentFor(stored) is { Resolved: { } resolved })
-            {
-                idsOf = resolved.IdsOf;
-                dependsOn = SuiteDependencyGraph.Build(resolved.TestList).DependsOn;
-            }
-
-            items = SignCheck.Find(stored, previous, idsOf, dependsOn);
-        }, "Could not check the test before signing.");
+        Attempt(() => items = SignCheck.ForStored(sessionId), "Could not check the test before signing.");
         return items;
     }
 

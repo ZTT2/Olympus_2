@@ -6,11 +6,11 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
-             xmlns:sys="using:System"
              mc:Ignorable="d" d:DesignWidth="1040" d:DesignHeight="700"
              x:Class="Olympus_2.Views.SiteVisitView"
              x:DataType="vm:SiteVisitViewModel"
              controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <Panel>
     <shadUi:Card Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding Title}" Lead="{Binding DayText}" CloseCommand="{Binding CloseCommand}" />
@@ -52,28 +52,55 @@
 
                     <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasDoneToday}">
                         <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="COMPLETED TODAY" />
-                        <ItemsControl ItemsSource="{Binding DoneToday}">
+                        <!-- A signed test whose report is not marked sent has a tick for Mark Reports Sent; the others a check mark -->
+                        <ItemsControl Name="DoneTodayList" ItemsSource="{Binding DoneToday}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="sys:String">
-                                    <TextBlock Classes="Body" Text="{Binding StringFormat='✓ {0}'}" />
+                                <DataTemplate x:DataType="vm:VisitSessionRow">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <CheckBox Grid.Column="0" IsVisible="{Binding CanTick}" IsChecked="{Binding IsChecked}"
+                                                  ToolTip.Tip="Include this report in Mark Reports Sent">
+                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Label}" />
+                                        </CheckBox>
+                                        <TextBlock Grid.Column="0" Classes="Body" TextWrapping="Wrap" IsVisible="{Binding ShowsCheckMark}"
+                                                   Text="{Binding Label, StringFormat='✓ {0}'}" />
+                                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding StateText}" />
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanMarkReportsSent}">
+                            <controls:DateField Grid.Column="0" Label="Sent on" SelectedDate="{Binding SentDate}" />
+                            <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom"
+                                    ToolTip.Tip="Record the date as the sent date of every ticked signed test's report"
+                                    Command="{Binding MarkReportsSentCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Send" />
+                                    <TextBlock Text="Mark Reports Sent" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
             <!-- Extra actions of this dialog: the footer has room only for Close -->
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
                            IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
-                <Button Grid.Column="1" Classes="Outline" ToolTip.Tip="Save the plan as a spreadsheet (CSV)"
+                <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanSignAll}"
+                        ToolTip.Tip="{Binding SignAllTip}" ToolTip.ShowOnDisabled="True" Command="{Binding SignAllCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Signature" />
+                        <TextBlock Text="Sign All" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Outline" ToolTip.Tip="Save the plan as a spreadsheet (CSV)"
                         Command="{Binding ExportPlanCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Sheet" />
                         <TextBlock Text="Export Plan" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="2" Classes="Outline" ToolTip.Tip="One PDF with every test completed at this site today"
+                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="One PDF with every test completed at this site today"
                         Command="{Binding ExportVisitReportCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />
@@ -87,4 +114,7 @@
             <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
         </shadUi:Card.Footer>
     </shadUi:Card>
+    <!-- Sign All's Sign Test and Check Before Signing open over the plan. -->
+    <shadUi:DialogHost Manager="{Binding InnerDialog}" />
+    </Panel>
 </UserControl>

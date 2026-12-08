@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -14,7 +16,7 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>View Report and Export PDF of the selected test session, with the Internal Copy tick (spec Stage D §5.3).</summary>
+/// <summary>View Report and Export PDF of the selected test session, with the Internal Copy tick (spec Stage D §5.3); Mark all signed as sent.</summary>
 public partial class UnitTestingViewModel
 {
     /// <summary>True when the signed-in user is a physicist or administrator, who may tick Internal Copy; a client never can.</summary>
@@ -83,4 +85,27 @@ public partial class UnitTestingViewModel
     }
 
     private const string TestGone = "The test no longer exists.";
+
+    /// <summary>Some signed test of the unit has a report not marked as sent.</summary>
+    public bool CanMarkAllSent => CanEdit && Sessions.Any(s => s is { IsSigned: true, Delivery: null });
+
+    /// <summary>Records today as the sent date of every signed test of the unit whose report is not marked sent.</summary>
+    [RelayCommand]
+    private void MarkAllSent()
+    {
+        if (!CanMarkAllSent) return;
+        var ids = Sessions.Where(s => s is { IsSigned: true, Delivery: null } && s.Id is not null).Select(s => s.Id!.Value).ToList();
+        IReadOnlyList<BulkOutcome> outcomes = Array.Empty<BulkOutcome>();
+        if (Attempt(() => outcomes = BulkSign.MarkSentAll(ids, DateTime.Today), "Could not mark the reports as sent.") is { } failure)
+        {
+            _notify("Testing", failure, false);
+            return;
+        }
+
+        var failed = outcomes.Count(o => !o.Succeeded);
+        _notify("Testing", failed == 0
+            ? $"{outcomes.Count.Plural("report")} marked as sent"
+            : $"{(outcomes.Count - failed).Plural("report")} marked as sent; {failed} could not be (the details are in the log)", failed == 0);
+        Refresh();
+    }
 }

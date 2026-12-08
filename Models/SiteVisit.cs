@@ -53,4 +53,8 @@ public static class SiteVisitReport
 
         return result;
     }
+
+    /// <summary>The tests completed at a site on one day that nobody has signed yet and this build can sign (Sign all).</summary>
+    public static List<(Units Unit, TestSession Session)> ToSign(int siteId, DateTime day) =>
+        CompletedOn(siteId, day).Where(d => !d.Session.IsSigned && !d.Session.HasNewerRules).ToList();
 }
