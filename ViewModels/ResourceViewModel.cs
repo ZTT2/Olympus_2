@@ -54,6 +54,7 @@ public partial class ResourceViewModel : PageViewModel
         Dialog.Register<ReferenceComponentEditorView, ReferenceComponentEditorViewModel>();
         Dialog.Register<ResourceEditorView, ResourceEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
+        Dialog.Register<StandardFindingsView, StandardFindingsViewModel>();
         Toast = new ToastManager();
 
         foreach (var group in ModalityGroup.ResourceTabs)
@@ -108,6 +109,7 @@ public partial class ResourceViewModel : PageViewModel
     public void ReloadIfAccountChanged()
     {
         if (Data.GlobalConfig.currentUser?.UserId == _usageUserId) return;
+        OnPropertyChanged(nameof(CanEditStandardFindings));
         Usage = ReferenceUsage.Empty;
         foreach (var tab in Tabs) tab.RefreshArticle();
         Reload();
@@ -118,6 +120,17 @@ public partial class ResourceViewModel : PageViewModel
     {
         SelectedTab = tab;
         tab.SelectItem(item);
+    }
+
+    /// <summary>The header's Standard Findings button: physicists and administrators (nobody signed in is the test suite).</summary>
+    public bool CanEditStandardFindings => Data.GlobalConfig.currentUser is not { } user || ClientAccess.CanEdit(user);
+
+    /// <summary>Opens the Standard Findings dialog: the practice's finding and recommendation text for the testing dialog.</summary>
+    [RelayCommand]
+    private void OpenStandardFindings()
+    {
+        if (!CanEditStandardFindings) return;
+        Dialog.CreateDialog(new StandardFindingsViewModel(Dialog)).Dismissible().Show();
     }
 
     /// <summary>The detail pane's "Open in Library": the Library view, reading the selected entry.</summary>

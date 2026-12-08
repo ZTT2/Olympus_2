@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Views.StandardFindingPicker"
+             x:DataType="vm:StandardFindingPickerViewModel">
+
+    <!-- Insert Standard Finding (glossary: standard finding): a button with a dropdown of the practice's standard findings for
+         this modality, those for this test first, filtered by the box at the top. Picking one appends its finding and
+         recommendation to the notes and closes the dropdown. Compact: an icon button (a test card's row actions). -->
+    <Button Name="PickerButton" Classes="Outline"
+            ToolTip.Tip="Insert a standard finding and recommendation into the notes">
+        <StackPanel Classes="ButtonContent">
+            <LucideIcon Kind="ClipboardList" />
+            <TextBlock Name="PickerLabel" Text="Insert Standard Finding" />
+        </StackPanel>
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                <Border Classes="DropdownSurface" Width="{DynamicResource InspectorWidth}">
+                    <StackPanel Classes="StackSm">
+                        <TextBox Name="FilterBox" PlaceholderText="Filter by title or text" Text="{Binding Filter}">
+                            <TextBox.InnerRightContent>
+                                <LucideIcon Classes="FilterIcon" Kind="Search" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <ScrollViewer MaxHeight="{DynamicResource ListHeightLg}" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl Name="FindingRows" ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StandardFindingRow">
+                                        <Button Classes="Ghost" Height="NaN" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                ToolTip.Tip="{Binding Preview}"
+                                                Command="{Binding $parent[ItemsControl].((vm:StandardFindingPickerViewModel)DataContext).InsertCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Classes="StackXs">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                    <controls:StatusBadge Kind="Accent" Text="{Binding MatchLabel}" IsVisible="{Binding IsMatch}" />
+                                                </StackPanel>
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                           Text="{Binding Preview}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding HasNone}">
+                            <LucideIcon Kind="ClipboardList" />
+                            <TextBlock Text="No standard findings for this modality." />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Add them on the Resources page (Standard Findings)." />
+                        </StackPanel>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                            <LucideIcon Kind="Search" />
+                            <TextBlock Text="No standard findings match the filter." />
+                            <Button Classes="Outline" Content="Clear Filter" Command="{Binding ClearFilterCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

@@ -66,6 +66,13 @@ public class AuditCoverageTests
         new("TestIssue", "Models/Testing/TestIssues.cs", "Update", "TestIssues",
             new Dictionary<string, string> { ["Severity"] = "Severity", ["Responsible"] = "Responsible", ["NotifiedDate"] = "NotifiedDate" },
             new Dictionary<string, string>()),
+        new("StandardFinding", "Models/Testing/StandardFindings.cs", "Save", "StandardFindings",
+            new Dictionary<string, string>
+            {
+                ["Title"] = "Title", ["Finding"] = "Finding", ["Recommendation"] = "Recommendation", ["Modality"] = "Modality",
+                ["TestPattern"] = "TestPattern", ["Active"] = "Active"
+            },
+            new Dictionary<string, string> { ["ModifiedDate"] = Bookkeeping }),
         new("ImageSeries", "Models/Imaging/ImageSeriesManager.cs", "UpdateDetails", "ImageSeries",
             new Dictionary<string, string> { ["ScanSetting"] = "ScanSetting", ["Description"] = "Description", ["Notes"] = "Notes" },
             new Dictionary<string, string> { ["ModifiedAt"] = Bookkeeping }),

@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="760"
+             x:Class="Olympus_2.Views.StandardFindingsView"
+             x:DataType="vm:StandardFindingsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Standard Findings"
+                                   Lead="Finding and recommendation text that the testing dialog offers for a failed test's notes (Insert Standard Finding). Entries for a test are listed first; untick Active to retire one."
+                                   CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+            <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+
+                <!-- The list -->
+                <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBox Grid.Column="0" PlaceholderText="Filter by title, text, modality or test" Text="{Binding Filter}">
+                            <TextBox.InnerRightContent>
+                                <LucideIcon Classes="FilterIcon" Kind="Search" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <Button Grid.Column="1" Classes="Primary" Command="{Binding AddCommand}" ToolTip.Tip="Start a new standard finding">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <CheckBox Grid.Row="1" Content="Show retired" IsChecked="{Binding ShowRetired}" />
+                    <Panel Grid.Row="2">
+                        <ListBox Name="FindingList" BorderThickness="0" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StandardFindingListRow">
+                                    <StackPanel Classes="StackXs">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
+                                            <controls:StatusBadge Kind="Neutral" Text="Retired" IsVisible="{Binding IsRetired}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding AppliesTo}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoEntries}">
+                            <LucideIcon Kind="ClipboardList" />
+                            <TextBlock Text="No standard findings yet." />
+                            <TextBlock Classes="Hint" Text="Add one to offer it in the testing dialog." />
+                        </StackPanel>
+                        <StackPanel Classes="EmptyState" IsVisible="{Binding NoMatches}">
+                            <LucideIcon Kind="Search" />
+                            <TextBlock Text="No standard findings match the filter." />
+                            <Button Classes="Outline" Content="Clear Filter" Command="{Binding ClearFilterCommand}" />
+                        </StackPanel>
+                    </Panel>
+                </Grid>
+
+                <!-- The entry being edited -->
+                <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="{DynamicResource SpaceLg}">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" Text="{Binding EditorTitle}" />
+                            <Rectangle Classes="HDivider" />
+                        </StackPanel>
+                        <TextBox shadUi:ControlAssist.Label="Title *" PlaceholderText="e.g. CT number accuracy out of tolerance"
+                                 MaxLength="120" Text="{Binding EditTitle}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality"
+                                      ItemsSource="{Binding ModalityOptions}" SelectedItem="{Binding EditModality}" />
+                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="For tests" PlaceholderText="e.g. uniformity; ct-noise"
+                                     ToolTip.Tip="Suite test ids or words of the test name, separated by semicolons. Matching tests list this entry first."
+                                     Text="{Binding EditTestPattern}" />
+                        </Grid>
+                        <TextBox shadUi:ControlAssist.Label="Finding *" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MinHeight="{DynamicResource NotesMinHeight}" PlaceholderText="What was found"
+                                 Text="{Binding EditFinding}" />
+                        <TextBox shadUi:ControlAssist.Label="Recommendation" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MinHeight="{DynamicResource NotesMinHeight}" PlaceholderText="What should be done"
+                                 Text="{Binding EditRecommendation}" />
+                        <CheckBox Content="Active (offered in the testing dialog)" IsChecked="{Binding EditActive}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Close" CancelCommand="{Binding CloseCommand}"
+                                   PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
