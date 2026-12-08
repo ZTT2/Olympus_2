@@ -72,6 +72,8 @@ public static class TestEnvironment
 
         // No built-in practice defaults either: each seeded database would import about 20 MB of practice templates; PracticeDefaultsTests turn them on.
         Olympus_2.Models.Testing.Suites.PracticeDefaults.Enabled = false;
+        // The document search index is refreshed by the tests that need it, never by a background pass that outlives its test.
+        Olympus_2.Services.DocumentIndex.BackgroundEnabled = false;
 
         // Demonstration Data adds only its original 17 units (what most tests check), not the whole fleet of 200 and more;
         // DemoDataFleetTests turn the fleet on.

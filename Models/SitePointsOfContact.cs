@@ -97,12 +97,19 @@ public static class SiteContacts
     {
         ClientAccess.EnsureCanEdit();
         if (Problem(contact) is { } problem) throw new ArgumentException(problem, nameof(contact));
-        var now = DateTime.UtcNow;
-
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        var id = Save(transaction, contact);
+        transaction.Commit();
+        return id;
+    }
+
+    /// <summary><see cref="Save(SiteContact)"/> inside the caller's transaction (the caller has checked the account and the contact).</summary>
+    internal static int Save(SqliteTransaction transaction, SiteContact contact)
+    {
+        var now = DateTime.UtcNow;
         var previous = contact.Id is { } existing
-            ? Db.Query(connection, "SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary FROM SiteContacts WHERE ID = $id",
+            ? Db.Query(transaction, "SELECT ID, SiteID, Name, Role, Phone, Email, Notes, IsPrimary FROM SiteContacts WHERE ID = $id",
                 Read, ("$id", existing))
             : new List<SiteContact>();
         var before = previous.Count > 0 ? previous[0] : null;
@@ -146,7 +153,6 @@ public static class SiteContacts
                 }, now);
         }
 
-        transaction.Commit();
         return contact.Id.Value;
     }
 

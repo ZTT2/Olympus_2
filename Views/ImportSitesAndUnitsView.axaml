@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.ImportSitesAndUnitsView"
+             x:DataType="vm:ImportSitesAndUnitsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding NextCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Import Sites and Units" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Panel>
+                <!-- Step 1: Columns -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsColumns}">
+                    <TextBlock Classes="GroupLabel" Text="COLUMNS" />
+                    <ItemsControl ItemsSource="{Binding Columns}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ImportColumnRow">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                    <Grid ColumnDefinitions="2*,3*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Header}" ToolTip.Tip="{Binding Header}" />
+                                        <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Sample}" ToolTip.Tip="{Binding Sample}" />
+                                        <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="{Binding Header}"
+                                                  ItemsSource="{Binding Options}" SelectedItem="{Binding Field}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="m:ImportFieldInfo">
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Step 2: Preview -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPreview}">
+                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding BackCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back to Columns" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="GroupLabel" Text="ROWS" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:ImportRow">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                    <Grid ColumnDefinitions="Auto,2*,3*,2*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Grid.Column="0" Classes="Secondary" VerticalAlignment="Center" Text="{Binding RowNumber, StringFormat='Row {0}'}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding SiteText}" ToolTip.Tip="{Binding SiteText}" />
+                                        <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding UnitText}" ToolTip.Tip="{Binding UnitText}" />
+                                        <Border Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center" Classes="StatusBadge Neutral">
+                                            <TextBlock Text="{Binding ActionText}" />
+                                        </Border>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="ErrorText" TextWrapping="Wrap"
+                                                   IsVisible="{Binding IsSkipped}" Text="{Binding ProblemsText}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Panel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Import" PrimaryCommand="{Binding NextCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

@@ -25,6 +25,7 @@
                           AddUnitCommand="{Binding AddUnitToSiteCardCommand}"
                           DeleteCommand="{Binding DeleteSiteCardCommand}"
                           AddCommand="{Binding AddNewSiteCommand}"
+                          ImportCommand="{Binding ImportSitesAndUnitsOrNull}"
                           ReloadCommand="{Binding LoadSourceCommand}"
                           FilterText="{Binding SiteFilterString, Mode=TwoWay}"
                           States="{Binding SiteStates}"

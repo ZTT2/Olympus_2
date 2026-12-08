@@ -58,6 +58,14 @@ public static partial class EquipmentManager
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        var added = AddSite(transaction, site);
+        transaction.Commit();
+        return added;
+    }
+
+    /// <summary><see cref="AddSite(Sites?)"/> inside the caller's transaction (the caller has checked the account may edit).</summary>
+    internal static bool AddSite(SqliteTransaction transaction, Sites site)
+    {
         var id = Db.Insert(transaction, """
                                            INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner)
                                            SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner
@@ -71,21 +79,15 @@ public static partial class EquipmentManager
                 $"{site.Name}{(string.IsNullOrWhiteSpace(site.City) ? "" : ", " + site.City)}");
         }
 
-        transaction.Commit();
         return added;
     }
 
-    /// <summary>
-    /// Saves a site's changes. Returns false, and changes nothing, when the name CHANGES to one another site uses (compared
-    /// as <see cref="AddSite"/> compares it). Sites that already share a name stay editable.
-    /// </summary>
-    public static bool EditSite(Sites? site)
+    /// <summary><see cref="EditSite(Sites?)"/> inside the caller's transaction (the caller has checked the account may edit).</summary>
+    internal static bool EditSite(SqliteTransaction transaction, Sites site)
     {
-        if (site == null) return false;
-        ClientAccess.EnsureCanEdit();
-        var before = site.SiteID is { } sid ? GetSite(sid) : null;
-        using var connection = Db.Open();
-        using var transaction = Db.BeginWrite(connection);
+        var before = site.SiteID is { } sid
+            ? Db.Query(transaction, $"SELECT {SiteColumns} FROM Sites WHERE ID = $id", ReadSite, ("$id", sid)).FirstOrDefault()
+            : null;
         var parameters = SiteParameters(site);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE ID = $sid AND SiteName IS NOT $name", parameters) > 0
             && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Sites WHERE SiteName = $name AND ID <> $sid", parameters) > 0)
@@ -112,6 +114,20 @@ public static partial class EquipmentManager
                 ("CurrentTestStatus", before.CurrentTestStatus, site.CurrentTestStatus),
                 ("Owner", before.Owner, site.Owner),
             });
+        return true;
+    }
+
+    /// <summary>
+    /// Saves a site's changes. Returns false, and changes nothing, when the name CHANGES to one another site uses (compared
+    /// as <see cref="AddSite"/> compares it). Sites that already share a name stay editable.
+    /// </summary>
+    public static bool EditSite(Sites? site)
+    {
+        if (site == null) return false;
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        if (!EditSite(transaction, site)) return false;
         transaction.Commit();
         return true;
     }
@@ -195,6 +211,14 @@ public static partial class EquipmentManager
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        var added = AddUnit(transaction, unit);
+        transaction.Commit();
+        return added;
+    }
+
+    /// <summary><see cref="AddUnit(Units?)"/> inside the caller's transaction (the caller has checked the account may edit).</summary>
+    internal static bool AddUnit(SqliteTransaction transaction, Units unit)
+    {
         var id = Db.Insert(transaction, """
                                            INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract)
                                            SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate, $ServiceStatus, $InstallDate, $AcceptanceTestDate, $SoftwareVersion, $Location, $ServiceContact, $ServiceContract
@@ -208,21 +232,15 @@ public static partial class EquipmentManager
                 $"{UnitName(unit)}, {AuditTrail.UnitLabel(transaction, unit.id.Value)}, site {SiteName(transaction, unit.SiteID)}");
         }
 
-        transaction.Commit();
         return added;
     }
 
-    /// <summary>
-    /// Saves a unit's changes. Returns false, and changes nothing, when the serial number CHANGES to one another unit
-    /// uses (compared as <see cref="AddUnit"/> compares it). Units that already share a serial number stay editable.
-    /// </summary>
-    public static bool EditUnit(Units? unit)
+    /// <summary><see cref="EditUnit(Units?)"/> inside the caller's transaction (the caller has checked the account may edit).</summary>
+    internal static bool EditUnit(SqliteTransaction transaction, Units unit)
     {
-        if (unit == null) return false;
-        ClientAccess.EnsureCanEdit();
-        var before = unit.id is { } id ? GetUnit(id) : null;
-        using var connection = Db.Open();
-        using var transaction = Db.BeginWrite(connection);
+        var before = unit.id is { } id
+            ? Db.Query(transaction, $"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", id)).FirstOrDefault()
+            : null;
         var parameters = UnitParameters(unit);
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE ID = $ID AND SerialNumber IS NOT $SerialNumber", parameters) > 0
             && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE SerialNumber = $SerialNumber AND ID <> $ID", parameters) > 0)
@@ -267,6 +285,20 @@ public static partial class EquipmentManager
                 ("ServiceContact", before.ServiceContact, unit.ServiceContact),
                 ("ServiceContract", before.ServiceContract, unit.ServiceContract),
             });
+        return true;
+    }
+
+    /// <summary>
+    /// Saves a unit's changes. Returns false, and changes nothing, when the serial number CHANGES to one another unit
+    /// uses (compared as <see cref="AddUnit"/> compares it). Units that already share a serial number stay editable.
+    /// </summary>
+    public static bool EditUnit(Units? unit)
+    {
+        if (unit == null) return false;
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        if (!EditUnit(transaction, unit)) return false;
         transaction.Commit();
         return true;
     }

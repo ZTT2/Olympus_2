@@ -14,16 +14,28 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
     public const string Unit = "Unit";
     public const string Test = "Test";
 
+    /// <summary>A document whose text matches (<see cref="Olympus_2.Services.DocumentIndex"/>): <see cref="FilePath"/> is opened.</summary>
+    public const string Document = "Document";
+
+    /// <summary>The caption above the first document in the results.</summary>
+    public const string DocumentsCaption = "Documents";
+
     /// <summary>A search action (<see cref="SearchActions"/>): <see cref="Action"/> says what it does.</summary>
     public const string ActionKind = "Action";
 
     /// <summary>What a search action does (null for a site, unit or test).</summary>
     public SearchAction? Action { get; init; }
 
-    /// <summary>The group caption shown above this row ("Actions" on the first search action), or null.</summary>
+    /// <summary>The group caption shown above this row ("Documents" or "Actions" on the first of its group), or null.</summary>
     public string? GroupHeader { get; init; }
 
-    public string Icon => Kind switch { Site => "Hospital", Unit => "Monitor", ActionKind => "Play", _ => "ClipboardList" };
+    /// <summary>A document's file (null for anything else).</summary>
+    public string? FilePath { get; init; }
+
+    /// <summary>A document's text around the match (null for anything else).</summary>
+    public string? Snippet { get; init; }
+
+    public string Icon => Kind switch { Site => "Hospital", Unit => "Monitor", ActionKind => "Play", Document => "FileText", _ => "ClipboardList" };
 }
 
 /// <summary>
