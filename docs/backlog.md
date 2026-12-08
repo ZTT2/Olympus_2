@@ -490,7 +490,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-014 · Client applications: client dashboard
 - Kind: ADD
-- Status: fixed (pending)
+- Status: fixed (6967249)
 - Priority: P2
 - Area: App structure
 - Where: Sidebar › Client applications (next to Client Report Viewer)
