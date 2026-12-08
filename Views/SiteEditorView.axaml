@@ -26,7 +26,7 @@
                 <!-- Fields -->
                 <Grid Grid.Column="0"
                       ColumnDefinitions="*,*"
-                      RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                      RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource SpaceLg}"
                       RowSpacing="{DynamicResource SpaceLg}">
                     <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
@@ -95,6 +95,8 @@
                              PlaceholderText="Physicist responsible for this site"
                              shadUi:ControlAssist.Label="Primary Physicist"
                              Text="{Binding Owner}" />
+                    <!-- Site location: the Site Map's pin; Find from Address sends only the address to OpenStreetMap -->
+                    <controls:SiteLocationFields Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" DataContext="{Binding Location}" />
                 </Grid>
 
                 <!-- Photo -->

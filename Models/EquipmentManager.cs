@@ -19,7 +19,7 @@ public static partial class EquipmentManager
     internal const string DefaultAdminPassword = "Admin";
 
     private const string SiteColumns =
-        "ID, FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, Shortcode, CurrentTestStatus, Owner";
+        "ID, FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, Shortcode, CurrentTestStatus, Owner, Latitude, Longitude";
 
     private const string UnitColumns =
         "ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, " +
@@ -40,7 +40,7 @@ public static partial class EquipmentManager
     {
         SiteID = r.Int(0), FacilityName = r.Str(1), Name = r.Str(2), AddressLine1 = r.Str(3), AddressLine2 = r.Str(4),
         City = r.Str(5), State = r.Str(6), ZIP = r.Str(7), PhotoPath = r.Str(8), Shortcode = r.Str(9),
-        CurrentTestStatus = r.Str(10), Owner = r.Str(11)
+        CurrentTestStatus = r.Str(10), Owner = r.Str(11), Latitude = r.Real(12), Longitude = r.Real(13)
     };
 
     private static (string, object?)[] SiteParameters(Sites s) =>
@@ -48,6 +48,7 @@ public static partial class EquipmentManager
         ("$FacilityName", s.FacilityName), ("$name", s.Name), ("$AL1", s.AddressLine1), ("$AL2", s.AddressLine2),
         ("$City", s.City), ("$State", s.State), ("$ZIP", s.ZIP), ("$Photopath", s.PhotoPath),
         ("$Shortcode", s.Shortcode), ("$CurrentTestStatus", s.CurrentTestStatus), ("$Owner", s.Owner),
+        ("$Latitude", s.Latitude), ("$Longitude", s.Longitude),
         ("$sid", s.SiteID)
     ];
 
@@ -67,8 +68,8 @@ public static partial class EquipmentManager
     internal static bool AddSite(SqliteTransaction transaction, Sites site)
     {
         var id = Db.Insert(transaction, """
-                                           INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner)
-                                           SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner
+                                           INSERT INTO Sites (FacilityName, SiteName, AddressLine1, AddressLine2, City, State, ZIP, Photopath, CurrentTestStatus, Shortcode, Owner, Latitude, Longitude)
+                                           SELECT $FacilityName, $name, $AL1, $AL2, $City, $State, $ZIP, $Photopath, $CurrentTestStatus, $Shortcode, $Owner, $Latitude, $Longitude
                                            WHERE NOT EXISTS (SELECT 1 FROM Sites WHERE SiteName = $name)
                                            """, SiteParameters(site));
         var added = id > 0;   // 0: a row of that name was already there, nothing inserted
@@ -96,7 +97,7 @@ public static partial class EquipmentManager
                                 UPDATE Sites
                                 SET FacilityName = $FacilityName, SiteName = $name, AddressLine1 = $AL1, AddressLine2 = $AL2,
                                     City = $City, State = $State, ZIP = $ZIP, Photopath = $Photopath, Shortcode = $Shortcode,
-                                    CurrentTestStatus = $CurrentTestStatus, Owner = $Owner
+                                    CurrentTestStatus = $CurrentTestStatus, Owner = $Owner, Latitude = $Latitude, Longitude = $Longitude
                                 WHERE ID = $sid
                                 """, parameters);
         if (before is not null)
@@ -113,6 +114,8 @@ public static partial class EquipmentManager
                 ("Shortcode", before.Shortcode, site.Shortcode),
                 ("CurrentTestStatus", before.CurrentTestStatus, site.CurrentTestStatus),
                 ("Owner", before.Owner, site.Owner),
+                ("Latitude", SiteLocation.Text(before.Latitude), SiteLocation.Text(site.Latitude)),
+                ("Longitude", SiteLocation.Text(before.Longitude), SiteLocation.Text(site.Longitude)),
             });
         return true;
     }

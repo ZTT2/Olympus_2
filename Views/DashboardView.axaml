@@ -392,7 +392,7 @@
 
                         <!-- Header: "Today" and the date, the zoom (Day / Week / Month), New task -->
                         <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <!-- A grid, not a horizontal stack: in a narrow card the date shortens behind its ellipsis
                                      instead of running under the zoom buttons -->
                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" VerticalAlignment="Center"
@@ -418,8 +418,14 @@
                                         ToolTip.Tip="Plan Week: suggest site visits for a week from the units due, then add them to the calendar">
                                     <LucideIcon Kind="CalendarRange" />
                                 </Button>
+                                <!-- Site Map: the sites on a map, coloured by their units' due state (administrators and physicists) -->
+                                <Button Grid.Column="3" Classes="Outline IconButton" AutomationProperties.Name="Site Map"
+                                        VerticalAlignment="Center" IsVisible="{Binding CanShowSiteMap}" Command="{Binding ShowSiteMapCommand}"
+                                        ToolTip.Tip="Site Map: the sites on a map, coloured by what is due, for planning trips">
+                                    <LucideIcon Kind="Map" />
+                                </Button>
                                 <!-- Export menu: the schedule as a calendar file, and the billing CSV (administrators and physicists) -->
-                                <Button Grid.Column="3" Classes="Outline IconButton" AutomationProperties.Name="Export"
+                                <Button Grid.Column="4" Classes="Outline IconButton" AutomationProperties.Name="Export"
                                         VerticalAlignment="Center" ToolTip.Tip="Export to a calendar file or a billing spreadsheet">
                                     <LucideIcon Kind="FileDown" />
                                     <Button.Flyout>
@@ -431,7 +437,7 @@
                                     </Button.Flyout>
                                 </Button>
                                 <!-- Icon only (named and with a tip): with a label it left no room for the title in a narrow card -->
-                                <Button Grid.Column="4" Classes="Outline IconButton" Command="{Binding AddTaskCommand}" AutomationProperties.Name="New task"
+                                <Button Grid.Column="5" Classes="Outline IconButton" Command="{Binding AddTaskCommand}" AutomationProperties.Name="New task"
                                         VerticalAlignment="Center" ToolTip.Tip="New task on the selected day">
                                     <LucideIcon Kind="Plus" />
                                 </Button>

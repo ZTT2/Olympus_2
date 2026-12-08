@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services.Maps;
 using Olympus_2.Views;
 using ShadUI;
 
@@ -19,6 +20,7 @@ public partial class DashboardViewModel
     {
         Dialog.Register<WeekPlanView, WeekPlanViewModel>();
         Dialog.Register<WorkloadView, WorkloadViewModel>();
+        Dialog.Register<SiteMapView, SiteMapViewModel>();
     }
 
     /// <summary>Opens Plan Week; after Create Tasks the schedule, the worklist and the charts are read again.</summary>
@@ -55,6 +57,26 @@ public partial class DashboardViewModel
             physicists.AddRange(CalendarTaskRepository.GetUsers()
                 .Where(u => u.UserId != viewer.UserId && units.Any(unit => WeekPlanner.IsPrimaryPhysicist(unit.Owner, u))));
         return new WeekPlanInput(schedule, CalendarTaskRepository.OpenTaskUnitIds(), UnitWork.OpenTaskNames(), physicists, viewer, today);
+    }
+
+    /// <summary>The Site Map is for administrators and physicists (clients don't see it).</summary>
+    public bool CanShowSiteMap => CurrentUser.CanUsePhysicistApplications;
+
+    /// <summary>Opens the Site Map; after a location was saved there the worklist is read again.</summary>
+    [RelayCommand]
+    private void ShowSiteMap()
+    {
+        if (!CanShowSiteMap) return;
+        SiteMapViewModel? map = null;
+        if (!Try("Site Map", () => map = new SiteMapViewModel(Dialog, CurrentUser, () => SiteMapViewModel.ReadInput(DateTime.Today),
+                MapTileCache.ForApp(), Geocoder.ForApp()), failure: "Could not read the sites.") || map is null) return;
+        Dialog.CreateDialog(map)
+            .WithSuccessCallback(closed =>
+            {
+                if (closed.Changed) Refresh();
+            })
+            .Dismissible()
+            .Show();
     }
 
     /// <summary>The Physicist Workload dialog is for administrators (Reassign changes units).</summary>
