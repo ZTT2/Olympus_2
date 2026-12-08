@@ -62,7 +62,7 @@ public class DoseDicomFillTests
     }
 
     [Fact]
-    public void A_dose_report_is_recognised_and_its_totals_are_left()
+    public void A_dose_report_without_dose_values_says_so()
     {
         using var t = new TempFolder();
         var ds = SyntheticDicom.Base("1.2.840.10008.5.1.4.1.1.88.67", "SR", null, null, null);
@@ -72,7 +72,8 @@ public class DoseDicomFillTests
         var values = DoseHeaderReader.Read(path, out _, TestContext.Current.CancellationToken)!;
         Assert.True(values.IsDoseReport);
         Assert.Null(values.Ctdivol);
-        Assert.Contains("(RDSR) aren't read yet", DoseDicomFill.Summary(new[] { "exam date" }, Array.Empty<string>(), values.IsDoseReport));
+        Assert.True(values.DoseReportWithoutDose);
+        Assert.Contains("The dose report (RDSR) holds no CT dose or KAP value.", DoseDicomFill.Summary(new[] { "exam date" }, Array.Empty<string>(), values.DoseReportWithoutDose));
     }
 
     [Fact]

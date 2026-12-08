@@ -123,7 +123,7 @@ public partial class DosimetryViewModel : PageViewModel
 
     public bool CanEdit => HomeViewModel.CanOpenPhysicistApplications;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSite), nameof(HasNoItems), nameof(NoMatches))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSite), nameof(HasNoItems), nameof(NoMatches), nameof(ShowReports), nameof(ShowMonitoring))]
     private Sites? _selectedSite;
 
     public bool HasSite => SelectedSite is not null;
@@ -233,13 +233,19 @@ public partial class DosimetryViewModel : PageViewModel
     // ------------------------------------------------------------------ view switch and chart
 
     /// <summary>The View switch: lanes by exam date (Timeline) instead of values against the levels (Levels).</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsLevelsView), nameof(ChartTitle), nameof(ChartHint))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsLevelsView), nameof(IsTimelineView), nameof(ChartTitle), nameof(ChartHint))]
     private bool _isTimeline;
 
+    /// <summary>The Levels choice of the View switch (neither Timeline nor Dose Monitoring).</summary>
     public bool IsLevelsView
     {
-        get => !IsTimeline;
-        set => IsTimeline = !value;
+        get => !IsTimeline && !IsMonitoring;
+        set
+        {
+            if (!value) return;   // the radio group unchecks the others; only the one checked decides
+            IsMonitoring = false;
+            IsTimeline = false;
+        }
     }
 
     public string ChartTitle => IsTimeline ? "Dose Reports over Time" : "Dose against Notification Levels";
@@ -352,6 +358,7 @@ public partial class DosimetryViewModel : PageViewModel
             Summary = string.Empty;
             ShownText = string.Empty;
             Selected = null;
+            ResetMonitoring();
         }
 
         if (site?.SiteID is not { } siteId)
@@ -382,6 +389,8 @@ public partial class DosimetryViewModel : PageViewModel
             Selected = null;
             ApplyFilter();
             Select(Items.FirstOrDefault(i => i.Report.Id == keep));
+            FillMonitoringUnits();
+            LoadMonitoring();
         });
     }
 
@@ -401,6 +410,7 @@ public partial class DosimetryViewModel : PageViewModel
             _reportsLoaded = value;
             NewCommand.NotifyCanExecuteChanged();
             DuplicateCommand.NotifyCanExecuteChanged();
+            ImportDoseReportsCommand.NotifyCanExecuteChanged();
         }
     }
 

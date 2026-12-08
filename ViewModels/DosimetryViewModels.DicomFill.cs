@@ -106,7 +106,7 @@ public partial class DoseReportEditorViewModel
             else if (!Notes.Contains(notes, StringComparison.Ordinal)) kept.Add("notes");
         }
 
-        return DoseDicomFill.Summary(filled, kept, values.IsDoseReport);
+        return DoseDicomFill.Summary(filled, kept, values.DoseReportWithoutDose);
     }
 
     private static void FillText(string? now, string? fromDicom, Action<string> set, string name, List<string> filled, List<string> kept)

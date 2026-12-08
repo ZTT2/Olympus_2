@@ -37,8 +37,10 @@
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                         <RadioButton Classes="Segment" GroupName="DosimetryView" Content="Levels" IsChecked="{Binding IsLevelsView}"
                                      ToolTip.Tip="Each exam type's doses against the practice's notification levels" />
-                        <RadioButton Classes="Segment" GroupName="DosimetryView" Content="Timeline" IsChecked="{Binding IsTimeline}"
+                        <RadioButton Classes="Segment" GroupName="DosimetryView" Content="Timeline" IsChecked="{Binding IsTimelineView}"
                                      ToolTip.Tip="Every report on its exam date, one lane per exam type" />
+                        <RadioButton Classes="Segment" GroupName="DosimetryView" Content="Dose Monitoring" IsChecked="{Binding IsMonitoring}"
+                                     ToolTip.Tip="CT studies imported from the units' dose reports (RDSR), by protocol, against the DRLs" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -49,7 +51,63 @@
                 <TextBlock Text="Choose a site to see its dose reports" />
             </StackPanel>
 
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" IsVisible="{Binding HasSite}">
+            <!-- Dose Monitoring (View switch): studies imported from RDSR files, one row per protocol -->
+            <Border Grid.Row="1" Classes="Panel" IsVisible="{Binding ShowMonitoring}" AutomationProperties.Name="Dose Monitoring">
+                <Grid RowDefinitions="Auto,Auto,*,Auto">
+                    <!-- Panel header: title + help | summary | unit | Export CSV | Import Dose Reports | Reload -->
+                    <Border Grid.Row="0" Classes="PanelHeader">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="PanelTitle" Text="Dose Monitoring" />
+                                <Border Classes="HelpTip" ToolTip.Tip="CT studies imported from the units' radiation dose structured reports (RDSR), by protocol: count, median and 75th percentile CTDIvol and DLP. A median above the protocol's diagnostic reference level (DRL) is flagged; the last column counts studies at or above the practice's lowest CT notification level (DLP). No patient name or ID is stored."><LucideIcon Kind="Info" /></Border>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding MonitoringSummary}" ToolTip.Tip="{Binding MonitoringSummary}" />
+                            <ComboBox Grid.Column="2" MinWidth="{DynamicResource ComboMinWidth}" MaxWidth="{DynamicResource SearchBoxWidth}"
+                                      AutomationProperties.Name="Unit" ToolTip.Tip="The unit whose studies are shown; imported reports that match no unit go to it"
+                                      ItemsSource="{Binding MonitoringUnits}" SelectedItem="{Binding MonitoringUnit}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DoseMonitoringUnitOption">
+                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="3" Classes="Outline" Command="{Binding ExportMonitoringCsvCommand}" CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Save this table as a CSV file">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FileDown" />
+                                    <TextBlock Text="Export CSV…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="4" Classes="Primary" Command="{Binding ImportDoseReportsCommand}" CommandParameter="{Binding $self}"
+                                    IsVisible="{Binding CanEdit}"
+                                    ToolTip.Tip="Import every dose report (RDSR) in a folder; each goes to the unit with its device serial number">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOpen" />
+                                    <TextBlock Text="Import Dose Reports (RDSR)…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
+                                <LucideIcon Kind="RefreshCw" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="1" Classes="Callout" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasImportResult}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ImportResult}" />
+                    </Border>
+                    <TreeDataGrid Grid.Row="2" Source="{Binding MonitoringSource}" SelectionMode="Row" IsVisible="{Binding HasMonitoringRows}"
+                                  AutomationProperties.Name="Dose monitoring by protocol" />
+                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding !HasMonitoringRows}">
+                        <LucideIcon Kind="Activity" />
+                        <TextBlock Text="{Binding MonitoringSummary, TargetNullValue='No CT studies imported yet'}" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
+                                   Text="Import a folder of the units' dose reports (RDSR) to compare each protocol with the DRLs" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="3" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap" Text="{Binding DrlSource}" />
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" IsVisible="{Binding ShowReports}">
                 <Grid Grid.Column="0" Classes="Sections" RowDefinitions="Auto,Auto,*">
                     <!-- Stat strip: a click filters the list and dims the chart; a second click shows everything -->
                     <ItemsControl Grid.Row="0" ItemsSource="{Binding Tiles}" AutomationProperties.Name="Summary filters">
