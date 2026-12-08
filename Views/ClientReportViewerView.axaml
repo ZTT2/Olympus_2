@@ -247,7 +247,18 @@
                                         </Grid>
                                         <TreeDataGrid Grid.Row="1" Source="{Binding DesignSource}" SelectionMode="Row"
                                                       controls:ListShortcuts.OpenCommand="{Binding ViewDesignReportCommand}"
-                                                      IsVisible="{Binding UnitSelected}" />
+                                                      controls:ListContextMenu.SelectsRow="True"
+                                                      IsVisible="{Binding UnitSelected}">
+                                                    <TreeDataGrid.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="View Design Report" InputGesture="Enter" IsEnabled="{Binding HasSelectedDesign}" Command="{Binding ViewDesignReportCommand}">
+                                                                <MenuItem.Icon>
+                                                                    <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                        </ContextMenu>
+                                                    </TreeDataGrid.ContextMenu>
+                                        </TreeDataGrid>
                                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
                                             <LucideIcon Kind="ShieldHalf" />
                                             <TextBlock Text="Select a unit to see its shielding designs" />
@@ -285,7 +296,18 @@
                                         </Grid>
                                         <TreeDataGrid Grid.Row="1" Source="{Binding ReportSource}" SelectionMode="Row"
                                                       controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}"
-                                                      IsVisible="{Binding UnitSelected}" />
+                                                      controls:ListContextMenu.SelectsRow="True"
+                                                      IsVisible="{Binding UnitSelected}">
+                                                    <TreeDataGrid.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="View Report" InputGesture="Enter" IsEnabled="{Binding HasSelectedReport}" Command="{Binding ViewReportCommand}">
+                                                                <MenuItem.Icon>
+                                                                    <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                        </ContextMenu>
+                                                    </TreeDataGrid.ContextMenu>
+                                        </TreeDataGrid>
                                         <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
                                             <LucideIcon Kind="FileText" />
                                             <TextBlock Text="Select a unit to see its reports" />

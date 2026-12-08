@@ -515,7 +515,23 @@
                                 </Grid>
                             </Border>
                             <ListBox x:Name="RowList" Grid.Row="2" BorderThickness="0" ClipToBounds="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-                                     AutomationProperties.Name="{Binding ListTitle}" IsVisible="{Binding ShowsListRows}">
+                                     AutomationProperties.Name="{Binding ListTitle}" IsVisible="{Binding ShowsListRows}"
+                                     controls:ListContextMenu.SelectsRow="True">
+                                <!-- A right click selects the row, then offers the actions of its details pane -->
+                                <ListBox.ContextMenu>
+                                    <ContextMenu ItemsSource="{Binding Detail.Actions, FallbackValue={x:Null}}">
+                                        <ContextMenu.Styles>
+                                            <Style Selector="MenuItem" x:DataType="vm:WorkspaceAction">
+                                                <Setter Property="Command" Value="{Binding Command}" />
+                                            </Style>
+                                        </ContextMenu.Styles>
+                                        <ContextMenu.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:WorkspaceAction">
+                                                <TextBlock Text="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ContextMenu.ItemTemplate>
+                                    </ContextMenu>
+                                </ListBox.ContextMenu>
                                 <!-- Full-width rows, so a row's columns line up with the header above the list -->
                                 <ListBox.Styles>
                                     <Style Selector="ListBox > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>

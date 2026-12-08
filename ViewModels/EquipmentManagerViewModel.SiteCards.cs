@@ -79,6 +79,29 @@ public partial class EquipmentManagerViewModel
         IsSitePickerOpen = false;
     }
 
+    // A card's context menu: the open site's actions for the card's site. The site is selected first (the picker stays
+    // open, except for Add Unit, which opens the site so the new unit is seen in its list).
+
+    [RelayCommand]
+    private void EditSiteCard(SiteCard? card)
+    {
+        if (card is not null && SelectSite(card.Id)) EditSelectedSite();
+    }
+
+    [RelayCommand]
+    private void AddUnitToSiteCard(SiteCard? card)
+    {
+        if (card is null || !SelectSite(card.Id)) return;
+        IsSitePickerOpen = false;
+        AddNewUnit();
+    }
+
+    [RelayCommand]
+    private void DeleteSiteCard(SiteCard? card)
+    {
+        if (card is not null && SelectSite(card.Id)) DeleteSelectedSite();
+    }
+
     /// <summary>The site's street, city, state and ZIP on one line, as far as they are known.</summary>
     internal static string FullAddress(Sites s)
     {

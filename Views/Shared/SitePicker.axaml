@@ -65,6 +65,37 @@
                                 AutomationProperties.Name="{Binding Name}"
                                 Command="{Binding $parent[views:SitePicker].OpenCommand}"
                                 CommandParameter="{Binding}">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Open" Command="{Binding $parent[views:SitePicker].OpenCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Edit Site" IsVisible="{Binding $parent[views:SitePicker].EditCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding $parent[views:SitePicker].EditCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Add Unit" IsVisible="{Binding $parent[views:SitePicker].AddUnitCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding $parent[views:SitePicker].AddUnitCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator IsVisible="{Binding $parent[views:SitePicker].AddCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <MenuItem Header="{Binding $parent[views:SitePicker].AddText}" InputGesture="Ctrl+N" IsVisible="{Binding $parent[views:SitePicker].AddCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding $parent[views:SitePicker].AddCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator IsVisible="{Binding $parent[views:SitePicker].DeleteCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <MenuItem Header="Delete site…" Classes="Destructive" IsVisible="{Binding $parent[views:SitePicker].DeleteCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding $parent[views:SitePicker].DeleteCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </Button.ContextMenu>
                             <Border Classes="SiteCardFace">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <Border Classes="PhotoFrame" Height="{DynamicResource SiteCardPhotoHeight}">

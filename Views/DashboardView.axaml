@@ -290,7 +290,22 @@
                                         <ItemsControl ItemsSource="{Binding Items}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="viewmodel:WorkItem">
+                                                    <!-- A right click offers the row's actions (the worklist has no selection) -->
                                                     <Border Classes="WorkRow">
+                                                        <Border.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="{Binding ActionLabel}" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).RunWorkActionCommand}" CommandParameter="{Binding}">
+                                                                    <MenuItem.Icon>
+                                                                        <LucideIcon Kind="ArrowRight" Size="{DynamicResource IconSizeSm}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                                <MenuItem Header="Schedule this test" IsVisible="{Binding HasScheduleShortcut}" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ScheduleDueTestCommand}" CommandParameter="{Binding Unit}">
+                                                                    <MenuItem.Icon>
+                                                                        <LucideIcon Kind="CalendarClock" Size="{DynamicResource IconSizeSm}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                            </ContextMenu>
+                                                        </Border.ContextMenu>
                                                         <Grid ColumnSpacing="{DynamicResource SpaceMd}">
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*" />

@@ -143,7 +143,40 @@
                                     </Button>
                                 </Grid>
                             </Border>
-                            <TreeDataGrid Grid.Row="1" Source="{Binding Source}" SelectionMode="Row" />
+                            <TreeDataGrid Grid.Row="1" x:Name="DoseReportGrid" Source="{Binding Source}" SelectionMode="Row"
+                                          controls:ListContextMenu.SelectsRow="True">
+                                <TreeDataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Edit" InputGesture="F2" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding EditCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Export PDF…" IsEnabled="{Binding HasSelected}" Command="{Binding ExportPdfCommand}" CommandParameter="{Binding #DoseReportGrid}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Duplicate Report" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding DuplicateCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Copy" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Add Report" InputGesture="Ctrl+N" Command="{Binding NewCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator IsVisible="{Binding CanEdit}" />
+                                        <MenuItem Header="Delete Report…" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding DeleteCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                    </ContextMenu>
+                                </TreeDataGrid.ContextMenu>
+                            </TreeDataGrid>
 
                             <!-- The site has no dose reports at all -->
                             <StackPanel Grid.Row="1" Classes="EmptyState">

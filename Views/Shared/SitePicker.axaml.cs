@@ -34,6 +34,19 @@ public partial class SitePicker : UserControl
     public static readonly StyledProperty<ICommand?> OpenCommandProperty =
         AvaloniaProperty.Register<SitePicker, ICommand?>(nameof(OpenCommand));
 
+    /// <summary>
+    ///     The site actions of a card's context menu (the parameter is the <see cref="SiteCard"/>): Edit Site, Add Unit and
+    ///     Delete site. Null hides the item (only the Equipment Manager sets them).
+    /// </summary>
+    public static readonly StyledProperty<ICommand?> EditCommandProperty =
+        AvaloniaProperty.Register<SitePicker, ICommand?>(nameof(EditCommand));
+
+    public static readonly StyledProperty<ICommand?> AddUnitCommandProperty =
+        AvaloniaProperty.Register<SitePicker, ICommand?>(nameof(AddUnitCommand));
+
+    public static readonly StyledProperty<ICommand?> DeleteCommandProperty =
+        AvaloniaProperty.Register<SitePicker, ICommand?>(nameof(DeleteCommand));
+
     /// <summary>Adds a site; null hides the Add Site card (read-only pages).</summary>
     public static readonly StyledProperty<ICommand?> AddCommandProperty =
         AvaloniaProperty.Register<SitePicker, ICommand?>(nameof(AddCommand));
@@ -120,6 +133,9 @@ public partial class SitePicker : UserControl
     public IEnumerable<SiteCard>? Cards { get => GetValue(CardsProperty); set => SetValue(CardsProperty, value); }
     public ICommand? OpenCommand { get => GetValue(OpenCommandProperty); set => SetValue(OpenCommandProperty, value); }
     public ICommand? AddCommand { get => GetValue(AddCommandProperty); set => SetValue(AddCommandProperty, value); }
+    public ICommand? EditCommand { get => GetValue(EditCommandProperty); set => SetValue(EditCommandProperty, value); }
+    public ICommand? AddUnitCommand { get => GetValue(AddUnitCommandProperty); set => SetValue(AddUnitCommandProperty, value); }
+    public ICommand? DeleteCommand { get => GetValue(DeleteCommandProperty); set => SetValue(DeleteCommandProperty, value); }
     public string FilterText { get => GetValue(FilterTextProperty); set => SetValue(FilterTextProperty, value); }
     public IEnumerable<string>? States { get => GetValue(StatesProperty); set => SetValue(StatesProperty, value); }
     public string? SelectedState { get => GetValue(SelectedStateProperty); set => SetValue(SelectedStateProperty, value); }
