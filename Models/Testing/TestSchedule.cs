@@ -20,7 +20,10 @@ public enum DueState
 
     /// <summary>Due within <see cref="TestSchedule.DueSoonDays"/> days.</summary>
     DueSoon,
-    UpToDate
+    UpToDate,
+
+    /// <summary>The unit is retired: never due, like Not scheduled, but shown as Retired.</summary>
+    Retired
 }
 
 /// <summary>A unit's next test: when it was last tested, the interval that applies and when it is due.</summary>
@@ -45,6 +48,7 @@ public sealed record DueItem(Units Unit, string? SiteName, int? IntervalMonths, 
     public string StateText => State switch
     {
         DueState.NotScheduled => "Not scheduled",
+        DueState.Retired => "Retired",
         DueState.NeverTested => "Never tested",
         DueState.Overdue => DaysUntilDue is { } d ? $"{(-d).Plural("day")} overdue" : "Overdue",
         DueState.DueSoon => DaysUntilDue switch { 0 => "Due today", { } d => $"Due in {d.Plural("day")}", _ => "Due soon" },
@@ -216,9 +220,11 @@ public static class TestSchedule
         return due <= today.Date.AddDays(DueSoonDays) ? DueState.DueSoon : DueState.UpToDate;
     }
 
+    /// <summary>The unit's due item; a retired unit is never due (<see cref="DueState.Retired"/>, no next due date).</summary>
     public static DueItem Evaluate(Units unit, IReadOnlyDictionary<string, int> intervals, DateTime today, string? siteName = null)
     {
         var (months, isOverride) = IntervalFor(unit, intervals);
+        if (unit.IsRetired) return new DueItem(unit, siteName, months, isOverride, unit.LastTested, null, DueState.Retired, today.Date);
         return new DueItem(unit, siteName, months, isOverride, unit.LastTested, NextDue(unit.LastTested, months),
             StateOf(unit.LastTested, months, today), today.Date);
     }
@@ -233,7 +239,7 @@ public static class TestSchedule
             .Select(u => Evaluate(u, intervals, today, u.SiteID is { } id && names.TryGetValue(id, out var n) ? n : null))
             .OrderBy(i => i.State switch
             {
-                DueState.NeverTested => 0, DueState.Overdue => 1, DueState.DueSoon => 2, DueState.UpToDate => 3, _ => 4
+                DueState.NeverTested => 0, DueState.Overdue => 1, DueState.DueSoon => 2, DueState.UpToDate => 3, DueState.NotScheduled => 4, _ => 5
             })
             .ThenBy(i => i.NextDue ?? DateTime.MaxValue)
             .ThenBy(i => i.UnitLabel, StringComparer.CurrentCultureIgnoreCase)

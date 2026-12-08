@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="480"
+             x:Class="Olympus_2.Views.RetireUnitView"
+             x:DataType="vm:RetireUnitViewModel"
+             controls:DialogKeys.SaveCommand="{Binding RetireCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Retire Unit: the date, the unit that replaced it (or add one now) and the reason -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="*,2*" RowDefinitions="Auto,Auto"
+                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                <controls:DateField Grid.Row="0" Grid.Column="0" Label="Retired on *"
+                                    SelectedDate="{Binding RetiredDate}" Error="{Binding RetiredDateError}" />
+                <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch"
+                          shadUi:ControlAssist.Label="Replaced by"
+                          ToolTip.Tip="The unit at this site that took over from this one, or add it now (the unit editor opens after Retire)"
+                          ItemsSource="{Binding ReplacementOptions}"
+                          SelectedItem="{Binding SelectedReplacement}" />
+                <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Reason"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                         PlaceholderText="Why the unit was retired: removed, replaced, end of life" Text="{Binding Reason}" />
+            </Grid>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Retire" PrimaryIcon="Archive" PrimaryCommand="{Binding RetireCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

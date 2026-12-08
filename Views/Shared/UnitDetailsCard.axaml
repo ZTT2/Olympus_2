@@ -35,6 +35,11 @@
 
                 <Rectangle Classes="HDivider" IsVisible="{Binding $parent[views:UnitDetailsCard].ShowTitle}" />
 
+                <!-- A retired unit: "Retired on … · Replaced by …"; its replacement: "Replaces …" -->
+                <TextBlock Classes="Secondary" TextWrapping="Wrap"
+                           IsVisible="{Binding $parent[views:UnitDetailsCard].Details.HasLineage, FallbackValue=False}"
+                           Text="{Binding $parent[views:UnitDetailsCard].Details.Lineage, FallbackValue=''}" />
+
                 <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceMd}">
                     <StackPanel Classes="DetailField">
                         <TextBlock Classes="FieldLabel" Text="Serial no." />

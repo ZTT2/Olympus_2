@@ -60,7 +60,10 @@ public static class DatabaseSchema
                                         SoftwareVersion TEXT,
                                         Location TEXT,
                                         ServiceContact TEXT,
-                                        ServiceContract TEXT);
+                                        ServiceContract TEXT,
+                                        RetiredDate DATETIME,
+                                        RetiredReason TEXT,
+                                        ReplacedByUnitID INTEGER);
                                     """;
 
     private const string UsersSql = """
@@ -119,10 +122,12 @@ public static class DatabaseSchema
 
             // Added after the first release: the reference model (Resources page) a unit is an instance of, then, with the
             // X-ray room suite, the date the unit was made, read by formulas as {unit.manufactureDate}; then (2026-12) the
-            // unit's service status, install and acceptance dates, software version, location and service contact.
+            // unit's service status, install and acceptance dates, software version, location and service contact; then (2.59) the
+            // retired date and reason and the unit that replaced a retired one (Retire Unit).
             Db.EnsureColumns(connection, "Units", ("ReferenceModelID", "INTEGER"), ("ManufactureDate", "DATETIME"),
                 ("ServiceStatus", "TEXT"), ("InstallDate", "DATETIME"), ("AcceptanceTestDate", "DATETIME"), ("SoftwareVersion", "TEXT"),
-                ("Location", "TEXT"), ("ServiceContact", "TEXT"), ("ServiceContract", "TEXT"));
+                ("Location", "TEXT"), ("ServiceContact", "TEXT"), ("ServiceContract", "TEXT"),
+                ("RetiredDate", "DATETIME"), ("RetiredReason", "TEXT"), ("ReplacedByUnitID", "INTEGER"));
             Db.Execute(connection, IndexesSql);
 
             SeedDefaultAdministrator(connection);

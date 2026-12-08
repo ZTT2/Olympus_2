@@ -163,7 +163,8 @@
                               ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
                             <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
                                       shadUi:ControlAssist.Label="Service Status"
-                                      ToolTip.Tip="Out-of-service and retired units can be hidden in the Site Workspace sidebar."
+                                      ToolTip.Tip="{Binding ServiceStatusTip}" ToolTip.ShowOnDisabled="True"
+                                      IsEnabled="{Binding CanChangeServiceStatus}"
                                       ItemsSource="{Binding ServiceStatusOptions}"
                                       SelectedItem="{Binding ServiceStatus}" />
                             <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceSm}">

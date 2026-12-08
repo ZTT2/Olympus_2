@@ -152,7 +152,7 @@ public static class ClientDashboard
         var unitsById = units.ToDictionary(u => u.id!.Value);
         string SiteOf(Units u) => u.SiteID is { } s && siteNames.TryGetValue(s, out var n) ? n : string.Empty;
 
-        var schedule = TestSchedule.GetSchedule(units, sites, today);
+        var schedule = TestSchedule.GetSchedule(units.Where(u => !u.IsRetired), sites, today);   // retired units have no work to show
         var work = UnitWork.For(schedule);
         var visits = Visits(unitsById, inScope, siteNames, today);
         var followUps = FollowUps(unitsById, SiteOf);
@@ -168,7 +168,7 @@ public static class ClientDashboard
         var doseReports = DoseReports.ForSites(inScope).Where(r => r.ExamDate.Date >= DashboardCharts.FirstMonth(today)).ToList();
 
         return new ClientDashboardData(sites, rows, visits, followUps, reports,
-            Charts(units, schedule, sessions, followUps, doseReports, today));
+            Charts(units.Where(u => !u.IsRetired).ToList(), schedule, sessions, followUps, doseReports, today));
     }
 
     /// <summary>

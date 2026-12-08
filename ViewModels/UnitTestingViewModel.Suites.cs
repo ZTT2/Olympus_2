@@ -43,7 +43,12 @@ public partial class UnitTestingViewModel
     public string OpenTip => SuitesNotSetUp && CanEdit ? ReleaseManager.NotSetUpText : "Open the selected test";
 
     /// <summary>True when the test session opens for viewing only: a client, suites not set up, or an unlinked test session.</summary>
-    internal bool OpensReadOnly(TestSession? session) => IsReadOnly || SuitesNotSetUp || IsUnlinked(session);
+    internal bool OpensReadOnly(TestSession? session) => IsReadOnly || SuitesNotSetUp || IsUnlinked(session) || IsUnitRetired;
+
+    /// <summary>The loaded unit is retired: its tests stay, read-only, and no new test is started (Return to Service first).</summary>
+    public bool IsUnitRetired => _unit?.IsRetired == true;
+
+    public const string RetiredText = "This unit is retired. Return it to service to test it.";
 
     /// <summary>A test session with no suite version whose unit type is none of the modalities: only the legacy reader can show it (spec §2.3 step 4).</summary>
     private static bool IsUnlinked(TestSession? session) =>
@@ -56,7 +61,7 @@ public partial class UnitTestingViewModel
     private bool _hasLastCompleted;
 
     /// <summary>New Test is available to staff when a published suite version is assigned to the unit.</summary>
-    public bool CanAddTest => HasUnit && CanEdit && Assignment is { IsTestable: true };
+    public bool CanAddTest => HasUnit && CanEdit && !IsUnitRetired && Assignment is { IsTestable: true };
 
     /// <summary>Start from last also needs a completed test to start from.</summary>
     public bool CanStartFromLast => CanAddTest && HasLastCompleted;
@@ -73,11 +78,13 @@ public partial class UnitTestingViewModel
 
     /// <summary>The tooltip of New Test: its purpose, or why it is disabled.</summary>
     public string NewTestTip => CanAddTest ? "Start testing this unit"
+        : HasUnit && CanEdit && IsUnitRetired ? RetiredText
         : HasUnit && CanEdit && Assignment?.DisabledReason is { } reason ? reason
         : "Start testing this unit";
 
     /// <summary>The tooltip of Start from Last Test: its purpose, or why it is disabled.</summary>
     public string StartFromLastTip => CanStartFromLast ? "Start a new test with the readings of this unit's last completed test"
+        : HasUnit && CanEdit && IsUnitRetired ? RetiredText
         : HasUnit && CanEdit && Assignment?.DisabledReason is { } reason ? reason
         : HasUnit && CanEdit && CanAddTest ? "This unit has no completed test to start from."
         : "Start a new test with the readings of this unit's last completed test";

@@ -155,17 +155,17 @@ public partial class UnitTestingViewModel : ViewModelBase
     }
 
     /// <summary>A completed test that nobody has signed yet (and that a newer Olympus did not evaluate with newer formula rules).</summary>
-    public bool CanSign => CanEdit && SelectedSession is { IsComplete: true, IsSigned: false, HasNewerRules: false };
+    public bool CanSign => CanEdit && !IsUnitRetired && SelectedSession is { IsComplete: true, IsSigned: false, HasNewerRules: false };
 
     /// <summary>A completed test with failed items can be retested (only those items).</summary>
-    public bool CanRetest => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: true, OverallResult: TestStatus.Fail };
+    public bool CanRetest => CanEdit && !SuitesNotSetUp && !IsUnitRetired && SelectedSession is { IsComplete: true, OverallResult: TestStatus.Fail };
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoSessions))]
     private int _sessionCount;
 
     public bool HasSelectedSession => SelectedSession is not null;
     /// <summary>Signed tests are the record of what was measured, so they can't be deleted.</summary>
-    public bool CanDeleteSession => HasSelectedSession && CanEdit && SelectedSession?.IsSigned != true;
+    public bool CanDeleteSession => HasSelectedSession && CanEdit && !IsUnitRetired && SelectedSession?.IsSigned != true;
     public bool ShowNoSessions => HasUnit && SessionCount == 0;
     public string OpenText => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: false } ? "Continue"
         : CanEdit && !SuitesNotSetUp && SelectedSession is { IsSigned: true } ? "Open / Amend" : "Open";

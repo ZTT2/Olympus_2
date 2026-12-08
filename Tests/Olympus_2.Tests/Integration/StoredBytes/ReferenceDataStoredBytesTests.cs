@@ -72,6 +72,9 @@ public class ReferenceDataStoredBytesTests
         Location=null:NULL
         ServiceContact=null:NULL
         ServiceContract=null:NULL
+        RetiredDate=null:NULL
+        RetiredReason=null:NULL
+        ReplacedByUnitID=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3

@@ -52,7 +52,7 @@ public static class UnitPipeline
     /// <summary>Reads the units, their due dates, their work states and their open tasks, and builds the pipeline.</summary>
     public static List<PipelineColumn> Load(DateTime today)
     {
-        var schedule = TestSchedule.GetSchedule(EquipmentManager.GetUnits(), EquipmentManager.GetSites(), today);
+        var schedule = TestSchedule.GetSchedule(EquipmentManager.GetUnits().Where(u => !u.IsRetired), EquipmentManager.GetSites(), today);
         return Build(schedule, UnitWork.For(schedule), CalendarTaskRepository.GetOpenUnitTasks());
     }
 }

@@ -31,12 +31,25 @@ public partial class UnitEditorViewModel : ViewModelBase
     /// <summary>An older unit whose make and model aren't a reference model: kept as they are unless changed.</summary>
     private (string? Make, string? Model)? _legacy;
 
+    /// <summary>A new unit's starting values (Duplicate Unit, Add replacement unit now); null for a blank new unit.</summary>
+    private readonly Units? _template;
+
+    /// <summary>Duplicate Unit: the unit whose components the new unit gets once it is added.</summary>
+    private int? _componentsFrom;
+
+    /// <summary>Add replacement unit now: the retired unit the new unit is linked to as its replacement once it is added.</summary>
+    private int? _replaces;
+
+    private string? _title;
+    private string? _lead;
+
     public UnitEditorViewModel(DialogManager dialog, Sites site, Units? existing = null,
-        IReadOnlyList<ReferenceModel>? referenceModels = null)
+        IReadOnlyList<ReferenceModel>? referenceModels = null, Units? template = null)
     {
         _dialog = dialog;
         _site = site;
         _existing = existing;
+        _template = existing is null ? template : null;
         if (referenceModels is not null) UseReferenceModels(referenceModels);
         else _ = Loading.Run("reference models", () => ReferenceDataManager.GetReferenceModels(), models =>
         {
@@ -51,7 +64,34 @@ public partial class UnitEditorViewModel : ViewModelBase
 
         ChangedBanner = new RecordChangedBannerViewModel("Units", existing?.id, ReloadFromDatabase);
         if (existing is not null) Fill(existing);
+        else if (_template is not null) Fill(_template);
     }
+
+    /// <summary>
+    /// Duplicate Unit: a new unit at the same site with <paramref name="source"/>'s modality, make, model, reference model and test
+    /// interval (<see cref="Units.DuplicateOf"/>); its components are fitted to the new unit when it is added. Nothing is saved
+    /// until Add Unit.
+    /// </summary>
+    public static UnitEditorViewModel ForDuplicate(DialogManager dialog, Sites site, Units source) =>
+        new(dialog, site, template: Units.DuplicateOf(source))
+        {
+            _componentsFrom = source.id,
+            _title = "Duplicate Unit",
+            _lead = $"A copy of the {Units.LabelWithSerial(source)}: the same make, model, test interval and components. " +
+                    "Enter the serial number and room."
+        };
+
+    /// <summary>
+    /// Add replacement unit now (Retire Unit): a new unit at the retired unit's site with its modality and room; once added, the
+    /// retired unit names it as its replacement.
+    /// </summary>
+    public static UnitEditorViewModel ForReplacement(DialogManager dialog, Sites site, Units retired) =>
+        new(dialog, site, template: new Units { SiteID = retired.SiteID, Modality = retired.Modality, Room = retired.Room })
+        {
+            _replaces = retired.id,
+            _title = "Add Replacement Unit",
+            _lead = $"The unit that replaces the {Units.LabelWithSerial(retired)}. Choose its make and model and enter its serial number."
+        };
 
     /// <summary>"Changed on another computer by …. Reload" while this unit is open (3b W6).</summary>
     public RecordChangedBannerViewModel ChangedBanner { get; }
@@ -110,8 +150,10 @@ public partial class UnitEditorViewModel : ViewModelBase
     private void UseReferenceModels(IReadOnlyList<ReferenceModel> models)
     {
         _referenceModels = models;
-        _legacy = _existing is not null && FindReference(_existing.Modality, _existing.Make, _existing.Model) is null
-            ? (_existing.Make?.Trim(), _existing.Model?.Trim())
+        // A duplicated older unit keeps its make and model too; a replacement's blank make and model are not a legacy pair.
+        var basis = _existing ?? (_template?.Make is null ? null : _template);
+        _legacy = basis is not null && FindReference(basis.Modality, basis.Make, basis.Model) is null
+            ? (basis.Make?.Trim(), basis.Model?.Trim())
             : null;
         RefreshMakes();
         RefreshModels();
@@ -147,11 +189,11 @@ public partial class UnitEditorViewModel : ViewModelBase
     }
 
     public bool IsNew => _existing is null;
-    public string DialogTitle => IsNew ? "Add New Unit" : "Edit Unit";
+    public string DialogTitle => _title ?? (IsNew ? "Add New Unit" : "Edit Unit");
 
-    public string Description => IsNew
+    public string Description => _lead ?? (IsNew
         ? "Choose the modality, then the make and model from the Resources reference models."
-        : "Update the unit details below.";
+        : "Update the unit details below.");
 
     public string SiteDisplayName => $"Site: {_site.Name ?? "Selected site"}";
     public string SaveText => IsNew ? "Add Unit" : "Save Changes";
@@ -178,8 +220,19 @@ public partial class UnitEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _serviceContact;
     [ObservableProperty] private string? _serviceContract;
 
-    /// <summary>In service, Out of service, Retired.</summary>
-    public IReadOnlyList<string> ServiceStatusOptions => UnitServiceStatus.All;
+    /// <summary>In service and Out of service; Retired only for a retired unit (Retire Unit… retires one, with its date and reason).</summary>
+    public IReadOnlyList<string> ServiceStatusOptions => IsRetiredUnit
+        ? UnitServiceStatus.All
+        : UnitServiceStatus.All.Where(s => s != UnitServiceStatus.Retired).ToList();
+
+    /// <summary>The unit is retired: its service status changes only through Return to Service.</summary>
+    public bool IsRetiredUnit => _existing?.IsRetired == true;
+
+    public bool CanChangeServiceStatus => !IsRetiredUnit;
+
+    public string ServiceStatusTip => IsRetiredUnit
+        ? "This unit is retired. Return to Service (the unit's menu) puts it back in service."
+        : "Out-of-service units are not counted as overdue. To retire a unit, use Retire Unit… in the unit's menu.";
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPhoto))]
     private Bitmap? _photo;
@@ -384,8 +437,16 @@ public partial class UnitEditorViewModel : ViewModelBase
         var duplicate = false;
         ValidationMessage = Attempt(() =>
         {
-            if (IsNew) duplicate = !EquipmentManager.AddUnit(unit);
-            else duplicate = !EquipmentManager.EditUnit(unit);
+            if (!IsNew)
+            {
+                duplicate = !EquipmentManager.EditUnit(unit);
+                return;
+            }
+
+            duplicate = !EquipmentManager.AddUnit(unit);
+            if (duplicate || unit.id is not { } added) return;
+            if (_componentsFrom is { } from) EquipmentManager.CopyComponents(from, added);
+            if (_replaces is { } retired) EquipmentManager.SetReplacement(retired, added);
         }, "Could not save the unit.");
         if (duplicate) ValidationMessage = SerialNumberError = $"A unit with serial number {unit.SerialNumber} already exists.";
         if (ValidationMessage is not null)
