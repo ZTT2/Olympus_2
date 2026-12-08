@@ -34,31 +34,40 @@ public partial class DicomImageCanvas
         OpenMenuEntries = entries;
 
         _menu?.Close();
-        _menu = new ContextMenu { ItemsSource = MenuItems(entries) };
+        _menu = new ContextMenu { ItemsSource = MenuItems(this, entries) };
         _menu.Open(this);
     }
 
-    /// <summary>The menu items of <paramref name="entries"/>, a separator before each group, submenus for entries with children.</summary>
-    private List<object> MenuItems(IReadOnlyList<ViewerMenuEntry> entries)
+    /// <summary>
+    /// The menu items of <paramref name="entries"/>, a separator before each group, submenus for entries with children; icons sized
+    /// from <paramref name="host"/>'s resources. The Measurements tab's Send button uses it too.
+    /// </summary>
+    internal static List<object> MenuItems(Control host, IReadOnlyList<ViewerMenuEntry> entries)
     {
         var items = new List<object>();
         foreach (var entry in entries)
         {
             if (entry.StartsGroup && items.Count > 0) items.Add(new Separator());
             var icon = new LucideIcon { Kind = entry.Icon };
-            if (this.FindResource("IconSizeSm") is double size) icon.Size = size;
+            if (host.FindResource("IconSizeSm") is double size) icon.Size = size;
             var item = new MenuItem
             {
                 Header = entry.Label,
                 Icon = icon,
                 InputGesture = entry.Shortcut,
                 ToggleType = entry.IsChecked ? MenuItemToggleType.Radio : MenuItemToggleType.None,
-                IsChecked = entry.IsChecked
+                IsChecked = entry.IsChecked,
+                IsEnabled = entry.IsEnabled
             };
+            if (entry.ToolTip is { } tip)
+            {
+                ToolTip.SetTip(item, tip);
+                ToolTip.SetShowOnDisabled(item, true);
+            }
             if (entry.IsDestructive) item.Classes.Add("Destructive");
             if (entry.Children is { } children)
             {
-                item.ItemsSource = MenuItems(children);
+                item.ItemsSource = MenuItems(host, children);
             }
             else
             {

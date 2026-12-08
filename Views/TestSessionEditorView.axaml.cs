@@ -28,6 +28,7 @@ public partial class TestSessionEditorView : UserControl
         _fill = new WindowFill(this, EditorCard);
         // Tunnel, so Enter is seen before a TextBox or ComboBox acts on it.
         TestsList.AddHandler(KeyDownEvent, OnReadingKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(GotFocusEvent, OnFieldGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         AnchorDataMenu();
         _imageSeriesItems.AddRange(ImageSeriesMenu.AddTo((MenuFlyout)DataMenuButton.Flyout!));
         _imageSeriesItems.AddRange(ImageSeriesMenu.AddTo((MenuFlyout)AddImageSeriesButton.Flyout!));
@@ -96,6 +97,7 @@ public partial class TestSessionEditorView : UserControl
             _viewModel.DataEntryScrollRequested -= OnDataEntryScrollRequested;
             _viewModel.Closing -= OnClosing;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.SentToReading -= OnSentToReading;
         }
         _viewModel = DataContext as TestSessionEditorViewModel;
         BindImageSeriesItems();
@@ -107,6 +109,7 @@ public partial class TestSessionEditorView : UserControl
             _viewModel.DataEntryScrollRequested += OnDataEntryScrollRequested;
             _viewModel.Closing += OnClosing;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.SentToReading += OnSentToReading;
             _viewModel.FolderPicker = PickExportFolder;
             _viewModel.ExistingFilesChooser = ChooseExistingFiles;
             _viewModel.ShowPhantomFillPreview = ShowPhantomFillPreview;

@@ -195,7 +195,7 @@ public class ViewerContextMenuTests
         Assert.True(reset.StartsGroup);
         Assert.DoesNotContain(entries, e => e.Label == ViewerContextMenu.DeleteLabel);
 
-        // With a measurement under the pointer Delete comes last, after a separator, with its shortcut.
+        // With a measurement under the pointer Send to reading and Delete are added; Delete comes last, after a separator, with its shortcut.
         var a = Draw(pane, ViewerTool.Distance, new PixelPoint(5, 5), new PixelPoint(25, 5));
         var withDelete = ViewerContextMenu.Build(vm, pane, a);
         var delete = withDelete[^1];
@@ -203,7 +203,8 @@ public class ViewerContextMenuTests
         Assert.True(delete.StartsGroup);
         Assert.True(delete.IsDestructive);
         Assert.Equal(ViewerShortcuts.DeleteMeasurement, delete.Shortcut);
-        Assert.Equal(entries.Count + 1, withDelete.Count);
+        Assert.Equal(ViewerContextMenu.SendLabel, withDelete[^2].Label);
+        Assert.Equal(entries.Count + 2, withDelete.Count);
     }
 
     [AvaloniaFact]
@@ -239,7 +240,7 @@ public class ViewerContextMenuTests
             Dispatcher.UIThread.RunJobs();
 
             var items = canvas.OpenMenu!.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(new[] { ViewerContextMenu.ToolsLabel, ViewerContextMenu.ColourLabel, ViewerContextMenu.ResetLabel, ViewerContextMenu.DeleteLabel },
+            Assert.Equal(new[] { ViewerContextMenu.ToolsLabel, ViewerContextMenu.ColourLabel, ViewerContextMenu.ResetLabel, ViewerContextMenu.SendLabel, ViewerContextMenu.DeleteLabel },
                 items.Select(i => i.Header as string));
             Assert.All(items, i => Assert.NotNull(i.Icon));
             var delete = items[^1];

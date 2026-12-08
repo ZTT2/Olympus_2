@@ -88,6 +88,7 @@ public partial class TestSessionEditorViewModel
         StopAutosave();
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
+        FocusedReadings.Clear(this);
         ReleaseWalkthroughImages();
     }
 
