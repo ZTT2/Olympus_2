@@ -745,10 +745,32 @@
                                     </ItemsControl>
                                 </Grid>
 
-                                <lvc:CartesianChart IsVisible="{Binding Charts.IsAxes}"
-                                                    Series="{Binding Charts.Series}"
-                                                    XAxes="{Binding Charts.XAxes}"
-                                                    YAxes="{Binding Charts.YAxes}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXl}"
+                                      IsVisible="{Binding Charts.IsAxes}">
+                                    <lvc:CartesianChart Grid.Column="0"
+                                                        Series="{Binding Charts.Series}"
+                                                        XAxes="{Binding Charts.XAxes}"
+                                                        YAxes="{Binding Charts.YAxes}" />
+
+                                    <!-- A chart with several lines (report turnaround): each line's colour and overall value -->
+                                    <ItemsControl Grid.Column="1" VerticalAlignment="Center"
+                                                  MinWidth="{DynamicResource DashboardLegendMinWidth}"
+                                                  IsVisible="{Binding Charts.HasLineLegend}"
+                                                  ItemsSource="{Binding Charts.Legend}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="viewmodel:ChartSlice">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+                                                      Margin="{DynamicResource ListRowMargin}">
+                                                    <Border Grid.Column="0" Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}"
+                                                            CornerRadius="{DynamicResource SmCornerRadius}"
+                                                            Background="{Binding Brush}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Classes="Secondary" Text="{Binding Name}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Classes="FieldValue" Text="{Binding CountText}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
 
                                 <StackPanel Classes="EmptyState" IsVisible="{Binding !Charts.HasData}">
                                     <LucideIcon Kind="ClipboardList" />

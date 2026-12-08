@@ -58,6 +58,16 @@ public sealed class IssueRow
     /// <summary>Open for more than 30 days (the oldest age band of the insights strip).</summary>
     public bool IsOld => Issue.IsOpen && DaysOpen > 30;
 
+    /// <summary>Why the follow-up is escalated (site not told after 7 days, or Critical open over 30 days); null when it is not.</summary>
+    public FollowUpEscalation? Escalation => FollowUpEscalation.Of(Issue, DaysOpen);
+
+    public bool IsEscalated => Escalation is not null;
+
+    /// <summary>The inbox row's escalation badge: "Not told 9 days" or "Open 41 days".</summary>
+    public string EscalationText => Escalation?.Text ?? string.Empty;
+
+    public string EscalationTip => Escalation?.Reason ?? string.Empty;
+
     public string ResolvedText => Issue.ResolvedDate?.ToLocalTime().ToIsoDay() ?? string.Empty;
 
     /// <summary>The inbox row's age: "12 d" while open, "Closed 2026-11-20" once resolved.</summary>
@@ -165,7 +175,12 @@ public partial class FollowUpsViewModel : PageViewModel
         }
     }
 
-    public string FolderEmptyTitle => Folder.Key == FollowUpFolder.NeedsNotice ? "Every site has been told" : "Nothing here";
+    public string FolderEmptyTitle => Folder.Key switch
+    {
+        FollowUpFolder.NeedsNotice => "Every site has been told",
+        FollowUpFolder.Escalated => "Nothing is escalated",
+        _ => "Nothing here"
+    };
 
     [RelayCommand]
     private void SelectFolder(FollowUpFolder? folder)
@@ -184,6 +199,7 @@ public partial class FollowUpsViewModel : PageViewModel
     {
         new FollowUpFolder(FollowUpFolder.Open, "Open", Lucide.Avalonia.LucideIconKind.Inbox, r => r.Issue.IsOpen),
         new FollowUpFolder(FollowUpFolder.NeedsNotice, "Needs site notice", Lucide.Avalonia.LucideIconKind.Mail, r => r.IsSiteNotTold, isAlert: true),
+        new FollowUpFolder(FollowUpFolder.Escalated, "Escalated", Lucide.Avalonia.LucideIconKind.AlarmClock, r => r.IsEscalated, isAlert: true),
         new FollowUpFolder("critical", "Critical", Lucide.Avalonia.LucideIconKind.OctagonAlert, r => r.Issue.IsOpen && r.IsCritical),
         new FollowUpFolder("major", "Major", Lucide.Avalonia.LucideIconKind.TriangleAlert, r => r.Issue.IsOpen && r.IsMajor),
         new FollowUpFolder("minor", "Minor", Lucide.Avalonia.LucideIconKind.CircleMinus, r => r.Issue.IsOpen && r.IsMinor),
@@ -385,7 +401,7 @@ public partial class FollowUpsViewModel : PageViewModel
         {
             Items.ReplaceAll(Folder.Key == FollowUpFolder.Resolved
                 ? rows.OrderByDescending(r => r.Issue.ResolvedDate)
-                : rows.OrderBy(r => r.IsSiteNotTold ? 0 : 1).ThenByDescending(r => r.DaysOpen).ThenBy(r => r.Issue.Id));
+                : rows.OrderBy(r => r.IsSiteNotTold ? 0 : 1).ThenBy(r => r.IsEscalated ? 0 : 1).ThenByDescending(r => r.DaysOpen).ThenBy(r => r.Issue.Id));
         }
         finally
         {
@@ -489,6 +505,7 @@ public sealed partial class FollowUpFolder : ObservableObject
 {
     public const string Open = "open";
     public const string NeedsNotice = "notice";
+    public const string Escalated = "escalated";
     public const string Resolved = "resolved";
 
     public FollowUpFolder(string key, string label, Lucide.Avalonia.LucideIconKind icon, Func<IssueRow, bool> test,
