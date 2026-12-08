@@ -124,7 +124,8 @@ public partial class UnitTestingViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText), nameof(CanSign),
-        nameof(CanRetest), nameof(RetestTip), nameof(OpenTip), nameof(CanMarkSent), nameof(CanMarkAcknowledged))]
+        nameof(CanRetest), nameof(RetestTip), nameof(OpenTip), nameof(CanMarkSent), nameof(CanMarkAcknowledged),
+        nameof(CanEmailReport))]
     private TestSession? _selectedSession;
 
     /// <summary>A signed test whose report has not been marked as sent.</summary>
@@ -289,26 +290,37 @@ public partial class UnitTestingViewModel : ViewModelBase
     [RelayCommand]
     private void Sign()
     {
-        if (!CanSign || SelectedSession is not { Id: { } id } session) return;
+        if (!CanSign || SelectedSession is not { } session) return;
+        SignThen(session, null);
+    }
+
+    /// <summary>The check before signing, then Sign Test; <paramref name="then"/> runs once the test is signed (Sign and Email).</summary>
+    private void SignThen(TestSession session, Action? then)
+    {
+        if (session.Id is not { } id) return;
         if (SignCheckFor(id) is { Count: > 0 } items)
         {
-            ShowSignCheck(session, items);
+            ShowSignCheck(session, items, then);
             return;
         }
 
-        ShowSigner(session);
+        ShowSigner(session, then);
     }
 
-    /// <summary>The Sign Test dialog itself (Sign and Lock).</summary>
-    private void ShowSigner(TestSession session)
+    /// <summary>The Sign Test dialog itself (Sign and Lock); <paramref name="then"/> runs after it signed.</summary>
+    private void ShowSigner(TestSession session, Action? then = null)
     {
         var signer = new SignTestViewModel(_dialog, session);
+        Signer = signer;
         _dialog.CreateDialog(signer)
             .WithSuccessCallback(_ =>
             {
+                Signer = null;
                 Refresh();
                 _notify("Testing", $"Test signed by {signer.SignedBy}", true);
+                then?.Invoke();
             })
+            .WithCancelCallback(() => Signer = null)
             .Dismissible()
             .Show();
     }

@@ -83,7 +83,7 @@
                 </StackPanel>
             </ScrollViewer>
             <!-- Extra actions of this dialog: the footer has room only for Close -->
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
                            IsVisible="{Binding HasMessage}" Text="{Binding Message}" />
                 <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanSignAll}"
@@ -93,14 +93,22 @@
                         <TextBlock Text="Sign All" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="2" Classes="Outline" ToolTip.Tip="Save the plan as a spreadsheet (CSV)"
+                <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanEmailReports}"
+                        ToolTip.Tip="Email the ticked signed reports to the site contact from your mail app, one PDF each or as the visit report" ToolTip.ShowOnDisabled="True"
+                        Command="{Binding EmailReportsCommand}" CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Mail" />
+                        <TextBlock Text="Email Reports" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="Save the plan as a spreadsheet (CSV)"
                         Command="{Binding ExportPlanCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Sheet" />
                         <TextBlock Text="Export Plan" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="One PDF with every test completed at this site today"
+                <Button Grid.Column="4" Classes="Outline" ToolTip.Tip="One PDF with every test completed at this site today"
                         Command="{Binding ExportVisitReportCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />

@@ -30,6 +30,18 @@ public static class LauncherService
         return await (launch ?? Launch)(anchor, path) ? OpenFileResult.Opened : OpenFileResult.Failed;
     }
 
+    /// <summary>
+    /// Opens an email draft (<c>.eml</c>, <see cref="EmailDraftFile"/>) with the default mail app. Only a <c>.eml</c> file is
+    /// opened (it is not an attachable type); false when it is something else, missing, or could not be opened.
+    /// <paramref name="launch"/> replaces the launch itself (tests).
+    /// </summary>
+    public static async Task<bool> OpenEmailDraftAsync(Control? anchor, string path, Func<Control?, string, Task<bool>>? launch = null)
+    {
+        if (!string.Equals(Path.GetExtension(path), ".eml", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!await CheckAsync(path, () => FileExists(path))) return false;
+        return await (launch ?? Launch)(anchor, path);
+    }
+
     private static async Task<bool> Launch(Control? anchor, string path)
     {
         if (TopLevel.GetTopLevel(anchor)?.Launcher is { } launcher &&

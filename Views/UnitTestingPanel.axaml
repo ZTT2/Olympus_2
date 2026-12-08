@@ -99,6 +99,13 @@
                                         <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem Header="Email Report…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanEmailReport}"
+                                          ToolTip.Tip="Email the selected test's report to the site contact from your mail app (an unsigned completed test is signed first)" ToolTip.ShowOnDisabled="True"
+                                          Command="{Binding EmailReportCommand}" CommandParameter="{Binding #TestMoreButton}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Mail" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="View suite" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanViewSuite}"
                                           ToolTip.Tip="{Binding ViewSuiteTip}" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding ViewSuiteCommand}">
@@ -169,6 +176,11 @@
                     <MenuItem Header="Export PDF…" IsEnabled="{Binding HasSelectedSession}" Command="{Binding ExportReportCommand}" CommandParameter="{Binding #TestMoreButton}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Email Report…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanEmailReport}" Command="{Binding EmailReportCommand}" CommandParameter="{Binding #TestMoreButton}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Mail" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="View suite" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanViewSuite}" Command="{Binding ViewSuiteCommand}">

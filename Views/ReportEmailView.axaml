@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="640"
+             x:Class="Olympus_2.Views.ReportEmailView"
+             x:DataType="vm:ReportEmailViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SendCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Email Report: the email opens in the mail app as an unsent draft (no SMTP, no passwords). -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox Name="ToBox" shadUi:ControlAssist.Label="To *" PlaceholderText="name@example.org; another@example.org"
+                             Text="{Binding To}"
+                             Classes.Error="{Binding ToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding ToError}"
+                               IsVisible="{Binding ToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox shadUi:ControlAssist.Label="Cc" Text="{Binding Cc}"
+                             Classes.Error="{Binding CcError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding CcError}"
+                               IsVisible="{Binding CcError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="SITE CONTACTS" />
+                    <Rectangle Classes="HDivider" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoContacts}"
+                               Text="No contact at this site has an email address. Type the address, or add it to the site's contacts." />
+                    <ItemsControl Name="ContactList" ItemsSource="{Binding Contacts}" IsVisible="{Binding HasContacts}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReportEmailContact">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Label}" />
+                                        <TextBlock Classes="Hint" Text="{Binding Address}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Content="To"
+                                            ToolTip.Tip="Add this contact to To"
+                                            Command="{Binding $parent[UserControl].((vm:ReportEmailViewModel)DataContext).AddToCommand}"
+                                            CommandParameter="{Binding}" />
+                                    <Button Grid.Column="2" Classes="Outline" VerticalAlignment="Center" Content="Cc"
+                                            ToolTip.Tip="Add this contact to Cc"
+                                            Command="{Binding $parent[UserControl].((vm:ReportEmailViewModel)DataContext).AddCcCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox shadUi:ControlAssist.Label="Subject *" Text="{Binding Subject}"
+                             Classes.Error="{Binding SubjectError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Classes="ErrorText" Text="{Binding SubjectError}"
+                               IsVisible="{Binding SubjectError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <TextBox shadUi:ControlAssist.Label="Message" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Body}" />
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="ATTACHMENTS" />
+                    <Rectangle Classes="HDivider" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding OffersCombined}">
+                        <RadioButton GroupName="ReportEmailAttachments" IsChecked="{Binding SendsSeparate}" Content="{Binding SeparateText}" />
+                        <RadioButton GroupName="ReportEmailAttachments" IsChecked="{Binding SendsCombined}" Content="The combined visit report (one PDF)" />
+                    </StackPanel>
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Attachments}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Mail" PrimaryCommand="{Binding SendCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
