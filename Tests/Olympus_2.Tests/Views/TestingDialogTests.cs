@@ -230,7 +230,7 @@ public class TestingDialogTests
                 // Verb-first, self-explanatory labels (no "From a folder…" fragments), each with an icon.
                 Assert.Equal(new[]
                 {
-                    "Copy previous readings", "Import meter file…", "Export input pages…",
+                    "Copy previous readings", "Import meter file…", "Fill readings from phantom analysis…", "Export input pages…",
                     "Add image series from DICOM files or a ZIP…", "Add image series from a folder…",
                     "Add image series from the unit library…",
                 }, items.Select(m => m.Header as string));

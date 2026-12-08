@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:sim="clr-namespace:Olympus_2.ViewModels.Simulation"
+             xmlns:sys="using:System"
+             x:Class="Olympus_2.Views.PhantomFillPreviewView"
+             x:DataType="vm:PhantomFillPreviewViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ApplyCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Phantom reading fill (ADD-015): every page cell the linked series' phantom analyses would fill, with the value there now.
+         Empty cells start ticked; values the physicist typed start unticked. Each series' protocol family picks its rows. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Fill Readings from Phantom Analysis"
+                                   Lead="Check each value before it is entered. Unticked cells stay as they are; the test's own formulas judge the result."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Auto">
+            <StackPanel Classes="StackSm">
+                <TextBlock Classes="GroupLabel" Text="SERIES" />
+                <ItemsControl ItemsSource="{Binding Sources}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PhantomFillSourceRow">
+                            <Grid ColumnDefinitions="*,*" Classes="GridSm GapBottomXs">
+                                <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding Families}" SelectedItem="{Binding Family, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                                          AutomationProperties.Name="{Binding Name, StringFormat='Protocol for {0}'}">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="sim:ProtocolFamilyChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Classes="StackSm" IsVisible="{Binding HasRows}">
+                    <StackPanel Orientation="Horizontal" Classes="StackSm">
+                        <Button Classes="Outline" Content="Select All" Command="{Binding SelectAllCommand}" />
+                        <Button Classes="Outline" Content="Select None" Command="{Binding SelectNoneCommand}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="Auto,2*,*,*,2*" Classes="GridSm">
+                        <TextBlock Classes="GroupLabel" Text="ENTER" />
+                        <TextBlock Grid.Column="1" Classes="GroupLabel" Text="CELL" />
+                        <TextBlock Grid.Column="2" Classes="GroupLabel" Text="NOW" />
+                        <TextBlock Grid.Column="3" Classes="GroupLabel" Text="NEW" />
+                        <TextBlock Grid.Column="4" Classes="GroupLabel" Text="FROM" />
+                    </Grid>
+                    <ListBox Name="FillRowsList" ItemsSource="{Binding Rows}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PhantomFillRow">
+                                <Grid ColumnDefinitions="Auto,2*,*,*,2*" Classes="GridSm">
+                                    <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" Content="{Binding Cue}"
+                                              AutomationProperties.Name="{Binding Where, StringFormat='Enter {0}'}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Where}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Old}" />
+                                    <TextBlock Grid.Column="3" Classes="Body" Text="{Binding New}" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="4" Classes="Secondary" Text="{Binding From}" TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding HasNotes}">
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="sys:String"><TextBlock Classes="Secondary" Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding ApplyText}" PrimaryIcon="Check" PrimaryCommand="{Binding ApplyCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

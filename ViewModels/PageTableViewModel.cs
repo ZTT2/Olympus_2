@@ -134,6 +134,8 @@ public partial class PageTableViewModel : ViewModelBase, TableCells
         else if (saved is not null) { ExportNotice = "Saved " + saved; NotifyUser("Export CSV", ExportNotice); }
     }
     public void PasteText(string text, int row, int column) => _paste(text, row, column);
+    /// <summary>Enters <paramref name="writes"/> as a meter import does (one undo step); nothing on a read-only page.</summary>
+    internal (int Written, int Refused) Write(IReadOnlyList<CellWrite> writes) => CanImport ? _import!(writes) : (0, 0);
     public void ClearRow(int row) => _clear(row);
     internal void Refresh(int count)
     {

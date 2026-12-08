@@ -151,7 +151,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     [ObservableProperty] private PhantomAnalysisLine? _selectedLine;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand), nameof(KeepRoisCommand), nameof(ApplyWindowPresetCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand), nameof(KeepRoisCommand), nameof(ApplyWindowPresetCommand), nameof(FillTestReadingsCommand))]
     [NotifyPropertyChangedFor(nameof(HasEmptyText))]
     private bool _hasResults;
 
@@ -169,7 +169,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private string? _errorText;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CancelCommand), nameof(AnalyseCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand), nameof(AnalyseCommand), nameof(FillTestReadingsCommand))]
     private bool _isWorking;
 
     /// <summary>How the phantom was found (rotation, reversed, the locator's notes).</summary>
@@ -220,6 +220,8 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private void Reset()
     {
         _work?.Cancel();
+        OnPropertyChanged(nameof(CanFillTestReadings));
+        FillTestReadingsCommand.NotifyCanExecuteChanged();
         if (_pane?.Series is { } shown && ReferenceEquals(shown, _series) && _result is not null)
         {
             // Same series (another pane, or it was just saved or marked as baseline): run again from the cached input, so the
@@ -274,6 +276,12 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
             foreach (var (k, v) in stored.Pins) _pins[k] = v;
             foreach (var (k, v) in stored.Confirmed) _confirmed[k] = v;
             if (Presets.FirstOrDefault(p => p.Id == stored.RoiPresetId) is { } preset) SelectedPreset = preset;
+            if (Enum.TryParse<ProtocolFamily>(stored.Family, out var family) && Families.FirstOrDefault(f => f.Family == family) is { } choice)
+            {
+                _loadingSettings = true;
+                try { SelectedFamily = choice; }
+                finally { _loadingSettings = false; }
+            }
         }
         Start();
     }
@@ -434,7 +442,11 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         SaveSettings();
     }
 
-    partial void OnSelectedFamilyChanged(ProtocolFamilyChoice value) => Rejudge();
+    partial void OnSelectedFamilyChanged(ProtocolFamilyChoice value)
+    {
+        Rejudge();
+        if (!_loadingSettings && !IsWorking) Keep();   // the family decides which test row the readings fill
+    }
 
     partial void OnNoiseTolerancePercentChanged(decimal value)
     {
@@ -536,16 +548,14 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private void Keep()
     {
         if (_pane?.SavedSeries is not { } saved || _result is null || _analyzer is null || !CanStore() || _pane.HasShiftedSlices) return;
-        var stored = Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed);
+        var stored = Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed) with { Family = SelectedFamily.Family.ToString() };
         if (stored.Measured.Count == 0) return;
         if (PhantomAnalysisStore.CanKeepWith(saved)) PhantomAnalysisStore.Save(saved, stored);
         else ErrorText = PhantomAnalysisStore.NotASeriesFolderMessage;   // a stored folder from a restored database that isn't the series' own
     }
 
     private static StoredPhantomAnalysis Stored(string analyzerId, string? presetId, IReadOnlyDictionary<string, int> pins, PhantomAnalysisResult result,
-        IReadOnlyDictionary<string, double> confirmed) => new(analyzerId, presetId ?? string.Empty, pins.ToDictionary(p => p.Key, p => p.Value),
-        result.Metrics.Where(m => m.Measured is { } v && double.IsFinite(v) && !m.Manual).ToDictionary(m => m.Test, m => m.Measured!.Value),
-        confirmed.ToDictionary(p => p.Key, p => p.Value), DateTime.UtcNow);
+        IReadOnlyDictionary<string, double> confirmed) => PhantomAnalysisRunner.ToStored(analyzerId, presetId, pins, result, confirmed);
 
     private async Task LoadBaselineAsync(ImportedSeries series, IPhantomAnalyzer analyzer, CancellationToken token)
     {
@@ -595,6 +605,38 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         BaselineStatusText = string.Create(CultureInfo.CurrentCulture, $"Baseline: {baseline.AcquisitionDate:d} ({baseline.ScanSetting})");
         Rejudge();
     }
+
+    // ------------------------------------------------------------------ filling the test's readings
+
+    /// <summary>
+    /// Set when the viewer was opened from a testing dialog: fills that test session's readings from a saved series' analysis (glossary:
+    /// Phantom reading fill). Null on the DICOM Viewer page, where there is no test to fill.
+    /// </summary>
+    public Func<ImageSeries, Task>? FillTestReadings
+    {
+        get => _fillTestReadings;
+        set
+        {
+            _fillTestReadings = value;
+            OnPropertyChanged(nameof(CanFillTestReadings));
+            FillTestReadingsCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private Func<ImageSeries, Task>? _fillTestReadings;
+
+    /// <summary>The Fill test readings button shows: the viewer belongs to a test and the series is saved.</summary>
+    public bool CanFillTestReadings => FillTestReadings is not null && _pane?.SavedSeries is not null;
+
+    private bool CanFill() => CanFillTestReadings && HasResults && !IsWorking;
+
+    [RelayCommand(CanExecute = nameof(CanFill))]
+    private Task FillTestReadingsAsync() => TryAsync("Fill test readings", async () =>
+    {
+        if (_pane?.SavedSeries is not { } saved || FillTestReadings is not { } fill) return;
+        Keep();   // the fill reads what is kept beside the series: the family and confirmed values as shown here
+        await fill(saved);
+    });
 
     /// <summary>The unit's baseline for a series' scan setting (tests set their own).</summary>
     public Func<ImageSeries, ImageSeries?> BaselineSeries { get; set; } = s => ImageSeriesManager.BaselineFor(s.UnitId, s.ScanSetting);

@@ -131,6 +131,14 @@
                             <TextBlock Text="Keep ROIs" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="FillTestReadingsButton" Classes="Primary" Command="{Binding FillTestReadingsCommand}"
+                            IsVisible="{Binding CanFillTestReadings}"
+                            ToolTip.Tip="Fill this test's phantom readings from the analysis; you review every value before it is entered">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ClipboardCheck" />
+                            <TextBlock Text="Fill test readings…" />
+                        </StackPanel>
+                    </Button>
                 </WrapPanel>
 
                 <Rectangle Classes="HDivider" />

@@ -88,6 +88,7 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
         var rois = new List<QaRoi>();
         var metrics = new List<QaMetric>();
         var placements = new PhantomPlacement[4];
+        var readings = PhantomReadings.FromHeader(series);
         foreach (var module in location.Modules)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -98,12 +99,40 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
             var placement = placements[module.Module - 1] =
                 new PhantomPlacement(centre.XMm, centre.YMm, zOffset, location.RotationDeg, PatientOrientation.HeadFirst);
             foreach (var roi in TruthRois.For(phantom, placement, preset).Where(r => ModuleOf(r.Test) == module.Module))
+            {
                 rois.Add(new QaRoi(roi.Id, roi.Label, StationId(module.Module), Z(roi.ZMm), X(roi.XMm), roi.YMm, roi.RadiusMm));
+                if (CtImageMeasure.NearestSlice(volume, roi.ZMm, GroundTruth.ModuleSliceToleranceMm) is { } rs
+                    && CtImageMeasure.Roi(volume, rs, roi.XMm, roi.YMm, roi.RadiusMm) is { Pixels: > 0 } reading)
+                {
+                    readings[PhantomReadings.Mean(roi.Id)] = reading.MeanHu;
+                    readings[PhantomReadings.Sd(roi.Id)] = reading.SdHu;
+                }
+            }
+            if (module.Module == 3) metrics.Add(Distance(volume, module, centre));
             var inputsK = new AcrMetricInputs(phantom, placement, volume, null, volume.SliceThicknessMm, preset, QuantumNoise: quantumNoise);
             metrics.AddRange(AcrCtMetrics.Compute(inputsK).Where(m => ModuleOf(m) == module.Module && !NeedsReference(m)).Select(ToMetric));
         }
         RealScanRows(metrics, location, volume, phantom, placements);
-        return new PhantomAnalysisResult(fit, rois, Order(metrics));
+        if (metrics.FirstOrDefault(m => m.Test == DistanceTest)?.Measured is { } distance) readings[PhantomReadings.BeadDistanceMm] = distance;
+        return new PhantomAnalysisResult(fit, rois, Order(metrics)) { Readings = readings };
+    }
+
+    /// <summary>The criteria test key of the module-3 bead distance.</summary>
+    public const string DistanceTest = "distance";
+
+    /// <summary>The in-plane distance between module 3's two beads (<see cref="BeadDistance"/>), nominally 100 mm.</summary>
+    private static QaMetric Distance(CtImageVolume volume, AcrModuleLocation module, Circle centre)
+    {
+        const string group = "Distance", label = "Bead distance (module 3)";
+        var window = ToWindow(AcrWindows.Alignment);
+        if (module.Slice is not { } s)
+            return new QaMetric(DistanceTest, group, label, "mm", null, null, null, string.Empty, "Needs module 3's slice", null, window);
+        if (BeadDistance.Find(volume, s, centre) is not { } beads)
+            return new QaMetric(DistanceTest, group, label, "mm", null, null, null, string.Empty,
+                "The two beads were not found on module 3's slice: measure them by hand at a narrow window", null, window);
+        string detail = string.Create(CultureInfo.CurrentCulture,
+            $"Nominal {AcrCt464.BeadSeparationMm:0} mm; error {beads.DistanceMm - AcrCt464.BeadSeparationMm:+0.0#;−0.0#;0.0} mm");
+        return new QaMetric(DistanceTest, group, label, "mm", beads.DistanceMm, AcrCt464.BeadSeparationMm, beads.DistanceMm, detail, null, null, window);
     }
 
     /// <summary>Rows that need the simulator's noise-free reference (the d′ rows): a real scan has none, so they are left out.</summary>
@@ -180,7 +209,7 @@ public sealed class AcrCt464Analyzer : IPhantomAnalyzer
 
     public static QaWindow ToWindow(AcrWindow w) => new(w.Name, w.WidthHu, w.LevelHu);
 
-    private static readonly string[] GroupOrder = ["CT number", "Uniformity", "Noise", "Low contrast", "Resolution", "Slice width"];
+    private static readonly string[] GroupOrder = ["CT number", "Uniformity", "Noise", "Low contrast", "Resolution", "Slice width", "Distance"];
 
     /// <summary>Groups in the Ground truth tab's order, the module-1 rows first within CT number.</summary>
     private static List<QaMetric> Order(List<QaMetric> metrics) =>

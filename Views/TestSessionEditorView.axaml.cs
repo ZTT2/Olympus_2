@@ -107,7 +107,27 @@ public partial class TestSessionEditorView : UserControl
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.FolderPicker = PickExportFolder;
             _viewModel.ExistingFilesChooser = ChooseExistingFiles;
+            _viewModel.ShowPhantomFillPreview = ShowPhantomFillPreview;
         }
+    }
+
+    /// <summary>
+    /// Shows the phantom reading fill preview on the session's inner dialog host, bringing this window to the front first (the fill
+    /// can start from a viewer window's QA tab).
+    /// </summary>
+    private Task<bool> ShowPhantomFillPreview(PhantomFillPreviewViewModel preview)
+    {
+        if (_viewModel is not { } vm) return Task.FromResult(false);
+        (TopLevel.GetTopLevel(this) as Window)?.Activate();
+        var dialog = vm.InnerDialog;
+        try { dialog.Register<PhantomFillPreviewView, PhantomFillPreviewViewModel>(); }
+        catch (ArgumentException) { /* Registered by an earlier fill in this session. */ }
+        preview.Dialog = dialog;
+        var completion = new TaskCompletionSource<bool>();
+        dialog.CreateDialog(preview).Dismissible()
+            .WithSuccessCallback(_ => completion.TrySetResult(true))
+            .WithCancelCallback(() => completion.TrySetResult(false)).Show();
+        return completion.Task;
     }
 
     /// <summary>Shows the folder dialog for the CSV export of every input page; null when cancelled.</summary>

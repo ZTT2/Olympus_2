@@ -220,6 +220,13 @@
                                             <LucideIcon Kind="FileUp" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Name="FillFromPhantomAnalysisItem" Header="Fill readings from phantom analysis…" IsVisible="{Binding CanFillFromPhantomAnalysis}"
+                                              ToolTip.Tip="Analyse the phantom series linked to this test (ACR CT and MRI phantoms) and fill the readings they measure; you review every value first"
+                                              Command="{Binding FillFromPhantomAnalysisCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="ScanSearch" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem Header="Export input pages…" IsVisible="{Binding HasInputPages}"
                                               ToolTip.Tip="Save every input page of this session as CSV files in a folder you choose"
                                               Command="{Binding ExportInputPagesCommand}">

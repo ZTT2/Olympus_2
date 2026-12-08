@@ -127,11 +127,14 @@ public partial class DicomViewerWindow : ShadUI.Window
     /// <summary>
     /// Opens a saved image series in a new viewer window over the main window, read-only for client accounts, at
     /// <paramref name="sliceIndex"/> when given; <paramref name="compareWithBaseline"/> opens its baseline beside it.
+    /// <paramref name="fillTestReadings"/>, from a testing dialog, gives the QA tab its Fill test readings button.
     /// </summary>
-    public static async Task OpenAsync(ImageSeries series, int? sliceIndex = null, bool compareWithBaseline = false)
+    public static async Task OpenAsync(ImageSeries series, int? sliceIndex = null, bool compareWithBaseline = false,
+        Func<ImageSeries, Task>? fillTestReadings = null)
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner }) return;
         var vm = new DicomViewerViewModel(OptionsForCurrentUser());
+        vm.PhantomAnalysis.FillTestReadings = fillTestReadings;
         Show(owner, vm);
         await vm.OpenSavedAsync(series);
         // A saved slice index: a missing file of the series may move the image (D115).

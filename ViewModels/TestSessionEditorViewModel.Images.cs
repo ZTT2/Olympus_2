@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Data.Sqlite;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services.Imaging;
 using Olympus_2.Views;
 using ShadUI;
 
@@ -181,7 +182,9 @@ public partial class TestSessionEditorViewModel
     }
 
     [RelayCommand]
-    private Task OpenSeries(ImageSeries? series) => series is null ? Task.CompletedTask : DicomViewerWindow.OpenAsync(series);
+    private Task OpenSeries(ImageSeries? series) => series is null ? Task.CompletedTask
+        : DicomViewerWindow.OpenAsync(series, fillTestReadings: CanFillFromPhantomAnalysis && PhantomAnalysisRunner.AnalyzerFor(series.Modality) is not null
+            ? s => FillFromPhantomAnalysisAsync([s]) : null);
 }
 
 public partial class TestEntryViewModel

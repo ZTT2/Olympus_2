@@ -505,7 +505,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 
 ### ADD-015 · DICOM Viewer: automatic ACR analysis of real CT and MR series
 - Kind: ADD
-- Status: open
+- Status: in-progress
 - Priority: P2
 - Area: DICOM and images
 - Where: DICOM Viewer, probably attached to one of the CT tests (test session)
@@ -517,6 +517,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Size: large
 - Depends: ADD-013
 - Notes: Earlier DICOM Viewer decision: the analysis fills readings for the physicist to review and accept; covers ACR 464 CT, water phantoms, ACR MRI large and medium; Admin validation against real images. Reuse the Simulation criteria tables (`acr-ct-2017`) and ACR-style metrics. ASK: CT first, then MR?
+  DECIDED 2026-12-08 (user): remaining work in order: fill CT (ACR) readings from the analysis (Phase 1, D295, 2.52.0: Data › Fill readings from phantom analysis…, QA tab › Fill test readings…, module-3 bead distance), then fill MRI readings (+ SNR), then a water phantom analyzer for daily QC records, then the ACR MRI medium phantom (real scans in the IA Palmer / IA Anchorage folders), then admin validation (run the analyzers over past ACR series and compare with the readings typed in signed tests).
 
 ### ADD-016 · Simulation: scan range by start and end, or first slice and direction
 - Kind: ADD

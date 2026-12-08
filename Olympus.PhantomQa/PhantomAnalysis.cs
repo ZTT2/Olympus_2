@@ -31,6 +31,7 @@ public static class QaAttributes
     public const string GantryTiltDeg = "GantryDetectorTilt";
     public const string EchoTimeMs = "EchoTime";
     public const string MagneticFieldStrengthT = "MagneticFieldStrength";
+    public const string Kvp = "KVP";
 
     /// <summary>"true" or "false": whether the recipe of a simulated series added quantum noise (from its fingerprint); absent for a real scan.</summary>
     public const string QuantumNoise = "SimulatedQuantumNoise";
@@ -104,6 +105,41 @@ public sealed record PhantomAnalysisSettings(string RoiPresetId, IReadOnlyDictio
 public sealed record PhantomAnalysisResult(PhantomFit Fit, IReadOnlyList<QaRoi> Rois, IReadOnlyList<QaMetric> Metrics)
 {
     public IReadOnlyList<QaWindow> Windows { get; init; } = [];
+
+    /// <summary>
+    /// The raw readings behind the metrics that a test's input pages ask for (glossary: Phantom reading fill), keyed by
+    /// <see cref="PhantomReadings"/>: each ROI's mean and SD, and header values such as the kVp.
+    /// </summary>
+    public IReadOnlyDictionary<string, double> Readings { get; init; } = new Dictionary<string, double>();
+}
+
+/// <summary>Keys of <see cref="PhantomAnalysisResult.Readings"/>.</summary>
+public static class PhantomReadings
+{
+    /// <summary>The header's kVp.</summary>
+    public const string Kvp = "header:kvp";
+
+    /// <summary>The header's slice thickness, mm.</summary>
+    public const string SliceThicknessMm = "header:slice-thickness";
+
+    /// <summary>The distance between the ACR CT phantom's two module-3 beads, mm.</summary>
+    public const string BeadDistanceMm = "bead-distance";
+
+    /// <summary>The mean of ROI <paramref name="roiId"/>, in the series' units.</summary>
+    public static string Mean(string roiId) => $"roi:{roiId}:mean";
+
+    /// <summary>The pixel SD of ROI <paramref name="roiId"/>, in the series' units.</summary>
+    public static string Sd(string roiId) => $"roi:{roiId}:sd";
+
+    /// <summary>The header values every analysis carries into its readings: kVp and slice thickness, when the series has them.</summary>
+    public static Dictionary<string, double> FromHeader(QaSeries series)
+    {
+        ArgumentNullException.ThrowIfNull(series);
+        var readings = new Dictionary<string, double>();
+        if (series.Number(QaAttributes.Kvp) is { } kvp) readings[Kvp] = kvp;
+        if (series.Number(QaAttributes.SliceThicknessMm) is { } t) readings[SliceThicknessMm] = t;
+        return readings;
+    }
 }
 
 /// <summary>Thrown when an analyzer cannot measure the inputs; the message is for the user.</summary>

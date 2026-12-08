@@ -45,6 +45,8 @@ public class PhantomAnalysisRealDataTests
                 Assert.InRange(m["uniformity"].Measured!.Value, 0, 10);
                 Assert.InRange(m["resolution"].Measured!.Value, 5, 9); // standard and head kernels resolve 6–8 lp/cm
                 Assert.True(m["slice-width"].Manual);
+                if (m[AcrCt464Analyzer.DistanceTest].Measured is { } beads) Assert.InRange(beads, 97, 103);   // the module-3 beads, 100 mm apart
+                Assert.InRange(result.Readings[PhantomReadings.Mean("water")], -10, 10);
                 Assert.DoesNotContain(result.Metrics, x => x.Test.StartsWith("d-prime", StringComparison.Ordinal));
             }
         }
@@ -60,6 +62,7 @@ public class PhantomAnalysisRealDataTests
         foreach (var o in r.Rois) sb.AppendLine(string.Create(c, $"roi,{o.Id},{o.Station},{o.ZMm},{o.XMm},{o.YMm},{o.RadiusMm}"));
         foreach (var m in r.Metrics) sb.AppendLine(string.Create(c, $"metric,{m.Test},\"{m.Label}\",{m.Measured},{m.Missing},\"{m.Detail}\""));
         foreach (var n in r.Fit.Notes) sb.AppendLine($"note,\"{n}\"");
+        foreach (var (key, value) in r.Readings) sb.AppendLine(string.Create(c, $"reading,{key},{value:0.###}"));
         return sb.ToString();
     }
 }
