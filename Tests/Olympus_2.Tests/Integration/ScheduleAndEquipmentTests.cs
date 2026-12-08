@@ -388,7 +388,7 @@ public class TestEquipmentTests
         Assert.False(chamber.CanSelect);                                   // expired by the test date
         Assert.True(chamber.IsExpired);
 
-        editor.TestDateText = DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        editor.TestDate = DateTime.Today.AddDays(-7);
         Assert.True(chamber.CanSelect);                                    // still calibrated a week ago
 
         meter.IsSelected = true;

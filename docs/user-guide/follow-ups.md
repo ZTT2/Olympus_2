@@ -20,7 +20,7 @@ Completing a test session opens one follow-up for each failed test.
 
 1. Select an open follow-up.
 2. Set **Severity** (Minor, Major or Critical) and type who is **Responsible** (service engineer, site contact and so on).
-3. Enter **Site told on** as yyyy-mm-dd, or click **Today** to record that the site was told today. **Today** saves at once.
+3. Pick **Site told on** from the calendar (or type it as yyyy-mm-dd), or click **Today** to record that the site was told today. **Today** saves at once.
 4. Click **Save Details**.
 
 ## Retest the failures
@@ -46,7 +46,7 @@ An artifact record is an image series saved against the unit to document a probl
 
 | Message | What it means | What to do |
 |---|---|---|
-| Enter the date the site was told as yyyy-mm-dd (or leave it empty). | The date could not be read. | Retype it in that format. |
+| That is not a date. Type it as yyyy-mm-dd or pick it from the calendar. | A typed date could not be read. | Pick the date from the calendar, or clear the box. |
 | Describe how the fault was fixed (for example: 'Collimator recalibrated by service; retest passed'). | Resolution is empty. | Describe the fix, then click Resolve. |
 | Follow-up saved / Follow-up resolved | Done. | None. |
 | That issue is already resolved or no longer exists. | Someone else resolved it, or it was removed. | Click the reload button. |

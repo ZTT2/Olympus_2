@@ -21,7 +21,7 @@ Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md)
 1. Click **Add Instrument** (tooltip "Add an instrument (Ctrl+N)").
 2. Enter **Name** (required) and choose **Type**.
 3. Enter **Manufacturer**, **Model** and **Serial Number**.
-4. Enter **Calibration Date**, **Calibration Due** (yyyy-mm-dd), **Calibrated By** (laboratory) and **Calibration Certificate** number. If you leave the due date empty it is filled in one year after the calibration date.
+4. Pick **Calibration Date** and **Calibration Due** from the calendar (or type them as yyyy-mm-dd), enter **Calibrated By** (laboratory) and **Calibration Certificate** number. If you leave the due date empty it is filled in one year after the calibration date.
 5. For meters, ion chambers, electrometers, survey meters, solid-state dosimeters and Other, you can enter **Maximum Reading** (full scale on the highest range) and its **Unit**.
 6. Add **Notes** (correction factors, accessories).
 7. Click **Add Instrument**.
@@ -54,11 +54,9 @@ A test session or shielding verification cannot be completed with an instrument 
 | Message | What it means | What to do |
 |---|---|---|
 | Required: Name | Name is empty. | Enter a name. |
-| Enter the calibration date as yyyy-mm-dd (or leave it empty). | Date unreadable. | Retype it. |
-| Enter the calibration due date as yyyy-mm-dd (or leave it empty). | Date unreadable. | Retype it. |
+| That is not a date. Type it as yyyy-mm-dd or pick it from the calendar. | A typed date could not be read. | Pick the date from the calendar, or clear the box. |
 | The calibration due date is before the calibration date. | Dates are the wrong way round. | Correct them. |
 | Enter the activity as a number greater than zero (or leave it empty). | Activity invalid. | Enter a positive number. |
-| Enter the activity reference date as yyyy-mm-dd (or leave it empty). | Reference date unreadable. | Retype it. |
 | Enter the maximum reading as a number greater than zero (or leave it empty). | Maximum reading invalid. | Enter a positive number. |
 | Enter the activity from the source certificate. / Enter the reference date to correct for decay. / Choose the nuclide to correct for decay. | Activity today cannot be shown yet. | Fill in the missing item. |
 | There is no half-life for {nuclide}. | The nuclide is not in the data. | Choose a listed nuclide. |

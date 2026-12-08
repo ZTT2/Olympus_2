@@ -16,8 +16,8 @@ The page is in the sidebar group RADIATION SAFETY and is shown to Administrator 
 ## Add a report
 
 1. Choose the site and click **Add Report** (tooltip "New dose report (Ctrl+N)").
-2. Under PATIENT enter **MRN** (required), and optionally **Date of birth** (yyyy-mm-dd) and **Name**.
-3. Under EXAM choose **Exam type**: Radiography, Fluoroscopy, CT or Fetal dose. Enter **Exam date** (yyyy-mm-dd), choose the **Method** and check **Physicist** (filled with your name).
+2. Under PATIENT enter **MRN** (required), and optionally **Date of birth** (pick it from the calendar, or type it as yyyy-mm-dd) and **Name**.
+3. Under EXAM choose **Exam type**: Radiography, Fluoroscopy, CT or Fetal dose. Pick **Exam date** from the calendar (or type it as yyyy-mm-dd), choose the **Method** and check **Physicist** (filled with your name).
 4. Under UNITS USED tick the units at the site that were used.
 5. Add **Notes** if useful (clinical question, assumptions, recommendations).
 6. Fill in the WORKSHEET. Fields marked * are required. The RESULT section updates as you type and shows the step-by-step working.
@@ -46,9 +46,9 @@ The patient MRN and name are never written to the audit trail; only the exam fac
 |---|---|---|
 | Enter the patient's MRN. | MRN is empty. | Enter it. |
 | The MRN is too long (32 characters at most). | MRN exceeds 32 characters. | Shorten it. |
-| Enter the exam date as yyyy-mm-dd. | Date missing or unreadable. | Retype it. |
+| Required: Exam date | Exam date is empty. | Pick the date. |
 | The exam date is in the future. | Date is after tomorrow. | Correct it. |
-| Enter the date of birth as yyyy-mm-dd (or leave it empty). | Date of birth unreadable. | Retype or clear it. |
+| That is not a date. Type it as yyyy-mm-dd or pick it from the calendar. | A typed date could not be read. | Pick the date from the calendar, or clear the box. |
 | The date of birth is after the exam date. | Dates are inconsistent. | Correct one of them. |
 | Enter the {field}. | A required worksheet value is missing. | Fill in the field. |
 | The calculation isn't complete. | The worksheet cannot give a result yet. | Complete every field marked *. |

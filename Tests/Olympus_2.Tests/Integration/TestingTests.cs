@@ -450,7 +450,12 @@ public class TestingViewModelTests
         editor.Walkthrough[hvl.Index].BackToTestCommand.Execute(null);
         Assert.Equal(TestSessionEditorViewModel.TestsTab, editor.SelectedTabIndex);
 
-        editor.TestDateText = "2026-04-02";
+        // The date picker cleared: the save says the date is required. Picked again, it is stored as yyyy-MM-dd.
+        editor.TestDate = null;
+        editor.SaveDraftCommand.Execute(null);
+        Assert.Equal("Required: Test date", editor.ValidationMessage);
+        editor.TestDate = new DateTime(2026, 4, 2);
+        Assert.Equal("2026-04-02", editor.TestDateText);
         editor.SaveDraftCommand.Execute(null);
         Assert.False(editor.HasValidationMessage, editor.ValidationMessage);
         var saved = TestManager.GetSession(editor.Result!.Id!.Value)!;

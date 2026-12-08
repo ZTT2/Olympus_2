@@ -52,7 +52,7 @@ On the **Details** tab you see the make, model, modality, **Serial no.**, **Mode
 ## Start a test
 1. Select the unit and open the **Test Results** tab. The muted line at the top names the test suite and release in use.
 2. Click **New Test** (tooltip "Start testing this unit"), or **Start from Last** to start a new test with the readings of the unit's last completed test. The testing dialog opens with the tabs **Tests**, **Walkthrough**, **Summary**, **Test equipment** and **Images**.
-3. Set **Test date \*** (as yyyy-mm-dd), **Test type** and **Physicist**.
+3. Set **Test date \*** (pick it from the calendar, or type it as yyyy-mm-dd), **Test type** and **Physicist**.
 4. The **Tests** tab has a row of tabs. When the suite has input pages, the first is **Data Entry** (with the number of tables): every input page of the test, where you type, paste or import the page readings. Each table shows **Used by:** with the tests that read it. Then there is one tab per section, with how many of its tests are done ("3 / 8"). A test card shows its formula, the **Readings used** (the page values it reads, read-only), **Edit in Data Entry** (jumps to that table and highlights it), **Walkthrough**, and any chart the report draws for that test. Switch **Tabs | Side by side** to see Data Entry on the left and a section's results on the right; Olympus remembers your choice. On a test card, type each reading and press Enter for the next one. For pass/fail items, type P, F or N. Olympus shows the result, "✓ Pass" or "✗ Fail", and the **Limits** beside the entry. A small line shows the previous value; a note such as "Changed +25% since the previous test: check the set-up and the reading" appears when a reading moved by more than 10 %. Tick **Not performed** to skip an item, and add notes for the report.
 5. The **Data** menu at the top of the **Tests** tab has **Copy previous readings** (fills only empty fields from the last test, and ticks the instruments it used), **Import meter file…** (fills readings from a CSV exported by your meter; columns: Name, Value, Unit) and **Export input pages…**. The walkthrough button on a test jumps to its instructions in the **Walkthrough** tab.
 6. On **Test equipment**, tick the instruments you used. Add them first on the [Test Equipment](test-equipment.md) page.
@@ -101,7 +101,7 @@ When your tests change, Olympus shows a window titled **What changed in your tes
 
 ## Attach and view reports
 1. Open the **Reports** tab. These are files such as service reports, not test reports.
-2. Click **Add Report** (tooltip "Attach a report file to this unit (Ctrl+N)"). Click **Choose File**, then enter **Title \***, pick the **Type \*** (Annual survey, Acceptance test, Shielding verification, Corrective action, Service report or Other), and set the **Report date** (yyyy-mm-dd) and **Notes**.
+2. Click **Add Report** (tooltip "Attach a report file to this unit (Ctrl+N)"). Click **Choose File**, then enter **Title \***, pick the **Type \*** (Annual survey, Acceptance test, Shielding verification, Corrective action, Service report or Other), and set the **Report date** (calendar, or typed as yyyy-mm-dd) and **Notes**.
 3. Click **Add Report**. Olympus shows "Report added". Client accounts assigned to this site can view it.
 4. To read one, select it and click **View Report** (tooltip "Open the report in the viewer"). To remove one, select it and click the red trash button, then confirm. The message reads "The report and its file in Olympus will be permanently removed."
 
@@ -156,7 +156,8 @@ The list to pick from is the catalogue on the [Resources](resources.md) page. Wh
 | No <group> reference models yet. Add the make and model on the Resources page first. | There is nothing to choose from for this modality. | Add the reference model in [Resources](resources.md). |
 | Could not save the site / unit: … | The save failed. | Try again; report it if it repeats. |
 | No test protocol is defined for this unit's modality. | There is no test list for this kind of unit. | Contact your administrator. |
-| Enter the test date as yyyy-mm-dd. | The test date is not valid. | Retype it, for example 2026-11-06. |
+| Required: Test date | The test date is empty. | Pick the date from the calendar. |
+| That is not a date. Type it as yyyy-mm-dd or pick it from the calendar. | A typed date could not be read. | Pick the date from the calendar, or retype it, for example 2026-11-06. |
 | This test is signed. Enter the reason for the change to save it as an amendment. | You are changing a signed test. | Fill in **Reason for amendment \***. |
 | Could not save the test: … | The test was not saved. | Try again. |
 | Enter the name of the physicist signing the test. / Enter the physicist's credentials (for example DABR, MS). | A signing field is empty. | Fill it in. |

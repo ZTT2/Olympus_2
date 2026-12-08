@@ -615,7 +615,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
 
         if (TestDate is null)
         {
-            ValidationMessage = "Enter the test date as yyyy-mm-dd.";
+            ValidationMessage = "Required: Test date";
             return false;
         }
 

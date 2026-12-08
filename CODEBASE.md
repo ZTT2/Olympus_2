@@ -1163,6 +1163,8 @@ Dialogs registered: `SiteEditorView`, `UnitEditorView`, `UnitReportEditorView`, 
 | `InstrumentEditorViewModel`, `QcCheckEditorViewModel`, `DoseReportEditorViewModel` | Instrument and check source, QC check, dose report (§8.10, §8.14, §8.15). |
 | `SaveSeriesViewModel`, `BlackoutEditorViewModel`, `ImageSeriesDetailsViewModel`, `ImageSeriesLinkViewModel` | Save an image series, black-out editor, *Edit details*, link series to a test session (§8.17). |
 
+Every date a dialog or form takes is a `Controls/DateField` (a calendar drop-down that also takes a typed yyyy-mm-dd date; template in `Styles/Controls.axaml`) bound to a `DateTime?` view-model property, never a text box. An empty required date says `Required: <field>` (for example Test date, Exam date); text that is not a date gets the field's own message. Sim Med / Sim Rad pages are not covered.
+
 ---
 
 ## 12. How the pieces interact
