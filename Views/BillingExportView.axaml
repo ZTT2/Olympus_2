@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.BillingExportView"
+             x:DataType="vm:BillingExportViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ExportCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Billing Export"
+                                   Lead="Save the completed test sessions of every site as a spreadsheet (CSV) for invoicing: one row per test session, then a count per month, site and modality."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="First month"
+                              ItemsSource="{Binding Months}" SelectedItem="{Binding FirstMonth, Mode=TwoWay}" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Last month"
+                              ItemsSource="{Binding Months}" SelectedItem="{Binding LastMonth, Mode=TwoWay}" />
+                </Grid>
+                <CheckBox IsChecked="{Binding SignedOnly}" Content="Signed only" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Export" PrimaryIcon="FileDown" PrimaryCommand="{Binding ExportCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
