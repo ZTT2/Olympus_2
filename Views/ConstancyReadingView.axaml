@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.ConstancyReadingView"
+             x:DataType="vm:ConstancyReadingViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <controls:DateField Grid.Column="0" Label="Date *" SelectedDate="{Binding ReadingDate}" />
+                    <TextBox Grid.Column="1" VerticalAlignment="Top" shadUi:ControlAssist.Label="Measured Activity *" PlaceholderText="e.g. 9.8"
+                             Text="{Binding MeasuredText}" />
+                    <ComboBox Grid.Column="2" MinWidth="110" VerticalAlignment="Top" shadUi:ControlAssist.Label="Unit"
+                              ItemsSource="{Binding ActivityUnitOptions}" SelectedItem="{Binding ActivityUnit}" />
+                </Grid>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ExpectedText}" />
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Instrument Used"
+                          ItemsSource="{Binding MeterOptions}" SelectedItem="{Binding Meter}" />
+                <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="{DynamicResource NotesMinHeight}" PlaceholderText="Geometry, setting, anything worth knowing" Text="{Binding Notes}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Record Reading" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

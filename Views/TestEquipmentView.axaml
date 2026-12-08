@@ -5,6 +5,9 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:TestEquipmentViewModel"
              x:Class="Olympus_2.Views.TestEquipmentView">
@@ -28,9 +31,9 @@
                     controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #InstrumentFilter}">
                 <Grid RowDefinitions="Auto,*">
-                    <!-- Panel header: title + help | counts (the only part that shrinks) | filter | Show retired | Add Instrument | Reload -->
+                    <!-- Panel header: title + help | counts (the only part that shrinks) | filter | Show retired | Kits | Add Instrument | Reload -->
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                 <TextBlock Classes="PanelTitle" Text="Test Equipment" />
                                 <Border Classes="HelpTip" ToolTip.Tip="Meters, chambers, phantoms and check sources used for testing. Check sources show their decay-corrected activity today and are offered for shielding verifications. Tick the equipment used in the testing dialog's Test Equipment tab: it is printed on the report with its calibration. Equipment whose calibration had expired by the test date can't be used to complete a test or shielding verification. Calibrations due within 30 days are listed on the Dashboard."><LucideIcon Kind="Info" /></Border>
@@ -44,14 +47,21 @@
                                 </TextBox.InnerRightContent>
                             </TextBox>
                             <CheckBox Grid.Column="3" VerticalAlignment="Center" Content="Show retired" IsChecked="{Binding ShowRetired}" />
-                            <Button Grid.Column="4" Classes="Primary" ToolTip.Tip="Add an instrument (Ctrl+N)"
+                            <Button Grid.Column="4" Classes="Outline" ToolTip.Tip="Equipment kits: instruments taken together for a modality"
+                                    IsVisible="{Binding CanEdit}" Command="{Binding OpenKitsCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Package" />
+                                    <TextBlock Text="Kits" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="5" Classes="Primary" ToolTip.Tip="Add an instrument (Ctrl+N)"
                                     IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="Plus" />
                                     <TextBlock Text="Add Instrument" />
                                 </StackPanel>
                             </Button>
-                            <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
+                            <Button Grid.Column="6" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
                         </Grid>
@@ -68,6 +78,16 @@
                                 <MenuItem Header="{Binding RetireText}" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding ToggleRetiredCommand}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{Binding CheckoutButtonText}" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding ToggleCheckoutCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="LogOut" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Book…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding BookCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="CalendarClock" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator IsVisible="{Binding CanEdit}" />
@@ -137,7 +157,7 @@
                     </StackPanel>
                     <ScrollViewer Grid.Row="1" IsVisible="{Binding HasSelected}" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}">
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                   ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
                                 <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Type" />
                                 <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SelectedType}" />
@@ -160,7 +180,92 @@
                                 <TextBlock Grid.Row="8" Classes="FieldLabel" Text="Calibrated by" />
                                 <TextBlock Grid.Row="8" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
                                            Text="{Binding Selected.CalibratedBy, TargetNullValue='—'}" />
+                                <TextBlock Grid.Row="9" Classes="FieldLabel" Text="With" />
+                                <TextBlock Grid.Row="9" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SelectedWithText}" />
                             </Grid>
+
+                            <!-- Bookings: Check Out / Return (the signed-in account, today) and Book… (a date range) -->
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="BOOKINGS" />
+                                <Rectangle Classes="HDivider" />
+                                <TextBlock Classes="Hint" IsVisible="{Binding !HasSelectedBookings}" Text="Not booked." />
+                                <ItemsControl ItemsSource="{Binding SelectedBookings}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="testing:InstrumentBooking">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding BookingText}" />
+                                                <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Cancel this booking"
+                                                        IsVisible="{Binding $parent[UserControl].((vm:TestEquipmentViewModel)DataContext).CanEdit}"
+                                                        Command="{Binding $parent[UserControl].((vm:TestEquipmentViewModel)DataContext).CancelBookingCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <LucideIcon Kind="X" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                                    <Button Classes="Outline" Command="{Binding ToggleCheckoutCommand}"
+                                            ToolTip.Tip="Check the instrument out to you today, or return it">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="LogOut" />
+                                            <TextBlock Text="{Binding CheckoutButtonText}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline" Command="{Binding BookCommand}" ToolTip.Tip="Reserve the instrument for visit dates">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="CalendarClock" />
+                                            <TextBlock Text="Book…" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Constancy (check sources): measured against decay-corrected expected activity, ± 5 % and ± 10 % limits -->
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding SelectedIsCheckSource}">
+                                <TextBlock Classes="GroupLabel" Text="CONSTANCY" />
+                                <Rectangle Classes="HDivider" />
+                                <lvc:CartesianChart Height="{DynamicResource ChartHeight}" IsVisible="{Binding HasConstancyReadings}"
+                                                    Series="{Binding ConstancySeries}" XAxes="{Binding ConstancyXAxes}" YAxes="{Binding ConstancyYAxes}" />
+                                <ItemsControl ItemsSource="{Binding ConstancyKey}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel ItemSpacing="{DynamicResource SpaceLg}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="services:ChartKey">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                <Rectangle Width="{DynamicResource ChartKeySwatchWidth}" Height="{DynamicResource ChartKeySwatchHeight}" VerticalAlignment="Center" Fill="{Binding Brush}" />
+                                                <TextBlock Classes="Hint" Text="{Binding Name}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ConstancyNote}" />
+                                <ItemsControl ItemsSource="{Binding ConstancyPoints}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="testing:ConstancyPoint">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Summary}" />
+                                                <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this reading"
+                                                        IsVisible="{Binding $parent[UserControl].((vm:TestEquipmentViewModel)DataContext).CanEdit}"
+                                                        Command="{Binding $parent[UserControl].((vm:TestEquipmentViewModel)DataContext).DeleteConstancyReadingCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <LucideIcon Kind="Trash" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button HorizontalAlignment="Left" Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding RecordConstancyReadingCommand}"
+                                        ToolTip.Tip="Record the activity you measured for this check source">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Activity" />
+                                        <TextBlock Text="Record Reading" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                             <StackPanel Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Classes="GroupLabel" Text="NOTES" />
                                 <Rectangle Classes="HDivider" />

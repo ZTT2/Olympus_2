@@ -38,6 +38,9 @@ public partial class TestEquipmentViewModel : PageViewModel
     {
         Dialog = new DialogManager();
         Dialog.Register<InstrumentEditorView, InstrumentEditorViewModel>();
+        Dialog.Register<InstrumentKitsView, InstrumentKitsViewModel>();
+        Dialog.Register<InstrumentBookingView, InstrumentBookingViewModel>();
+        Dialog.Register<ConstancyReadingView, ConstancyReadingViewModel>();
         Toast = new ToastManager();
 
         // Grouped by instrument category; the instrument's name is each row's own text. Make / model, source / range
@@ -47,6 +50,9 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithItemTrimmedText<TestInstrument>("Type", i => TypeText(i), TrimmedGridColumns.Share())
             .WithItemText<TestInstrument, string>("Serial number", i => i.SerialNumber ?? string.Empty)
             .WithItemText<TestInstrument, string>("Calibration due", i => i.CalibrationDueDisplay)
+            // Who has it now and its next booking (InstrumentBookings; TestEquipmentViewModel.Bookings.cs).
+            .WithItemText<TestInstrument, string>("With", i => WithText(i))
+            .WithItemText<TestInstrument, string>("Booked", i => BookedText(i))
             // The chip gets a width of its own so "Calibration expires soon" is never cut off at the right edge.
             .WithItemTemplate<TestInstrument>("Status", i => StatusBadgeCell.Create(i.StatusText, StatusBadgeClass(i)), i => i.StatusText,
                 TrimmedGridColumns.StatusChipWidth);
@@ -142,10 +148,12 @@ public partial class TestEquipmentViewModel : PageViewModel
     public void Refresh()
     {
         var showRetired = ShowRetired;
-        _ = Loading.Run("the test equipment", () => InstrumentManager.GetInstruments(showRetired), instruments =>
+        _ = Loading.Run("the test equipment",
+            () => (Instruments: InstrumentManager.GetInstruments(showRetired), Bookings: InstrumentBookings.GetActive(DateTime.Today)), data =>
         {
             var selectedId = Selected?.Id;   // read here, not captured: Retry runs this again later
-            Items.ReplaceAll(instruments);
+            _bookings = data.Bookings;
+            Items.ReplaceAll(data.Instruments);
             BuildGroups();
 
             var today = DateTime.Today;
