@@ -515,7 +515,7 @@ public partial class HomeViewModel : PageViewModel
                 OpenEquipmentManager(page => page.Reveal(action.SiteId, action.UnitId));
                 break;
             case SearchActionKind.NewTest when action is { SiteId: { } siteId, UnitId: { } unitId }:
-                StartNewTest(siteId, unitId);
+                if (ClientAccess.CanEdit(GlobalConfig.currentUser)) StartNewTest(siteId, unitId);
                 break;
             case SearchActionKind.PlanVisit:
                 if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) return;
@@ -537,23 +537,6 @@ public partial class HomeViewModel : PageViewModel
                 SignOut?.Invoke();
                 break;
         }
-    }
-
-    /// <summary>
-    /// New Test for a unit: opens it on the Equipment Manager's Test Results tab and starts a new test there (the button's command).
-    /// The one place the search box starts a test: repoint it here when a direct way to open the testing dialog exists.
-    /// </summary>
-    private void StartNewTest(int siteId, int unitId)
-    {
-        if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) return;
-        OpenEquipmentManager(page =>
-        {
-            page.Reveal(siteId, unitId, UnitTestingViewModel.TestingTab);
-            WhenShown(() =>
-            {
-                if (page.Testing.NewTestCommand.CanExecute(null)) page.Testing.NewTestCommand.Execute(null);
-            });
-        });
     }
 
     /// <summary>Runs a dialog step after the page just opened is laid out, so its dialog host is there to show it.</summary>
