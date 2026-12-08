@@ -101,6 +101,15 @@ public class PhantomReadingMapMriTests
     }
 
     [Fact]
+    public void A_second_T2_series_never_takes_the_longer_bar_the_first_left_at_its_default()
+    {
+        var site = Source(80, "SITE AX T2");
+        ((Dictionary<string, double>)site.Readings)[AcrMriLargeAnalyzer.BarReading(11, true)] = 45.0;   // the site series says Right on slice 11
+        var plan = Plan([Source(80, "ACR T2"), site]);
+        Assert.DoesNotContain(plan.Cells, c => c.TableId == "bars" && c.ColumnId == "longer");
+    }
+
+    [Fact]
     public void Without_an_echo_time_the_description_decides_T1_or_T2()
     {
         var t2 = Source(80, "ACR T2");

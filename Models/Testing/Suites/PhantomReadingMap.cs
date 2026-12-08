@@ -223,7 +223,9 @@ public static class PhantomReadingMap
                     {
                         if (R(AcrMriLargeAnalyzer.BarReading(slice, false)) is not { } left || R(AcrMriLargeAnalyzer.BarReading(slice, true)) is not { } right) continue;
                         string longer = right >= left ? "Right" : "Left";
+                        // the default already says it: nothing to fill, but this series has the cell (a later series must not)
                         if (Effective(position, row, "longer") != longer) AddText(s, position, row, "longer", longer, $"Longer wedge bar, slice {slice}");
+                        else _taken.TryAdd((position.Page.Id, position.Table.Id, row, "longer"), longer);
                         Add(s, position, row, "diff", Math.Abs(right - left), "0.0", $"Bar length difference, slice {slice}");
                     }
                 else NoRow(s, position, protocol);
