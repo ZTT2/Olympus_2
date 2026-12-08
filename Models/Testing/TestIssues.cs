@@ -21,9 +21,13 @@ public sealed record TestIssue(
     DateTime? ResolvedDate,
     string? Resolution,
     int? RetestSessionId,
-    int UnitId = 0)
+    int UnitId = 0,
+    int? ServiceCallId = null)
 {
     public bool IsOpen => ResolvedDate is null;
+
+    /// <summary>Resolved by a retest that passed the failed test (<see cref="TestIssues.RetestPassedPrefix"/>).</summary>
+    public bool IsResolvedByRetest => Resolution?.StartsWith(TestIssues.RetestPassedPrefix, StringComparison.Ordinal) == true;
 }
 
 /// <summary>
@@ -60,7 +64,12 @@ public static class TestIssues
                                """);
         // Follow-ups of failed shielding verification barriers: SessionID 0, TestID "verification:{id}:{barrier key}".
         Db.EnsureColumns(connection, "TestIssues", ("VerificationID", "INTEGER"));
+        // The service call that fixes the follow-up (the corrective action loop): set from the service call editor.
+        Db.EnsureColumns(connection, "TestIssues", ("ServiceCallID", "INTEGER"));
     }
+
+    /// <summary>How the resolution of a follow-up that a passing retest closed starts ("Retest passed on 2026-12-08").</summary>
+    public const string RetestPassedPrefix = "Retest passed on ";
 
     /// <summary>The TestID of a verification barrier's follow-up (unique with SessionID 0).</summary>
     public static string VerificationTestId(int verificationId, string barrierKey) =>
@@ -71,7 +80,8 @@ public static class TestIssues
 
     private static TestIssue Read(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Str(3) ?? string.Empty, r.Str(4) ?? Major, r.Date(5),
-        r.Str(6), r.Date(7) ?? DateTime.MinValue, r.Date(8), r.Str(9), r.Int(10), r.FieldCount > 11 ? r.Int(11) ?? 0 : 0);
+        r.Str(6), r.Date(7) ?? DateTime.MinValue, r.Date(8), r.Str(9), r.Int(10), r.FieldCount > 11 ? r.Int(11) ?? 0 : 0,
+        r.FieldCount > 12 ? r.Int(12) : null);
 
     /// <summary>Open issues, or every issue when <paramref name="includeResolved"/> is true; for one unit or all units.</summary>
     public static List<TestIssue> Get(int? unitId = null, bool includeResolved = false)
@@ -80,7 +90,7 @@ public static class TestIssues
         var open = includeResolved ? "" : " AND i.ResolvedDate IS NULL";
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID)
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID), i.ServiceCallID
                          FROM TestIssues i
                          LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                          LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
@@ -264,8 +274,38 @@ public static class TestIssues
                                 """, ("$r", retestSessionId), ("$s", originalSessionId));
         foreach (var id in issues)
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "RetestSession", null, retest);
+        ResolvePassedByRetest(transaction, originalSessionId, retestSessionId, DateTime.UtcNow);
         transaction.Commit();
         return issues.Count;
+    }
+
+    /// <summary>
+    /// Resolves the original session's open follow-ups whose test the retest measured again and passed (every result of
+    /// that test in the retest is Pass), with the resolution "Retest passed on {retest date}". A test the retest failed,
+    /// left out or did not perform stays open. Inside the caller's transaction (<see cref="LinkRetest"/>); returns how many.
+    /// </summary>
+    internal static int ResolvePassedByRetest(SqliteTransaction transaction, int originalSessionId, int retestSessionId, DateTime now)
+    {
+        var retestDate = Db.Query(transaction, "SELECT TestDate FROM TestSessions WHERE ID = $r", r => r.Date(0), ("$r", retestSessionId))
+            .FirstOrDefault() ?? now;
+        var resolution = RetestPassedPrefix + retestDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var passed = Db.Query(transaction, """
+                                           SELECT i.ID FROM TestIssues i
+                                           WHERE i.SessionID = $s AND i.ResolvedDate IS NULL
+                                             AND EXISTS (SELECT 1 FROM TestResults t WHERE t.SessionID = $r AND t.TestID = i.TestID AND t.Status = $pass)
+                                             AND NOT EXISTS (SELECT 1 FROM TestResults t WHERE t.SessionID = $r AND t.TestID = i.TestID AND t.Status <> $pass)
+                                           """, r => r.GetInt32(0), ("$s", originalSessionId), ("$r", retestSessionId), ("$pass", TestStatus.Pass));
+        foreach (var id in passed)
+        {
+            Db.Execute(transaction, "UPDATE TestIssues SET ResolvedDate = $d, Resolution = $res WHERE ID = $id",
+                ("$d", now), ("$res", resolution), ("$id", id));
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+                "ResolvedDate", null, now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), now);
+            AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+                "Resolution", null, resolution, now);
+        }
+
+        return passed.Count;
     }
 
     private const string RetestOfItself = "A test can't be linked as a retest of itself.";

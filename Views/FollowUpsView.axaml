@@ -133,6 +133,7 @@
         <Style Selector="Border.HistoryDot.Assigned"><Setter Property="Background" Value="{DynamicResource AccentColor}" /></Style>
         <Style Selector="Border.HistoryDot.Retested"><Setter Property="Background" Value="{DynamicResource WarningColor}" /></Style>
         <Style Selector="Border.HistoryDot.Resolved"><Setter Property="Background" Value="{DynamicResource SuccessColor}" /></Style>
+        <Style Selector="Border.HistoryDot.Service"><Setter Property="Background" Value="{DynamicResource ForegroundColor}" /></Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*">
@@ -576,12 +577,22 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Row="0" Grid.Column="0" Classes="Hint" Text="Responsible" />
                                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.ResponsibleText}" />
                                     <TextBlock Grid.Row="1" Grid.Column="0" Classes="Hint" Text="Linked images" />
                                     <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" Text="{Binding Selected.ImagesText}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="Hint" Text="Service call" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.ServiceCallText}" />
                                 </Grid>
+                                <Button Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanLogServiceCall}"
+                                        Command="{Binding LogServiceCallCommand}"
+                                        ToolTip.Tip="Add a service call to the unit's service log that fixes this follow-up">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Wrench" />
+                                        <TextBlock Text="Log Service Call" />
+                                    </StackPanel>
+                                </Button>
 
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <TextBlock Classes="GroupLabel" Text="HISTORY" />
@@ -591,7 +602,8 @@
                                             <DataTemplate x:DataType="vm:FollowUpHistoryEntry">
                                                 <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
                                                     <Border Grid.Column="0" Classes="HistoryDot" Classes.Told="{Binding IsTold}" Classes.Assigned="{Binding IsAssigned}"
-                                                            Classes.Retested="{Binding IsRetested}" Classes.Resolved="{Binding IsResolved}" />
+                                                            Classes.Retested="{Binding IsRetested}" Classes.Resolved="{Binding IsResolved}"
+                                                            Classes.Service="{Binding IsService}" />
                                                     <TextBlock Grid.Column="1" Classes="Hint" MinWidth="{DynamicResource ReadingsCellWidth}" Text="{Binding When}" />
                                                     <TextBlock Grid.Column="2" Classes="Body" TextWrapping="Wrap" Text="{Binding What}" />
                                                 </Grid>
@@ -741,6 +753,7 @@
                 </Border>
             </Grid>
         </Grid>
+        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
         <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

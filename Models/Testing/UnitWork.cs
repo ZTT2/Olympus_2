@@ -61,14 +61,15 @@ public static class UnitWork
     /// <summary>
     /// The work state, the first that applies: Being tested (a Draft session), Report being finalized (a Complete
     /// session waiting for its signature), Awaiting service (an open service call), Awaiting retest (a failed signed
-    /// session without a retest), Scheduled (a calendar task), Report sent (sent, not acknowledged); otherwise the due state.
+    /// session without a retest and no calendar task; with one the retest is booked: Scheduled), Scheduled (a calendar task), Report sent (sent, not acknowledged); otherwise the due state.
     /// </summary>
     public static WorkState Of(DueState due, SessionProgress sessions, bool hasOpenTask, bool hasOpenServiceCall = false)
     {
         if (sessions.HasDraft) return WorkState.BeingTested;
         if (sessions.LatestIsCompleteUnsigned) return WorkState.ReportBeingFinalized;
         if (hasOpenServiceCall) return WorkState.AwaitingService;
-        if (sessions.LatestSignedFailedWithoutRetest) return WorkState.AwaitingRetest;
+        // A booked retest (an open calendar task, as Book retest adds after the service call closes) is Scheduled.
+        if (sessions.LatestSignedFailedWithoutRetest) return hasOpenTask ? WorkState.Scheduled : WorkState.AwaitingRetest;
         if (hasOpenTask) return WorkState.Scheduled;
         if (sessions.LatestSignedReportSentNotAcknowledged) return WorkState.ReportSent;
         return due switch

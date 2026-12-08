@@ -17,13 +17,21 @@ namespace Olympus_2.ViewModels;
 /// <summary>An issue with the unit and site it concerns, for the Follow-ups inbox, timeline and detail pane.</summary>
 public sealed class IssueRow
 {
-    public IssueRow(TestIssue issue, Units? unit, string? siteName, int artifactCount = 0)
+    public IssueRow(TestIssue issue, Units? unit, string? siteName, int artifactCount = 0, ServiceCall? serviceCall = null)
     {
         Issue = issue;
         Unit = unit;
         SiteName = siteName;
         ArtifactCount = artifactCount;
+        ServiceCall = serviceCall;
     }
+
+    /// <summary>The service call that fixes this follow-up (the corrective action loop), or null.</summary>
+    public ServiceCall? ServiceCall { get; }
+
+    /// <summary>The detail pane's Service call line: "Siemens · opened 2026-12-01 · closed 2026-12-03", or "None".</summary>
+    public string ServiceCallText => ServiceCall is not { } call ? "None"
+        : $"{call.Vendor} · opened {call.OpenedDisplay}" + (call.IsOpen ? " · open" : $" · closed {call.ClosedDisplay}");
 
     /// <summary>Artifact records (image series) linked to this follow-up.</summary>
     public int ArtifactCount { get; }
@@ -237,7 +245,7 @@ public partial class FollowUpsViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected), nameof(CanChange), nameof(CanMarkSiteTold), nameof(MarkSiteToldLabel),
-        nameof(History), nameof(ShowSiteNotToldCallout), nameof(CanOpenSite), nameof(CanOpenUnit))]
+        nameof(History), nameof(ShowSiteNotToldCallout), nameof(CanOpenSite), nameof(CanOpenUnit), nameof(CanLogServiceCall))]
     private IssueRow? _selected;
 
     /// <summary>The inbox list's selection; a follow-up picked on the timeline that the list doesn't show leaves it empty.</summary>
@@ -283,7 +291,10 @@ public partial class FollowUpsViewModel : PageViewModel
     [RelayCommand]
     private void SelectRow(IssueRow? row) => Selected = row is not null && ReferenceEquals(row, Selected) ? null : row;
 
-    /// <summary>What happened to the selected follow-up, oldest first: opened, site told, responsible, retested, resolved.</summary>
+    /// <summary>
+    /// What happened to the selected follow-up, oldest first: opened, site told, responsible, service call logged and closed,
+    /// retested, resolved (with the resolution when a passing retest resolved it).
+    /// </summary>
     public IReadOnlyList<FollowUpHistoryEntry> History
     {
         get
@@ -292,8 +303,11 @@ public partial class FollowUpsViewModel : PageViewModel
             var list = new List<FollowUpHistoryEntry> { new(row.Opened, "Opened from the failed result", FollowUpHistoryEntry.Opened) };
             if (row.Issue.NotifiedDate is { } told) list.Add(new(told.ToIsoDay(), "Site told", FollowUpHistoryEntry.Told));
             if (row.HasResponsible) list.Add(new(string.Empty, "Responsible: " + row.ResponsibleText, FollowUpHistoryEntry.Assigned));
+            list.AddRange(ServiceCallHistory(row));
             if (row.Issue.RetestSessionId is not null) list.Add(new(string.Empty, "Retested", FollowUpHistoryEntry.Retested));
-            if (!row.Issue.IsOpen) list.Add(new(row.ResolvedText, "Resolved", FollowUpHistoryEntry.ResolvedKind));
+            if (!row.Issue.IsOpen)
+                list.Add(new(row.ResolvedText, row.Issue.IsResolvedByRetest ? "Resolved: " + row.Issue.Resolution : "Resolved",
+                    FollowUpHistoryEntry.ResolvedKind));
             return list;
         }
     }
@@ -341,7 +355,8 @@ public partial class FollowUpsViewModel : PageViewModel
             var sites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
             // Open and resolved: the Resolved folder and the timeline show both.
             var issues = TestIssues.Get(includeResolved: true);
-            return (Issues: issues, Units: units, Sites: sites, Artifacts: ArtifactCounts(issues.Select(i => i.UnitId)));
+            return (Issues: issues, Units: units, Sites: sites, Artifacts: ArtifactCounts(issues.Select(i => i.UnitId)),
+                Calls: LinkedServiceCalls(issues));
         }, data =>
         {
             var keep = Selected?.Issue.Id;   // read here, not captured: Retry runs this again later
@@ -351,7 +366,8 @@ public partial class FollowUpsViewModel : PageViewModel
             {
                 data.Units.TryGetValue(issue.UnitId, out var unit);
                 var site = unit?.SiteID is { } sid && data.Sites.TryGetValue(sid, out var n) ? n : null;
-                loaded.Add(new IssueRow(issue, unit, site, data.Artifacts.GetValueOrDefault(issue.Id)));
+                var call = issue.ServiceCallId is { } callId ? data.Calls.GetValueOrDefault(callId) : null;
+                loaded.Add(new IssueRow(issue, unit, site, data.Artifacts.GetValueOrDefault(issue.Id), call));
             }
 
             _all = loaded;
@@ -552,6 +568,7 @@ public sealed record FollowUpHistoryEntry(string When, string What, string Kind)
     public const string Assigned = "Assigned";
     public const string Retested = "Retested";
     public const string ResolvedKind = "Resolved";
+    public const string Service = "Service";
 
     public bool HasWhen => When.Length > 0;
     public bool IsOpened => Kind == Opened;
@@ -559,6 +576,7 @@ public sealed record FollowUpHistoryEntry(string When, string What, string Kind)
     public bool IsAssigned => Kind == Assigned;
     public bool IsRetested => Kind == Retested;
     public bool IsResolved => Kind == ResolvedKind;
+    public bool IsService => Kind == Service;
 }
 
 /// <summary>The audit trail (Admin): every recorded change, newest first, with a filter.</summary>

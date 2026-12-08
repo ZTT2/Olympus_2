@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
+using Olympus_2.Models.Testing;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -86,8 +88,19 @@ public sealed partial class UnitServiceLogViewModel : UnitTabViewModel<List<Serv
                 Load(unit);
                 Changed?.Invoke();
                 NotifyUser("Service Log", done);
+                // The corrective action loop: a closed call that fixes follow-ups offers Book retest.
+                if (editor.OfferRetest) RetestOffer.Show(Dialog, unit, () => BookRetest(unit, editor.SavedCall));
             })
             .Show();
+    }
+
+    /// <summary>*Book Retest*: the unit's retest on the calendar today; the unit's work state then shows Scheduled.</summary>
+    private void BookRetest(Units unit, ServiceCall? call)
+    {
+        int? taskId = null;
+        if (!Try("Calendar", () => taskId = RetestOffer.BookToday(unit, call), failure: RetestOffer.Failure)) return;
+        NotifyUser("Calendar", RetestOffer.Booked(taskId), taskId is not null);
+        Changed?.Invoke();
     }
 
     [RelayCommand]
@@ -109,14 +122,18 @@ public sealed partial class UnitServiceLogViewModel : UnitTabViewModel<List<Serv
     }
 }
 
-/// <summary>Adds a service call to a unit's service log, or changes one (a closed date closes it).</summary>
+/// <summary>
+/// Adds a service call to a unit's service log, or changes one (a closed date closes it). "Follow-ups this call fixes" lists the
+/// unit's open follow-ups (and those already linked to the call) to tick (the corrective action loop).
+/// </summary>
 public partial class ServiceCallEditorViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly Units _unit;
     private readonly ServiceCall? _existing;
 
-    public ServiceCallEditorViewModel(DialogManager dialog, Units unit, ServiceCall? existing)
+    /// <param name="fixes">A follow-up to tick from the start (Log Service Call on the Follow-ups page).</param>
+    public ServiceCallEditorViewModel(DialogManager dialog, Units unit, ServiceCall? existing, int? fixes = null)
     {
         _dialog = dialog;
         _unit = unit;
@@ -125,7 +142,34 @@ public partial class ServiceCallEditorViewModel : ViewModelBase
         _closedDate = existing?.ClosedDate;
         _vendor = existing?.Vendor;
         _description = existing?.Description;
+        LoadFollowUps(fixes);
     }
+
+    /// <summary>The unit's open follow-ups and those already linked to this call; the ticked ones are saved as the call's fixes.</summary>
+    public List<FollowUpChoice> FollowUps { get; } = new();
+
+    public bool HasFollowUps => FollowUps.Count > 0;
+
+    /// <summary>The follow-ups could not be read: the call is saved without changing its links.</summary>
+    private bool _followUpsFailed;
+
+    private void LoadFollowUps(int? fixes)
+    {
+        if (_unit.id is not { } unitId) return;
+        var callId = _existing?.Id;
+        _followUpsFailed = Attempt(() =>
+        {
+            foreach (var issue in TestIssues.Get(unitId, includeResolved: true)
+                         .Where(i => i.IsOpen || (callId is not null && i.ServiceCallId == callId)))
+                FollowUps.Add(new FollowUpChoice(issue, (callId is not null && issue.ServiceCallId == callId) || issue.Id == fixes));
+        }) is not null;
+    }
+
+    /// <summary>After a save: the call is closed and fixes a follow-up, so the caller offers Book retest.</summary>
+    public bool OfferRetest { get; private set; }
+
+    /// <summary>The call as saved (for the Book retest offer).</summary>
+    public ServiceCall? SavedCall { get; private set; }
 
     public bool IsNew => _existing is null;
     public string DialogTitle => IsNew ? "Add Service Call" : "Edit Service Call";
@@ -176,10 +220,15 @@ public partial class ServiceCallEditorViewModel : ViewModelBase
             return;
         }
 
+        IReadOnlyCollection<int>? fixes = _followUpsFailed ? null : FollowUps.Where(f => f.IsChecked).Select(f => f.Issue.Id).ToList();
+        var id = _existing?.Id ?? 0;
         ValidationMessage = _existing is { } call
-            ? Attempt(() => ServiceCalls.Update(call.Id, opened, ClosedDate, Vendor, Description), "Could not save the service call.")
-            : Attempt(() => ServiceCalls.Add(_unit.id!.Value, opened, ClosedDate, Vendor, Description), "Could not add the service call.");
+            ? Attempt(() => ServiceCalls.Update(call.Id, opened, ClosedDate, Vendor, Description, fixes), "Could not save the service call.")
+            : Attempt(() => id = ServiceCalls.Add(_unit.id!.Value, opened, ClosedDate, Vendor, Description, fixes), "Could not add the service call.");
         if (ValidationMessage is not null) return;
+
+        SavedCall = new ServiceCall(id, _unit.id!.Value, opened.Date, ClosedDate?.Date, Vendor.Trim(), Description.NullIfBlank());
+        OfferRetest = _existing?.ClosedDate is null && RetestBooking.ShouldOffer(ClosedDate, fixes?.Count ?? 0);
 
         _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
