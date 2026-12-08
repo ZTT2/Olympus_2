@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's completed CBCT workbooks.",
-    "contentHash": "b09b2dfd21bee6b1529c32752b6ca1288c6b8bab52d1a694de7462672e50fdf7"
+    "contentHash": "7b6ff65014dbbcd1ec3b2f10007d64c370aab911aa54783989a21306c26d66fb"
   },
   "layout": {
     "page": {
@@ -460,7 +460,8 @@
           "filter": "section",
           "section": "Generator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.kvpAccuracy.performed} or {test.kvpRepro.performed}",
         "tags": [],
@@ -511,7 +512,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.hvl.performed}",
         "tags": [],
@@ -576,7 +578,8 @@
           "filter": "section",
           "section": "Dose",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.brand} = \"Carestream\"",
         "tags": [],
@@ -672,7 +675,8 @@
           "filter": "section",
           "section": "CT dose",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -842,7 +846,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.brand} = \"Carestream\" or {unit.brand} = \"iCAT\" or {unit.brand} = \"i-CAT\" or {unit.brand} = \"Imaging Sciences\"",
         "tags": [],
@@ -924,7 +929,8 @@
           "filter": "section",
           "section": "Acquisition display",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.monitorUniformity.performed} or {test.monitorVisual.performed}",
         "tags": [],
@@ -992,7 +998,8 @@
           "filter": "section",
           "section": "Beam collimation",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.collimation.performed}",
         "tags": [],

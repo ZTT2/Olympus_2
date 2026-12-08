@@ -99,6 +99,9 @@ public static partial class BlockCatalogue
             Prop("style", "Style", PropertyKind.Choice, Str("standard"), choices: ["standard", "practice"]),
             Prop("headers", "Column headers", PropertyKind.TextList, Empty()),
             Prop("statusColor", "Color the status", PropertyKind.Boolean, Bool(true)),
+            Prop("notPerformedText", "Not performed prints as", PropertyKind.Text, Str("")),
+            Prop("indent", "Indented tests (ids)", PropertyKind.TextList, Empty()),
+            Prop("compact", "Compact rows (practice style)", PropertyKind.Boolean, Bool(false)),
         ]));
 
         entries.Add(new BlockDescription("readings", "Readings", "list-checks", BodyColumn,
@@ -194,6 +197,12 @@ public static partial class BlockCatalogue
             Prop("skipUnusedRows", "Skip unused rows", PropertyKind.Boolean, Bool(true)),
             Prop("shadeBlanks", "Shade blank cells", PropertyKind.Boolean, Bool(true)),
             Prop("decimals", "Decimals", PropertyKind.Integer, null, min: 0, max: 6),
+            Prop("row", "Only this row", PropertyKind.Integer, null, min: 1, max: 999),
+            Prop("hideWhenEmpty", "Hide when there is nothing to print", PropertyKind.Boolean, Bool(false)),
+            Prop("hideColumnWhen", "Hide a column when (column id | condition)", PropertyKind.TextList, Empty()),
+            Prop("hideBlankColumns", "Hide these columns when blank or N/A", PropertyKind.TextList, Empty()),
+            Prop("mergeRepeated", "Merge repeated values in columns", PropertyKind.TextList, Empty()),
+            Prop("mergeBlanks", "Merge blank cells into the one above, in columns", PropertyKind.TextList, Empty()),
         ]));
 
         entries.Add(new BlockDescription("dataChart", "Data Chart", "chart-scatter", BodyColumn,

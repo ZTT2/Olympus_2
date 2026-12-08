@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's DEXA Hologic template V6.",
-    "contentHash": "14ce721a4e2f541013b5d99208c73d7209604793fce0f54d5bac3673be5a9b1d"
+    "contentHash": "dfe0808a9d8c854adcbfceb90c17c9f489a9273a3de2455703d14a0612a7df48"
   },
   "layout": {
     "page": {
@@ -425,28 +425,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b30",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Trend Summary",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.hTrend.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b31",
+        "id": "b30",
         "props": {
           "text": "DEXA Results Summary",
           "level": 2,
@@ -459,7 +439,7 @@
       },
       {
         "type": "pageData",
-        "id": "b32",
+        "id": "b31",
         "props": {
           "page": "results",
           "table": "total",
@@ -476,28 +456,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b33",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "DEXA Results Summary",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.hResults.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b34",
+        "id": "b32",
         "props": {
           "text": "BMD Change",
           "level": 2,
@@ -510,7 +470,7 @@
       },
       {
         "type": "pageData",
-        "id": "b35",
+        "id": "b33",
         "props": {
           "page": "hChange",
           "table": "",
@@ -527,28 +487,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b36",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "BMD Change",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.hChange.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b37",
+        "id": "b34",
         "props": {
           "text": "Body Composition Calibration",
           "level": 2,
@@ -561,7 +501,7 @@
       },
       {
         "type": "pageData",
-        "id": "b38",
+        "id": "b35",
         "props": {
           "page": "hBody",
           "table": "result",
@@ -575,28 +515,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b39",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Body Composition Calibration",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.hBody.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b40",
+        "id": "b36",
         "props": {
           "text": "Radiographic Uniformity",
           "level": 2,
@@ -609,7 +529,7 @@
       },
       {
         "type": "pageData",
-        "id": "b41",
+        "id": "b37",
         "props": {
           "page": "hUniformity",
           "table": "sd",
@@ -626,28 +546,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b42",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Radiographic Uniformity",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.hUniformity.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "heading",
-        "id": "b43",
+        "id": "b38",
         "props": {
           "text": "Radiation Scatter Measurements",
           "level": 2,
@@ -660,7 +560,7 @@
       },
       {
         "type": "pageData",
-        "id": "b44",
+        "id": "b39",
         "props": {
           "page": "scatter",
           "table": "rows",
@@ -676,28 +576,8 @@
         "children": null
       },
       {
-        "type": "summaryTable",
-        "id": "b45",
-        "props": {
-          "title": "",
-          "columns": [
-            "test",
-            "result",
-            "limits",
-            "status"
-          ],
-          "filter": "section",
-          "section": "Radiation Scatter Measurements",
-          "groupBySection": false,
-          "testColor": "accent"
-        },
-        "when": "{test.hScatter.performed}",
-        "tags": [],
-        "children": null
-      },
-      {
         "type": "pageBreak",
-        "id": "b46",
+        "id": "b40",
         "props": {},
         "when": null,
         "tags": [],
@@ -705,7 +585,7 @@
       },
       {
         "type": "text",
-        "id": "b47",
+        "id": "b41",
         "props": {
           "text": "Medical Physicist Credentials",
           "style": "title",
@@ -719,7 +599,7 @@
       },
       {
         "type": "columns",
-        "id": "b53",
+        "id": "b47",
         "props": {
           "widths": [
             3,
@@ -732,7 +612,7 @@
           [
             {
               "type": "heading",
-              "id": "b48",
+              "id": "b42",
               "props": {
                 "text": "{session.physicist}",
                 "level": 2,
@@ -745,7 +625,7 @@
             },
             {
               "type": "text",
-              "id": "b49",
+              "id": "b43",
               "props": {
                 "text": "Current physics credentials including initial qualifications, continuing education, and continuing experience can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access physics credentials directly.",
                 "style": "body",
@@ -757,7 +637,7 @@
             },
             {
               "type": "spacer",
-              "id": "b50",
+              "id": "b44",
               "props": {
                 "height": 14
               },
@@ -767,7 +647,7 @@
             },
             {
               "type": "text",
-              "id": "b51",
+              "id": "b45",
               "props": {
                 "text": "https://www.olympichp.com/current-credentials/",
                 "style": "small",
@@ -781,7 +661,7 @@
           [
             {
               "type": "image",
-              "id": "b52",
+              "id": "b46",
               "props": {
                 "image": "ReportTemplates/images/06134b9aeb2258fc4d10c6ee5c6c763e.png",
                 "width": 88,
@@ -797,7 +677,7 @@
       },
       {
         "type": "spacer",
-        "id": "b54",
+        "id": "b48",
         "props": {
           "height": 6
         },
@@ -807,7 +687,7 @@
       },
       {
         "type": "text",
-        "id": "b55",
+        "id": "b49",
         "props": {
           "text": "Equipment Calibration Certificates",
           "style": "title",
@@ -821,7 +701,7 @@
       },
       {
         "type": "columns",
-        "id": "b60",
+        "id": "b54",
         "props": {
           "widths": [
             3,
@@ -834,7 +714,7 @@
           [
             {
               "type": "text",
-              "id": "b56",
+              "id": "b50",
               "props": {
                 "text": "Current calibration certificates for equipment used during this evaluation can be found on the Olympic Health Physics website at www.olympichp.com. A clickable link and/or the QR code below may also be used to access equipment calibration certificates directly.",
                 "style": "body",
@@ -846,7 +726,7 @@
             },
             {
               "type": "spacer",
-              "id": "b57",
+              "id": "b51",
               "props": {
                 "height": 14
               },
@@ -856,7 +736,7 @@
             },
             {
               "type": "text",
-              "id": "b58",
+              "id": "b52",
               "props": {
                 "text": "https://www.olympichp.com/calibration-certificates/",
                 "style": "small",
@@ -870,7 +750,7 @@
           [
             {
               "type": "image",
-              "id": "b59",
+              "id": "b53",
               "props": {
                 "image": "ReportTemplates/images/fb9a12228edc9e07f5c0395451bf549a.png",
                 "width": 88,
@@ -886,7 +766,7 @@
       },
       {
         "type": "spacer",
-        "id": "b61",
+        "id": "b55",
         "props": {
           "height": 10
         },
@@ -896,7 +776,7 @@
       },
       {
         "type": "image",
-        "id": "b62",
+        "id": "b56",
         "props": {
           "image": "ReportTemplates/images/61c20099143538b9e44544f80cf04c3d.png",
           "width": 500,

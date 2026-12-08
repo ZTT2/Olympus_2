@@ -54,9 +54,10 @@ export function reportKit({ dir, title }) {
   const pageCells = (page, cells, when = null, extra = {}) => block("pageData", { page, table: "", cells, ...extra }, when);
   /** A data chart: kind "scatter" | "line" | "bar" | "numberLine"; series "Name | x | y[ | points]". */
   const chart = (chartTitle, kind, series, opts = {}, when = null) => block("dataChart", { title: chartTitle, kind, series, height: 105, ...opts }, when);
-  /** The Test / Result / Limits / Status table for one suite section. */
+  /** The Test / Result / Limits / Status table for one suite section; a test not performed prints N/A, as on the summary page. */
   const results = (section, when = null) =>
-    block("summaryTable", { title: "", columns: ["test", "result", "limits", "status"], filter: "section", section, groupBySection: false, testColor: "accent" }, when);
+    block("summaryTable", { title: "", columns: ["test", "result", "limits", "status"], filter: "section", section, groupBySection: false, testColor: "accent",
+      notPerformedText: "N/A" }, when);
   /** A "when" that is true if any of the tests was performed. */
   const performed = (...ids) => ids.map((id) => `{test.${id}.performed}`).join(" or ");
   const pageBreak = (when = null) => block("pageBreak", {}, when);
@@ -75,7 +76,8 @@ export function reportKit({ dir, title }) {
   /**
    * The cover and the summary page (unit and site panels, statement, pass/fail list, signature, comments), then a page break.
    * opts.statement replaces the regulatory statement (e.g. an ACR accreditation statement); opts.unitRows adds rows
-   * ({ label, value } with tokens such as "{unit.fieldStrength}") under Serial No.; opts.siteRows adds rows under Physicist.
+   * ({ label, value } with tokens such as "{unit.fieldStrength}") under Serial No.; opts.siteRows adds rows under Physicist;
+   * opts.indent lists the test ids the summary prints as sub-rows of the test above; opts.compact packs a long summary onto one page.
    */
   const front = (opts = {}) => [
     block("coverPage", {
@@ -104,10 +106,12 @@ export function reportKit({ dir, title }) {
       [block("rule", { thickness: 0.75, color: "ink", width: 0.8, align: "right" }),
        spacer(6),
        text(opts.statement ?? STATEMENT, "body", { align: "right", italic: true, size: 8.5 })]),
-    columns([11, 1, 9],
+    // A compact summary is wider (fewer test names wrap) and sits closer to the signature, so about 45 tests fit on the page.
+    columns(opts.compact ? [13, 1, 7] : [11, 1, 9],
       [block("summaryTable", { title: "", columns: ["test", "status"], headers: ["Medical Physicist Tests", "Pass / Fail"], filter: "all",
-         groupBySection: false, style: "practice", statusColor: false }),
-       spacer(24),
+         groupBySection: false, style: "practice", statusColor: false,
+         ...(opts.indent?.length && { indent: opts.indent }), ...(opts.compact && { compact: true }) }),
+       spacer(opts.compact ? 4 : 24),
        block("signature", { style: "practice", lines: ["{session.physicist}", "Medical Physicist", "{session.physicistEmail}"], showSigned: true })],
       [],
       [block("notes", { title: "Comments", source: "session", hideWhenEmpty: false, style: "practice" })]),

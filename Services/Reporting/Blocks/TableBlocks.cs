@@ -186,14 +186,14 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         return (diff < 0 ? "-" : "+") + TestFormat.Number(Math.Abs(diff), r.Decimals);
     }
 
-    private static string CellText(string column, TestResult r, int number, ReportContext context) => column switch
+    private static string CellText(string column, TestResult r, int number, ReportContext context, string? notPerformed = null) => column switch
     {
         "number" => number.ToString(C),
         "test" => r.TestName,
         "section" => r.Section ?? "—",
         "result" => r.ResultValue is null ? "—" : $"{r.ResultDisplay} {r.ResultUnit}".Trim(),
         "limits" => TableBlocks.LimitText(r),
-        "status" => r.Status,
+        "status" => r.Status == TestStatus.NotPerformed && !string.IsNullOrWhiteSpace(notPerformed) ? notPerformed.Trim() : r.Status,
         "previous" => Previous(r, context),
         "change" => Change(r, context),
         _ => string.IsNullOrWhiteSpace(r.Notes) ? "—" : r.Notes
@@ -212,10 +212,13 @@ internal sealed class SummaryTableBlock : IBlockRenderer
         // The headers line up with the columns in order; a blank or missing one keeps the column's own name.
         var custom = block.Strings("headers");
         string HeaderOf(int i) => i < custom.Count && !string.IsNullOrWhiteSpace(custom[i]) ? custom[i].Trim() : Header(columns[i]);
+        var notPerformed = block.Str("notPerformedText");
 
         if (block.Str("style") == "practice")
         {
-            ComposePractice(container, columns, rows, HeaderOf, testColor, statusColor, context);
+            var indented = block.Strings("indent").Select(x => x.Trim()).ToHashSet(StringComparer.Ordinal);
+            ComposePractice(container, columns, rows, HeaderOf, testColor, statusColor, context,
+                string.IsNullOrWhiteSpace(notPerformed) ? PracticeNotPerformed : notPerformed, indented, block.Flag("compact"));
             return;
         }
 
@@ -246,7 +249,7 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                     var last = number == total;
                     foreach (var c in columns)
                     {
-                        var text = Cell(t, shade, context, last).Text(CellText(c, r, number, context));
+                        var text = Cell(t, shade, context, last).Text(CellText(c, r, number, context, notPerformed));
                         if (c == "number") text.FontColor(Muted);
                         else if (c == "test") text.SemiBold().FontColor(testColor);
                         else if (c == "status") text.SemiBold().FontColor(statusColor ? StatusColor(r.Status) : Ink);
@@ -263,8 +266,11 @@ internal sealed class SummaryTableBlock : IBlockRenderer
     private const string PracticeNotPerformed = "N/A";
 
     private static void ComposePractice(IContainer container, List<string> columns, List<TestResult> rows, Func<int, string> headerOf,
-        string testColor, bool statusColor, ReportContext context)
+        string testColor, bool statusColor, ReportContext context, string notPerformed, IReadOnlySet<string> indented, bool compact)
     {
+        // Compact rows fit a long summary (about 45 tests) on one page, as the Excel's summary sheet does.
+        var padding = compact ? 0.25f : 1.5f;
+        var size = compact ? 7f : 8f;
         var accent = context.Layout.Styles.Accent;
         container.Table(t =>
         {
@@ -282,9 +288,11 @@ internal sealed class SummaryTableBlock : IBlockRenderer
                 var last = number == rows.Count;
                 foreach (var c in columns)
                 {
-                    var cell = t.Cell().BorderBottom(last ? 0 : 0.5f).BorderColor(Ink).PaddingVertical(1.5f).PaddingHorizontal(4);
-                    var value = c == "status" && r.Status == TestStatus.NotPerformed ? PracticeNotPerformed : CellText(c, r, number, context);
-                    var text = (c == "test" ? cell : cell.AlignCenter()).Text(value).FontSize(8).FontColor(Ink);
+                    var cell = t.Cell().BorderBottom(last ? 0 : 0.5f).BorderColor(Ink).PaddingVertical(padding).PaddingHorizontal(4);
+                    // An indented test is a sub-row of the test above it, as the Excel's summary prints the transducer tests.
+                    if (c == "test" && indented.Contains(r.TestId)) cell = cell.PaddingLeft(14);
+                    var value = c == "status" && r.Status == TestStatus.NotPerformed ? notPerformed : CellText(c, r, number, context);
+                    var text = (c == "test" ? cell : cell.AlignCenter()).Text(value).FontSize(size).FontColor(Ink);
                     if (c == "test") text.FontColor(testColor);
                     else if (c == "status" && statusColor) text.FontColor(StatusColor(r.Status));
                 }

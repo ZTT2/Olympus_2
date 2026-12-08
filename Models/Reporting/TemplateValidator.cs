@@ -117,6 +117,9 @@ public static class TemplateValidator
                     foreach (var line in block.Strings("group"))
                         if (!string.IsNullOrWhiteSpace(line) && ReportDataLines.Group(line) is null)
                             Error("R607", id, $"pageData.group: '{line.Trim()}' must be written Header | number of columns");
+                    foreach (var line in block.Strings("hideColumnWhen"))
+                        if (!string.IsNullOrWhiteSpace(line) && ReportDataLines.ColumnCondition(line) is null)
+                            Error("R607", id, $"pageData.hideColumnWhen: '{line.Trim()}' must be written column id | condition");
                     var cellIds = block.Strings("cells").Select(ReportDataLines.Column).OfType<PageDataColumnLine>().Where(l => !l.IsRowLabel)
                         .Select(l => l.Id).ToList();
                     if (cellIds.Count > 0)
@@ -140,7 +143,7 @@ public static class TemplateValidator
                     if (page is null) { SuiteReference(id, $"input page '{pageId}'"); break; }
                     if (table is null) { SuiteReference(id, $"table '{pageId}.{tableId}'"); break; }
                     foreach (var column in block.Strings("columns").Select(ReportDataLines.Column).OfType<PageDataColumnLine>())
-                        if (!column.IsRowLabel && table.Columns.All(c => c.Id != column.Id))
+                        if (!column.IsRowLabel && !column.IsLiteral && table.Columns.All(c => c.Id != column.Id))
                             SuiteReference(id, $"column '{pageId}.{tableId}.{column.Id}'");
                     break;
                 case "dataChart":

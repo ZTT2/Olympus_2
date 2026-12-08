@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's CT templates (Siemens V3, GE V3, Canon V1, Philips V1, Fuji V1).",
-    "contentHash": "c717dc4bd1db531f50c73ae5fce5902173ddac79d25366105669eb26ce76df98"
+    "contentHash": "636d0a9a44642299e5648f4f040d52581d2bc5153a5079697a4892b1cb6c9c9e"
   },
   "layout": {
     "page": {
@@ -688,7 +688,8 @@
           "filter": "section",
           "section": "Image Thickness",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.imageThickness.performed}",
         "tags": [],
@@ -802,7 +803,8 @@
           "filter": "section",
           "section": "CT Number Uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.uniformity.performed}",
         "tags": [],
@@ -894,7 +896,8 @@
           "filter": "section",
           "section": "Low Contrast",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.lowContrast.performed}",
         "tags": [],
@@ -959,7 +962,8 @@
           "filter": "section",
           "section": "Spatial Resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.spatialResolution.performed}",
         "tags": [],
@@ -1131,7 +1135,8 @@
           "filter": "section",
           "section": "CT Number Accuracy",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.ctNumbers.performed}",
         "tags": [],
@@ -1197,7 +1202,8 @@
           "filter": "section",
           "section": "Distance Accuracy",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.distance.performed}",
         "tags": [],
@@ -1266,7 +1272,8 @@
           "filter": "section",
           "section": "Beam Width",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.beamWidth.performed}",
         "tags": [],
@@ -1492,7 +1499,8 @@
           "filter": "section",
           "section": "Dosimetry",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.dosimetry.performed} or {test.doseLimit.performed}",
         "tags": [],
@@ -1691,7 +1699,8 @@
           "filter": "section",
           "section": "Acquisition Display",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.display.performed}",
         "tags": [],

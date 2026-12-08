@@ -526,6 +526,26 @@ public static class ReportRenderer
         return true;
     }
 
+    /// <summary>
+    /// True when <paramref name="condition"/> (a block-condition formula, as a block's <c>when</c>) is true for this test session;
+    /// <paramref name="fallback"/> when it cannot be evaluated (logged, naming <paramref name="block"/>).
+    /// </summary>
+    internal static bool ConditionHolds(string condition, ReportContext context, ReportBlock block, bool fallback)
+    {
+        try
+        {
+            var result = FormulaEvaluator.EvaluateBlockWhen(condition, SessionScope(context));
+            if (result.Ok && result.Value is { } value && value.IsBoolean) return value.Boolean;
+        }
+        catch (Exception ex)
+        {
+            LogService.Warn($"A condition of the {block.Type} block ({block.Id}) could not be evaluated.", ex);
+            return fallback;
+        }
+        LogService.Warn($"A condition of the {block.Type} block ({block.Id}) could not be evaluated.");
+        return fallback;
+    }
+
     private static FormulaScope SessionScope(ReportContext context)
     {
         var session = context.Session;

@@ -175,4 +175,13 @@ public class PracticeUltrasoundTests
         Assert.DoesNotContain("ML6-15-D", text);
         Assert.DoesNotContain("mC12-3", text);
     }
+
+    [Fact]
+    public void Each_transducer_tested_prints_its_own_block_and_the_others_print_nothing()
+    {
+        var (_, text) = Render("us-philips-01");
+        Assert.Contains("TRANSDUCER 1", text.ToUpperInvariant());
+        Assert.Contains("TRANSDUCER 2", text.ToUpperInvariant());
+        Assert.DoesNotMatch(new Regex(@"TRANSDUCER (3|1[0-2])\b"), text.ToUpperInvariant());
+    }
 }

@@ -14,7 +14,16 @@ public sealed record PageDataColumnLine(string Id, string? Header, string? Suffi
 
     /// <summary>True for the row label column.</summary>
     public bool IsRowLabel => string.Equals(Id, RowId, StringComparison.Ordinal);
+
+    /// <summary>True for a fixed-text column (<c>=text | Header</c>): every row prints the text after the <c>=</c>.</summary>
+    public bool IsLiteral => Id.StartsWith('=');
+
+    /// <summary>The text a fixed-text column prints on every row.</summary>
+    public string Literal => IsLiteral ? Id[1..].Trim() : string.Empty;
 }
+
+/// <summary>A <c>hideColumnWhen</c> line of a page data table block: the column to leave out and the condition that leaves it out.</summary>
+public sealed record PageDataColumnCondition(string ColumnId, string Condition);
 
 /// <summary>A super-header of a page data table block: its text and how many columns it spans.</summary>
 public sealed record PageDataGroupLine(string Header, int Span);
@@ -75,6 +84,17 @@ public static class ReportDataLines
         var parts = Parts(line);
         if (parts[0].Length == 0) return null;
         return new PageDataColumnLine(parts[0], Part(parts, 1), Part(parts, 2));
+    }
+
+    /// <summary>A <c>hideColumnWhen</c> line (<c>columnId | condition</c>); null when either part is blank. The condition may itself hold <c>|</c>.</summary>
+    public static PageDataColumnCondition? ColumnCondition(string? line)
+    {
+        var text = line ?? string.Empty;
+        var bar = text.IndexOf('|');
+        if (bar < 0) return null;
+        var id = text[..bar].Trim();
+        var condition = text[(bar + 1)..].Trim();
+        return id.Length == 0 || condition.Length == 0 ? null : new PageDataColumnCondition(id, condition);
     }
 
     /// <summary>A group line (<c>Header | n</c>); null when it is blank or the span is not a whole number of at least 1.</summary>

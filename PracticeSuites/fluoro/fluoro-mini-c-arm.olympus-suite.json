@@ -235,6 +235,12 @@
                 ]
               },
               {
+                "id": "cur",
+                "label": "Tube current",
+                "kind": "reading",
+                "unit": "µA"
+              },
+              {
                 "id": "meas",
                 "label": "Unfors kVp",
                 "kind": "reading",

@@ -132,7 +132,8 @@ public sealed class BlockPropertiesTests : IDisposable
         var host = HostWith(Block("summaryTable", "b1"));
         var vm = Open(host, "b1");
 
-        Assert.Equal(new[] { "Title", "Columns", "Filter", "Section", "Group by section", "Test name color", "Style", "Column headers", "Color the status" }, vm.Fields.Select(f => f.Label));
+        Assert.Equal(new[] { "Title", "Columns", "Filter", "Section", "Group by section", "Test name color", "Style", "Column headers", "Color the status",
+            "Not performed prints as", "Indented tests (ids)", "Compact rows (practice style)" }, vm.Fields.Select(f => f.Label));
         var columns = Field(vm, "columns");
         Assert.Equal(PropertyKind.OrderedChoices, columns.Kind);
         Assert.Equal(9, columns.Options.Count);

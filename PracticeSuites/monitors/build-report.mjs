@@ -22,8 +22,8 @@ function build({ title, file, name, description, changeNote }) {
   const { text, heading, spacer, pageData, results, performed, pageBreak } = k;
   const mon = ["m1 | Monitor 1 (left or only)", "m2 | Monitor 2 (right)"];
   const lum = (cols, when) => pageData("luminance", "lum", ["#row | Monitor", ...cols], [], when);
-  const patternTable = (when) => pageData("image", "pattern", ["#row | Check", ...mon], [], when, { skipUnusedRows: false });
-  const un80 = (when) => pageData("image", "un80", ["#row | Check", ...mon], [], when, { skipUnusedRows: false });
+  const patternTable = (when) => pageData("image", "pattern", ["#row | Check", ...mon], [], when, { skipUnusedRows: false, hideBlankColumns: ["m2"] });
+  const un80 = (when) => pageData("image", "un80", ["#row | Check", ...mon], [], when, { skipUnusedRows: false, hideBlankColumns: ["m2"] });
   const uniformityReadings = (when) => pageData("uniformity", "readings", ["#row | Monitor", "level | Test Level", "center | Center | cd/m²", "ul | Upper Left | cd/m²",
     "ur | Upper Right | cd/m²", "lr | Lower Right | cd/m²", "ll | Lower Left | cd/m²", "dev | Maximum Luminance Deviation | %"], [], when);
   const notes = (page, when = null) => k.block("notes", { title: "Comments", source: "page", pageItem: `${page}.comments.text`, style: "practice", hideWhenEmpty: true }, when);
@@ -123,7 +123,7 @@ function build({ title, file, name, description, changeNote }) {
     pageData("acr", "monitor", ["#row | Monitor", "artifacts | Artifacts", "fiber | Fiber Score", "speck | Speck Group Score", "mass | Mass Score",
       "dist | Distance Parallel to A-C Axis | mm", "gsdf | GSDF Within ±10 %", "mfrTest | Mfr. Automated Tests"], [], "{unit.acrForm}"),
     heading("Test Pattern Image Quality", 3, "{unit.acrForm}"),
-    pageData("acr", "pattern", ["#row | Check", ...mon], [], "{unit.acrForm}", { skipUnusedRows: false }),
+    pageData("acr", "pattern", ["#row | Check", ...mon], [], "{unit.acrForm}", { skipUnusedRows: false, hideBlankColumns: ["m2"] }),
     heading("Luminance Check", 3, "{unit.acrForm}"),
     lum(["lmin | Measured Lmin | cd/m²", "mfrLmin | Manufacturer Lmin | cd/m²", "lmax | Measured Lmax | cd/m²", "mfrLmax | Manufacturer Lmax | cd/m²"], "{unit.acrForm}"),
     heading("Luminance Uniformity and Matching", 3, and("{unit.acrForm}", BARCO)),

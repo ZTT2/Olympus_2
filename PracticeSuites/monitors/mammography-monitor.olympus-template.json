@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Monitors templates: ACR V1, Barco V9, DBI V4, Eizo V1, JVC V1.",
-    "contentHash": "156b54755328d09ecb12128b7aead6a89d17a8bb8a8317d13cae22530d768111"
+    "contentHash": "78c76b0c51423ff02a54183e3ddf34adfe6239b27e25dd13211210d3cc8d7b80"
   },
   "layout": {
     "page": {
@@ -432,7 +432,8 @@
           "filter": "section",
           "section": "Display condition",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.cleanliness.performed})",
         "tags": [],
@@ -525,7 +526,8 @@
           "filter": "section",
           "section": "Viewing conditions",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "(not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")) and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
         "tags": [],
@@ -625,7 +627,10 @@
             "m1 | Monitor 1 (left or only)",
             "m2 | Monitor 2 (right)"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "hideBlankColumns": [
+            "m2"
+          ]
         },
         "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
@@ -685,7 +690,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
@@ -762,7 +768,8 @@
           "filter": "section",
           "section": "Luminance and calibration",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "not ({unit.brand} = \"Double Black Imaging\" or {unit.brand} = \"Eizo\" or {unit.brand} = \"JVC\")",
         "tags": [],
@@ -831,7 +838,8 @@
           "filter": "section",
           "section": "Luminance and calibration",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "({unit.brand} = \"Double Black Imaging\") and ({test.whiteLevel.performed})",
         "tags": [],
@@ -900,7 +908,8 @@
           "filter": "section",
           "section": "Luminance uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "({unit.brand} = \"Double Black Imaging\") and ({test.uniformity.performed} or {test.uniformityAcr.performed})",
         "tags": [],
@@ -957,7 +966,10 @@
             "m1 | Monitor 1 (left or only)",
             "m2 | Monitor 2 (right)"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "hideBlankColumns": [
+            "m2"
+          ]
         },
         "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
@@ -977,7 +989,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.brand} = \"Double Black Imaging\"",
         "tags": [],
@@ -1084,7 +1097,8 @@
           "filter": "section",
           "section": "Viewing conditions",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "({unit.brand} = \"Eizo\") and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
         "tags": [],
@@ -1154,7 +1168,8 @@
           "filter": "section",
           "section": "Luminance and calibration",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
@@ -1211,7 +1226,10 @@
             "m1 | Monitor 1 (left or only)",
             "m2 | Monitor 2 (right)"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "hideBlankColumns": [
+            "m2"
+          ]
         },
         "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
@@ -1241,7 +1259,10 @@
             "m1 | Monitor 1 (left or only)",
             "m2 | Monitor 2 (right)"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "hideBlankColumns": [
+            "m2"
+          ]
         },
         "when": "({unit.brand} = \"Eizo\") and ({test.uniformityVisual.performed})",
         "tags": [],
@@ -1283,7 +1304,8 @@
           "filter": "section",
           "section": "Luminance uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "({unit.brand} = \"Eizo\") and ({test.uniformity.performed} or {test.uniformityAcr.performed} or {test.uniformityVisual.performed})",
         "tags": [],
@@ -1303,7 +1325,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.brand} = \"Eizo\"",
         "tags": [],
@@ -1410,7 +1433,8 @@
           "filter": "section",
           "section": "Viewing conditions",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "({unit.brand} = \"JVC\") and ({test.illuminance.performed} or {test.illuminanceStable.performed})",
         "tags": [],
@@ -1480,7 +1504,8 @@
           "filter": "section",
           "section": "Luminance and calibration",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.brand} = \"JVC\"",
         "tags": [],
@@ -1537,7 +1562,10 @@
             "m1 | Monitor 1 (left or only)",
             "m2 | Monitor 2 (right)"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "hideBlankColumns": [
+            "m2"
+          ]
         },
         "when": "{unit.brand} = \"JVC\"",
         "tags": [],
@@ -1554,7 +1582,10 @@
             "m1 | Monitor 1 (left or only)",
             "m2 | Monitor 2 (right)"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "hideBlankColumns": [
+            "m2"
+          ]
         },
         "when": "({unit.brand} = \"JVC\") and ({test.uniformityVisual.performed})",
         "tags": [],
@@ -1596,7 +1627,8 @@
           "filter": "section",
           "section": "Luminance uniformity",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "({unit.brand} = \"JVC\") and ({test.uniformity.performed} or {test.uniformityVisual.performed})",
         "tags": [],
@@ -1616,7 +1648,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.brand} = \"JVC\"",
         "tags": [],
@@ -1748,7 +1781,10 @@
             "m1 | Monitor 1 (left or only)",
             "m2 | Monitor 2 (right)"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "hideBlankColumns": [
+            "m2"
+          ]
         },
         "when": "{unit.acrForm}",
         "tags": [],
@@ -1849,7 +1885,8 @@
           "filter": "section",
           "section": "ACR workstation form",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{unit.acrForm}",
         "tags": [],

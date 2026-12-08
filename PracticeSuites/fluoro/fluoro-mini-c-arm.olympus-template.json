@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Fluoroscopic Mini C-Arm template V6.",
-    "contentHash": "80b2d14a8662fbaab271437dd28d5dc29a3a447f4ac9c9d7fe91948e8acf8b2e"
+    "contentHash": "93657b142242e15155e96940349d8b1580cdb3c87d49985d89d2488da96ee3c4"
   },
   "layout": {
     "page": {
@@ -456,7 +456,10 @@
             "#row | Checklist Item",
             "answer | Pass / Fail"
           ],
-          "skipUnusedRows": false
+          "skipUnusedRows": false,
+          "mergeRepeated": [
+            "category"
+          ]
         },
         "when": null,
         "tags": [],
@@ -490,7 +493,8 @@
           "filter": "section",
           "section": "Checklists",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -525,8 +529,10 @@
           "table": "stations",
           "columns": [
             "set | kVp",
+            "cur | µA",
             "meas | Measured kVp",
             "err | % Error | %",
+            "=± 5 % | Pass Criteria",
             "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
@@ -549,7 +555,8 @@
           "filter": "section",
           "section": "Generator",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -688,7 +695,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -803,6 +811,7 @@
             "irp | Unfors at IRP",
             "disp | Displayed",
             "err | % Error | %",
+            "=± 35 % | Pass Criteria",
             "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
@@ -845,7 +854,8 @@
           "filter": "section",
           "section": "Dose rate",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.doseRates.performed}",
         "tags": [],
@@ -1015,7 +1025,8 @@
           "filter": "section",
           "section": "Maximum exposure rate",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1100,6 +1111,7 @@
             "kvp | kVp",
             "cur | µA",
             "mesh | Observed Mesh",
+            "=≥ 24 mesh | Pass Criteria",
             "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
@@ -1134,6 +1146,7 @@
             "cur | µA",
             "contrast | % Contrast | %",
             "target | Smallest Visible Target | mm",
+            "=≤ 3.1 mm | Pass Criteria",
             "ok | Pass / Fail"
           ],
           "skipUnusedRows": true
@@ -1185,7 +1198,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],

@@ -6,6 +6,7 @@ using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using QuestPDF.Fluent;
+using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace Olympus_2.Services.Reporting.Blocks;
@@ -22,16 +23,26 @@ public static class DataBlocks
     };
 }
 
-/// <summary>A page table as the page data table block prints it: optional super-headers, the column headers and the rows of cell texts.</summary>
+/// <summary>
+/// A page table as the page data table block prints it: optional super-headers, the column headers and the rows of cell texts.
+/// <paramref name="Spans"/>, when set, gives each cell's row span: 1 for a plain cell, n for a cell merged with the n - 1 cells under
+/// it, 0 for a cell covered by the merged cell above it (not drawn).
+/// </summary>
 internal sealed record PrintedPageData(
     IReadOnlyList<PageDataGroupLine> Groups,
     IReadOnlyList<string> Headers,
     IReadOnlyList<bool> Wide,
-    IReadOnlyList<IReadOnlyList<string>> Rows);
+    IReadOnlyList<IReadOnlyList<string>> Rows,
+    IReadOnlyList<IReadOnlyList<int>>? Spans = null);
 
 /// <summary>
 /// One input page table with chosen columns, as the practice's printed reports have it: accent header rows (super-headers, then the
 /// column headers), striped rows, the values from the session's stored entries and calculated cells. A missing page or table prints nothing.
+/// Options: <c>row</c> prints one row only (nothing when that row is unused), so a template can print a block per row as an Excel
+/// sheet does; a column line whose id starts with <c>=</c> prints that text on every row (a fixed "Pass Criteria" column);
+/// <c>hideColumnWhen</c> (<c>columnId | condition</c>) leaves a column out when its condition is true, <c>hideBlankColumns</c> when
+/// every printed cell of it is blank or N/A; <c>mergeRepeated</c> merges a
+/// column's equal neighbouring cells into one, and <c>mergeBlanks</c> merges a column's blank cells into the filled cell above them.
 /// </summary>
 internal sealed class PageDataBlock : IBlockRenderer
 {
@@ -71,15 +82,22 @@ internal sealed class PageDataBlock : IBlockRenderer
                 .Concat(definition.Columns.Select(c => new PageDataColumnLine(c.Id, null, null))).ToList();
 
         var decimals = block.Num("decimals") is { } d ? (int?)Math.Clamp((int)d, 0, 6) : null;
+        var hidden = HiddenColumns(block, context);
+        var groups = block.Strings("group").Select(ReportDataLines.Group).OfType<PageDataGroupLine>().ToList();
         var columns = new List<(PageDataColumnLine Line, PageColumn? Column)>();
+        var dropped = new List<int>();   // positions (among the printable columns) of the hidden ones, to shrink their super-headers
         foreach (var line in lines)
         {
-            if (line.IsRowLabel) { columns.Add((line, null)); continue; }
-            if (definition.Columns.FirstOrDefault(c => c.Id == line.Id) is { } column) columns.Add((line, column));
+            PageColumn? column = null;
+            if (!line.IsRowLabel && !line.IsLiteral && (column = definition.Columns.FirstOrDefault(c => c.Id == line.Id)) is null) continue;
+            if (hidden.Contains(line.Id)) { dropped.Add(columns.Count + dropped.Count); continue; }
+            columns.Add((line, column));
         }
+        if (dropped.Count > 0) groups = ShrinkGroups(groups, dropped);
 
         var headers = columns.Select(c => c.Line.Header
-            ?? (c.Column is { } col ? ReportContextBuilder.WithUnit(col.Label ?? col.Id, col.Unit) : definition.RowLabel ?? string.Empty)).ToList();
+            ?? (c.Column is { } col ? ReportContextBuilder.WithUnit(col.Label ?? col.Id, col.Unit)
+                : c.Line.IsLiteral ? string.Empty : definition.RowLabel ?? string.Empty)).ToList();
         var wide = columns.Select(c => c.Column is null || c.Column.Kind == PageColumn.Text).ToList();
 
         IEnumerable<int> rows = table.UsedRows;
@@ -88,6 +106,13 @@ internal sealed class PageDataBlock : IBlockRenderer
             var last = fixedRows ? table.RowCount : Math.Max(definition.Rows.Start ?? 0, table.UsedRows.Count > 0 ? table.UsedRows.Max : 0);
             rows = Enumerable.Range(1, Math.Max(0, last));
         }
+        if (block.Num("row") is { } only)
+        {
+            // One row only: a block per row, as an Excel sheet prints a block per transducer. An unused row prints nothing.
+            var n = (int)only;
+            if (!table.UsedRows.Contains(n)) return null;
+            rows = new[] { n };
+        }
 
         var printed = new List<IReadOnlyList<string>>();
         foreach (var row in rows)
@@ -95,6 +120,11 @@ internal sealed class PageDataBlock : IBlockRenderer
             var cells = new List<string>();
             foreach (var (line, column) in columns)
             {
+                if (line.IsLiteral)
+                {
+                    cells.Add(line.Literal);
+                    continue;
+                }
                 if (column is null)
                 {
                     cells.Add(fixedRows
@@ -110,8 +140,84 @@ internal sealed class PageDataBlock : IBlockRenderer
             printed.Add(cells);
         }
 
-        var groups = block.Strings("group").Select(ReportDataLines.Group).OfType<PageDataGroupLine>().ToList();
-        return new PrintedPageData(groups, headers, wide, printed);
+        // hideBlankColumns: a column with nothing to show (every printed cell blank or N/A, e.g. Monitor 2 on a single-monitor
+        // workstation) is left out.
+        var blankIds = block.Strings("hideBlankColumns").Select(x => x.Trim()).ToHashSet(StringComparer.Ordinal);
+        var ids = columns.Select(c => c.Line.Id).ToList();
+        var blank = Enumerable.Range(0, ids.Count).Where(i => blankIds.Contains(ids[i])
+            && printed.All(r => string.IsNullOrWhiteSpace(r[i]) || string.Equals(r[i].Trim(), "N/A", StringComparison.OrdinalIgnoreCase))).ToList();
+        if (blank.Count > 0 && blank.Count < ids.Count)
+        {
+            // Map the positions among the printed columns back to positions among all printable columns (the hidden ones included).
+            var all = Enumerable.Range(0, columns.Count + dropped.Count).Where(i => !dropped.Contains(i)).ToList();
+            groups = ShrinkGroups(block.Strings("group").Select(ReportDataLines.Group).OfType<PageDataGroupLine>().ToList(),
+                dropped.Concat(blank.Select(i => all[i])).ToList());
+            bool Keep(int i) => !blank.Contains(i);
+            headers = headers.Where((_, i) => Keep(i)).ToList();
+            wide = wide.Where((_, i) => Keep(i)).ToList();
+            printed = printed.Select(r => (IReadOnlyList<string>)r.Where((_, i) => Keep(i)).ToList()).ToList();
+            ids = ids.Where((_, i) => Keep(i)).ToList();
+        }
+
+        var spans = Spans(printed, ids, block.Strings("mergeRepeated"), block.Strings("mergeBlanks"));
+        return new PrintedPageData(groups, headers, wide, printed, spans);
+    }
+
+    /// <summary>The ids of the columns whose <c>hideColumnWhen</c> condition is true for this test session (a condition that fails keeps the column).</summary>
+    private static HashSet<string> HiddenColumns(ReportBlock block, ReportContext context)
+    {
+        var hidden = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in block.Strings("hideColumnWhen"))
+        {
+            if (ReportDataLines.ColumnCondition(line) is not { } rule) continue;
+            if (ReportRenderer.ConditionHolds(rule.Condition, context, block, fallback: false)) hidden.Add(rule.ColumnId);
+        }
+        return hidden;
+    }
+
+    /// <summary>The super-headers with each hidden column taken out of the span that covered it (a span left at 0 is dropped).</summary>
+    internal static List<PageDataGroupLine> ShrinkGroups(IReadOnlyList<PageDataGroupLine> groups, IReadOnlyList<int> dropped)
+    {
+        var result = new List<PageDataGroupLine>();
+        var start = 0;
+        foreach (var group in groups)
+        {
+            var end = start + group.Span;
+            var span = group.Span - dropped.Count(i => i >= start && i < end);
+            if (span > 0) result.Add(group with { Span = span });
+            start = end;
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// The row span of every cell, or null when no column merges. A <c>mergeRepeated</c> column merges a run of equal, non-blank
+    /// cells; a <c>mergeBlanks</c> column merges the blank cells under a filled one into it.
+    /// </summary>
+    internal static IReadOnlyList<IReadOnlyList<int>>? Spans(IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string> columnIds,
+        IReadOnlyList<string> mergeRepeated, IReadOnlyList<string> mergeBlanks)
+    {
+        var repeated = mergeRepeated.Select(x => x.Trim()).ToHashSet(StringComparer.Ordinal);
+        var blanks = mergeBlanks.Select(x => x.Trim()).ToHashSet(StringComparer.Ordinal);
+        if (rows.Count < 2 || !columnIds.Any(id => repeated.Contains(id) || blanks.Contains(id))) return null;
+        var spans = rows.Select(r => Enumerable.Repeat(1, r.Count).ToArray()).ToArray();
+        for (var c = 0; c < columnIds.Count; c++)
+        {
+            var byValue = repeated.Contains(columnIds[c]);
+            var byBlank = blanks.Contains(columnIds[c]);
+            if (!byValue && !byBlank) continue;
+            var top = 0;
+            for (var r = 1; r < rows.Count; r++)
+            {
+                var above = rows[top][c];
+                var here = rows[r][c];
+                var joins = !string.IsNullOrWhiteSpace(above)
+                            && ((byValue && string.Equals(here, above, StringComparison.Ordinal)) || (byBlank && string.IsNullOrWhiteSpace(here)));
+                if (joins) { spans[top][c]++; spans[r][c] = 0; }
+                else top = r;
+            }
+        }
+        return spans;
     }
 
     /// <summary>
@@ -173,15 +279,22 @@ internal sealed class PageDataBlock : IBlockRenderer
             foreach (var row in table.Rows)
             {
                 var shade = ++j % 2 == 0;
-                var last = j == table.Rows.Count;
                 for (var i = 0; i < row.Count; i++)
                 {
+                    var span = table.Spans?[j - 1][i] ?? 1;
+                    if (span == 0) continue;   // covered by the merged cell above
+                    var last = j - 1 + span == table.Rows.Count;
+                    // Placed explicitly: a merged cell above would otherwise shift the automatic placement of this row.
+                    var slot = t.Cell().Row((uint)j).Column((uint)(i + 1));
+                    if (span > 1) slot = slot.RowSpan((uint)span);
                     if (shadeBlanks && string.IsNullOrWhiteSpace(row[i]))
                     {
-                        t.Cell().Background(BlankFill).BorderBottom(last ? 0 : 0.5f).BorderColor(ReportStyle.Rule).PaddingVertical(4).PaddingHorizontal(5).Text(string.Empty).FontSize(8);
+                        slot.Background(BlankFill).BorderBottom(last ? 0 : 0.5f).BorderColor(ReportStyle.Rule).PaddingVertical(4).PaddingHorizontal(5).Text(string.Empty).FontSize(8);
                         continue;
                     }
-                    var cell = ReportStyle.Cell(t, shade, context, last);
+                    var cell = ((IContainer)slot).Background(shade && context.Layout.Styles.TableStripe ? ReportStyle.Fill : Colors.White)
+                        .BorderBottom(last ? 0 : 0.5f).BorderColor(ReportStyle.Rule).PaddingVertical(4).PaddingHorizontal(5);
+                    if (span > 1) cell = cell.AlignMiddle();
                     cell.AlignCenter().Text(row[i]).FontSize(8);   // every cell centred, row labels included, as in the Excel
                 }
             }

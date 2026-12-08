@@ -103,7 +103,7 @@ const pages = (kind) => {
     checklistPage(kind),
     { id: "generator", name: "kVp, HVL and Output", tables: [
       { id: "stations", label: "kVp accuracy", rowLabel: "Indicated kVp", rows: fixed(kv.map((v) => `${v} kV`)),
-        columns: [reading("set", "Indicated kVp", "kV", kv), reading("meas", "Unfors kVp", "kV"),
+        columns: [reading("set", "Indicated kVp", "kV", kv), reading("cur", "Tube current", cur[1]), reading("meas", "Unfors kVp", "kV"),
           calc("err", "% Error", "({meas} - {set}) / {set} times 100", "%", 2), verdict("ok", "Pass / Fail", "abs({err}) <= 5")] },
       commentsTable("commentsKvp"),
       { id: "output", label: "Tube output", rowLabel: "Indicated kVp", rows: fixed(kv.map((v) => `${v} kV`)),
@@ -181,7 +181,8 @@ const rowMean = (repeatRow) => `cases(mean({m1}, {m2}, {m3}, {m4}) "if" ${repeat
 const stationTable = (id, label, rowLabel, setUnit, sets, unit, repeatRow) => ({
   id, label, rowLabel, rows: fixed(sets.map((v) => `${v} ${setUnit}`)),
   columns: [reading("set", "Indicated", setUnit, sets), reading("m1", "1", unit), reading("m2", "2", unit), reading("m3", "3", unit), reading("m4", "4", unit),
-    calc("avg", "Mean", rowMean(repeatRow), unit, 2), calc("err", "% Error", "({avg} - {set}) / {set} times 100", "%", 2)],
+    calc("avg", "Mean", rowMean(repeatRow), unit, 2), calc("err", "% Error", "({avg} - {set}) / {set} times 100", "%", 2),
+    verdict("ok", "Pass / Fail", "abs({err}) <= 5")],
 });
 const FIT = "linfit({data.radTechnique.output.kvp}, {data.radTechnique.output.mrPerMas})";
 function radiographicPages() {
@@ -195,7 +196,9 @@ function radiographicPages() {
       columns: [reading("mas", "mAs", "mAs"),
         calc("lo", "Minimum", 'cases({const.aecNoneMin} "if" {row.n} = 1, {const.aecChamberMin} "otherwise")', "mAs", 1),
         calc("hi", "Maximum", 'cases({const.aecNoneMax} "if" {row.n} = 1, {const.aecChamberMax} "otherwise")', "mAs", 1),
-        calc("out", "Outside the range", 'cases(1 "if" {mas} < {lo}, 1 "if" {mas} > {hi}, 0 "otherwise")', "", 0)] },
+        calc("out", "Outside the range", 'cases(1 "if" {mas} < {lo}, 1 "if" {mas} > {hi}, 0 "otherwise")', "", 0),
+        verdict("ok", "Pass / Fail", "{out} = 0")] },
+    commentsTable("comments"),
   ] };
   return [
     { id: "radTechnique", name: "Radiographic mode: kV, Timer and Output", tables: [
@@ -207,12 +210,14 @@ function radiographicPages() {
           calc("avg", "Measured Exposure", rowMean(2), "mR", 1), calc("mrPerMas", "mR/mAs", "{avg} / {mas}", "mR/mAs", 2)] },
       { id: "hvl", label: "Half-value layer", rowLabel: "kVp", rows: fixed(RAD_KV.map((v) => `${v} kV`)),
         columns: [reading("kvp", "kVp", "kV", RAD_KV), reading("hvl", "Measured HVL", "mm Al"),
-          calc("req", "Pass Criteria", hvlReq("{kvp}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2)] },
+          calc("req", "Pass Criteria", hvlReq("{kvp}"), "mm Al", 2), calc("margin", "Margin", "{hvl} - {req}", "mm Al", 2),
+          verdict("ok", "Pass / Fail", "{margin} >= 0")] },
+      commentsTable("comments"),
     ] },
     { id: "radLinearity", name: "Radiographic mode: Exposure Linearity", cells: [reading("kvp", "kVp setting", "kV")], tables: [
       { id: "steps", label: "Exposure linearity", rowLabel: "Focal spot", rows: fixed(["Large", "Large", "Large", "Large", "Large", "Small", "Small", "Small", "Small", "Small"]),
         columns: [reading("mas", "mAs", "mAs", [20, 25, 40, 50, 63, 2.5, 5, 10, 20, 25]), reading("mr", "Measured Exposure", "mR"),
-          calc("mrPerMas", "mR/mAs", "{mr} / {mas}", "mR/mAs", 2)] }] },
+          calc("mrPerMas", "mR/mAs", "{mr} / {mas}", "mR/mAs", 2)] }, commentsTable("comments")] },
     aec,
     { id: "radEse", name: "Radiographic mode: Entrance Skin Exposure", tables: [{ id: "exams", label: "Site protocols", rowLabel: "Exam",
       rows: fixed(["Lumbar Spine (A/P)", "Chest (P/A)", "Abdomen (A/P)"]),
@@ -221,7 +226,8 @@ function radiographicPages() {
         calc("ad", "AD", 'cases({const.adLumbar} "if" {row.n} = 1, {const.adChest} "if" {row.n} = 2, {const.adAbdomen} "otherwise")', "mGy", 2),
         calc("drl", "DRL", 'cases({const.drlLumbar} "if" {row.n} = 1, {const.drlChest} "if" {row.n} = 2, {const.drlAbdomen} "otherwise")', "mGy", 2),
         calc("esd", "Site ESD", `(${FIT}_1 times {kvp} + ${FIT}_2) times {mas} / ({sdd} / {const.eseDistance})^2 times {const.mrToMgy}`, "mGy", 2),
-        calc("ratio", "% of DRL", "{esd} / {drl} times 100", "%", 0)] }] },
+        calc("ratio", "% of DRL", "{esd} / {drl} times 100", "%", 0), verdict("ok", "Pass / Fail", "{ratio} <= 100")] },
+      commentsTable("comments")] },
   ];
 }
 

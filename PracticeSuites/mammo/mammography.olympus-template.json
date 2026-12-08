@@ -9,7 +9,7 @@
   "version": {
     "state": "draft",
     "changeNote": "From the practice's Hologic mammography V21 Excel template.",
-    "contentHash": "31c4c99abcfbf39fcd60d003a0b8b501359c93485d7164dea4ac9307f031ccd2"
+    "contentHash": "45e2bdd5cc1ce29ce6dd0a614978477c08be3186ab14a1f830e397e99ab6c7e3"
   },
   "layout": {
     "page": {
@@ -500,7 +500,8 @@
           "filter": "section",
           "section": "Unit assembly",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -533,7 +534,8 @@
           "filter": "section",
           "section": "Collimation",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -566,7 +568,8 @@
           "filter": "section",
           "section": "Artifacts",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -599,7 +602,8 @@
           "filter": "section",
           "section": "kVp",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -632,7 +636,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -665,7 +670,8 @@
           "filter": "section",
           "section": "Resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -698,7 +704,8 @@
           "filter": "section",
           "section": "AEC",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -731,7 +738,8 @@
           "filter": "section",
           "section": "Dose",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -764,7 +772,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -797,7 +806,8 @@
           "filter": "section",
           "section": "Technologist QC",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -830,7 +840,8 @@
           "filter": "section",
           "section": "Equipment evaluation",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.mqsaEquipment.performed} or {test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
         "tags": [],
@@ -871,7 +882,8 @@
           "filter": "section",
           "section": "Unit assembly",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.assembly.performed}",
         "tags": [],
@@ -1168,7 +1180,8 @@
           "filter": "section",
           "section": "Collimation",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1241,7 +1254,8 @@
           "filter": "section",
           "section": "Artifacts",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1313,7 +1327,8 @@
           "filter": "section",
           "section": "kVp",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1367,7 +1382,8 @@
           "filter": "section",
           "section": "Beam quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1442,7 +1458,8 @@
           "filter": "section",
           "section": "Resolution",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1627,7 +1644,8 @@
           "filter": "section",
           "section": "AEC",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -1918,7 +1936,8 @@
           "filter": "section",
           "section": "Dose",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -2066,7 +2085,8 @@
           "filter": "section",
           "section": "Image quality",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": null,
         "tags": [],
@@ -2182,7 +2202,8 @@
           "filter": "section",
           "section": "Equipment evaluation",
           "groupBySection": false,
-          "testColor": "accent"
+          "testColor": "accent",
+          "notPerformedText": "N/A"
         },
         "when": "{test.mqsaEquipment.performed} or {test.compression.performed} or {test.thicknessIndicator.performed} or {test.lightIllumination.performed} or {test.geometryCal.performed} or {test.flatFieldCal.performed} or {test.printerQc.performed}",
         "tags": [],
