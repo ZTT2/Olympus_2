@@ -220,6 +220,7 @@ public static class DicomFileReader
     private static DicomImageInfo ImageInfo(DicomDataset ds, string? reconstruction)
     {
         var spacing = Doubles(ds, DicomTag.PixelSpacing) ?? Doubles(ds, DicomTag.ImagerPixelSpacing);
+        var signedPixels = (Int(ds, DicomTag.PixelRepresentation) ?? 0) == 1;
         return new DicomImageInfo(
             Rows: Int(ds, DicomTag.Rows) ?? 0,
             Columns: Int(ds, DicomTag.Columns) ?? 0,
@@ -231,7 +232,7 @@ public static class DicomFileReader
             SliceLocation: DicomTagMap.Number(ds, DicomTag.SliceLocation),
             Photometric: Text(ds, DicomTag.PhotometricInterpretation) ?? "MONOCHROME2",
             BitsStored: Int(ds, DicomTag.BitsStored) ?? 16,
-            Signed: (Int(ds, DicomTag.PixelRepresentation) ?? 0) == 1,
+            Signed: signedPixels,
             RescaleSlope: DicomTagMap.Number(ds, DicomTag.RescaleSlope) ?? 1,
             RescaleIntercept: DicomTagMap.Number(ds, DicomTag.RescaleIntercept) ?? 0,
             RescaleType: Text(ds, DicomTag.RescaleType),
@@ -241,7 +242,100 @@ public static class DicomFileReader
             Technique: Technique(ds, reconstruction))
         {
             PatientOrientation = Text(ds, DicomTag.PatientOrientation),
+            ModalityLut = SequenceLut(ds, DicomTag.ModalityLUTSequence, signedPixels),
+            // A VOI LUT's input is the modality value, signed when the pixels or the rescale can make it negative.
+            VoiLut = SequenceLut(ds, DicomTag.VOILUTSequence,
+                signedPixels || (DicomTagMap.Number(ds, DicomTag.RescaleIntercept) ?? 0) < 0),
+            VoiFunction = VoiFunction(ds) ?? VoiLutFunction.Linear,
+            Windows = Windows(ds),
+            PresentationLutShape = Text(ds, DicomTag.PresentationLUTShape)?.ToUpperInvariant(),
+            Frames = FramePixelValues(ds),
         };
+    }
+
+    // ------------------------------------------------------------------ lookup tables and per-frame values
+
+    /// <summary>The first item's table of the LUT sequence <paramref name="sequence"/>, or null (absent or unreadable, which is logged).</summary>
+    private static GreyscaleLut? SequenceLut(DicomDataset ds, DicomTag sequence, bool signedInput)
+    {
+        if (!ds.TryGetSequence(sequence, out var seq) || seq.Items.Count == 0) return null;
+        var item = seq.Items[0];
+        try
+        {
+            if (!item.Contains(DicomTag.LUTDescriptor) || !item.Contains(DicomTag.LUTData)) return null;
+            var descriptorItem = item.GetDicomItem<DicomElement>(DicomTag.LUTDescriptor);
+            int[] descriptor = descriptorItem.ValueRepresentation == DicomVR.SS
+                ? item.GetValues<short>(DicomTag.LUTDescriptor).Select(v => (int)(ushort)v).ToArray()
+                : item.GetValues<ushort>(DicomTag.LUTDescriptor).Select(v => (int)v).ToArray();
+            var data = item.GetValues<ushort>(DicomTag.LUTData);
+            // An SS descriptor says outright that the first mapped value is signed.
+            var lut = GreyscaleLut.FromDescriptor(descriptor, data, signedInput || descriptorItem.ValueRepresentation == DicomVR.SS,
+                Text(item, DicomTag.LUTExplanation));
+            if (lut is null) LogService.Warn($"Ignored a {sequence.DictionaryEntry.Name} whose descriptor does not fit its data.");
+            return lut;
+        }
+        catch (Exception e) when (e is DicomDataException or InvalidCastException or FormatException or ArgumentException)
+        {
+            LogService.Warn($"Could not read the {sequence.DictionaryEntry.Name}.", e);
+            return null;
+        }
+    }
+
+    /// <summary>VOI LUT Function (0028,1056) of <paramref name="ds"/>; null when absent, Linear when not known.</summary>
+    private static VoiLutFunction? VoiFunction(DicomDataset ds) => Text(ds, DicomTag.VOILUTFunction)?.ToUpperInvariant() switch
+    {
+        null => null,
+        "SIGMOID" => VoiLutFunction.Sigmoid,
+        "LINEAR_EXACT" => VoiLutFunction.LinearExact,
+        _ => VoiLutFunction.Linear,
+    };
+
+    /// <summary>Every Window Center / Width pair of <paramref name="ds"/> (as many as both have), with its explanation.</summary>
+    private static IReadOnlyList<HeaderWindow> Windows(DicomDataset ds)
+    {
+        var centres = Doubles(ds, DicomTag.WindowCenter);
+        var widths = Doubles(ds, DicomTag.WindowWidth);
+        if (centres is null || widths is null) return Array.Empty<HeaderWindow>();
+        var explanations = Text(ds, DicomTag.WindowCenterWidthExplanation)?.Split('\\');
+        var n = Math.Min(centres.Length, widths.Length);
+        var list = new HeaderWindow[n];
+        for (var i = 0; i < n; i++)
+            list[i] = new HeaderWindow(centres[i], widths[i], explanations is not null && i < explanations.Length ? explanations[i].Trim() : null);
+        return list;
+    }
+
+    /// <summary>
+    /// The rescale and windows of every frame of an enhanced multi-frame object, from its Pixel Value Transformation and
+    /// Frame VOI LUT functional groups (the frame's own, else the shared ones); null when it has none.
+    /// </summary>
+    private static IReadOnlyList<FramePixelValues>? FramePixelValues(DicomDataset ds)
+    {
+        if (!ds.TryGetSequence(DicomTag.PerFrameFunctionalGroupsSequence, out var perFrame) || perFrame.Items.Count == 0) return null;
+        var shared = ds.TryGetSequence(DicomTag.SharedFunctionalGroupsSequence, out var s) && s.Items.Count > 0 ? s.Items[0] : null;
+        var list = new List<FramePixelValues>(perFrame.Items.Count);
+        var any = false;
+        foreach (var frame in perFrame.Items)
+        {
+            var transform = Group(frame, shared, DicomTag.PixelValueTransformationSequence);
+            var voi = Group(frame, shared, DicomTag.FrameVOILUTSequence);
+            var values = new FramePixelValues(
+                transform is null ? null : DicomTagMap.Number(transform, DicomTag.RescaleSlope),
+                transform is null ? null : DicomTagMap.Number(transform, DicomTag.RescaleIntercept),
+                transform is null ? null : Text(transform, DicomTag.RescaleType),
+                voi is null ? Array.Empty<HeaderWindow>() : Windows(voi),
+                voi is null ? null : VoiFunction(voi));
+            any |= transform is not null || voi is not null;
+            list.Add(values);
+        }
+        return any ? list : null;
+    }
+
+    /// <summary>The item of the functional group <paramref name="group"/> in <paramref name="frame"/>, else in <paramref name="shared"/>.</summary>
+    private static DicomDataset? Group(DicomDataset frame, DicomDataset? shared, DicomTag group)
+    {
+        foreach (var source in new[] { frame, shared })
+            if (source is not null && source.TryGetSequence(group, out var seq) && seq.Items.Count > 0) return seq.Items[0];
+        return null;
     }
 
     /// <summary>

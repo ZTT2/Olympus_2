@@ -142,10 +142,26 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     public Task LoadTask { get; private set; } = Task.CompletedTask;
 
     /// <summary>
-    /// The built-in presets of the series' modality (keys 1–6), then the signed-in account's custom window/level presets
-    /// (no key). Read from the <see cref="WindowPresetManager"/> cache, so it costs no database query.
+    /// The built-in presets of the series' modality (keys 1–6), then the windows of the shown frame's header (header
+    /// presets: its windows and VOI LUT, keys after the built-in ones; one equal to a built-in preset is left out), then the signed-in account's custom window/level
+    /// presets (no key). Read from the <see cref="WindowPresetManager"/> cache, so it costs no database query.
     /// </summary>
-    public IReadOnlyList<WindowPreset> Presets => WindowPresetManager.All(Series?.Modality ?? string.Empty);
+    public IReadOnlyList<WindowPreset> Presets
+    {
+        get
+        {
+            var all = WindowPresetManager.All(Series?.Modality ?? string.Empty);
+            var builtIn = all.Where(p => !p.IsCustom).ToList();
+            // A header window equal to a built-in preset (a CT's 40 / 400) adds nothing.
+            var header = WindowLevel.HeaderPresets(Frame).Where(h => builtIn.All(b => b.Value != h.Value)).ToList();
+            if (header.Count == 0) return all;
+            var list = new List<WindowPreset>(all.Count + header.Count);
+            list.AddRange(builtIn);
+            list.AddRange(header);
+            list.AddRange(all.Where(p => p.IsCustom));
+            return list;
+        }
+    }
 
     /// <summary>Tells bindings that <see cref="Presets"/> changed (a custom preset was saved or deleted).</summary>
     public void RefreshPresets() => OnPropertyChanged(nameof(Presets));
@@ -155,13 +171,13 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     public decimal WindowWidthEditor
     {
         get => (decimal)Window.Width;
-        set => SetWindow(new WindowLevel(Window.Centre, (double)value), notify: true);
+        set => SetWindow(Window.With(Window.Centre, (double)value), notify: true);
     }
 
     public decimal WindowLevelEditor
     {
         get => (decimal)Window.Centre;
-        set => SetWindow(new WindowLevel((double)value, Window.Width), notify: true);
+        set => SetWindow(Window.With((double)value, Window.Width), notify: true);
     }
 
     /// <summary>What an empty pane says (the DICOM Viewer page's drag hint; a host such as the Simulation study screen sets its own).</summary>
@@ -303,6 +319,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
             {
                 Window = WindowLevel.Default(frame);
                 _windowChosen = true;
+                OnPropertyChanged(nameof(Presets));   // the header presets come with the first frame
             }
             PositionText = PositionLabel(frame);
         }
@@ -326,7 +343,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     public void AdjustWindow(double dx, double dy)
     {
         var step = Window.Width / 256;
-        SetWindow(new WindowLevel(Window.Centre + dy * step, Window.Width + dx * step), notify: true);
+        SetWindow(Window.With(Window.Centre + dy * step, Window.Width + dx * step), notify: true);
     }
 
     /// <summary>
@@ -338,7 +355,7 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
     {
         if (Series is null) return;
         var step = Math.Max(1, Window.Width / 100);
-        SetWindow(new WindowLevel(Window.Centre + levelSteps * step, Window.Width + widthSteps * step), notify: true);
+        SetWindow(Window.With(Window.Centre + levelSteps * step, Window.Width + widthSteps * step), notify: true);
     }
 
     public void SetWindow(WindowLevel value, bool notify)

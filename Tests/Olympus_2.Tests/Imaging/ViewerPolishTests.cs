@@ -603,14 +603,18 @@ public class ViewerPolishTests
     }
 
     [AvaloniaFact]
-    public async Task An_mr_series_without_presets_shows_the_empty_hint()
+    public async Task An_mr_series_without_presets_offers_only_its_header_window()
     {
         using var t = new TempFolder();
         using var vm = await Viewer(t, two: false);
         vm.ActivePane.Load(vm.Series[0].Series with { Modality = "MR" });
         await vm.ActivePane.LoadTask;
-        Assert.True(vm.HasNoPresets);
-        Assert.Empty(vm.BuiltInPresets);
+        // MR has no built-in presets; the file's own window is offered as a header preset, key 1.
+        Assert.False(vm.HasNoPresets);
+        var header = Assert.Single(vm.BuiltInPresets);
+        Assert.Equal("Header window 1", header.Preset.Name);
+        Assert.Equal("1", header.Key);
+        Assert.True(header.IsCurrent);
     }
 
     [AvaloniaFact]
