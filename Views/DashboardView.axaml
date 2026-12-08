@@ -383,7 +383,7 @@
 
                         <!-- Header: "Today" and the date, the zoom (Day / Week / Month), New task -->
                         <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <!-- A grid, not a horizontal stack: in a narrow card the date shortens behind its ellipsis
                                      instead of running under the zoom buttons -->
                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" VerticalAlignment="Center"
@@ -403,8 +403,20 @@
                                             ToolTip.Tip="Show the month" Command="{Binding SetZoomCommand}"
                                             CommandParameter="{x:Static viewmodel:CalendarZoom.Month}" />
                                 </StackPanel>
+                                <!-- Export menu: the schedule as a calendar file, and the billing CSV (administrators and physicists) -->
+                                <Button Grid.Column="2" Classes="Outline IconButton" AutomationProperties.Name="Export"
+                                        VerticalAlignment="Center" ToolTip.Tip="Export to a calendar file or a billing spreadsheet">
+                                    <LucideIcon Kind="FileDown" />
+                                    <Button.Flyout>
+                                        <MenuFlyout>
+                                            <MenuItem Header="Export to Calendar (.ics)…" Command="{Binding ExportCalendarCommand}" />
+                                            <MenuItem Header="Billing Export…" Command="{Binding ExportBillingCommand}"
+                                                      IsVisible="{Binding CanExportBilling}" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
                                 <!-- Icon only (named and with a tip): with a label it left no room for the title in a narrow card -->
-                                <Button Grid.Column="2" Classes="Outline IconButton" Command="{Binding AddTaskCommand}" AutomationProperties.Name="New task"
+                                <Button Grid.Column="3" Classes="Outline IconButton" Command="{Binding AddTaskCommand}" AutomationProperties.Name="New task"
                                         VerticalAlignment="Center" ToolTip.Tip="New task on the selected day">
                                     <LucideIcon Kind="Plus" />
                                 </Button>

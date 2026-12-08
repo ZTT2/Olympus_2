@@ -38,6 +38,13 @@ public static class ExportService
         MimeTypes = new[] { "text/csv" }
     };
 
+    public static readonly FilePickerFileType IcsFile = new("Calendar file")
+    {
+        Patterns = new[] { "*.ics" },
+        AppleUniformTypeIdentifiers = new[] { "com.apple.ical.ics" },
+        MimeTypes = new[] { "text/calendar" }
+    };
+
     /// <summary>Short unit label for file names: "Make Model", falling back to the modality.</summary>
     public static string UnitLabel(Units unit) => Units.MakeModelLabel(unit);
 

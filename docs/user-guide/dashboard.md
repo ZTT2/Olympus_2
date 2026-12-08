@@ -68,6 +68,13 @@ A task's status is one of: Open, Overdue, Awaiting approval, or Approved – not
 1. The person the task is assigned to selects it and clicks **Mark complete**.
 2. An administrator then selects it and clicks **Approve**. An approved, completed task leaves the Schedule. It stays in the Done column of its board and moves to the Archive after the board's archive period; see [Boards](boards.md).
 
+## Export the schedule or the billing list
+
+The **Export** button (file icon) in the Today panel's header opens a menu.
+
+- **Export to Calendar (.ics)…**: choose **Next 30 days**, **Next 90 days** or **All future tasks**, tick **Only my tasks** (administrators) and **Add the units' due dates** if you want them, click **Export** and choose where to save the file. Open or import it in Outlook, Google Calendar or Apple Calendar. Importing a newer file later updates the tasks you imported before instead of adding copies.
+- **Billing Export…** (administrators and physicists): choose the **First month** and **Last month** (last month to start with), leave **Signed only** ticked to count only signed tests, click **Export** and choose where to save the CSV. It lists every completed test session of every site with its site, unit, modality, test type, suite, test date, signed date, physicist and whether it was a retest, and below that the number of test sessions per month, site and modality.
+
 ## Messages and problems
 | Message | What it means | What to do |
 |---|---|---|

@@ -1,0 +1,73 @@
+using System;
+using System.Text;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using Olympus_2.Views;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>The schedule's Export menu: Export to Calendar (.ics) and Billing Export (CSV).</summary>
+public partial class DashboardViewModel
+{
+    /// <summary>Billing Export is for administrators and physicists.</summary>
+    public bool CanExportBilling => CurrentUser.CanUsePhysicistApplications;
+
+    private void RegisterExportDialogs()
+    {
+        Dialog.Register<CalendarExportView, CalendarExportViewModel>();
+        Dialog.Register<BillingExportView, BillingExportViewModel>();
+    }
+
+    /// <summary>Asks for the range and options, then where to save the calendar file.</summary>
+    [RelayCommand]
+    private void ExportCalendar()
+    {
+        var options = new CalendarExportViewModel(Dialog, IsAdmin);
+        Dialog.CreateDialog(options)
+            .WithSuccessCallback(closed =>
+            {
+                if (closed.Result is { } chosen) _ = SaveCalendarAsync(chosen);
+            })
+            .Dismissible()
+            .Show();
+    }
+
+    private Task SaveCalendarAsync(CalendarExportOptions options)
+    {
+        var viewer = CurrentUser;
+        return TryAsync("Export to Calendar", async () =>
+        {
+            var saved = await ExportService.SaveAsync(null, "Export to Calendar", CalendarExport.FileName(DateTime.Today), ExportService.IcsFile,
+                () => Task.Run(() => Encoding.UTF8.GetBytes(CalendarExport.Build(viewer, options, DateTime.UtcNow))));
+            if (saved is not null) NotifyUser("Export to Calendar", $"Saved {saved}");
+        }, failure: "Could not export the calendar.");
+    }
+
+    /// <summary>Asks for the months and Signed only, then where to save the billing CSV.</summary>
+    [RelayCommand]
+    private void ExportBilling()
+    {
+        if (!CanExportBilling) return;
+        var request = new BillingExportViewModel(Dialog, DateTime.Today);
+        Dialog.CreateDialog(request)
+            .WithSuccessCallback(closed =>
+            {
+                if (closed.Result is { } chosen) _ = SaveBillingAsync(chosen);
+            })
+            .Dismissible()
+            .Show();
+    }
+
+    private Task SaveBillingAsync(BillingExportRequest request) =>
+        TryAsync("Billing Export", async () =>
+        {
+            var saved = await ExportService.SaveAsync(null, "Billing Export", BillingCsv.FileName(request.FirstMonth, request.LastMonth),
+                ExportService.CsvFile,
+                () => Task.Run(() => BillingCsv.Bytes(BillingCsv.Build(BillingRecords.Read(request.FirstMonth, request.LastMonth, request.SignedOnly)))));
+            if (saved is not null) NotifyUser("Billing Export", $"Saved {saved}");
+        }, failure: "Could not export the billing file.");
+}

@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ShadUI;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>One month of the Billing Export dialog's month lists.</summary>
+public sealed record MonthChoice(DateTime Month, string Label)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>What the Billing Export dialog asked for: the months (first days) and whether only signed test sessions count.</summary>
+public sealed record BillingExportRequest(DateTime FirstMonth, DateTime LastMonth, bool SignedOnly);
+
+/// <summary>
+/// The Billing Export dialog: a range of months (last month by default) and Signed only (on by default). Export closes it with
+/// <see cref="Result"/>; the page then asks where to save the CSV file.
+/// </summary>
+public partial class BillingExportViewModel : ViewModelBase
+{
+    /// <summary>How many months back the lists reach (this month included).</summary>
+    public const int MonthsListed = 36;
+
+    private readonly DialogManager _dialog;
+
+    public BillingExportViewModel(DialogManager dialog, DateTime today)
+    {
+        _dialog = dialog;
+        var thisMonth = new DateTime(today.Year, today.Month, 1);
+        Months = Enumerable.Range(0, MonthsListed)
+            .Select(i => thisMonth.AddMonths(-i))
+            .Select(m => new MonthChoice(m, m.ToString("MMMM yyyy", CultureInfo.CurrentCulture)))
+            .ToList();
+        _firstMonth = Months[1];   // last month: the one usually invoiced
+        _lastMonth = Months[1];
+    }
+
+    /// <summary>This month and the months before it, newest first.</summary>
+    public IReadOnlyList<MonthChoice> Months { get; }
+
+    [ObservableProperty] private MonthChoice? _firstMonth;
+    [ObservableProperty] private MonthChoice? _lastMonth;
+    [ObservableProperty] private bool _signedOnly = true;
+
+    [ObservableProperty] private string? _validationMessage;
+
+    partial void OnFirstMonthChanged(MonthChoice? value) => ValidationMessage = null;
+    partial void OnLastMonthChanged(MonthChoice? value) => ValidationMessage = null;
+
+    public BillingExportRequest? Result { get; private set; }
+
+    [RelayCommand]
+    private void Export()
+    {
+        ValidationMessage = null;
+        if (FirstMonth is not { } first || LastMonth is not { } last)
+        {
+            ValidationMessage = "Choose the first and the last month.";
+            return;
+        }
+
+        if (first.Month > last.Month)
+        {
+            ValidationMessage = "The first month must not be after the last month.";
+            return;
+        }
+
+        Result = new BillingExportRequest(first.Month, last.Month, SignedOnly);
+        _dialog.Close(this, new CloseDialogOptions { Success = true });
+    }
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        Result = null;
+        _dialog.Close(this);
+    }
+}

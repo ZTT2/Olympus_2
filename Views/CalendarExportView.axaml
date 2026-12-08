@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.CalendarExportView"
+             x:DataType="vm:CalendarExportViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ExportCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthSm}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Export to Calendar"
+                                   Lead="Save the schedule as a calendar file (.ics) for Outlook, Google or Apple Calendar. Importing a newer file updates the tasks already imported."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Range"
+                          ItemsSource="{Binding Ranges}" SelectedItem="{Binding SelectedRange, Mode=TwoWay}" />
+                <CheckBox IsChecked="{Binding OnlyMyTasks}" IsVisible="{Binding CanChooseOnlyMyTasks}"
+                          Content="Only my tasks" />
+                <CheckBox IsChecked="{Binding IncludeDueUnits}"
+                          Content="Add the units' due dates (all-day &quot;Test due&quot; entries)" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Export" PrimaryIcon="FileDown" PrimaryCommand="{Binding ExportCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

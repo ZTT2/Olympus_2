@@ -219,6 +219,7 @@ public partial class DashboardViewModel : PageViewModel
     {
         // The editor dialog must be registered before AddTask/EditSelectedTask can open it.
         Dialog.Register<TaskEditorView, TaskEditorViewModel>();
+        RegisterExportDialogs();
         Refresh();
         RefreshSchedule();
         LoadBoardFilters();
