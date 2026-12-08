@@ -116,7 +116,14 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             var merged = SyncPayload.Merge(table, storedPayload, change.Row!, change.Children);
             var row = SyncPayload.Row(merged);
 
-            if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload)) return (Rejected(uid, ChangeReason.Forbidden), false);
+            if (!AccessRules.CanUpsert(auth.Account, table, uid, merged, stored, storedPayload))
+            {
+                // An administrator-only setting (D297): a staff computer gets the service's version back, so its own copy is not
+                // left stale. A client account gets nothing more (it may not see every such row).
+                if (AdministratorTables.Covers(table, uid) && AccessLevel.IsStaff(auth.Account.AccessLevel) && stored is { Deleted: false })
+                    return (new ChangeResult(uid, ChangeStatus.Rejected, stored.Seq, ChangeReason.Forbidden, storedPayload), false);
+                return (Rejected(uid, ChangeReason.Forbidden), false);
+            }
             if (request.CatalogueVersion < SyncSchema.MinimumPushVersion(table.Name)) return (Rejected(uid, ChangeReason.UpgradeRequired), false);
 
             // Required parents: missing → retry later in the run; deleted → an insert-only change skips, anything else brings them back.

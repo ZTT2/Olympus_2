@@ -11,8 +11,8 @@ namespace Olympus.Sync.Contracts;
 /// </summary>
 public static class ResumeKeys
 {
-    /// <summary>How far the computer's clock may be from the service's for a resume.</summary>
-    public const int MaxClockSkewSeconds = 300;
+    /// <summary>How long a resume challenge's nonce stays usable.</summary>
+    public const int ChallengeSeconds = 300;
 
     private const int MaxPublicKeyChars = 512;
 
@@ -31,14 +31,25 @@ public static class ResumeKeys
         return Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
     }
 
-    /// <summary>The text a resume signs: the public key and the computer's time in Unix seconds.</summary>
-    public static byte[] Message(string publicKey, long at) => Encoding.UTF8.GetBytes($"olympus-resume\n{publicKey}\n{at}");
+    /// <summary>
+    /// The text a resume signs: the public key, the service's identity, its restore marker and a one-time nonce from
+    /// <c>/auth/resume/challenge</c>. A signature therefore works once, on one service, after one restore.
+    /// </summary>
+    public static byte[] Message(string publicKey, string serviceId, string restoreId, string nonce) =>
+        Encoding.UTF8.GetBytes($"olympus-resume-2\n{publicKey}\n{serviceId}\n{restoreId}\n{nonce}");
 
-    public static string Sign(byte[] privateKey, string publicKey, long at)
+    /// <summary>
+    /// The text a sign-in signs to prove it holds the private half of the key it registers (proof of possession), so
+    /// nobody can register another computer's public key under their own account.
+    /// </summary>
+    public static byte[] RegistrationMessage(string publicKey, string username) =>
+        Encoding.UTF8.GetBytes($"olympus-resume-key\n{publicKey}\n{username.Trim().ToLowerInvariant()}");
+
+    public static string Sign(byte[] privateKey, byte[] message)
     {
         using var key = ECDsa.Create();
         key.ImportPkcs8PrivateKey(privateKey, out _);
-        return Convert.ToBase64String(key.SignData(Message(publicKey, at), HashAlgorithmName.SHA256));
+        return Convert.ToBase64String(key.SignData(message, HashAlgorithmName.SHA256));
     }
 
     /// <summary>True for an ECDSA P-256 public key in the form <see cref="Create"/> gives.</summary>
@@ -57,14 +68,14 @@ public static class ResumeKeys
         }
     }
 
-    public static bool Verify(string publicKey, long at, string signature)
+    public static bool Verify(string publicKey, byte[] message, string signature)
     {
         if (!IsValidPublicKey(publicKey) || signature.Length > MaxPublicKeyChars) return false;
         try
         {
             using var key = ECDsa.Create();
             key.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKey), out _);
-            return key.VerifyData(Message(publicKey, at), Convert.FromBase64String(signature), HashAlgorithmName.SHA256);
+            return key.VerifyData(message, Convert.FromBase64String(signature), HashAlgorithmName.SHA256);
         }
         catch (Exception e) when (e is FormatException or CryptographicException)
         {

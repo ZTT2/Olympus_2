@@ -226,4 +226,10 @@ Write-Host ("{0}: {1} passed, {2} failed, {3} skipped in {4:n0} s (slowest proce
     $longest.Key, $longest.Value) -ForegroundColor $colour
 Write-Host ("CPU time {0:n0} s over {1:n0} s ({2:n1} of {3} logical processors busy on average)" -f `
     $cpu, $clock.Elapsed.TotalSeconds, ($cpu / $clock.Elapsed.TotalSeconds), [Environment]::ProcessorCount)
+
+# Backlog drift is a warning, never a test failure (see docs/backlog.md rule 6).
+try {
+    $drift = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Check-Backlog.ps1') 2>&1
+    if ($drift -and -not ($drift -match '^Backlog: no drift')) { $drift | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow } }
+} catch { Write-Host "Backlog check skipped: $($_.Exception.Message)" -ForegroundColor Yellow }
 exit $(if ($failed -gt 0) { 1 } else { 0 })

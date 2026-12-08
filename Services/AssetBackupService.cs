@@ -22,8 +22,9 @@ public sealed record AssetBackupResult(int Copied, int Skipped, long Bytes, IRea
 /// pool; each run is audited and logged. Database backups stay small: the database, the verification photos and the practice brand
 /// (logo and letterhead) only (spec U4).
 /// <para>Each copy is sealed with the asset key (D300, <see cref="AssetEncryption"/>) and named with
-/// <see cref="AssetEncryption.EncryptedSuffix"/>; a plain copy an earlier version left at the destination is removed once its
-/// sealed copy is in place (the one thing a run removes there). <see cref="RestoreAsync"/> opens them again.</para>
+/// <see cref="AssetEncryption.EncryptedSuffix"/>, bound to its path; a plain copy an earlier version left at the destination is
+/// removed once its sealed copy is in place, and one whose asset is gone is sealed in place (the only files a run removes
+/// there). <see cref="RestoreAsync"/> opens them again.</para>
 /// </summary>
 public static class AssetBackupService
 {
@@ -175,7 +176,8 @@ public static class AssetBackupService
                 var info = new FileInfo(full);
                 var existing = new FileInfo(target);
                 if (existing.Exists && existing.Length == info.Length + AssetEncryption.Overhead
-                    && Math.Abs((existing.LastWriteTimeUtc - info.LastWriteTimeUtc).TotalSeconds) < 2)
+                    && Math.Abs((existing.LastWriteTimeUtc - info.LastWriteTimeUtc).TotalSeconds) < 2
+                    && !IsFirstFormFile(target))
                 {
                     skipped++;
                 }
@@ -183,7 +185,7 @@ public static class AssetBackupService
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                     partial = target + PartialSuffix;
-                    File.WriteAllBytes(partial, AssetEncryption.Seal(keyring, File.ReadAllBytes(full)));
+                    File.WriteAllBytes(partial, AssetEncryption.Seal(keyring, File.ReadAllBytes(full), AssetEncryption.PathContext(relative)));
                     File.SetLastWriteTimeUtc(partial, info.LastWriteTimeUtc);
                     File.Move(partial, target, overwrite: true);
                     partial = null;
@@ -205,14 +207,62 @@ public static class AssetBackupService
             }
             progress?.Report((++done, files.Count));
         }
+
+        if (!cancelled) SealLeftovers(root, keyring, errors);
         return new AssetBackupResult(copied, skipped, bytes, errors, !cancelled && errors.Count == 0);
+    }
+
+    /// <summary>True when the sealed copy at <paramref name="path"/> is in the 2.53.1 form (not bound to its path): sealed again.</summary>
+    private static bool IsFirstFormFile(string path)
+    {
+        Span<byte> head = stackalloc byte[5];
+        using var stream = File.OpenRead(path);
+        return stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) == head.Length && AssetEncryption.IsFirstForm(head);
+    }
+
+    /// <summary>
+    /// The plain copies an earlier version left whose asset is gone from the asset folder (the backup keeps removed files):
+    /// each is sealed in place, under its own path, and the readable copy removed, so no plain file stays at the destination.
+    /// </summary>
+    private static void SealLeftovers(string root, AssetEncryption.Keyring keyring, List<string> errors)
+    {
+        var plain = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Where(f => !f.EndsWith(AssetEncryption.EncryptedSuffix, StringComparison.OrdinalIgnoreCase)
+                        && !f.EndsWith(PartialSuffix, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        foreach (var file in plain)
+        {
+            var relative = Path.GetRelativePath(root, file);
+            var target = file + AssetEncryption.EncryptedSuffix;
+            var partial = target + PartialSuffix;
+            try
+            {
+                if (!File.Exists(target))
+                {
+                    File.WriteAllBytes(partial, AssetEncryption.Seal(keyring, File.ReadAllBytes(file), AssetEncryption.PathContext(relative)));
+                    File.SetLastWriteTimeUtc(partial, File.GetLastWriteTimeUtc(file));
+                    File.Move(partial, target);
+                }
+
+                File.Delete(file);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                errors.Add($"{relative}: {e.Message}");
+            }
+            finally
+            {
+                Cleanup.TryDeleteFile(partial, log: false);
+            }
+        }
     }
 
 
     /// <summary>
     /// Copies an asset backup back into the asset folder (D300): each sealed copy under
     /// <c>&lt;destination&gt;/Olympus Assets</c> is opened with this database's asset keys and written where it came from,
-    /// replacing a same-named file; nothing is deleted. A plain copy from before 2.53.1 is copied as it is. Administrators
+    /// replacing a same-named file; nothing is deleted. Plain copies are restored only from a backup with no sealed copy
+    /// at all (one made before 2.53.1); beside sealed copies a plain file is reported and skipped. Administrators
     /// only. On another computer, restore the old installation's database backup first (with its recovery key): the asset
     /// keys travel in the database.
     /// </summary>
@@ -235,6 +285,7 @@ public static class AssetBackupService
         var assets = Path.GetFullPath(GlobalConfig.assetsRoot);
         var files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
             .Where(f => !f.EndsWith(PartialSuffix, StringComparison.OrdinalIgnoreCase)).ToList();
+        var plainBackup = !files.Any(f => f.EndsWith(AssetEncryption.EncryptedSuffix, StringComparison.OrdinalIgnoreCase));
         var errors = new List<string>();
         int restored = 0, done = 0;
         long bytes = 0;
@@ -251,6 +302,14 @@ public static class AssetBackupService
             if (sealedCopy) relative = relative[..^AssetEncryption.EncryptedSuffix.Length];
             // A plain copy whose sealed copy is here too: the sealed one wins.
             else if (File.Exists(file + AssetEncryption.EncryptedSuffix)) { progress?.Report((++done, files.Count)); continue; }
+            // A plain file in a backup that holds sealed copies was not written by Olympus 2.53.1 or later, which seals every
+            // file it leaves there: it is not trusted. Only a backup with no sealed copy at all (from before 2.53.1) restores plain.
+            else if (!plainBackup)
+            {
+                errors.Add($"{relative}: not encrypted, so not restored (this backup's own copies are all encrypted).");
+                progress?.Report((++done, files.Count));
+                continue;
+            }
             var target = Path.GetFullPath(Path.Combine(assets, relative));
             try
             {
@@ -261,7 +320,8 @@ public static class AssetBackupService
                 }
                 var data = File.ReadAllBytes(file);
                 if (sealedCopy)
-                    data = AssetEncryption.Open(keyring ?? throw new InvalidDataException("This database holds no asset key."), data);
+                    data = AssetEncryption.Open(keyring ?? throw new InvalidDataException("This database holds no asset key."), data,
+                        AssetEncryption.PathContext(relative));
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 var partial = target + PartialSuffix;
                 File.WriteAllBytes(partial, data);

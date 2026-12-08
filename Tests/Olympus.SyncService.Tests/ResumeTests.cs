@@ -22,8 +22,9 @@ public sealed class ResumeTests : IDisposable
     {
         _s.AddAccount(username, AccessLevel.Physicist);
         var (publicKey, privateKey) = ResumeKeys.Create();
+        var resumeKeyProof = ResumeKeys.Sign(privateKey, ResumeKeys.RegistrationMessage(publicKey, username));
         var response = await _s.Client.PostAsJsonAsync("/auth/login",
-            new { username, password = ServiceFixture.Password, deviceName = "Laptop", databaseEncrypted = true, resumeKey = publicKey });
+            new { username, password = ServiceFixture.Password, deviceName = "Laptop", databaseEncrypted = true, resumeKey = publicKey, resumeKeyProof });
         response.EnsureSuccessStatusCode();
         return (await ServiceFixture.ReadSessionAsync(response), publicKey, privateKey);
     }
@@ -47,11 +48,22 @@ public sealed class ResumeTests : IDisposable
         command.ExecuteNonQuery();
     }
 
-    private Task<HttpResponseMessage> ResumeAsync(string publicKey, byte[] privateKey, long? at = null, string? signWith = null)
+    private sealed record Challenge(string ServiceId, string RestoreId, string Nonce);
+
+    private async Task<Challenge> ChallengeAsync()
     {
-        var time = at ?? _s.Time.GetUtcNow().ToUnixTimeSeconds();
-        var signature = ResumeKeys.Sign(privateKey, signWith ?? publicKey, time);
-        return _s.Client.PostAsJsonAsync("/auth/resume", new { resumeKey = publicKey, at = time, signature });
+        var response = await _s.Client.PostAsync("/auth/resume/challenge", null);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Challenge>())!;
+    }
+
+    /// <summary>A resume as the app makes it: a fresh challenge, signed; <paramref name="change"/> alters what is signed or sent.</summary>
+    private async Task<HttpResponseMessage> ResumeAsync(string publicKey, byte[] privateKey, Func<Challenge, Challenge>? change = null, string? sendNonce = null)
+    {
+        var challenge = await ChallengeAsync();
+        var signed = change?.Invoke(challenge) ?? challenge;
+        var signature = ResumeKeys.Sign(privateKey, ResumeKeys.Message(publicKey, signed.ServiceId, signed.RestoreId, signed.Nonce));
+        return await _s.Client.PostAsJsonAsync("/auth/resume", new { resumeKey = publicKey, nonce = sendNonce ?? challenge.Nonce, signature });
     }
 
     [Fact]
@@ -148,7 +160,7 @@ public sealed class ResumeTests : IDisposable
     }
 
     [Fact]
-    public async Task Another_key_a_stale_time_or_a_device_without_a_key_does_not_resume()
+    public async Task Another_key_or_a_key_no_device_has_does_not_resume()
     {
         var (first, publicKey, privateKey) = await SignInWithKeyAsync();
         Restore(first.DeviceUid, first.RefreshToken);
@@ -156,20 +168,100 @@ public sealed class ResumeTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await ResumeAsync(publicKey, otherPrivate)).StatusCode);       // signed by another key
         Assert.Equal(HttpStatusCode.Unauthorized, (await ResumeAsync(otherPublic, otherPrivate)).StatusCode);     // a key no device has
-        var stale = _s.Time.GetUtcNow().AddMinutes(-10).ToUnixTimeSeconds();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await ResumeAsync(publicKey, privateKey, stale)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await ResumeAsync(publicKey, privateKey)).StatusCode);                   // the real one still works
     }
 
     [Fact]
-    public async Task A_sign_in_with_a_malformed_device_key_is_refused()
+    public async Task A_signature_for_another_service_another_restore_or_another_nonce_does_not_resume()
+    {
+        var (first, publicKey, privateKey) = await SignInWithKeyAsync();
+        Restore(first.DeviceUid, first.RefreshToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ResumeAsync(publicKey, privateKey, c => c with { ServiceId = new string('a', 32) })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ResumeAsync(publicKey, privateKey, c => c with { RestoreId = new string('b', 32) })).StatusCode);
+        var spare = await ChallengeAsync();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ResumeAsync(publicKey, privateKey, c => c with { Nonce = spare.Nonce })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ResumeAsync(publicKey, privateKey, sendNonce: "made-up")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ResumeAsync(publicKey, privateKey)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_nonce_works_once_and_not_after_it_expires()
+    {
+        var (first, publicKey, privateKey) = await SignInWithKeyAsync();
+        Restore(first.DeviceUid, first.RefreshToken);
+        var challenge = await ChallengeAsync();
+        var signature = ResumeKeys.Sign(privateKey, ResumeKeys.Message(publicKey, challenge.ServiceId, challenge.RestoreId, challenge.Nonce));
+
+        _s.Time.Advance(TimeSpan.FromSeconds(ResumeKeys.ChallengeSeconds + 1));
+        var expired = await _s.Client.PostAsJsonAsync("/auth/resume", new { resumeKey = publicKey, nonce = challenge.Nonce, signature });
+        Assert.Equal(HttpStatusCode.Unauthorized, expired.StatusCode);
+
+        var fresh = await ChallengeAsync();
+        var freshSignature = ResumeKeys.Sign(privateKey, ResumeKeys.Message(publicKey, fresh.ServiceId, fresh.RestoreId, fresh.Nonce));
+        Assert.Equal(HttpStatusCode.OK, (await _s.Client.PostAsJsonAsync("/auth/resume", new { resumeKey = publicKey, nonce = fresh.Nonce, signature = freshSignature })).StatusCode);
+        Restore(first.DeviceUid, first.RefreshToken);   // restored again: a replay of the spent nonce still gets nothing
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _s.Client.PostAsJsonAsync("/auth/resume", new { resumeKey = publicKey, nonce = fresh.Nonce, signature = freshSignature })).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_sign_in_with_a_malformed_device_key_or_a_wrong_proof_is_refused()
     {
         _s.AddAccount("phys", AccessLevel.Physicist);
+        var (publicKey, _) = ResumeKeys.Create();
+        var (_, otherPrivate) = ResumeKeys.Create();
 
+        var malformed = await _s.Client.PostAsJsonAsync("/auth/login",
+            new { username = "phys", password = ServiceFixture.Password, deviceName = "Laptop", databaseEncrypted = true, resumeKey = "not a key", resumeKeyProof = "x" });
+        var wrongProof = await _s.Client.PostAsJsonAsync("/auth/login",
+            new { username = "phys", password = ServiceFixture.Password, deviceName = "Laptop", databaseEncrypted = true, resumeKey = publicKey,
+                resumeKeyProof = ResumeKeys.Sign(otherPrivate, ResumeKeys.RegistrationMessage(publicKey, "phys")) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, wrongProof.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_key_sent_without_its_proof_is_not_kept()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var (publicKey, privateKey) = ResumeKeys.Create();
         var response = await _s.Client.PostAsJsonAsync("/auth/login",
-            new { username = "phys", password = ServiceFixture.Password, deviceName = "Laptop", databaseEncrypted = true, resumeKey = "not a key" });
+            new { username = "phys", password = ServiceFixture.Password, deviceName = "Laptop", databaseEncrypted = true, resumeKey = publicKey });
+        response.EnsureSuccessStatusCode();
+        var session = await ServiceFixture.ReadSessionAsync(response);
+        Restore(session.DeviceUid, session.RefreshToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ResumeAsync(publicKey, privateKey)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_key_signed_in_again_moves_to_the_new_device_and_the_store_keeps_one_device_per_key()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var (publicKey, privateKey) = ResumeKeys.Create();
+        var proof = ResumeKeys.Sign(privateKey, ResumeKeys.RegistrationMessage(publicKey, "phys"));
+        async Task<Session> SignInAsync()
+        {
+            var response = await _s.Client.PostAsJsonAsync("/auth/login",
+                new { username = "phys", password = ServiceFixture.Password, deviceName = "Laptop", databaseEncrypted = true, resumeKey = publicKey, resumeKeyProof = proof });
+            response.EnsureSuccessStatusCode();
+            return await ServiceFixture.ReadSessionAsync(response);
+        }
+
+        await SignInAsync();
+        var second = await SignInAsync();
+
+        using var connection = _s.Get<SqliteDatabase>().Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT DeviceUid FROM Devices WHERE ResumeKey = $key";
+        command.Parameters.AddWithValue("$key", publicKey);
+        Assert.Equal(second.DeviceUid, (string?)command.ExecuteScalar());
+        using var insert = connection.CreateCommand();
+        insert.CommandText = "UPDATE Devices SET ResumeKey = $key WHERE DeviceUid <> $device";
+        insert.Parameters.AddWithValue("$key", publicKey);
+        insert.Parameters.AddWithValue("$device", second.DeviceUid);
+        Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => insert.ExecuteNonQuery());   // the unique index
     }
 
     [Fact]

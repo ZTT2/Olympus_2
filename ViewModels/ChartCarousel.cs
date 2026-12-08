@@ -14,12 +14,20 @@ using SkiaSharp;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>One named count of the chart shown, with its colour (drives both a pie chart and its legend).</summary>
+public sealed record ChartSlice(string Name, int Count, string Color)
+{
+    public IBrush Brush { get; } = Avalonia.Media.Brush.Parse(Color);
+}
+
 /// <summary>
-/// A panel that shows one <see cref="DashboardChart"/> at a time and steps through them with its arrows (the Client
-/// Dashboard's charts). Draws pies, columns, rows and lines the way the Dashboard's chart carousel does, with the theme's
-/// ChartSeries colours.
+/// A panel that shows one <see cref="DashboardChart"/> at a time and steps through them with its arrows, or jumps to one by
+/// <see cref="GoToCommand"/> (the Dashboard's "Go to chart" list). Used by the Dashboard and the Client Dashboard. Draws pies,
+/// columns, rows and lines with the theme's ChartSeries colours.
 /// </summary>
-public sealed partial class ChartCarousel : ObservableObject
+/// <param name="placeholderTitle">The title before any chart is loaded.</param>
+/// <param name="emptyText">The empty text before any chart is loaded (each chart has its own after).</param>
+public sealed partial class ChartCarousel(string placeholderTitle = "", string emptyText = "Nothing to chart yet") : ObservableObject
 {
     private static readonly string[] FallbackSliceColors =
         { "#E8E8E8", "#C6C6CA", "#A6A6AB", "#88888D", "#6C6C71", "#545458", "#404044", "#303034" };
@@ -42,7 +50,7 @@ public sealed partial class ChartCarousel : ObservableObject
 
     private DashboardChart? Current => Index >= 0 && Index < Charts.Count ? Charts[Index] : null;
 
-    public string Title => Current?.Title ?? string.Empty;
+    public string Title => Current?.Title ?? placeholderTitle;
     public string Note => Current?.Note ?? string.Empty;
 
     /// <summary>"2 of 8", beside the arrows.</summary>
@@ -50,7 +58,25 @@ public sealed partial class ChartCarousel : ObservableObject
 
     public bool CanStep => Charts.Count > 1;
     public bool HasData => Current?.HasData == true;
-    public string EmptyText => Current?.EmptyText ?? "Nothing to chart yet";
+    public string EmptyText => Current?.EmptyText ?? emptyText;
+
+    /// <summary>
+    /// The chart titles, in carousel order (the Dashboard's "Go to chart" items). The list is replaced only when the titles
+    /// change, so a dropdown bound to it keeps its state across refreshes.
+    /// </summary>
+    public IReadOnlyList<string> Titles { get; private set; } = Array.Empty<string>();
+
+    /// <summary>Shows the chart at <paramref name="index"/>; an index out of range changes nothing.</summary>
+    [RelayCommand]
+    private void GoTo(int index)
+    {
+        if (index >= 0 && index < Charts.Count) Index = index;
+    }
+
+    /// <summary>The slices of <paramref name="chart"/> with the theme's colours, as its pie and legend draw them.</summary>
+    public static IReadOnlyList<ChartSlice> Slices(DashboardChart chart) =>
+        chart.Values.Select((v, i) => new ChartSlice(v.Name, v.Count, SliceColor(i))).ToList();
+
     public bool IsPie => HasData && Current!.Kind == DashboardChartKind.Pie;
     public bool IsAxes => HasData && Current!.Kind is DashboardChartKind.Columns or DashboardChartKind.Rows or DashboardChartKind.Line;
 
@@ -72,6 +98,12 @@ public sealed partial class ChartCarousel : ObservableObject
     {
         var title = Title;
         Charts = charts;
+        if (!Titles.SequenceEqual(charts.Select(c => c.Title)))
+        {
+            Titles = charts.Select(c => c.Title).ToList();
+            OnPropertyChanged(nameof(Titles));
+        }
+
         var keep = charts.ToList().FindIndex(c => c.Title == title);
         var next = keep >= 0 ? keep : 0;
         if (next != Index) Index = next;   // raises Show through the property
@@ -111,7 +143,7 @@ public sealed partial class ChartCarousel : ObservableObject
         YAxes = Array.Empty<Axis>();
         if (chart is { HasData: true, Kind: DashboardChartKind.Pie })
         {
-            Legend = chart.Values.Select((v, i) => new ChartSlice(v.Name, v.Count, SliceColor(i))).ToList();
+            Legend = Slices(chart);
             var separate = Legend.Count(s => s.Count > 0) > 1;   // one slice: no outline (a stray line from the centre)
             Series = Legend.Select(s => (ISeries)new PieSeries<int>
             {

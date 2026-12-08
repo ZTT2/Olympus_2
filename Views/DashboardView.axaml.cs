@@ -19,7 +19,7 @@ public partial class DashboardView : UserControl
     private void OnGoToChartPicked(object? sender, SelectionChangedEventArgs e)
     {
         if (sender is not ComboBox { SelectedIndex: >= 0 } dropdown || DataContext is not DashboardViewModel dashboard) return;
-        dashboard.GoToChartCommand.Execute(dropdown.SelectedIndex);
+        dashboard.Charts.GoToCommand.Execute(dropdown.SelectedIndex);
         Dispatcher.UIThread.Post(() => dropdown.SelectedIndex = -1);
     }
 }

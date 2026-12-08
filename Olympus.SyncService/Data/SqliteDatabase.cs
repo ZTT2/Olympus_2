@@ -64,7 +64,14 @@ public sealed class SqliteDatabase
         ServiceId = EnsureServiceId(connection);
         using (var index = connection.CreateCommand())
         {
-            index.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS UX_Accounts_UserUid ON Accounts (UserUid) WHERE UserUid IS NOT NULL;";
+            // One resume key, one device (D299 hardening): a key two rows share (a store from before the index) resumes nobody,
+            // so it is cleared before the index is made.
+            index.CommandText = """
+                CREATE UNIQUE INDEX IF NOT EXISTS UX_Accounts_UserUid ON Accounts (UserUid) WHERE UserUid IS NOT NULL;
+                UPDATE Devices SET ResumeKey = NULL WHERE ResumeKey IN
+                    (SELECT ResumeKey FROM Devices WHERE ResumeKey IS NOT NULL GROUP BY ResumeKey HAVING COUNT(*) > 1);
+                CREATE UNIQUE INDEX IF NOT EXISTS UX_Devices_ResumeKey ON Devices (ResumeKey) WHERE ResumeKey IS NOT NULL;
+                """;
             index.ExecuteNonQuery();
         }
     }

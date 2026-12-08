@@ -200,11 +200,13 @@ public class SimMedInternalInjuryTests
         var p = Engine(simRad);
         p.StartInjury(InternalInjuryKind.LiverLaceration, 3);
         var order = p.OrderImaging(ImagingStudies.Find("ct-abdomen")!);
-        for (var i = 0; i < 400 && order.Status != ImagingOrderStatus.ImagesReady; i++)
-        {
-            Run(p, 0.5);
-            if (i > 370) await Task.Delay(20, TestContext.Current.CancellationToken);
-        }
+        // Simulated time until the order is on the table and sent; then wait for Sim Rad's task itself (it runs on the
+        // thread pool, so under a loaded full-suite run it can finish well after any fixed number of short delays), and
+        // one more step takes the images.
+        for (var i = 0; i < 400 && order.Making is null; i++) Run(p, 0.5);
+        Assert.NotNull(order.Making);
+        await order.Making!.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+        Run(p, 0.5);
 
         Assert.Equal(ImagingOrderStatus.ImagesReady, order.Status);
         Assert.Equal(SimImagingContract.Version, ct.Got!.Version);

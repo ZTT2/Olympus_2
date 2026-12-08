@@ -17,26 +17,61 @@ public class AssetEncryptionTests
         var keyring = NewKeyring();
         var plain = "a verification photo of the console"u8.ToArray();
 
-        var sealedData = AssetEncryption.Seal(keyring, plain);
+        var sealedData = AssetEncryption.Seal(keyring, plain, "photos/a.jpg");
 
         Assert.True(AssetEncryption.IsSealed(sealedData));
+        Assert.False(AssetEncryption.IsFirstForm(sealedData));
         Assert.Equal(plain.Length + AssetEncryption.Overhead, sealedData.Length);
         Assert.Equal(-1, sealedData.AsSpan().IndexOf("verification"u8));
-        Assert.Equal(plain, AssetEncryption.Open(keyring, sealedData));
-        Assert.NotEqual(sealedData, AssetEncryption.Seal(keyring, plain));   // a fresh nonce every time
+        Assert.Equal(plain, AssetEncryption.Open(keyring, sealedData, "photos/a.jpg"));
+        Assert.NotEqual(sealedData, AssetEncryption.Seal(keyring, plain, "photos/a.jpg"));   // a fresh nonce every time
     }
 
     [Fact]
     public void A_changed_file_another_installations_file_or_a_plain_file_is_refused()
     {
         var keyring = NewKeyring();
-        var sealedData = AssetEncryption.Seal(keyring, "photo"u8);
+        var sealedData = AssetEncryption.Seal(keyring, "photo"u8, "a");
         var changed = (byte[])sealedData.Clone();
         changed[^1] ^= 1;
 
-        Assert.Throws<InvalidDataException>(() => AssetEncryption.Open(keyring, changed));
-        Assert.Throws<InvalidDataException>(() => AssetEncryption.Open(NewKeyring(), sealedData));
-        Assert.Throws<InvalidDataException>(() => AssetEncryption.Open(keyring, "plain photo bytes, not sealed"u8));
+        Assert.Throws<InvalidDataException>(() => AssetEncryption.Open(keyring, changed, "a"));
+        Assert.Throws<InvalidDataException>(() => AssetEncryption.Open(NewKeyring(), sealedData, "a"));
+        Assert.Throws<InvalidDataException>(() => AssetEncryption.Open(keyring, "plain photo bytes, not sealed"u8, "a"));
+    }
+
+    [Fact]
+    public void A_sealed_file_moved_to_another_place_is_refused()
+    {
+        var keyring = NewKeyring();
+        var photo = AssetEncryption.Seal(keyring, "photo of room 1"u8, AssetEncryption.PathContext(@"Photos\Room1.jpg"));
+
+        Assert.Equal("photo of room 1"u8.ToArray(), AssetEncryption.Open(keyring, photo, AssetEncryption.PathContext("photos/room1.JPG")));
+        Assert.Throws<InvalidDataException>(() => AssetEncryption.Open(keyring, photo, AssetEncryption.PathContext("Photos/Room2.jpg")));
+    }
+
+    [Fact]
+    public void A_file_sealed_in_the_first_form_still_opens_wherever_it_is()
+    {
+        var keyring = NewKeyring();
+        var firstForm = SealFirstForm(keyring.Newest, "an older sealed copy"u8.ToArray());
+
+        Assert.True(AssetEncryption.IsSealed(firstForm));
+        Assert.True(AssetEncryption.IsFirstForm(firstForm));
+        Assert.Equal("an older sealed copy"u8.ToArray(), AssetEncryption.Open(keyring, firstForm, "any/place.jpg"));
+    }
+
+    /// <summary>The 2.53.1 form: OLYA1, key id, nonce, tag, cipher text; only the magic and key id are associated data.</summary>
+    private static byte[] SealFirstForm(byte[] key, byte[] plain)
+    {
+        var output = new byte[AssetEncryption.Overhead + plain.Length];
+        "OLYA1"u8.CopyTo(output);
+        SHA256.HashData(key).AsSpan(0, 4).CopyTo(output.AsSpan(5));
+        var nonce = output.AsSpan(9, 12);
+        RandomNumberGenerator.Fill(nonce);
+        using var aes = new AesGcm(key, 16);
+        aes.Encrypt(nonce, plain, output.AsSpan(AssetEncryption.Overhead), output.AsSpan(21, 16), output.AsSpan(0, 9));
+        return output;
     }
 
     [Fact]
@@ -57,7 +92,7 @@ public class AssetEncryptionTests
     {
         using var db = TestDatabase.Create();
         var before = AssetEncryption.Current();
-        var sealedSinceTheBackup = AssetEncryption.Seal(before, "photo taken after the backup"u8);
+        var sealedSinceTheBackup = AssetEncryption.Seal(before, "photo taken after the backup"u8, "p.jpg");
         // The restored database holds a different key (as a backup from before the key was made, then used, would).
         var restored = NewKeyring();
         using (var connection = Db.Open())
@@ -68,7 +103,7 @@ public class AssetEncryptionTests
         var keys = AssetEncryption.Stored()!;
         Assert.Equal(2, keys.Keys.Count);
         Assert.Equal(restored.Newest, keys.Newest);
-        Assert.Equal("photo taken after the backup"u8.ToArray(), AssetEncryption.Open(keys, sealedSinceTheBackup));
+        Assert.Equal("photo taken after the backup"u8.ToArray(), AssetEncryption.Open(keys, sealedSinceTheBackup, "p.jpg"));
 
         AssetEncryption.KeepKeys(before);
         Assert.Equal(2, AssetEncryption.Stored()!.Keys.Count);   // merging again adds nothing

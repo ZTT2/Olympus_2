@@ -641,45 +641,45 @@
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                    <TextBlock Classes="PanelTitle" Text="{Binding ChartTitle}" />
-                                    <TextBlock Classes="Hint" Text="{Binding ChartNote}" TextWrapping="Wrap"
-                                               IsVisible="{Binding ChartNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Classes="PanelTitle" Text="{Binding Charts.Title}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Charts.Note}" TextWrapping="Wrap"
+                                               IsVisible="{Binding Charts.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                                 <!-- Go to chart: every chart by title, in carousel order -->
                                 <ComboBox Grid.Column="1" VerticalAlignment="Center" Width="{DynamicResource DashboardChartPickerWidth}"
                                           MaxDropDownHeight="{DynamicResource DashboardChartPickerMaxDropDownHeight}"
                                           ToolTip.Tip="Go to chart" AutomationProperties.Name="Go to chart"
                                           PlaceholderText="Go to chart"
-                                          IsVisible="{Binding CanStepCharts}"
-                                          ItemsSource="{Binding ChartTitles}"
+                                          IsVisible="{Binding Charts.CanStep}"
+                                          ItemsSource="{Binding Charts.Titles}"
                                           SelectionChanged="OnGoToChartPicked" />
                                 <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center"
-                                           IsVisible="{Binding CanStepCharts}" Text="{Binding ChartPosition}" />
+                                           IsVisible="{Binding Charts.CanStep}" Text="{Binding Charts.Position}" />
                             </Grid>
                         </Border>
 
                         <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource SectionPadding}">
                             <Button Grid.Column="0" Classes="Outline IconButton CarouselArrow" ToolTip.Tip="Previous chart"
                                     AutomationProperties.Name="Previous chart"
-                                    IsVisible="{Binding CanStepCharts}" Command="{Binding PreviousChartCommand}">
+                                    IsVisible="{Binding Charts.CanStep}" Command="{Binding Charts.PreviousCommand}">
                                 <LucideIcon Kind="ChevronLeft" />
                             </Button>
                             <Button Grid.Column="2" Classes="Outline IconButton CarouselArrow" ToolTip.Tip="Next chart"
                                     AutomationProperties.Name="Next chart"
-                                    IsVisible="{Binding CanStepCharts}" Command="{Binding NextChartCommand}">
+                                    IsVisible="{Binding Charts.CanStep}" Command="{Binding Charts.NextCommand}">
                                 <LucideIcon Kind="ChevronRight" />
                             </Button>
 
                             <Grid Grid.Column="1">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXl}"
-                                      IsVisible="{Binding IsPieChart}">
-                                    <lvc:PieChart Grid.Column="0" Series="{Binding ChartSeries}"
+                                      IsVisible="{Binding Charts.IsPie}">
+                                    <lvc:PieChart Grid.Column="0" Series="{Binding Charts.Series}"
                                                   MaxWidth="{DynamicResource DashboardChartMaxSize}"
                                                   MaxHeight="{DynamicResource DashboardChartMaxSize}" />
 
                                     <ItemsControl Grid.Column="1" VerticalAlignment="Center"
                                                   MinWidth="{DynamicResource DashboardLegendMinWidth}"
-                                                  ItemsSource="{Binding ChartLegend}">
+                                                  ItemsSource="{Binding Charts.Legend}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="viewmodel:ChartSlice">
                                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
@@ -695,14 +695,14 @@
                                     </ItemsControl>
                                 </Grid>
 
-                                <lvc:CartesianChart IsVisible="{Binding IsColumnChart}"
-                                                    Series="{Binding ChartSeries}"
-                                                    XAxes="{Binding ChartXAxes}"
-                                                    YAxes="{Binding ChartYAxes}" />
+                                <lvc:CartesianChart IsVisible="{Binding Charts.IsAxes}"
+                                                    Series="{Binding Charts.Series}"
+                                                    XAxes="{Binding Charts.XAxes}"
+                                                    YAxes="{Binding Charts.YAxes}" />
 
-                                <StackPanel Classes="EmptyState" IsVisible="{Binding !HasChartData}">
+                                <StackPanel Classes="EmptyState" IsVisible="{Binding !Charts.HasData}">
                                     <LucideIcon Kind="ClipboardList" />
-                                    <TextBlock Text="{Binding ChartEmptyText}" />
+                                    <TextBlock Text="{Binding Charts.EmptyText}" />
                                     <TextBlock IsVisible="{Binding !HasUnits}"
                                                Text="Add units in the Equipment Manager to see the breakdown." />
                                 </StackPanel>

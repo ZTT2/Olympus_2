@@ -127,7 +127,7 @@ public class WorkStateAndChartsTests
 
         // The same picture on the chart.
         dashboard.RefreshCommand.Execute(null);
-        var chart = dashboard.Charts.Single(c => c.Title == DashboardCharts.ByWorkState);
+        var chart = dashboard.Charts.Charts.Single(c => c.Title == DashboardCharts.ByWorkState);
         Assert.Equal(new[] { ("Done", 2), ("Overdue", 1), ("Awaiting retest", 1), ("Scheduled", 1), ("Being tested", 1), ("Report being finalized", 1) },
             chart.Values.Select(v => (v.Name, v.Count)));
     }
@@ -176,35 +176,35 @@ public class WorkStateAndChartsTests
 
         var dashboard = new DashboardViewModel();
 
-        Assert.Equal(DashboardChartTitles, dashboard.Charts.Select(c => c.Title));
-        Assert.True(dashboard.Charts.Count >= 20);
-        Assert.True(dashboard.CanStepCharts);
-        Assert.Equal(DashboardCharts.ByModality, dashboard.ChartTitle);
-        Assert.Equal($"1 of {dashboard.Charts.Count}", dashboard.ChartPosition);
-        Assert.Equal("All units", dashboard.ChartNote);
-        Assert.True(dashboard.IsPieChart);
-        Assert.Equal(2, dashboard.ChartLegend.Count);
-        Assert.Equal(dashboard.ChartLegend, dashboard.ModalityBreakdown);
-        Assert.All(dashboard.ChartSeries, s => Assert.IsType<PieSeries<int>>(s));
+        Assert.Equal(DashboardChartTitles, dashboard.Charts.Charts.Select(c => c.Title));
+        Assert.True(dashboard.Charts.Charts.Count >= 20);
+        Assert.True(dashboard.Charts.CanStep);
+        Assert.Equal(DashboardCharts.ByModality, dashboard.Charts.Title);
+        Assert.Equal($"1 of {dashboard.Charts.Charts.Count}", dashboard.Charts.Position);
+        Assert.Equal("All units", dashboard.Charts.Note);
+        Assert.True(dashboard.Charts.IsPie);
+        Assert.Equal(2, dashboard.Charts.Legend.Count);
+        Assert.Equal(dashboard.Charts.Legend, dashboard.ModalityBreakdown);
+        Assert.All(dashboard.Charts.Series, s => Assert.IsType<PieSeries<int>>(s));
 
-        dashboard.NextChartCommand.Execute(null);
-        Assert.Equal(DashboardCharts.BySite, dashboard.ChartTitle);
-        Assert.Equal($"2 of {dashboard.Charts.Count}", dashboard.ChartPosition);
+        dashboard.Charts.NextCommand.Execute(null);
+        Assert.Equal(DashboardCharts.BySite, dashboard.Charts.Title);
+        Assert.Equal($"2 of {dashboard.Charts.Charts.Count}", dashboard.Charts.Position);
 
         // A row chart: one row series, the site names on the vertical axis.
-        Assert.True(dashboard.IsColumnChart);
-        Assert.IsType<RowSeries<double?>>(Assert.Single(dashboard.ChartSeries));
-        Assert.Equal(new[] { "Chart Site" }, Assert.Single(dashboard.ChartYAxes).Labels);
+        Assert.True(dashboard.Charts.IsAxes);
+        Assert.IsType<RowSeries<double?>>(Assert.Single(dashboard.Charts.Series));
+        Assert.Equal(new[] { "Chart Site" }, Assert.Single(dashboard.Charts.YAxes).Labels);
 
         Show(dashboard, DashboardCharts.ByWorkState);
-        Assert.Equal(2, dashboard.ChartLegend.Sum(s => s.Count));
+        Assert.Equal(2, dashboard.Charts.Legend.Sum(s => s.Count));
 
         Show(dashboard, DashboardCharts.TestsPerMonth);
-        Assert.True(dashboard.IsColumnChart);
-        Assert.False(dashboard.IsPieChart);
-        Assert.Empty(dashboard.ChartLegend);
-        Assert.IsType<ColumnSeries<double?>>(Assert.Single(dashboard.ChartSeries));
-        Assert.Equal(12, Assert.Single(dashboard.ChartXAxes).Labels!.Count);
+        Assert.True(dashboard.Charts.IsAxes);
+        Assert.False(dashboard.Charts.IsPie);
+        Assert.Empty(dashboard.Charts.Legend);
+        Assert.IsType<ColumnSeries<double?>>(Assert.Single(dashboard.Charts.Series));
+        Assert.Equal(12, Assert.Single(dashboard.Charts.XAxes).Labels!.Count);
         Assert.Equal(1, Chart(dashboard, DashboardCharts.TestsPerMonth).Values[^1].Count);   // this month's test; the one 14 months ago is out of range
 
         Show(dashboard, DashboardCharts.OverdueBySite);
@@ -214,35 +214,35 @@ public class WorkStateAndChartsTests
             Chart(dashboard, DashboardCharts.SinceLastTest).Values.Select(v => v.Count));
 
         Show(dashboard, DashboardCharts.FollowUpsBySeverity);
-        Assert.False(dashboard.HasChartData);                                               // nothing open: the empty text is shown
-        Assert.False(dashboard.IsPieChart);
-        Assert.False(dashboard.IsColumnChart);
-        Assert.Equal("No open follow-ups", dashboard.ChartEmptyText);
+        Assert.False(dashboard.Charts.HasData);                                               // nothing open: the empty text is shown
+        Assert.False(dashboard.Charts.IsPie);
+        Assert.False(dashboard.Charts.IsAxes);
+        Assert.Equal("No open follow-ups", dashboard.Charts.EmptyText);
 
         // Areas with no records yet show their empty text, not an error.
         Show(dashboard, DashboardCharts.DoseReportsByExamType);
-        Assert.False(dashboard.HasChartData);
+        Assert.False(dashboard.Charts.HasData);
         Show(dashboard, DashboardCharts.QcPerWeek);
-        Assert.False(dashboard.HasChartData);
+        Assert.False(dashboard.Charts.HasData);
 
-        dashboard.GoToChartCommand.Execute(dashboard.Charts.Count - 1);                      // the last dot
-        var last = dashboard.Charts[^1].Title;
-        Assert.Equal(last, dashboard.ChartTitle);
-        dashboard.NextChartCommand.Execute(null);                                           // round to the first
-        Assert.Equal(DashboardCharts.ByModality, dashboard.ChartTitle);
-        dashboard.PreviousChartCommand.Execute(null);                                       // and back to the last
-        Assert.Equal(last, dashboard.ChartTitle);
-        dashboard.GoToChartCommand.Execute(dashboard.Charts.Count);                          // out of range: nothing changes
-        Assert.Equal(last, dashboard.ChartTitle);
+        dashboard.Charts.GoToCommand.Execute(dashboard.Charts.Charts.Count - 1);                      // the last dot
+        var last = dashboard.Charts.Charts[^1].Title;
+        Assert.Equal(last, dashboard.Charts.Title);
+        dashboard.Charts.NextCommand.Execute(null);                                           // round to the first
+        Assert.Equal(DashboardCharts.ByModality, dashboard.Charts.Title);
+        dashboard.Charts.PreviousCommand.Execute(null);                                       // and back to the last
+        Assert.Equal(last, dashboard.Charts.Title);
+        dashboard.Charts.GoToCommand.Execute(dashboard.Charts.Charts.Count);                          // out of range: nothing changes
+        Assert.Equal(last, dashboard.Charts.Title);
 
         // The "Go to chart" dropdown lists every title in carousel order (the view test below picks one).
-        Assert.Equal(DashboardChartTitles, dashboard.ChartTitles);
+        Assert.Equal(DashboardChartTitles, dashboard.Charts.Titles);
 
         // A reload keeps the chart the user was looking at, and the dropdown's items.
-        var titles = dashboard.ChartTitles;
+        var titles = dashboard.Charts.Titles;
         dashboard.RefreshCommand.Execute(null);
-        Assert.Equal(last, dashboard.ChartTitle);
-        Assert.Same(titles, dashboard.ChartTitles);
+        Assert.Equal(last, dashboard.Charts.Title);
+        Assert.Same(titles, dashboard.Charts.Titles);
         Assert.Equal(2, dashboard.ModalityBreakdown.Count);
     }
 
@@ -281,12 +281,12 @@ public class WorkStateAndChartsTests
             Dispatcher.UIThread.RunJobs();
             var flyout = (Control)((Flyout)chartsButton.Flyout).Content!;
             var dropdown = flyout.GetVisualDescendants().OfType<ComboBox>().Single(c => c.PlaceholderText == "Go to chart");
-            Assert.Equal(dashboard.Charts.Count, dropdown.ItemCount);
+            Assert.Equal(dashboard.Charts.Charts.Count, dropdown.ItemCount);
             Assert.Equal(-1, dropdown.SelectedIndex);
 
             dropdown.SelectedIndex = 4;
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(dashboard.Charts[4].Title, dashboard.ChartTitle);
+            Assert.Equal(dashboard.Charts.Charts[4].Title, dashboard.Charts.Title);
             Assert.Equal(-1, dropdown.SelectedIndex);                                       // the placeholder again, not a second title
         }
         finally
@@ -294,12 +294,12 @@ public class WorkStateAndChartsTests
             window.Close();
         }
     }
-    private static DashboardChart Chart(DashboardViewModel dashboard, string title) => dashboard.Charts.Single(c => c.Title == title);
+    private static DashboardChart Chart(DashboardViewModel dashboard, string title) => dashboard.Charts.Charts.Single(c => c.Title == title);
 
     private static void Show(DashboardViewModel dashboard, string title)
     {
-        dashboard.GoToChartCommand.Execute(dashboard.Charts.ToList().FindIndex(c => c.Title == title));
-        Assert.Equal(title, dashboard.ChartTitle);
+        dashboard.Charts.GoToCommand.Execute(dashboard.Charts.Charts.ToList().FindIndex(c => c.Title == title));
+        Assert.Equal(title, dashboard.Charts.Title);
     }
 
     [Fact]

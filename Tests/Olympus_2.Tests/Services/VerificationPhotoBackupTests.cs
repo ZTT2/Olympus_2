@@ -63,6 +63,38 @@ public class VerificationPhotoBackupTests
     }
 
     [Fact]
+    public void Pruning_seals_a_plain_assets_zip_from_before_encryption_in_place()
+    {
+        using var db = TestDatabase.Create();
+        Reset();
+        try
+        {
+            AddPhoto(5, "a.jpg");
+            var backup = BackupService.CreateBackup(BackupService.ManualPrefix, new DateTime(2026, 11, 7, 10, 0, 0));
+            // The ZIP as 2.53.0 wrote it: the photo readable, no encrypted marker.
+            File.Delete(backup.AssetsPath);
+            using (var plain = System.IO.Compression.ZipFile.Open(backup.AssetsPath, System.IO.Compression.ZipArchiveMode.Create))
+            using (var stream = plain.CreateEntry("Shielding/Verifications/5/a.jpg").Open())
+                stream.Write(new byte[] { 1, 2, 3, 4 });
+
+            BackupService.Prune();
+
+            using var zip = System.IO.Compression.ZipFile.OpenRead(backup.AssetsPath);
+            Assert.NotNull(zip.GetEntry(BackupService.EncryptedEntry));
+            using var entry = zip.GetEntry("Shielding/Verifications/5/a.jpg")!.Open();
+            using var bytes = new MemoryStream();
+            entry.CopyTo(bytes);
+            Assert.True(AssetEncryption.IsSealed(bytes.ToArray()));
+            Assert.Equal(new byte[] { 1, 2, 3, 4 }, AssetEncryption.Open(AssetEncryption.Stored()!, bytes.ToArray(), "Shielding/Verifications/5/a.jpg"));
+            Assert.Empty(Directory.GetFiles(BackupService.Folder, "*.partial"));
+        }
+        finally
+        {
+            Reset();
+        }
+    }
+
+    [Fact]
     public void A_backup_without_photos_has_no_assets_file_and_pruning_removes_the_assets_with_their_backup()
     {
         using var db = TestDatabase.Create();

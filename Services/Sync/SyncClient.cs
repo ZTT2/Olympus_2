@@ -66,9 +66,12 @@ public sealed class SyncClient(SyncContext context)
     public async Task SignInAsync(string username, string password, string deviceName, CancellationToken cancel)
     {
         // A new resume key with each sign-in (D299): the service keeps the public half to let this device resume after a restore.
+        // The proof shows the service this computer holds the private half (it keeps a key only with one).
         var (publicKey, privateKey) = ResumeKeys.Create();
+        var resumeKeyProof = ResumeKeys.Sign(privateKey, ResumeKeys.RegistrationMessage(publicKey, username));
         using var response = await context.Http.PostAsJsonAsync("/auth/login",
-            new { username, password, deviceName, databaseEncrypted = context.DatabaseEncrypted, resumeKey = publicKey }, Json, cancel).ConfigureAwait(false);
+            new { username, password, deviceName, databaseEncrypted = context.DatabaseEncrypted, resumeKey = publicKey, resumeKeyProof }, Json, cancel)
+            .ConfigureAwait(false);
         await TakeTokensAsync(response, cancel).ConfigureAwait(false);
         context.Tokens.SaveResumeKey(privateKey);
     }
@@ -260,19 +263,32 @@ public sealed class SyncClient(SyncContext context)
     private async Task<bool> ResumeAsync(CancellationToken cancel)
     {
         if (context.Tokens.ResumeKey is not { } privateKey) return false;
-        string publicKey, signature;
-        var at = context.Time.GetUtcNow().ToUnixTimeSeconds();
+        string publicKey;
         try
         {
             publicKey = ResumeKeys.PublicKeyOf(privateKey);
-            signature = ResumeKeys.Sign(privateKey, publicKey, at);
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
             return false;   // an unreadable stored key: sign in again
         }
 
-        using var response = await context.Http.PostAsJsonAsync("/auth/resume", new { resumeKey = publicKey, at, signature }, Json, cancel)
+        // A one-time nonce, signed with the service identity this computer joined and the restore marker it is resuming after.
+        ResumeChallenge challenge;
+        using (var asked = await context.Http.PostAsync("/auth/resume/challenge", null, cancel).ConfigureAwait(false))
+        {
+            await EnsureOkAsync(asked, cancel).ConfigureAwait(false);
+            challenge = await asked.Content.ReadFromJsonAsync<ResumeChallenge>(Json, cancel).ConfigureAwait(false)
+                        ?? throw new SyncRefusedException("invalid_response", "The sync service sent an empty resume challenge.");
+        }
+
+        if (string.IsNullOrEmpty(challenge.ServiceId) || string.IsNullOrEmpty(challenge.RestoreId) || string.IsNullOrEmpty(challenge.Nonce))
+            throw new SyncRefusedException("invalid_response", "The sync service sent an incomplete resume challenge.");
+        if (SyncEngine.GetState(context, SyncEngine.ServiceIdKey) is { } joined && !string.Equals(joined, challenge.ServiceId, StringComparison.OrdinalIgnoreCase))
+            throw new SyncRefusedException("service_mismatch", "The service at this address is not the one this computer joined.");
+        var signature = ResumeKeys.Sign(privateKey, ResumeKeys.Message(publicKey, challenge.ServiceId, challenge.RestoreId, challenge.Nonce));
+
+        using var response = await context.Http.PostAsJsonAsync("/auth/resume", new { resumeKey = publicKey, nonce = challenge.Nonce, signature }, Json, cancel)
             .ConfigureAwait(false);
         // Only a refusal ends the sign-in. A throttled or unavailable service (429, a 5xx while a restored service starts)
         // throws here as any failed call does, keeping the refresh token and the resume key for the next run.
@@ -336,4 +352,6 @@ public sealed class SyncClient(SyncContext context)
     private sealed record FileCheckAnswer(IReadOnlyList<string>? Missing);
 
     private sealed record ErrorAnswer(string? Error);
+
+    private sealed record ResumeChallenge(string? ServiceId, string? RestoreId, string? Nonce);
 }

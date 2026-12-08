@@ -17,7 +17,9 @@ namespace Olympus_2.Services;
 /// key the installation has used stays in the keyring, and a restore keeps the keys of the database it replaces, so a
 /// restore of an older backup can still open newer asset copies. The asset folder's own files stay plain (owner decision of
 /// 8 Dec 2026): BitLocker or FileVault covers them, and Admin › Backups warns when the drive has neither.
-/// <para>Sealed form: <c>OLYA1</c>, the key id (4 bytes), nonce (12), tag (16), cipher text.</para>
+/// <para>Sealed form: <c>OLYA2</c>, the key id (4 bytes), nonce (12), tag (16), cipher text; the header and the file's context
+/// (where it belongs) are the associated data. Files sealed by 2.53.1 to 2.56.1 start <c>OLYA1</c> and bind the header only;
+/// they still open, and the asset backup seals them again in the current form.</para>
 /// </summary>
 public static class AssetEncryption
 {
@@ -27,46 +29,69 @@ public static class AssetEncryption
     /// <summary>The file-name ending of an encrypted copy in the asset backup.</summary>
     public const string EncryptedSuffix = ".olyenc";
 
-    private static ReadOnlySpan<byte> Magic => "OLYA1"u8;
-    private const int IdLength = 4, NonceLength = 12, TagLength = 16, KeyLength = 32;
-    private static readonly int HeaderLength = Magic.Length + IdLength + NonceLength + TagLength;
+    // OLYA1 (2.53.1) authenticates the header only; OLYA2 (2.56.2) also authenticates where the file belongs (its context:
+    // the asset's path, or the entry name in an assets ZIP), so sealed files can't be swapped for one another.
+    private static ReadOnlySpan<byte> MagicV1 => "OLYA1"u8;
+    private static ReadOnlySpan<byte> MagicV2 => "OLYA2"u8;
+    private const int MagicLength = 5, IdLength = 4, NonceLength = 12, TagLength = 16, KeyLength = 32;
+    private const int HeaderLength = MagicLength + IdLength + NonceLength + TagLength;
 
     /// <summary>How many bytes sealing adds to a file.</summary>
     public static int Overhead => HeaderLength;
 
     /// <summary>True when the bytes start like a sealed file.</summary>
-    public static bool IsSealed(ReadOnlySpan<byte> data) => data.Length >= HeaderLength && data[..Magic.Length].SequenceEqual(Magic);
+    public static bool IsSealed(ReadOnlySpan<byte> data) =>
+        data.Length >= HeaderLength && (data[..MagicLength].SequenceEqual(MagicV1) || data[..MagicLength].SequenceEqual(MagicV2));
 
-    /// <summary>Seals <paramref name="plain"/> with the newest key of <paramref name="keyring"/>.</summary>
-    public static byte[] Seal(Keyring keyring, ReadOnlySpan<byte> plain)
+    /// <summary>True when the bytes are sealed in the 2.53.1 form, which doesn't bind the file to its place.</summary>
+    public static bool IsFirstForm(ReadOnlySpan<byte> data) => data.Length >= MagicLength && data[..MagicLength].SequenceEqual(MagicV1);
+
+    /// <summary>The context of an asset by its path relative to the asset folder: '/'-separated, case ignored.</summary>
+    public static string PathContext(string relative) => relative.Replace('\\', '/').ToLowerInvariant();
+
+    private static byte[] AssociatedData(ReadOnlySpan<byte> header, string? context)
+    {
+        var extra = context is null ? 0 : System.Text.Encoding.UTF8.GetByteCount(context);
+        var data = new byte[header.Length + extra];
+        header.CopyTo(data);
+        if (context is not null) System.Text.Encoding.UTF8.GetBytes(context, data.AsSpan(header.Length));
+        return data;
+    }
+
+    /// <summary>Seals <paramref name="plain"/> with the newest key of <paramref name="keyring"/>, bound to <paramref name="context"/>.</summary>
+    public static byte[] Seal(Keyring keyring, ReadOnlySpan<byte> plain, string context)
     {
         var key = keyring.Newest;
         var output = new byte[HeaderLength + plain.Length];
         var span = output.AsSpan();
-        Magic.CopyTo(span);
-        IdOf(key).CopyTo(span[Magic.Length..]);
-        var nonce = span.Slice(Magic.Length + IdLength, NonceLength);
+        MagicV2.CopyTo(span);
+        IdOf(key).CopyTo(span[MagicLength..]);
+        var nonce = span.Slice(MagicLength + IdLength, NonceLength);
         RandomNumberGenerator.Fill(nonce);
-        var tag = span.Slice(Magic.Length + IdLength + NonceLength, TagLength);
+        var tag = span.Slice(MagicLength + IdLength + NonceLength, TagLength);
         using var aes = new AesGcm(key, TagLength);
-        aes.Encrypt(nonce, plain, span[HeaderLength..], tag, span[..(Magic.Length + IdLength)]);
+        aes.Encrypt(nonce, plain, span[HeaderLength..], tag, AssociatedData(span[..(MagicLength + IdLength)], context));
         return output;
     }
 
-    /// <summary>Opens a sealed file with whichever key of <paramref name="keyring"/> sealed it.</summary>
-    /// <exception cref="InvalidDataException">Not a sealed file, sealed by a key this keyring doesn't hold, or changed since.</exception>
-    public static byte[] Open(Keyring keyring, ReadOnlySpan<byte> sealedData)
+    /// <summary>
+    /// Opens a sealed file with whichever key of <paramref name="keyring"/> sealed it. A file in the current form opens only
+    /// with the <paramref name="context"/> it was sealed with; one in the 2.53.1 form ignores it.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Not a sealed file, sealed by a key this keyring doesn't hold, changed since, or sealed for another place.</exception>
+    public static byte[] Open(Keyring keyring, ReadOnlySpan<byte> sealedData, string context)
     {
         if (!IsSealed(sealedData)) throw new InvalidDataException("This file is not an encrypted Olympus asset.");
-        var id = sealedData.Slice(Magic.Length, IdLength).ToArray();
+        var id = sealedData.Slice(MagicLength, IdLength).ToArray();
         var key = keyring.Keys.FirstOrDefault(k => IdOf(k).AsSpan().SequenceEqual(id))
                   ?? throw new InvalidDataException("This file was encrypted by another Olympus installation; restore that installation's database backup first.");
         var plain = new byte[sealedData.Length - HeaderLength];
         try
         {
             using var aes = new AesGcm(key, TagLength);
-            aes.Decrypt(sealedData.Slice(Magic.Length + IdLength, NonceLength), sealedData[HeaderLength..],
-                sealedData.Slice(Magic.Length + IdLength + NonceLength, TagLength), plain, sealedData[..(Magic.Length + IdLength)]);
+            aes.Decrypt(sealedData.Slice(MagicLength + IdLength, NonceLength), sealedData[HeaderLength..],
+                sealedData.Slice(MagicLength + IdLength + NonceLength, TagLength), plain,
+                AssociatedData(sealedData[..(MagicLength + IdLength)], IsFirstForm(sealedData) ? null : context));
         }
         catch (AuthenticationTagMismatchException e)
         {
