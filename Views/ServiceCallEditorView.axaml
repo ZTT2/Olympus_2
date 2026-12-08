@@ -36,6 +36,23 @@
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                              PlaceholderText="The fault and what the vendor did" Text="{Binding Description}" />
                 </Grid>
+
+                <!-- The corrective action loop: the unit's follow-ups this call fixes -->
+                <TextBlock Classes="GroupLabel" Text="FOLLOW-UPS THIS CALL FIXES" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasFollowUps}"
+                           Text="This unit has no open follow-ups." />
+                <ItemsControl ItemsSource="{Binding FollowUps}" IsVisible="{Binding HasFollowUps}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FollowUpChoice">
+                            <CheckBox Margin="{DynamicResource ListRowMarginSm}" IsChecked="{Binding IsChecked}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                    <TextBlock Classes="Hint" Text="{Binding Detail}" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </ScrollViewer>
 

@@ -40,7 +40,7 @@ public class WorkStateAndChartsTests
     [Theory]
     [InlineData(DueState.UpToDate, false, false, false, WorkState.AwaitingRetest)]
     [InlineData(DueState.Overdue, false, false, false, WorkState.AwaitingRetest)]
-    [InlineData(DueState.Overdue, false, false, true, WorkState.AwaitingRetest)]            // wins over a calendar task
+    [InlineData(DueState.Overdue, false, false, true, WorkState.Scheduled)]                 // a booked retest (calendar task) is Scheduled
     [InlineData(DueState.Overdue, true, false, true, WorkState.BeingTested)]                // a draft wins
     [InlineData(DueState.UpToDate, false, true, false, WorkState.ReportBeingFinalized)]     // so does a report waiting for its signature
     public void A_failed_signed_session_without_a_retest_is_awaiting_retest(DueState due, bool draft, bool unsigned, bool task, WorkState expected)
