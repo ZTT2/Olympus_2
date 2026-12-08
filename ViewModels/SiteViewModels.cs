@@ -210,6 +210,7 @@ public partial class SiteVisitViewModel : ViewModelBase
         _sentDate = Day;
         InnerDialog.Register<Olympus_2.Views.SignTestView, SignTestViewModel>();
         InnerDialog.Register<Olympus_2.Views.SignCheckView, SignCheckViewModel>();
+        InnerDialog.Register<Olympus_2.Views.ReportEmailView, ReportEmailViewModel>();
         Reload();
     }
 
@@ -262,6 +263,7 @@ public partial class SiteVisitViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanSignAll));
         OnPropertyChanged(nameof(SignAllTip));
         OnPropertyChanged(nameof(CanMarkReportsSent));
+        OnPropertyChanged(nameof(CanEmailReports));
     }
 
     [RelayCommand]
@@ -315,7 +317,7 @@ public partial class SiteVisitViewModel : ViewModelBase
                 }
 
                 var saved = await ExportService.SaveAsync(anchor, "Export site visit report",
-                    $"{Olympus_2.Data.GlobalConfig.SafeFileName(Site.Name, "Site")}_site visit_{Day.ToIsoDay()}.pdf", ExportService.PdfFile,
+                    VisitReportFileName, ExportService.PdfFile,
                     () => CreateVisitPdfAsync(done));
                 if (saved is not null) Message = $"Visit report ({done.Count.Plural("test")}) saved: {saved}";
             }, "Could not create the visit report.") is { } failure)

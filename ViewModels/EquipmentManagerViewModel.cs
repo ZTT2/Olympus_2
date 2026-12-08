@@ -103,6 +103,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
         Dialog.Register<SignTestView, SignTestViewModel>();
         Dialog.Register<SignCheckView, SignCheckViewModel>();
+        Dialog.Register<ReportEmailView, ReportEmailViewModel>();
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<SiteVisitView, SiteVisitViewModel>();
         Dialog.Register<SiteSurveyView, SiteSurveyViewModel>();

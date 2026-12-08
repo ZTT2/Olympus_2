@@ -20,12 +20,19 @@ public partial class UnitTestingViewModel
     }
 
     /// <summary>The check before signing's dialog: Go back, Sign anyway (opens Sign Test) or Go to test on a line.</summary>
-    private void ShowSignCheck(TestSession session, IReadOnlyList<SignCheckItem> items)
+    private void ShowSignCheck(TestSession session, IReadOnlyList<SignCheckItem> items, Action? then = null)
     {
         var check = new SignCheckViewModel(_dialog, $"{session.TestType} of {session.TestDateDisplay} · {session.OverallResult}", items,
-            () => ShowSigner(session), testId => GoToTest(session.Id!.Value, testId));
-        _dialog.CreateDialog(check).Dismissible().Show();
+            () => ShowSigner(session, then), testId => GoToTest(session.Id!.Value, testId));
+        Check = check;
+        _dialog.CreateDialog(check).WithCancelCallback(() => Check = null).Dismissible().Show();
     }
+
+    /// <summary>Test seam: the Sign Test dialog while it is open.</summary>
+    internal SignTestViewModel? Signer { get; private set; }
+
+    /// <summary>Test seam: Check Before Signing while it is open.</summary>
+    internal SignCheckViewModel? Check { get; private set; }
 
     /// <summary>Opens the test session in the testing dialog on the named test, so a note can be added before signing.</summary>
     private void GoToTest(int sessionId, string testId)
