@@ -50,6 +50,10 @@ internal static class FastHeaderReader
     {
         0x00540016,   // Radiopharmaceutical Information Sequence
         0x0040A043,   // Concept Name Code Sequence (structured reports)
+        0x00283000,   // Modality LUT Sequence
+        0x00283010,   // VOI LUT Sequence
+        0x52009229,   // Shared Functional Groups Sequence (enhanced multi-frame rescale and window)
+        0x52009230,   // Per-frame Functional Groups Sequence
     };
 
     /// <summary>

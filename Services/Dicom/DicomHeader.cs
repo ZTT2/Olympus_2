@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Olympus_2.Models.Imaging;
+
 namespace Olympus_2.Services.Dicom;
 
 /// <summary>
@@ -100,4 +102,49 @@ public sealed record DicomImageInfo(
 {
     /// <summary>Patient Orientation (0020,0020), e.g. "L\F"; null when absent.</summary>
     public string? PatientOrientation { get; init; }
+
+    /// <summary>The Modality LUT Sequence's table, used instead of the rescale; null when absent.</summary>
+    public GreyscaleLut? ModalityLut { get; init; }
+
+    /// <summary>The first item of the VOI LUT Sequence; null when absent.</summary>
+    public GreyscaleLut? VoiLut { get; init; }
+
+    /// <summary>VOI LUT Function (0028,1056); Linear when absent or not known.</summary>
+    public VoiLutFunction VoiFunction { get; init; }
+
+    /// <summary>Every Window Center / Width pair with its explanation; <see cref="WindowCentre"/> / <see cref="WindowWidth"/> are the first.</summary>
+    public IReadOnlyList<HeaderWindow> Windows { get; init; } = Array.Empty<HeaderWindow>();
+
+    /// <summary>Presentation LUT Shape (2050,0020): "IDENTITY", "INVERSE", or null when absent.</summary>
+    public string? PresentationLutShape { get; init; }
+
+    /// <summary>
+    /// The per-frame rescale and window of an enhanced multi-frame object (Pixel Value Transformation and Frame VOI LUT
+    /// functional groups, per frame else shared), one entry per frame; null for other files.
+    /// </summary>
+    public IReadOnlyList<FramePixelValues>? Frames { get; init; }
+
+    /// <summary>The rescale slope (0 read as 1) and intercept of <paramref name="frame"/>: its own, else the file's.</summary>
+    public (double Slope, double Intercept) RescaleOf(int frame)
+    {
+        var own = Frames is { } f && frame >= 0 && frame < f.Count ? f[frame] : null;
+        var slope = own?.RescaleSlope ?? RescaleSlope;
+        return (slope == 0 ? 1 : slope, own?.RescaleIntercept ?? RescaleIntercept);
+    }
+
+    /// <summary>The rescale type of <paramref name="frame"/>: its own, else the file's.</summary>
+    public string? RescaleTypeOf(int frame) =>
+        (Frames is { } f && frame >= 0 && frame < f.Count ? f[frame].RescaleType : null) ?? RescaleType;
+
+    /// <summary>The windows of <paramref name="frame"/>: its own, else the file's.</summary>
+    public IReadOnlyList<HeaderWindow> WindowsOf(int frame) =>
+        Frames is { } f && frame >= 0 && frame < f.Count && f[frame].Windows.Count > 0 ? f[frame].Windows : Windows;
+
+    /// <summary>The VOI LUT Function of <paramref name="frame"/>: its own, else the file's.</summary>
+    public VoiLutFunction VoiFunctionOf(int frame) =>
+        (Frames is { } f && frame >= 0 && frame < f.Count ? f[frame].VoiFunction : null) ?? VoiFunction;
 }
+
+/// <summary>One frame's rescale and windows from the functional groups of an enhanced multi-frame object; null where the frame says nothing.</summary>
+public sealed record FramePixelValues(double? RescaleSlope, double? RescaleIntercept, string? RescaleType,
+    IReadOnlyList<HeaderWindow> Windows, VoiLutFunction? VoiFunction);

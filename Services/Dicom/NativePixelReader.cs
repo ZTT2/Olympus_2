@@ -22,6 +22,7 @@ internal static class NativePixelReader
         if (p.BitsAllocated != 16 && !(p.BitsAllocated == 8 && !info.Signed)) return null;
         if (info.BitsStored < 1 || info.BitsStored > p.BitsAllocated || p.HighBit != info.BitsStored - 1) return null;
         if (info.Rows <= 0 || info.Columns <= 0) return null;
+        if (info.ModalityLut is not null) return null;   // fo-dicom's path applies the table
         if (frameIndex < 0 || frameIndex >= Math.Max(1, header.FrameCount)) return null;
 
         var count = (long)info.Rows * info.Columns;
@@ -35,8 +36,7 @@ internal static class NativePixelReader
             if (!ReadExactly(open, header.FilePath, p.Offset + frameBytes * frameIndex, raw)) return null;
 
             var values = GC.AllocateUninitializedArray<float>((int)count);
-            var slope = info.RescaleSlope == 0 ? 1 : info.RescaleSlope;
-            var intercept = info.RescaleIntercept;
+            var (slope, intercept) = info.RescaleOf(frameIndex);
             if (p.BitsAllocated == 8) ConvertBytes(raw, values, info.BitsStored, slope, intercept);
             else if (info.Signed) ConvertSigned(MemoryMarshal.Cast<byte, short>(raw), values, p.HighBit, slope, intercept);
             else ConvertUnsigned(MemoryMarshal.Cast<byte, ushort>(raw), values, info.BitsStored, slope, intercept);

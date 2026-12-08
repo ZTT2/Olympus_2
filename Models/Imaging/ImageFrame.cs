@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Olympus_2.Models.Imaging;
 
@@ -43,7 +44,19 @@ public sealed class ImageFrame
     public double? HeaderWindowCentre { get; init; }
     public double? HeaderWindowWidth { get; init; }
 
-    /// <summary>True for MONOCHROME1 images (low values shown white). Values are not changed.</summary>
+    /// <summary>Every window of the header (the first is <see cref="HeaderWindowCentre"/> / <see cref="HeaderWindowWidth"/>); offered as presets.</summary>
+    public IReadOnlyList<HeaderWindow> HeaderWindows { get; init; } = Array.Empty<HeaderWindow>();
+
+    /// <summary>The header's VOI LUT Function, applied to its windows.</summary>
+    public VoiLutFunction HeaderVoiFunction { get; init; }
+
+    /// <summary>The header's VOI LUT (the first item of the VOI LUT Sequence); used when the header has no window.</summary>
+    public GreyscaleLut? HeaderVoiLut { get; init; }
+
+    /// <summary>
+    /// True when low values are shown white: MONOCHROME1, or Presentation LUT Shape INVERSE (which, when present, decides
+    /// alone). Values are not changed.
+    /// </summary>
     public bool InvertDisplay { get; init; }
 
     public bool IsColour => Rgb != null;
@@ -85,6 +98,7 @@ public sealed class ImageFrame
         {
             Rgb = rgb, Units = Units, InvertDisplay = InvertDisplay,
             HeaderWindowCentre = HeaderWindowCentre, HeaderWindowWidth = HeaderWindowWidth,
+            HeaderWindows = HeaderWindows, HeaderVoiFunction = HeaderVoiFunction, HeaderVoiLut = HeaderVoiLut,
         };
     }
 }

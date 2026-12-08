@@ -45,19 +45,19 @@ public static class DicomPixelLoader
     {
         var info = header.Image ?? throw new DicomPixelException("The file has no image.");
         return NativePixelReader.TryRead(header, info, frameIndex) is { } values
-            ? Frame(header, info, info.Columns, info.Rows, values, null)
+            ? Frame(header, info, frameIndex, info.Columns, info.Rows, values, null)
             : LoadWithFoDicom(header, frameIndex);
     }
 
     /// <summary>The frame when the fast reader can decode it, else null (nothing is thrown).</summary>
     internal static ImageFrame? TryLoadFast(DicomHeader header, int frameIndex) =>
         header.Image is { } info && NativePixelReader.TryRead(header, info, frameIndex) is { } values
-            ? Frame(header, info, info.Columns, info.Rows, values, null)
+            ? Frame(header, info, frameIndex, info.Columns, info.Rows, values, null)
             : null;
 
     /// <summary>The same, for the reader that already has the header and the open file.</summary>
     internal static ImageFrame? TryLoadFast(DicomHeader header, DicomImageInfo info, Microsoft.Win32.SafeHandles.SafeFileHandle open) =>
-        NativePixelReader.TryRead(header, info, 0, open) is { } values ? Frame(header, info, info.Columns, info.Rows, values, null) : null;
+        NativePixelReader.TryRead(header, info, 0, open) is { } values ? Frame(header, info, 0, info.Columns, info.Rows, values, null) : null;
 
     /// <summary>The fo-dicom decoder: every transfer syntax and pixel format, and the reference for the fast path.</summary>
     internal static ImageFrame LoadWithFoDicom(DicomHeader header, int frameIndex)
@@ -131,21 +131,46 @@ public static class DicomPixelLoader
                 values[i] = (float)(0.299 * ((c >> 16) & 0xFF) + 0.587 * ((c >> 8) & 0xFF) + 0.114 * (c & 0xFF));
             }
         }
+        else if (string.Equals(info.Photometric, "PALETTE COLOR", StringComparison.OrdinalIgnoreCase)
+                 && PaletteColour.Read(dataset, info.Signed) is { } palette)
+        {
+            // The stored value is an index into the palette: the colours go to Rgb, their luminance to Values.
+            rgb = new uint[w * h];
+            for (var i = 0; i < values.Length; i++)
+            {
+                var c = palette.Colour(pixels.GetPixel(i % w, i / w));
+                rgb[i] = c;
+                values[i] = (float)(0.299 * ((c >> 16) & 0xFF) + 0.587 * ((c >> 8) & 0xFF) + 0.114 * (c & 0xFF));
+            }
+        }
+        else if (info.ModalityLut is { } modalityLut)
+        {
+            for (var i = 0; i < values.Length; i++)
+                values[i] = modalityLut.Lookup(pixels.GetPixel(i % w, i / w));
+        }
         else
         {
-            var slope = info.RescaleSlope == 0 ? 1 : info.RescaleSlope;
-            var intercept = info.RescaleIntercept;
+            var (slope, intercept) = info.RescaleOf(frameIndex);
             for (var i = 0; i < values.Length; i++)
                 values[i] = (float)(pixels.GetPixel(i % w, i / w) * slope + intercept);
         }
 
-        return Frame(header, info, w, h, values, rgb);
+        return Frame(header, info, frameIndex, w, h, values, rgb);
     }
 
-    private static ImageFrame Frame(DicomHeader header, DicomImageInfo info, int w, int h, float[] values, uint[]? rgb)
+    private static ImageFrame Frame(DicomHeader header, DicomImageInfo info, int frameIndex, int w, int h, float[] values, uint[]? rgb)
     {
         var isCt = string.Equals(header.Modality, "CT", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(info.RescaleType, "HU", StringComparison.OrdinalIgnoreCase);
+                   || string.Equals(info.RescaleTypeOf(frameIndex), "HU", StringComparison.OrdinalIgnoreCase);
+        var windows = info.WindowsOf(frameIndex);
+        var firstWindow = windows.Count > 0 ? windows[0] : null;
+        // Presentation LUT Shape, when present, decides the polarity alone; otherwise MONOCHROME1 is shown inverted.
+        var inverse = info.PresentationLutShape switch
+        {
+            "INVERSE" => true,
+            "IDENTITY" => false,
+            _ => string.Equals(info.Photometric, "MONOCHROME1", StringComparison.OrdinalIgnoreCase),
+        };
         return new ImageFrame(w, h, values)
         {
             Rgb = rgb,
@@ -154,9 +179,12 @@ public static class DicomPixelLoader
             Position = info.Position,
             Orientation = info.Orientation,
             Units = isCt && rgb == null ? "HU" : string.Empty,
-            HeaderWindowCentre = info.WindowCentre,
-            HeaderWindowWidth = info.WindowWidth,
-            InvertDisplay = rgb == null && string.Equals(info.Photometric, "MONOCHROME1", StringComparison.OrdinalIgnoreCase),
+            HeaderWindowCentre = firstWindow?.Centre ?? info.WindowCentre,
+            HeaderWindowWidth = firstWindow?.Width ?? info.WindowWidth,
+            HeaderWindows = windows,
+            HeaderVoiFunction = info.VoiFunctionOf(frameIndex),
+            HeaderVoiLut = rgb == null ? info.VoiLut : null,
+            InvertDisplay = rgb == null && inverse,
         };
     }
 }
