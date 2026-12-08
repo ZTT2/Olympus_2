@@ -43,6 +43,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<SiteDocumentEditorView, SiteDocumentEditorViewModel>();
         Dialog.Register<SpecSheetView, SpecSheetViewModel>();
+        Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
         Toast = new ToastManager();
         Reload();
     }
@@ -517,12 +518,16 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
         PrimaryAction = WorkspaceAction.Of("Add Unit…", () => OpenUnitEditor(site, null), primary: true);
         SecondaryAction = WorkspaceAction.Of("Start Survey", () => OpenElsewhere?.Invoke(DashboardDestination.Survey(site.SiteID)));
-        MoreActions = new[]
+        var siteActions = new List<WorkspaceAction>
         {
             WorkspaceAction.Of("Edit Site…", () => OpenSiteEditor(site)),
             WorkspaceAction.Of("Contacts…", () => OpenContacts(site)),
-            WorkspaceAction.Of("Open in Equipment Manager", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.EquipmentManager, site.SiteID)))
+            WorkspaceAction.Of("Annual Summary…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Summary, (t, m) => NotifyUser(t, m)))
         };
+        if (ClientAccess.CanEdit(GlobalConfig.currentUser))
+            siteActions.Add(WorkspaceAction.Of("Regulatory Pack…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m))));
+        siteActions.Add(WorkspaceAction.Of("Open in Equipment Manager", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.EquipmentManager, site.SiteID))));
+        MoreActions = siteActions;
     }
 
     /// <summary>The crumb above a unit's title: back to its site.</summary>

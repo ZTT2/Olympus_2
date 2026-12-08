@@ -69,6 +69,8 @@ public class SiteWorkspaceViewModelTests
                 page.Tabs.Select(t => t.Label));
             Assert.Equal("Add Unit…", page.PrimaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
+            Assert.Equal(new[] { "Edit Site…", "Contacts…", "Annual Summary…", "Regulatory Pack…", "Open in Equipment Manager" },
+                page.MoreActions.Select(x => x.Label));
 
             // Units sit under unit-type group lines (not records) with each group's unit count, in name order.
             var groups = page.Nodes.Where(n => n.IsGroup && n.SiteId == site).ToList();
