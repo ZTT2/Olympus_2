@@ -54,7 +54,7 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithItemText<TestInstrument, string>("With", i => WithText(i))
             .WithItemText<TestInstrument, string>("Booked", i => BookedText(i))
             // The chip gets a width of its own so "Calibration expires soon" is never cut off at the right edge.
-            .WithItemTemplate<TestInstrument>("Status", i => StatusBadgeCell.Create(i.StatusText, StatusBadgeClass(i)), i => i.StatusText,
+            .WithItemTemplate<TestInstrument>("Status", StatusCell, i => i.StatusText,
                 TrimmedGridColumns.StatusChipWidth);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;
 
@@ -149,8 +149,10 @@ public partial class TestEquipmentViewModel : PageViewModel
     {
         var showRetired = ShowRetired;
         _ = Loading.Run("the test equipment",
-            () => (Instruments: InstrumentManager.GetInstruments(showRetired), Bookings: InstrumentBookings.GetActive(DateTime.Today)), data =>
+            () => (Instruments: InstrumentManager.GetInstruments(showRetired), Bookings: InstrumentBookings.GetActive(DateTime.Today),
+                Pending: PendingSync.Load()), data =>
         {
+            PendingSync.Use(data.Pending);
             var selectedId = Selected?.Id;   // read here, not captured: Retry runs this again later
             _bookings = data.Bookings;
             Items.ReplaceAll(data.Instruments);

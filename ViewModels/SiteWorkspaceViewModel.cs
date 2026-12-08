@@ -46,6 +46,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
         Dialog.Register<UnitTimelineView, UnitTimelineViewModel>();
         Toast = new ToastManager();
+        _pendingSync = new PendingSyncWatcher(ShowPendingSync, PendingTables);
         Reload();
     }
 
@@ -379,12 +380,14 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     private void LoadRecord((int Site, int? Unit) key)
     {
         Remember(key);
-        _ = RecordLoading.Run("the site's records", () => SiteWorkspaceData.ReadRecord(key.Site, key.Unit, DateTime.Today), record =>
+        _ = RecordLoading.Run("the site's records", () => (Record: SiteWorkspaceData.ReadRecord(key.Site, key.Unit, DateTime.Today), Pending: _pendingSync.Load()), read =>
         {
+            var record = read.Record;
             // A newer selection wins over a slow read.
             if (SelectedNode is { } now && now.Key != key) return;
             // A tab and row asked for another record (one that was replaced by a newer choice) are dropped.
             if (_pending is { } p && p.Key != key) _pending = null;
+            _pendingSync.Use(read.Pending);
             ShowRecord(record);
         });
     }

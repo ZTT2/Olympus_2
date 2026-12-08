@@ -144,6 +144,7 @@
                                                 <TextBlock Text="{Binding ChipText}" />
                                             </StackPanel>
                                         </Border>
+                                        <controls:NotSyncedBadge IsVisible="{Binding NotSynced}" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>

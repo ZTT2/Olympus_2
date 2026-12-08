@@ -125,6 +125,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Protocols = new UnitProtocolsViewModel(Dialog, IsReadOnly, NotifyUser);
         DesignsTab = new UnitDesignsViewModel(Dialog, IsReadOnly, NotifyUser, () => VisibleSelectedSite);
 
+        _pendingSync = new PendingSyncWatcher(ShowPendingSync, ["Sites", "Units"]);
+
         // Until the first load has worked the page is empty; a read-only page shows no site before then.
         ShowLoaded(IsReadOnly ? new HashSet<int>() : null, Array.Empty<Sites>(), Array.Empty<Units>());
         LoadSource();
@@ -391,9 +393,11 @@ public partial class EquipmentManagerViewModel : PageViewModel
             bool Show(int? siteId) => visible is null || (siteId is { } id && visible.Contains(id));
             return (Visible: visible,
                 Sites: EquipmentManager.GetSites().Where(s => Show(s.SiteID)).ToList(),
-                Units: EquipmentManager.GetUnits().Where(u => Show(u.SiteID)).ToList());
+                Units: EquipmentManager.GetUnits().Where(u => Show(u.SiteID)).ToList(),
+                Pending: _pendingSync.Load());
         }, loaded =>
         {
+            _pendingSync.Use(loaded.Pending);
             ShowLoaded(loaded.Visible, loaded.Sites, loaded.Units);
             LoadDueIntervals();
         });

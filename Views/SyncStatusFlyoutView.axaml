@@ -13,6 +13,7 @@
         <TextBlock Classes="PanelTitle" Text="Multi-user sync" />
         <TextBlock x:Name="StatusLabel" Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Label}" />
         <TextBlock x:Name="StatusDetails" Classes="Body" TextWrapping="Wrap" Text="{Binding Details}" />
+        <TextBlock x:Name="WaitingChanges" Classes="Hint" Text="{Binding WaitingText}" IsVisible="{Binding HasWaiting}" />
         <Button x:Name="SyncNowButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding SyncNowCommand}"
                 ToolTip.Tip="Sends this computer's changes and fetches everyone else's now">
             <StackPanel Classes="ButtonContent">

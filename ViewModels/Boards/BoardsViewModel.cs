@@ -160,18 +160,20 @@ public partial class BoardsViewModel : PageViewModel
         switch (tab?.Kind)
         {
             case BoardTabKind.Board:
-                _ = Loading.Run("the board", () => CalendarTaskRepository.GetBoardTasks(tab.BoardId, now), tasks =>
+                _ = Loading.Run("the board", () => (Tasks: CalendarTaskRepository.GetBoardTasks(tab.BoardId, now), Pending: PendingSync.Load()), read =>
                 {
                     if (!ReferenceEquals(tab, SelectedTab)) return;
-                    _tasks = tasks;
+                    PendingSync.Use(read.Pending);
+                    _tasks = read.Tasks;
                     ShowTasks();
                 });
                 break;
             case BoardTabKind.MyTasks:
-                _ = Loading.Run("your tasks", () => CalendarTaskRepository.GetTasksAssignedTo(user.UserId ?? -1, now), tasks =>
+                _ = Loading.Run("your tasks", () => (Tasks: CalendarTaskRepository.GetTasksAssignedTo(user.UserId ?? -1, now), Pending: PendingSync.Load()), read =>
                 {
                     if (!ReferenceEquals(tab, SelectedTab)) return;
-                    _tasks = tasks;
+                    PendingSync.Use(read.Pending);
+                    _tasks = read.Tasks;
                     ShowTasks();
                 });
                 break;
@@ -236,7 +238,7 @@ public partial class BoardsViewModel : PageViewModel
     }
 
     private BoardCardViewModel TaskCard(CalendarTask task, bool showBoard) =>
-        TaskCards.Create(task, CurrentUser, showBoard, OpenCardCommand, ApproveCardCommand);
+        TaskCards.Create(task, CurrentUser, showBoard, OpenCardCommand, ApproveCardCommand, notSynced: PendingSync.IsPending("CalendarTasks", task.Id));
 
     private void ShowPipeline()
     {

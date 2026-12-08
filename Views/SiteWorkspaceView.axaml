@@ -557,19 +557,21 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" SharedSizeGroup="RowActions" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
                                                 <TextBlock Classes="Secondary" IsVisible="{Binding HasSubtitle}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
-                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" VerticalAlignment="Center">
+                                            <controls:NotSyncedBadge Grid.Column="1" IsVisible="{Binding NotSynced}" />
+                                            <ItemsControl Grid.Column="2" ItemsSource="{Binding Cells}" VerticalAlignment="Center">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
                                             <!-- The row's own buttons (a test: Open Test, View Report) -->
-                                            <ItemsControl Grid.Column="2" ItemsSource="{Binding RowActions}" IsVisible="{Binding HasRowActions}" VerticalAlignment="Center">
+                                            <ItemsControl Grid.Column="3" ItemsSource="{Binding RowActions}" IsVisible="{Binding HasRowActions}" VerticalAlignment="Center">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>

@@ -91,13 +91,16 @@ public sealed partial class UnitTasksViewModel : ViewModelBase
     private void Read()
     {
         if (_unit?.id is not { } unitId) return;
-        _ = Loading.Run(What, () => (Boards: TaskBoardManager.GetBoards(includeClosed: true), Tasks: CalendarTaskRepository.GetTasksForUnit(unitId, DateTime.Now)),
+        _ = Loading.Run(What, () => (Boards: TaskBoardManager.GetBoards(includeClosed: true), Tasks: CalendarTaskRepository.GetTasksForUnit(unitId, DateTime.Now),
+                Pending: PendingSync.Load()),
             data =>
             {
                 if (_unit?.id != unitId) return;   // Retry runs this later: only the unit still selected is shown
                 _boards = data.Boards;
+                PendingSync.Use(data.Pending);
                 var user = CurrentUser;
-                Board.Show(TaskCards.ByType(data.Tasks, task => TaskCards.Create(task, user, showBoard: true, OpenCardCommand, null, showLink: false)));
+                Board.Show(TaskCards.ByType(data.Tasks, task => TaskCards.Create(task, user, showBoard: true, OpenCardCommand, null, showLink: false,
+                    notSynced: PendingSync.IsPending("CalendarTasks", task.Id))));
                 TaskCount = data.Tasks.Count;
                 IsLoaded = true;
             });

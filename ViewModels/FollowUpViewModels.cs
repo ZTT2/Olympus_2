@@ -29,6 +29,9 @@ public sealed class IssueRow
     /// <summary>The service call that fixes this follow-up (the corrective action loop), or null.</summary>
     public ServiceCall? ServiceCall { get; }
 
+    /// <summary>The follow-up changed on this computer and is not on the sync service yet (the Not synced badge).</summary>
+    public bool NotSynced { get; init; }
+
     /// <summary>The detail pane's Service call line: "Siemens · opened 2026-12-01 · closed 2026-12-03", or "None".</summary>
     public string ServiceCallText => ServiceCall is not { } call ? "None"
         : $"{call.Vendor} · opened {call.OpenedDisplay}" + (call.IsOpen ? " · open" : $" · closed {call.ClosedDisplay}");
@@ -362,9 +365,10 @@ public partial class FollowUpsViewModel : PageViewModel
             // Open and resolved: the Resolved folder and the timeline show both.
             var issues = TestIssues.Get(includeResolved: true);
             return (Issues: issues, Units: units, Sites: sites, Artifacts: ArtifactCounts(issues.Select(i => i.UnitId)),
-                Calls: LinkedServiceCalls(issues));
+                Calls: LinkedServiceCalls(issues), Pending: PendingSync.Load());
         }, data =>
         {
+            PendingSync.Use(data.Pending);
             var keep = Selected?.Issue.Id;   // read here, not captured: Retry runs this again later
             var edits = (Severity, Responsible, NotifiedDate, Resolution);
             var loaded = new List<IssueRow>();
@@ -373,7 +377,8 @@ public partial class FollowUpsViewModel : PageViewModel
                 data.Units.TryGetValue(issue.UnitId, out var unit);
                 var site = unit?.SiteID is { } sid && data.Sites.TryGetValue(sid, out var n) ? n : null;
                 var call = issue.ServiceCallId is { } callId ? data.Calls.GetValueOrDefault(callId) : null;
-                loaded.Add(new IssueRow(issue, unit, site, data.Artifacts.GetValueOrDefault(issue.Id), call));
+                loaded.Add(new IssueRow(issue, unit, site, data.Artifacts.GetValueOrDefault(issue.Id), call)
+                    { NotSynced = PendingSync.IsPending("TestIssues", issue.Id) });
             }
 
             _all = loaded;

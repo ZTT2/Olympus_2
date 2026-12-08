@@ -213,11 +213,12 @@ public partial class UnitTestingViewModel : ViewModelBase
                 var list = TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete).ToList();
                 foreach (var s in list)
                     s.Delivery = s.Id is { } sid && deliveries.TryGetValue(sid, out var d) ? d : null;
-                return list;
+                return (List: list, Pending: PendingSync.Load());
             },
-            sessions =>
+            read =>
             {
-                Sessions.ReplaceAll(sessions);
+                PendingSync.Use(read.Pending);
+                Sessions.ReplaceAll(read.List);
                 SessionCount = Sessions.Count;
                 OnPropertyChanged(nameof(CanMarkAllSent));
                 SelectedSession = null;

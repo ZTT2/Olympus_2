@@ -123,7 +123,19 @@ public partial class EquipmentManagerViewModel
         }
 
         return new SiteCard(s.SiteID!.Value, s.Name ?? string.Empty, FullAddress(s), s.State?.Trim(), s.FacilityName,
-            s.Shortcode, photo, units.Count.Plural("unit"), chip, kind);
+            s.Shortcode, photo, units.Count.Plural("unit"), chip, kind, _pendingSync.IsPending("Sites", s.SiteID));
+    }
+
+    // ------------------------------------------------------------- Not synced badges (site cards, unit rows)
+
+    /// <summary>The sites' and units' changes not on the sync service yet; read with each load and after each sync run.</summary>
+    private readonly PendingSyncWatcher _pendingSync;
+
+    /// <summary>A sync run finished: the cards and the unit rows show their badges again.</summary>
+    private void ShowPendingSync()
+    {
+        RebuildSiteGroups();
+        ApplyUnitFilter();
     }
 
     // ------------------------------------------------------------- due state (cards' chips, units' Status column)
@@ -146,9 +158,10 @@ public partial class EquipmentManagerViewModel
     /// <summary>The unit's status chip in the units list: up to date, N days overdue, due in N days.</summary>
     private Avalonia.Controls.Control UnitStatusCell(Units unit)
     {
-        if (_dueIntervals is not { } intervals) return new Avalonia.Controls.TextBlock();
+        var pending = _pendingSync.IsPending("Units", unit.id);
+        if (_dueIntervals is not { } intervals) return NotSyncedBadge.Cell(new Avalonia.Controls.TextBlock(), pending);
         var due = TestSchedule.Evaluate(unit, intervals, DateTime.Today);
-        return StatusBadgeCell.Create(due.StateText, UnitStatusClass(due));
+        return NotSyncedBadge.Cell(StatusBadgeCell.Create(due.StateText, UnitStatusClass(due)), pending);
     }
 
     private string? UnitStatusText(Units unit) =>

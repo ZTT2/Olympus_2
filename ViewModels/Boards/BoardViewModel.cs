@@ -61,6 +61,9 @@ public sealed partial class BoardCardViewModel : ObservableObject
     /// <summary>False for a card the signed-in account may not move: it is not dragged and its drops are refused.</summary>
     public bool CanMove { get; init; }
 
+    /// <summary>The card's record changed on this computer and is not on the sync service yet (the Not synced badge).</summary>
+    public bool NotSynced { get; init; }
+
     /// <summary>What the card stands for; only its owner reads it.</summary>
     public object? Tag { get; init; }
 

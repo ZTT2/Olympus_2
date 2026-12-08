@@ -117,6 +117,9 @@ public sealed record WorkspaceRow(string Key, string Title, string Subtitle, IRe
 {
     public bool HasSubtitle => !string.IsNullOrWhiteSpace(Subtitle);
 
+    /// <summary>The row's record changed on this computer and is not on the sync service yet (the Not synced badge).</summary>
+    public bool NotSynced { get; init; }
+
     /// <summary>Buttons at the end of the row (a test's Open and Report), so the common action needs no details pane.</summary>
     public IReadOnlyList<WorkspaceAction> RowActions => Actions ?? Array.Empty<WorkspaceAction>();
     public bool HasRowActions => RowActions.Count > 0;

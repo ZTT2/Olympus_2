@@ -18,7 +18,7 @@ public partial class UnitTestingViewModel
             .WithTrimmedText("Type", s => s.TestType, TrimmedGridColumns.Share(2))
             .WithTrimmedText("Physicist", s => s.Physicist, TrimmedGridColumns.Share());
         // Result and Signed are chips (Status is folded into Result as a Draft chip); Retest and Report stay narrow text columns.
-        AddChipColumn(source, "Result", ResultChip, s => s.Status == TestSession.Draft ? TestSession.Draft : s.OverallResult);
+        AddChipColumn(source, "Result", ResultCell, s => s.Status == TestSession.Draft ? TestSession.Draft : s.OverallResult);
         AddChipColumn(source, "Signed", SignedCell, s => s.IsSigned ? s.SignedBy : string.Empty);
         source
             .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; })

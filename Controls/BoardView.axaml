@@ -90,6 +90,7 @@
                                                         <Border Classes="StatusBadge Neutral" IsVisible="{Binding FlagIsNeutral}">
                                                             <TextBlock Text="{Binding Flag}" />
                                                         </Border>
+                                                        <controls:NotSyncedBadge IsVisible="{Binding NotSynced}" />
                                                     </WrapPanel>
                                                     <Border Grid.Column="1" Classes="Avatar" VerticalAlignment="Top" IsVisible="{Binding HasPerson}"
                                                             ToolTip.Tip="{Binding PersonName}">

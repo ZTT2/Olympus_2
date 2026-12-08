@@ -15,12 +15,13 @@ namespace Olympus_2.ViewModels.Boards;
 public static class TaskCards
 {
     /// <summary>
-    /// The card of <paramref name="task"/> for <paramref name="user"/>. With <paramref name="showBoard"/> its detail
+    /// The card of <paramref name="task"/> for <paramref name="user"/>; <paramref name="notSynced"/> shows its Not synced badge. With <paramref name="showBoard"/> its detail
     /// line starts with the board and column, for a view that mixes boards. <paramref name="approve"/> is offered on
     /// the card only to an administrator and only while the task awaits approval. <paramref name="showLink"/> is false
     /// where the view is already about the thing the task is linked to (a unit's own tasks).
     /// </summary>
-    public static BoardCardViewModel Create(CalendarTask task, User user, bool showBoard, ICommand? open, ICommand? approve, bool showLink = true)
+    public static BoardCardViewModel Create(CalendarTask task, User user, bool showBoard, ICommand? open, ICommand? approve, bool showLink = true,
+        bool notSynced = false)
     {
         var detail = string.Join(" · ", new[] { showBoard ? $"{task.BoardName}: {task.ColumnName}" : null, showLink ? task.LinkText : null }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -42,6 +43,7 @@ public static class TaskCards
             ActionCommand = canApprove ? approve : null,
             OpenCommand = open,
             Tag = task,
+            NotSynced = notSynced,
         };
     }
 

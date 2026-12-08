@@ -21,6 +21,7 @@ public enum ChipKind
 /// <param name="Photo">The site photo, or null for the placeholder.</param>
 /// <param name="CountText">The page's count for the site ("5 units", "3 designs").</param>
 /// <param name="ChipText">The chip's word ("1 overdue", "All up to date"); null for no chip.</param>
+/// <param name="NotSynced">The site changed on this computer and is not on the sync service yet (the Not synced badge).</param>
 public sealed record SiteCard(
     int Id,
     string Name,
@@ -31,7 +32,8 @@ public sealed record SiteCard(
     IImage? Photo,
     string CountText,
     string? ChipText,
-    ChipKind ChipKind)
+    ChipKind ChipKind,
+    bool NotSynced = false)
 {
     public bool HasPhoto => Photo is not null;
     public bool HasNoPhoto => Photo is null;

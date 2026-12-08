@@ -193,7 +193,7 @@ public sealed partial class SiteWorkspaceViewModel
         ListSummary = summary;
         Columns = columns;
         _detailFor = detailFor;
-        Rows.ReplaceAll(rows.Select(r => r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() }));
+        Rows.ReplaceAll(rows.Select(r => WithPendingSync(r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() })));
         ListEmptyTitle = emptyTitle;
         ListEmptyHint = emptyHint;
         ListFoot = foot;

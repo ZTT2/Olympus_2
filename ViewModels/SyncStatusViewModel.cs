@@ -99,6 +99,16 @@ public sealed partial class SyncStatusViewModel : ObservableObject, IDisposable
 
     public bool HasConflicts => ConflictCount > 0;
 
+    /// <summary>How many changes Sync Now would send (<see cref="PendingSyncChanges.CountWaiting"/>), read with the details.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWaiting), nameof(WaitingText))]
+    private int _waitingCount;
+
+    public bool HasWaiting => WaitingCount > 0;
+
+    /// <summary>The flyout's line above Sync Now: "3 changes waiting".</summary>
+    public string WaitingText => WaitingCount.Plural("change") + " waiting";
+
     /// <summary>"Synced 10:42 · 2 conflicts", "Syncing…", "Offline", "Sync problem", "Not synced yet".</summary>
     public string Label
     {
@@ -168,12 +178,14 @@ public sealed partial class SyncStatusViewModel : ObservableObject, IDisposable
         if (!IsVisible)
         {
             ConflictCount = 0;
+            WaitingCount = 0;
             Conflicts.Clear();
             HasConflictRows = false;
             return;
         }
 
         ConflictCount = SyncConflictList.CountFor(cs, user?.Username, user?.IsAdministrator == true);
+        WaitingCount = PendingSyncChanges.CountWaiting(cs, user?.Username);
         if (finished is null && _scheduler.Running)
         {
             State = SyncIndicatorState.Syncing;
