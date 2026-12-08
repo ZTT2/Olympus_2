@@ -62,12 +62,12 @@ public class SyncSchemaTests
         // and the five simulation tables (D90) in each count but the children;
         // and the five Sim Med tables (D152): four records with a Uid from the sync step and one child (SimMedRunTrainees); SimulatedStudies and SimulationReconstructions
         // declare their own Uid, so only Phantoms, SimulatedUnits and UserSimulationSettings are in UidTables
-        Assert.Equal(67, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), DoseNotificationLevels, TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions, ServiceCalls and ReportDeliveries (ADD-010), ReferenceComponents and UnitComponents (D117), ReleaseItemTemplates (D141), SiteDocuments (D245), SimRadScanScores (D270, local only), ClinicalProtocols, CbtNodes
+        Assert.Equal(68, SyncSchema.Tables.Count);                                   // 39 in the design plus PracticeBrand (OLY-50), DoseNotificationLevels, TestLibrary and UserReleaseNotices, ReportTemplates and ReportTemplateVersions, ServiceCalls and ReportDeliveries (ADD-010), ReferenceComponents and UnitComponents (D117), ReleaseItemTemplates (D141), SiteDocuments (D245), SimRadScanScores (D270, local only), ClinicalProtocols, CbtNodes, StandardFindings
         Assert.Equal(18, SyncSchema.Tables.Count(t => t.IsChild));                   // aggregate children get no Uid (§4.1); UserReleaseNotices and ReleaseItemTemplates are two
-        Assert.Equal(49, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents, ClinicalProtocols
-        Assert.Equal(44, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents, ClinicalProtocols; ImageSeries and ImageAnnotations have one
+        Assert.Equal(50, SyncSchema.Tables.Count(t => t.IsRecord));                  // conflict units: 24 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents, ClinicalProtocols
+        Assert.Equal(45, SyncSchema.UidTables.Count());                              // 22 in the design plus PracticeBrand, ServiceCalls and ReportDeliveries, ReferenceComponents and UnitComponents, ClinicalProtocols; ImageSeries and ImageAnnotations have one
         Assert.DoesNotContain(SyncSchema.UidTables, t => t.Name is "ImageSeries" or "ImageAnnotations" or "SimulatedStudies" or "SimulationReconstructions" or "SimRadScanScores");
-        Assert.Equal(23, SyncSchema.Version);                                        // 23: client dashboard filters and client-hidden columns (ADD-014); 22: CbtNodes.Icon; 21: CbtNodes; 20: component seed marker syncs (D282); 19: ClinicalProtocols; 7: QcChecks.WorkingDays (D128); 8: TestSessions.FormulaRules (WP-69); 9: ReleaseItemTemplates (D141); 10: ShieldingDesigns group A, JSON paths (D145); 11: client row filters, RefuseLockedDelete (D147); 12: Sim Med storage (D152); 13: seed markers sync (D166); 14: a child row's own Uid travels (D200); 15: DoseNotificationLevels; 17: SimRadScanScores local only (D270); 18: Units service status and lifecycle fields
+        Assert.Equal(24, SyncSchema.Version);                                        // 24: StandardFindings; 23: client dashboard filters and client-hidden columns (ADD-014); 22: CbtNodes.Icon; 21: CbtNodes; 20: component seed marker syncs (D282); 19: ClinicalProtocols; 7: QcChecks.WorkingDays (D128); 8: TestSessions.FormulaRules (WP-69); 9: ReleaseItemTemplates (D141); 10: ShieldingDesigns group A, JSON paths (D145); 11: client row filters, RefuseLockedDelete (D147); 12: Sim Med storage (D152); 13: seed markers sync (D166); 14: a child row's own Uid travels (D200); 15: DoseNotificationLevels; 17: SimRadScanScores local only (D270); 18: Units service status and lifecycle fields
         Assert.Equal(SyncSchema.Tables.Count, SyncSchema.Tables.Select(t => t.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
@@ -174,7 +174,8 @@ public class SyncSchemaTests
         Assert.Equal(new[]
         {
             "DefaultReleaseID", "SuiteSeedCompleted", "PracticeDefaultsCompleted", "PracticeMakeTemplatesCompleted", "PracticeShotTableCompleted",
-            "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion"
+            "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion",
+            "StandardFindingsSeedCompleted"
         }, SyncSchema.Find("AppSettings")!.SyncedKeys!.ToArray());
         Assert.DoesNotContain("SuiteSeedLastError", SyncSchema.Find("AppSettings")!.SyncedKeys!);
         Assert.Equal(SyncGroup.LockedRecords, SyncSchema.Find("TestResults")!.Group);      // a child follows its root

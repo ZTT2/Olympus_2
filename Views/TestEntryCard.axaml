@@ -122,6 +122,10 @@
                                 ToolTip.Tip="Add a note to this test (shown on the report)" Command="{Binding AddNoteCommand}">
                             <LucideIcon Kind="NotebookPen" />
                         </Button>
+                        <!-- A failed test: insert a standard finding and recommendation into the notes -->
+                        <Panel VerticalAlignment="Center" IsVisible="{Binding ShowFindingPicker}">
+                            <views:StandardFindingPicker Compact="True" DataContext="{Binding FindingPicker}" />
+                        </Panel>
                         <CheckBox VerticalAlignment="Center" Content="Not performed"
                                   IsEnabled="{Binding CanEdit}" IsChecked="{Binding NotPerformed}" />
                     </StackPanel>

@@ -150,6 +150,7 @@ public static class DatabaseSchema
         Models.Cbt.CbtLibrary.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
+        StandardFindings.CreateTables();
         PracticeBrandManager.CreateTables();
         Models.Imaging.ImageSeriesManager.CreateTables();
         Models.Imaging.WindowPresetManager.CreateTables();
@@ -175,6 +176,9 @@ public static class DatabaseSchema
         // among the models are linked straight away.
         ReferenceComponentSeeder.Run();
         if (ReferenceModelSeeder.Run() > 0) LinkUnitsToReferenceModels();
+
+        // The starter standard findings, once, into an empty table (needs AppSettings for its marker, like the seeders above).
+        StandardFindings.Seed();
     }
 
     private static bool? _suiteSeedPending;

@@ -444,6 +444,9 @@
                             <TextBox shadUi:ControlAssist.Label="Session notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                      PlaceholderText="Findings, recommendations or anything the client should know"
                                      IsReadOnly="{Binding IsReadOnly}" Text="{Binding SessionNotes}" />
+                            <Panel HorizontalAlignment="Left" IsVisible="{Binding ShowSessionFindingPicker}">
+                                <views:StandardFindingPicker DataContext="{Binding SessionFindingPicker}" />
+                            </Panel>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

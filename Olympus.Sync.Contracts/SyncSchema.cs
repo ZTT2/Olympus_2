@@ -187,7 +187,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 23;  // 23: client row filters on CalendarTasks (planned visits) and TestIssues (follow-ups the site was told about), client-hidden columns and CalendarTaskAttachments, the client-dashboard decision; 22: CbtNodes.Icon, Color and Format (a CBT section's icon and colour, a text's format, D288); 21: CbtNodes (the CBT library: Medical and Physics sections and content blocks, their files in Cbt/); 20: the built-in component seed marker (ReferenceComponentSeedVersion) syncs, D282; 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
+    public const int Version = 24;  // 24: StandardFindings (the practice's standard findings and recommendations) and its seed marker StandardFindingsSeedCompleted; 23: client row filters on CalendarTasks (planned visits) and TestIssues (follow-ups the site was told about), client-hidden columns and CalendarTaskAttachments, the client-dashboard decision; 22: CbtNodes.Icon, Color and Format (a CBT section's icon and colour, a text's format, D288); 21: CbtNodes (the CBT library: Medical and Physics sections and content blocks, their files in Cbt/); 20: the built-in component seed marker (ReferenceComponentSeedVersion) syncs, D282; 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -264,7 +264,8 @@ public static class SyncSchema
         ["CalendarTask"] = "CalendarTasks", ["UnitReport"] = "UnitReports", ["TaskBoard"] = "TaskBoards", ["ServiceCall"] = "ServiceCalls", ["ClinicalProtocol"] = "ClinicalProtocols", ["ImageSeries"] = "ImageSeries", ["TestSuite"] = "TestSuites",
         ["TestSuiteVersion"] = "TestSuiteVersions", ["Release"] = "Releases", ["ReportTemplateVersion"] = "ReportTemplateVersions",
         ["Phantom"] = "Phantoms", ["SimulatedUnit"] = "SimulatedUnits", ["SimulatedStudy"] = "SimulatedStudies",
-        ["SimMedScenario"] = "SimMedScenarios", ["SimMedDrug"] = "SimMedDrugs", ["SimMedComorbidity"] = "SimMedComorbidities", ["SimMedRun"] = "SimMedRuns", ["CbtNode"] = "CbtNodes"
+        ["SimMedScenario"] = "SimMedScenarios", ["SimMedDrug"] = "SimMedDrugs", ["SimMedComorbidity"] = "SimMedComorbidities", ["SimMedRun"] = "SimMedRuns", ["CbtNode"] = "CbtNodes",
+        ["StandardFinding"] = "StandardFindings"
     }.ToFrozenDictionary();
 
     // ------------------------------------------------------------------ the catalogue
@@ -389,6 +390,9 @@ public static class SyncSchema
                 note: "The CBT library (the CBT-library decision): each section and content block is its own record; ParentID is null at the top of " +
                       "a library. Staff pull it; client accounts never see CBT."),
             Root("TestIntervals", B, "Modality# IntervalMonths", natural: new[] { "Modality" }, clientRows: "1 = 1"),
+            Root("StandardFindings", B, "ID# Title Finding Recommendation Modality TestPattern Active CreatedDate ModifiedDate",
+                note: "The practice's standard findings: finding and recommendation text the testing dialog offers for a failed test's notes. " +
+                      "Written by physicists and administrators; client accounts do not pull it. The starter set's Uids are deterministic by seed key."),
             Root("DoseNotificationLevels", B, "ExamType# Levels", natural: new[] { "ExamType" },
                 note: "Practice-wide dose notification levels, one row per exam type (the notification-levels decision); Levels holds \"; \"-joined invariant numbers. " +
                       "Set by administrators; client accounts do not pull it. Deterministic Uid by exam type."),
@@ -539,7 +543,8 @@ public static class SyncSchema
                 syncedKeys: new[]
                 {
                     "DefaultReleaseID", "SuiteSeedCompleted", "PracticeDefaultsCompleted", "PracticeMakeTemplatesCompleted", "PracticeShotTableCompleted",
-                    "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion"
+                    "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion",
+                    "StandardFindingsSeedCompleted"
                 },
                 clientRows: "1 = 1",
                 note: "Only the listed keys sync: the default release and the seed markers, which say what the shared data already holds, so a " +
