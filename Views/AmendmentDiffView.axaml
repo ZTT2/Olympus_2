@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.AmendmentDiffView"
+             x:DataType="vm:AmendmentDiffViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Compare Versions: two version pickers, the amendments between them (who, when, why), then one line per change:
+         test, what changed, before → after, and the amendment that changed it. Read-only; Esc or Close shuts it. -->
+    <UserControl.Styles>
+        <!-- A result status that changed (Fail to Pass) stands out from the other changes -->
+        <Style Selector="SelectableTextBlock.StatusChange">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Hint}" CloseCommand="{Binding CloseCommand}" />
+                <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="From"
+                              ItemsSource="{Binding Versions}" SelectedItem="{Binding FromVersion}" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="To"
+                              ItemsSource="{Binding Versions}" SelectedItem="{Binding ToVersion}" />
+                </Grid>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+                <Border Classes="Callout Warning" IsVisible="{Binding HasNote}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Note}" />
+                </Border>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasAmendments}">
+                    <TextBlock Classes="GroupLabel" Text="AMENDMENTS" />
+                    <Rectangle Classes="HDivider" />
+                    <ItemsControl ItemsSource="{Binding Amendments}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AmendmentRow">
+                                <StackPanel Spacing="2" Margin="{DynamicResource InsetRowPadding}">
+                                    <TextBlock Classes="Body" Text="{Binding Title}" />
+                                    <TextBlock Classes="Secondary" Text="{Binding Reason}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasChanges}">
+                    <TextBlock Classes="GroupLabel" Text="CHANGES" />
+                    <Rectangle Classes="HDivider" />
+                    <Grid ColumnDefinitions="3*,2*,2*,Auto,2*,2*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource InsetRowPadding}">
+                        <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Test" />
+                        <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Changed" />
+                        <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Before" />
+                        <TextBlock Grid.Column="4" Classes="FieldLabel" Text="After" />
+                        <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Amendment" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Changes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AmendmentChangeRow">
+                                <Grid ColumnDefinitions="3*,2*,2*,Auto,2*,2*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource InsetRowPadding}">
+                                    <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Test}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Item}" TextWrapping="Wrap" />
+                                    <SelectableTextBlock Grid.Column="2" Classes="Secondary" Text="{Binding Before}" TextWrapping="Wrap" />
+                                    <LucideIcon Grid.Column="3" Kind="ArrowRight" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedColor}" />
+                                    <SelectableTextBlock Grid.Column="4" Classes="Body" Classes.StatusChange="{Binding IsStatus}"
+                                                         Text="{Binding After}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="5" Classes="Hint" Text="{Binding ChangedIn}" TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Classes="EmptyState" IsVisible="{Binding ShowNoChanges}">
+                    <LucideIcon Kind="GitCompare" />
+                    <TextBlock Text="No differences between these versions" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

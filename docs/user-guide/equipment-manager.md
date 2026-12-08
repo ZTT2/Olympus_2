@@ -92,7 +92,7 @@ When your tests change, Olympus shows a window titled **What changed in your tes
 1. Select a completed test and click **Sign**.
 2. In the **Sign Test** dialog, check **Physicist \*** and **Credentials \*** (for example MS, DABR). They are filled in from your account.
 3. Click **Sign and Lock**. Olympus shows "Test signed by <name>".
-4. A signed test is locked. To change it later, open it ("Amend Signed Test"), enter the **Reason for amendment \***, and click **Save Amendment**. The change is recorded as a new version.
+4. A signed test is locked. To change it later, open it ("Amend Signed Test"), enter the **Reason for amendment \***, and click **Save Amendment**. The change is recorded as a new version. To see what an amendment changed, choose **Compare with signed version** in the test's **⋯** or right-click menu (or **Compare with Signed Version** at the top of the testing dialog): it lists each reading, result, status and note before and after, with who amended it, when and why. Pick any two versions in **From** and **To**.
 
 ## Check performance and compare with other units
 - **Performance** tab: summary tiles (for example "Completed tests", "Latest within limits"), a **Results over time** chart for the test you choose in the drop-down, and a **RESULTS BY TEST** table with Limits, Latest, Status, Average, Std dev, Tests and Within limits.

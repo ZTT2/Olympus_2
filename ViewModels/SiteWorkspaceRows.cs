@@ -193,9 +193,13 @@ public sealed record OverviewCard(
     string EmptyText,
     IRelayCommand? ViewAll = null,
     IReadOnlyList<WorkspaceSpecSection>? Sections = null,
-    IRelayCommand? Expand = null)
+    IRelayCommand? Expand = null,
+    string? ViewAllText = null)
 {
     public bool HasViewAll => ViewAll is not null;
+
+    /// <summary>The View All button's text ("View Timeline" on a unit's Activity card).</summary>
+    public string ViewAllLabel => ViewAllText ?? "View All";
     public bool HasItems => Items.Count > 0;
     public bool HasFacts => Facts.Count > 0;
     public bool HasEvents => Events.Count > 0;

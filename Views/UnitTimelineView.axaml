@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.UnitTimelineView"
+             x:DataType="vm:UnitTimelineViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- The unit timeline: filter chips (one on at a time), then every event by year, newest first. A click on an event
+         closes the dialog and opens it (the test or follow-up on its tab, the service log, the unit it names). Esc or Close shuts it. -->
+    <UserControl.Styles>
+        <!-- A clickable event line, as on the Activity card of the Site Workspace -->
+        <Style Selector="Button.CardLine">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource SmCornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.CardLine:pointerover">
+            <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        </Style>
+    </UserControl.Styles>
+
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Hint}" CloseCommand="{Binding CloseCommand}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <ItemsControl Grid.Column="0" ItemsSource="{Binding Filters}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TimelineFilter">
+                                <Button Classes="Outline Segment" Classes.Active="{Binding IsActive}" Content="{Binding Label}"
+                                        Command="{Binding Select}" AutomationProperties.Name="{Binding Label}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
+                </Grid>
+            </StackPanel>
+        </shadUi:Card.Header>
+
+        <Panel>
+            <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding HasEvents}">
+                <ItemsControl ItemsSource="{Binding Years}" Margin="{DynamicResource ScrollGutterMargin}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TimelineYear">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                                <Rectangle Classes="HDivider" />
+                                <ItemsControl ItemsSource="{Binding Events}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ActivityEvent">
+                                            <Button Classes="CardLine" Command="{Binding Go}" AutomationProperties.Name="{Binding What}">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <LucideIcon Grid.Column="0" Kind="{Binding Icon}" Width="{DynamicResource IconSizeSm}"
+                                                                Height="{DynamicResource IconSizeSm}" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                                Foreground="{DynamicResource MutedColor}" />
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <TextBlock Classes="Body" Text="{Binding What}" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="Secondary" Text="{Binding Where}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding WhenText}" />
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Classes="EmptyState" IsVisible="{Binding IsEmpty}">
+                <LucideIcon Kind="Clock" />
+                <TextBlock Text="Nothing recorded for this unit yet" />
+            </StackPanel>
+        </Panel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

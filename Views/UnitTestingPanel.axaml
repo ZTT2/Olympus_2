@@ -115,6 +115,13 @@
                                         <LucideIcon Kind="Mail" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem Header="Compare with signed version" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanCompareVersions}"
+                                          ToolTip.Tip="What the amendments of the selected signed test changed: each reading, result and note, before and after, with who, when and why" ToolTip.ShowOnDisabled="True"
+                                          Command="{Binding CompareVersionsCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="GitCompare" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="View suite" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanViewSuite}"
                                           ToolTip.Tip="{Binding ViewSuiteTip}" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding ViewSuiteCommand}">
@@ -190,6 +197,11 @@
                     <MenuItem Header="Email Report…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanEmailReport}" Command="{Binding EmailReportCommand}" CommandParameter="{Binding #TestMoreButton}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="Mail" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Compare with signed version" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanCompareVersions}" Command="{Binding CompareVersionsCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="GitCompare" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="View suite" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanViewSuite}" Command="{Binding ViewSuiteCommand}">

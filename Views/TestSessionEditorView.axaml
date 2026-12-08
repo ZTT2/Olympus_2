@@ -55,8 +55,18 @@
             <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
             <!-- This test changed on another computer while open (3b W6) -->
             <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
-            <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding ProtocolText}"
-                       ToolTip.Tip="{Binding ProtocolFile}" />
+            <!-- The protocol line; on an amended signed test, Compare with Signed Version at its right -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ProtocolText}"
+                           ToolTip.Tip="{Binding ProtocolFile}" />
+                <Button Grid.Column="1" Classes="Ghost" IsVisible="{Binding CanCompareVersions}" Command="{Binding CompareVersionsCommand}"
+                        ToolTip.Tip="What the amendments changed since this test was signed: each reading, result and note, before and after">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="GitCompare" />
+                        <TextBlock Text="Compare with Signed Version" />
+                    </StackPanel>
+                </Button>
+            </Grid>
             <Border Classes="Callout Warning" IsVisible="{Binding HasProtocolProblem}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
                     <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />

@@ -79,6 +79,9 @@ public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId
     /// <summary>The Equipment Manager's Test Results tab (the unit tab a test search result opens).</summary>
     public const int TestResultsTab = 1;
 
+    /// <summary>The Equipment Manager's Service Log tab (a service call of the unit timeline opens it).</summary>
+    public const int ServiceLogTab = 6;
+
     /// <summary>
     /// Start test: the unit on the Equipment Manager's Test Results tab with the testing dialog open on a new test session
     /// (<see cref="UnitTestingViewModel.StartNewTest"/>); Cancel leaves the unit's Test Results tab on screen.
