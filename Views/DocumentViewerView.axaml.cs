@@ -20,7 +20,7 @@ public partial class DocumentViewerView : UserControl
 {
     private const double SmallestDocumentAreaHeight = 480;
     // What the dialog keeps clear of the window: its own header, footer and padding plus a margin above and below, and a margin at each side.
-    private const double DialogChromeHeight = 280;
+    private const double DialogChromeHeight = 330;
     private const double WindowSideMargins = 96;
     private const double SmallestDialogWidth = 720;
     // A PDF and a Word page are 880 wide at 100 % (the Width of their pages in DocumentViewerView.axaml: change both together); a PDF opens at the largest zoom that fits the document area.
@@ -95,6 +95,14 @@ public partial class DocumentViewerView : UserControl
         var height = Math.Max(SmallestDocumentAreaHeight, window.Height - DialogChromeHeight);
         DocumentArea.Height = height;
         DocumentArea.MaxHeight = height;
+    }
+
+    /// <summary>The toolbar's Fit Width (RES-07): the zoom at which the page fills the width of the document area.</summary>
+    private void OnFitWidthClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_viewModel is not { } viewer || DocumentScroll.Bounds.Width <= 0) return;
+        var fits = (DocumentScroll.Bounds.Width - PageSideMargins) / PageWidth * 100;
+        viewer.Zoom = Math.Clamp(Math.Floor(fits), DocumentViewerViewModel.MinZoom, DocumentViewerViewModel.MaxZoom);
     }
 
     /// <summary>Once, when a PDF first shows: the largest zoom step up to 150 % at which the page still fits the width of the document area.</summary>

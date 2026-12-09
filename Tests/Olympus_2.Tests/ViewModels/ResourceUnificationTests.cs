@@ -140,6 +140,43 @@ public class ResourceUnificationTests
         Assert.Contains(rows.Skip(at), r => r is LibraryGroupHeading { Label: "Documents" });
     }
 
+    [AvaloniaFact]
+    public async Task The_viewer_renders_the_pages_either_side_ahead_and_jumps_to_a_typed_page()
+    {
+        var path = Path.Combine(TestEnvironment.Root, $"prefetch {Guid.NewGuid():N}.pdf");
+        await File.WriteAllBytesAsync(path, DocumentViewerTests.Pdf(5));
+        using var viewer = new DocumentViewerViewModel(new ShadUI.DialogManager(), "Five pages", path);
+        await viewer.LoadAsync();
+        Assert.Equal("of 5", viewer.PageCountText);
+
+        await WaitFor(() => viewer.PrefetchedPages.Contains(2));
+        Assert.Equal("Page 2 ready", viewer.ReadyText);
+
+        await viewer.NextPageCommand.ExecuteAsync(null);   // page 2 was ready: it shows, and pages 1 and 3 are kept ready
+        Assert.Equal(2, viewer.PageNumber);
+        await WaitFor(() => viewer.PrefetchedPages.SequenceEqual(new[] { 1, 3 }));
+        Assert.Equal("Pages 1 and 3 ready", viewer.ReadyText);
+
+        viewer.PageEntry = "5";
+        await viewer.GoToEnteredPageCommand.ExecuteAsync(null);
+        Assert.Equal(5, viewer.PageNumber);
+        await WaitFor(() => viewer.PrefetchedPages.SequenceEqual(new[] { 4 }));   // pages far from 5 were let go
+
+        viewer.PageEntry = "99";   // out of range: the box shows the page again
+        await viewer.GoToEnteredPageCommand.ExecuteAsync(null);
+        Assert.Equal("5", viewer.PageEntry);
+
+        static async Task WaitFor(Func<bool> done)
+        {
+            for (var i = 0; i < 200 && !done(); i++)
+            {
+                await Task.Delay(25);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+            Assert.True(done());
+        }
+    }
+
     [Fact]
     public void Completeness_reads_as_a_pill_with_a_word()
     {
