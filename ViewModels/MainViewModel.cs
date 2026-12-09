@@ -166,6 +166,7 @@ public partial class MainViewModel : PageViewModel
             h.ResetSearch();
             h.ForgetKeptPages();                               // the last account's kept pages (page lifetime)
             h.SignOut ??= () => LogoutCommand.Execute(null);   // the search box's Sign out action
+            h.NotificationCentre.ReadAgainAtNextPage();        // the bell reads at the start page (SHL-03)
             h.ShowStartPage();
             h.SyncStatus.Refresh();
         }

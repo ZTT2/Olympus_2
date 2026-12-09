@@ -14,8 +14,9 @@ namespace Olympus_2.ViewModels.Notifications;
 /// The notification centre: the bell in the shell's header, its unread count and its flyout of notifications grouped by kind
 /// (<see cref="NotificationBuilder"/>), each with Open, and Mark all read. For administrators and physicists only (clients and
 /// trainees get no bell). Read state and the daily summary setting are kept per account on this computer
-/// (<see cref="NotificationStateStore"/>). It reads again when a page opens and every <see cref="RefreshInterval"/>, off the UI
-/// thread, and shows the day's summary toast once (<see cref="DailySummary"/>). No reference to the shell (D52): Open is an event.
+/// (<see cref="NotificationStateStore"/>). It reads at the first page of a sign-in, when the bell opens, every
+/// <see cref="RefreshInterval"/> and after each sync run (SHL-03), off the UI thread, and shows the day's summary toast once
+/// (<see cref="DailySummary"/>). No reference to the shell (D52): Open is an event.
 /// </summary>
 public sealed partial class NotificationCentreViewModel : ObservableObject
 {
@@ -122,6 +123,24 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         ShowDailySummaryIfDue(userId, now);
     }
 
+    /// <summary>The account the last read was started for (<see cref="RefreshForSignInAsync"/>).</summary>
+    private int? _readStartedFor;
+
+    /// <summary>
+    /// A page opened (SHL-03): reads only when nothing has been read for the signed-in account yet (its first page after sign-in).
+    /// Otherwise the bell keeps its count until it is opened, the timer ticks or a sync run ends.
+    /// </summary>
+    public Task RefreshForSignInAsync()
+    {
+        var userId = _user()?.UserId;
+        if (userId is not null && userId == _readStartedFor) return Task.CompletedTask;
+        _readStartedFor = userId;
+        return RefreshAsync();
+    }
+
+    /// <summary>A new sign-in: its first page reads the notifications again, also for the account that signed in last.</summary>
+    public void ReadAgainAtNextPage() => _readStartedFor = null;
+
     /// <summary>The sync conflict count changed: the list is built again without reading anything.</summary>
     public void SyncConflictsChanged()
     {
@@ -181,6 +200,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     private void Clear()
     {
         _version++;
+        _readStartedFor = null;
         _userId = null;
         _sources = null;
         _items = Array.Empty<NotificationItem>();

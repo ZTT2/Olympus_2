@@ -25,6 +25,7 @@ public partial class HomeView : UserControl
         AddHandler(DragDrop.DragOverEvent, OnFileDragOver);
         AddHandler(DragDrop.DropEvent, OnFileDrop);
         DataContextChanged += OnDataContextChanged;
+        if (NotificationButton.Flyout is { } bell) bell.Opened += OnBellOpened;
     }
 
     private Olympus_2.ViewModels.Notifications.NotificationCentreViewModel? _notificationCentre;
@@ -49,6 +50,20 @@ public partial class HomeView : UserControl
         centre.ShowRequested += OnNotificationsShowRequested;
         centre.DailySummaryShown += OnDailySummaryShown;
         centre.AttachTimer(new DispatcherDraftTimer());
+        // The search box waits for a pause in typing and searches in the background (SHL-04).
+        ViewModel?.UseSearchTimer(new DispatcherDraftTimer());
+    }
+
+    /// <summary>Opening the bell reads the notifications again (SHL-03): a page change no longer does.</summary>
+    private void OnBellOpened(object? sender, EventArgs e) => _ = ViewModel?.NotificationCentre.RefreshAsync();
+
+    /// <summary>Ctrl+Shift+S: the site switcher's menu (the sidebar opens first when it is folded).</summary>
+    private void ShowSiteSwitcher()
+    {
+        if (Main?.CanUsePhysicistApplications != true) return;
+        Toggler.IsChecked = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => SiteSwitcherButton.Flyout?.ShowAt(SiteSwitcherButton),
+            Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     private void OnNotificationOpened(Olympus_2.ViewModels.DashboardDestination destination) => NotificationButton.Flyout?.Hide();
@@ -135,6 +150,12 @@ public partial class HomeView : UserControl
             e.Handled = true;
             return;
         }
+        if (KeyMap.SwitchSite.Matches(e.Key, e.KeyModifiers))
+        {
+            ShowSiteSwitcher();
+            e.Handled = true;
+            return;
+        }
         if (!KeyMap.Search.Matches(e.Key, e.KeyModifiers)) return;
         SearchBox.Focus();
         SearchBox.SelectAll();
@@ -148,7 +169,7 @@ public partial class HomeView : UserControl
                 .OfType<string>().Distinct().ToList()
             : [];
 
-    private void OnSearchGotFocus(object? sender, FocusChangedEventArgs e) => ViewModel?.RefreshSearchIndex();
+    private void OnSearchGotFocus(object? sender, FocusChangedEventArgs e) => ViewModel?.OnSearchFocused();
 
     /// <summary>Arrow keys move through the results, Enter opens the highlighted one, Escape closes the list.</summary>
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)

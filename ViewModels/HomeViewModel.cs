@@ -29,6 +29,7 @@ public partial class HomeViewModel : PageViewModel
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
         NotificationCentre = CreateNotificationCentre();
+        WireShellHeader();
         ShowStartPage();
     }
 
@@ -161,6 +162,7 @@ public partial class HomeViewModel : PageViewModel
 
         // The first-run tour's offer, once the start page is on screen (not after Don't Ask Again or a tour taken).
         Tour.OfferIfFirstRun(GlobalConfig.currentUser);
+        PrepareSearch();
     }
 
     /// <summary>
@@ -419,8 +421,8 @@ public partial class HomeViewModel : PageViewModel
         // The jobs indicator leaves out the study on screen, so it follows the page and the study it shows.
         if (newValue is Simulation.SimulationViewModel simulation) simulation.PropertyChanged += OnSimulationPageChanged;
         Jobs?.Refresh();
-        // The notification centre reads again whenever a page opens.
-        _ = NotificationCentre?.RefreshAsync();
+        // The bell reads at a sign-in's first page; then when opened, on its timer and after sync runs (SHL-03).
+        _ = NotificationCentre?.RefreshForSignInAsync();
     }
 
     private void OnSimulationPageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -448,7 +450,7 @@ public partial class HomeViewModel : PageViewModel
 
     [ObservableProperty] private bool _isSearchOpen;
 
-    public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0;
+    public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0 && !IsSearchingDocuments;
 
     /// <summary>Raised by <see cref="ResetSearch"/>: an index load started before it is for another account and is dropped.</summary>
     private int _searchGeneration;
@@ -484,6 +486,8 @@ public partial class HomeViewModel : PageViewModel
 
     partial void OnSearchTextChanged(string? value)
     {
+        // With the shell's timer, plain text waits for a pause and searches in the background (SHL-04, HomeViewModel.Search).
+        if (DeferSearch(value)) return;
         SearchResults.Clear();
         if (RecordLinks.Parse(value) is { } link)
         {
@@ -532,6 +536,7 @@ public partial class HomeViewModel : PageViewModel
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
+        RememberPlace(hit);   // the Recent group and the site switcher (SHL-01, SHL-04)
         if (hit.Kind == SearchHit.Document)
         {
             // A dialog over the current page: nothing is left.

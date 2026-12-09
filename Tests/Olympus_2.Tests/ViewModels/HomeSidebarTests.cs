@@ -29,8 +29,8 @@ public class HomeSidebarTests
     /// <summary>The sidebar's pages in the approved order: route and label.</summary>
     private static readonly (string Route, string Label)[] SidebarPages =
     [
-        ("Dashboard", "Dashboard"), ("Boards", "Boards"),
-        ("EquipmentManager", "Equipment Manager"), ("SiteWorkspace", "Site Workspace"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
+        ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("SiteWorkspace", "Site Workspace"),
+        ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
         ("DicomViewer", "DICOM Viewer"), ("Resource", "Resources"), ("TestSuites", "Test Suites"),
@@ -39,7 +39,7 @@ public class HomeSidebarTests
         ("ClientDashboard", "Client Dashboard"), ("ClientReportViewer", "Client Report Viewer"),
     ];
 
-    private static readonly string[] SectionLabels = ["PHYSICS TESTING", "RADIATION SAFETY", "PHYSICS TOOLS", "EDUCATION AND TRAINING", "CLIENT APPLICATIONS"];
+    private static readonly string[] SectionLabels = ["WORK", "ACROSS ALL SITES", "PHYSICS TOOLS", "EDUCATION AND TRAINING", "CLIENT APPLICATIONS"];
 
     /// <summary>A home page whose pages are empty stand-ins, signed in at <paramref name="level"/>.</summary>
     private static HomeViewModel NewHome(int level)

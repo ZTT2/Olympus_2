@@ -184,6 +184,9 @@ public sealed partial class SyncConflictRow : ObservableObject
 
     public bool CanRename => SyncConflictActions.CanRename(Entry);
 
+    /// <summary>The sync status flyout's Open (SHL-06): a site or unit, while the shell can open the Site Workspace.</summary>
+    public bool CanOpen => SyncConflictRecord.CanOpen(Entry) && Services.SiteWorkspaceNavigator.IsAvailable;
+
     /// <summary>The new site name or serial number typed for <i>Rename</i>.</summary>
     [ObservableProperty] private string _newName;
 

@@ -3,18 +3,22 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="420"
              x:DataType="vm:SyncStatusViewModel"
              x:Class="Olympus_2.Views.SyncStatusFlyoutView">
 
-    <!-- The sync status flyout (OLY-19 §11.3, §8.6; 3b W4), opened by the sidebar's sync status indicator: the status and
-         why, Sync Now, then the signed-in account's sync conflicts (an administrator's: every one on this computer). -->
+    <!-- The sync status flyout (OLY-19 A11.3, A8.6; 3b W4), opened by the header's sync status pill: the status pill and why, Sync
+         Now, then the signed-in account's sync conflicts (an administrator's: every one on this computer), each with its actions in
+         place (SHL-06): Keep, Use This Version for a lost change, Rename for a duplicate, Open for a site or unit. -->
     <StackPanel Spacing="{DynamicResource SpaceMd}" MinWidth="{DynamicResource FlyoutWidthSm}" MaxWidth="{DynamicResource SidePanelWidth}">
-        <TextBlock Classes="PanelTitle" Text="Multi-user sync" />
-        <TextBlock x:Name="StatusLabel" Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Label}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Multi-user sync" />
+            <controls:StatusPill Grid.Column="1" x:Name="StatusLabel" Text="{Binding Label}" Tone="{Binding Tone}" VerticalAlignment="Center" />
+        </Grid>
         <TextBlock x:Name="StatusDetails" Classes="Body" TextWrapping="Wrap" Text="{Binding Details}" />
-        <TextBlock x:Name="WaitingChanges" Classes="Hint" Text="{Binding WaitingText}" IsVisible="{Binding HasWaiting}" />
-        <Button x:Name="SyncNowButton" Classes="Outline" HorizontalAlignment="Left" Command="{Binding SyncNowCommand}"
+        <TextBlock x:Name="WaitingChanges" Classes="Caption" Text="{Binding WaitingText}" IsVisible="{Binding HasWaiting}" />
+        <Button x:Name="SyncNowButton" Classes="Secondary" HorizontalAlignment="Left" Command="{Binding SyncNowCommand}"
                 ToolTip.Tip="Sends this computer's changes and fetches everyone else's now">
             <StackPanel Classes="ButtonContent">
                 <LucideIcon Kind="RefreshCw" />
@@ -22,31 +26,55 @@
             </StackPanel>
         </Button>
 
-        <TextBlock Classes="GroupLabel" Text="{Binding ConflictsHeading}" />
-        <TextBlock x:Name="NoConflicts" Classes="Hint" Text="No sync conflicts." IsVisible="{Binding !HasConflictRows}" />
+        <TextBlock Classes="SectionLabel" Text="{Binding ConflictsHeading}" />
+        <TextBlock x:Name="NoConflicts" Classes="Caption" Text="No sync conflicts." IsVisible="{Binding !HasConflictRows}" />
         <ScrollViewer MaxHeight="{DynamicResource ListHeightMd}" IsVisible="{Binding HasConflictRows}">
             <ItemsControl x:Name="ConflictList" ItemsSource="{Binding Conflicts}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SyncConflictRow">
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
+                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
                             <TextBlock Classes="Body" TextWrapping="Wrap">
                                 <Run Text="{Binding KindLabel}" FontWeight="Medium" />
                                 <Run Text="·" />
                                 <Run Text="{Binding Explanation}" />
                             </TextBlock>
-                            <TextBlock Classes="Hint" Text="{Binding When}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ChangedFields}" IsVisible="{Binding HasChangedFields}" />
+                            <TextBlock Classes="Caption" Text="{Binding When}" />
+                            <!-- A duplicate's new name, sent by Rename -->
+                            <TextBox x:Name="ConflictNewName" Text="{Binding NewName}" IsVisible="{Binding CanRename}"
+                                     PlaceholderText="{Binding NewNameLabel}" AutomationProperties.Name="{Binding NewNameLabel}" />
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                <Button x:Name="ConflictKeep" Classes="Secondary"
+                                        Command="{Binding $parent[UserControl].((vm:SyncStatusViewModel)DataContext).KeepConflictCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="Take it off the list; the record stays as it is on this computer" Content="Keep" />
+                                <Button x:Name="ConflictUseMine" Classes="Secondary" IsVisible="{Binding CanUseThisVersion}"
+                                        Command="{Binding $parent[UserControl].((vm:SyncStatusViewModel)DataContext).UseThisVersionCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="Put back the version saved here and send it as the newest change (asks first)"
+                                        Content="Use This Version…" />
+                                <Button x:Name="ConflictRename" Classes="Secondary" IsVisible="{Binding CanRename}"
+                                        Command="{Binding $parent[UserControl].((vm:SyncStatusViewModel)DataContext).RenameConflictCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="Rename it to the name typed above; the next sync sends it" Content="Rename" />
+                                <Button x:Name="ConflictOpen" Classes="Ghost" IsVisible="{Binding CanOpen}"
+                                        Command="{Binding $parent[UserControl].((vm:SyncStatusViewModel)DataContext).OpenConflictCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="Open it in the Site Workspace" Content="Open in Site Workspace" />
+                            </WrapPanel>
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasConflictRows}"
-                   Text="Keep a conflict, use your version or rename a duplicate in Multi-user Sync: Administration for administrators, Settings for everyone else." />
+        <Button x:Name="AllConflicts" Classes="Link" HorizontalAlignment="Left" Command="{Binding ShowAllConflictsCommand}"
+                Content="All conflicts and devices"
+                ToolTip.Tip="Multi-user Sync: in Administration for administrators, in Settings for everyone else" />
     </StackPanel>
 </UserControl>
