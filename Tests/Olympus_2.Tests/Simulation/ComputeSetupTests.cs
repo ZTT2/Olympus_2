@@ -221,6 +221,7 @@ public sealed class ComputeSetupTests : IDisposable
         GlobalConfig.currentUser = Models.UserManager.GetUsers().First(u => u.Username == "Admin"); // Settings › Compute is for physicists and administrators
         ComputeSetup.UseForTests(_folder, () => new FakeGpuDevice { LoseOnFirstUse = true });
         using var settings = new SettingsViewModel();
+        settings.ShowSection(SettingsViewModel.SimulationSection);
         try
         {
             await settings.ComputeProbeTask;

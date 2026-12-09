@@ -136,6 +136,18 @@ public static class UiStyleService
         return materials;
     }
 
+    /// <summary>
+    ///     True when <see cref="Legibility.Guard" /> had to move some of the style's surfaces back toward Modern for this palette
+    ///     (Settings › Appearance says "Toned down in Synthwave" on the style's card, SET-05).
+    /// </summary>
+    public static bool IsTonedDown(StyleRecipe recipe, Func<string, Color> palette, bool light)
+    {
+        if (recipe is Modern) return false;
+        var raw = Raw(recipe, palette, light);
+        var used = Resolve(recipe, palette, light);
+        return raw.Brushes.Any(b => used.Brushes.TryGetValue(b.Key, out var fill) && !fill.Stops.SequenceEqual(b.Value.Stops));
+    }
+
     private static ResolvedMaterials Raw(StyleRecipe recipe, Func<string, Color> palette, bool light)
     {
         var defined = recipe.Materials(light);

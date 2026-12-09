@@ -63,12 +63,52 @@ public partial class SettingsViewModel
     /// <summary>Works out the cache's size on the thread pool (a folder walk), then shows it.</summary>
     public async Task RefreshSimulationStorageAsync()
     {
-        var store = SimulationStore.Default;
-        var (total, stages) = await Task.Run(() => CacheSizes(store));
-        SimulationCacheSizeText = total < 0
-            ? "The size could not be worked out."
-            : $"{SimulationSizes.Size(total)}, of which stage results {SimulationSizes.Size(stages)}";
+        // The last result (from this visit or an earlier one) shows with its age while the cache is measured again (SET-06).
+        if (_lastCacheMeasure is { } last) SimulationCacheSizeText = WithAge(last.Text, last.At);
+        IsMeasuringCache = true;
+        try
+        {
+            var store = SimulationStore.Default;
+            var (total, stages) = await Task.Run(() => CacheSizes(store));
+            var text = total < 0
+                ? "The size could not be worked out."
+                : $"{SimulationSizes.Size(total)}, of which stage results {SimulationSizes.Size(stages)}";
+            var at = DateTime.Now;
+            if (total >= 0) _lastCacheMeasure = (text, at);
+            SimulationCacheSizeText = total < 0 ? text : WithAge(text, at);
+        }
+        finally
+        {
+            IsMeasuringCache = false;
+        }
     }
+
+    /// <summary>The cache's last measured size and when, kept between visits so the page shows it at once.</summary>
+    private static (string Text, DateTime At)? _lastCacheMeasure;
+
+    /// <summary>The cache is being measured: a skeleton when there is no earlier result, else "Measuring again…".</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsCacheSkeleton))]
+    [NotifyCanExecuteChangedFor(nameof(MeasureCacheAgainCommand))]
+    private bool _isMeasuringCache;
+
+    public bool ShowsCacheSkeleton => IsMeasuringCache && _lastCacheMeasure is null;
+
+    /// <summary>"4.2 GB, of which stage results 3.1 GB · measured 3 min ago".</summary>
+    internal static string WithAge(string text, DateTime at)
+    {
+        var minutes = (int)Math.Floor((DateTime.Now - at).TotalMinutes);
+        var age = minutes < 1 ? "measured just now"
+            : minutes < 60 ? string.Create(CultureInfo.CurrentCulture, $"measured {minutes} min ago")
+            : "measured at " + at.ToString("HH:mm", CultureInfo.CurrentCulture);
+        return $"{text} · {age}";
+    }
+
+    private bool CanMeasureCacheAgain() => !IsMeasuringCache;
+
+    /// <summary>Measure Again: works the cache's size out again.</summary>
+    [RelayCommand(CanExecute = nameof(CanMeasureCacheAgain))]
+    private void MeasureCacheAgain() => SimulationStorageTask = RefreshSimulationStorageAsync();
 
     private static (long Total, long Stages) CacheSizes(SimulationStore store)
     {

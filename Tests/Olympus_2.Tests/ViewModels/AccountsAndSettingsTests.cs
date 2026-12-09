@@ -659,6 +659,7 @@ public class SettingsPageTests
         db.SkipAdminPasswordChange();
         Assert.True(TestUsers.TryLogin("Admin", "Admin"));
         var vm = new SettingsViewModel();
+        vm.ShowSection(SettingsViewModel.ProfileSection);
         Assert.True(vm.HasAccount);
         Assert.Equal("Admin", vm.Username);
         Assert.False(vm.PasswordChangeRequired);

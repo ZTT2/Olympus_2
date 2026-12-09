@@ -147,6 +147,7 @@ public sealed class SyncScreensScreenshotTests
             using (var settings = new SettingsViewModel())
             {
                 Assert.True(settings.CanUseMultiUserSync);
+                settings.ShowSection(SettingsViewModel.SyncSection);
                 var view = new SettingsView { DataContext = settings };
                 Save(view, theme, $"settings-physicist-{themeName}.png", height: 1000,
                     before: _ => view.FindControl<Control>("MultiUserSyncSection")!.BringIntoView());

@@ -18,18 +18,26 @@ public class DailySummarySettingTests
         using (db)
         {
             var admin = GlobalConfig.currentUser!;
-            var settings = new SettingsViewModel();
+            var settings = Notifications();
             Assert.True(settings.CanUseNotifications);
             Assert.True(settings.DailySummary);
 
             settings.DailySummary = false;
             Assert.False(NotificationStateStore.Default.Load(admin.UserId!.Value).DailySummary);
-            Assert.False(new SettingsViewModel().DailySummary);
+            Assert.False(Notifications().DailySummary);
             settings.DailySummary = true;
 
             var client = TestUsers.AddAccount("notify.client", AccessLevels.Client);
             GlobalConfig.currentUser = client;
             Assert.False(new SettingsViewModel().CanUseNotifications);
         }
+    }
+
+    /// <summary>Settings with its Notifications section shown (each section is read when first shown).</summary>
+    private static SettingsViewModel Notifications()
+    {
+        var settings = new SettingsViewModel();
+        settings.ShowSection(SettingsViewModel.NotificationsSection);
+        return settings;
     }
 }

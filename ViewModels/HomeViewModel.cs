@@ -150,7 +150,7 @@ public partial class HomeViewModel : PageViewModel
         _leaveConfirmed = true;
         try
         {
-            if (CanOpenPhysicistApplications) GoToDashboard();
+            if (CanOpenPhysicistApplications) GoToChosenStartPage();
             else if (GlobalConfig.currentUser is { IsTrainee: true }) GoToSimMed();
             else if (GlobalConfig.currentUser is not null) GoToClientDashboard();
             else GoToSettings();
@@ -162,6 +162,17 @@ public partial class HomeViewModel : PageViewModel
 
         // The first-run tour's offer, once the start page is on screen (not after Don't Ask Again or a tour taken).
         Tour.OfferIfFirstRun(GlobalConfig.currentUser);
+    }
+
+    /// <summary>The page a physicist or administrator chose in Settings › Start page (SET-08): Dashboard, Boards or Site Workspace.</summary>
+    private void GoToChosenStartPage()
+    {
+        switch (StartPageStore.Default.StartOn(GlobalConfig.currentUser?.UserId))
+        {
+            case StartPageState.Boards: GoToBoards(); break;
+            case StartPageState.SiteWorkspace: GoToSiteWorkspace(); break;
+            default: GoToDashboard(); break;
+        }
     }
 
     /// <summary>
