@@ -343,7 +343,8 @@ public partial class TemplateListViewModel : VersionListViewModel
 
     /// <summary>The question asked before a template version is retired.</summary>
     protected override string RetireQuestion(IVersionRow row) =>
-        $"Retire {row.Label}? It stays readable for test sessions already on it but is never offered for new releases, and cannot be un-retired.";
+        $"Retire {row.Label}? It stays readable for test sessions already on it but is never offered for new releases, and cannot be un-retired."
+        + (row is TemplateVersionRow { UsedByNames.Count: > 0 } used ? $" Used by {string.Join(", ", used.UsedByNames)}." : " No release uses it.");
 
     /// <summary>True when the selected template has a draft.</summary>
     protected override bool OwnerHasDraft() =>

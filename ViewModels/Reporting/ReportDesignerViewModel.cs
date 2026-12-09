@@ -102,6 +102,23 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void ResetCanvasZoom() => CanvasZoom = SheetZoom.Default;
 
+    /// <summary>Fit Width (RPT-06): zooms so one sheet fills the canvas, given the canvas's width; nothing before it is laid out.</summary>
+    [RelayCommand]
+    private void FitCanvasWidth(double canvasWidth)
+    {
+        if (canvasWidth > SheetZoom.CanvasChrome) CanvasZoom = SheetZoom.FitWidth(canvasWidth);
+    }
+
+    /// <summary>The canvas bar's page count (RPT-06): "1 page", "3 pages"; a Page Break in the body starts the next sheet.</summary>
+    public string PageCountText
+    {
+        get
+        {
+            var count = BodySheets.Split(Draft.Layout.Body).Count;
+            return count == 1 ? "1 page" : $"{count} pages";
+        }
+    }
+
     /// <summary>True when <see cref="Message"/> has text.</summary>
     public bool HasMessage => Message.Length > 0;
 
@@ -180,6 +197,7 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
             case nameof(TemplateDraftViewModel.Layout):
                 Message = string.Empty;   // a refusal belongs to the edit that was refused, not to the ones after it
                 OnPropertyChanged(nameof(SaveStatus));
+                OnPropertyChanged(nameof(PageCountText));
                 if (_sample is not null && SampleKey() != _sampleKey) InvalidateSample();
                 break;
             case nameof(TemplateDraftViewModel.SelectedBlockId):

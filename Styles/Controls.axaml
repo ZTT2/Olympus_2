@@ -580,6 +580,10 @@
     <Style Selector="TabControl:not(.Strip) > TabItem:disabled">
         <Setter Property="Opacity" Value="0.5" />
     </Style>
+    <!-- Dimmed: content kept on screen while a newer one is made (the report preview's last PDF while it renders again, RPT-05) -->
+    <Style Selector=":is(Control).Dimmed">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
     <!-- Dense: the same underline tabs with less room around each name, in one row, for a narrow panel (the DICOM Viewer's side panel) -->
     <Style Selector="TabControl.Tabs.Dense">
         <Setter Property="ItemsPanel">

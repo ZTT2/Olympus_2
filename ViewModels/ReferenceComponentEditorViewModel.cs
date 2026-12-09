@@ -107,9 +107,9 @@ public partial class ReferenceComponentEditorViewModel : ViewModelBase
         if (ValidationMessage is not null) return;
 
         Result = component;
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        CloseEditor(true);
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel() => CloseEditor(false);
 }

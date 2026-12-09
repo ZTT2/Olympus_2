@@ -4,7 +4,9 @@
              x:DataType="vm:BlockPropertiesViewModel"
              x:Class="Olympus_2.Views.BlockPropertiesPane">
 
-    <!-- The properties pane of the report designer: ONE generic form built from the block catalogue. Each field shows only the editor its kind needs. -->
+    <!-- The properties pane of the report designer: ONE generic form built from the block catalogue. Each field shows only the editor its kind needs.
+         RPT-08: the fields sit under small headings (Content, then Style; for the page, Page then Style), then Show when and Copies for a
+         block; a value refused in a field shows under that field in the error style. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceMd}" IsEnabled="{Binding CanEdit}">
 
@@ -17,8 +19,8 @@
                 <TextBlock Text="Select a block on the page to edit it. Until then, edit the page and style settings below." />
             </StackPanel>
 
-            <!-- Why the last change was refused -->
-            <TextBlock x:Name="MessageText" Classes="ErrorText" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+            <!-- Why the last change was refused, when it is about no one field (a read-only version) -->
+            <TextBlock x:Name="MessageText" Classes="ErrorText" Text="{Binding Message}" IsVisible="{Binding ShowsMessageAtTop}" TextWrapping="Wrap" />
 
             <ItemsControl x:Name="FieldList" ItemsSource="{Binding Fields}">
                 <ItemsControl.ItemsPanel>
@@ -29,6 +31,8 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PropertyFieldViewModel">
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock x:Name="GroupHeading" Classes="SectionLabel" Text="{Binding Group}" IsVisible="{Binding ShowsGroupHeading}"
+                                       Margin="{DynamicResource GroupHeadingMargin}" />
                             <TextBlock Classes="FieldLabel" Text="{Binding Label}" IsVisible="{Binding ShowsLabel}" />
 
                             <!-- text, token text, widths -->
@@ -106,6 +110,9 @@
                                     <Button Classes="Outline" Content="Remove Picture" IsVisible="{Binding HasImage}" Command="{Binding RemoveImageCommand}" />
                                 </StackPanel>
                             </StackPanel>
+
+                            <!-- Why the value typed here was refused; the field shows the stored value again -->
+                            <TextBlock x:Name="FieldError" Classes="ErrorText" Text="{Binding Error}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -113,11 +120,13 @@
 
             <!-- The condition and the Internal tick: only for a block -->
             <StackPanel x:Name="BlockExtras" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasBlock}">
+                <TextBlock Classes="SectionLabel" Text="Show when" Margin="{DynamicResource GroupHeadingMargin}" />
                 <TextBlock Classes="FieldLabel" Text="Show this block only when" />
                 <TextBox x:Name="WhenBox" Text="{Binding When, UpdateSourceTrigger=LostFocus}" TextWrapping="Wrap" PlaceholderText="Always shown" />
                 <TextBlock x:Name="WhenProblemText" Classes="ErrorText" Text="{Binding WhenProblem}" IsVisible="{Binding HasWhenProblem}" TextWrapping="Wrap" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                            Text="{}A condition on the test session, for example {session.overall} = &quot;Fail&quot;. Leave it empty to always show the block." />
+                <TextBlock Classes="SectionLabel" Text="Copies" Margin="{DynamicResource GroupHeadingMargin}" />
                 <CheckBox x:Name="InternalBox" IsChecked="{Binding Internal}" Content="{Binding InternalLabel}" />
             </StackPanel>
         </StackPanel>

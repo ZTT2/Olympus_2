@@ -652,7 +652,7 @@ public sealed class PreviewTests : IDisposable
 
             Assert.False(Named<TextBlock>(pane, "ErrorText").IsEffectivelyVisible);
             Assert.False(Named<TextBlock>(pane, "EmptyText").IsEffectivelyVisible);
-            Assert.Contains("Page 1 of 1", Labels(pane));
+            Assert.Contains("of 1", Labels(pane));   // the shared viewer toolbar: Page [1] of 1
             var image = pane.GetVisualDescendants().OfType<Image>().Single(i => i.IsEffectivelyVisible);
             Assert.NotNull(image.Source);
             Assert.True(image.Bounds.Width > 0 && image.Bounds.Height > 0, $"page image bounds {image.Bounds}");

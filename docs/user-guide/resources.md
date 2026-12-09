@@ -29,6 +29,8 @@ Olympus comes with about 800 makes and models from the major manufacturers (CT, 
 
 ## Create or edit a reference model
 
+Reference models, documents and catalogue entries open in a side sheet at the right of the page, not a window over it, so the list and the selected entry stay in view while you copy specifications across. The reference model sheet is wider, for its two columns of fields. Only one sheet is open at a time: save or cancel it before adding or editing another entry. **Save** (or Ctrl+S) saves; Esc, Close or **Cancel** closes, and asks first if you changed something. Leaving the page with unsaved changes asks too.
+
 1. With the models list showing, click **Add Reference Model** in the header (or **Edit** / **Fill Missing Fields**, F2, for the selected one).
 2. Enter the **Make** and **Model** (both required), optionally the **Unit type**, and any **Notes**.
 3. Fill in the reference fields for that modality. These are the specifications shared by every unit of that make and model. The **Unit type** decides the list: a mammography monitor or a PET scanner gets its own fields, and fields that apply only to another unit type (for example **Power source** on portables) are hidden. Hover over a field to see why a physicist needs it.
@@ -65,7 +67,7 @@ Deleting a reference model is refused while units in the [Equipment Manager](equ
 
 Select a document, then use its buttons. The same words are used in the right-click menu:
 
-- **Read** (Enter, or double-click) reads the document inside Olympus (PDF, Word, images and text). The viewer has one toolbar along the top: the page arrows and the page box (type a page number and press Enter), the zoom buttons (zoom out, the zoom level that resets to 100 %, zoom in) and **Fit Width**, and **Open in Default App** at the right. A PDF opens zoomed to fit the width of the window. The pages either side of the one you are reading are prepared in the background ("Pages 2 and 4 ready"), so the arrows turn at once. Hold Ctrl and turn the mouse wheel to zoom; hold the middle mouse button and drag to pan; turning the wheel past the bottom or top of a page moves to the next or previous page.
+- **Read** (Enter, or double-click) reads the document inside Olympus (PDF, Word, images and text). The viewer has one toolbar along the top: the page arrows and the page box (type a page number and press Enter), the zoom buttons (zoom out, the zoom level that resets to 100 %, zoom in) and **Fit Width**, and **Open in Default App** at the right. A PDF opens zoomed to fit the width of the window. The pages either side of the one you are reading are prepared in the background ("Pages 2 and 4 ready"), so the arrows turn at once. Hold Ctrl and turn the mouse wheel to zoom; hold the middle mouse button and drag to pan; turning the wheel past the bottom or top of a page moves to the next or previous page. A PDF of more than one page has a strip of small page pictures down the left; click one to go to that page. The pictures are made as the strip scrolls to them, so a long document opens as fast as a short one. The report designer's Preview tab uses the same toolbar.
 - **Open in Default App** opens the file in the application your computer uses for it.
 - The folder button (**Show in Folder**) shows the file in its folder, and the web button (**Open Web Page**) opens the web address.
 

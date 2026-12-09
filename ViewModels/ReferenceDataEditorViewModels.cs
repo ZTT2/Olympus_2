@@ -218,11 +218,11 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         if (ValidationMessage is not null) return;
 
         Result = model;
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        CloseEditor(true);
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel() => CloseEditor(false);
 }
 
 /// <summary>Add or edit a resource: its details and the file (copied into Olympus or linked) and/or web address.</summary>
@@ -371,10 +371,10 @@ public partial class ResourceEditorViewModel : ViewModelBase
         if (ValidationMessage is not null) return;
 
         Result = item;
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        CloseEditor(true);
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel() => CloseEditor(false);
 
 }

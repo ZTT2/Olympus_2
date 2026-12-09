@@ -62,7 +62,21 @@ public sealed partial class PublishTemplateViewModel : ViewModelBase
             .FirstOrDefault();
         var previousLayout = previous is null ? new ReportLayout() : LayoutJson.Read(previous.Layout).Layout ?? new ReportLayout();
         Diff = new TemplateDiffViewModel(previous is null ? "Nothing" : $"Version {previous.VersionNumber}", previousLayout, "Draft", layout);
+        WhereUsedText = WhereUsed(previous?.VersionNumber,
+            previous is not null && TemplateListViewModel.ReleaseUse().TryGetValue(previous.Id, out var names) ? names : new List<string>());
     }
+
+    /// <summary>
+    /// Where it is used (RPT-09): the releases that use the version this draft follows, so publishing shows its reach. They keep that
+    /// version until the new one is chosen for them on the Releases tab of Test Suites.
+    /// </summary>
+    public string WhereUsedText { get; }
+
+    /// <summary>The "Where it is used" line for the published version a draft follows (null for a template's first version) and its releases.</summary>
+    public static string WhereUsed(int? previousNumber, IReadOnlyList<string> releases) =>
+        previousNumber is not { } number ? "This is the template's first version: no release uses it yet."
+        : releases.Count == 0 ? $"No release uses version {number}."
+        : $"Version {number} is used by {string.Join(", ", releases)}. Those releases keep version {number} until you choose the new version for them on the Releases tab of Test Suites.";
 
     /// <summary>The template's name.</summary>
     public string TemplateName { get; }

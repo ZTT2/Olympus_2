@@ -26,10 +26,34 @@ public partial class DocumentViewerViewModel
     /// <summary>"Pages 2 and 4 ready": the neighbours already rendered; empty while none is.</summary>
     [ObservableProperty] private string _readyText = string.Empty;
 
+    /// <summary>The width of a PDF or Word page at 100 % (DocumentPageWidth in Styles/Theme.axaml).</summary>
+    public const double PageWidthAtFullSize = 880;
+
+    /// <summary>The room left and right of the page in the page area (ScreenPadding on both sides).</summary>
+    public const double PageSideMargins = 64;
+
+    /// <summary>The width of the area the page is shown in; the view that shows the document sets it (0 until it is laid out).</summary>
+    public double ViewportWidth { get; set; }
+
+    /// <summary>The zoom at which a page fills an area this wide (whole percent, inside the zoom range).</summary>
+    public static double FitWidthZoom(double viewportWidth) =>
+        System.Math.Clamp(System.Math.Floor((viewportWidth - PageSideMargins) / PageWidthAtFullSize * 100), MinZoom, MaxZoom);
+
+    /// <summary>Fit Width (RES-07, RPT-06): zooms so the page fills the width of the page area. Does nothing before the area is laid out.</summary>
+    [RelayCommand]
+    private void FitWidth()
+    {
+        if (ViewportWidth > PageSideMargins) Zoom = FitWidthZoom(ViewportWidth);
+    }
+
     /// <summary>"of 48" after the page box.</summary>
     public string PageCountText => $"of {PageCount}";
 
-    partial void OnPageCountChanged(int value) => OnPropertyChanged(nameof(PageCountText));
+    partial void OnPageCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(PageCountText));
+        FillThumbnails(value);
+    }
 
     /// <summary>Jumps to the page typed in the box; a number out of range or no number puts the shown page back.</summary>
     [RelayCommand]

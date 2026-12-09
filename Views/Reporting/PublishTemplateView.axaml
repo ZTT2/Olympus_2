@@ -69,6 +69,12 @@
                                  PlaceholderText="Say what changed and why. Shown in the version history." />
                     </StackPanel>
 
+                    <!-- Where it is used (RPT-09): the releases on the version this draft follows -->
+                    <StackPanel Classes="StackSm">
+                        <TextBlock Classes="SectionLabel" Text="Where it is used" />
+                        <TextBlock x:Name="WhereUsedText" Classes="Body" Text="{Binding WhereUsedText}" TextWrapping="Wrap" />
+                    </StackPanel>
+
                     <!-- What changes since the last published version -->
                     <StackPanel Classes="StackSm">
                         <TextBlock Classes="SectionLabel" Text="What changes" />

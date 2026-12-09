@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="900"
              x:Class="Olympus_2.Views.DocumentViewerView"
@@ -32,48 +33,11 @@
         <!-- The document area scrolls itself (and the toolbar stays above it), so there is no scroll viewer around the body -->
         <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
 
-            <!-- One viewer toolbar on top (RES-07): page n of N (type a number, Enter), zoom, Fit Width, Open in Default App -->
-            <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasPages}">
-                    <Button Classes="Secondary IconButton" ToolTip.Tip="Previous page" Command="{Binding PreviousPageCommand}">
-                        <LucideIcon Kind="ChevronUp" />
-                    </Button>
-                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="Page" />
-                    <TextBox x:Name="PageBox" MinWidth="{DynamicResource ViewerPageBoxWidth}" HorizontalContentAlignment="Center"
-                             VerticalContentAlignment="Center" AutomationProperties.Name="Page number"
-                             ToolTip.Tip="Type a page number and press Enter" Text="{Binding PageEntry, Mode=TwoWay}">
-                        <TextBox.KeyBindings>
-                            <KeyBinding Gesture="Enter" Command="{Binding GoToEnteredPageCommand}" />
-                        </TextBox.KeyBindings>
-                    </TextBox>
-                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding PageCountText}" />
-                    <Button Classes="Secondary IconButton" ToolTip.Tip="Next page" Command="{Binding NextPageCommand}">
-                        <LucideIcon Kind="ChevronDown" />
-                    </Button>
-                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding ReadyText}"
-                               ToolTip.Tip="These pages are rendered already and show at once" />
-                </StackPanel>
+            <!-- One viewer toolbar on top (RES-07): the shared page and zoom tools (Views/ViewerToolbar), then Open in Default App -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <views:ViewerToolbar x:Name="Toolbar" Grid.Column="0" />
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowContent}">
-                    <Button Classes="Secondary IconButton" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)" Command="{Binding ZoomOutCommand}">
-                        <LucideIcon Kind="ZoomOut" />
-                    </Button>
-                    <Button Classes="Ghost" ToolTip.Tip="Reset to 100 %" Command="{Binding ResetZoomCommand}">
-                        <TextBlock Text="{Binding ZoomText}" />
-                    </Button>
-                    <Button Classes="Secondary IconButton" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)" Command="{Binding ZoomInCommand}">
-                        <LucideIcon Kind="ZoomIn" />
-                    </Button>
-                    <Button x:Name="FitWidthButton" Classes="Secondary" ToolTip.Tip="Zoom so the page fills the width" Click="OnFitWidthClick"
-                            IsVisible="{Binding IsPdf}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="MoveHorizontal" />
-                            <TextBlock Text="Fit Width" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-
-                <Button Grid.Column="3" Classes="Secondary" ToolTip.Tip="Open the file in the application your computer uses for it"
+                <Button Grid.Column="2" Classes="Secondary" ToolTip.Tip="Open the file in the application your computer uses for it"
                         Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="ExternalLink" />
@@ -82,8 +46,26 @@
                 </Button>
             </Grid>
 
-            <!-- Document: as tall as the window allows (set in the code-behind). Ctrl and the mouse wheel zoom. -->
-            <Border x:Name="DocumentArea" Grid.Row="1" Background="{DynamicResource SurfaceInsetColor}"
+            <!-- Document: as tall as the window allows (set in the code-behind). Ctrl and the mouse wheel zoom. A PDF of more than one
+                 page has the page strip at its left (RES-07): small pictures of the pages, each made only when the strip shows it;
+                 choosing one goes to that page. -->
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+            <ListBox x:Name="PageStrip" Grid.Column="0" Width="{DynamicResource ViewerStripWidth}" IsVisible="{Binding ShowsPageStrip}"
+                     ItemsSource="{Binding Thumbnails}" SelectedIndex="{Binding StripIndex, Mode=TwoWay}"
+                     AutomationProperties.Name="Pages" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     MaxHeight="{Binding #DocumentArea.Bounds.Height}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PageThumbnail">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center">
+                            <Border Classes="Page" Margin="0" Width="{DynamicResource ViewerThumbnailWidth}" Height="{DynamicResource ViewerThumbnailHeight}">
+                                <Image Source="{Binding Picture}" Stretch="Uniform" />
+                            </Border>
+                            <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding Label}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Border x:Name="DocumentArea" Grid.Column="1" Background="{DynamicResource SurfaceInsetColor}"
                     CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True">
                 <Panel>
                     <ScrollViewer x:Name="DocumentScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
@@ -151,6 +133,7 @@
                     </StackPanel>
                 </Panel>
             </Border>
+            </Grid>
         </Grid>
 
         <shadUi:Card.Footer>

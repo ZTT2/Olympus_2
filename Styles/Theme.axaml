@@ -449,6 +449,10 @@
     <x:Double x:Key="FilterBoxMinWidth">200</x:Double>
     <!-- The document viewer's page box (RES-07): room for a four-digit page number -->
     <x:Double x:Key="ViewerPageBoxWidth">56</x:Double>
+    <!-- The document viewer's page strip (RES-07): its width and one page picture in it -->
+    <x:Double x:Key="ViewerStripWidth">136</x:Double>
+    <x:Double x:Key="ViewerThumbnailWidth">90</x:Double>
+    <x:Double x:Key="ViewerThumbnailHeight">117</x:Double>
     <!-- A filter box or site picker that sits in an Auto column of a panel header (it can't stretch) -->
     <x:Double x:Key="FilterBoxWidthWide">280</x:Double>
     <!-- Shortest notes or description box (Border.Callout) in a details pane -->
@@ -547,6 +551,8 @@
     <!-- Redesigned screens: padding around a screen's body and its header, the gap between sections, the icon tile on a
          card, the widest form card and a row of a list (problems, versions) -->
     <Thickness x:Key="ScreenPadding">32,24</Thickness>
+    <!-- The room above a small heading inside a form (the report designer's property groups: Content, Style, Show when, Copies) -->
+    <Thickness x:Key="GroupHeadingMargin">0,8,0,0</Thickness>
     <!-- The width of a PDF page at 100 % zoom in a document or report preview -->
     <x:Double x:Key="DocumentPageWidth">880</x:Double>
     <!-- CBT Cards view: a section card and the Recently viewed tiles, and a picture area (the sizes of a QC room tile and a style preview) -->
@@ -695,6 +701,8 @@
     <x:Double x:Key="FollowUpPaneMinWidth">560</x:Double>
     <!-- Width of a side sheet (Controls/SideSheet.cs) in an Auto column; in a star column the column decides -->
     <x:Double x:Key="SideSheetWidth">640</x:Double>
+    <!-- Width of the wide side sheet: the Resources reference model editor, whose fields sit in two columns -->
+    <x:Double x:Key="SideSheetWidthWide">960</x:Double>
     <!-- Body margin of a details sub-tab (SpaceLg above, a scrollbar gutter right, SpaceXl below) and the margin of a label / value row -->
     <Thickness x:Key="SubTabBodyMargin">0,16,12,24</Thickness>
     <Thickness x:Key="DetailRowMargin">0,3</Thickness>

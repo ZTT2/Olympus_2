@@ -226,4 +226,14 @@ public sealed class ReportTemplatesListTests : IDisposable
         Assert.Equal("Drawn", page.OpenTemplateName);
         Assert.True(view.GetVisualDescendants().OfType<Control>().Single(c => c.Name == "DesignerFrame").IsEffectivelyVisible);
     }
+
+    [Fact]
+    public void The_publish_sheet_says_which_releases_use_the_version_the_draft_follows()
+    {
+        Assert.Equal("This is the template's first version: no release uses it yet.", PublishTemplateViewModel.WhereUsed(null, Array.Empty<string>()));
+        Assert.Equal("No release uses version 2.", PublishTemplateViewModel.WhereUsed(2, Array.Empty<string>()));
+        var used = PublishTemplateViewModel.WhereUsed(3, new[] { "Release 2026-Q4 (CT)" });
+        Assert.StartsWith("Version 3 is used by Release 2026-Q4 (CT).", used);
+        Assert.Contains("keep version 3", used);
+    }
 }

@@ -58,12 +58,15 @@ The **Design** tab has three columns:
   sample data. The bar above it has the **Sample** select (which modality's sample test and which
   case: Typical, All pass, Nothing recorded or Long text), the view (**Pages**, **Spread** for every
   page side by side, or **Client and internal** for the two copies side by side), **Redline** (the
-  margins and each block's size in points), **Add page** and the zoom. Click a block on the page to
+  margins and each block's size in points), **Add page**, the page count and the zoom with **Fit
+  Width**. Click a block on the page to
   select it: it is outlined, and its properties show at the right.
 - **Properties** (right): **Duplicate** and **Remove** for the selected block, then its
-  properties. With nothing selected it shows the page settings (size, orientation, margins, font,
-  base size) and the style settings (accent colour, striped tables). Every block uses the same
-  form.
+  properties under small headings: **Content** (what the block prints), **Style** (how it looks:
+  size, alignment, colour and so on), **Show when** (its condition) and **Copies** (the Internal
+  tick). With nothing selected it shows the page settings under **Page** (size, orientation,
+  margins, font, base size) and **Style** (accent colour, striped tables). Every block uses the
+  same form.
 
 The **Preview** tab draws the real PDF for a test session you pick.
 
@@ -80,7 +83,8 @@ The **Preview** tab draws the real PDF for a test session you pick.
    selected block one place, **Ctrl+D** duplicates it and **Delete** removes it.
 4. Edit the properties of the selected block. Text fields accept **tokens** such as
    `{unit.serial}`; an unknown token is reported when you publish, with a suggestion. A value that
-   is out of range, or the wrong kind, is refused with a message and the old value stays.
+   is out of range, or the wrong kind, is refused: the reason shows in red under that field and the
+   old value stays. The next accepted change clears it.
 5. **Condition.** The *When* box shows a block only when a condition about the test session holds.
 6. **Internal.** The **Internal** tick leaves the block out of the client copy (see below). It
    stays in the internal copy.
@@ -90,23 +94,44 @@ saves by itself every two minutes and when you leave it.
 
 ## Zoom
 
-On the **Design** tab, the zoom buttons at the right end of the bar above the page make the sheets
-smaller or larger (50 % to 200 %). On the **Preview** tab, the zoom buttons beside the page buttons do the
-same for the page (25 % to 300 %). Holding **Ctrl** and turning the mouse wheel over the canvas or
-the page zooms too. On the **Preview** tab, hold the middle mouse button and drag to pan a zoomed page. The percentage button goes back to 100 %. The zoom stays as you set it while
-you move between template versions.
+The **Design** bar and the **Preview** tab end with the same tools, in the same order: the pages,
+then zoom out, the percentage, zoom in and **Fit Width**.
+
+- On the **Design** tab, the bar shows how many pages the body has (a Page Break starts the next
+  one). The zoom makes the sheets smaller or larger (50 % to 200 %). **Fit Width** zooms so one
+  sheet fills the width of the canvas.
+- On the **Preview** tab, the toolbar is at the top right of the page: **Page** with a box you can
+  type a page number into (press **Enter** to go there), "of N", the up and down page buttons,
+  then the zoom (25 % to 300 %) and **Fit Width**. It is the same toolbar as the Resources document
+  viewer.
+
+Holding **Ctrl** and turning the mouse wheel over the canvas or the page zooms too. On the
+**Preview** tab, hold the middle mouse button and drag to pan a zoomed page. The percentage button
+goes back to 100 %. The zoom stays as you set it while you move between template versions.
 
 ## Preview, page markers and the client copy
 
-Choose a test session in the Preview pane (only Complete test sessions of the template's modality,
-newest first) and click **Refresh Preview**. The PDF is made the way a real report is. The
-**Client Copy** tick, on by default, leaves out the blocks marked Internal; untick it to see the
-internal copy.
+Choose a test session in the Preview pane and click **Refresh Preview** (or press **F5**). The
+picker lists the Complete test sessions of the template's modality, newest first; the chip beside
+**Test session** names that modality (**All modalities** for a template of scope Any). Type in the
+search box beside the picker to narrow the list by site, unit or date, for example "north ct 2026-11".
+The session you previewed last is listed first, and a template version you open next starts on it.
+While the list is read, a grey placeholder row shows in its place.
+
+The PDF is made the way a real report is. The **Client Copy** tick, on by default, leaves out the
+blocks marked Internal; untick it to see the internal copy. The work is done in the background, so
+the designer stays usable on a big test session. While a new preview is made, the last one stays on
+screen, faded.
+
+Above the page, the preview names its test session, for example "North Valley Hospital · CT 1 ·
+2026-11-18". **Open in Site Workspace** opens that test on the site's **Tests** tab; **Back to
+Report Templates** there brings you back.
 
 After a refresh, the canvas shows **Page 2**, **Page 3** and so on above the first block of each
 page, and "continues on page 3" on a block that runs over a page break. These page markers turn
-grey as soon as you change the draft; click **Refresh Preview** again to make them current. A
-block that is hidden by its condition, or left out of a client copy, has no marker.
+grey as soon as you change the draft, and the **Preview** tab shows an **Out of date** pill; press
+**F5** (or click **Refresh Preview**) to make them current. A block that is hidden by its condition,
+or left out of a client copy, has no marker.
 
 If the preview cannot be made, the Preview pane shows the reason. A block that fails to draw
 appears as a visible box in the PDF; it never stops the report.
@@ -151,11 +176,15 @@ Click **Publish…** (or press **Ctrl+P**) to open **Publish Template Version**.
   Any) or a font that is not installed on this computer (Lato is used instead).
 - The dialog shows the changes since the previous published version, for example "2 added, 1
   removed, 3 changed; page: margins".
+- **Where it is used** names the releases that use the version this draft follows, for example
+  "Version 3 is used by Release 2026-Q4 (CT)". Those releases keep version 3 until you choose the
+  new version for them on the **Releases** tab of Test Suites.
 - Enter a **Change note** and confirm. The version gets the next number and can no longer be
   changed.
 
 **Retire** (in the **⋯** menu of an open published version, then confirm) hides a version from new releases. A
-version that a published release uses cannot be retired. **Compare** shows the differences
+version that a published release uses cannot be retired. The question before retiring names the
+releases that use the version. **Compare** shows the differences
 between the open version and another version of the template, beside the page.
 
 ## Using a template in a release

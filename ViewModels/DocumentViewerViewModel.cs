@@ -300,6 +300,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         _pdf?.Dispose();
         _pdf = null;
         DisposePrefetched();
+        DisposeThumbnails();
         Picture?.Dispose();
         Picture = null;
         if (!IsLoading) DeleteTemporaryFile();

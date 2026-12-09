@@ -1,74 +1,79 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:DataType="vm:ReportPreviewViewModel"
              x:Class="Olympus_2.Views.ReportPreviewPane">
 
-    <!-- The Preview tab of the report designer: a toolbar (test session, Client Copy, Refresh Preview, zoom and page buttons) over the rendered report
-         page, shown large. Pick a Complete test session, Refresh Preview renders the real PDF, shown page by page; the page opens at
-         100 % and scrolls; the zoom buttons, or Ctrl and the mouse wheel over the page, make it larger or smaller. The page buttons drive the same viewer model as the document viewer. Refresh Preview is Outline: Publish
-         in the page ribbon is the page's one Primary action. -->
-    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+    <!-- The Preview tab of the report designer. The session bar: the test session (a search box over the picker, RPT-04: it narrows the
+         list by site, unit or date; the scope chip says which modality it lists; a skeleton row while the list is read; the session
+         previewed last comes first), Client Copy and Refresh Preview (Secondary: Publish in the frame is the page's one Primary).
+         Under it the preview header (RPT-09): the session as "site · unit · date" with Open in Site Workspace, and the shared viewer
+         toolbar at the top right of the viewer (RPT-06: page n of N, zoom out, %, zoom in, Fit Width). While a new preview renders the
+         last one stays on screen, dimmed (RPT-05). Ctrl and the mouse wheel over the page zoom it. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
 
         <Border Grid.Row="0" Classes="Panel">
             <Border Classes="SectionBody">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <StackPanel Grid.Column="0" Classes="StackXs">
-                        <TextBlock Classes="FieldLabel" Text="Test session" />
-                        <ComboBox x:Name="SessionBox" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
-                                  HorizontalAlignment="Stretch" PlaceholderText="No complete test sessions">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:PreviewSessionChoice">
-                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="FieldLabel" Text="Test session" VerticalAlignment="Center" />
+                            <controls:StatusPill x:Name="ScopeChip" Tone="Neutral" Text="{Binding ScopeText}"
+                                                 ToolTip.Tip="The picker lists Complete test sessions of the template's modality" />
+                            <TextBlock x:Name="SessionCount" Classes="Caption" VerticalAlignment="Center" Text="{Binding SessionCountText}"
+                                       IsVisible="{Binding !IsLoadingSessions}" />
+                        </StackPanel>
+                        <controls:Skeleton x:Name="SessionSkeleton" IsActive="{Binding IsLoadingSessions}" Rows="1">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBox x:Name="SessionSearchBox" Grid.Column="0" MinWidth="{DynamicResource FilterBoxMinWidth}"
+                                         Text="{Binding SessionSearch, Mode=TwoWay}" PlaceholderText="Find by site, unit or date"
+                                         AutomationProperties.Name="Find a test session" />
+                                <ComboBox x:Name="SessionBox" Grid.Column="1" ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}"
+                                          HorizontalAlignment="Stretch" PlaceholderText="No complete test sessions" AutomationProperties.Name="Test session">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PreviewSessionChoice">
+                                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </Grid>
+                        </controls:Skeleton>
                     </StackPanel>
                     <CheckBox x:Name="ClientCopyBox" Grid.Column="1" IsChecked="{Binding ClientCopy}" Content="Client Copy"
                               VerticalAlignment="Bottom" />
-                    <Button x:Name="RefreshButton" Grid.Column="2" Classes="Outline" VerticalAlignment="Bottom" Command="{Binding RefreshPreviewCommand}">
+                    <Button x:Name="RefreshButton" Grid.Column="2" Classes="Secondary" VerticalAlignment="Bottom" Command="{Binding RefreshPreviewCommand}"
+                            ToolTip.Tip="Render the report again on the chosen test session (F5)">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="RefreshCw" />
                             <TextBlock Text="Refresh Preview" />
                         </StackPanel>
                     </Button>
-                    <!-- The percentage sits first: its width changes with the zoom, and the two buttons must not move under the pointer -->
-                    <StackPanel x:Name="ZoomButtons" Grid.Column="3" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Bottom"
-                                IsVisible="{Binding Viewer.HasPages, FallbackValue=False}">
-                        <Button x:Name="ZoomResetButton" Classes="Ghost" ToolTip.Tip="Reset to 100 %" Command="{Binding Viewer.ResetZoomCommand}">
-                            <TextBlock Text="{Binding Viewer.ZoomText}" />
-                        </Button>
-                        <Button x:Name="ZoomOutButton" Classes="Outline IconButton" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)"
-                                Command="{Binding Viewer.ZoomOutCommand}">
-                            <LucideIcon Kind="ZoomOut" />
-                        </Button>
-                        <Button x:Name="ZoomInButton" Classes="Outline IconButton" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)"
-                                Command="{Binding Viewer.ZoomInCommand}">
-                            <LucideIcon Kind="ZoomIn" />
-                        </Button>
-                    </StackPanel>
-                    <StackPanel Grid.Column="4" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Bottom"
-                                IsVisible="{Binding Viewer.HasPages, FallbackValue=False}">
-                        <Button Classes="Outline IconButton" ToolTip.Tip="Previous page" Command="{Binding Viewer.PreviousPageCommand}">
-                            <LucideIcon Kind="ChevronLeft" />
-                        </Button>
-                        <TextBlock x:Name="PageText" Classes="Body" VerticalAlignment="Center" Text="{Binding Viewer.PageText}" />
-                        <Button Classes="Outline IconButton" ToolTip.Tip="Next page" Command="{Binding Viewer.NextPageCommand}">
-                            <LucideIcon Kind="ChevronRight" />
-                        </Button>
-                    </StackPanel>
                 </Grid>
             </Border>
         </Border>
 
-        <ProgressBar x:Name="BusyBar" Grid.Row="1" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+        <!-- The preview header: which test the report is made from, its hand-off to the hub, and the viewer toolbar -->
+        <Grid x:Name="PreviewHeader" Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <TextBlock x:Name="SessionTitle" Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding SessionTitle}"
+                       TextTrimming="CharacterEllipsis" />
+            <Button x:Name="OpenInHubButton" Grid.Column="1" Classes="Link" VerticalAlignment="Center"
+                    Command="{Binding OpenInSiteWorkspaceCommand}" IsVisible="{Binding CanOpenInSiteWorkspace}"
+                    ToolTip.Tip="Open this test on its site's Tests tab in the Site Workspace">
+                <TextBlock Text="Open in Site Workspace" />
+            </Button>
+            <views:ViewerToolbar x:Name="Toolbar" Grid.Column="3" DataContext="{Binding Viewer}" IsVisible="{Binding $parent[UserControl].((vm:ReportPreviewViewModel)DataContext).HasViewer, FallbackValue=False}" />
+        </Grid>
+
+        <ProgressBar x:Name="BusyBar" Grid.Row="2" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
 
         <!-- Why the preview could not be made -->
-        <TextBlock x:Name="ErrorText" Grid.Row="2" Classes="ErrorText" Text="{Binding Error}" IsVisible="{Binding HasError}"
+        <TextBlock x:Name="ErrorText" Grid.Row="3" Classes="ErrorText" Text="{Binding Error}" IsVisible="{Binding HasError}"
                    TextWrapping="Wrap" />
 
         <!-- The rendered report, page by page -->
-        <Border x:Name="PdfArea" Grid.Row="3" Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource MdCornerRadius}"
+        <Border x:Name="PdfArea" Grid.Row="4" Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource MdCornerRadius}"
                 ClipToBounds="True">
             <Panel>
                 <StackPanel x:Name="EmptyPreview" Classes="EmptyState" IsVisible="{Binding !HasViewer}">
@@ -76,7 +81,7 @@
                     <TextBlock Text="No preview yet" />
                     <TextBlock x:Name="EmptyText" Text="Choose a test session and select Refresh Preview to see the report." />
                 </StackPanel>
-                <Panel IsVisible="{Binding HasViewer}"><Panel x:Name="ViewerHost" DataContext="{Binding Viewer}">
+                <Panel IsVisible="{Binding HasViewer}"><Panel x:Name="ViewerHost" DataContext="{Binding Viewer}" Classes.Dimmed="{Binding $parent[UserControl].((vm:ReportPreviewViewModel)DataContext).IsBusy, FallbackValue=False}">
                     <Panel x:DataType="vm:DocumentViewerViewModel">
                         <ScrollViewer x:Name="PreviewScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                                       IsVisible="{Binding ShowContent}">

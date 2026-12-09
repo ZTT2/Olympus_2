@@ -28,4 +28,11 @@ public static class SheetZoom
 
     /// <summary>One step out from this zoom.</summary>
     public static double Out(double zoom) => Clamp(zoom - Step);
+
+    /// <summary>The canvas's padding on both sides and room for its vertical scroll bar, in device-independent pixels.</summary>
+    public const double CanvasChrome = 48;
+
+    /// <summary>Fit Width (RPT-06): the whole-percent zoom at which one sheet fills a canvas this wide, inside the zoom range.</summary>
+    public static double FitWidth(double canvasWidth) =>
+        Clamp(Math.Floor((canvasWidth - CanvasChrome) / Controls.BlockCanvas.SheetBaseWidth * 100));
 }
