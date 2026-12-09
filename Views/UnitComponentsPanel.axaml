@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Views.UnitComponentsPanel"
+             x:DataType="vm:UnitComponentsViewModel">
+    <!-- A unit's Components tab (UnitComponentsViewModel), shown by the Site Workspace (SWS-02). Same layout as the Equipment Manager's Components tab. -->
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+            <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}"
+                  IsVisible="{Binding UnitSelected}">
+                <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
+                           Text="{Binding ToolbarHint}" />
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Button Classes="Primary" ToolTip.Tip="Fit a component from the catalogue to this unit"
+                            IsEnabled="{Binding CanAddComponent}"
+                            Command="{Binding AddComponentCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add Component" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline" IsEnabled="{Binding CanChangeComponent}"
+                            ToolTip.Tip="Edit the selected component's serial number, label or notes"
+                            Command="{Binding EditComponentCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Pencil" />
+                            <TextBlock Text="Edit" />
+                        </StackPanel>
+                    </Button>
+                    <Rectangle Classes="VDivider Toolbar" />
+                    <Button Classes="Destructive" IsEnabled="{Binding CanChangeComponent}"
+                            ToolTip.Tip="Remove the selected component from this unit (Delete)"
+                            Command="{Binding RemoveComponentCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Trash" />
+                            <TextBlock Text="Remove" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <TreeDataGrid Grid.Row="1" Source="{Binding ComponentSource}" SelectionMode="Row"
+                                                controls:ListShortcuts.DeleteCommand="{Binding RemoveComponentCommand}"
+                          controls:ListShortcuts.OpenCommand="{Binding EditComponentCommand}"
+                          controls:ListContextMenu.SelectsRow="True"
+                          IsVisible="{Binding UnitSelected}">
+                <TreeDataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Edit" InputGesture="Enter" IsEnabled="{Binding CanChangeComponent}" Command="{Binding EditComponentCommand}">
+                            <MenuItem.Icon>
+                                <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Add Component" IsEnabled="{Binding CanAddComponent}" Command="{Binding AddComponentCommand}">
+                            <MenuItem.Icon>
+                                <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Remove" Classes="Destructive" InputGesture="Delete" IsEnabled="{Binding CanChangeComponent}" Command="{Binding RemoveComponentCommand}">
+                            <MenuItem.Icon>
+                                <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </TreeDataGrid.ContextMenu>
+            </TreeDataGrid>
+            <StackPanel Grid.Row="1" Classes="EmptyState">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="ShowNone" />
+                        <Binding Path="!Loading.HasError" />
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <LucideIcon Kind="Plus" />
+                <TextBlock Text="{Binding EmptyText}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding EmptyHint}" />
+                <Button Classes="Outline" HorizontalAlignment="Center"
+                        IsEnabled="{Binding CanAddComponent}"
+                        Command="{Binding AddComponentCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="Add Component" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -49,11 +49,18 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Toast = new ToastManager();
         _pendingSync = new PendingSyncWatcher(ShowPendingSync, PendingTables);
         Sheet.PropertyChanged += OnSheetChanged;
+        UnitTabs = new SiteWorkspaceUnitTabs(Dialog, (title, message, success) => NotifyUser(title, message, success));
+        UnitTabs.ServiceLog.EditorHost = HostServiceCall;
+        UnitTabs.ServiceLog.Changed += ReloadRecord;   // an open service call changes the unit's work state
+        UnitTabs.Tasks.Changed += ReloadRecord;
         Reload();
     }
 
     public DialogManager Dialog { get; }
     public ToastManager Toast { get; }
+
+    /// <summary>A unit's Equipment Manager tabs, hosted (SWS-02), and the testing screen's view model (SWS-03).</summary>
+    public SiteWorkspaceUnitTabs UnitTabs { get; }
     protected override ToastManager? Toasts => Toast;
 
     /// <summary>The selected record's reads (the tree's are <see cref="ViewModelBase.Loading"/>).</summary>
@@ -447,6 +454,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         BuildActions(record);
         if (!sameRecord) RebuildRail();
 
+        UnitTabs.SetUnit(record.Unit, record.Unit is null ? null : record.Site);
         var tabs = BuildTabs(record);
         if (!sameRecord) ResetUnitModalityFilter();
         _switchingRecord = true;

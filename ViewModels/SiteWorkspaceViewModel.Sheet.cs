@@ -169,8 +169,7 @@ public sealed partial class SiteWorkspaceViewModel
             editor.CancelCommand, WorkspaceSheet.ServiceCallFields, () => editor.ValidationMessage), (s, ok) =>
         {
             s.Detach();
-            done(ok);
-            if (ok) ReloadRecord();
+            done(ok);   // the Service Log reads its rows again and raises Changed (the hub reloads the record)
         }));
     }
 
@@ -284,6 +283,12 @@ public sealed partial class SiteWorkspaceViewModel
                 break;
             case WorkspaceTabKind.Contacts:
                 OpenContact(r.Site, null);
+                break;
+            case WorkspaceTabKind.ServiceLog:
+                UnitTabs.ServiceLog.AddCallCommand.Execute(null);
+                break;
+            case WorkspaceTabKind.Tasks:
+                UnitTabs.Tasks.AddTaskCommand.Execute(null);
                 break;
         }
     }

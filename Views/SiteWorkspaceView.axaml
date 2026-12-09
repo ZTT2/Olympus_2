@@ -726,6 +726,11 @@
                 <ContentControl x:Name="QcTabHost" Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsQc}"
                                 Content="{Binding QcContent}" />
 
+                <!-- A unit's Equipment Manager tabs, hosted (SWS-02): Performance, Images, Service Log, Components, Tasks, Protocols -->
+                <Panel Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsHostedUnitTab}">
+                    <views:SiteWorkspaceUnitTabsView DataContext="{Binding UnitTabs}" />
+                </Panel>
+
                 <!-- A unit's Reference Model tab -->
                 <ScrollViewer Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsReferenceModel}"
                               HorizontalScrollBarVisibility="Disabled">

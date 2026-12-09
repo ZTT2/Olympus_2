@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Views.UnitTasksPanel"
+             x:DataType="boards:UnitTasksViewModel">
+    <!-- A unit's Tasks tab (UnitTasksViewModel: the tasks linked to the unit as a board by stage), shown by the Site Workspace (SWS-02). Same layout as the Equipment Manager's Tasks tab. -->
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+            <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}"
+                  IsVisible="{Binding UnitSelected}">
+                <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
+                           Text="The tasks linked to this unit, by stage. While one is open, the unit's work state is Scheduled." />
+                <Button Grid.Row="1" Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanEdit}" Command="{Binding AddTaskCommand}"
+                        ToolTip.Tip="Add a task linked to this unit">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="Add Task" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <controls:BoardView x:Name="UnitTasksBoard" Grid.Row="1" DataContext="{Binding Board}"
+                                IsVisible="{Binding !$parent[Grid].((boards:UnitTasksViewModel)DataContext).ShowNoTasks}" />
+            <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding ShowNoTasks}">
+                <LucideIcon Kind="SquareKanban" />
+                <TextBlock Text="No tasks for this unit" />
+                <TextBlock Text="Add a task here, or link one to the unit on the Boards page." />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

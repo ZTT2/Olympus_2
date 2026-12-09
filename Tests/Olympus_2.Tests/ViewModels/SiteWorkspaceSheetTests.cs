@@ -132,4 +132,42 @@ public class SiteWorkspaceSheetTests
         Assert.True(SiteWorkspaceRequest.Document(1, 3).OpensSheet);
         Assert.False(SiteWorkspaceRequest.UnitRow(1, 2).OpensSheet);
     }
+
+    [AvaloniaFact]
+    public void A_units_Equipment_Manager_tabs_are_hosted_and_a_service_call_opens_in_the_sheet()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        CalendarTaskRepository.EnsureTables();
+        var (site, failing) = Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site, failing.id, WorkspaceTabKind.ServiceLog);
+
+            Assert.True(page.IsHostedUnitTab);
+            Assert.False(page.IsList);
+            Assert.Equal(WorkspaceTabKind.ServiceLog, page.UnitTabs.Shown);
+            Assert.Equal(failing.id, page.UnitTabs.Unit?.id);
+            Assert.DoesNotContain(page.MoreActions, a => a.Label == "Open in Equipment Manager");
+
+            page.AddOnTabCommand.Execute(null);   // Ctrl+N: Add Service Call, in the hub's sheet (not a dialog)
+            var sheet = Assert.IsType<WorkspaceSheet>(page.Sheet.Editor);
+            var call = Assert.IsType<ServiceCallEditorViewModel>(sheet.Editor);
+            call.Vendor = "Siemens Healthineers";
+            page.SaveSheetCommand.Execute(null);
+
+            Assert.False(page.IsSheetOpen);
+            Assert.Equal("Siemens Healthineers", Assert.Single(ServiceCalls.Get(failing.id!.Value)).Vendor);
+
+            page.GoTo(WorkspaceTabKind.Overview);
+            Assert.False(page.IsHostedUnitTab);
+            Assert.Null(page.UnitTabs.Shown);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

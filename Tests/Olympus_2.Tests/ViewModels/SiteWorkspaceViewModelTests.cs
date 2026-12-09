@@ -153,7 +153,10 @@ public class SiteWorkspaceViewModelTests
             page.Show(site, failing.id);
             Assert.True(page.IsUnitRecord);
             Assert.Equal("Cedar Ridge", page.CrumbSiteName);
-            Assert.Equal(new[] { "Overview", "Tests", "QC", "Follow-ups", "Documents", "Reference Model" }, page.Tabs.Select(t => t.Label));
+            // Every unit tab of the Equipment Manager, in one row (SWS-02); Components only when the modality has them.
+            Assert.Equal(new[] { "Overview", "Tests", "QC", "Follow-ups", "Performance", "Images", "Service Log" }, page.Tabs.Take(7).Select(t => t.Label));
+            Assert.Equal(new[] { "Documents", "Tasks", "Reference Model" }, page.Tabs.Select(t => t.Label).Where(l => l is "Documents" or "Tasks" or "Reference Model"));
+            Assert.Equal("Reference Model", page.Tabs[^1].Label);
 
             page.PrimaryAction!.Command.Execute(null);   // Start Test: the testing dialog on a new test, over the unit's Test Results tab
             Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, failing.id, DashboardDestination.TestResultsTab,
