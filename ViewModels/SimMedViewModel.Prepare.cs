@@ -18,6 +18,9 @@ public sealed record ScenarioItem(Scenario Scenario, SavedScenario? Saved, bool 
     public string Name => Scenario.Name;
     public string Brief => Scenario.Brief;
     public string Source => Saved is null ? "Built-in" : string.IsNullOrEmpty(Saved.OwnerName) ? "Saved" : "By " + Saved.OwnerName;
+
+    /// <summary>The row's Edit tooltip: its own editor, or a copy when it is built in or not the account's (SMD-07).</summary>
+    public string EditTip => CanEdit ? "Edit this scenario" : "Edit a copy: this scenario is built in or not yours to change";
 }
 
 /// <summary>

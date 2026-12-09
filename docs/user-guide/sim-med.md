@@ -97,8 +97,11 @@ reading** to remove it. **Close** closes the summary; the run is already saved.
 
 ## Scenarios (Prepare)
 
-The scenario list fills the left column. Under it: **New Scenario**, **Edit** (your own),
-**Edit a Copy** and **Delete** (your own). Edit opens the scenario in a side sheet beside the
+The scenario list fills the left column. Above it, type in **Search scenarios** to find a scenario by
+its name or brief; **Built-in** and **Mine** keep only those. Each row has its own actions at its
+end: **Start** (the play button), **Edit** (the pencil: your own scenario, or a copy of a built-in
+one or someone else's) and **⋯** with **Edit a Copy**, **Export…** and **Delete** (your own).
+**New Scenario** is under the list. Edit opens the scenario in a side sheet beside the
 list: **Save Scenario** (Ctrl+S) or **Cancel** (Esc; it asks first if you changed something).
 Import and export of scenario files, the devices and your drugs and comorbidities are in the
 header's **⋯** menu.
