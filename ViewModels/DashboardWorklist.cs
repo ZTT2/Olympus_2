@@ -72,8 +72,14 @@ public enum WorkAction
 /// </summary>
 public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId = null, int? UnitId = null, int? UnitTab = null,
     int? SessionId = null, bool StartsNewTest = false, WorkspaceTabKind? WorkspaceTab = null, string? WorkspaceRow = null,
-    bool StartsSurvey = false)
+    bool StartsSurvey = false, ListViewState? LensView = null)
 {
+    /// <summary>
+    /// The Equipment Manager's cross-site list with its filter bar set from <paramref name="view"/> (a Dashboard tile or chart
+    /// mark, DSH-05): the chips are removable there as usual.
+    /// </summary>
+    public static DashboardDestination Lens(ListViewState view) => new(ApplicationPageNames.EquipmentManager, LensView: view);
+
     /// <summary>A site document on its site's Documents tab in the Site Workspace (a Site documents row's Open).</summary>
     public static DashboardDestination SiteDocument(SiteDocument document) =>
         new(ApplicationPageNames.SiteWorkspace, document.SiteId, WorkspaceTab: WorkspaceTabKind.Documents,

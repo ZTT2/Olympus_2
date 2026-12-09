@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
 
@@ -20,11 +21,13 @@ public partial class DashboardViewModel
 
     private bool _decisionDialogRegistered;
 
-    private void LoadClientRequests() =>
+    /// <summary>The open client requests; <paramref name="data"/> is the refresh's one read of sites and units (DSH-21), else read here.</summary>
+    private void LoadClientRequests(SitesAndUnits? data = null) =>
         _ = Loading.Run("the client requests", () =>
         {
-            var units = EquipmentManager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
-            var sites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name ?? string.Empty);
+            data ??= SitesAndUnits.Read();
+            var units = data.Units.Where(u => u.id is not null).GroupBy(u => u.id!.Value).ToDictionary(g => g.Key, g => g.First());
+            var sites = data.Sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First().Name ?? string.Empty);
             return ClientRequests.Open().Select(r =>
             {
                 var site = sites.GetValueOrDefault(r.SiteId, string.Empty);
@@ -35,7 +38,23 @@ public partial class DashboardViewModel
         {
             _requestItems = items;
             RebuildWorklist();
+            ShowSiteRows();
+            OnPropertyChanged(nameof(ClientRequestRows));
+            OnPropertyChanged(nameof(HasClientRequests));
         });
+
+    /// <summary>The open client requests card (oldest first); a row opens its site's Visits in the Site Workspace.</summary>
+    public IReadOnlyList<WorkItem> ClientRequestRows => _requestItems;
+
+    public bool HasClientRequests => _requestItems.Count > 0;
+
+    /// <summary>A client request row (DSH-07): its site in the Site Workspace on the Visits tab.</summary>
+    [RelayCommand]
+    private void OpenClientRequest(WorkItem? item)
+    {
+        if (item?.Request is not { } request || !SiteWorkspaceNavigator.IsAvailable) return;
+        SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(request.SiteId, WorkspaceTabKind.Visits) with { ReturnLabel = "Dashboard" });
+    }
 
     /// <summary>Schedule: an all-day calendar task on the first preferred day (today when that has passed), assigned to you.</summary>
     private void ScheduleClientRequest(ClientRequest? request)

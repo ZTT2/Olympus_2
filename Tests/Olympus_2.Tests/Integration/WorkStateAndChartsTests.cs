@@ -127,7 +127,7 @@ public class WorkStateAndChartsTests
 
         // The same picture on the chart.
         dashboard.RefreshCommand.Execute(null);
-        var chart = dashboard.Charts.Charts.Single(c => c.Title == DashboardCharts.ByWorkState);
+        var chart = dashboard.LoadedCharts.Single(c => c.Title == DashboardCharts.ByWorkState);
         Assert.Equal(new[] { ("Done", 2), ("Overdue", 1), ("Awaiting retest", 1), ("Scheduled", 1), ("Being tested", 1), ("Report being finalized", 1) },
             chart.Values.Select(v => (v.Name, v.Count)));
     }
@@ -162,7 +162,7 @@ public class WorkStateAndChartsTests
     }
 
     [AvaloniaFact]
-    public void The_dashboard_steps_through_its_charts_and_the_title_follows()
+    public void The_dashboard_loads_every_chart_and_builds_its_cards()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -176,74 +176,41 @@ public class WorkStateAndChartsTests
 
         var dashboard = new DashboardViewModel();
 
-        Assert.Equal(DashboardChartTitles, dashboard.Charts.Charts.Select(c => c.Title));
-        Assert.True(dashboard.Charts.Charts.Count >= 20);
-        Assert.True(dashboard.Charts.CanStep);
-        Assert.Equal(DashboardCharts.ByModality, dashboard.Charts.Title);
-        Assert.Equal($"1 of {dashboard.Charts.Charts.Count}", dashboard.Charts.Position);
-        Assert.Equal("All units", dashboard.Charts.Note);
-        Assert.True(dashboard.Charts.IsPie);
-        Assert.Equal(2, dashboard.Charts.Legend.Count);
-        Assert.Equal(dashboard.Charts.Legend, dashboard.ModalityBreakdown);
-        Assert.All(dashboard.Charts.Series, s => Assert.IsType<PieSeries<int>>(s));
+        Assert.Equal(DashboardChartTitles, dashboard.LoadedCharts.Select(c => c.Title));
+        Assert.True(dashboard.LoadedCharts.Count >= 20);
 
-        dashboard.Charts.NextCommand.Execute(null);
-        Assert.Equal(DashboardCharts.BySite, dashboard.Charts.Title);
-        Assert.Equal($"2 of {dashboard.Charts.Charts.Count}", dashboard.Charts.Position);
+        // Every chart but the modality one (shown by due state in its own card) is a card on the page (DSH-08).
+        Assert.Equal(DashboardChartTitles.Skip(1), dashboard.ChartCards.Select(c => c.Title));
+        Assert.Contains(dashboard.ModalityMarks, m => m.Name == Modalities.XRayRoom && m.Parts.Sum(p => p.Value) == 1);
+        Assert.Equal(2, dashboard.ModalityMarks.Count);
 
-        // A row chart: one row series, the site names on the vertical axis.
-        Assert.True(dashboard.Charts.IsAxes);
-        Assert.IsType<RowSeries<double?>>(Assert.Single(dashboard.Charts.Series));
-        Assert.Equal(new[] { "Chart Site" }, Assert.Single(dashboard.Charts.YAxes).Labels);
+        // A row chart: one mark per site, with its value in words; a site mark opens the site.
+        var bySite = Card(dashboard, DashboardCharts.BySite);
+        Assert.False(bySite.IsColumns);
+        Assert.Equal("Chart Site", Assert.Single(bySite.Marks).Name);
+        Assert.True(bySite.Marks[0].CanOpen);
 
-        Show(dashboard, DashboardCharts.ByWorkState);
-        Assert.Equal(2, dashboard.Charts.Legend.Sum(s => s.Count));
+        // A column chart: twelve months, this month's test last (the one 14 months ago is out of range).
+        var perMonth = Card(dashboard, DashboardCharts.TestsPerMonth);
+        Assert.True(perMonth.IsColumns);
+        Assert.Equal(12, perMonth.Marks.Count);
+        Assert.Equal("1", perMonth.Marks[^1].ValueText);
+        Assert.False(perMonth.Marks[^1].CanOpen);                                             // no list of tests by month yet
 
-        Show(dashboard, DashboardCharts.TestsPerMonth);
-        Assert.True(dashboard.Charts.IsAxes);
-        Assert.False(dashboard.Charts.IsPie);
-        Assert.Empty(dashboard.Charts.Legend);
-        Assert.IsType<ColumnSeries<double?>>(Assert.Single(dashboard.Charts.Series));
-        Assert.Equal(12, Assert.Single(dashboard.Charts.XAxes).Labels!.Count);
-        Assert.Equal(1, Chart(dashboard, DashboardCharts.TestsPerMonth).Values[^1].Count);   // this month's test; the one 14 months ago is out of range
-
-        Show(dashboard, DashboardCharts.OverdueBySite);
         Assert.Equal(new ChartValue("Chart Site", 1), Assert.Single(Chart(dashboard, DashboardCharts.OverdueBySite).Values));
-
         Assert.Equal(new[] { 1, 0, 1, 0, 0, 0 },                                            // 3 days and 14 months ago
             Chart(dashboard, DashboardCharts.SinceLastTest).Values.Select(v => v.Count));
 
-        Show(dashboard, DashboardCharts.FollowUpsBySeverity);
-        Assert.False(dashboard.Charts.HasData);                                               // nothing open: the empty text is shown
-        Assert.False(dashboard.Charts.IsPie);
-        Assert.False(dashboard.Charts.IsAxes);
-        Assert.Equal("No open follow-ups", dashboard.Charts.EmptyText);
+        // Nothing open: the card shows its empty text, not an empty chart. Areas with no records yet do the same.
+        var followUps = Card(dashboard, DashboardCharts.FollowUpsBySeverity);
+        Assert.False(followUps.HasData);
+        Assert.Equal("No open follow-ups", followUps.EmptyText);
+        Assert.False(Card(dashboard, DashboardCharts.DoseReportsByExamType).HasData);
+        Assert.False(Card(dashboard, DashboardCharts.QcPerWeek).HasData);
 
-        // Areas with no records yet show their empty text, not an error.
-        Show(dashboard, DashboardCharts.DoseReportsByExamType);
-        Assert.False(dashboard.Charts.HasData);
-        Show(dashboard, DashboardCharts.QcPerWeek);
-        Assert.False(dashboard.Charts.HasData);
-
-        dashboard.Charts.GoToCommand.Execute(dashboard.Charts.Charts.Count - 1);                      // the last dot
-        var last = dashboard.Charts.Charts[^1].Title;
-        Assert.Equal(last, dashboard.Charts.Title);
-        dashboard.Charts.NextCommand.Execute(null);                                           // round to the first
-        Assert.Equal(DashboardCharts.ByModality, dashboard.Charts.Title);
-        dashboard.Charts.PreviousCommand.Execute(null);                                       // and back to the last
-        Assert.Equal(last, dashboard.Charts.Title);
-        dashboard.Charts.GoToCommand.Execute(dashboard.Charts.Charts.Count);                          // out of range: nothing changes
-        Assert.Equal(last, dashboard.Charts.Title);
-
-        // The "Go to chart" dropdown lists every title in carousel order (the view test below picks one).
-        Assert.Equal(DashboardChartTitles, dashboard.Charts.Titles);
-
-        // A reload keeps the chart the user was looking at, and the dropdown's items.
-        var titles = dashboard.Charts.Titles;
+        // A reload builds the same cards again.
         dashboard.RefreshCommand.Execute(null);
-        Assert.Equal(last, dashboard.Charts.Title);
-        Assert.Same(titles, dashboard.Charts.Titles);
-        Assert.Equal(2, dashboard.ModalityBreakdown.Count);
+        Assert.Equal(DashboardChartTitles.Skip(1), dashboard.ChartCards.Select(c => c.Title));
     }
 
     private static readonly string[] DashboardChartTitles =
@@ -262,12 +229,12 @@ public class WorkStateAndChartsTests
     };
 
     [AvaloniaFact]
-    public void The_go_to_chart_dropdown_opens_the_chart_picked_and_goes_back_to_its_placeholder()
+    public void The_dashboard_shows_every_chart_as_a_card_with_clickable_marks()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
         CalendarTaskRepository.EnsureTables();
-        TestingTestData.AddUnit(TestingTestData.AddSite("Dropdown Site"), Modalities.CT, "GE", "Revolution", "SN-D", null);
+        TestingTestData.AddUnit(TestingTestData.AddSite("Card Site"), Modalities.CT, "GE", "Revolution", "SN-D", null);
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var dashboard = new DashboardViewModel();
         var window = new Avalonia.Controls.Window { Width = 1600, Height = 1000, Content = new DashboardView { DataContext = dashboard } };
@@ -275,33 +242,20 @@ public class WorkStateAndChartsTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            // Every chart is in the flyout of the Charts button (Units by modality panel).
-            var chartsButton = window.GetVisualDescendants().OfType<Button>()
-                .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Charts");
-            chartsButton.Flyout!.ShowAt(chartsButton);
-            Dispatcher.UIThread.RunJobs();
-            var flyout = (Control)((Flyout)chartsButton.Flyout).Content!;
-            var dropdown = flyout.GetVisualDescendants().OfType<ComboBox>().Single(c => c.PlaceholderText == "Go to chart");
-            Assert.Equal(dashboard.Charts.Charts.Count, dropdown.ItemCount);
-            Assert.Equal(-1, dropdown.SelectedIndex);
-
-            dropdown.SelectedIndex = 4;
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal(dashboard.Charts.Charts[4].Title, dashboard.Charts.Title);
-            Assert.Equal(-1, dropdown.SelectedIndex);                                       // the placeholder again, not a second title
+            var titles = window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToHashSet();
+            Assert.All(dashboard.ChartCards, c => Assert.Contains(c.Title, titles));          // no flyout: every card is on the page
+            var marks = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Mark")).ToList();
+            Assert.Contains(marks, b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith("Card Site", StringComparison.Ordinal) == true);
         }
         finally
         {
             window.Close();
         }
     }
-    private static DashboardChart Chart(DashboardViewModel dashboard, string title) => dashboard.Charts.Charts.Single(c => c.Title == title);
 
-    private static void Show(DashboardViewModel dashboard, string title)
-    {
-        dashboard.Charts.GoToCommand.Execute(dashboard.Charts.Charts.ToList().FindIndex(c => c.Title == title));
-        Assert.Equal(title, dashboard.Charts.Title);
-    }
+    private static DashboardChart Chart(DashboardViewModel dashboard, string title) => dashboard.LoadedCharts.Single(c => c.Title == title);
+
+    private static ChartCard Card(DashboardViewModel dashboard, string title) => dashboard.ChartCards.Single(c => c.Title == title);
 
     [Fact]
     public void The_new_dashboard_charts_group_and_order_their_values()

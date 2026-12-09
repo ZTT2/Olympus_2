@@ -135,6 +135,13 @@ public partial class HomeView : UserControl
             e.Handled = true;
             return;
         }
+        // Ctrl+Shift+W opens the Site Workspace (the Dashboard's primary, DSH-01), from any page that may open it.
+        if (KeyMap.OpenSiteWorkspace.Matches(e.Key, e.KeyModifiers))
+        {
+            ViewModel?.GoToSiteWorkspaceCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (!KeyMap.Search.Matches(e.Key, e.KeyModifiers)) return;
         SearchBox.Focus();
         SearchBox.SelectAll();

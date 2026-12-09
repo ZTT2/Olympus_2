@@ -14,30 +14,17 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-public partial class DashboardViewModel : PageViewModel
+public partial class DashboardViewModel : PageViewModel, IKeptPage
 {
-    /* ===== Charts: one panel that steps through them with its arrows (the shared ChartCarousel) ===== */
+    /* ===== Charts: every chart as a small-multiple card on the page (DSH-08) ===== */
 
-    /// <summary>The chart panel: the charts in carousel order, the one shown, its legend and the "Go to chart" titles.</summary>
-    public ChartCarousel Charts { get; } = new(DashboardCharts.ByModality, "No units recorded yet");
-
-    /// <summary>The slices of the Equipment by Modality chart, whichever chart is shown.</summary>
-    public IReadOnlyList<ChartSlice> ModalityBreakdown { get; private set; } = Array.Empty<ChartSlice>();
-
-    /// <summary>The largest modality count: the full length of a bar in the modality strip (at least 1).</summary>
-    public int ModalityMax => ModalityBreakdown.Count == 0 ? 1 : Math.Max(1, ModalityBreakdown.Max(s => s.Count));
-
-    public bool HasModalityBreakdown => ModalityBreakdown.Count > 0;
+    /// <summary>The charts last loaded, as data (the cards are built from them).</summary>
+    public IReadOnlyList<DashboardChart> LoadedCharts { get; private set; } = Array.Empty<DashboardChart>();
 
     private void ShowCharts(IReadOnlyList<DashboardChart> charts)
     {
-        Charts.Load(charts);
-        ModalityBreakdown = charts.FirstOrDefault(c => c.Title == DashboardCharts.ByModality) is { } modality
-            ? ChartCarousel.Slices(modality)
-            : Array.Empty<ChartSlice>();
-        OnPropertyChanged(nameof(ModalityBreakdown));
-        OnPropertyChanged(nameof(ModalityMax));
-        OnPropertyChanged(nameof(HasModalityBreakdown));
+        LoadedCharts = charts;
+        ChartCards = Cards(charts);
     }
 
     [ObservableProperty]
@@ -161,59 +148,41 @@ public partial class DashboardViewModel : PageViewModel
         {
             DueCalibrations.ReplaceAll(items);
             OnPropertyChanged(nameof(HasDueCalibrations));
+            _calibrationsKnown = true;
             RebuildWorklist();
+            ShowTiles();
         });
 
-    /// <summary>Site documents expired or expiring soon: the worklist's Site documents group.</summary>
-    private void LoadExpiringDocuments() =>
-        _ = Loading.Run("the site documents expiring", () => SiteDocumentManager.GetExpiring(DateTime.Today), items =>
-        {
-            _documentItems = items.Select(WorkItem.For).ToList();
-            RebuildWorklist();
-        });
+    /// <summary>The units' schedule from the overview's read: the due counts and the units that need attention.</summary>
+    private void ApplySchedule(IReadOnlyList<DueItem> schedule)
+    {
+        OverdueCount = schedule.Count(i => i.IsOverdue);
+        DueSoonCount = schedule.Count(i => i.IsDueSoon);
+        UpToDateCount = schedule.Count(i => i.State == DueState.UpToDate);
+        DueUnits.ReplaceAll(schedule.Where(i => i.NeedsAttention));
+        OnPropertyChanged(nameof(HasDueUnits));
+        OnPropertyChanged(nameof(DueSummary));
+    }
 
-    private void LoadDueUnits() =>
-        _ = Loading.Run("the tests due",
-            () => TestSchedule.GetSchedule(EquipmentManager.GetUnits(), EquipmentManager.GetSites(), DateTime.Today),
-            schedule =>
-            {
-                OverdueCount = schedule.Count(i => i.IsOverdue);
-                DueSoonCount = schedule.Count(i => i.IsDueSoon);
-                UpToDateCount = schedule.Count(i => i.State == DueState.UpToDate);
-                DueUnits.ReplaceAll(schedule.Where(i => i.NeedsAttention));
-                OnPropertyChanged(nameof(HasDueUnits));
-                OnPropertyChanged(nameof(DueSummary));
-                RebuildWorklist();
-            });
-
-    /// <summary>QC and open follow-ups, one quiet line at the foot of the worklist.</summary>
+    /// <summary>QC and open follow-ups, one quiet line at the foot of the site list.</summary>
     [ObservableProperty] private string? _qcSummary;
 
     /// <summary>
-    /// QC summary and the open follow-ups (the Follow-ups page's query): the follow-ups tile, its "not yet reported" hint
-    /// and the worklist's Follow-ups group.
+    /// QC summary and the open follow-ups (the Follow-ups page's query) from the overview's read: the follow-ups tile, its
+    /// "not yet reported" hint and the follow-up rows the notification centre shares.
     /// </summary>
-    private void LoadQcAndFollowUps() =>
-        _ = Loading.Run("the QC and follow-up summary", () =>
-        {
-            var (due, missed, failed) = Olympus_2.Models.Qc.QualityControl.Summary(DateTime.Today);
-            var issues = TestIssues.Get();
-            var units = EquipmentManager.GetUnits().Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
-            var critical = issues.Count(i => i.Severity == TestIssues.Critical);
-            var untold = issues.Count(i => i.IsOpen && i.NotifiedDate is null);
-            // Escalated follow-ups (site not told after 7 days, Critical open over 30) first, then the oldest first.
-            var rows = issues.Select(i => WorkItem.For(i, units.GetValueOrDefault(i.UnitId), DateTime.Today))
-                .OrderByDescending(r => r.IsEscalated).ToList();
-            return (due, missed, failed, open: issues.Count, critical, untold, rows);
-        }, summary =>
-        {
-            QcSummary = $"QC: {summary.due} due · {summary.missed} missed · {summary.failed} out of limit   |   Follow-ups: {summary.open} open" +
-                        (summary.critical > 0 ? $" ({summary.critical} critical)" : "");
-            OpenFollowUpCount = summary.open;
-            UnreportedFollowUpCount = summary.untold;
-            _followUpItems = summary.rows;
-            RebuildWorklist();
-        });
+    private void ApplyFollowUps(IReadOnlyList<TestIssue> issues, SitesAndUnits data, (int Due, int Missed, int Failed) qc, DateTime today)
+    {
+        var units = data.Units.Where(u => u.id is not null).GroupBy(u => u.id!.Value).ToDictionary(g => g.Key, g => g.First());
+        var critical = issues.Count(i => i.Severity == TestIssues.Critical);
+        // Escalated follow-ups (site not told after 7 days, Critical open over 30) first, then the oldest first.
+        _followUpItems = issues.Select(i => WorkItem.For(i, units.GetValueOrDefault(i.UnitId), today))
+            .OrderByDescending(r => r.IsEscalated).ToList();
+        QcSummary = $"QC: {qc.Due} due · {qc.Missed} missed · {qc.Failed} out of limit   |   Follow-ups: {issues.Count} open" +
+                    (critical > 0 ? $" ({critical} critical)" : "");
+        OpenFollowUpCount = issues.Count;
+        UnreportedFollowUpCount = issues.Count(i => i.IsOpen && i.NotifiedDate is null);
+    }
 
     public DashboardViewModel()
     {
@@ -222,16 +191,9 @@ public partial class DashboardViewModel : PageViewModel
         RegisterExportDialogs();
         RegisterPlanningDialogs();
         Refresh();
-        RefreshSchedule();
+        RefreshSchedule();   // the old Today panel's state, kept until Boards owns all task editing (handoffs.md)
         LoadBoardFilters();
-        _ = new WeakThemeSubscription<DashboardViewModel>(this, vm => vm.RedrawChartsForTheme());
     }
-
-    /// <summary>
-    /// Rebuilds the chart shown, its legend and the Equipment by Modality key from the charts already loaded: slice colours are
-    /// read from the theme when they are built, so a theme change would otherwise leave the old colours until the next refresh.
-    /// </summary>
-    public void RedrawChartsForTheme() => ShowCharts(Charts.Charts);
 
     private static User CurrentUser => GlobalConfig.currentUser ?? new User();
     private static int CurrentUserId => CurrentUser.UserId ?? -1;
@@ -502,21 +464,15 @@ public partial class DashboardViewModel : PageViewModel
     [RelayCommand]
     private void Refresh()
     {
-        _ = Loading.Run("sites and units", () => (Sites: EquipmentManager.GetSites(), Units: EquipmentManager.GetUnits()), data =>
-        {
-            SiteCount = data.Sites.Count;
-            UnitCount = data.Units.Count;
-            LastUpdated = "Last updated " + DateTime.Now.ToString("g", CultureInfo.CurrentCulture);
-            OnPropertyChanged(nameof(HasUnits));
-        });
-        _ = Loading.Run("the dashboard charts",
-            () => DashboardCharts.Load(EquipmentManager.GetUnits(), EquipmentManager.GetSites(), DateTime.Today), ShowCharts);
-        LoadDueUnits();
+        // Staged (DSH-22): the overview (tiles, headline, site rows) first; it starts the charts when it lands. Then the
+        // calibrations tile, the week strip, drafts and reviews.
+        LoadOverview();
         LoadDueCalibrations();
-        LoadQcAndFollowUps();
-        LoadExpiringDocuments();
-        LoadClientRequests();
+        LoadAgenda();
         LoadMyOpenDrafts();
         LoadReviewsForMe();
     }
+
+    /// <summary>Kept between visits (FND-06): read again, keeping the scope and the "View all" choice.</summary>
+    public void RefreshOnReturn() => Refresh();
 }

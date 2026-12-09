@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -25,6 +26,7 @@ public partial class DashboardViewModel
             drafts =>
             {
                 MyOpenDrafts.ReplaceAll(drafts);
+                DraftRows = drafts.Select(d => new DraftRow(d, System.DateTime.Today)).ToList();
                 OnPropertyChanged(nameof(HasMyOpenDrafts));
                 OnPropertyChanged(nameof(MyOpenDraftsText));
             });

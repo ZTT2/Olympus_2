@@ -110,15 +110,15 @@
             <SolidColorBrush x:Key="DocumentInkMutedColor">#FF6B6B70</SolidColorBrush>
             <SolidColorBrush x:Key="DocumentPageShadow">#40000000</SolidColorBrush>
 
-            <!-- Charts and floor-plan markers -->
-            <SolidColorBrush x:Key="ChartSeries1">#FF3E63DD</SolidColorBrush>
-            <SolidColorBrush x:Key="ChartSeries2">#FFE54D2E</SolidColorBrush>
-            <SolidColorBrush x:Key="ChartSeries3">#FF30A46C</SolidColorBrush>
-            <SolidColorBrush x:Key="ChartSeries4">#FFF76B15</SolidColorBrush>
-            <SolidColorBrush x:Key="ChartSeries5">#FF8E4EC6</SolidColorBrush>
-            <SolidColorBrush x:Key="ChartSeries6">#FF12A594</SolidColorBrush>
-            <SolidColorBrush x:Key="ChartSeries7">#FFD6409F</SolidColorBrush>
-            <SolidColorBrush x:Key="ChartSeries8">#FF978365</SolidColorBrush>
+            <!-- Charts and floor-plan markers: the dark ramp is one step lighter than the light one, for contrast on dark cards (DSH-20) -->
+            <SolidColorBrush x:Key="ChartSeries1">#FF5472E4</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries2">#FFEC6142</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries3">#FF3DB87A</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries4">#FFFF801F</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries5">#FF9A5CD0</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries6">#FF0EB39E</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries7">#FFDE51A8</SolidColorBrush>
+            <SolidColorBrush x:Key="ChartSeries8">#FFA18D6E</SolidColorBrush>
             <SolidColorBrush x:Key="ChartLimitColor">#FFF0787B</SolidColorBrush>
             <!-- Sim Med patient monitor: the same in every theme (a bedside monitor is always black) -->
             <SolidColorBrush x:Key="PatientMonitorBackgroundColor">#FF000000</SolidColorBrush>
@@ -654,6 +654,13 @@
     <Thickness x:Key="DashboardAgendaRowMargin">0,0,0,8</Thickness>
     <Thickness x:Key="DashboardNoteIconMargin">0,4,0,0</Thickness>
     <CornerRadius x:Key="DashboardStripeRadius">2</CornerRadius>
+    <!-- Dashboard chart cards (UI/UX wave 4): the name column of a bar row, a column chart's height, a card's least height,
+         the week strip's day column and the padding of a clickable mark -->
+    <x:Double x:Key="DashboardMarkNameWidth">170</x:Double>
+    <x:Double x:Key="DashboardColumnHeight">72</x:Double>
+    <x:Double x:Key="DashboardCardMinHeight">200</x:Double>
+    <x:Double x:Key="DashboardDayLabelWidth">60</x:Double>
+    <Thickness x:Key="DashboardMarkPadding">4</Thickness>
 
     <!-- DICOM Viewer -->
     <!-- DICOM Viewer ribbon (canvas px): the preset and colour drop-down buttons and their lists, the Window and Level boxes, and the RibbonTile button (same metrics as Border.RibbonTool) -->

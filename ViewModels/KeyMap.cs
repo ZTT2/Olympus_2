@@ -55,9 +55,9 @@ public static class KeyMap
     public static readonly KeyboardShortcut SignOut = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Sign out", "Ctrl+Shift+Q");
     public static readonly KeyboardShortcut Exit = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Exit Olympus (asks first)", "Alt+F4");
 
-    /// <summary>Open Site Workspace (the Dashboard's primary, DSH items): reserved everywhere so no page takes the key first.</summary>
+    /// <summary>Open Site Workspace (the Dashboard's primary, DSH-01): the shell binds it on every page.</summary>
     public static readonly KeyboardShortcut OpenSiteWorkspace =
-        Reserved(KeyboardShortcuts.Everywhere, KeyScope.App, "Wave 4 (Dashboard)", "Open the Site Workspace", "Ctrl+Shift+W");
+        K(KeyboardShortcuts.Everywhere, KeyScope.App, "Open the Site Workspace (the Dashboard's main button)", "Ctrl+Shift+W");
 
     // Dialogs.
     public static readonly KeyboardShortcut DialogSave = K(KeyboardShortcuts.Dialogs, KeyScope.Local, "Save (the dialog's main button)", "Ctrl+S");
