@@ -384,10 +384,11 @@ public partial class MainViewModel : PageViewModel
             // and one changed on another computer still has the old one. The service checks it and it is stored here (3b, 2A).
             if (result == SignInResult.Failed)
             {
-                if (loginPage is not null) loginPage.BusyText = LoginViewModel.CheckingWithSyncText;   // SHL-07
-                var online = await Services.Sync.SyncSignIn.TryAsync(username, password);
+                // SHL-07: the button says so, and Cancel shows when the service is slow to answer.
+                var stop = loginPage?.BeginSyncCheck() ?? System.Threading.CancellationToken.None;
+                var online = await Services.Sync.SyncSignIn.TryAsync(username, password, stop);
                 if (online.PasswordStored) (result, account) = await CheckAsync();
-                onlineProblem = online.Problem;
+                onlineProblem = stop.IsCancellationRequested && !online.PasswordStored ? LoginViewModel.SyncCheckStoppedText : online.Problem;
             }
         }
         finally
