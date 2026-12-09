@@ -130,6 +130,14 @@ public sealed partial class SiteWorkspaceViewModel
 
     public BulkObservableCollection<WorkspaceRow> Rows { get; } = new();
 
+    /// <summary>
+    /// The width of the rows' button column (a test row's Open Test and View Report): fixed for the whole list, 0 when no row has
+    /// buttons, so the header and every row line up without a shared size scope measuring each row (SWS-08).
+    /// </summary>
+    [ObservableProperty] private double _rowActionsWidth;
+
+    internal const double RowActionsColumnWidth = 232;
+
     public bool HasNoRows => IsList && Rows.Count == 0;
     public bool HasDetail => Detail is not null;
 
@@ -244,6 +252,7 @@ public sealed partial class SiteWorkspaceViewModel
         Columns = columns;
         _detailFor = detailFor;
         Rows.ReplaceAll(rows.Select(r => WithPendingSync(r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() })));
+        RowActionsWidth = Rows.Any(r => r.HasRowActions) ? RowActionsColumnWidth : 0;
         ListEmptyTitle = emptyTitle;
         ListEmptyHint = emptyHint;
         ListFoot = foot;

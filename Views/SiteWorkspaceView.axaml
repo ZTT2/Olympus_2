@@ -521,7 +521,7 @@
                     <Border Grid.Column="0" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding ReloadAllCommand}"
                             controls:ListShortcuts.AddCommand="{Binding AddOnTabCommand}" controls:ListShortcuts.EditCommand="{Binding EditRowCommand}">
                         <!-- Shared size scope: the header keeps a column as wide as the rows' buttons, so the columns line up -->
-                        <Grid RowDefinitions="Auto,Auto,*,Auto" Grid.IsSharedSizeScope="True">
+                        <Grid RowDefinitions="Auto,Auto,*,Auto">
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ListTitle}" />
@@ -556,9 +556,11 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="RowActions" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding FirstColumnHeader}" />
+                                    <!-- The rows' button column: one fixed width for the list (SWS-08: no shared size scope to measure) -->
+                                    <Panel Grid.Column="2" Width="{Binding RowActionsWidth}" />
                                     <ItemsControl Grid.Column="1" ItemsSource="{Binding OtherColumns}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
@@ -607,7 +609,7 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" SharedSizeGroup="RowActions" />
+                                                <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
@@ -620,7 +622,8 @@
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
                                             <!-- The row's own buttons (a test: Open Test, View Report) -->
-                                            <ItemsControl Grid.Column="3" ItemsSource="{Binding RowActions}" IsVisible="{Binding HasRowActions}" VerticalAlignment="Center">
+                                            <ItemsControl Grid.Column="3" ItemsSource="{Binding RowActions}" IsVisible="{Binding HasRowActions}" VerticalAlignment="Center"
+                                                          Width="{Binding $parent[ListBox].((vm:SiteWorkspaceViewModel)DataContext).RowActionsWidth, FallbackValue=0}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>

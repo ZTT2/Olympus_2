@@ -121,9 +121,12 @@ public static class SiteWorkspaceData
         var intervals = TestSchedule.GetIntervals();
         var due = scope.Select(u => TestSchedule.Evaluate(u, intervals, today, site.Name)).ToList();
 
+        // A site's record reads each kind once for the whole site, not once per unit (SWS-07).
+        var unitsById = scope.Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
         var from = unit is null ? today.Date.AddYears(-SiteTestYears) : DateTime.MinValue;
-        var sessions = scope
-            .SelectMany(u => TestManager.GetSessions(u.id!.Value).Select(s => (Session: s, Unit: u)))
+        var sessions = (unit is null ? TestManager.GetSessionsForSite(siteId) : TestManager.GetSessions(unit.id!.Value))
+            .Where(s => unitsById.ContainsKey(s.UnitId))
+            .Select(s => (Session: s, Unit: unitsById[s.UnitId]))
             .Where(x => x.Session.IsComplete && x.Session.TestDate >= from)
             .OrderByDescending(x => x.Session.TestDate).ThenByDescending(x => x.Session.Id)
             .ToList();
@@ -132,7 +135,8 @@ public static class SiteWorkspaceData
             .Select(x => new WorkspaceSession(x.Session, x.Unit, counts.TryGetValue(x.Session.Id!.Value, out var c) ? c : null))
             .ToList();
 
-        var followUps = scope.SelectMany(u => TestIssues.Get(u.id, includeResolved: true)).ToList();
+        var followUps = (unit is null ? TestIssues.ForSite(siteId) : TestIssues.Get(unit.id, includeResolved: true))
+            .Where(i => unitsById.ContainsKey(i.UnitId)).ToList();
         var reports = scope.SelectMany(u => UnitReportManager.GetReports(u.id).Select(r => new WorkspaceReport(r, u)))
             .OrderByDescending(r => r.Report.ReportDate ?? r.Report.AddedDate).ToList();
 
@@ -165,8 +169,7 @@ public static class SiteWorkspaceData
         // The unit timeline's other sources (the Activity card shows the newest of them): service calls, report deliveries and,
         // for a unit, its audited changes.
         var calls = ServiceCalls.ForUnits(scope.Select(u => u.id!.Value));
-        var deliveries = scope.SelectMany(u => ReportDeliveries.ForUnit(u.id!.Value))
-            .GroupBy(d => d.Key).ToDictionary(g => g.Key, g => g.First().Value);
+        var deliveries = unit is null ? ReportDeliveries.ForSite(siteId) : ReportDeliveries.ForUnit(unit.id!.Value);
         var unitAudit = unit is null ? new List<AuditEntry>() : AuditTrail.For("Unit", unit.id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         var drafts = unit is null ? new List<WorkspaceDraft>() : ReadDrafts(unit.id!.Value);
