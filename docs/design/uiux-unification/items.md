@@ -129,12 +129,12 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | DOS-02 | 3 | Dosimetry | S1 page header | S | done | e05337a0 | |
 | DOS-03 | 3 | Dosimetry | Edit the report in a wide side sheet | M | skipped | | Conflicts with S11/FND-08: the dose report editor is the EditorFrame worked example, sized to the page in three columns; a 640 px sheet would stack the worksheet and hide the Result. Needs a decision (handoffs.md) |
 | DOS-04 | 3 | Dosimetry | Debounce filtering and stop rebuilding the chart per key | S | done | e05337a0 | |
-| DOS-05 | 3 | Dosimetry | One action bar with a state-driven primary | S | done | HASH | Follow-up plan is its own field (DoseReports.FollowUpPlan, local only, SyncSchema 30) |
+| DOS-05 | 3 | Dosimetry | One action bar with a state-driven primary | S | done | 9d8c1d7b | Follow-up plan is its own field (DoseReports.FollowUpPlan, local only, SyncSchema 30) |
 | DOS-06 | 3 | Dosimetry | Dose reports worked on in the Site Workspace | M | blocked | | Needs the hub side sheet (SWS-01, not started); see handoffs.md |
 | DOS-07 | 3 | Dosimetry | View switch on the filter bar; chart only when shown | S | done | e05337a0 | |
 | DOS-08 | 3 | Dosimetry | Tiles become filter chips | S | done | e05337a0 | |
 | DOS-09 | 3 | Dosimetry | Level as a pill and patient details masked in lists | S | done | e05337a0 | |
-| DOS-10 | 3 | Dosimetry | CT worksheet uses the unit's protocol | M | done | HASH | Protocol box (ComboBox, no search) on the CT and fetal CT worksheets; the protocol is not stored |
+| DOS-10 | 3 | Dosimetry | CT worksheet uses the unit's protocol | M | done | 9d8c1d7b | Protocol box (ComboBox, no search) on the CT and fetal CT worksheets; the protocol is not stored |
 | EQM-01 | 2 | Equipment Manager | One register of all units | L | done | 2092749a | Unit register replaces the site picker on the Equipment Manager (Client Report Viewer keeps it); Show Unit Tabs keeps the older site view reachable |
 | EQM-02 | 2 | Equipment Manager | The standard filter bar | M | done | 2092749a | FilterBar: search + chips Overdue, Open follow-ups, Site, Modality, Status, Service status, Primary physicist; List / By site; sort Site, Next due, Unit; saved views use the bar |
 | EQM-03 | 2 | Equipment Manager | Rows open in the hub | S | done | 2092749a | Enter/double-click = SiteWorkspaceNavigator.Open(site, unit); Open Site in Site Workspace in the row menu. F2 still opens the unit editor dialog (the hub's unit side sheet is SWS work). Ctrl+Enter not bound (OpenInHubOrConfirm still reserved in KeyMap) |
