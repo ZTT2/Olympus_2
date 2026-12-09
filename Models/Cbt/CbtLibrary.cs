@@ -52,6 +52,7 @@ public static class CbtLibrary
                                CREATE INDEX IF NOT EXISTS IX_CbtNodes_Parent ON CbtNodes(Library, ParentID, SortOrder);
                                """);
         Db.EnsureColumns(connection, "CbtNodes", ("Icon", "TEXT"), ("Color", "TEXT"), ("Format", "TEXT"));   // 2.49.0: a section's icon and colour, a text's format (D288)
+        CbtProgress.CreateTables(connection);   // CBT-09: Done marks per account (SyncSchema 32)
     }
 
     // ------------------------------------------------------------------ reads
@@ -230,8 +231,10 @@ public static class CbtLibrary
         using (var transaction = Db.BeginWrite(connection))
         {
             var readings = Db.TableExists(connection, "SimMedRunReadings");
+            var progress = Db.TableExists(connection, "CbtProgress");
             foreach (var n in doomed)
             {
+                if (progress) Db.Execute(transaction, "DELETE FROM CbtProgress WHERE NodeID = $id", ("$id", n.Id));
                 // a Sim Med run's reading of this item stays, with no item (SMD-09)
                 if (readings) Db.Execute(transaction, "UPDATE SimMedRunReadings SET NodeID = NULL WHERE NodeID = $id", ("$id", n.Id));
                 Db.Execute(transaction, "DELETE FROM CbtNodes WHERE ID = $id", ("$id", n.Id));

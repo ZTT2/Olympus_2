@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Models.SimMed;
 using Olympus_2.ViewModels.SimMed;
 
@@ -54,27 +53,8 @@ public sealed partial class SimMedViewModel
     internal static string ReadingLine(SimRunReading reading, string action) =>
         reading.NodeId is null || reading.Title.Length == 0 ? $"For {action}: the CBT item was deleted" : $"Read “{reading.Title}” (for {action})";
 
-    private static List<CbtReadingChoice> ReadSections()
-    {
-        try
-        {
-            return SimRunReadings.Sections().Select(s => new CbtReadingChoice(s.Id, s.Path)).ToList();
-        }
-        catch (SqliteException)
-        {
-            return [];
-        }
-    }
+    private static List<CbtReadingChoice> ReadSections() =>
+        SimRunReadings.SectionsIfAny().Select(s => new CbtReadingChoice(s.Id, s.Path)).ToList();
 
-    private static List<SimRunReading> ReadReadings(int runId)
-    {
-        try
-        {
-            return SimRunReadings.Of(runId);
-        }
-        catch (SqliteException)
-        {
-            return [];
-        }
-    }
+    private static List<SimRunReading> ReadReadings(int runId) => SimRunReadings.OfIfAny(runId);
 }

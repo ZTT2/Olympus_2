@@ -32,6 +32,13 @@ Every item shows its kind in words (for example **Video**, **Text · Typst**, **
 
 Pictures and Typst pages load when you scroll near them; until then grey bars stand in their place with **Drawing when it comes into view**.
 
+## Your progress
+
+- Click **Mark as Done** on an item when you have finished it; it then shows **Done** (click again to take the mark off). A video marks itself Done once you have watched 90 % of it.
+- Each section and each library card shows how far you are, for example **8 of 12 done**, with a bar. Only content items count: not sections, attached files or addenda.
+- An item someone else added since your last visit to CBT on this computer shows **New** until you mark it Done. Nothing shows New on your first visit.
+- Your Done marks belong to your account and follow you to every computer with the next sync.
+
 ## Add content (administrators and physicists)
 
 1. Open the library or section where the content goes.

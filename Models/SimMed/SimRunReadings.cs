@@ -60,6 +60,32 @@ public static class SimRunReadings
         tx.Commit();
     }
 
+    /// <summary><see cref="Of"/>, or none when there is no database to read (a console without one).</summary>
+    public static List<SimRunReading> OfIfAny(int runId)
+    {
+        try
+        {
+            return Of(runId);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary><see cref="Sections"/>, or none when there is no database to read.</summary>
+    public static List<(int Id, string Path)> SectionsIfAny()
+    {
+        try
+        {
+            return Sections();
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>The CBT sections a reading can link to, "Library › Section › Sub-section", in library order.</summary>
     public static List<(int Id, string Path)> Sections()
     {

@@ -41,6 +41,12 @@ public static class CbtViewStore
 
     public static void SavePanel(bool open) => Write("Panel", open ? "open" : "closed");
 
+    /// <summary>When the account last opened the CBT page on this computer (CBT-09: what is New since), UTC; null the first time.</summary>
+    public static DateTime? LoadLastVisit() =>
+        DateTime.TryParse(Read("LastVisit"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at) ? at.ToUniversalTime() : null;
+
+    public static void SaveLastVisit(DateTime utc) => Write("LastVisit", utc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
+
     /// <summary>The recently viewed pages, newest first.</summary>
     public static List<(string Library, int? SectionId)> LoadRecent() => ParseRecent(Read("Recent"));
 

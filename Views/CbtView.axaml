@@ -373,6 +373,10 @@
                                         <TextBlock Classes="Body" TextWrapping="Wrap" FontWeight="Normal" MaxWidth="{DynamicResource InspectorWidth}"
                                                    HorizontalAlignment="Left" Text="{Binding Lead}" />
                                         <TextBlock Classes="Caption" FontWeight="Normal" Text="{Binding Counts}" />
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasProgress}">
+                                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" AutomationProperties.Name="{Binding ProgressText}" />
+                                            <TextBlock Classes="Caption" FontWeight="Normal" Text="{Binding ProgressText}" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </Button>
                             </Border>
@@ -440,6 +444,11 @@
                                                                MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left" ToolTip.Tip="{Binding Title}" />
                                                     <TextBlock Classes="Caption" TextWrapping="Wrap" MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left"
                                                                IsVisible="{Binding HasDescription}" Text="{Binding Body}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasProgress}">
+                                                        <ProgressBar Width="{DynamicResource CbtTileContentWidth}" Minimum="0" Maximum="100" Value="{Binding ProgressPercent}"
+                                                                     VerticalAlignment="Center" AutomationProperties.Name="{Binding ProgressText}" />
+                                                        <TextBlock Classes="Caption" Text="{Binding ProgressText}" VerticalAlignment="Center" />
+                                                    </StackPanel>
                                                 </StackPanel>
                                                 <controls:StatusPill Grid.Column="2" Tone="Neutral" Text="{Binding Summary}" VerticalAlignment="Center" />
                                                 <LucideIcon Grid.Column="3" Kind="ChevronRight" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
@@ -479,9 +488,17 @@
                                                             <TextBlock Text="{Binding KindPill}" />
                                                         </StackPanel>
                                                     </Border>
+                                                    <controls:StatusPill Tone="Info" Text="New" IsVisible="{Binding ShowsNew}" ToolTip.Tip="Added since your last visit" />
                                                     <controls:StatusPill Tone="Warn" Text="Not on this computer yet" IsVisible="{Binding FileMissing}"
                                                                          ToolTip.Tip="The file comes down with the next sync" />
                                                     <TextBlock Classes="Caption" Text="{Binding Detail}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <Button Classes="Outline Small" ToolTip.Tip="{Binding DoneTip}" IsVisible="{Binding CanMarkDone}"
+                                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).ToggleDoneCommand}" CommandParameter="{Binding}">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="CircleCheck" />
+                                                            <TextBlock Text="{Binding DoneText}" />
+                                                        </StackPanel>
+                                                    </Button>
                                                 </WrapPanel>
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Classes="CbtActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top"
@@ -610,6 +627,10 @@
                                                     <TextBlock Classes="Body" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" FontWeight="Normal"
                                                                IsVisible="{Binding HasDescription}" Text="{Binding Body}" />
                                                     <TextBlock Classes="Caption" FontWeight="Normal" Text="{Binding Summary}" />
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasProgress}">
+                                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" AutomationProperties.Name="{Binding ProgressText}" />
+                                                        <TextBlock Classes="Caption" FontWeight="Normal" Text="{Binding ProgressText}" />
+                                                    </StackPanel>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Button>
@@ -632,7 +653,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:CbtItemViewModel">
                                     <Border Classes="Panel CbtBlock" Classes.Selected="{Binding IsSelected}">
-                                        <Grid ColumnDefinitions="*,Auto">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
                                             <Button Classes="Ghost CbtRow" ToolTip.Tip="{Binding TileAction}"
                                                     Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).ChooseRowCommand}" CommandParameter="{Binding $self}"
                                                     DoubleTapped="OnRowDoubleTapped">
@@ -643,6 +664,8 @@
                                                         <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                                         <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
                                                             <controls:StatusPill Tone="Neutral" Text="{Binding KindPill}" />
+                                                            <controls:StatusPill Tone="Info" Text="New" IsVisible="{Binding ShowsNew}" ToolTip.Tip="Added since your last visit" />
+                                                            <controls:StatusPill Tone="Ok" Text="Done" IsVisible="{Binding IsDone}" />
                                                             <controls:StatusPill Tone="Warn" Text="Not on this computer yet" IsVisible="{Binding FileMissing}" />
                                                             <TextBlock Classes="Caption" Text="{Binding Detail}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                         </WrapPanel>
@@ -659,7 +682,11 @@
                                                                          IsVisible="{Binding HasAddenda}" ToolTip.Tip="{Binding AddendaTip}" />
                                                 </Grid>
                                             </Button>
-                                            <StackPanel Grid.Column="1" Classes="CbtActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
+                                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="{Binding DoneTip}" IsVisible="{Binding CanMarkDone}" VerticalAlignment="Center"
+                                                    Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).ToggleDoneCommand}" CommandParameter="{Binding}">
+                                                <LucideIcon Kind="{Binding DoneIcon}" />
+                                            </Button>
+                                            <StackPanel Grid.Column="2" Classes="CbtActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
                                                         Margin="0,0,8,0" IsVisible="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).CanEdit}">
                                                 <Button Classes="Ghost IconButton" ToolTip.Tip="Edit (F2)" Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).EditCommand}" CommandParameter="{Binding $self}"><LucideIcon Kind="Pencil" /></Button>
                                                 <Button Classes="Ghost IconButton" ToolTip.Tip="More actions">
