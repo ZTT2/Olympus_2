@@ -251,6 +251,9 @@ public partial class QualityControlViewModel : PageViewModel
     // An empty checklist that merely failed to load must not offer the standard checks: adding them would duplicate the unit's own.
     public bool CanAddStandard => CanEdit && HasUnit && _checksLoaded && Checks.Count == 0 && QualityControl.StandardChecks(SelectedUnit?.Unit.Modality).Count > 0;
 
+    /// <summary>A newly opened site is being read: the floor plan shows skeleton rows (S7) instead of an empty plan.</summary>
+    [ObservableProperty] private bool _isReadingSite;
+
     [RelayCommand]
     public void LoadUnits()
     {
@@ -258,6 +261,7 @@ public partial class QualityControlViewModel : PageViewModel
         if (site != _unitsSiteId)
         {
             _unitsSiteId = site;
+            IsReadingSite = site is not null;   // skeleton rows until the new site's read is shown (QC-09)
             Units.Clear();
             SiteSummary = string.Empty;
             ClearGrid();
@@ -266,6 +270,7 @@ public partial class QualityControlViewModel : PageViewModel
 
         if (site is not { } siteId)
         {
+            IsReadingSite = false;
             Loading.Forget("the units");
             return;
         }
@@ -288,6 +293,7 @@ public partial class QualityControlViewModel : PageViewModel
             {
                 _keepCheckId = null;
                 _applyingSiteRead = false;
+                IsReadingSite = false;
             }
         });
     }

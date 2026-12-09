@@ -133,7 +133,7 @@
             </ScrollViewer>
 
             <ScrollViewer x:Name="RowsScroll" Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                <ItemsControl x:Name="GridUnitsList" ItemsSource="{Binding GridUnits}" Classes.Tall="{Binding IsSingleUnit}">
+                <controls:VirtualItemsControl x:Name="GridUnitsList" ItemsSource="{Binding GridUnits}" Classes.Tall="{Binding IsSingleUnit}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:QcGridUnit">
                             <StackPanel>
@@ -168,7 +168,7 @@
                                     <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap"
                                                Text="No checks set up yet. Open the unit to set up its checks." />
                                 </Border>
-                                <ItemsControl ItemsSource="{Binding Rows}">
+                                <controls:VirtualItemsControl ItemsSource="{Binding Rows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:QcGridRow">
                                             <Border Classes="QcCheckRow" Classes.Selected="{Binding IsSelected}">
@@ -194,11 +194,11 @@
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                </controls:VirtualItemsControl>
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                </controls:VirtualItemsControl>
             </ScrollViewer>
 
             <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoSite}">

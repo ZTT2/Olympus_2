@@ -401,6 +401,14 @@
             </StackPanel>
 
             <!-- The rooms; the open unit's details bar sits under its row -->
+            <!-- Skeleton rows while the site is read (QC-09) -->
+            <controls:Skeleton x:Name="PlanSkeleton" Rows="6">
+                <controls:Skeleton.IsActive>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="IsReadingSite" />
+                        <Binding Path="!Loading.HasError" />
+                    </MultiBinding>
+                </controls:Skeleton.IsActive>
             <Panel x:Name="PlanArea">
                 <StackPanel x:Name="NoUnitsState" Classes="EmptyState">
                     <StackPanel.IsVisible>
@@ -415,7 +423,7 @@
                 </StackPanel>
 
                 <!-- Floor plan: one group per modality, the rooms in rows (the shared RoomFloorPlan) -->
-                <controls:RoomFloorPlan x:Name="FloorPlan" Groups="{Binding FloorGroups}" Columns="{Binding TileColumns, Mode=OneWayToSource}"
+                <controls:RoomFloorPlan x:Name="FloorPlan" IsVirtualizing="True" Groups="{Binding FloorGroups}" Columns="{Binding TileColumns, Mode=OneWayToSource}"
                                         IsVisible="{Binding IsFloorPlanView}">
                     <controls:RoomFloorPlan.TileTemplate>
                         <DataTemplate x:DataType="vm:QcRoomTile">
@@ -449,7 +457,7 @@
 
                 <!-- Model families: one row per make and model, its rooms as chips -->
                 <Border x:Name="FamiliesPanel" Classes="Panel" IsVisible="{Binding IsFamiliesView}">
-                    <ItemsControl ItemsSource="{Binding Families}">
+                    <controls:VirtualItemsControl ItemsSource="{Binding Families}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:QcFamilyRow">
                                 <Border BorderBrush="{DynamicResource BorderColor60}" BorderThickness="0,0,0,1" Padding="{DynamicResource SectionPadding}">
@@ -495,9 +503,10 @@
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    </controls:VirtualItemsControl>
                 </Border>
             </Panel>
+            </controls:Skeleton>
         </StackPanel>
         </ScrollViewer>
 

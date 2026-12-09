@@ -28,9 +28,26 @@ public partial class RoomFloorPlan : UserControl
     public static readonly StyledProperty<int> ColumnsProperty =
         AvaloniaProperty.Register<RoomFloorPlan, int>(nameof(Columns), 1, defaultBindingMode: BindingMode.OneWayToSource);
 
+    public static readonly StyledProperty<bool> IsVirtualizingProperty =
+        AvaloniaProperty.Register<RoomFloorPlan, bool>(nameof(IsVirtualizing));
+
+    private static readonly FuncTemplate<Panel?> VirtualPanel = new(() => new VirtualizingStackPanel());
+    private readonly ITemplate<Panel?> _stackPanel;
+
     public RoomFloorPlan()
     {
         InitializeComponent();
+        _stackPanel = GroupList.ItemsPanel;
+    }
+
+    /// <summary>
+    /// Builds only the groups and rows in view (a long floor plan inside a page's scroll, the QC page: QC-09). Off by default:
+    /// a short plan, and code that looks a tile up by its container, keep every tile built.
+    /// </summary>
+    public bool IsVirtualizing
+    {
+        get => GetValue(IsVirtualizingProperty);
+        set => SetValue(IsVirtualizingProperty, value);
     }
 
     /// <summary>The groups (<see cref="ViewModels.IFloorPlanGroup"/>), in order.</summary>
@@ -66,6 +83,12 @@ public partial class RoomFloorPlan : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == GroupsProperty) GroupList.ItemsSource = change.GetNewValue<IEnumerable?>();
         else if (change.Property == IsFramedProperty) FitColumns(Bounds.Width);
+        else if (change.Property == IsVirtualizingProperty)
+        {
+            var on = change.GetNewValue<bool>();
+            GroupList.ItemsPanel = on ? VirtualPanel : _stackPanel;
+            GroupList.Classes.Set("Virtual", on);
+        }
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
