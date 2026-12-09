@@ -145,6 +145,19 @@
                     </StackPanel>
                 </Border>
                 <simMed:SimMedBaySheet IsVisible="{Binding ShowBayHere}" VerticalAlignment="Top" />
+                <!-- SMD-09: the end-of-run summary over the console's right side, after End and Save Run -->
+                <controls:SideSheet x:Name="RunSummarySheet" HorizontalAlignment="Right" Width="{DynamicResource SideSheetWidth}"
+                                    IsOpen="{Binding SummarySheet.IsOpen}" Title="Run Saved" Lead="{Binding SummarySheet.Editor.Lead, FallbackValue=''}"
+                                    Message="{Binding SummarySheet.Editor.Message, FallbackValue=''}" CancelText="Close" CancelCommand="{Binding CloseRunSummaryCommand}"
+                                    PrimaryText="Debrief PDF" PrimaryIcon="FileText" PrimaryCommand="{Binding ExportDebriefCommand}">
+                    <controls:SideSheet.Secondary>
+                        <Button Classes="Secondary" Command="{Binding ExportRunCsvCommand}" CommandParameter="{Binding $self}"
+                                ToolTip.Tip="Save the run's events and its 1 s trend as a CSV file">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Sheet" /><TextBlock Text="Events CSV" /></StackPanel>
+                        </Button>
+                    </controls:SideSheet.Secondary>
+                    <simMed:SimMedRunSummaryView DataContext="{Binding SummarySheet.Editor}" />
+                </controls:SideSheet>
             </Panel>
         </Grid>
 

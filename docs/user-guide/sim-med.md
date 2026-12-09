@@ -53,7 +53,8 @@ The header names the scenario and its phase while one runs. On the right:
 * **Show Monitor** and **Cycle NIBP**;
 * the main button, which follows the run (**Ctrl+Shift+Enter**):
   * **Start Scenario** starts the scenario chosen in Prepare;
-  * **End and Save Run** saves the run with its team, trainees and notes and ends it;
+  * **End and Save Run** saves the run with its team, trainees and notes, ends it and opens the
+    run's summary (below);
   * **Debrief** opens the saved run in Plan › Review, with the **Debrief PDF** and the events CSV.
 * the **⋯** menu: **Pop Out** (a panel in its own window), **Devices**, **Drugs and Comorbidities**,
   **Import Scenario…**, **Export Scenario…** and **Dark Console While a Run Is Live**.
@@ -64,6 +65,15 @@ Under it are the workspaces, the **Resus bay**, the rhythm, the run clock and th
 is not the brightest thing in a dimmed room. The rest of Olympus keeps your theme, and the page
 goes back when you click **End and Save Run**. Turn it off in the **⋯** menu (it is remembered on
 this computer).
+
+## End of a run
+
+**End and Save Run** opens the run's summary in a side sheet on the right: how long it took, the
+expected actions as **Met**, **Late** and **Missed** pills, the team, trainees and notes, and
+**Debrief PDF** and **Events CSV**. Under each late or missed action, **Link CBT Reading…** picks a
+CBT section for the trainees to read before the next session; it is saved as soon as you choose
+it, and shows with the run in Plan › Review under "Read before the next session". Choose **No
+reading** to remove it. **Close** closes the summary; the run is already saved.
 
 ## Keys
 

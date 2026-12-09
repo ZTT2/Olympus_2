@@ -86,6 +86,17 @@
                                  TextWrapping="Wrap" IsEnabled="{Binding CanEditReviewedRun}" />
                         <Button Grid.Column="2" Classes="Secondary" Content="Save" Command="{Binding SaveReviewedRunCommand}" IsVisible="{Binding CanEditReviewedRun}" />
                     </Grid>
+                    <!-- SMD-09: the CBT reading linked to missed or late expectations, for the trainees before the next session -->
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasReviewReadings}">
+                        <TextBlock Classes="SectionLabel" Text="READ BEFORE THE NEXT SESSION" />
+                        <ItemsControl x:Name="ReviewReadingList" ItemsSource="{Binding ReviewReadings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ReviewMessage}" />
                 </StackPanel>
             </Border>

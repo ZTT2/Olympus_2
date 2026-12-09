@@ -79,6 +79,7 @@ public sealed partial class SimMedViewModel
         LastSavedRunId = id;
         MarkScenarioRunning(false);
         RunStage = SimMedRunStage.Saved;
+        OpenRunSummary(id);   // SMD-09: the end-of-run summary in a side sheet
     }
 
     /// <summary>Opens the run just saved in Plan, Review; the Primary goes back to Start Scenario.</summary>

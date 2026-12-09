@@ -229,8 +229,11 @@ public static class CbtLibrary
         using (var connection = Db.Open())
         using (var transaction = Db.BeginWrite(connection))
         {
+            var readings = Db.TableExists(connection, "SimMedRunReadings");
             foreach (var n in doomed)
             {
+                // a Sim Med run's reading of this item stays, with no item (SMD-09)
+                if (readings) Db.Execute(transaction, "UPDATE SimMedRunReadings SET NodeID = NULL WHERE NodeID = $id", ("$id", n.Id));
                 Db.Execute(transaction, "DELETE FROM CbtNodes WHERE ID = $id", ("$id", n.Id));
                 AuditTrail.Record(transaction, Entity, n.Id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Title", n.Title, null);
             }
