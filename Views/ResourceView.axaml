@@ -124,30 +124,12 @@
 
         <!-- The page body, and a side sheet at its right while a record is created or edited (RES-03) -->
         <Grid Grid.Row="2" Classes="ScreenBody" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-        <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
-            <!-- What the selected tab holds; the View switch at the right end (the detail-pane rule) -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           Text="{Binding HeaderSummary}" ToolTip.Tip="{Binding HeaderSummary}" />
-                <Border Grid.Column="1" Classes="Segmented ViewSwitch">
-                    <StackPanel>
-                        <RadioButton Classes="Segment" GroupName="ResourcesViewSwitch" IsChecked="{Binding IsLibraryView}"
-                                     ToolTip.Tip="Search and read the reference data">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="BookOpen" />
-                                <TextBlock Text="Library" />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton Classes="Segment" GroupName="ResourcesViewSwitch" IsChecked="{Binding IsSimpleView}"
-                                     ToolTip.Tip="One table per modality and category">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Rows3" />
-                                <TextBlock Text="Simple" />
-                            </StackPanel>
-                        </RadioButton>
-                    </StackPanel>
-                </Border>
-            </Grid>
+        <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}"
+              controls:ListShortcuts.FilterBox="{Binding #Filters}">
+            <!-- S2 filter bar shared by both views (RES-02): search (Ctrl+F), Kind, Manufacturer, Product line, Needs specs, Type,
+                 Clear all, the count, then the Library/Simple switch -->
+            <controls:FilterBar x:Name="Filters" Grid.Row="0" State="{Binding Filters}" Watermark="Search the library"
+                                SearchTip="Search every modality (Ctrl+F)" />
 
             <!-- ================= Library ================= -->
             <views:ResourceLibraryView Grid.Row="1" IsVisible="{Binding IsLibraryView}" />
@@ -171,7 +153,7 @@
                 <TabControl.ContentTemplate>
                     <DataTemplate x:DataType="vm:ModalityResourcesViewModel">
                         <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGap}">
-                            <!-- Category segments, count, filter, type, Add -->
+                            <!-- Category segments (the table shown); the filters are the page's filter bar (RES-02) -->
                             <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}">
                             <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <Border Grid.Column="0" Classes="Segmented" IsVisible="{Binding HasViewChoice}">
@@ -185,57 +167,14 @@
                                                      Content="Documents" IsChecked="{Binding IsResourcesChecked}" />
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding Summary}" />
-                                <TextBox Grid.Column="2" x:Name="ResourceFilter" VerticalContentAlignment="Center"
-                                         MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                         PlaceholderText="{Binding FilterPlaceholder}"
-                                         Text="{Binding FilterText, Mode=TwoWay}">
-                                    <TextBox.InnerRightContent>
-                                        <LucideIcon Classes="FilterIcon" Kind="Search" />
-                                    </TextBox.InnerRightContent>
-                                </TextBox>
-                                <ComboBox Grid.Column="3" MinWidth="{DynamicResource ComboMinWidth}"
-                                          IsVisible="{Binding IsResourcesView}"
-                                          ToolTip.Tip="Show one type of document"
-                                          ItemsSource="{Binding SubTypeFilterOptions}"
-                                          SelectedItem="{Binding SubTypeFilter}" />
                             </Grid>
-                                <!-- The Library's reference model filters, shared with its rail (the same choice in both views) -->
-                                <Panel IsVisible="{Binding IsModelsView}" HorizontalAlignment="Left">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
-                                            DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library}"
-                                            x:DataType="vm:ResourceLibraryViewModel">
-                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Manufacturer"
-                                              ItemsSource="{Binding ManufacturerOptions}" SelectedItem="{Binding SelectedManufacturer, Mode=TwoWay}"
-                                              ToolTip.Tip="Show the reference models of one manufacturer">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:LibraryFilterOption">
-                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Product Line"
-                                              ItemsSource="{Binding ProductLineOptions}" SelectedItem="{Binding SelectedProductLine, Mode=TwoWay}"
-                                              ToolTip.Tip="Show the reference models of one product line">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:LibraryFilterOption">
-                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                    <ToggleButton Classes="ChoiceChip" IsChecked="{Binding NeedsSpecs, Mode=TwoWay}" VerticalAlignment="Center"
-                                                  Content="{Binding NeedsSpecsCount, StringFormat='Needs specs {0}'}"
-                                                  ToolTip.Tip="Show only the reference models with an empty core field or an unconfirmed name" />
-                                </StackPanel>
-                                </Panel>
                             </StackPanel>
 
                             <!-- The table, and the detail pane pushed in beside it while a row is selected (the detail-pane rule) -->
                             <Grid Grid.Row="1" ColumnDefinitions="*,Auto"
                                   controls:ListShortcuts.AddCommand="{Binding CreateCommand}"
                                   controls:ListShortcuts.EditCommand="{Binding EditCommand}"
-                                  controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
-                                  controls:ListShortcuts.FilterBox="{Binding #ResourceFilter}">
+                                  controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}">
                                 <Border Grid.Column="0" Classes="Panel">
                                     <Grid>
                                         <TreeDataGrid Source="{Binding ModelSource}" SelectionMode="Row"

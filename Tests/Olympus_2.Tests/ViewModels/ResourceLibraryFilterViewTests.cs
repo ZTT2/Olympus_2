@@ -14,7 +14,7 @@ using Olympus_2.Views;
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>
-/// The Library's filters, picked in the drop-downs on screen, narrow the overview list as well as the tree; the overview files
+/// The Library's filters, picked on the page's filter bar, narrow the overview list as well as the tree; the overview files
 /// models like the tree; the Simple view's table takes the same filters; the Site filter keeps the models in use at the sites.
 /// </summary>
 public class ResourceLibraryFilterViewTests
@@ -52,11 +52,16 @@ public class ResourceLibraryFilterViewTests
     private static string[] OverviewTitles(Control view) => view.GetVisualDescendants().OfType<TextBlock>()
         .Where(t => t.Classes.Contains("ItemTitle") && t.DataContext is LibraryOverviewEntry && t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty).ToArray();
 
-    private static ComboBox Combo(Control view, string name) => view.GetVisualDescendants().OfType<ComboBox>()
-        .Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == name && c.IsEffectivelyVisible);
+    /// <summary>Picks <paramref name="option"/> (the first option starting with it) on the filter bar's chip <paramref name="key"/> (RES-02).</summary>
+    private static void Pick(ResourceViewModel page, string key, string? option = null)
+    {
+        var chip = page.Filters.Chip(key);
+        Assert.NotNull(chip);
+        chip.Choose(option is null ? chip.Options.First() : chip.Options.First(o => o.StartsWith(option, System.StringComparison.Ordinal)));
+    }
 
     [AvaloniaFact]
-    public void Picking_a_manufacturer_in_the_drop_down_narrows_the_overview_on_screen()
+    public void Picking_a_manufacturer_on_the_filter_bar_narrows_the_overview_on_screen()
     {
         using var db = TestDatabase.Create();
         Seed();
@@ -68,15 +73,14 @@ public class ResourceLibraryFilterViewTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(4, OverviewTitles(view).Length);
 
-            var manufacturer = Combo(view, "Manufacturer");
-            manufacturer.SelectedItem = manufacturer.Items.OfType<LibraryFilterOption>().Single(o => o.Manufacturer == "GE");
+            Pick(page, ResourceViewModel.ManufacturerKey, "GE");
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal("GE", page.Library.SelectedManufacturer?.Manufacturer);
             Assert.Equal(new[] { "656", "8000" }, OverviewTitles(view));   // under the Definium heading
 
-            var line = Combo(view, "Product Line");
-            line.SelectedItem = line.Items.OfType<LibraryFilterOption>().Single(o => !o.IsAll);
+            Assert.NotNull(view.GetVisualDescendants().OfType<Olympus_2.Controls.FilterBar>().SingleOrDefault(b => b.IsEffectivelyVisible));
+            Pick(page, ResourceViewModel.ProductLineKey);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new[] { "656", "8000" }, OverviewTitles(view));
             Assert.Equal("GE", page.Library.SelectedManufacturer?.Manufacturer);
