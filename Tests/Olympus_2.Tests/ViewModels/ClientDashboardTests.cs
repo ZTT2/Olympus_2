@@ -170,7 +170,10 @@ public class ClientDashboardTests
             var page = new ClientDashboardViewModel();
             Assert.False(page.HasUnitRows);
             Assert.False(page.CanPickSite);
-            Assert.All(page.Tiles, t => Assert.Equal(0, t.Count));
+            Assert.All(page.Filters.Chips, c => Assert.Equal(0, c.Count));
+            Assert.NotNull(page.Notice);
+            Assert.Equal("No sites assigned", page.ScopeText);
+            Assert.False(page.RequestVisitCommand.CanExecute(null));
         }
         finally
         {
@@ -179,7 +182,7 @@ public class ClientDashboardTests
     }
 
     [AvaloniaFact]
-    public void Tiles_filter_the_units_and_rows_open_the_Client_Report_Viewer()
+    public void Filter_chips_filter_the_units_and_rows_open_the_Client_Report_Viewer()
     {
         using var db = TestDatabase.Create();
         try
@@ -194,18 +197,30 @@ public class ClientDashboardTests
             Assert.False(page.Loading.HasError);
             Assert.Equal(new[] { "All my sites", "North Clinic", "South Hospital" }, page.SiteChoices.Select(c => c.Name));
             Assert.True(page.CanPickSite);
-            var visits = page.Tiles.Single(t => t.Kind == ClientTileKind.Visits);
-            var followUps = page.Tiles.Single(t => t.Kind == ClientTileKind.FollowUps);
+            var visits = page.Filters.Chip(ClientDashboardViewModel.VisitChip)!;
+            var followUps = page.Filters.Chip(ClientDashboardViewModel.FollowUpChip)!;
             Assert.Equal(1, visits.Count);
             Assert.Equal(1, followUps.Count);
+            Assert.False(page.RequestVisitCommand.CanExecute(null));   // two sites and none picked
+            Assert.False(page.RequestRetestCommand.CanExecute(null));  // no unit selected
 
-            page.ToggleTileCommand.Execute(visits);
+            visits.IsActive = true;
             Assert.True(page.IsFiltered);
-            Assert.Equal("SN-1", Assert.Single(page.UnitGroups.SelectMany(g => g.Items)).Unit.SerialNumber);
-            page.ToggleTileCommand.Execute(followUps);
-            Assert.Equal("SN-2", Assert.Single(page.UnitGroups.SelectMany(g => g.Items)).Unit.SerialNumber);
+            var booked = Assert.Single(page.UnitRows);
+            Assert.Equal("SN-1", booked.Unit.SerialNumber);
+            Assert.StartsWith("Visit booked ", booked.VisitText);
+            visits.IsActive = false;
+            followUps.IsActive = true;
+            Assert.Equal("SN-2", Assert.Single(page.UnitRows).Unit.SerialNumber);
             page.ClearFilterCommand.Execute(null);
-            Assert.Equal(3, page.UnitGroups.Sum(g => g.Items.Count));
+            Assert.Equal(3, page.UnitRows.Count);
+
+            // Waiting on you: the follow-up nobody answered yet.
+            var todo = Assert.Single(page.Waiting);
+            Assert.Equal(ClientTodoKind.Answer, todo.Kind);
+            Assert.True(page.CanRespond);
+            page.SelectedUnitRow = page.UnitRows[0];
+            Assert.True(page.RequestRetestCommand.CanExecute(null));
 
             var opened = new List<ClientDashboardDestination>();
             page.OpenRequested += opened.Add;
@@ -214,14 +229,69 @@ public class ClientDashboardTests
             Assert.Equal(new ClientDashboardDestination(seed.North, seed.NorthCt.id, ClientDashboardViewModel.TestResultsTab), opened[0]);
             Assert.Equal(new ClientDashboardDestination(seed.North, seed.NorthXRay.id, null), opened[1]);
 
+            // A change of site reads nothing again (CDB-06): a unit added now does not show until Reload.
+            var client = GlobalConfig.currentUser;
+            GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+            EquipmentManager.AddUnit(new Units { SiteID = seed.South, Modality = Modalities.CT, Make = "Acme", Model = "Late", SerialNumber = "SN-9" });
+            GlobalConfig.currentUser = client;
             page.SelectedSite = page.SiteChoices.Single(c => c.Id == seed.South);
             Assert.Equal(0, visits.Count);
-            Assert.Equal("SN-3", Assert.Single(page.UnitGroups.SelectMany(g => g.Items)).Unit.SerialNumber);
+            Assert.Equal("SN-3", Assert.Single(page.UnitRows).Unit.SerialNumber);
+            Assert.True(page.RequestVisitCommand.CanExecute(null));
+            page.RefreshCommand.Execute(null);
+            Assert.Equal(2, page.UnitRows.Count);
         }
         finally
         {
             GlobalConfig.currentUser = null;
         }
+    }
+
+    [AvaloniaFact]
+    public void Staff_preview_one_client_account_with_its_buttons_disabled()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var seed = SeedSites(db);
+            var client = SignInClient(seed);
+            GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+
+            var page = new ClientDashboardViewModel();
+            Assert.True(page.IsStaff);
+            Assert.Equal(4, page.UnitCount);   // every site
+            Assert.Equal(ClientDashboardViewModel.EverySite, page.PreviewAs?.Name);
+
+            page.PreviewAs = page.PreviewChoices.Single(c => c.User?.UserId == client.UserId);
+            Assert.Equal(3, page.UnitCount);   // North and South only
+            Assert.Equal(new[] { "All my sites", "North Clinic", "South Hospital" }, page.SiteChoices.Select(c => c.Name));
+            Assert.False(page.CanRespond);
+            Assert.Equal(ClientDashboardViewModel.PreviewOnly, page.RespondTip);
+            page.SelectedSite = page.SiteChoices.Single(c => c.Id == seed.North);
+            Assert.False(page.RequestVisitCommand.CanExecute(null));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
+    public void A_site_is_shown_from_what_was_read_without_reading_again()
+    {
+        var north = new Units { id = 1, SiteID = 10 };
+        var south = new Units { id = 2, SiteID = 20 };
+        var data = ClientDashboardData.Empty with
+        {
+            Visits = [new PlannedVisit(Today, 10, "North", []), new PlannedVisit(Today, 20, "South", [])],
+            FollowUps = [new ClientFollowUp(1, "Noise", TestIssues.Major, Today, Today, south, "South")],
+            Reports = [new ClientReport(5, north, "North", Today, "Pass", Today, null)]
+        };
+        var northOnly = data.ForSite(10);
+        Assert.Equal("North", Assert.Single(northOnly.Visits).SiteName);
+        Assert.Empty(northOnly.FollowUps);
+        Assert.Single(northOnly.Reports);
+        Assert.Same(data, data.ForSite(null));
     }
 
     [AvaloniaFact]

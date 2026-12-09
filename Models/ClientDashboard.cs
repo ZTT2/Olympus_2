@@ -10,12 +10,23 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.Models;
 
 /// <summary>One unit on the Client Dashboard: its due item, its work state as a client reads it and what involves it.</summary>
-public sealed record ClientUnitRow(DueItem Due, WorkState Work, bool HasPlannedVisit, int OpenFollowUps)
+public sealed record ClientUnitRow(DueItem Due, WorkState Work, DateTime? NextVisit, int OpenFollowUps)
 {
     public Units Unit => Due.Unit;
 
-    /// <summary>The status chip: the work state in a client's words (<see cref="ClientDashboard.StateText"/>).</summary>
+    /// <summary>The status pill: the work state in a client's words (<see cref="ClientDashboard.StateText"/>).</summary>
     public string StateText => ClientDashboard.StateText(Work, Due);
+
+    /// <summary>The pill's tone (standard S5): overdue Bad, due soon Warn, up to date Ok, waiting on something Info.</summary>
+    public string StateTone => IsOverdue ? "Bad" : IsDueSoon ? "Warn" : Work == WorkState.Done ? "Ok" : "Info";
+
+    /// <summary>True when a planned visit covers the unit (CDB-07: an overdue unit that is already handled).</summary>
+    public bool HasPlannedVisit => NextVisit is not null;
+
+    /// <summary>"Visit booked Tue 14 Jan", the pill beside the state, or null.</summary>
+    public string? VisitText => NextVisit is { } day ? $"Visit booked {day.ToString("ddd d MMM", CultureInfo.CurrentCulture)}" : null;
+
+    public string SiteName => Due.SiteName ?? string.Empty;
 
     public bool IsOverdue => Due.IsOverdue;
     public bool IsDueSoon => Due.IsDueSoon;
@@ -67,6 +78,15 @@ public sealed record ClientFollowUp(int Id, string TestName, string Severity, Da
     public bool IsCritical => Severity == TestIssues.Critical;
     public bool IsMajor => Severity == TestIssues.Major;
     public bool IsMinor => !IsCritical && !IsMajor;
+
+    /// <summary>The severity pill's tone: critical Bad, major Warn, minor Neutral.</summary>
+    public string SeverityTone => IsCritical ? "Bad" : IsMajor ? "Warn" : "Neutral";
+
+    /// <summary>Not answered yet: it is on the Waiting on you list (CDB-02).</summary>
+    public bool NeedsAnswer => Response is null;
+
+    /// <summary>"Answered" once the site responded, else "Needs your answer".</summary>
+    public string AnswerText => NeedsAnswer ? "Needs your answer" : "Answered";
 }
 
 /// <summary>A signed test report of a client's unit, with when it was sent and acknowledged.</summary>
@@ -79,6 +99,9 @@ public sealed record ClientReport(int SessionId, Units Unit, string SiteName, Da
     public bool IsPass => string.Equals(OverallResult, TestStatus.Pass, StringComparison.OrdinalIgnoreCase);
     public bool IsFail => string.Equals(OverallResult, TestStatus.Fail, StringComparison.OrdinalIgnoreCase);
     public bool IsOther => !IsPass && !IsFail;
+
+    /// <summary>The result pill's tone: pass Ok, fail Bad, anything else Neutral.</summary>
+    public string ResultTone => IsPass ? "Ok" : IsFail ? "Bad" : "Neutral";
 
     /// <summary>A sent report not acknowledged yet: a client account may acknowledge it (#18, D305).</summary>
     public bool CanAcknowledge => SentDate is not null && AcknowledgedDate is null;
@@ -96,10 +119,24 @@ public sealed record ClientDashboardData(
     IReadOnlyList<PlannedVisit> Visits,
     IReadOnlyList<ClientFollowUp> FollowUps,
     IReadOnlyList<ClientReport> Reports,
-    IReadOnlyList<DashboardChart> Charts,
     IReadOnlyList<ClientRequest>? Requests = null)
 {
-    public static readonly ClientDashboardData Empty = new([], [], [], [], [], []);
+    public static readonly ClientDashboardData Empty = new([], [], [], [], []);
+
+    /// <summary>
+    /// The rows of one site (null: all of them), filtered in memory (CDB-06): a change of site reads nothing again. The site list
+    /// stays whole, for the site chip.
+    /// </summary>
+    public ClientDashboardData ForSite(int? siteId) => siteId is not { } id
+        ? this
+        : this with
+        {
+            Units = Units.Where(r => r.Unit.SiteID == id).ToList(),
+            Visits = Visits.Where(v => v.SiteId == id).ToList(),
+            FollowUps = FollowUps.Where(f => f.Unit.SiteID == id).ToList(),
+            Reports = Reports.Where(r => r.Unit.SiteID == id).ToList(),
+            Requests = (Requests ?? []).Where(r => r.SiteId == id).ToList()
+        };
 }
 
 /// <summary>
@@ -164,20 +201,42 @@ public static class ClientDashboard
         var work = UnitWork.For(schedule);
         var visits = Visits(unitsById, inScope, siteNames, today);
         var followUps = FollowUps(unitsById, SiteOf);
-        var visitUnits = visits.SelectMany(v => v.Units.Count == 0
-            ? units.Where(u => u.SiteID == v.SiteId).Select(u => u.id!.Value)
-            : v.Units.Select(u => u.id!.Value)).ToHashSet();
+        // Each unit's first planned visit (visits are in day order); a whole-site visit covers every unit of the site.
+        var nextVisit = new Dictionary<int, DateTime>();
+        foreach (var v in visits)
+            foreach (var id in v.Units.Count == 0
+                         ? units.Where(u => u.SiteID == v.SiteId).Select(u => u.id!.Value)
+                         : v.Units.Select(u => u.id!.Value))
+                nextVisit.TryAdd(id, v.Day);
         var followUpCounts = followUps.GroupBy(f => f.Unit.id!.Value).ToDictionary(g => g.Key, g => g.Count());
 
         var rows = schedule.Select(item => new ClientUnitRow(item, work.GetValueOrDefault(item.Unit.id!.Value, WorkState.Done),
-            visitUnits.Contains(item.Unit.id!.Value), followUpCounts.GetValueOrDefault(item.Unit.id!.Value))).ToList();
+            nextVisit.TryGetValue(item.Unit.id!.Value, out var day) ? day : null,
+            followUpCounts.GetValueOrDefault(item.Unit.id!.Value))).ToList();
         var sessions = CompleteSessions(unitsById, DashboardCharts.FirstMonth(today));
         var reports = Reports(sessions, unitsById, SiteOf, today);
-        var doseReports = DoseReports.ForSites(inScope).Where(r => r.ExamDate.Date >= DashboardCharts.FirstMonth(today)).ToList();
 
-        return new ClientDashboardData(sites, rows, visits, followUps, reports,
-            Requests: ClientRequests.ForSites(inScope),
-            Charts: Charts(units.Where(u => !u.IsRetired).ToList(), schedule, sessions, followUps, doseReports, today));
+        return new ClientDashboardData(sites, rows, visits, followUps, reports, Requests: ClientRequests.ForSites(inScope));
+    }
+
+    /// <summary>
+    /// The At a glance charts for the same sites as <see cref="Load"/> (read only when that tab is opened, CDB-05).
+    /// </summary>
+    public static IReadOnlyList<DashboardChart> LoadCharts(IReadOnlySet<int>? visibleSiteIds, int? siteId, DateTime today)
+    {
+        today = today.Date;
+        var inScope = EquipmentManager.GetSites()
+            .Where(s => s.SiteID is { } id && (visibleSiteIds is null || visibleSiteIds.Contains(id)) && (siteId is null || id == siteId))
+            .Select(s => s.SiteID!.Value).ToHashSet();
+        if (inScope.Count == 0) return [];
+        var units = EquipmentManager.GetUnits().Where(u => u.id is not null && u.SiteID is { } s && inScope.Contains(s)).ToList();
+        var unitsById = units.ToDictionary(u => u.id!.Value);
+        var live = units.Where(u => !u.IsRetired).ToList();
+        var schedule = TestSchedule.GetSchedule(live, EquipmentManager.GetSites().Where(s => s.SiteID is { } id && inScope.Contains(id)), today);
+        var sessions = CompleteSessions(unitsById, DashboardCharts.FirstMonth(today));
+        var followUps = FollowUps(unitsById, _ => string.Empty);
+        var doseReports = DoseReports.ForSites(inScope).Where(r => r.ExamDate.Date >= DashboardCharts.FirstMonth(today)).ToList();
+        return Charts(live, schedule, sessions, followUps, doseReports, today);
     }
 
     /// <summary>
