@@ -13,7 +13,7 @@ public sealed partial class SimMedViewModel
     [ObservableProperty] private bool _isPhaseBarCollapsed;
     [ObservableProperty] private bool _isRailCollapsed;
     [ObservableProperty] private bool _isScoreCollapsed;
-    [ObservableProperty] private bool _isBayOpen;
+    [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(CloseBayCommand))] private bool _isBayOpen;
     [ObservableProperty] private ResusBayItem _bayItem = ResusBayItem.IvPole;
 
     // One bool per choice for the segmented controls and the views that show one at a time.

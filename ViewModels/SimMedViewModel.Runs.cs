@@ -60,25 +60,31 @@ public sealed partial class SimMedViewModel
     [RelayCommand]
     private void SaveRun()
     {
-        if (IsDisposed) return;
+        if (!IsDisposed) SaveCurrentRun();
+    }
+
+    /// <summary>Saves the run so far and starts a new one; the saved run's id, or null when it wasn't saved (RunMessage says why).</summary>
+    private int? SaveCurrentRun()
+    {
         if (GlobalConfig.currentUser is null)
         {
             RunMessage = SimMedAccess.SignInMessage;
-            return;
+            return null;
         }
 
         var run = _recorder.Finish(Physiology, _runScenarioId);
         run.TeamLabel = RunTeamLabel;
         run.Notes = RunNotes;
         run.Trainees = RunTrainees.Select(t => t.ToTrainee()).OfType<SimRunTrainee>().ToList();
+        int id;
         try
         {
-            SimMedStore.Save(run);
+            id = SimMedStore.Save(run);
         }
         catch (UnauthorizedAccessException e)
         {
             RunMessage = "The run wasn't saved: " + e.Message;
-            return;
+            return null;
         }
 
         RunMessage = $"Saved \"{run.Title}\" ({SimMedText.Clock(run.DurationSeconds)}). A new run has started.";
@@ -86,6 +92,7 @@ public sealed partial class SimMedViewModel
         _recorder.Start(Physiology);
         RefreshSavedRuns();
         UpdateRunStatus();
+        return id;
     }
 
     /// <summary>Starts a new run without saving the current one.</summary>

@@ -20,7 +20,7 @@
         </Grid>
 
         <TextBlock Classes="PanelTitle" Text="Patient" />
-        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="An invented person only: never enter a real patient." />
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="An invented person only: never enter a real patient." />
         <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Name" /><TextBox AutomationProperties.Name="Patient name" Text="{Binding PatientName}" /></StackPanel>
             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Age (years)" /><NumericUpDown AutomationProperties.Name="Age" Value="{Binding Age}" Minimum="0" Maximum="120" FormatString="0" /></StackPanel>
@@ -42,7 +42,7 @@
 
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="PanelTitle" Text="Resting vitals" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Classes="Outline" Content="Suggest from comorbidities" Command="{Binding SuggestBaselineCommand}" />
+            <Button Grid.Column="1" Classes="Secondary" Content="Suggest from comorbidities" Command="{Binding SuggestBaselineCommand}" />
         </Grid>
         <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}" DataContext="{Binding Baseline}" x:DataType="simMed:VitalsEditor">
             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Heart rate" /><NumericUpDown AutomationProperties.Name="Resting heart rate" Value="{Binding HeartRate}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
@@ -56,7 +56,7 @@
         </UniformGrid>
 
         <TextBlock Classes="PanelTitle" Text="Brain bleed" />
-        <TextBlock Classes="Hint" TextWrapping="Wrap"
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
                    Text="Used when the patient has an intracranial haemorrhage (a phase, lytics or the instructor starts it). Its size on CT follows the GCS the bleed causes, not sedation or other complications. Auto: epidural (with a skull fracture) after a head injury under 60, a bleed inside the brain after lytics, else subdural, on the blown pupil's side." />
         <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
             <StackPanel Classes="StackSm">
@@ -79,7 +79,7 @@
 
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="PanelTitle" Text="Phases" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Classes="Outline" Content="Add phase" Command="{Binding AddPhaseCommand}" />
+            <Button Grid.Column="1" Classes="Secondary" Content="Add phase" Command="{Binding AddPhaseCommand}" />
         </Grid>
         <ItemsControl ItemsSource="{Binding Phases}">
             <ItemsControl.ItemTemplate>
@@ -89,9 +89,9 @@
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                 <TextBox AutomationProperties.Name="Phase name" Text="{Binding Name}" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                    <Button Classes="Outline" Content="Up" Command="{Binding MoveUpCommand}" AutomationProperties.Name="Move phase up" />
-                                    <Button Classes="Outline" Content="Down" Command="{Binding MoveDownCommand}" AutomationProperties.Name="Move phase down" />
-                                    <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove phase" />
+                                    <Button Classes="Secondary" Content="Up" Command="{Binding MoveUpCommand}" AutomationProperties.Name="Move phase up" />
+                                    <Button Classes="Secondary" Content="Down" Command="{Binding MoveDownCommand}" AutomationProperties.Name="Move phase down" />
+                                    <Button Classes="Secondary" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove phase" />
                                 </StackPanel>
                             </Grid>
 
@@ -122,8 +122,8 @@
                                             <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Bleed" />
                                             <ComboBox AutomationProperties.Name="Bleed site" Width="180" ItemsSource="{Binding $parent[ItemsControl].((simMed:PhaseEditor)DataContext).Sites}" SelectedItem="{Binding Site}" />
                                             <NumericUpDown AutomationProperties.Name="Bleed rate" Width="140" Value="{Binding Rate}" Minimum="1" Maximum="600" Increment="10" FormatString="0" />
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="mL/min" />
-                                            <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove bleed" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="mL/min" />
+                                            <Button Classes="Secondary" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove bleed" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -142,8 +142,8 @@
                                             </ComboBox>
                                             <NumericUpDown AutomationProperties.Name="Internal bleed rate, mL/min" Width="200" Value="{Binding Rate}" Minimum="0" Maximum="600" Increment="5" FormatString="0.#"
                                                            PlaceholderText="{Binding RatePlaceholder}" ToolTip.Tip="Empty: the grade's default rate" />
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="mL/min inside" />
-                                            <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove injury" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="mL/min inside" />
+                                            <Button Classes="Secondary" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove injury" />
                                         </WrapPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -157,15 +157,15 @@
                                             <ComboBox AutomationProperties.Name="Trigger kind" Width="170" ItemsSource="{x:Static simMed:TriggerEditor.Kinds}" SelectedItem="{Binding Kind}" />
                                             <NumericUpDown AutomationProperties.Name="Trigger seconds" Width="140" Value="{Binding Seconds}" Minimum="1" Maximum="7200" Increment="30" FormatString="0"
                                                            IsVisible="{Binding !IsWhenAction}" />
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="s" IsVisible="{Binding !IsWhenAction}" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="s" IsVisible="{Binding !IsWhenAction}" />
                                             <ComboBox AutomationProperties.Name="Trigger action" Width="220" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}" IsVisible="{Binding IsWhenAction}">
                                                 <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
                                             </ComboBox>
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="go to" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="go to" />
                                             <ComboBox AutomationProperties.Name="Go to phase" Width="200" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}">
                                                 <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
                                             </ComboBox>
-                                            <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove trigger" />
+                                            <Button Classes="Secondary" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove trigger" />
                                         </WrapPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -179,20 +179,20 @@
                                             <ComboBox AutomationProperties.Name="Expected action" Width="260" ItemsSource="{Binding Actions}" SelectedItem="{Binding Action}">
                                                 <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Object"><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
                                             </ComboBox>
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="by" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="by" />
                                             <NumericUpDown AutomationProperties.Name="Expected by, seconds" Width="140" Value="{Binding BySeconds}" Minimum="1" Maximum="7200" Increment="30" FormatString="0" />
-                                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="s into the phase" />
-                                            <Button Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove expected action" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="s into the phase" />
+                                            <Button Classes="Secondary" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove expected action" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
                             <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
-                                <Button Classes="Outline" Content="Add bleed" Command="{Binding AddBleedCommand}" />
-                                <Button Classes="Outline" Content="Add injury" Command="{Binding AddInjuryCommand}" ToolTip.Tip="An internal injury, such as a liver laceration, with its own internal bleed. One present on arrival goes in the first phase." />
-                                <Button Classes="Outline" Content="Add trigger" Command="{Binding AddTriggerCommand}" />
-                                <Button Classes="Outline" Content="Add expected action" Command="{Binding AddExpectedCommand}" />
+                                <Button Classes="Secondary" Content="Add bleed" Command="{Binding AddBleedCommand}" />
+                                <Button Classes="Secondary" Content="Add injury" Command="{Binding AddInjuryCommand}" ToolTip.Tip="An internal injury, such as a liver laceration, with its own internal bleed. One present on arrival goes in the first phase." />
+                                <Button Classes="Secondary" Content="Add trigger" Command="{Binding AddTriggerCommand}" />
+                                <Button Classes="Secondary" Content="Add expected action" Command="{Binding AddExpectedCommand}" />
                             </WrapPanel>
                         </StackPanel>
                     </Border>

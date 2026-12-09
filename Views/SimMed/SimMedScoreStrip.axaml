@@ -11,7 +11,7 @@
         <Grid RowDefinitions="Auto,Auto">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Score" />
-                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding NextStepText}" />
+                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding NextStepText}" />
                 <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding ToggleScoreCommand}"
                         AutomationProperties.Name="Show or hide the score" ToolTip.Tip="Show or hide the score">
                     <Panel>

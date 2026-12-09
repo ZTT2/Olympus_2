@@ -185,6 +185,7 @@ public sealed partial class SimMedViewModel
         ComorbidityEditor = null;
         PrepareMessage = string.Empty;
         PrepareMode = PrepareMode.Library;
+        Workspace = SimMedWorkspace.Prepare;   // also from the header's menu
     }
 
     private void RefreshLibrary()

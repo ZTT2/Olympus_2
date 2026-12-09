@@ -18,27 +18,27 @@
                         <DataTemplate x:DataType="vm:ScenarioItem">
                             <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
                                 <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
-                                <TextBlock Classes="Hint" Text="{Binding Source}" />
+                                <TextBlock Classes="Caption" Text="{Binding Source}" />
                                 <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxLines="3" Text="{Binding Brief}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
-                    <Button Classes="Outline" Content="New" Command="{Binding NewScenarioCommand}" ToolTip.Tip="Write a new scenario" />
-                    <Button Classes="Outline" Content="Edit" Command="{Binding EditScenarioCommand}" IsVisible="{Binding CanEditSelected}" />
-                    <Button Classes="Outline" Content="Copy" Command="{Binding CopyScenarioCommand}" ToolTip.Tip="Make your own version of this scenario" />
-                    <Button Classes="Outline" Content="Delete" Command="{Binding DeleteScenarioCommand}" IsVisible="{Binding CanDeleteSelected}" />
-                    <Button Classes="Outline" Content="Export" Command="{Binding ExportScenarioCommand}" CommandParameter="{Binding $self}"
+                    <Button Classes="Secondary" Content="New" Command="{Binding NewScenarioCommand}" ToolTip.Tip="Write a new scenario" />
+                    <Button Classes="Secondary" Content="Edit" Command="{Binding EditScenarioCommand}" IsVisible="{Binding CanEditSelected}" />
+                    <Button Classes="Secondary" Content="Copy" Command="{Binding CopyScenarioCommand}" ToolTip.Tip="Make your own version of this scenario" />
+                    <Button Classes="Secondary" Content="Delete" Command="{Binding DeleteScenarioCommand}" IsVisible="{Binding CanDeleteSelected}" />
+                    <Button Classes="Secondary" Content="Export" Command="{Binding ExportScenarioCommand}" CommandParameter="{Binding $self}"
                             ToolTip.Tip="Save the scenario as a file to share outside sync" />
-                    <Button Classes="Outline" Content="Import" Command="{Binding ImportScenarioCommand}" CommandParameter="{Binding $self}"
+                    <Button Classes="Secondary" Content="Import" Command="{Binding ImportScenarioCommand}" CommandParameter="{Binding $self}"
                             ToolTip.Tip="Add a scenario from a file" />
                 </WrapPanel>
-                <Button Classes="Outline" HorizontalAlignment="Stretch" Content="My drugs and comorbidities" Command="{Binding OpenLibraryCommand}"
+                <Button Classes="Secondary" HorizontalAlignment="Stretch" Content="My drugs and comorbidities" Command="{Binding OpenLibraryCommand}"
                         ToolTip.Tip="Add drugs and comorbidities to the built-in libraries" />
-                <Button Classes="Outline" HorizontalAlignment="Stretch" Content="Devices" Command="{Binding OpenDevicesCommand}"
+                <Button Classes="Secondary" HorizontalAlignment="Stretch" Content="Devices" Command="{Binding OpenDevicesCommand}"
                         ToolTip.Tip="The IV rig, the blood rig and the bedside remote" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PrepareMessage}" />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding PrepareMessage}" />
             </StackPanel>
         </Border>
 
@@ -48,7 +48,7 @@
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="PanelTitle" Text="{Binding SelectedScenario.Name}" />
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedScenario.Brief}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SelectedScenario.Brief}" />
                     </StackPanel>
                     <Button AutomationProperties.Name="Start scenario" Grid.Column="1" Classes="Primary" VerticalAlignment="Top" Command="{Binding StartScenarioCommand}"
                             ToolTip.Tip="Load the scenario's patient and start its first phase; you can still change anything live">
@@ -63,8 +63,8 @@
                                     <TextBlock Classes="SimLetter" Text="{Binding Number}" />
                                     <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Name}" />
                                     <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Entry}" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding Triggers, StringFormat='Moves on: {0}'}" />
-                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding Expected, StringFormat='Expected: {0}'}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="Caption" TextWrapping="Wrap" Text="{Binding Triggers, StringFormat='Moves on: {0}'}" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="Caption" TextWrapping="Wrap" Text="{Binding Expected, StringFormat='Expected: {0}'}" />
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -81,9 +81,9 @@
                 </ScrollViewer>
                 <Border Grid.Row="1" Classes="SimPhaseBar">
                     <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource SectionPadding}">
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Editor.ProblemText, FallbackValue=''}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Editor.ProblemText, FallbackValue=''}" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelEditCommand}" />
+                            <Button Classes="Secondary" Content="Cancel" Command="{Binding CancelEditCommand}" />
                             <Button Classes="Primary" Content="Save scenario" Command="{Binding SaveScenarioCommand}" />
                         </StackPanel>
                     </Grid>
