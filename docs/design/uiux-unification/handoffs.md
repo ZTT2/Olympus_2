@@ -175,3 +175,9 @@ Done at 660e3e8a: a new technologist page (`DailyQcViewModel`, `Views/DailyQcVie
 - AuditLogView/AuditLogViewModel are no longer opened (the Audit trail tab replaced them). Delete them together with their DialogAnatomyTests entry.
 - Choices: header Primary is Add Account on Accounts and Back Up Now on Backups, none elsewhere; recovery key on Security plus a tile; restore question has no computer name (not stored with backups); 90+ days unsigned-in and backups older than 7 days are warnings; audit trail opens only Site and Unit entries.
 - The page is not an IKeptPage; tabs reload on open.
+
+## App shell and sign-in (uix-app-shell)
+- Done: SHL-01, 03, 04, 05, 06, 07, 10 and the sign-in skeleton (122650ea, 0dee410b). Tests written (Tests/Olympus_2.Tests/Shell/), not run (build-only gate).
+- For Settings (SET-08): pins live in `ShellPlacesStore` (`Services/ShellPlaces.cs`, `shell-places.json`, per account, `ShellPlacesState.Pinned` in pin order, `TogglePin`). Manage/reorder them there; the sidebar switcher reads them on each page change (`ShellPlacesViewModel.Follow`), so call `HomeViewModel.Places` or reload after a change if the switcher must update at once.
+- Left: S5 status dot on pinned units ("CT 2 · overdue") in the switcher; the bell's refresh on a save of a watched kind (no app-wide save event; opening the bell reads fresh); "Cancel after 10 s" on the sync sign-in check; a Recent test opens on the Equipment Manager's Test Results tab like a search hit (not the hub's Tests tab); the lock card says "Open page: X, with any unsaved changes" for pages that guard leaving, not which draft (needs a page-side summary interface).
+- Traps: the search waits only when the view gives a timer (`UseSearchTimer`); `HomeSidebarTests`/`AccountsAndSettingsTests` now expect the WORK / ACROSS ALL SITES labels. `LastSignIn.FilePath` is static: tests point it at a temp file (`ShellSignInTests.OwnLastSignIn`).

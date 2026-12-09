@@ -51,6 +51,8 @@ public static class KeyMap
     public static readonly KeyboardShortcut Search = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Go to the search box", "Ctrl+K");
     public static readonly KeyboardShortcut PopOut =
         K(KeyboardShortcuts.Everywhere, KeyScope.App, "Pop out this page into a window of its own (not on every page)", "Ctrl+Shift+O");
+    public static readonly KeyboardShortcut SwitchSite =
+        K(KeyboardShortcuts.Everywhere, KeyScope.App, "Switch site: recent and pinned sites and units (sidebar)", "Ctrl+Shift+S");
     public static readonly KeyboardShortcut CloseWindow = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Close a popped-out page window", "Ctrl+W");
     public static readonly KeyboardShortcut SignOut = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Sign out", "Ctrl+Shift+Q");
     public static readonly KeyboardShortcut OpenSettings = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Open Settings", "Ctrl+,");

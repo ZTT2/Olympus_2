@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="320"
+             x:DataType="vm:ShellPlacesViewModel"
+             x:Class="Olympus_2.Views.SiteSwitcherView">
+
+    <!-- The site switcher's menu (SHL-01): recent sites (pin one with its pin button), the pinned sites and units, All sites. Each
+         row opens in the Site Workspace. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource FlyoutWidthSm}">
+        <TextBlock Classes="SectionLabel" Text="RECENT SITES" />
+        <TextBlock Classes="Caption" Text="No site opened yet." IsVisible="{Binding !HasRecentSites}" />
+        <ItemsControl x:Name="RecentSiteList" ItemsSource="{Binding RecentSites}" IsVisible="{Binding HasRecentSites}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ShellPlaceRow">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Button Grid.Column="0" Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                Command="{Binding $parent[UserControl].((vm:ShellPlacesViewModel)DataContext).OpenCommand}"
+                                CommandParameter="{Binding}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Grid.Column="0" Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding When}" />
+                            </Grid>
+                        </Button>
+                        <Button Grid.Column="1" Classes="Ghost IconButton"
+                                Command="{Binding $parent[UserControl].((vm:ShellPlacesViewModel)DataContext).TogglePinCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding PinTip}" ToolTip.Tip="{Binding PinTip}">
+                            <Panel>
+                                <LucideIcon Kind="Pin" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding !IsPinned}" />
+                                <LucideIcon Kind="PinOff" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsPinned}" />
+                            </Panel>
+                        </Button>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasPinned}">
+            <Separator />
+            <TextBlock Classes="SectionLabel" Text="PINNED" />
+            <ItemsControl x:Name="PinnedList" ItemsSource="{Binding Pinned}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ShellPlaceRow">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Button Grid.Column="0" Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    Command="{Binding $parent[UserControl].((vm:ShellPlacesViewModel)DataContext).OpenCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel>
+                                    <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}"
+                                               IsVisible="{Binding HasSubtitle}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Classes="Ghost IconButton"
+                                    Command="{Binding $parent[UserControl].((vm:ShellPlacesViewModel)DataContext).TogglePinCommand}"
+                                    CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding PinTip}" ToolTip.Tip="{Binding PinTip}">
+                                <LucideIcon Kind="PinOff" Size="{DynamicResource IconSizeSm}" />
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <Separator />
+        <Button x:Name="AllSitesButton" Classes="Link" HorizontalAlignment="Left" Command="{Binding AllSitesCommand}"
+                Content="All sites…" ToolTip.Tip="The Site Workspace's site cards" />
+    </StackPanel>
+</UserControl>

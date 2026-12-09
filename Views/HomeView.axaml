@@ -45,6 +45,11 @@
                 <!-- Administrators and physicists only; clients see just the client applications -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}"
                             IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}">
+                    <!-- WORK (SHL-01): where the day's work starts, and the site being worked on -->
+                    <TextBlock Classes="SectionLabel"
+                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                               Margin="{DynamicResource SidebarGroupLabelMargin}"
+                               Text="WORK" />
                     <shadUi:SidebarItem x:Name="SidebarDashboard" Content="Dashboard" Route="Dashboard" Command="{Binding GoToDashboardCommand}"
                                         ToolTip.Tip="Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -62,24 +67,46 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
-
-                    <TextBlock Classes="SectionLabel"
-                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
-                               Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               Text="PHYSICS TESTING" />
-                    <shadUi:SidebarItem x:Name="SidebarEquipmentManager" Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
-                                        ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
-                        <shadUi:SidebarItem.Icon>
-                            <Viewbox>
-                                <LucideIcon Kind="Factory" />
-                            </Viewbox>
-                        </shadUi:SidebarItem.Icon>
-                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem x:Name="SidebarSiteWorkspace" Content="Site Workspace" Route="SiteWorkspace" Command="{Binding GoToSiteWorkspaceCommand}"
                                         ToolTip.Tip="Site Workspace" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="Hospital" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <!-- The site switcher (SHL-01, Ctrl+Shift+S): the site last open in the Site Workspace; its menu lists the recent
+                         sites and the pinned sites and units, each opening in the Site Workspace -->
+                    <Button x:Name="SiteSwitcherButton" Classes="Ghost"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Margin="{DynamicResource SidebarFooterMargin}"
+                            IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                            AutomationProperties.Name="Switch site"
+                            ToolTip.Tip="{controls:KeyTip 'Switch site: recent and pinned sites and units', SwitchSite}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Classes="Caption" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Places.SwitcherText}" />
+                            <LucideIcon Grid.Column="1" Kind="ChevronsUpDown" Size="{DynamicResource IconSizeSm}" />
+                        </Grid>
+                        <Button.Flyout>
+                            <Flyout Placement="RightEdgeAlignedTop" FlyoutPresenterClasses="Dropdown">
+                                <Border Classes="DropdownSurface">
+                                    <views:SiteSwitcherView x:Name="SiteSwitcher" DataContext="{Binding Places}" />
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <!-- ACROSS ALL SITES (SHL-01): the cross-site lists -->
+                    <TextBlock Classes="SectionLabel"
+                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
+                               Margin="{DynamicResource SidebarGroupLabelMargin}"
+                               Text="ACROSS ALL SITES" />
+                    <shadUi:SidebarItem x:Name="SidebarEquipmentManager" Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
+                                        ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Factory" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
@@ -107,11 +134,6 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
-
-                    <TextBlock Classes="SectionLabel"
-                               IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
-                               Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               Text="RADIATION SAFETY" />
                     <shadUi:SidebarItem Content="Shielding" Route="Shielding" Command="{Binding GoToShieldingCommand}"
                                         ToolTip.Tip="Shielding" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -270,43 +292,6 @@
 
             <shadUi:Sidebar.Footer>
                 <StackPanel>
-                <!-- Sync status indicator (OLY-19 §11.3; 3b W4): only while the signed-in account syncs here. The badge's tone and
-                     icon follow the state; collapsed, just the badge's icon, the tooltip carrying the text. Opens the details,
-                     Sync Now and the account's sync conflicts. -->
-                <Button Name="SyncStatusButton"
-                        Classes="Ghost SidebarAccountButton"
-                        Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
-                        Margin="{DynamicResource SidebarFooterMargin}"
-                        IsVisible="{Binding SyncStatus.IsVisible}"
-                        Command="{Binding SyncStatus.ShowDetailsCommand}"
-                        AutomationProperties.Name="{Binding SyncStatus.Label}"
-                        ToolTip.Tip="{Binding SyncStatus.Label}">
-                    <Border Classes="StatusBadge"
-                            Classes.Pass="{Binding SyncStatus.IsPassTone}"
-                            Classes.Warning="{Binding SyncStatus.IsWarningTone}"
-                            Classes.Info="{Binding SyncStatus.IsInfoTone}"
-                            Classes.Fail="{Binding SyncStatus.IsFailTone}"
-                            Classes.Neutral="{Binding SyncStatus.IsNeutralTone}">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <LucideIcon Kind="CircleCheck" IsVisible="{Binding SyncStatus.ShowsSyncedIcon}" />
-                            <LucideIcon Kind="RefreshCw" IsVisible="{Binding SyncStatus.ShowsSyncingIcon}" />
-                            <LucideIcon Kind="CloudOff" IsVisible="{Binding SyncStatus.ShowsOfflineIcon}" />
-                            <LucideIcon Kind="TriangleAlert" IsVisible="{Binding SyncStatus.ShowsProblemIcon}" />
-                            <LucideIcon Kind="CloudUpload" IsVisible="{Binding SyncStatus.ShowsNotYetIcon}" />
-                            <TextBlock x:Name="SyncStatusLabel"
-                                       Text="{Binding SyncStatus.Label}"
-                                       TextTrimming="CharacterEllipsis"
-                                       IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}" />
-                        </StackPanel>
-                    </Border>
-                    <Button.Flyout>
-                        <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
-                            <Border Classes="DropdownSurface">
-                                <views:SyncStatusFlyoutView x:Name="SyncStatusFlyout" DataContext="{Binding SyncStatus}" />
-                            </Border>
-                        </Flyout>
-                    </Button.Flyout>
-                </Button>
                 <!-- Account menu: who is signed in; Settings, Administration, User Guide (F1), Keyboard Shortcuts (Ctrl+/), Sign out and Exit Olympus… -->
                 <Button Name="AccountButton"
                         Classes="Ghost SidebarAccountButton"
@@ -377,7 +362,8 @@
                     BorderBrush="{DynamicResource BorderColor}"
                     BorderThickness="0,0,0,1"
                     Padding="{DynamicResource HeaderPadding}">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <!-- SHL-05: where you are (breadcrumb), then search, then one status cluster in a fixed order: jobs, sync, bell -->
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <ToggleButton Grid.Column="0"
                                   Name="Toggler"
                                   Width="{DynamicResource IconButtonSize}"
@@ -393,10 +379,27 @@
                                Classes="VDivider"
                                Height="{DynamicResource IconSizeMd}"
                                VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2"
-                               Classes="PanelTitle"
-                               VerticalAlignment="Center"
-                               Text="{Binding ViewTitleName}" />
+                    <!-- The breadcrumb: the page, and in the Site Workspace its site and unit; each part above the current one opens it -->
+                    <ItemsControl x:Name="Breadcrumb" Grid.Column="2" VerticalAlignment="Center" ItemsSource="{Binding Crumbs}"
+                                  AutomationProperties.Name="{Binding ViewTitleName}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Classes="Breadcrumb" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodel:ShellCrumb">
+                                <StackPanel Classes="Breadcrumb">
+                                    <TextBlock Classes="CrumbSeparator" Text="/" IsVisible="{Binding ShowsSeparator}" />
+                                    <Button Classes="Crumb" Command="{Binding Open}" IsVisible="{Binding IsLink}">
+                                        <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                    <TextBlock Classes="CrumbCurrent" Text="{Binding Text}" TextTrimming="CharacterEllipsis"
+                                               IsVisible="{Binding IsCurrent}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <!-- Saved views of the page on screen (pages that keep filters per account; list views) -->
                     <views:SavedViewsMenu x:Name="SavedViews" Grid.Column="3" VerticalAlignment="Center" DataContext="{Binding ListViews}" />
                     <!-- Pop out (Ctrl+Shift+O): the page in a page window of its own, for a second monitor; not for the pages that
@@ -410,7 +413,7 @@
                     </Panel>
                     <!-- The simulation jobs indicator (step 6.6b): on every page while an acquisition exists that is not on screen;
                          it opens the jobs flyout (each job's stage, progress and time left, Open and Cancel) -->
-                    <Panel x:Name="JobsIndicatorHost" Grid.Column="5" VerticalAlignment="Center" IsVisible="{Binding Jobs.HasJobs}">
+                    <Panel x:Name="JobsIndicatorHost" Grid.Column="6" VerticalAlignment="Center" IsVisible="{Binding Jobs.HasJobs}">
                         <Button x:Name="JobsIndicator" Classes="JobsIndicator" AutomationProperties.Name="{Binding Jobs.IndicatorTip}"
                                 ToolTip.Tip="{Binding Jobs.IndicatorTip}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -426,10 +429,40 @@
                             </Button.Flyout>
                         </Button>
                     </Panel>
+                    <!-- Sync status (OLY-19 A11.3; SHL-05 moved it here from the sidebar foot): only while the signed-in account syncs
+                         here; a pill with its icon and word. Opens the details, Sync Now and the account's conflicts with their actions. -->
+                    <Button Name="SyncStatusButton" Grid.Column="7" Classes="Ghost" VerticalAlignment="Center"
+                            IsVisible="{Binding SyncStatus.IsVisible}"
+                            Command="{Binding SyncStatus.ShowDetailsCommand}"
+                            AutomationProperties.Name="{Binding SyncStatus.Label}"
+                            ToolTip.Tip="{Binding SyncStatus.Label}">
+                        <Border Classes="Pill"
+                                Classes.Ok="{Binding SyncStatus.IsPassTone}"
+                                Classes.Warn="{Binding SyncStatus.IsWarningTone}"
+                                Classes.Info="{Binding SyncStatus.IsInfoTone}"
+                                Classes.Bad="{Binding SyncStatus.IsFailTone}"
+                                Classes.Neutral="{Binding SyncStatus.IsNeutralTone}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="CircleCheck" IsVisible="{Binding SyncStatus.ShowsSyncedIcon}" />
+                                <LucideIcon Kind="RefreshCw" IsVisible="{Binding SyncStatus.ShowsSyncingIcon}" />
+                                <LucideIcon Kind="CloudOff" IsVisible="{Binding SyncStatus.ShowsOfflineIcon}" />
+                                <LucideIcon Kind="TriangleAlert" IsVisible="{Binding SyncStatus.ShowsProblemIcon}" />
+                                <LucideIcon Kind="CloudUpload" IsVisible="{Binding SyncStatus.ShowsNotYetIcon}" />
+                                <TextBlock x:Name="SyncStatusLabel" Text="{Binding SyncStatus.Label}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                <Border Classes="DropdownSurface">
+                                    <views:SyncStatusFlyoutView x:Name="SyncStatusFlyout" DataContext="{Binding SyncStatus}" />
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                     <!-- The notification centre (administrators and physicists): the bell with its unread count; its flyout lists overdue
                          and due units, calibrations, escalated follow-ups, expiring site documents, my tasks due, QC out of limit and sync
                          conflicts, each with Open, and Mark all read -->
-                    <Button x:Name="NotificationButton" Grid.Column="6" Classes="Ghost" VerticalAlignment="Center"
+                    <Button x:Name="NotificationButton" Grid.Column="8" Classes="Ghost" VerticalAlignment="Center"
                             IsVisible="{Binding NotificationCentre.IsAvailable}"
                             AutomationProperties.Name="{Binding NotificationCentre.ButtonTip}"
                             ToolTip.Tip="{Binding NotificationCentre.ButtonTip}">
@@ -448,7 +481,7 @@
                         </Button.Flyout>
                     </Button>
                     <!-- Search everything (Ctrl+K): sites, units and tests, the Documents group (text inside attached PDFs), then the Actions group (search actions). Trainees see no sites, so it is hidden from them (D163). -->
-                    <Panel Grid.Column="7" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
+                    <Panel Grid.Column="5" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
                         <TextBox Name="SearchBox"
                                  PlaceholderText="Search sites, units, tests, documents, actions…  (Ctrl+K)"
@@ -466,7 +499,10 @@
                                Width="{DynamicResource SearchBoxWidth}" MaxHeight="520">
                             <Border Background="{DynamicResource CardBackgroundColor}" BorderBrush="{DynamicResource BorderColor}"
                                     BorderThickness="1" CornerRadius="{DynamicResource MdCornerRadius}" Padding="8">
-                                <Grid RowDefinitions="Auto,*">
+                                <Grid RowDefinitions="Auto,*,Auto">
+                                    <!-- The Documents group arrives after the records (SHL-04) -->
+                                    <TextBlock Grid.Row="2" x:Name="SearchingDocuments" Classes="Caption" Margin="8"
+                                               IsVisible="{Binding IsSearchingDocuments}" Text="Searching documents…" />
                                     <TextBlock Grid.Row="0" Classes="Hint" Margin="8" IsVisible="{Binding HasNoSearchResults}"
                                                Text="Nothing matches. Try a serial number, room, make or site name." />
                                     <ListBox Grid.Row="1" Name="SearchList" ItemsSource="{Binding SearchResults}"
@@ -504,9 +540,11 @@
                 <views:SuiteSeedBanner DataContext="{Binding SeedBanner}" />
             </StackPanel>
 
-            <ContentControl Grid.Row="2"
-                            Margin="{DynamicResource PagePadding}"
-                            Content="{Binding CurrentView}" />
+            <!-- At sign-in the shell draws first and the start page loads after the first frame (SHL-02): a skeleton until then -->
+            <controls:Skeleton Grid.Row="2" x:Name="StartPageSkeleton" Rows="8" IsActive="{Binding IsStartingPage}"
+                               Margin="{DynamicResource PagePadding}">
+                <ContentControl Content="{Binding CurrentView}" />
+            </controls:Skeleton>
         </Grid>
 
         <!-- The first-run tour: its offer at sign-in and its callouts next to the shell's and the page's controls -->

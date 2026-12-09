@@ -411,7 +411,7 @@ public class ClientAccessTests
         SidebarItem? Item(string name) => window.GetVisualDescendants().OfType<SidebarItem>()
             .FirstOrDefault(i => i.Content as string == name);
         bool Shown(string name) => Item(name) is { } item && item.IsEffectivelyVisible;
-        // Section labels (PHYSICS TESTING…) are plain text over the pages; they open and close nothing.
+        // Section labels (WORK…) are plain text over the pages; they open and close nothing.
         bool LabelShown(string text) => window.GetVisualDescendants().OfType<TextBlock>()
             .Any(t => t.Text == text && t.Classes.Contains("SectionLabel") && t.IsEffectivelyVisible);
         // Footer and toolbar buttons only: a SidebarItem is a button too, and its tooltip is its page name.
@@ -425,8 +425,8 @@ public class ClientAccessTests
         Assert.False(Shown("Equipment Manager"));
         Assert.False(Shown("Shielding"));
         Assert.False(Shown("Resources"));
-        Assert.False(LabelShown("PHYSICS TESTING"));
-        Assert.False(LabelShown("RADIATION SAFETY"));
+        Assert.False(LabelShown("WORK"));
+        Assert.False(LabelShown("ACROSS ALL SITES"));
         Assert.False(LabelShown("PHYSICS TOOLS"));
         // One account button replaces the footer buttons; Settings and Administration are in its menu.
         Assert.True(Buttons().Single(b => ToolTip.GetTip(b) as string == "Account").IsEffectivelyVisible);
@@ -442,7 +442,7 @@ public class ClientAccessTests
                      "DICOM Viewer", "Resources", "Test Suites", "Report Templates", "Client Report Viewer"
                  })
             Assert.True(Shown(page), page + " is not shown");
-        foreach (var label in new[] { "PHYSICS TESTING", "RADIATION SAFETY", "PHYSICS TOOLS", "CLIENT APPLICATIONS" })
+        foreach (var label in new[] { "WORK", "ACROSS ALL SITES", "PHYSICS TOOLS", "CLIENT APPLICATIONS" })
             Assert.True(LabelShown(label), label + " is not shown");
         // Test Suites and Report Templates have one entry point each: the sidebar item, no footer button.
         Assert.DoesNotContain(Buttons(), b => ToolTip.GetTip(b) is "Test Suites" or "Report Templates");

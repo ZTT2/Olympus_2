@@ -22,6 +22,8 @@ public partial class HomeViewModel
         SyncStatus.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SyncStatusViewModel.ConflictCount)) centre.SyncConflictsChanged();
+            // A sync run that worked may have brought other computers' records (SHL-03): the bell reads again.
+            else if (e.PropertyName == nameof(SyncStatusViewModel.LastSynced) && centre.IsAvailable) _ = centre.RefreshAsync();
         };
         return centre;
     }

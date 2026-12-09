@@ -61,7 +61,7 @@ public partial class MainViewModel : PageViewModel
         // leaving the page doesn't take them away.
         Services.UndoOffers.Toast = ShowUndo;
         IdleLock = new IdleLockViewModel(new Services.IdleLock(idleClock, () => CurrentUser is not null, idleHeld),
-            () => CurrentUser, () => LogoutCommand.Execute(null));
+            () => CurrentUser, () => LogoutCommand.Execute(null)) { DescribeKept = DescribeKeptWhileLocked };
         // A changed idle lock setting (Administration › Data) applies at once.
         Services.IdleLock.SettingSaved += (_, _) => ReadIdleLockSetting();
         GoToLogin();
@@ -166,7 +166,8 @@ public partial class MainViewModel : PageViewModel
             h.ResetSearch();
             h.ForgetKeptPages();                               // the last account's kept pages (page lifetime)
             h.SignOut ??= () => LogoutCommand.Execute(null);   // the search box's Sign out action
-            h.ShowStartPage();
+            h.NotificationCentre.ReadAgainAtNextPage();        // the bell reads at the start page (SHL-03)
+            h.ShowStartPageAfterFirstFrame();                  // the shell draws first, with a skeleton (SHL-02)
             h.SyncStatus.Refresh();
         }
         CurrentPage = home;
@@ -383,6 +384,7 @@ public partial class MainViewModel : PageViewModel
             // and one changed on another computer still has the old one. The service checks it and it is stored here (3b, 2A).
             if (result == SignInResult.Failed)
             {
+                if (loginPage is not null) loginPage.BusyText = LoginViewModel.CheckingWithSyncText;   // SHL-07
                 var online = await Services.Sync.SyncSignIn.TryAsync(username, password);
                 if (online.PasswordStored) (result, account) = await CheckAsync();
                 onlineProblem = online.Problem;
@@ -405,6 +407,7 @@ public partial class MainViewModel : PageViewModel
         switch (result)
         {
             case SignInResult.Succeeded:
+                Services.LastSignIn.Save(username);   // filled in at the next sign-in here (SHL-07)
                 CurrentUser = GlobalConfig.currentUser;
                 GoToHome();
                 ShowAfterSignIn();
@@ -440,10 +443,14 @@ public partial class MainViewModel : PageViewModel
             .WithDelay(Services.UndoOffers.UndoWindow.TotalSeconds)
             .Show();
 
-    private void LoginFailed(string message, double seconds) =>
+    private void LoginFailed(string message, double seconds)
+    {
+        // On the sign-in screen the reason sits under the password and stays until the user types (SHL-07).
+        if (ShowSignInError(message)) return;
         ToastManager.CreateToast("Login failed")
             .WithContent(message)
             .WithDelay(seconds)
             .OnBottomRight()
             .Show();
+    }
 }
