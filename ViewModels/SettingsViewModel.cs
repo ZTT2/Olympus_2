@@ -41,13 +41,16 @@ public partial class SettingsViewModel : PageViewModel
         _sizeAdjustment = Math.Round(settings.UserScaleMultiplier * 100);
         _fixedScale = Math.Round((settings.ScaleOverride ?? UiScaleService.CurrentScale) * 100);
         _startFullScreen = settings.StartFullScreen;
-        RebuildSwatches();
-        RebuildStyleChoices();
-        LoadProfile();
-        LoadSimulationSettings();
-        LoadMultiUserSync();
-        LoadNotificationSettings();
+        _passwordChangeRequired = GlobalConfig.currentUser?.PasswordResetRequired == true;
+        CanUseMultiUserSync = GlobalConfig.currentUser is { IsAdministrator: false };
+        // Each section is read when it is first shown (SET-06); a forced password change opens on Password.
+        BuildSections();
+        ShowSection(PasswordChangeRequired ? PasswordSection : AppearanceSection);
     }
+
+    /// <summary>The password banner's Go to Password.</summary>
+    [RelayCommand]
+    private void GoToPassword() => ShowSection(PasswordSection);
 
     // ------------------------------------------------------------- appearance
 
@@ -62,7 +65,15 @@ public partial class SettingsViewModel : PageViewModel
 
     /// <summary>The Mode segments (Dark / Light / System) set the mode with their own name.</summary>
     [RelayCommand]
-    private void SetMode(string? mode) => Mode = ThemeService.NormalizeMode(mode);
+    private void SetMode(string? mode) => ChooseWithUndo("Mode", Mode, ThemeService.NormalizeMode(mode), v => Mode = v);
+
+    /// <summary>An appearance choice applies at once and offers Undo ("Style: Glass · Undo", SET-03).</summary>
+    private static void ChooseWithUndo(string what, string before, string after, Action<string> set)
+    {
+        if (before == after) return;
+        set(after);
+        OfferUndo($"{what}: {after}", () => set(before));
+    }
 
     /// <summary>One card per colour family, each with a small swatch of the family's background, surface and accent.</summary>
     public ObservableCollection<ColourSwatch> Swatches { get; } = new();
@@ -71,7 +82,8 @@ public partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private void SelectColours(string? colours)
     {
-        if (!string.IsNullOrWhiteSpace(colours)) Colours = ThemeService.NormalizeColours(colours);
+        if (!string.IsNullOrWhiteSpace(colours))
+            ChooseWithUndo("Colours", Colours, ThemeService.NormalizeColours(colours), v => Colours = v);
     }
 
     private void RebuildSwatches()
@@ -80,7 +92,8 @@ public partial class SettingsViewModel : PageViewModel
         var light = ThemeService.NormalizeMode(Mode) == ThemeService.Light;
         Swatches.Clear();
         foreach (var family in ThemeService.ColourOptions)
-            Swatches.Add(ColourSwatch.For(family, ThemeService.ThemeFor(ThemeService.Themes, family, light), family == Colours));
+            Swatches.Add(ColourSwatch.For(family, ThemeService.ThemeFor(ThemeService.Themes, family, light), family == Colours,
+                ThemeService.Palette(family, light)));
     }
 
     /// <summary>The colour family (Olympus, Nord, …). Applied and saved as soon as it changes.</summary>
@@ -129,7 +142,7 @@ public partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private void SelectStyle(string? style)
     {
-        if (!string.IsNullOrWhiteSpace(style)) Style = UiStyleService.Normalize(style);
+        if (!string.IsNullOrWhiteSpace(style)) ChooseWithUndo("Style", Style, UiStyleService.Normalize(style), v => Style = v);
     }
 
     partial void OnStyleChanged(string value)
@@ -151,7 +164,7 @@ public partial class SettingsViewModel : PageViewModel
         var palette = ThemeService.Palette(Colours, light);
         StyleChoices.Clear();
         foreach (var recipe in UiStyleService.All)
-            StyleChoices.Add(StyleChoice.For(recipe, palette, light, recipe.Name == Style));
+            StyleChoices.Add(StyleChoice.For(recipe, palette, light, recipe.Name == Style, Colours));
     }
 
     /// <summary>Comfortable or Compact. Applied and saved as soon as it changes.</summary>
@@ -164,7 +177,8 @@ public partial class SettingsViewModel : PageViewModel
 
     /// <summary>The Density segments (Comfortable / Compact) set the density with their own name.</summary>
     [RelayCommand]
-    private void SetDensity(string? density) => Density = UiDensityService.Normalize(density);
+    private void SetDensity(string? density) =>
+        ChooseWithUndo("Density", Density, UiDensityService.Normalize(density), v => Density = v);
 
     partial void OnDensityChanged(string value)
     {
@@ -296,7 +310,6 @@ public partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private string? _email;
     [ObservableProperty] private string? _phone;
     [ObservableProperty] private string? _office;
-    [ObservableProperty] private bool _passwordChangeRequired;
     [ObservableProperty] private bool _hasAccount;
 
     /// <summary>Your signature picture (printed on reports you sign); null until your account is loaded.</summary>
@@ -331,6 +344,7 @@ public partial class SettingsViewModel : PageViewModel
             Office = user?.OfficeNumber;
             PasswordChangeRequired = user?.PasswordResetRequired == true;
             Signature = user?.UserId is { } id ? new SignatureEditorViewModel(id) : null;
+            RememberSavedProfile();
         });
     }
 
@@ -354,53 +368,11 @@ public partial class SettingsViewModel : PageViewModel
         }, "Could not save your profile.");
         if (ProfileMessage is not null) return;
 
+        RememberSavedProfile();
+        OnPropertyChanged(nameof(IsProfileDirty));
+        OnPropertyChanged(nameof(ShowsFooter));
         UserAuthentication.NotifyCurrentUserUpdated();
         Notify("Profile saved");
-    }
-
-    // ------------------------------------------------------------- password
-
-    [ObservableProperty] private string? _currentPassword;
-    [ObservableProperty] private string? _newPassword;
-    [ObservableProperty] private string? _confirmPassword;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPasswordMessage))]
-    private string? _passwordMessage;
-
-    public bool HasPasswordMessage => !string.IsNullOrWhiteSpace(PasswordMessage);
-
-    [RelayCommand]
-    private void ChangePassword()
-    {
-        PasswordMessage = null;
-        if (string.IsNullOrEmpty(CurrentPassword))
-        {
-            PasswordMessage = "Enter your current password.";
-            return;
-        }
-
-        if (UserManager.PasswordProblem(NewPassword) is { } problem)
-        {
-            PasswordMessage = problem;
-            return;
-        }
-
-        if (NewPassword != ConfirmPassword)
-        {
-            PasswordMessage = "The new passwords don't match.";
-            return;
-        }
-
-        PasswordMessage = Attempt(
-            () => UserManager.ChangePassword(GlobalConfig.currentUser?.UserId, CurrentPassword, NewPassword!),
-            "Could not change the password.");
-        if (PasswordMessage is not null) return;
-
-        CurrentPassword = NewPassword = ConfirmPassword = null;
-        PasswordChangeRequired = false;
-        if (GlobalConfig.currentUser is { } current) current.PasswordResetRequired = false;
-        Notify("Password changed");
     }
 
     // ------------------------------------------------------------- about
@@ -424,95 +396,4 @@ public partial class SettingsViewModel : PageViewModel
 
     private void Notify(string message, bool success = true) => NotifyUser("Settings", message, success);
 
-}
-
-/// <summary>A colour family's card on Settings › Appearance: its name and a small swatch of its colours.</summary>
-public partial class ColourSwatch : ObservableObject
-{
-    public ColourSwatch(string name, IBrush background, IBrush surface, IBrush accent, bool selected)
-    {
-        Name = name;
-        Background = background;
-        Surface = surface;
-        Accent = accent;
-        _isSelected = selected;
-    }
-
-    public string Name { get; }
-    public IBrush Background { get; }
-    public IBrush Surface { get; }
-    public IBrush Accent { get; }
-
-    /// <summary>The family in use; its card is outlined with the accent.</summary>
-    [ObservableProperty] private bool _isSelected;
-
-    /// <summary>The swatch of <paramref name="family"/> from its theme file's colours; transparent where the theme lacks one.</summary>
-    internal static ColourSwatch For(string family, ThemeDefinition? theme, bool selected) =>
-        new(family, Pick(theme, "WindowBackgroundColor"), Pick(theme, "SurfaceRaisedColor"),
-            Pick(theme, "AccentColor", "PrimaryColor"), selected);
-
-    private static IBrush Pick(ThemeDefinition? theme, params string[] keys)
-    {
-        foreach (var key in keys)
-            if (theme?.Colors.TryGetValue(key, out var text) == true && Color.TryParse(text, out var colour))
-                return new ImmutableSolidColorBrush(colour);
-        return Brushes.Transparent;
-    }
-}
-
-/// <summary>
-///     One card of the Style picker in Settings › Appearance: the style's name and description, and the materials its
-///     small picture is drawn with (the style's own, for the colours in use, whatever style the app is in).
-/// </summary>
-public partial class StyleChoice : ObservableObject
-{
-    private StyleChoice(string name, string description, bool selected)
-    {
-        Name = name;
-        Description = description;
-        _isSelected = selected;
-    }
-
-    public string Name { get; }
-    public string Description { get; }
-    public IBrush Backdrop { get; private init; } = Brushes.Transparent;
-    public IBrush Sidebar { get; private init; } = Brushes.Transparent;
-    public IBrush Panel { get; private init; } = Brushes.Transparent;
-    public IBrush PanelEdge { get; private init; } = Brushes.Transparent;
-    public IBrush Line { get; private init; } = Brushes.Transparent;
-    public IBrush Current { get; private init; } = Brushes.Transparent;
-    public IBrush Button { get; private init; } = Brushes.Transparent;
-    public IBrush ButtonEdge { get; private init; } = Brushes.Transparent;
-    public Avalonia.CornerRadius PanelRadius { get; private init; }
-    public Avalonia.CornerRadius ControlRadius { get; private init; }
-    public BoxShadows PanelShadow { get; private init; }
-    public BoxShadows ButtonShadow { get; private init; }
-
-    /// <summary>The style in use; its card is outlined with the accent.</summary>
-    [ObservableProperty] private bool _isSelected;
-
-    internal static StyleChoice For(Olympus_2.Services.UiStyles.StyleRecipe recipe, Func<string, Color> palette, bool light, bool selected)
-    {
-        var m = UiStyleService.Resolve(recipe, palette, light);
-        // The picture is small: radii are drawn at about a third, so a rounder style still reads as rounder.
-        Avalonia.CornerRadius Radius(string key, double modern) =>
-            new(Math.Round((m.Radii.TryGetValue(key, out var r) ? r : modern) / 3));
-        BoxShadows Shadow(string key) => m.Shadows.TryGetValue(key, out var s) ? Olympus_2.Services.UiStyles.Shade.Build(s) : default;
-        IBrush Brush(string key) => m.Brushes[key].ToBrush();
-        return new StyleChoice(recipe.Name, recipe.Description, selected)
-        {
-            Backdrop = Brush(Olympus_2.Services.UiStyles.Material.WindowBackdrop),
-            Sidebar = Brush(Olympus_2.Services.UiStyles.Material.SidebarSurface),
-            Panel = Brush(Olympus_2.Services.UiStyles.Material.PanelSurface),
-            PanelEdge = Brush(Olympus_2.Services.UiStyles.Material.PanelEdge),
-            Button = Brush(Olympus_2.Services.UiStyles.Material.PrimaryFace),
-            ButtonEdge = Brush(Olympus_2.Services.UiStyles.Material.ButtonEdge),
-            Line = new ImmutableSolidColorBrush(palette("MutedColor")),
-            Current = new ImmutableSolidColorBrush(palette("AccentColor")),
-            PanelRadius = Radius(Olympus_2.Services.UiStyles.Material.PanelRadius, 16),
-            ControlRadius = Radius(Olympus_2.Services.UiStyles.Material.LgRadius, 10),
-            PanelShadow = Shadow(Olympus_2.Services.UiStyles.Material.SurfaceShadow),
-            ButtonShadow = Shadow(Olympus_2.Services.UiStyles.Material.ControlShadow)
-        };
-    }
 }

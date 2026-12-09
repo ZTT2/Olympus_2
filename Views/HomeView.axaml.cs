@@ -114,6 +114,13 @@ public partial class HomeView : UserControl
             e.Handled = true;
             return;
         }
+        // Ctrl+, (Cmd+, on macOS) opens Settings: the same command as the account menu's Settings (SET-10).
+        if (KeyMap.OpenSettings.Matches(e.Key, e.KeyModifiers))
+        {
+            ViewModel?.GoToSettingsCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         // F1 opens the user guide of the page, or of the open dialog that has a section (the testing dialog); Ctrl+/ the keyboard shortcuts.
         if (KeyMap.UserGuide.Matches(e.Key, e.KeyModifiers))
         {

@@ -227,6 +227,7 @@ public class WorkspaceTests
         using var db = TestDatabase.Create();
         SignIn(db);
         var settings = new SettingsViewModel();
+        settings.ShowSection(SettingsViewModel.SimulationSection);
         Assert.True(settings.CanUseSimulation);
         Assert.Equal(SimulationLayout.Ribbon, settings.DefaultWorkspace?.Layout);
         settings.DefaultWorkspace = settings.WorkspaceOptions.Single(o => o.Layout == SimulationLayout.Instrument);

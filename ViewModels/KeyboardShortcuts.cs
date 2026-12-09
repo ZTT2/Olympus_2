@@ -141,6 +141,7 @@ public static class KeyboardShortcuts
         {
             "Esc" => "Escape",
             "/" => "OemQuestion",
+            "," => "OemComma",
             var k when k.Length == 1 && char.IsDigit(k[0]) => "D" + k,
             var k => k,
         };

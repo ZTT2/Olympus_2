@@ -332,7 +332,7 @@
                     </Grid>
                     <Button.Flyout>
                         <MenuFlyout Placement="TopEdgeAlignedLeft">
-                            <MenuItem Header="Settings" Command="{Binding GoToSettingsCommand}">
+                            <MenuItem Header="Settings" Command="{Binding GoToSettingsCommand}" InputGesture="Ctrl+OemComma">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="Settings" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>

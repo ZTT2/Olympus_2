@@ -17,6 +17,12 @@ public sealed class NotificationUserState
     public bool DailySummary { get; set; } = true;
 
     public string? LastSummaryDay { get; set; }
+
+    /// <summary>Settings › Notifications › Show in bell (SET-09): the kinds (by name) the account turned off in the bell.</summary>
+    public List<string> HiddenFromBell { get; set; } = new();
+
+    /// <summary>Settings › Notifications › In daily summary (SET-09): the kinds (by name) left out of the daily summary.</summary>
+    public List<string> LeftOutOfSummary { get; set; } = new();
 }
 
 /// <summary>

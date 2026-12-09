@@ -219,6 +219,7 @@ public class DashboardLoadFailureTests
         {
             db.RenameTable("Users", "Users_x");
             var page = new SettingsViewModel();
+            page.ShowSection(SettingsViewModel.ProfileSection);   // the profile is read when its section is first shown
             Assert.True(page.Loading.HasError);
 
             db.RenameTable("Users_x", "Users");

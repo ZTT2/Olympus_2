@@ -53,6 +53,7 @@ public static class KeyMap
         K(KeyboardShortcuts.Everywhere, KeyScope.App, "Pop out this page into a window of its own (not on every page)", "Ctrl+Shift+O");
     public static readonly KeyboardShortcut CloseWindow = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Close a popped-out page window", "Ctrl+W");
     public static readonly KeyboardShortcut SignOut = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Sign out", "Ctrl+Shift+Q");
+    public static readonly KeyboardShortcut OpenSettings = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Open Settings", "Ctrl+,");
     public static readonly KeyboardShortcut Exit = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Exit Olympus (asks first)", "Alt+F4");
 
     /// <summary>Open Site Workspace (the Dashboard's primary, DSH items): reserved everywhere so no page takes the key first.</summary>

@@ -31,6 +31,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     private readonly Func<Func<NotificationSources>, Task<NotificationSources>> _read;
     private NotificationSources? _sources;
     private IReadOnlyList<NotificationItem> _items = Array.Empty<NotificationItem>();
+    private IReadOnlyList<NotificationItem> _all = Array.Empty<NotificationItem>();   // before the account's Show in bell choices
     private int? _userId;
     private int _version;
     private IDraftTimer? _timer;
@@ -154,8 +155,10 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     private void Rebuild(DateTime now)
     {
-        _items = NotificationBuilder.Build(_sources! with { SyncConflicts = _syncConflicts() }, now);
-        ApplyRows(_store.Load(_userId!.Value));
+        var state = _store.Load(_userId!.Value);
+        _all = NotificationBuilder.Build(_sources! with { SyncConflicts = _syncConflicts() }, now);
+        _items = NotificationKinds.Keep(_all, state.HiddenFromBell);
+        ApplyRows(state);
     }
 
     private void ApplyRows(NotificationUserState state)
@@ -170,7 +173,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         if (!_showsDailySummary) return;
         var state = _store.Load(userId);
         if (!DailySummary.IsDue(now, state.DailySummary, state.LastSummaryDay)) return;
-        var text = DailySummary.Text(_items);
+        var text = DailySummary.Text(NotificationKinds.Keep(_all, state.LeftOutOfSummary));
         if (text.Length == 0) return;   // nothing to say: a later read today may still show it
         state.LastSummaryDay = DailySummary.DayKey(now);
         _store.Save(userId, state);
@@ -184,6 +187,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         _userId = null;
         _sources = null;
         _items = Array.Empty<NotificationItem>();
+        _all = Array.Empty<NotificationItem>();
         IsAvailable = false;
         Groups.ReplaceAll(Array.Empty<NotificationGroup>());
         UnreadCount = 0;

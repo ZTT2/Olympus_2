@@ -141,6 +141,7 @@ public class SimulationStorageTests
         try
         {
             var settings = new Olympus_2.ViewModels.SettingsViewModel();
+            settings.ShowSection(Olympus_2.ViewModels.SettingsViewModel.SimulationSection);
             await settings.SimulationStorageTask;
             Assert.Equal(SimulationStore.Default.CacheRoot, settings.SimulationCacheFolder);
             Assert.Contains("of which stage results", settings.SimulationCacheSizeText);
