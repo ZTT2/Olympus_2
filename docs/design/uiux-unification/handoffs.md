@@ -57,3 +57,13 @@ Next steps:
 - RPT-08: group `BlockPropertiesPane` fields under Content / Show when / Copies / Style and show `BlockPropertiesViewModel.Message` under the refused field; Internal pill on the block is `Controls/BlockCanvas*` work.
 - RPT-09 rest: "Where it is used" in `PublishTemplateView` (use `TemplateListViewModel.ReleaseUse()`), and "Open in Site Workspace" on the preview header (needs the session's site and unit ids from `PreviewSessionChoice`).
 Traps: the page's list is built with `autoSelectFirst: false`; tests that open a version use `page.OpenVersionCommand` or set `List.SelectedTemplate` then `List.SelectedVersion`. `ReportDesignerTests.cs` is over 800 lines already (ratchet allows it); add new tests to `ReportTemplatesListTests.cs`.
+
+## Daily QC (uix-daily-qc)
+
+Done at 660e3e8a: a new technologist page (`DailyQcViewModel`, `Views/DailyQcView.axaml`, `Models/Qc/QcToday.cs`, route `ApplicationPageNames.DailyQc`) built beside the QC page, because the QC page's files were reworked on `claude/uix-qc` (not touched here). Tests written, not run (Zack: build gate only): `ViewModels/DailyQcTests.cs` (6), plus DailyQc added to PageOpeningTests, ShellPageLifetimeTests and `SearchActions.Pages`.
+
+**Left for the QC page (after uix-qc merges):** DQC-03 the QC page's own Record still reloads the site (`QualityControlViewModels.cs` LoadUnits after Record, and Review.cs); DQC-04 a virtualising panel for the grid's unit list; DQC-05/08/09 the QC page's own words and tones (Missed totals and the grid's Missed badge are still Bad; "Add the site's units in the Equipment Manager" empty state) for technologists who reach it through View last 4 weeks; DQC-06 a corner mark on grid cells waiting for review.
+
+**Left for the Client Dashboard (CDB-02):** a "Waiting on you" row "QC today: 5 of 12 done · 1 outside range" with Open Daily QC for technologist accounts: `QcToday.Load(ClientAccess.VisibleSiteIds(user), siteId, DateTime.Today)` then `QcToday.SummaryText(data.Units)`; open with `HomeViewModel.GoToDailyQc`.
+
+**Traps:** Tell my physicist and Ask my physicist construct `ClientRequestViewModel(Dialog, siteId, siteName, unit)` and set `PreferredFrom`/`Note`; if CRV-08 changes that view model into a side sheet editor, update `DailyQcViewModel.TellPhysicist` / `AskForChecks`. The cursor move after Enter is in `DailyQcView.axaml.cs` (`TextBox.QcValue`, posted at Background priority).

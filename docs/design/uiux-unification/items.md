@@ -75,16 +75,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | CRV-08 | 7 | Client Report Viewer | Request a retest in a side sheet that knows the context | M | todo | |  |
 | CRV-09 | 7 | Client Report Viewer | Fewer, plain-language unit tabs | M | todo | |  |
 | CRV-10 | 7 | Client Report Viewer | Plain-language status summary for the selected unit | S | todo | |  |
-| DQC-01 | 7 | Daily QC | Client header: "Daily QC" with one primary action | S | todo | |  |
-| DQC-02 | 7 | Daily QC | "Today" list: record due checks one after another | M | todo | |  |
-| DQC-03 | 7 | Daily QC | Record without reloading the whole site | S | todo | |  |
-| DQC-04 | 7 | Daily QC | Lighter first load for technologists | M | todo | |  |
-| DQC-05 | 7 | Daily QC | Plain words for non-physicists | S | todo | |  |
-| DQC-06 | 7 | Daily QC | Show review state in the list and grid | M | todo | |  |
-| DQC-07 | 7 | Daily QC | A next step after an out-of-range value | M | todo | |  |
-| DQC-08 | 7 | Daily QC | Missed is a warning, out of range is a problem | S | todo | |  |
-| DQC-09 | 7 | Daily QC | No dead ends for technologists | S | todo | |  |
-| DQC-10 | 7 | Daily QC | QC on the Client Dashboard, one client app | M | todo | |  |
+| DQC-01 | 7 | Daily QC | Client header: "Daily QC" with one primary action | S | done | 660e3e8a | Daily QC page (DailyQcView): title Daily QC, lead with site and date, site picker as scope, primary Start today's checks (Ctrl+N), secondary View last 4 weeks (opens the QC page) |
+| DQC-02 | 7 | Daily QC | "Today" list: record due checks one after another | M | done | 660e3e8a | Today tab: every check of the site by unit; Enter records and the cursor moves to the next value box |
+| DQC-03 | 7 | Daily QC | Record without reloading the whole site | S | done | 660e3e8a | Daily QC updates the row and totals in place from the returned record; the QC page's own Record (lens files) still reloads: handoffs.md |
+| DQC-04 | 7 | Daily QC | Lighter first load for technologists | M | done | 660e3e8a | Technologists land on the Today list only (skeleton while it reads); the floor plan, rings and grid are built only when View last 4 weeks opens the QC page. QC grid virtualisation left to the QC page: handoffs.md |
+| DQC-05 | 7 | Daily QC | Plain words for non-physicists | S | done | 660e3e8a | Plain words on Daily QC (Allowed range, Outside range, Logged, no range, Waiting for review); QC page texts unchanged (QC lens files): handoffs.md |
+| DQC-06 | 7 | Daily QC | Show review state in the list and grid | M | done | 660e3e8a | Review pills on Today rows and My records, rejected banner with Record it again. Grid corner mark on the QC page not done (QC lens files): handoffs.md |
+| DQC-07 | 7 | Daily QC | A next step after an out-of-range value | M | done | 660e3e8a | Inline bad banner with the next step; Tell my physicist opens the existing retest request (dialog) with the note naming check, value, date and QC record id. Side sheet comes with CRV-08 |
+| DQC-08 | 7 | Daily QC | Missed is a warning, out of range is a problem | S | done | 660e3e8a | Daily QC totals and pills: Due info, Missed warn, Outside range bad, Done ok. QC page totals unchanged (QC lens files): handoffs.md |
+| DQC-09 | 7 | Daily QC | No dead ends for technologists | S | done | 660e3e8a | Unit without checks: empty state with Ask my physicist to set up checks (visit request, note prefilled). QC page staff texts unchanged |
+| DQC-10 | 7 | Daily QC | QC on the Client Dashboard, one client app | M | done | 660e3e8a | Daily QC has the client header, scope and tabs; QcToday.SummaryText gives "QC today: 5 of 12 done". The Client Dashboard row is left to CDB-02: handoffs.md |
 | DSH-01 | 4 | Dashboard | Give the page a real header (S1) with Reload in it | S | todo | |  |
 | DSH-02 | 4 | Dashboard | Scope chip: All sites, My units, or one physicist | M | todo | |  |
 | DSH-03 | 4 | Dashboard | Lead with one compliance headline | S | todo | |  |
