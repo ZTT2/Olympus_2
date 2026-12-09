@@ -128,13 +128,19 @@ Traps: tests were not run on this branch (lead runs tools/Run-Tests.ps1); `Follo
 
 ## uix-boards (Boards, BRD-01..10)
 
-Stopped at a green commit to save tokens (tests not run this pass, by Zack's instruction; they compile). State per item is in items.md.
+All ten items done (round 2: 2ad1d9ad BRD-02, 79a89ef8 the rest). Tests written in `Tests/Olympus_2.Tests/ViewModels/BoardsRound2Tests.cs` and `BoardsPageTests.cs` updated, **not run** (build gate only, by Zack's instruction). Run BoardsPage, BoardsPlanning, BoardsRound2, LeaveGuard, SyncSchema and CalendarTaskStoredBytes tests before merging.
 
-**Entry points for other pages (the Dashboard calls these; `Services/BoardsNavigator.cs`):** `BoardsNavigator.OpenWeek(DateTime day)` (Boards on that week, week strip opened), `BoardsNavigator.PlanWeek(DateTime? day = null)` (Plan Week dialog on that week, else next week), `BoardsNavigator.OpenTask(int taskId)` (the task in the Boards side sheet, on its board), or `BoardsNavigator.Open(BoardsRequest)`. Hide the link while `BoardsNavigator.IsAvailable` is false. The shell wires it in `HomeViewModel` (`OpenBoards` -> `BoardsViewModel.Show(request)`).
+**Entry points for other pages (`Services/BoardsNavigator.cs`):** `BoardsNavigator.OpenWeek(DateTime day)`, `BoardsNavigator.PlanWeek(DateTime? day = null)`, `BoardsNavigator.OpenTask(int taskId)`, or `BoardsNavigator.Open(BoardsRequest)`. Hide the link while `BoardsNavigator.IsAvailable` is false.
 
-**Done:** BRD-01 header (PageHeader: board picker, Plan Week, More menu, New task; view tabs only), BRD-05 task editor in a side sheet (`BoardsViewModel.Sheet.cs`, `Views/TaskEditorFields.axaml` shared with the `TaskEditorView` dialog other pages still use), BRD-04 part (sheet's Open in Site Workspace; pipeline cards open the hub), BRD-07 part (200 ms filter debounce in `BoardsViewModel.Filter.cs`; archive in a virtualising ListBox).
+**Schema:** SyncSchema **32**: `CalendarTasks.Kind` (client-hidden) and a new child table `CalendarTaskUnits` (TaskID, UnitID; the unit link is optional so it never blocks deleting a unit); CalendarTasks minimum push version 32. The education worker also claimed 32; the merge lead must reconcile (one of us becomes 33, and the SyncSchemaTests table count follows). `CalendarTaskStoredBytesTests` goldens gained a `Kind=null:NULL` line.
 
-**Not started / next:** BRD-02 task kinds (needs a `Kind` column on CalendarTasks + sync schema; L), then BRD-03 tray, BRD-04 kind actions and the hub's "From Boards" band, BRD-06 swimlanes (`Controls/BoardView`), BRD-08 optimistic moves (`MoveCard` writes on the UI thread then `TasksChanged` reloads everything), BRD-09 card anatomy/skeletons (column type is already hidden when it equals the name), BRD-10 two-week lane (extend `WeekDays`/`LoadWeek`). Tab count badges for BRD-01. Run the BoardsPage/BoardsPlanning/LeaveGuard tests before merging.
+**Hub overlap:** `SiteWorkspaceRequest` gained `BoardTaskId` and `StartWork`; `SiteWorkspaceViewModel.FromBoards.cs` (new) and a `FromBoardsBand` banner in row 0 of `SiteWorkspaceView.axaml`; `Show(request)` in `SiteWorkspaceViewModel.HandOff.cs` calls `ShowBoardTask`. The uix-r2-hub worker claims these files too: small additive edits, check when merging.
+
+**DSH-15 Boards side done:** Plan Week stays in the header; Workload… (admins) in the header menu opens the Workload dialog, where Reassign stays. The calendar and billing exports are not on Boards per findings/boards.md; their home is the Dashboard worker's call. The Dashboard links still need to point at `BoardsNavigator`.
+
+**Product choices to confirm:** "New ▾" (Visit, Retest, Test due, Task) sits beside the "New task" primary; planning-tray Undo of a created task is admin-only (only admins may delete), others get a toast; Group by labels are "No lanes / By site / By person"; reassigning by dragging across person lanes is admin-only.
+
+**Traps:** filtering toggles `Card.IsShown`, it does not rebuild columns, so the drop index counts shown cards only (`BoardView.InsertionIndex`). Moves are optimistic (`BoardsViewModel.Moves.cs`, `Loader.Heavy`, inline in tests) and revert on a failed write. A visit's tested count = units with a non-Draft TestSession on or after the visit date.
 
 ## uix-sim-rad (Sim Rad, SRD-01..10)
 

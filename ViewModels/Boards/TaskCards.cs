@@ -21,8 +21,10 @@ public static class TaskCards
     /// where the view is already about the thing the task is linked to (a unit's own tasks).
     /// </summary>
     public static BoardCardViewModel Create(CalendarTask task, User user, bool showBoard, ICommand? open, ICommand? approve, bool showLink = true,
-        bool notSynced = false)
+        bool notSynced = false, ICommand? workspace = null, ICommand? work = null)
     {
+        var hasSite = task.WorkSiteId is not null;
+        var workText = WorkText(task);
         var detail = string.Join(" · ", new[] { showBoard ? $"{task.BoardName}: {task.ColumnName}" : null, showLink ? task.LinkText : null }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
         var (flag, kind) = task.IsFinished ? ("Approved", BoardFlagKind.Pass)
@@ -44,8 +46,21 @@ public static class TaskCards
             OpenCommand = open,
             Tag = task,
             NotSynced = notSynced,
+            KindText = task.Kind == TaskKind.Task ? null : task.KindText,
+            WorkspaceCommand = hasSite ? workspace : null,
+            WorkText = work is null ? null : workText,
+            WorkCommand = workText is null ? null : work,
+            Progress = task.VisitProgressText,
         };
     }
+
+    /// <summary>The kind's own action (BRD-04): Start Survey for a visit with a site, Start Test for a retest or a test due with a unit.</summary>
+    public static string? WorkText(CalendarTask task) => task.IsCompleted ? null : task.Kind switch
+    {
+        TaskKind.Visit when task.WorkSiteId is not null => "Start Survey",
+        TaskKind.Retest or TaskKind.TestDue when task.UnitId is not null && task.UnitSiteId is not null => "Start Test",
+        _ => null
+    };
 
     /// <summary>One column per column type, whatever each board calls its columns; a column's <c>Tag</c> is its type.</summary>
     public static IEnumerable<BoardColumnViewModel> ByType(IReadOnlyList<CalendarTask> tasks, Func<CalendarTask, BoardCardViewModel> card) =>

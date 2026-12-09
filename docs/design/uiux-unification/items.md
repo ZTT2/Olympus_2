@@ -35,16 +35,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SHL-08 | 1 | App shell | A shared PageHeader and three header bars instead of nine | M | done | 04f5a866 | built as FND-01 |
 | SHL-09 | 1 | App shell | One type ramp, five button roles, one tab style, one badge | L | done | 99212ee9 | built as FND-02 |
 | SHL-10 | 8 | App shell | Warn before the idle lock and say what is held | S | done | 0dee410b | Warning bar a minute before (Stay Signed In, any input), lock card lists kept page, simulations, sync |
-| BRD-01 | 4 | Boards | A real page header, and tabs only for views | S | done | 8398ec34 | PageHeader: board picker, Plan Week, More menu (Edit columns, Add/Close board, Reload), New task; view tabs only. Left: count badges on tabs |
-| BRD-02 | 4 | Boards | Kinds of planned work: Visit, Retest, Test due, Task | L | todo | |  |
-| BRD-03 | 4 | Boards | "Needs planning" tray beside the board | M | todo | |  |
-| BRD-04 | 4 | Boards | Cards open the work in the Site Workspace | M | done | 8398ec34 | Part: Open in Site Workspace in the task sheet; pipeline cards open the hub with a return chip. Left: Start Survey/Start Test kind actions and the hub "From Boards" band (need BRD-02) |
+| BRD-01 | 4 | Boards | A real page header, and tabs only for views | S | done | 8398ec34, 79a89ef8 | PageHeader: board picker, Plan Week, More menu (Edit columns, Add/Close board, Reload), New task; view tabs only. Round 2: count badges on the Board, My tasks, Archive and Pipeline tabs (CountForTabs) |
+| BRD-02 | 4 | Boards | Kinds of planned work: Visit, Retest, Test due, Task | L | done | 2ad1d9ad | CalendarTasks.Kind (Task/Visit/Retest/TestDue) + synced CalendarTaskUnits child for a visit's units; SyncSchema 32; Kind field and Units to test checklist in the editor; New ▾ menu on the header |
+| BRD-03 | 4 | Boards | "Needs planning" tray beside the board | M | done | 79a89ef8 | Needs planning tray (admins/planners): units due, retests without a session, undated tasks; drag to a column or day, or Enter to plan |
+| BRD-04 | 4 | Boards | Cards open the work in the Site Workspace | M | done | 8398ec34, 79a89ef8 | Open in Site Workspace in the sheet and on cards (Ctrl+O); Start Survey/Start Test on cards and in the sheet; hub From Boards band with Mark done |
 | BRD-05 | 4 | Boards | Edit tasks in a side sheet, not a modal | M | done | 8398ec34 | SideSheetState + Views/TaskEditorFields (shared with the dialog other pages still use); Delete in the sheet menu; entry points BoardsNavigator.OpenWeek/PlanWeek/OpenTask |
-| BRD-06 | 4 | Boards | Swimlanes: group the board by site or by person | M | todo | |  |
-| BRD-07 | 4 | Boards | Filter without rebuilding, and a virtualised archive | S | done | d8b0ae67 | Part: filter debounce (FilterBarState.SearchDelay), archive in a virtualising ListBox. Left: toggle card visibility instead of rebuilding, S3 archive table, filter chips |
-| BRD-08 | 4 | Boards | Instant card moves with Undo | M | todo | |  |
-| BRD-09 | 4 | Boards | One card anatomy and loading skeletons | S | todo | |  |
-| BRD-10 | 4 | Boards | Two-week planning lane instead of the week strip | M | todo | |  |
+| BRD-06 | 4 | Boards | Swimlanes: group the board by site or by person | M | done | 79a89ef8 | Group by No lanes / By site / By person (FilterBar view modes); lanes fold; admins drag across person lanes to reassign |
+| BRD-07 | 4 | Boards | Filter without rebuilding, and a virtualised archive | S | done | d8b0ae67, 79a89ef8 | Filter debounce; filtering toggles card visibility; FilterBar with assignee and day chips and result text; archive as a table with row actions |
+| BRD-08 | 4 | Boards | Instant card moves with Undo | M | done | 79a89ef8 | Moves update the card at once, write in the background, revert on failure; Undo for moves to Done and for day drops |
+| BRD-09 | 4 | Boards | One card anatomy and loading skeletons | S | done | 79a89ef8 | One card: kind pill, title, caption, progress, date, status pill, not-synced badge, avatar, hover actions; skeleton while the board loads |
+| BRD-10 | 4 | Boards | Two-week planning lane instead of the week strip | M | done | 79a89ef8 | 14-day planning lane with task chips per day, weekend shading, click a day to filter the board, drop to schedule |
 | CBT-01 | 6 | CBT | Header in the shared order, with a key for Add | S | done | 9d81f062 | PageHeader: ⋯ (Edit Section, Delete Section, Reload F5) then Add last; Add opens the menu of kinds (click or Ctrl+N) instead of a split button (PageHeader has no split primary) |
 | CBT-02 | 6 | CBT | One filter bar instead of three panels | S | done | 9d81f062 | FilterBar: search (Ctrl+F), This section toggle chip, Kind choice chip (a kind alone lists that kind), Page/Cards switch; Recently viewed = chips on the start page; the Add to this page bar dropped (header Add covers it) |
 | CBT-03 | 6 | CBT | Browse as a rail beside the page | M | done | 9d81f062 | Browse rail with content counts, closes to a strip with the two library buttons (kept for the session); current page = the tree selection |

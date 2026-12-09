@@ -55,6 +55,10 @@ public partial class CalendarTask : ObservableObject
         SiteName = other.SiteName;
         FollowUpName = other.FollowUpName;
         FollowUpSeverity = other.FollowUpSeverity;
+        Kind = other.Kind;
+        UnitSiteId = other.UnitSiteId;
+        VisitUnitIds = other.VisitUnitIds is null ? null : new System.Collections.Generic.List<int>(other.VisitUnitIds);
+        VisitUnitsTested = other.VisitUnitsTested;
     }
 
     public int Id { get; set; }
@@ -91,6 +95,31 @@ public partial class CalendarTask : ObservableObject
     public int? UnitId { get; set; }
     public int? SiteId { get; set; }
     public int? FollowUpId { get; set; }
+
+    /// <summary>What the work is: a visit, a retest, a test that is due, or any other task (BRD-02).</summary>
+    public TaskKind Kind { get; set; }
+
+    /// <summary>
+    /// A visit's units (<c>CalendarTaskUnits</c>): read with <see cref="CalendarTaskRepository.FillVisitUnits"/>, written by the
+    /// save when not null (null leaves the stored list as it is).
+    /// </summary>
+    public System.Collections.Generic.List<int>? VisitUnitIds { get; set; }
+
+    /// <summary>How many of the visit's units have a test on or after the visit's day (read with the units, never written).</summary>
+    public int VisitUnitsTested { get; set; }
+
+    /// <summary>"3 of 5 units tested" for a visit that lists units; null otherwise.</summary>
+    public string? VisitProgressText => Kind == TaskKind.Visit && VisitUnitIds is { Count: > 0 } units
+        ? TaskKinds.VisitProgressText(VisitUnitsTested, units.Count) : null;
+
+    /// <summary>The site of the linked unit (read with the task, never written).</summary>
+    public int? UnitSiteId { get; set; }
+
+    /// <summary>The site the task is about: its own site link, else its unit's site; null for neither.</summary>
+    public int? WorkSiteId => SiteId ?? UnitSiteId;
+
+    /// <summary>The kind in words ("Visit", "Test due").</summary>
+    public string KindText => TaskKinds.Text(Kind);
 
     // Read with the task, never written: the names behind the IDs above.
     public string BoardName { get; set; } = string.Empty;

@@ -7,6 +7,7 @@
              xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:boardModels="clr-namespace:Olympus_2.Models.Boards"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="boards:BoardsViewModel"
              x:Class="Olympus_2.Views.Boards.BoardsView">
@@ -14,6 +15,22 @@
          Reload, and New task), then the view tabs (Board, My tasks, Unit pipeline, Archive), one line saying what the tab is
          with the task filters, the week strip (task tabs only), and the board itself or the archive list. A task opens in
          the side sheet on the right (BRD-05), so the board stays on screen. -->
+    <UserControl.Resources>
+        <!-- A Needs planning item (BRD-03): kind pill, title, the line under it and its state pill; dragged like a card -->
+        <DataTemplate x:Key="TrayCardTemplate" x:DataType="boards:BoardCardViewModel">
+            <Border Classes="BoardCard" AutomationProperties.Name="{Binding AccessibleName}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <controls:StatusPill Tone="Info" Text="{Binding KindText}" IsVisible="{Binding HasKindText}" />
+                        <controls:StatusPill Tone="{Binding FlagTone}" Text="{Binding Flag}" IsVisible="{Binding HasFlag}" />
+                    </StackPanel>
+                    <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <Grid RowDefinitions="Auto,Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
@@ -33,6 +50,36 @@
                 </ComboBox>
             </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <!-- New ▾ (BRD-02): the kinds of planned work; New task (Ctrl+N) stays the primary -->
+                <Button x:Name="NewKindButton" Classes="Secondary" IsVisible="{Binding CanPlanWeek}"
+                        ToolTip.Tip="Add a visit, a retest, a test that is due or another task">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CalendarPlus" />
+                        <TextBlock Text="New" />
+                        <LucideIcon Kind="ChevronDown" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Visit…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.Visit}"
+                                      ToolTip.Tip="A visit to a site, with the units to test there">
+                                <MenuItem.Icon><LucideIcon Kind="MapPin" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Retest…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.Retest}"
+                                      ToolTip.Tip="A retest of a unit that failed, with its follow-up">
+                                <MenuItem.Icon><LucideIcon Kind="RotateCcw" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Test due…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.TestDue}"
+                                      ToolTip.Tip="A unit's routine test">
+                                <MenuItem.Icon><LucideIcon Kind="ClipboardCheck" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Task…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.Task}"
+                                      ToolTip.Tip="Any other piece of work">
+                                <MenuItem.Icon><LucideIcon Kind="SquareCheck" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
                 <Button x:Name="PlanWeekButton" Classes="Secondary" IsVisible="{Binding CanPlanWeek}" Command="{Binding PlanWeekCommand}"
                         ToolTip.Tip="Suggest site visits for a week from the units that are due, then add them as tasks">
                     <StackPanel Classes="ButtonContent">
@@ -40,8 +87,15 @@
                         <TextBlock Text="Plan Week…" />
                     </StackPanel>
                 </Button>
+                </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
+                <MenuItem Header="Workload…" IsVisible="{Binding IsAdmin}" Command="{Binding ShowWorkloadCommand}"
+                          ToolTip.Tip="Each physicist's sites and units due, with Reassign">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="ChartBar" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <MenuItem Header="Edit columns…" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"
                           ToolTip.Tip="Rename the board, and add, rename, reorder and limit its columns">
                     <MenuItem.Icon>
@@ -62,30 +116,71 @@
             </controls:PageHeader.MenuItems>
         </controls:PageHeader>
 
-        <Grid Grid.Row="2" Classes="ScreenBody" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
+        <Grid Grid.Row="2" Classes="ScreenBody" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
               controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}"
               controls:ListShortcuts.AddCommand="{Binding AddTaskCommand}"
-              controls:ListShortcuts.FilterBox="{Binding #BoardFilter}">
-        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+              controls:ListShortcuts.FilterBox="{Binding #Filters}">
 
-            <!-- View tabs -->
+        <!-- Needs planning (BRD-03): units due, retests waiting and undated tasks; drag one onto a column or a day -->
+        <Border x:Name="PlanningTray" Grid.Column="0" Classes="Panel" IsVisible="{Binding ShowsTray}" VerticalAlignment="Stretch">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <Button x:Name="TrayToggle" Grid.Column="0" Classes="Ghost IconButton" Command="{Binding ToggleTrayCommand}"
+                                ToolTip.Tip="{Binding TrayToggleTip}" AutomationProperties.Name="{Binding TrayToggleTip}">
+                            <Panel>
+                                <LucideIcon Kind="PanelLeftClose" IsVisible="{Binding IsTrayOpen}" />
+                                <LucideIcon Kind="PanelLeftOpen" IsVisible="{Binding !IsTrayOpen}" />
+                            </Panel>
+                        </Button>
+                        <TextBlock Grid.Column="1" Classes="PanelTitle" VerticalAlignment="Center" Text="Needs planning" IsVisible="{Binding IsTrayOpen}" />
+                        <Border Grid.Column="2" Classes="TabCount" HorizontalAlignment="Left" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TrayCount}" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <ScrollViewer Grid.Row="1" IsVisible="{Binding IsTrayOpen}" Width="{DynamicResource BoardColumnMinWidth}"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="TrayGroups" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Drag an item onto a column or a day to plan it. Click one to plan it in the side sheet." />
+                        <TextBlock Classes="SectionLabel" Text="{Binding TrayUnitsDueTitle}" />
+                        <ListBox Classes="BoardCards TrayList" ItemsSource="{Binding TrayUnitsDue}" ItemTemplate="{StaticResource TrayCardTemplate}" Background="Transparent" />
+                        <TextBlock Classes="SectionLabel" Text="{Binding TrayRetestsTitle}" />
+                        <ListBox Classes="BoardCards TrayList" ItemsSource="{Binding TrayRetests}" ItemTemplate="{StaticResource TrayCardTemplate}" Background="Transparent" />
+                        <TextBlock Classes="SectionLabel" Text="{Binding TrayUndatedTitle}" />
+                        <ListBox Classes="BoardCards TrayList" ItemsSource="{Binding TrayUndated}" ItemTemplate="{StaticResource TrayCardTemplate}" Background="Transparent" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+
+            <!-- View tabs, each with its count (BRD-01) -->
             <TabControl x:Name="BoardTabs" Grid.Row="0" Classes="Tabs" Padding="0"
                         ItemsSource="{Binding ViewTabs}" SelectedItem="{Binding SelectedView, Mode=TwoWay}">
                 <TabControl.ItemTemplate>
-                    <DataTemplate x:DataType="boards:BoardTab">
-                        <TextBlock Text="{Binding Title}" />
+                    <DataTemplate x:DataType="boards:BoardViewTab">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                            <Border Classes="TabCount" IsVisible="{Binding HasCount}" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CountText}" />
+                            </Border>
+                        </StackPanel>
                     </DataTemplate>
                 </TabControl.ItemTemplate>
                 <TabControl.ContentTemplate>
-                    <DataTemplate x:DataType="boards:BoardTab">
+                    <DataTemplate x:DataType="boards:BoardViewTab">
                         <Panel />
                     </DataTemplate>
                 </TabControl.ContentTemplate>
             </TabControl>
 
-            <!-- What the tab is | counts | filters -->
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+            <!-- What the tab is and its counts, then the filter bar of the task tabs (BRD-07): search, Assignee and day chips,
+                 Clear all, the result count and Group by (BRD-06) -->
+            <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
                     <TextBlock Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Summary}">
                         <!-- The Archive tab shows its own empty state: no second "No archived tasks" here -->
                         <TextBlock.IsVisible>
@@ -97,32 +192,16 @@
                     </TextBlock>
                     <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding BoardHint}" ToolTip.Tip="{Binding BoardHint}" />
                 </StackPanel>
-                <ComboBox x:Name="AssigneeFilter" Grid.Column="1" VerticalAlignment="Center" MinWidth="{DynamicResource FilterBoxMinWidth}"
-                          IsVisible="{Binding IsTaskBoard}" ItemsSource="{Binding Assignees}" SelectedItem="{Binding SelectedAssignee}"
-                          AutomationProperties.Name="Assignee" ToolTip.Tip="Show one person's tasks" />
-                <TextBox x:Name="BoardFilter" Grid.Column="2" VerticalAlignment="Center" VerticalContentAlignment="Center"
-                         MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}"
-                         IsVisible="{Binding ShowsTaskTools}" PlaceholderText="Filter tasks" ToolTip.Tip="Filter by task, unit, site or person (Ctrl+F)"
-                         Text="{Binding FilterText, Mode=TwoWay}">
-                    <TextBox.InnerRightContent>
-                        <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
-                    </TextBox.InnerRightContent>
-                </TextBox>
-            </Grid>
+                <controls:FilterBar x:Name="Filters" State="{Binding Filters}" IsVisible="{Binding ShowsTaskTools}"
+                                    Watermark="Filter tasks" SearchTip="Filter by task, kind, unit, site or person (Ctrl+F)" />
+            </StackPanel>
 
-            <!-- Week strip: the Schedule's week. Drop a card on a day to give the task that date. -->
+            <!-- Planning lane (BRD-10): two weeks, each day's cards as chips; click a day to filter the board to it, drop a card to schedule it -->
             <Border Grid.Row="2" Classes="Panel" IsVisible="{Binding ShowsTaskTools}">
                 <Grid RowDefinitions="Auto,Auto">
-                    <Border Grid.Row="0" Classes="PanelHeader">
+                    <Border Grid.Row="0" Classes="PanelBar">
                         <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding WeekTitle}" />
-                            <Button x:Name="WeekStripToggle" Grid.Column="6" Classes="Ghost IconButton" Command="{Binding ToggleWeekStripCommand}"
-                                    ToolTip.Tip="{Binding WeekStripToggleTip}">
-                                <Panel>
-                                    <LucideIcon Kind="ChevronUp" IsVisible="{Binding IsWeekStripOpen}" />
-                                    <LucideIcon Kind="ChevronDown" IsVisible="{Binding !IsWeekStripOpen}" />
-                                </Panel>
-                            </Button>
                             <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Previous week" Command="{Binding PreviousWeekCommand}">
                                 <LucideIcon Kind="ChevronLeft" />
                             </Button>
@@ -130,120 +209,155 @@
                                 <LucideIcon Kind="ChevronRight" />
                             </Button>
                             <Button Grid.Column="3" Classes="Ghost" Command="{Binding ThisWeekCommand}" Content="This Week" />
-                            <TextBlock Grid.Column="4" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                       Text="Drag a card onto a day to schedule it." />
-                            <TextBlock Grid.Column="5" Classes="Hint" VerticalAlignment="Center" Text="{Binding UnscheduledText}"
+                            <TextBlock Grid.Column="4" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="Click a day to show its cards. Drag a card onto a day to schedule it." />
+                            <TextBlock Grid.Column="5" Classes="Caption" VerticalAlignment="Center" Text="{Binding UnscheduledText}"
                                        IsVisible="{Binding HasUnscheduled}" />
+                            <Button x:Name="WeekStripToggle" Grid.Column="6" Classes="Ghost IconButton" Command="{Binding ToggleWeekStripCommand}"
+                                    ToolTip.Tip="{Binding WeekStripToggleTip}">
+                                <Panel>
+                                    <LucideIcon Kind="ChevronUp" IsVisible="{Binding IsWeekStripOpen}" />
+                                    <LucideIcon Kind="ChevronDown" IsVisible="{Binding !IsWeekStripOpen}" />
+                                </Panel>
+                            </Button>
                         </Grid>
                     </Border>
                     <ItemsControl x:Name="WeekStrip" Grid.Row="1" ItemsSource="{Binding WeekDays}" Margin="{DynamicResource CardPadding}"
                                   IsVisible="{Binding IsWeekStripOpen}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <UniformGrid Rows="1" Columns="7" ColumnSpacing="{DynamicResource SpaceSm}" />
+                                <UniformGrid Rows="1" Columns="14" ColumnSpacing="{DynamicResource SpaceXs}" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="boards:WeekDayCell">
-                                <Border Classes="BoardDay" Classes.Today="{Binding IsToday}" Classes.DropTarget="{Binding IsDropTarget}"
-                                        DragDrop.AllowDrop="True"
-                                        AutomationProperties.Name="{Binding AccessibleName}">
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Grid.Column="0" Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
-                                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding CountText}" />
-                                        </Grid>
-                                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding FirstTask}" ToolTip.Tip="{Binding FirstTask}" />
-                                    </StackPanel>
-                                </Border>
+                                <Button Classes="Ghost BoardDayButton" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        Command="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).FilterToDayCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="Show this day's cards on the board (click again to show all)">
+                                    <Border Classes="BoardDay" Classes.Today="{Binding IsToday}" Classes.DropTarget="{Binding IsDropTarget}"
+                                            Classes.Selected="{Binding IsFilterDay}" DragDrop.AllowDrop="True"
+                                            AutomationProperties.Name="{Binding AccessibleName}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                                <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding CountText}" />
+                                            </Grid>
+                                            <ItemsControl ItemsSource="{Binding Chips}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="boards:DayChip">
+                                                        <Border Classes="Pill Neutral" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip.Tip="{Binding Tip}">
+                                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="Caption" Text="{Binding MoreText}" IsVisible="{Binding HasMore}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </Grid>
             </Border>
 
-            <!-- The board -->
+            <!-- The board, with skeleton cards while it is read (BRD-09) -->
             <Panel Grid.Row="3" IsVisible="{Binding ShowsBoard}">
-                <controls:BoardView x:Name="BoardHost" DataContext="{Binding Board}" />
+                <controls:Skeleton Rows="6">
+                    <controls:Skeleton.IsActive>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsBoardLoading" />
+                            <Binding Path="!Loading.HasError" />
+                        </MultiBinding>
+                    </controls:Skeleton.IsActive>
+                    <controls:BoardView x:Name="BoardHost" DataContext="{Binding Board}" />
+                </controls:Skeleton>
             </Panel>
 
-            <!-- The archive -->
+            <!-- The archive as a table (BRD-07, standards S3): Task, Kind, Board, Site · unit, Completed, Assignee; Open and Re-open on hover -->
             <Border Grid.Row="3" Classes="Panel" IsVisible="{Binding IsArchive}">
-                <Grid RowDefinitions="Auto,*">
-                    <Border Grid.Row="0" Classes="PanelHeader">
+                <Grid RowDefinitions="Auto,Auto,*" Grid.IsSharedSizeScope="True">
+                    <Border Grid.Row="0" Classes="PanelBar">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Archive" />
-                            <TextBlock x:Name="ArchiveCapNote" Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                            <TextBlock x:Name="ArchiveCapNote" Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        Text="{Binding ArchiveCapNote}" IsVisible="{Binding ArchiveCapped}" />
                             <TextBox x:Name="ArchiveSearchBox" Grid.Column="2" VerticalContentAlignment="Center"
                                      MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}"
                                      PlaceholderText="Search the archive" Text="{Binding ArchiveSearch, Mode=TwoWay}" />
                         </Grid>
                     </Border>
+                    <Grid Grid.Row="1" Margin="{DynamicResource CardPadding}" IsVisible="{Binding !HasNoArchivedTasks}"
+                          ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="Auto" SharedSizeGroup="ArchiveActions" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Classes="SectionLabel" Text="Task" />
+                        <TextBlock Grid.Column="1" Classes="SectionLabel" Text="Kind" />
+                        <TextBlock Grid.Column="2" Classes="SectionLabel" Text="Board" />
+                        <TextBlock Grid.Column="3" Classes="SectionLabel" Text="Site · unit" />
+                        <TextBlock Grid.Column="4" Classes="SectionLabel" Text="Completed" />
+                        <TextBlock Grid.Column="5" Classes="SectionLabel" Text="Assignee" />
+                        <Panel Grid.Column="6" />
+                    </Grid>
                     <!-- A virtualising list (BRD-07): only the rows on screen are built -->
-                    <ListBox x:Name="ArchiveList" Grid.Row="1" ItemsSource="{Binding ArchivedTasks}" Padding="{DynamicResource CardPadding}"
+                    <ListBox x:Name="ArchiveList" Grid.Row="2" Classes="ArchiveTable" ItemsSource="{Binding ArchivedTasks}" Padding="{DynamicResource CardPadding}"
                              Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <VirtualizingStackPanel />
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="models:CalendarTask">
-                                    <Border Classes="BoardCard" Margin="{DynamicResource StackGapSm}">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                                                <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
-                                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis">
-                                                    <TextBlock.Text>
-                                                        <MultiBinding StringFormat="{}{0} · {1} · completed {2:d MMM yyyy}">
-                                                            <Binding Path="BoardName" />
-                                                            <Binding Path="AssignedUserName" />
-                                                            <Binding Path="CompletedAt" />
-                                                        </MultiBinding>
-                                                    </TextBlock.Text>
-                                                </TextBlock>
-                                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding LinkText}" IsVisible="{Binding HasLink}" />
-                                            </StackPanel>
-                                            <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Content="Open"
-                                                    Command="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).OpenArchivedTaskCommand}"
-                                                    CommandParameter="{Binding}" />
-                                            <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Center" Content="Re-open"
-                                                    ToolTip.Tip="Put the task back in its board's first To do column"
-                                                    IsVisible="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).IsAdmin}"
-                                                    Command="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).ReopenArchivedTaskCommand}"
-                                                    CommandParameter="{Binding}" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:CalendarTask">
+                                <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="3*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="Auto" SharedSizeGroup="ArchiveActions" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                                    <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding KindText}" />
+                                    <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding BoardName}" />
+                                    <TextBlock Grid.Column="3" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding LinkText}" ToolTip.Tip="{Binding LinkText}" />
+                                    <TextBlock Grid.Column="4" Classes="Caption" VerticalAlignment="Center" Text="{Binding CompletedAt, StringFormat='{}{0:d MMM yyyy}'}" />
+                                    <TextBlock Grid.Column="5" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding AssignedUserName}" />
+                                    <StackPanel Grid.Column="6" Classes="RowActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <Button Classes="Ghost" VerticalAlignment="Center" Content="Open"
+                                                Command="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).OpenArchivedTaskCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Classes="Ghost" VerticalAlignment="Center" Content="Re-open"
+                                                ToolTip.Tip="Put the task back in its board's first To do column"
+                                                IsVisible="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).IsAdmin}"
+                                                Command="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).ReopenArchivedTaskCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoArchivedTasks}">
-                        <LucideIcon Kind="Archive" />
-                        <TextBlock Text="No archived tasks" />
-                        <TextBlock Text="An approved task moves here once its board's archive period has passed." />
-                    </StackPanel>
+                    <controls:EmptyState Grid.Row="2" Icon="Archive" Title="No archived tasks" IsVisible="{Binding HasNoArchivedTasks}"
+                                         Hint="An approved task moves here once its board's archive period has passed." />
                 </Grid>
             </Border>
 
             <!-- The unit pipeline with no unit in it -->
-            <StackPanel Grid.Row="3" Classes="EmptyState" IsHitTestVisible="False">
-                <StackPanel.IsVisible>
+            <controls:EmptyState Grid.Row="3" Icon="CircleCheck" Title="No units need work" IsHitTestVisible="False"
+                                 Hint="Units appear here when a test is due, under way, or waiting for service or a retest.">
+                <controls:EmptyState.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
                         <Binding Path="HasNoCards" />
                         <Binding Path="IsUnitPipeline" />
                         <Binding Path="!Loading.HasError" />
                     </MultiBinding>
-                </StackPanel.IsVisible>
-                <LucideIcon Kind="CircleCheck" />
-                <TextBlock Text="No units need work" />
-                <TextBlock Text="Units appear here when a test is due, under way, or waiting for service or a retest." />
-            </StackPanel>
+                </controls:EmptyState.IsVisible>
+            </controls:EmptyState>
 
         </Grid>
 
             <!-- Side sheet (standards S4, BRD-05): New task and a card's Open edit the task here, beside the board -->
-            <controls:SideSheet x:Name="TaskSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+            <controls:SideSheet x:Name="TaskSheet" Grid.Column="2" Width="{DynamicResource SideSheetWidth}"
                                 IsOpen="{Binding Sheet.IsOpen}" Title="{Binding Sheet.Editor.SheetTitle}"
                                 Lead="{Binding Sheet.Editor.Subtitle}"
                                 Message="{Binding Sheet.Editor.ErrorMessage}" IsDirty="{Binding Sheet.Editor.IsDirty}"
@@ -251,14 +365,25 @@
                                 PrimaryText="{Binding Sheet.Editor.SaveText}" PrimaryIcon="{Binding Sheet.Editor.SaveIcon}"
                                 PrimaryCommand="{Binding Sheet.Editor.SaveCommand}" IsPrimaryEnabled="{Binding Sheet.Editor.CanSave}">
                 <controls:SideSheet.Secondary>
-                    <Button x:Name="OpenInWorkspaceButton" Classes="Secondary" IsVisible="{Binding Sheet.Editor.CanOpenInWorkspace}"
-                            Command="{Binding Sheet.Editor.OpenInWorkspaceCommand}"
-                            ToolTip.Tip="Open the linked unit or site in the Site Workspace. Save or cancel your changes first.">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Hospital" />
-                            <TextBlock Text="Open in Site Workspace" />
-                        </StackPanel>
-                    </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <!-- The kind's own work (BRD-04): Start Survey for a visit, Start Test for a retest or a test due -->
+                        <Button x:Name="StartWorkButton" Classes="Secondary" IsVisible="{Binding Sheet.Editor.HasWork, FallbackValue=False}"
+                                Command="{Binding Sheet.Editor.StartWorkCommand}"
+                                ToolTip.Tip="Start the work in the Site Workspace. Save or cancel your changes first.">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Play" />
+                                <TextBlock Text="{Binding Sheet.Editor.WorkText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="OpenInWorkspaceButton" Classes="Secondary" IsVisible="{Binding Sheet.Editor.CanOpenInWorkspace, FallbackValue=False}"
+                                Command="{Binding Sheet.Editor.OpenInWorkspaceCommand}"
+                                ToolTip.Tip="Open the linked unit or site in the Site Workspace. Save or cancel your changes first.">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Hospital" />
+                                <TextBlock Text="Open in Site Workspace" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </controls:SideSheet.Secondary>
                 <controls:SideSheet.MenuItems>
                     <MenuItem Header="Delete task…" Classes="Destructive" IsEnabled="{Binding Sheet.Editor.CanDelete}"

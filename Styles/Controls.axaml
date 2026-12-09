@@ -2021,6 +2021,24 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
         <Setter Property="BorderThickness" Value="2" />
     </Style>
+    <!-- The day the board is filtered to (BRD-10) -->
+    <Style Selector="Border.BoardDay.Selected">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <!-- The Archive table's row actions show on hover or selection (BRD-07, standards S3) -->
+    <Style Selector="ListBox.ArchiveTable ListBoxItem StackPanel.RowActions">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ListBox.ArchiveTable ListBoxItem:pointerover StackPanel.RowActions">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ListBox.ArchiveTable ListBoxItem:selected StackPanel.RowActions">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ListBox.ArchiveTable ListBoxItem:focus-within StackPanel.RowActions">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
 
     <!-- ===== Simulation (design task, steps 6.0a-6.0b) =====
          Nothing here is smaller than FontSizeCaption; long labels wrap (to a second line) or collapse to an icon with a

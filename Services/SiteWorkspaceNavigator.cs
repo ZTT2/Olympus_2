@@ -19,6 +19,15 @@ public sealed record SiteWorkspaceRequest(int SiteId, int? UnitId = null, Worksp
     /// <summary>The row opens in the hub's side sheet (SWS-01), not only selected: a follow-up's or a document's sheet.</summary>
     public bool OpensSheet { get; init; }
 
+    /// <summary>
+    /// The Boards task the hand-off came from (BRD-04): the hub shows a "From Boards" band with the task, so it can be ticked done
+    /// there. Null for none.
+    /// </summary>
+    public int? BoardTaskId { get; init; }
+
+    /// <summary>True: start the work at once (Start Visit on a site, Start Test on a unit), as a Boards card's Start Survey / Start Test asks.</summary>
+    public bool StartWork { get; init; }
+
     public static SiteWorkspaceRequest Site(int siteId, WorkspaceTabKind? tab = null) => new(siteId, null, tab);
 
     /// <summary>A unit's own record, on a tab (Overview when null).</summary>

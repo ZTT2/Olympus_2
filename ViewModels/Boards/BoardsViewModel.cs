@@ -8,6 +8,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Boards;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Views;
 using Olympus_2.Views.Boards;
 using ShadUI;
@@ -83,7 +84,9 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     {
         Dialog.Register<WeekPlanView, WeekPlanViewModel>();
         Dialog.Register<BoardEditorView, BoardEditorViewModel>();
+        Dialog.Register<WorkloadView, WorkloadViewModel>();
         Board.Move = MoveCard;
+        SetUpFilters();
         BuildWeek();
         Reload();
     }
@@ -94,7 +97,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsTaskBoard), nameof(IsMyTasks), nameof(IsUnitPipeline), nameof(IsArchive), nameof(ShowsBoard),
-        nameof(ShowsTaskTools), nameof(CanEditBoard), nameof(CanCloseBoard), nameof(BoardHint))]
+        nameof(ShowsTaskTools), nameof(CanEditBoard), nameof(CanCloseBoard), nameof(BoardHint), nameof(ShowsTray))]
     private BoardTab? _selectedTab;
 
     public bool IsTaskBoard => SelectedTab?.Kind == BoardTabKind.Board;
@@ -150,6 +153,8 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
             _settingTabs = false;
             LoadSelected();
             LoadWeek();
+            LoadTray();
+            LoadCounts();
         });
         LoadFilters();
     }
@@ -162,7 +167,8 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         switch (tab?.Kind)
         {
             case BoardTabKind.Board:
-                _ = Loading.Run("the board", () => (Tasks: CalendarTaskRepository.GetBoardTasks(tab.BoardId, now), Pending: PendingSync.Load()), read =>
+                IsBoardLoading = true;
+                _ = Loading.Run("the board", () => (Tasks: WithVisitUnits(CalendarTaskRepository.GetBoardTasks(tab.BoardId, now)), Pending: PendingSync.Load()), read =>
                 {
                     if (!ReferenceEquals(tab, SelectedTab)) return;
                     PendingSync.Use(read.Pending);
@@ -171,7 +177,8 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
                 });
                 break;
             case BoardTabKind.MyTasks:
-                _ = Loading.Run("your tasks", () => (Tasks: CalendarTaskRepository.GetTasksAssignedTo(user.UserId ?? -1, now), Pending: PendingSync.Load()), read =>
+                IsBoardLoading = true;
+                _ = Loading.Run("your tasks", () => (Tasks: WithVisitUnits(CalendarTaskRepository.GetTasksAssignedTo(user.UserId ?? -1, now)), Pending: PendingSync.Load()), read =>
                 {
                     if (!ReferenceEquals(tab, SelectedTab)) return;
                     PendingSync.Use(read.Pending);
@@ -203,45 +210,10 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     /// <summary>True when the selected tab has no card at all (drives the empty state under the columns).</summary>
     [ObservableProperty] private bool _hasNoCards;
 
-    private void ShowTasks()
-    {
-        var tasks = _tasks.Where(Matches).ToList();
-        Board.IsReadOnly = false;
-        if (SelectedBoard is { } board)
-        {
-            Board.Show(board.Columns.Select(column =>
-            {
-                var cards = tasks.Where(t => t.ColumnId == column.Id).ToList();
-                var all = _tasks.Count(t => t.ColumnId == column.Id);   // the limit counts every card, filtered out or not
-                var view = new BoardColumnViewModel($"column:{column.Id}", column.Name)
-                {
-                    // The type only when the name doesn't already say it ("To do" under a column named To do says nothing).
-                    Kind = BoardRules.TypeText(column.Type) is var type && !string.Equals(type, column.Name.Trim(), StringComparison.CurrentCultureIgnoreCase) ? type : string.Empty,
-                    Tag = column,
-                    AddCommand = column.Type == BoardColumnType.Done ? null : AddTaskCommand,
-                    CountText = BoardRules.CountText(column, all),
-                    LimitReached = BoardRules.LimitReached(column, all),
-                };
-                view.Cards.ReplaceAll(cards.Select(t => TaskCard(t, showBoard: false)));
-                return view;
-            }));
-        }
-        else
-        {
-            // My tasks: one column per column type, whatever each board calls its columns.
-            Board.Show(TaskCards.ByType(tasks, t => TaskCard(t, showBoard: true)));
-        }
-
-        HasNoCards = _tasks.Count == 0;
-        var open = _tasks.Count(t => !t.IsCompleted);
-        var waiting = _tasks.Count(t => t.IsAwaitingApproval);
-        Summary = _tasks.Count == 0
-            ? "No tasks"
-            : $"{open} open" + (waiting > 0 ? $" · {waiting} awaiting approval" : "") + (IsFiltering ? $" · {tasks.Count} shown" : "");
-    }
-
     private BoardCardViewModel TaskCard(CalendarTask task, bool showBoard) =>
-        TaskCards.Create(task, CurrentUser, showBoard, OpenCardCommand, ApproveCardCommand, notSynced: PendingSync.IsPending("CalendarTasks", task.Id));
+        TaskCards.Create(task, CurrentUser, showBoard, OpenCardCommand, ApproveCardCommand, notSynced: PendingSync.IsPending("CalendarTasks", task.Id),
+            workspace: SiteWorkspaceNavigator.IsAvailable ? OpenCardInWorkspaceCommand : null,
+            work: SiteWorkspaceNavigator.IsAvailable ? StartCardWorkCommand : null);
 
     private void ShowPipeline()
     {
@@ -272,6 +244,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
                     FlagKind = BoardFlagKind.Fail,
                     Footnote = unit.Task is { } task ? $"Task: {task.Name} · {task.CardDateText}" : null,
                     ActionText = offer ? "Schedule Task…" : null,
+                    ActionIcon = Lucide.Avalonia.LucideIconKind.CalendarPlus,
                     ActionCommand = offer ? ScheduleUnitCommand : null,
                     OpenCommand = OpenCardCommand,
                     Tag = unit,
@@ -284,87 +257,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         Summary = total == 0 ? "No units need work" : $"{total.Plural("unit")} in the pipeline";
     }
 
-    // ------------------------------------------------------------------ filters
-
-    public BulkObservableCollection<AssigneeChoice> Assignees { get; } = new();
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsFiltering))]
-    private AssigneeChoice? _selectedAssignee;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsFiltering))]
-    private string _filterText = string.Empty;
-
-    public bool IsFiltering => SelectedAssignee?.UserId is not null || !string.IsNullOrWhiteSpace(FilterText);
-
-    partial void OnSelectedAssigneeChanged(AssigneeChoice? value) => ApplyFilter();
-
-    [RelayCommand]
-    private void ClearFilter()
-    {
-        FilterText = string.Empty;
-        SelectedAssignee = Assignees.FirstOrDefault();
-    }
-
-    private void ApplyFilter()
-    {
-        if (ShowsTaskTools) ShowTasks();
-    }
-
-    private void LoadFilters() =>
-        _ = Loading.Run("the people", () => CalendarTaskRepository.GetUsers(), users =>
-        {
-            var keep = SelectedAssignee?.UserId;
-            Assignees.ReplaceAll(new[] { new AssigneeChoice(null, "Everyone") }
-                .Concat(users.Select(u => new AssigneeChoice(u.UserId, u.DisplayName))));
-            SelectedAssignee = Assignees.FirstOrDefault(a => a.UserId == keep) ?? Assignees.First();
-        });
-
-    private bool Matches(CalendarTask task)
-    {
-        if (!IsMyTasks && SelectedAssignee?.UserId is { } userId && task.AssignedUserId != userId) return false;
-        if (string.IsNullOrWhiteSpace(FilterText)) return true;
-        var text = FilterText.Trim();
-        return new[] { task.Name, task.Description, task.LinkText, task.AssignedUserName, task.Notes }
-            .Any(s => s.ContainsText(text, StringComparison.CurrentCultureIgnoreCase));
-    }
-
     // ------------------------------------------------------------------ moving, approving, deleting
-
-    /// <summary>The board's Move delegate: moves a task's card and says why when the move is refused.</summary>
-    private bool MoveCard(BoardCardViewModel card, BoardColumnViewModel column, int index)
-    {
-        if (card.Tag is not CalendarTask task) return false;
-        // My tasks: a type column means the first column of that type on the task's own board.
-        var columnId = TaskCards.TargetColumnId(column, task, _boards);
-        if (columnId == 0)
-        {
-            NotifyUser("Boards", $"\"{task.BoardName}\" has no {column.Name} column", false);
-            return false;
-        }
-
-        if (columnId == task.ColumnId && column.Tag is BoardColumnType) return false;   // same stage on My tasks: nothing to do
-        if (index >= 0 && column.Tag is TaskBoardColumn shown)
-        {
-            // The view counts the cards it shows; with a filter on, the column holds more. Land before the same card.
-            var visible = column.Cards.Where(c => !ReferenceEquals(c, card)).ToList();
-            index = index < visible.Count && visible[index].Tag is CalendarTask before
-                ? _tasks.Where(t => t.ColumnId == shown.Id && t.Id != task.Id).ToList().FindIndex(t => t.Id == before.Id)
-                : -1;
-        }
-        CalendarTaskRepository.MoveResult? result = null;
-        if (!Try("Boards", () => result = CalendarTaskRepository.MoveTask(task.Id, columnId, column.Tag is BoardColumnType ? -1 : index, CurrentUser),
-                failure: "Could not move the task.")) return false;
-        if (result is not { Moved: true })
-        {
-            NotifyUser("Boards", result?.Refusal ?? "The task could not be moved.", false);
-            return false;
-        }
-
-        if (result.Effect == MoveEffect.Complete)
-            NotifyUser("Boards", IsAdmin ? "Task completed. Approve it to finish it" : "Task completed. Waiting for admin approval");
-        TasksChanged();
-        return true;
-    }
 
     [RelayCommand]
     private void ApproveCard(BoardCardViewModel? card)
@@ -396,6 +289,8 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     {
         LoadSelected();
         LoadWeek();
+        LoadTray();
+        LoadCounts();
     }
 
     // ------------------------------------------------------------------ the task dialog
@@ -451,6 +346,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
             AssignedUserId = CurrentUserId,
             AssignedUserName = CurrentUser.DisplayName,
             UnitId = item.Unit.id,
+            Kind = TaskKind.TestDue,
         };
         OpenEditor(null, draft, 0, false, "Task added to the schedule");
     }
@@ -611,7 +507,13 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         _weekStripOpen = IsWeekStripOpen;
     }
 
-    public string WeekTitle => $"Week of {WeekStart.ToString("d MMMM", CultureInfo.CurrentCulture)}";
+    /// <summary>The planning lane's two weeks (BRD-10): "7 – 20 December".</summary>
+    public string WeekTitle => WeekStart.Month == WeekStart.AddDays(LaneDays - 1).Month
+        ? $"{WeekStart.ToString("d", CultureInfo.CurrentCulture)} – {WeekStart.AddDays(LaneDays - 1).ToString("d MMMM", CultureInfo.CurrentCulture)}"
+        : $"{WeekStart.ToString("d MMM", CultureInfo.CurrentCulture)} – {WeekStart.AddDays(LaneDays - 1).ToString("d MMM", CultureInfo.CurrentCulture)}";
+
+    /// <summary>The planning lane shows two weeks (BRD-10).</summary>
+    public const int LaneDays = 14;
 
     /// <summary>Open tasks with no date that the signed-in account would see on the Schedule if they had one.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(UnscheduledText), nameof(HasUnscheduled))]
@@ -637,14 +539,17 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     [RelayCommand]
     private void ThisWeek() => WeekStart = MondayOf(DateTime.Today);
 
-    private void BuildWeek() => WeekDays.ReplaceAll(Enumerable.Range(0, 7).Select(i => new WeekDayCell(WeekStart.AddDays(i))));
+    private void BuildWeek() => WeekDays.ReplaceAll(Enumerable.Range(0, LaneDays).Select(i => new WeekDayCell(WeekStart.AddDays(i))
+    {
+        IsFilterDay = DayFilter == WeekStart.AddDays(i).Date,
+    }));
 
     private void LoadWeek()
     {
         var first = WeekStart;
         var user = CurrentUser;
         _ = Loading.Run("the week",
-            () => (Tasks: CalendarTaskRepository.GetTasksInRange(first, first.AddDays(6), user), Unscheduled: CalendarTaskRepository.CountUnscheduled(user)),
+            () => (Tasks: CalendarTaskRepository.GetTasksInRange(first, first.AddDays(LaneDays - 1), user), Unscheduled: CalendarTaskRepository.CountUnscheduled(user)),
             data =>
             {
                 if (first != WeekStart) return;
@@ -653,28 +558,20 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
                 UnscheduledCount = data.Unscheduled;
             });
     }
-
-    /// <summary>Whether a card may be dropped on a day: a task card the signed-in account may change.</summary>
-    public static bool CanDropOnDay(BoardCardViewModel? card) => card is { CanMove: true, Tag: CalendarTask { IsCompleted: false } };
-
-    /// <summary>
-    /// A card dropped on a day: the task moves to that day and keeps its time of day and length; a task with no date
-    /// becomes an all-day task on that day.
-    /// </summary>
-    public bool DropOnDay(BoardCardViewModel card, WeekDayCell day)
-    {
-        if (!CanDropOnDay(card) || card.Tag is not CalendarTask task) return false;
-        var (start, end) = BoardRules.MoveToDay(task.IsScheduled, task.StartAt, task.EndAt, day.Date);
-        if (!Try("Boards", () => CalendarTaskRepository.SetSchedule(task.Id, start, end, CurrentUser), failure: "Could not schedule the task.")) return false;
-        NotifyUser("Boards", $"Scheduled for {day.Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)}");
-        TasksChanged();
-        return true;
-    }
 }
 
-/// <summary>One day of the Boards page week strip: its name, how many tasks it has and the first of them.</summary>
+/// <summary>A small chip on a day of the planning lane: the kind and the site's name ("Visit · Providence").</summary>
+public sealed record DayChip(string Text, string Tip);
+
+/// <summary>
+/// One day of the Boards page planning lane (BRD-10): its name, how many tasks it has and up to three of them as chips, then
+/// "+2 more". A click filters the board to the day; a card dropped on it is scheduled for it.
+/// </summary>
 public sealed partial class WeekDayCell : ObservableObject
 {
+    /// <summary>The chips a day shows before "+n more".</summary>
+    public const int ChipLimit = 3;
+
     public WeekDayCell(DateTime date)
     {
         Date = date.Date;
@@ -682,13 +579,24 @@ public sealed partial class WeekDayCell : ObservableObject
 
     public DateTime Date { get; }
     public bool IsToday => Date == DateTime.Today;
+    public bool IsWeekend => Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
     public string Title => Date.ToString("ddd d", CultureInfo.CurrentCulture) + (IsToday ? " · Today" : "");
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))] private string _countText = string.Empty;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))] private string _firstTask = "—";
 
+    /// <summary>Up to <see cref="ChipLimit"/> of the day's tasks.</summary>
+    public BulkObservableCollection<DayChip> Chips { get; } = new();
+
+    /// <summary>"+2 more", or empty.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasMore))] private string _moreText = string.Empty;
+    public bool HasMore => MoreText.Length > 0;
+
     /// <summary>True while a dragged card is over the day.</summary>
     [ObservableProperty] private bool _isDropTarget;
+
+    /// <summary>True while the board is filtered to this day.</summary>
+    [ObservableProperty] private bool _isFilterDay;
 
     public string AccessibleName => $"{Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)}, {(CountText.Length == 0 ? "no tasks" : CountText + " tasks")}";
 
@@ -696,5 +604,15 @@ public sealed partial class WeekDayCell : ObservableObject
     {
         CountText = tasks.Count == 0 ? string.Empty : tasks.Count.ToString(CultureInfo.CurrentCulture);
         FirstTask = tasks.Count == 0 ? "—" : tasks[0].Name + (tasks.Count > 1 ? $" +{tasks.Count - 1}" : "");
+        Chips.ReplaceAll(tasks.Take(ChipLimit).Select(t => new DayChip(ChipText(t), $"{t.Name} · {t.ScheduleText}")));
+        MoreText = tasks.Count > ChipLimit ? $"+{(tasks.Count - ChipLimit).ToString(CultureInfo.CurrentCulture)} more" : string.Empty;
+    }
+
+    /// <summary>The kind (for a plain task, its name) and the site's first word: "Visit · Providence", "Order toner".</summary>
+    public static string ChipText(CalendarTask task)
+    {
+        var site = string.IsNullOrWhiteSpace(task.SiteName) ? null : task.SiteName!.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+        var head = task.Kind == Olympus_2.Models.Boards.TaskKind.Task ? task.Name : task.KindText;
+        return site is null ? head : $"{head} · {site}";
     }
 }

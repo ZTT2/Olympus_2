@@ -12,6 +12,13 @@
     <!-- The task editor's fields: the body of the Task dialog (Dashboard, unit tasks) and of the Boards page's side sheet. -->
     <StackPanel Spacing="{DynamicResource SpaceLg}">
 
+        <!-- Kind (BRD-02): Visit, Retest, Test due or Task -->
+        <StackPanel Spacing="{DynamicResource SpaceXs}">
+            <ComboBox x:Name="KindBox" ItemsSource="{Binding KindChoices}" SelectedItem="{Binding SelectedKind}"
+                      HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Kind" />
+            <TextBlock Classes="Caption" Text="{Binding KindHint}" TextWrapping="Wrap" />
+        </StackPanel>
+
         <StackPanel Spacing="{DynamicResource SpaceXs}">
             <TextBox PlaceholderText="e.g. Annual survey – CT room 2"
                      Text="{Binding Name}" IsReadOnly="{Binding IsNameLocked}"
@@ -104,6 +111,27 @@
             <ComboBox x:Name="FollowUpBox" ItemsSource="{Binding FollowUpChoices}" SelectedItem="{Binding SelectedFollowUp}"
                       HorizontalAlignment="Stretch" MaxDropDownHeight="280" shadUi:ControlAssist.Label="Follow-up of that unit"
                       IsEnabled="{Binding SelectedUnit.Id, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+
+        <!-- A visit's units: the site's units, the due ones first (ticked for a new visit) -->
+        <StackPanel x:Name="VisitUnitsPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsVisit}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="Units to test" VerticalAlignment="Center" />
+                <controls:StatusPill Grid.Column="1" Tone="Info" Text="{Binding VisitProgress}"
+                                     IsVisible="{Binding VisitProgress, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </Grid>
+            <TextBlock Classes="Caption" Text="Choose the site above to list its units." TextWrapping="Wrap" IsVisible="{Binding !HasVisitUnits}" />
+            <ItemsControl ItemsSource="{Binding VisitUnits}" IsVisible="{Binding HasVisitUnits}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodel:VisitUnitChoice">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                            <controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding DueText}" IsVisible="{Binding IsDue}"
+                                                 VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
 
         <TextBox PlaceholderText="Access instructions, contacts, equipment to bring…"

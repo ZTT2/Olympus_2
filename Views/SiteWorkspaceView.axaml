@@ -413,7 +413,8 @@
             <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding HasRecord}">
 
                 <!-- The return chip of a hand-off (S9): back to the page that opened this record, with its filters -->
-                <Button Grid.Row="0" Classes="Ghost" HorizontalAlignment="Left" IsVisible="{Binding HasReturn}"
+                <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}">
+                <Button Classes="Ghost" HorizontalAlignment="Left" IsVisible="{Binding HasReturn}"
                         Command="{Binding GoBackCommand}" ToolTip.Tip="Go back to the page you came from, as you left it"
                         AutomationProperties.Name="{Binding ReturnText}">
                     <StackPanel Classes="ButtonContent">
@@ -421,6 +422,10 @@
                         <TextBlock Text="{Binding ReturnText}" />
                     </StackPanel>
                 </Button>
+                <!-- From Boards (BRD-04): the task this hand-off came from, ticked done here -->
+                <controls:Banner x:Name="FromBoardsBand" Tone="Info" Text="{Binding FromBoardsText}"
+                                 ActionText="{Binding FromBoardsAction}" ActionCommand="{Binding MarkBoardTaskDoneCommand}" />
+                </StackPanel>
 
                 <!-- Header: crumb (a unit's site), kind, title and facts, state chips; the record's actions on the right -->
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">

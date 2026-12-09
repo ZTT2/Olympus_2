@@ -7,116 +7,184 @@
              mc:Ignorable="d" d:DesignWidth="1800" d:DesignHeight="900"
              x:DataType="boards:BoardViewModel"
              x:Class="Olympus_2.Controls.BoardView">
-    <!-- A board: columns side by side, each a list of cards. The control knows only BoardViewModel, so the same view
-         shows task boards, My tasks, the unit pipeline and a unit's tasks. Cards are dragged between and within
-         columns; Ctrl+Left and Ctrl+Right move the selected card one column; Enter or a click opens it. -->
-    <!-- The scroll bar stays visible: on a narrow screen the later columns are off to the right, and a bar that hides
-         until hovered gives no sign they are there -->
-    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" AllowAutoHide="False">
-        <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="boards:BoardColumnViewModel">
-                    <Border Classes="BoardColumn" Classes.DropTarget="{Binding IsDropTarget}" DragDrop.AllowDrop="True"
-                            Width="{Binding $parent[controls:BoardView].ColumnWidth}"
-                            AutomationProperties.Name="{Binding AccessibleName}">
-                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
-                            <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Name}" />
-                                <Panel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Classes="Hint" Text="{Binding CountText}" IsVisible="{Binding !LimitReached}" />
-                                    <Border Classes="StatusBadge Warning" IsVisible="{Binding LimitReached}"
-                                            ToolTip.Tip="This column has reached its task limit">
-                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="TriangleAlert" />
-                                            <TextBlock Text="{Binding CountText}" />
+    <!-- A board: columns side by side, each a list of cards, or the same columns once per swimlane (BRD-06). The control
+         knows only BoardViewModel, so the same view shows task boards, My tasks, the unit pipeline and a unit's tasks.
+         Cards are dragged between and within columns; Ctrl+Left and Ctrl+Right move the selected card one column; Enter or
+         a click opens it; Ctrl+O opens its site or unit in the Site Workspace. One card anatomy (BRD-09): kind pill and
+         title, the "Site · unit" line, then the date, the status pill and the assignee; actions at the card's end show on
+         hover or selection. -->
+    <UserControl.Styles>
+        <!-- A card's actions show while it is hovered, selected or focused (standards S3) -->
+        <Style Selector="ListBox.BoardCards ListBoxItem StackPanel.CardActions">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="ListBox.BoardCards ListBoxItem:pointerover StackPanel.CardActions">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="ListBox.BoardCards ListBoxItem:selected StackPanel.CardActions">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="ListBox.BoardCards ListBoxItem:focus-within StackPanel.CardActions">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <!-- A card a filter hides stays in its column, only hidden (BRD-07) -->
+        <Style Selector="ListBox.BoardCards ListBoxItem" x:DataType="boards:BoardCardViewModel">
+            <Setter Property="IsVisible" Value="{Binding IsShown}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="BoardColumnTemplate" x:DataType="boards:BoardColumnViewModel">
+            <Border Classes="BoardColumn" Classes.DropTarget="{Binding IsDropTarget}" DragDrop.AllowDrop="True"
+                    Width="{Binding $parent[controls:BoardView].ColumnWidth}"
+                    AutomationProperties.Name="{Binding AccessibleName}">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                    <!-- Column header: name, count (or "3 of 4" at the limit), type only when the name doesn't say it -->
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Name}" />
+                        <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="{Binding CountTone}" Text="{Binding CountText}"
+                                             ToolTip.Tip="Cards in this column, and its task limit when it has one" />
+                        <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   TextTrimming="CharacterEllipsis" Text="{Binding Kind}" IsVisible="{Binding HasKind}" />
+                    </Grid>
+
+                    <ListBox Grid.Row="1" Classes="BoardCards" ItemsSource="{Binding Cards}" SelectionMode="Single"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" controls:ListContextMenu.SelectsRow="True">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="boards:BoardCardViewModel">
+                                <Border Classes="BoardCard" AutomationProperties.Name="{Binding AccessibleName}">
+                                    <Border.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Open" IsVisible="{Binding OpenCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding OpenCommand}" CommandParameter="{Binding}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="SquarePen" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Open in Site Workspace" InputGesture="Ctrl+O" IsVisible="{Binding HasWorkspace}" Command="{Binding WorkspaceCommand}" CommandParameter="{Binding}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="{Binding WorkText}" IsVisible="{Binding HasWork}" Command="{Binding WorkCommand}" CommandParameter="{Binding}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Play" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="{Binding ActionText}" IsVisible="{Binding HasAction}" Command="{Binding ActionCommand}" CommandParameter="{Binding}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="{Binding ActionIcon}" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                        </ContextMenu>
+                                    </Border.ContextMenu>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                            <controls:StatusPill Tone="Info" HorizontalAlignment="Left" Text="{Binding KindText}" IsVisible="{Binding HasKindText}" />
+                                            <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                                            <TextBlock Classes="Caption" Text="{Binding Progress}" IsVisible="{Binding HasProgress}" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <WrapPanel Grid.Column="0" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center" IsVisible="{Binding HasChip}">
+                                                        <LucideIcon Kind="Calendar" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedForegroundColor}" />
+                                                        <TextBlock Classes="Caption" Text="{Binding Chip}" />
+                                                    </StackPanel>
+                                                    <controls:StatusPill Tone="{Binding FlagTone}" Text="{Binding Flag}" IsVisible="{Binding HasFlag}" />
+                                                    <controls:NotSyncedBadge IsVisible="{Binding NotSynced}" />
+                                                </WrapPanel>
+                                                <Border Grid.Column="1" Classes="Avatar" VerticalAlignment="Center" IsVisible="{Binding HasPerson}"
+                                                        ToolTip.Tip="{Binding PersonName}">
+                                                    <TextBlock Text="{Binding Initials}" />
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Footnote}" IsVisible="{Binding HasFootnote}" />
                                         </StackPanel>
-                                    </Border>
-                                </Panel>
-                                <Border Grid.Column="3" Classes="StatusBadge Neutral" IsVisible="{Binding HasKind}">
-                                    <TextBlock Text="{Binding Kind}" />
+                                        <StackPanel Grid.Column="1" Classes="CardActions" VerticalAlignment="Top" Spacing="{DynamicResource SpaceXs}">
+                                            <Button Classes="Ghost IconButton" IsVisible="{Binding HasAction}" ToolTip.Tip="{Binding ActionText}"
+                                                    AutomationProperties.Name="{Binding ActionText}"
+                                                    Command="{Binding ActionCommand}" CommandParameter="{Binding}">
+                                                <LucideIcon Kind="{Binding ActionIcon}" />
+                                            </Button>
+                                            <Button Classes="Ghost IconButton" IsVisible="{Binding HasWork}" ToolTip.Tip="{Binding WorkText}"
+                                                    AutomationProperties.Name="{Binding WorkText}"
+                                                    Command="{Binding WorkCommand}" CommandParameter="{Binding}">
+                                                <LucideIcon Kind="Play" />
+                                            </Button>
+                                            <Button Classes="Ghost IconButton" IsVisible="{Binding HasWorkspace}" ToolTip.Tip="Open in Site Workspace (Ctrl+O)"
+                                                    AutomationProperties.Name="Open in Site Workspace"
+                                                    Command="{Binding WorkspaceCommand}" CommandParameter="{Binding}">
+                                                <LucideIcon Kind="Hospital" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
                                 </Border>
-                            </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
 
-                            <ListBox Grid.Row="1" Classes="BoardCards" ItemsSource="{Binding Cards}" SelectionMode="Single"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" controls:ListContextMenu.SelectsRow="True">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="boards:BoardCardViewModel">
-                                        <Border Classes="BoardCard" AutomationProperties.Name="{Binding AccessibleName}">
-                                            <Border.ContextMenu>
-                                                <ContextMenu>
-                                                    <MenuItem Header="Open" IsVisible="{Binding OpenCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding OpenCommand}" CommandParameter="{Binding}">
-                                                        <MenuItem.Icon>
-                                                            <LucideIcon Kind="SquarePen" Size="{DynamicResource IconSizeSm}" />
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                    <MenuItem Header="{Binding ActionText}" IsVisible="{Binding HasAction}" Command="{Binding ActionCommand}" CommandParameter="{Binding}">
-                                                        <MenuItem.Icon>
-                                                            <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" />
-                                                        </MenuItem.Icon>
-                                                    </MenuItem>
-                                                </ContextMenu>
-                                            </Border.ContextMenu>
-                                            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                                <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
-                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                    <WrapPanel Grid.Column="0" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
-                                                        <Border Classes="StatusBadge Neutral" IsVisible="{Binding HasChip}">
-                                                            <TextBlock Text="{Binding Chip}" />
-                                                        </Border>
-                                                        <Border Classes="StatusBadge Fail" IsVisible="{Binding FlagIsFail}">
-                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                                <LucideIcon Kind="CircleAlert" />
-                                                                <TextBlock Text="{Binding Flag}" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                        <Border Classes="StatusBadge Warning" IsVisible="{Binding FlagIsWarning}">
-                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                                <LucideIcon Kind="Clock" />
-                                                                <TextBlock Text="{Binding Flag}" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                        <Border Classes="StatusBadge Pass" IsVisible="{Binding FlagIsPass}">
-                                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                                <LucideIcon Kind="CircleCheck" />
-                                                                <TextBlock Text="{Binding Flag}" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                        <Border Classes="StatusBadge Neutral" IsVisible="{Binding FlagIsNeutral}">
-                                                            <TextBlock Text="{Binding Flag}" />
-                                                        </Border>
-                                                        <controls:NotSyncedBadge IsVisible="{Binding NotSynced}" />
-                                                    </WrapPanel>
-                                                    <Border Grid.Column="1" Classes="Avatar" VerticalAlignment="Top" IsVisible="{Binding HasPerson}"
-                                                            ToolTip.Tip="{Binding PersonName}">
-                                                        <TextBlock Text="{Binding Initials}" />
-                                                    </Border>
-                                                </Grid>
-                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Footnote}" IsVisible="{Binding HasFootnote}" />
-                                                <Button Classes="Outline" HorizontalAlignment="Stretch" IsVisible="{Binding HasAction}"
-                                                        Command="{Binding ActionCommand}" CommandParameter="{Binding}" Content="{Binding ActionText}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                    <Button Grid.Row="2" Classes="Ghost" HorizontalAlignment="Stretch" IsVisible="{Binding HasAdd}"
+                            Command="{Binding AddCommand}" CommandParameter="{Binding}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="{Binding AddText}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
 
-                            <Button Grid.Row="2" Classes="Ghost" HorizontalAlignment="Stretch" IsVisible="{Binding HasAdd}"
-                                    Command="{Binding AddCommand}" CommandParameter="{Binding}">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="Plus" />
-                                    <TextBlock Text="{Binding AddText}" />
+    <Panel>
+        <!-- The scroll bar stays visible: on a narrow screen the later columns are off to the right, and a bar that hides
+             until hovered gives no sign they are there -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" AllowAutoHide="False"
+                      IsVisible="{Binding HasNoLanes}">
+            <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}" ItemTemplate="{StaticResource BoardColumnTemplate}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Swimlanes (BRD-06): each lane is a header (fold, name, chip, count) over the board's columns -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AllowAutoHide="False"
+                      IsVisible="{Binding HasLanes}">
+            <ItemsControl x:Name="LaneList" ItemsSource="{Binding Lanes}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="boards:BoardLaneViewModel">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <Border Classes="GroupBar">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Ghost IconButton" Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding ToggleTip}"
+                                            AutomationProperties.Name="{Binding ToggleTip}">
+                                        <Panel>
+                                            <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsOpen}" />
+                                            <LucideIcon Kind="ChevronRight" IsVisible="{Binding !IsOpen}" />
+                                        </Panel>
+                                    </Button>
+                                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Title}" />
+                                    <controls:StatusPill VerticalAlignment="Center" Tone="Neutral" Text="{Binding Chip}" IsVisible="{Binding HasChip}" />
+                                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
                                 </StackPanel>
-                            </Button>
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-    </ScrollViewer>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Columns}" ItemTemplate="{StaticResource BoardColumnTemplate}" IsVisible="{Binding IsOpen}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Panel>
 </UserControl>

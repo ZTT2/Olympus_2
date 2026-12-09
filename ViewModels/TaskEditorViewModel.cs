@@ -150,8 +150,8 @@ public partial class TaskEditorViewModel : PageViewModel
 
     /// <summary>A field changed since the editor opened: closing the side sheet asks first.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanOpenInWorkspace))]
-    [NotifyCanExecuteChangedFor(nameof(OpenInWorkspaceCommand))]
+    [NotifyPropertyChangedFor(nameof(CanOpenInWorkspace), nameof(HasWork))]
+    [NotifyCanExecuteChangedFor(nameof(OpenInWorkspaceCommand), nameof(StartWorkCommand))]
     private bool _isDirty;
 
     private bool _ready;
@@ -184,7 +184,7 @@ public partial class TaskEditorViewModel : PageViewModel
     {
         if (SelectedSite?.Id is not { } siteId) return;
         var request = SelectedUnit?.Id is { } unitId ? SiteWorkspaceRequest.Unit(siteId, unitId) : SiteWorkspaceRequest.Site(siteId);
-        SiteWorkspaceNavigator.Open(request with { ReturnLabel = $"Boards · {_task.Name}" });
+        SiteWorkspaceNavigator.Open(request with { ReturnLabel = $"Boards · {_task.Name}", BoardTaskId = _task.Id });
     }
 
     private bool CanOpenWorkspaceNow() => !IsDirty;
@@ -301,6 +301,7 @@ public partial class TaskEditorViewModel : PageViewModel
         CanSave = IsNew || BoardRules.CanChange(currentUser, _task.AssignedUserId);
         HasDate = IsNew && draft is null ? !startUndated : _task.IsScheduled;
         LoadBoardsAndLinks(newTaskColumnId);
+        InitKind();
         Attachments.CollectionChanged += (_, _) => IsDirty = true;
         _ready = true;
     }
@@ -368,6 +369,8 @@ public partial class TaskEditorViewModel : PageViewModel
         Attempt(FillFollowUps);
         SelectedFollowUp = LinkChoice.None;
         _loadingLinks = false;
+        _visitUnitIds = null;   // another site: its due units are ticked
+        FillVisitUnits();
     }
 
     partial void OnSelectedUnitChanged(LinkChoice value)
@@ -479,6 +482,7 @@ public partial class TaskEditorViewModel : PageViewModel
     {
         ErrorMessage = NameError = AssignedUserError = null;
 
+        if (string.IsNullOrWhiteSpace(Name) && IsNew && SuggestedName() is { } suggested) Name = suggested;
         if (string.IsNullOrWhiteSpace(Name))
         {
             ErrorMessage = NameError = "Give the task a name.";
@@ -540,6 +544,12 @@ public partial class TaskEditorViewModel : PageViewModel
         // A unit already says which site it is at; the site link is for a task about a site and no one unit.
         _task.SiteId = _task.UnitId is null ? SelectedSite?.Id : null;
         _task.FollowUpId = _task.UnitId is null ? null : SelectedFollowUp?.Id;
+        if (ApplyKind() is { } kindProblem)
+        {
+            ErrorMessage = kindProblem;
+            return;
+        }
+
         var columnBefore = _task.ColumnId;
         if (IsNew && SelectedColumn is { } startColumn) _task.ColumnId = startColumn.Id;
         // A move the rules refuse is refused before anything is saved, so the dialog never half-saves.
