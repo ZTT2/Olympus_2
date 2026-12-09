@@ -44,6 +44,12 @@ public sealed class SuiteListRow
     /// <summary>"Version 3", or "No version yet" when nothing is published.</summary>
     public string VersionLabel => Published?.VersionNumber is { } n ? $"Version {n}" : "No version yet";
 
+    /// <summary>The row's state pill (TST-06): "Draft" (info) or "Published v3" (ok).</summary>
+    public string StatePillText => IsDraft ? SuiteStates.Draft : Published?.VersionNumber is { } n ? $"Published v{n}" : SuiteStates.Published;
+
+    /// <summary>The state pill's tone: Info for a draft, Ok for a published suite.</summary>
+    public string StatePillTone => IsDraft ? Olympus_2.Controls.StatusBadgeCell.Info : Olympus_2.Controls.StatusBadgeCell.Ok;
+
     /// <summary>Suite status: Draft while a draft is open or nothing is published, otherwise Published.</summary>
     public string StatusLabel => IsDraft ? SuiteStates.Draft : SuiteStates.Published;
 
@@ -134,7 +140,56 @@ public partial class SuiteListViewModel : VersionListViewModel
     public SuiteListViewModel()
     {
         Loading.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(LoadState.HasError)) RaiseFlags(); };
+        _draftsChip = Filters.AddToggle(DraftsKey, "Has a draft");
+        Filters.AddChoice(ModalityKey, "Modality", ModalityGroup.All.Select(g => g.Name));
+        Filters.Changed += (_, _) => FromFilterBar();
         Reload();
+    }
+
+    private const string DraftsKey = "Drafts", ModalityKey = "Modality";
+    private readonly FilterChip _draftsChip;
+
+    /// <summary>
+    /// The standard filter bar over the suite list (TST-07, S2): search (Ctrl+F), the "Has a draft" chip and the Modality chip, with Clear
+    /// all. It drives <see cref="FilterText"/>, <see cref="DraftsOnly"/> and <see cref="SelectedGroup"/>.
+    /// </summary>
+    public FilterBarState Filters { get; } = new();
+
+    /// <summary>True: only suites with a draft (or no published version) are listed (the "Has a draft" chip).</summary>
+    [ObservableProperty] private bool _draftsOnly;
+
+    partial void OnDraftsOnlyChanged(bool value) => ApplyFilter();
+
+    private void FromFilterBar()
+    {
+        FilterText = Filters.Search;
+        SelectedGroup = Filters.ValueOf(ModalityKey);
+        DraftsOnly = Filters.IsOn(DraftsKey);
+    }
+
+    /// <summary>The New suite form shows above the list (the page header's New suite, Ctrl+N).</summary>
+    [ObservableProperty] private bool _isNewSuiteOpen;
+
+    /// <summary>Cancel on the New suite form.</summary>
+    [RelayCommand]
+    private void CancelNewSuite() => IsNewSuiteOpen = false;
+
+    /// <summary>Opens the suite of a row (the row's Open button): selects it, then runs <see cref="OpenCommand"/>.</summary>
+    [RelayCommand]
+    private void OpenRow(SuiteListRow? row) => RunOnRow(row, OpenCommand);
+
+    /// <summary>Shows the versions of a row's suite (the row's ⋯ › Versions): selects it, then runs <see cref="VersionsCommand"/>.</summary>
+    [RelayCommand]
+    private void ShowRowVersions(SuiteListRow? row) => RunOnRow(row, VersionsCommand);
+
+    /// <summary>The page's Versions screen for the selected suite; set by the page.</summary>
+    [ObservableProperty] private ICommand? _versionsCommand;
+
+    private void RunOnRow(SuiteListRow? row, ICommand? command)
+    {
+        if (row is null) return;
+        SelectedSuiteRow = row;
+        if (command is not null && command.CanExecute(null)) command.Execute(null);
     }
 
     /// <summary>Every test suite, by modality.</summary>
@@ -180,8 +235,10 @@ public partial class SuiteListViewModel : VersionListViewModel
     [RelayCommand]
     public void ClearFilter()
     {
+        Filters.ClearAll();
         FilterText = string.Empty;
         SelectedGroup = null;
+        DraftsOnly = false;
     }
 
     private List<ModalityFilterOption> BuildModalityFilters(List<SuiteListRow> rows)
@@ -219,6 +276,7 @@ public partial class SuiteListViewModel : VersionListViewModel
         if (!Try("Test Suites", () => created = SuiteManager.CreateSuite(modality, name, null),
                 failure: "The suite could not be created. Try again in a moment.")) return;
         NewSuiteName = string.Empty;
+        IsNewSuiteOpen = false;
         SelectedSuite = null;
         Reload();
         SelectedSuite = Suites.FirstOrDefault(s => s.Id == created!.Id) ?? SelectedSuite;
@@ -381,7 +439,9 @@ public partial class SuiteListViewModel : VersionListViewModel
         var words = (FilterText ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         FilteredSuites.Clear();
         MarkActiveFilter();
-        foreach (var row in _allRows.Where(r => (SelectedGroup is null || r.GroupName == SelectedGroup) && words.All(w => r.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase)))) FilteredSuites.Add(row);
+        foreach (var row in _allRows.Where(r => (SelectedGroup is null || r.GroupName == SelectedGroup) && (!DraftsOnly || r.IsDraft) &&
+                                                words.All(w => r.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase)))) FilteredSuites.Add(row);
+        _draftsChip.Count = _allRows.Count(r => r.IsDraft);
         OnPropertyChanged(nameof(IsNoSuitesVisible));
         OnPropertyChanged(nameof(IsNoMatchVisible));
         SyncSelectedRow();

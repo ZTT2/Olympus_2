@@ -18,6 +18,16 @@
     </UserControl.Styles>
     <Grid>
         <Grid RowDefinitions="Auto,Auto,*">
+            <!-- The page header (TST-07, S1) over the page tabs: New suite (Ctrl+N) is the one primary; Import and Reload (F5) are in ⋯ -->
+            <controls:PageHeader x:Name="SuitesHeader" Grid.Row="0" Title="Test Suites" Lead="{x:Static vm:TestSuitesViewModel.Lead}"
+                                 PrimaryText="New suite" PrimaryIcon="Plus" PrimaryKey="Create" PrimaryCommand="{Binding NewSuiteCommand}"
+                                 RefreshCommand="{Binding ReloadAllCommand}" IsVisible="{Binding ShowsPageHeader}">
+                <controls:PageHeader.MenuItems>
+                    <MenuItem x:Name="ImportSuiteItem" Header="Import suite&#8230;" Command="{Binding List.ImportCommand}">
+                        <MenuItem.Icon><LucideIcon Kind="Upload" /></MenuItem.Icon>
+                    </MenuItem>
+                </controls:PageHeader.MenuItems>
+            </controls:PageHeader>
             <!-- Breadcrumb bar: a crumb with a target is a button, the last one is plain text -->
             <!-- Hidden on the suite list itself: the shell's top bar already names the page -->
             <Border Grid.Row="0" Classes="ScreenHeader" IsVisible="{Binding ShowsBreadcrumbBar}">
@@ -72,18 +82,36 @@
                   Classes.ScreenBody="{Binding ShowsPreview}" Classes.Sections="{Binding ShowsPreview}">
                 <Border Grid.Column="0" Grid.ColumnSpan="{Binding TabsColumnSpan}" Classes.Panel="{Binding ShowsPreview}"
                         IsVisible="{Binding ShowsPageTabs}">
-                    <TabControl x:Name="PageTabs" Classes="Strip" SelectedIndex="{Binding PageTab, Mode=TwoWay}">
-                        <TabItem Header="Suites">
+                    <TabControl x:Name="PageTabs" Classes="Tabs" SelectedIndex="{Binding PageTab, Mode=TwoWay}">
+                        <TabItem>
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Text="Suites" />
+                                    <Border Classes="TabCount"><TextBlock Text="{Binding List.Suites.Count}" /></Border>
+                                </StackPanel>
+                            </TabItem.Header>
                             <Grid Classes="SuiteScreens" Classes.Inset="{Binding !IsSuiteListScreen}">
                                 <Panel IsVisible="{Binding IsSuiteListScreen}"><views:SuiteListPane DataContext="{Binding List}" /></Panel>
                                 <Panel IsVisible="{Binding IsVersionsScreen}"><views:VersionListPane DataContext="{Binding List}" /></Panel>
                                 <Panel IsVisible="{Binding IsPublishScreen}"><views:PublishSuiteView DataContext="{Binding Publishing}" /></Panel>
                             </Grid>
                         </TabItem>
-                        <TabItem Header="Releases">
+                        <TabItem>
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Text="Releases" />
+                                    <Border Classes="TabCount"><TextBlock Text="{Binding Releases.Releases.Count}" /></Border>
+                                </StackPanel>
+                            </TabItem.Header>
                             <designer:ReleasesPane DataContext="{Binding Releases}" />
                         </TabItem>
-                        <TabItem Header="Test Library">
+                        <TabItem>
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Text="Test Library" />
+                                    <Border Classes="TabCount"><TextBlock Text="{Binding Library.Entries.Count}" /></Border>
+                                </StackPanel>
+                            </TabItem.Header>
                             <designer:LibraryPane DataContext="{Binding Library}" />
                         </TabItem>
                     </TabControl>

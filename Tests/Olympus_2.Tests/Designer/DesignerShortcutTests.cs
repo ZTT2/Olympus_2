@@ -168,13 +168,18 @@ public sealed class DesignerShortcutTests
         // The suite list's filter box takes focus and handles Ctrl+Z itself, so the keys go to the page.
         foreach (var (key, modifiers) in new[]
                  {
-                     (Key.S, KeyModifiers.Control), (Key.N, KeyModifiers.Control), (Key.D, KeyModifiers.Control),
+                     (Key.S, KeyModifiers.Control), (Key.D, KeyModifiers.Control),
                      (Key.Z, KeyModifiers.Control), (Key.Y, KeyModifiers.Control), (Key.P, KeyModifiers.Control),
                      (Key.I, KeyModifiers.Control | KeyModifiers.Shift), (Key.F2, KeyModifiers.None)
                  })
             Assert.False(f.Press(key, modifiers, onPage: true).Handled, $"{modifiers}+{key} was handled without a draft");
 
         Assert.Null(f.Page.Draft);
+        Assert.Equal(versions, SuiteManager.GetSuites().SelectMany(s => SuiteManager.GetVersions(s.Id)).Count());
+
+        // On the suite list Ctrl+N is the page header's New suite (TST-07): it opens the form and makes nothing yet.
+        Assert.True(f.Press(Key.N, KeyModifiers.Control, onPage: true).Handled);
+        Assert.True(f.Page.List.IsNewSuiteOpen);
         Assert.Equal(versions, SuiteManager.GetSuites().SelectMany(s => SuiteManager.GetVersions(s.Id)).Count());
     }
 

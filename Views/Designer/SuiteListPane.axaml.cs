@@ -7,7 +7,7 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Views;
 
 /// <summary>
-/// The suite list: one row per test suite, with Import and New Suite. Selecting a row shows the suite in the preview; double-click
+/// The suite list: the filter bar, the New suite form and one row per test suite. Selecting a row shows the suite in the preview; double-click
 /// or Enter on a row opens it (the page's Open Suite).
 /// </summary>
 public partial class SuiteListPane : UserControl
@@ -40,7 +40,4 @@ public partial class SuiteListPane : UserControl
         if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None) return;
         if (OpenSelected()) e.Handled = true;
     }
-
-    /// <summary>Closes the New Suite flyout after Create Suite ran.</summary>
-    private void OnCreateSuiteClick(object? sender, RoutedEventArgs e) => NewSuiteButton.Flyout?.Hide();
 }

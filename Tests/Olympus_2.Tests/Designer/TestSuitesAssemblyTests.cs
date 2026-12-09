@@ -83,8 +83,11 @@ public sealed class TestSuitesAssemblyTests
     {
         using var f = new Fixture(openDraft: false);
 
-        var headers = f.PageTabs.Items.OfType<TabItem>().Select(t => t.Header as string).ToList();
+        // Each tab names itself and carries its count (TST-07, S6).
+        var headers = f.PageTabs.Items.OfType<TabItem>()
+            .Select(t => ((Panel)t.Header!).Children.OfType<TextBlock>().First().Text).ToList();
         Assert.Equal(new[] { "Suites", "Releases", "Test Library" }, headers);
+        Assert.All(f.PageTabs.Items.OfType<TabItem>(), t => Assert.Single(((Panel)t.Header!).Children.OfType<Border>(), b => b.Classes.Contains("TabCount")));
 
         f.PageTabs.SelectedIndex = 2;
         Dispatcher.UIThread.RunJobs();

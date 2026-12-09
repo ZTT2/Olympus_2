@@ -23,15 +23,18 @@ has changed nothing yet. Fix the cause in the message, then click **Try Again**.
 The Suites tab shows one full-page screen at a time. The breadcrumb trail at the top shows where you
 are, and each crumb returns to that screen.
 
-- **Suite list.** The list shows each suite with its **Modality**, **Version** and **Status**. Above it
-  are modality buttons and a filter box ("Filter by name or modality"), **Import Suite…** and
-  **New Suite**. **New Suite** opens a small form: choose the **Modality**, type a **Name**, and click
-  **Create Suite**. Choose a suite in the list to see its **preview** on the right: its tests, input
-  pages, scope, who uses it, a warning with **Go To Problems** if the draft has problems, and an
-  **Outline** of its groups and tests. Then click **Open Suite** (or double-click the suite): it
-  always opens the suite's draft on the **Tests and Outline** screen. A suite with no draft gets one
-  first, copied from its latest version, so you can edit straight away. **Versions** opens the list
-  of the suite's versions.
+- **Page header.** Above the tabs: the page title, **New suite** (Ctrl+N) and **⋯** with **Reload**
+  (F5) and **Import suite…**. Each tab shows how many it holds (Suites 9, Releases 3, Test Library 42).
+- **Suite list.** The list shows each suite with its **Modality**, **Version** and a **State** pill
+  (**Draft**, or **Published v3**). Above it is the filter bar: a search box (Ctrl+F), the **Has a
+  draft** chip and the **Modality** chip, and **Clear all**. **New suite** opens a small form above the
+  list: choose the **Modality**, type a **Name**, and click **Create suite** (or **Cancel**). Choose a
+  suite in the list to see its **preview** on the right: its tests, input pages, scope, who uses it, a
+  warning with **Go To Problems** if the draft has problems, and an **Outline** of its groups and
+  tests. Then click **Open** at the end of its row, **Open Suite** in the preview, press **Enter** or
+  double-click the suite: it always opens the suite's draft on the **Tests and Outline** screen. A
+  suite with no draft gets one first, copied from its latest version, so you can edit straight away.
+  The row's **⋯ › Versions** (or **Versions** in the preview) opens the list of the suite's versions.
 - **Versions.** Each version is listed as Draft, Published or Retired. **Back To Suites** returns to
   the list.
 - **Designer frame.** Every screen of an open draft sits in the same frame, the one large editors use

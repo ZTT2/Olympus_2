@@ -59,6 +59,13 @@ public partial class TestSuitesView : UserControl
             if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) e.Handled = page.ActiveSaveCommand.TryRun();
             return;
         }
+        if (page.ShowsPageHeader)
+        {
+            // The page header's keys (TST-07): Ctrl+N New suite on the Suites tab, F5 Reload.
+            if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.N && page.IsSuitesTab) e.Handled = page.NewSuiteCommand.TryRun();
+            else if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.F5) e.Handled = page.ReloadAllCommand.TryRun();
+            if (e.Handled) return;
+        }
         if (page.Draft is not { } draft) return;
         if (PageTabs.SelectedIndex != 0 && !page.IsEditTestScreen) return;
         var onDesigner = page.Screen is SuiteScreen.Outline or SuiteScreen.EditTest;

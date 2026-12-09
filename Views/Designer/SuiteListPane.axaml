@@ -1,133 +1,111 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:Class="Olympus_2.Views.SuiteListPane"
              x:DataType="vm:SuiteListViewModel">
-    <!-- The left panel of the suite list screen (under the page tabs): modality chips, filter, Import Suite… and New Suite, then the
-         flat suite table. Selecting a row shows the suite in the preview beside it; double-click or Enter opens the suite. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Grid.IsSharedSizeScope="True">
-        <Border Grid.Row="0" Classes="PanelHeader">
-            <!-- Two rows so the chips get the full width: chips first, then the filter and the two buttons -->
-            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
-                <!-- Modality filter -->
-                <ItemsControl Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" VerticalAlignment="Center" ItemsSource="{Binding ModalityFilters}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:ModalityFilterOption">
-                            <Button Classes="Outline Segment" Classes.Active="{Binding IsActive}" Content="{Binding Label}"
-                                    Command="{Binding $parent[ItemsControl].((vm:SuiteListViewModel)DataContext).SelectGroupCommand}"
-                                    CommandParameter="{Binding Group}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBox Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" VerticalContentAlignment="Center"
-                         MinWidth="{DynamicResource FilterBoxMinWidth}"
-                         Text="{Binding FilterText, Mode=TwoWay}"
-                         PlaceholderText="Filter by name or modality">
-                    <TextBox.InnerRightContent>
-                        <LucideIcon Kind="Search" Classes="FilterIcon" />
-                    </TextBox.InnerRightContent>
-                </TextBox>
-                <Button Grid.Row="1" Grid.Column="1" Classes="Outline" VerticalAlignment="Center" Command="{Binding ImportCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Upload" />
-                        <TextBlock Text="Import Suite…" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Row="1" Grid.Column="2" x:Name="NewSuiteButton" Classes="Primary" VerticalAlignment="Center" IsEnabled="{Binding CanCreateSuite}">
+    <!-- The left panel of the suite list screen (under the page tabs; the page header above holds New suite (Ctrl+N) and Import in ⋯):
+         the standard filter bar (TST-07: search Ctrl+F, the Has a draft and Modality chips, Clear all), the New suite form while it is
+         open, then the suite list. Selecting a row shows the suite in the preview beside it; Enter, double-click or the row's Open
+         opens the suite; the row's ⋯ holds Versions. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Grid.IsSharedSizeScope="True" controls:ListShortcuts.FilterBox="{Binding #SuiteFilters}">
+        <Border Grid.Row="0" Classes="PanelBar Tools">
+            <controls:FilterBar x:Name="SuiteFilters" State="{Binding Filters}" Watermark="Search suites by name or modality" />
+        </Border>
+
+        <!-- New suite (the page header's primary): modality and name, then Create suite -->
+        <Border Grid.Row="1" x:Name="NewSuiteForm" Classes="Callout" IsVisible="{Binding IsNewSuiteOpen}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Column="0" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Modality" />
+                    <ComboBox MinWidth="{DynamicResource FieldMinWidth}" ItemsSource="{Binding NewSuiteModalities}" SelectedItem="{Binding NewSuiteModality}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Name" />
+                    <TextBox x:Name="NewSuiteNameBox" Text="{Binding NewSuiteName, Mode=TwoWay}" PlaceholderText="Annual survey" />
+                </StackPanel>
+                <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Bottom" Content="Cancel" Command="{Binding CancelNewSuiteCommand}" />
+                <Button Grid.Column="3" x:Name="CreateSuiteButton" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding CreateSuiteCommand}"
+                        IsEnabled="{Binding CanCreateSuite}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Plus" />
-                        <TextBlock Text="New Suite" />
+                        <TextBlock Text="Create suite" />
                     </StackPanel>
-                    <Button.Flyout>
-                        <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
-                            <Border Classes="DropdownSurface" Width="{DynamicResource InspectorWidth}">
-                                <StackPanel Classes="StackSm">
-                                    <TextBlock Classes="FieldLabel" Text="Modality" />
-                                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding NewSuiteModalities}" SelectedItem="{Binding NewSuiteModality}" />
-                                    <TextBlock Classes="FieldLabel" Text="Name" />
-                                    <TextBox Text="{Binding NewSuiteName, Mode=TwoWay}" PlaceholderText="Annual survey" />
-                                    <Button Classes="Primary" HorizontalAlignment="Right" Command="{Binding CreateSuiteCommand}" Click="OnCreateSuiteClick">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="Plus" />
-                                            <TextBlock Text="Create Suite" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                            </Border>
-                        </Flyout>
-                    </Button.Flyout>
                 </Button>
             </Grid>
         </Border>
 
         <!-- Column titles; the rows use the same columns -->
-        <Border Grid.Row="1" Classes="ListHeader">
-            <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteModality" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteVersion" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteStatus" /></Grid.ColumnDefinitions>
+        <Border Grid.Row="2" Classes="ListHeader">
+            <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteModality" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteVersion" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteStatus" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteActions" /></Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="Suite" />
                 <TextBlock Grid.Column="1" Text="Modality" MinWidth="{DynamicResource FieldMinWidth}" />
                 <TextBlock Grid.Column="2" Text="Version" />
-                <TextBlock Grid.Column="3" Text="Status" />
+                <TextBlock Grid.Column="3" Text="State" />
             </Grid>
         </Border>
 
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="3">
             <ListBox x:Name="SuiteRows" Classes="Zebra" ItemsSource="{Binding FilteredSuites}" SelectedItem="{Binding SelectedSuiteRow}"
                      DoubleTapped="OnRowsDoubleTapped" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:SuiteListRow">
-                        <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteModality" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteVersion" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteStatus" /></Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Classes="RowTitle" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                        <Grid ColumnSpacing="{DynamicResource SpaceLg}"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteModality" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteVersion" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteStatus" /><ColumnDefinition Width="Auto" SharedSizeGroup="SuiteActions" /></Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                             <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Modality}" TextTrimming="CharacterEllipsis"
                                        MaxWidth="{DynamicResource FieldMinWidth}" ToolTip.Tip="{Binding Modality}" />
                             <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" Text="{Binding VersionLabel}" />
-                            <Border Grid.Column="3" Classes="StatusBadge Accent" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsDraft}">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                    <LucideIcon Kind="{Binding StatusIcon}" />
-                                    <TextBlock Text="{Binding StatusLabel}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="3" Classes="StatusBadge Pass" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding IsPublished}">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                    <LucideIcon Kind="{Binding StatusIcon}" />
-                                    <TextBlock Text="{Binding StatusLabel}" />
-                                </StackPanel>
-                            </Border>
+                            <controls:StatusPill Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                 Text="{Binding StatePillText}" Tone="{Binding StatePillTone}" />
+                            <!-- Row actions (S3): Open (Enter) and ⋯ with Versions -->
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <Button Classes="Ghost" ToolTip.Tip="Open the suite's draft (Enter)"
+                                        Command="{Binding $parent[UserControl].((vm:SuiteListViewModel)DataContext).OpenRowCommand}" CommandParameter="{Binding}">
+                                    <TextBlock Text="Open" />
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
+                                    <LucideIcon Kind="Ellipsis" />
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                            <MenuItem Header="Versions" Command="{Binding $parent[UserControl].((vm:SuiteListViewModel)DataContext).ShowRowVersionsCommand}"
+                                                      CommandParameter="{Binding}">
+                                                <MenuItem.Icon><LucideIcon Kind="GitBranch" /></MenuItem.Icon>
+                                            </MenuItem>
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Classes="EmptyState" IsVisible="{Binding IsNoSuitesVisible}">
                 <LucideIcon Kind="ClipboardList" />
-                <TextBlock Text="No test suites yet. Import Suite adds one from a suite file; New Suite starts an empty one." />
-                <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ImportCommand}">
+                <TextBlock Text="No test suites yet. Import suite adds one from a suite file; New suite starts an empty one." />
+                <Button Classes="Secondary" HorizontalAlignment="Center" Command="{Binding ImportCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Upload" />
-                        <TextBlock Text="Import Suite…" />
+                        <TextBlock Text="Import suite…" />
                     </StackPanel>
                 </Button>
             </StackPanel>
             <StackPanel Classes="EmptyState" IsVisible="{Binding IsNoMatchVisible}">
                 <LucideIcon Kind="Search" />
-                <TextBlock Text="No suite matches the filter. Clear the filter box or choose All modalities." />
-                <Button x:Name="ClearFilterButton" Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
+                <TextBlock Text="No suite matches the filters. Clear all shows every suite." />
+                <Button x:Name="ClearFilterButton" Classes="Secondary" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="X" />
-                        <TextBlock Text="Clear Filter" />
+                        <TextBlock Text="Clear all" />
                     </StackPanel>
                 </Button>
             </StackPanel>
         </Grid>
 
         <!-- Counts and the last action's message (Import, New Suite, Publish) -->
-        <Border Grid.Row="3" Classes="SectionFooter">
+        <Border Grid.Row="4" Classes="SectionFooter">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
                 <TextBlock Grid.Column="0" Classes="Secondary" VerticalAlignment="Center" Text="{Binding SummaryText}" />
-                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Message}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding Message}" TextWrapping="Wrap" />
             </Grid>
         </Border>
     </Grid>
