@@ -102,7 +102,7 @@ public static class KeyMap
     public static readonly KeyboardShortcut Publish = Reserved(EveryPage, KeyScope.Page, "Page waves (S10)", "Publish", "Ctrl+P");
     public static readonly KeyboardShortcut Save = Reserved(EveryPage, KeyScope.Page, "Page waves (S10, S4 side sheet)", "Save", "Ctrl+S");
     public static readonly KeyboardShortcut OpenInHubOrConfirm =
-        Reserved(EveryPage, KeyScope.Page, "Page waves (S9 hand-off, S4 side sheet)", "Open in the Site Workspace, or confirm the side sheet", "Ctrl+Enter");
+        K(KeyboardShortcuts.Lists, KeyScope.Row, "Open the selected row in the Site Workspace (in a side sheet: save)", "Ctrl+Enter");
     public static readonly KeyboardShortcut Tabs =
         Reserved(EveryPage, KeyScope.Page, "Page waves (S6 tabs)", "The page's tabs, in order", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6",
             "Ctrl+7", "Ctrl+8", "Ctrl+9");

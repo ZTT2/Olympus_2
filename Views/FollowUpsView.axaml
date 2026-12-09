@@ -5,94 +5,44 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
-             xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
              x:DataType="vm:FollowUpsViewModel"
              x:Class="Olympus_2.Views.FollowUpsView">
-    <!-- Follow-ups (the detail-pane rule): a page header (summary, Hide Insights, the View switch Inbox · Timeline), the insights strip
-         (open follow-ups by age and by site; a bar filters both views), the chosen view, and the detail pane pushed in
-         beside it while a follow-up is selected. No page title block: the shell's top bar already names the page. -->
+    <!-- Follow-ups (wave 3 cross-site lens, FUP-01..10): page header (scope chip = site, Insights, Log Service Call… Ctrl+N) with the
+         one-line insights strip under its lead, the standard filter bar (bulk-action bar while 2+ rows are selected), then the list
+         or the timeline, and the selected follow-up in the side sheet beside it. Enter / Ctrl+Enter / double-click open the row in
+         the Site Workspace's Follow-ups tab. -->
     <UserControl.Styles>
-        <!-- Severity colours of the insights bars and the timeline bars: the theme's status colours -->
-        <Style Selector="Button.AgeSegment">
+        <Style Selector="ListBox.FollowUpList > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+        <!-- The row actions show on hover and on the selected row -->
+        <Style Selector="ListBox.FollowUpList > ListBoxItem StackPanel.RowActions"><Setter Property="Opacity" Value="0" /></Style>
+        <Style Selector="ListBox.FollowUpList > ListBoxItem:pointerover StackPanel.RowActions, ListBox.FollowUpList > ListBoxItem:selected StackPanel.RowActions">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.InsightPill">
             <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="CornerRadius" Value="0" />
-            <Setter Property="BorderThickness" Value="0,1,0,0" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBackgroundColor}" />
-            <Setter Property="Foreground" Value="{DynamicResource CardBackgroundColor}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <Style Selector="Button.AgeSegment.Critical"><Setter Property="Background" Value="{DynamicResource ErrorColor}" /></Style>
-        <Style Selector="Button.AgeSegment.Major"><Setter Property="Background" Value="{DynamicResource WarningColor}" /></Style>
-        <Style Selector="Button.AgeSegment.Minor"><Setter Property="Background" Value="{DynamicResource MutedForegroundColor}" /></Style>
-        <Style Selector="Button.AgeSegment.Dimmed"><Setter Property="Opacity" Value="0.55" /></Style>
-        <Style Selector="Button.AgeSegment.Active"><Setter Property="BorderBrush" Value="{DynamicResource ForegroundColor}" /><Setter Property="BorderThickness" Value="2" /></Style>
-        <Style Selector="Button.AgeSegment:pointerover /template/ ContentPresenter"><Setter Property="Opacity" Value="0.85" /></Style>
+        <Style Selector="Button.InsightPill.Active controls|StatusPill">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <!-- Timeline severity colours: the theme's status colours -->
         <Style Selector="Border.SeverityKey"><Setter Property="Width" Value="{DynamicResource SpaceMd}" /><Setter Property="Height" Value="{DynamicResource SpaceMd}" /><Setter Property="CornerRadius" Value="2" /></Style>
         <Style Selector="Border.SeverityKey.Critical"><Setter Property="Background" Value="{DynamicResource ErrorColor}" /></Style>
         <Style Selector="Border.SeverityKey.Major"><Setter Property="Background" Value="{DynamicResource WarningColor}" /></Style>
         <Style Selector="Border.SeverityKey.Minor"><Setter Property="Background" Value="{DynamicResource MutedForegroundColor}" /></Style>
-
-        <!-- A site bar or an inbox folder: a quiet row that takes the selected-row look when it is the filter or the folder -->
-        <Style Selector="Button.InsightRow, Button.FolderRow">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="{DynamicResource SegmentPadding}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.InsightRow:pointerover, Button.FolderRow:pointerover">
-            <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
-        </Style>
-        <Style Selector="Button.InsightRow.Active, Button.FolderRow.Active">
-            <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
-        </Style>
-        <Style Selector="TextBlock.AlertCount"><Setter Property="Foreground" Value="{DynamicResource WarningColor}" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
-
-        <Style Selector="ListBox.FollowUpList > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
-
-        <!-- The removable insights-filter chip -->
-        <Style Selector="Button.FilterChip">
-            <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
-            <Setter Property="Padding" Value="{DynamicResource PageCellPadding}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
-        <!-- Inbox rows: a dot and bold title while the site has not been told -->
-        <Style Selector="Border.NotToldDot">
-            <Setter Property="Width" Value="{DynamicResource SpaceSm}" />
-            <Setter Property="Height" Value="{DynamicResource SpaceSm}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
-            <Setter Property="Background" Value="{DynamicResource AccentColor}" />
-            <Setter Property="Opacity" Value="0" />
-        </Style>
-        <Style Selector="Border.NotToldDot.Unread"><Setter Property="Opacity" Value="1" /></Style>
-        <!-- Timeline items outside the insights filter -->
-        <Style Selector="Button.TimelineBar.Dimmed, TextBlock.Dimmed, Border.ToldMark.Dimmed"><Setter Property="Opacity" Value="0.3" /></Style>
-        <Style Selector="TextBlock.RowTitle"><Setter Property="FontWeight" Value="Medium" /></Style>
-        <Style Selector="TextBlock.RowTitle.Unread"><Setter Property="FontWeight" Value="SemiBold" /></Style>
-        <Style Selector="TextBlock.Old"><Setter Property="Foreground" Value="{DynamicResource WarningColor}" /></Style>
-        <Style Selector="TextBlock.NotTold"><Setter Property="Foreground" Value="{DynamicResource ErrorColor}" /><Setter Property="FontWeight" Value="Medium" /></Style>
-
-        <!-- Timeline: lanes place their items by share of the range (FollowUpTimelinePanel) -->
         <Style Selector="ItemsControl.Timeline > ContentPresenter" x:DataType="vm:FollowUpTimelineItem">
             <Setter Property="views:FollowUpTimelinePanel.Start" Value="{Binding Start}" />
             <Setter Property="views:FollowUpTimelinePanel.End" Value="{Binding End}" />
             <Setter Property="views:FollowUpTimelinePanel.Centred" Value="{Binding Centred}" />
             <Setter Property="views:FollowUpTimelinePanel.Before" Value="{Binding Before}" />
         </Style>
+        <Style Selector="Button.TimelineBar.Dimmed, TextBlock.Dimmed, Border.ToldMark.Dimmed"><Setter Property="Opacity" Value="0.3" /></Style>
         <Style Selector="Button.TimelineBar">
             <Setter Property="Height" Value="{DynamicResource PageCellHeight}" />
             <Setter Property="MinWidth" Value="0" />
@@ -105,8 +55,8 @@
             <Setter Property="ClipToBounds" Value="True" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
-        <Style Selector="Button.TimelineBar.Critical"><Setter Property="Background" Value="{DynamicResource ErrorColor20}" /><Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" /><Setter Property="Foreground" Value="{DynamicResource ErrorColor}" /></Style>
-        <Style Selector="Button.TimelineBar.Major"><Setter Property="Background" Value="{DynamicResource WarningColor20}" /><Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" /><Setter Property="Foreground" Value="{DynamicResource WarningColor}" /></Style>
+        <Style Selector="Button.TimelineBar.Critical"><Setter Property="Background" Value="{DynamicResource ErrorColor20}" /><Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" /><Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" /></Style>
+        <Style Selector="Button.TimelineBar.Major"><Setter Property="Background" Value="{DynamicResource WarningColor20}" /><Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" /><Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" /></Style>
         <Style Selector="Button.TimelineBar.Minor"><Setter Property="Background" Value="{DynamicResource GhostHoverColor}" /><Setter Property="BorderBrush" Value="{DynamicResource MutedForegroundColor}" /><Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" /></Style>
         <Style Selector="Button.TimelineBar.Resolved"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" /><Setter Property="Foreground" Value="{DynamicResource MutedForegroundColor}" /></Style>
         <Style Selector="Button.TimelineBar.Selected"><Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" /><Setter Property="BorderThickness" Value="2" /></Style>
@@ -122,641 +72,243 @@
             <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="Border.HistoryDot">
-            <Setter Property="Width" Value="{DynamicResource SpaceSm}" />
-            <Setter Property="Height" Value="{DynamicResource SpaceSm}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Background" Value="{DynamicResource MutedForegroundColor}" />
-        </Style>
-        <Style Selector="Border.HistoryDot.Told"><Setter Property="Background" Value="{DynamicResource InfoColor}" /></Style>
-        <Style Selector="Border.HistoryDot.Assigned"><Setter Property="Background" Value="{DynamicResource AccentColor}" /></Style>
-        <Style Selector="Border.HistoryDot.Retested"><Setter Property="Background" Value="{DynamicResource WarningColor}" /></Style>
-        <Style Selector="Border.HistoryDot.Resolved"><Setter Property="Background" Value="{DynamicResource SuccessColor}" /></Style>
-        <Style Selector="Border.HistoryDot.Service"><Setter Property="Background" Value="{DynamicResource ForegroundColor}" /></Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Classes="ScreenBody"
+          controls:ListShortcuts.AddCommand="{Binding LogServiceCallCommand}"
+          controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
-        <Grid Grid.Row="1" Classes="ScreenBody" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
-            <!-- Page header: summary | Hide Insights | View switch (always the right end, the detail-pane rule) -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                    <TextBlock Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                               Text="{Binding Summary}" ToolTip.Tip="{Binding Summary}" />
-                    <Border Classes="HelpTip" ToolTip.Tip="Every failed result from a completed test is listed here until it is resolved. Use Retest Failed on the unit's Test Results tab to re-measure only the failed items; the retest is linked here."><LucideIcon Kind="Info" /></Border>
-                </StackPanel>
-                <Button Grid.Column="1" Classes="Ghost" Command="{Binding ToggleInsightsCommand}" IsVisible="{Binding !HasNoItems}"
-                        ToolTip.Tip="Show or hide the charts of open follow-ups by age and by site">
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="1" Title="Follow-ups" Lead="{x:Static vm:FollowUpsViewModel.Lead}"
+                             PrimaryText="Log Service Call…" PrimaryIcon="Wrench" PrimaryKey="Create"
+                             PrimaryTip="Log the service call that fixes the selected follow-up"
+                             PrimaryCommand="{Binding LogServiceCallCommand}"
+                             RefreshCommand="{Binding RefreshCommand}">
+            <controls:PageHeader.Scope>
+                <!-- S8 scope chip: All sites or one site -->
+                <ComboBox x:Name="SiteScope" AutomationProperties.Name="Site" MinWidth="{DynamicResource ComboMinWidth}"
+                          ItemsSource="{Binding SiteOptions}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"
+                          ToolTip.Tip="Show the follow-ups of every site, or of one site">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FollowUpSiteOption">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </controls:PageHeader.Scope>
+            <controls:PageHeader.Secondary>
+                <Button x:Name="InsightsButton" Classes="Secondary" Command="{Binding ToggleInsightsCommand}"
+                        ToolTip.Tip="Show or hide the one-line insights; the charts are on the Dashboard">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="ChartColumn" />
                         <TextBlock Text="{Binding InsightsToggleLabel}" />
                     </StackPanel>
                 </Button>
-                <Border Grid.Column="2" Classes="Segmented ViewSwitch" ToolTip.Tip="View">
-                    <StackPanel>
-                        <RadioButton Classes="Segment" GroupName="FollowUpsView" IsChecked="{Binding IsInbox}">
-                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Inbox" /><TextBlock Text="Inbox" /></StackPanel>
-                        </RadioButton>
-                        <RadioButton Classes="Segment" GroupName="FollowUpsView" IsChecked="{Binding IsTimeline}">
-                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="ChartGantt" /><TextBlock Text="Timeline" /></StackPanel>
-                        </RadioButton>
-                    </StackPanel>
-                </Border>
-            </Grid>
+            </controls:PageHeader.Secondary>
+            <!-- FUP-10: one line of pills that are filters themselves -->
+            <ItemsControl x:Name="InsightStrip" ItemsSource="{Binding Insights}" IsVisible="{Binding ShowsInsights}"
+                          ToolTip.Tip="{Binding Summary}" AutomationProperties.Name="Insights">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FollowUpInsight">
+                        <Button Classes="InsightPill" Classes.Active="{Binding IsActive}" ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Text}"
+                                Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).ApplyInsightCommand}"
+                                CommandParameter="{Binding Key}">
+                            <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Text}" />
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </controls:PageHeader>
 
-            <!-- Insights strip: open follow-ups by age (stacked by severity) | open by site. A bar filters both views. -->
-            <Border Grid.Row="1" Classes="Panel">
-                <Border.IsVisible>
-                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <Binding Path="ShowInsights" />
-                        <Binding Path="HasOpenFollowUps" />
-                    </MultiBinding>
-                </Border.IsVisible>
-                <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="{DynamicResource SectionPadding}">
-                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceSm}">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <TextBlock Grid.Column="0" Classes="Body" FontWeight="SemiBold" Text="Open follow-ups by age" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="count per age band, stacked by severity" />
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Critical" /><TextBlock Classes="Hint" Text="Critical" /></StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Major" /><TextBlock Classes="Hint" Text="Major" /></StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Minor" /><TextBlock Classes="Hint" Text="Minor" /></StackPanel>
-                            </StackPanel>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding AgeBands}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:FollowUpAgeBand">
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <Border Height="{x:Static vm:FollowUpsViewModel.AgeChartHeight}" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderColor}">
-                                            <ItemsControl ItemsSource="{Binding Segments}" VerticalAlignment="Bottom">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="vm:FollowUpAgeSegment">
-                                                        <Button Classes="AgeSegment" Classes.Critical="{Binding IsCritical}" Classes.Major="{Binding IsMajor}"
-                                                                Classes.Minor="{Binding IsMinor}" Classes.Active="{Binding IsActive}" Classes.Dimmed="{Binding IsDimmed}"
-                                                                Height="{Binding Height}" Content="{Binding Count}" ToolTip.Tip="{Binding Tip}"
-                                                                AutomationProperties.Name="{Binding Tip}"
-                                                                Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).ToggleInsightFilterCommand}"
-                                                                CommandParameter="{Binding Key}" />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Border>
-                                        <TextBlock Classes="Hint" HorizontalAlignment="Center" Text="{Binding Label}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                            <TextBlock Classes="Body" FontWeight="SemiBold" Text="Open by site" />
-                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Select a bar or a site to filter" />
+        <controls:FilterBar x:Name="Filters" Grid.Row="2" State="{Binding Filters}"
+                            Watermark="Filter by site, unit, test or responsible"
+                            SearchTip="Filter by site, unit, failed test, responsible or severity (Ctrl+F)">
+            <controls:FilterBar.BulkActions>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsEnabled="{Binding CanEdit}">
+                    <Button x:Name="BulkMarkSiteTold" Classes="Secondary" IsEnabled="{Binding CanMarkSiteTold}" Command="{Binding MarkSiteToldCommand}"
+                            ToolTip.Tip="Record that the site was told today about every selected follow-up (one save, with Undo)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="CalendarCheck" />
+                            <TextBlock Text="{Binding MarkSiteToldLabel}" />
                         </StackPanel>
-                        <Panel>
-                            <ItemsControl ItemsSource="{Binding SiteBars}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FollowUpSiteBar">
-                                        <Button Classes="InsightRow StretchRow" Classes.Active="{Binding IsActive}" ToolTip.Tip="{Binding Tip}"
-                                                AutomationProperties.Name="{Binding Tip}"
-                                                Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).ToggleInsightFilterCommand}"
-                                                CommandParameter="{Binding Key}">
-                                            <!-- Name and bar share the row (names get the larger share, so a long site name reads in full);
-                                                 the count sits in a fixed-width column so the counts line up -->
-                                            <Grid ColumnDefinitions="3*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                                <TextBlock Grid.Column="0" Classes="Body" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Site}" />
-                                                <ProgressBar Grid.Column="1" MinWidth="0" VerticalAlignment="Center" Minimum="0" Maximum="{Binding Most}" Value="{Binding Count}" />
-                                                <TextBlock Grid.Column="2" Classes="Body" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="{DynamicResource SpaceXl}" TextAlignment="Right" Text="{Binding Count}" />
-                                            </Grid>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Panel>
-                    </StackPanel>
+                    </Button>
+                    <Button x:Name="BulkAssign" Classes="Secondary" IsEnabled="{Binding CanBulkChange}" ToolTip.Tip="Make one person responsible for every selected follow-up">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="UserPlus" />
+                            <TextBlock Text="Assign…" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <views:FollowUpAssignMenu />
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="BulkSeverity" Classes="Secondary" IsEnabled="{Binding CanBulkChange}" ToolTip.Tip="Give every selected follow-up one severity">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="TriangleAlert" />
+                            <TextBlock Text="Set Severity" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Critical" Command="{Binding SetSeverityCommand}" CommandParameter="Critical" />
+                                <MenuItem Header="Major" Command="{Binding SetSeverityCommand}" CommandParameter="Major" />
+                                <MenuItem Header="Minor" Command="{Binding SetSeverityCommand}" CommandParameter="Minor" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </controls:FilterBar.BulkActions>
+        </controls:FilterBar>
+
+        <!-- Work area: the list or the timeline, and the side sheet pushed in beside it (S4) -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <!-- ===== List (FUP-03): a table with sortable headings ===== -->
+            <Border Grid.Column="0" Classes="Panel" IsVisible="{Binding IsInbox}"
+                    controls:ListShortcuts.OpenCommand="{Binding OpenInSiteWorkspaceCommand}"
+                    controls:ListShortcuts.FilterBox="{Binding #Filters}">
+                <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <Grid Margin="{DynamicResource ListRowMargin}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="Sev" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition Width="3*" />
+                                <ColumnDefinition SharedSizeGroup="Age" />
+                                <ColumnDefinition SharedSizeGroup="Told" />
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition SharedSizeGroup="Status" />
+                                <ColumnDefinition SharedSizeGroup="Actions" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Classes="Ghost" Content="Severity" Command="{Binding SortByCommand}" CommandParameter="Severity" ToolTip.Tip="Sort by severity" />
+                            <Button Grid.Column="1" Classes="Ghost" Content="Failed test" Command="{Binding SortByCommand}" CommandParameter="Failed test" ToolTip.Tip="Sort by failed test" />
+                            <Button Grid.Column="2" Classes="Ghost" Content="Unit · Site" Command="{Binding SortByCommand}" CommandParameter="Site" ToolTip.Tip="Sort by site, then unit" />
+                            <Button Grid.Column="3" Classes="Ghost" Content="Age" Command="{Binding SortByCommand}" CommandParameter="Age" ToolTip.Tip="Sort by age, oldest first" />
+                            <Button Grid.Column="4" Classes="Ghost" Content="Site told" Command="{Binding SortByCommand}" CommandParameter="Not told first" ToolTip.Tip="Not told first (the default order)" />
+                            <TextBlock Grid.Column="5" Classes="FieldLabel" VerticalAlignment="Center" Text="Responsible" />
+                            <TextBlock Grid.Column="6" Classes="FieldLabel" VerticalAlignment="Center" Text="Status" />
+                        </Grid>
+                    </Border>
+
+                    <controls:Skeleton Grid.Row="1" IsActive="{Binding ShowsSkeleton}" Rows="8">
+                        <ListBox x:Name="FollowUpList" Classes="FollowUpList" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ItemsSource="{Binding Items}" SelectedItem="{Binding InboxSelected}" SelectionMode="Multiple"
+                                 AutomationProperties.Name="Follow-ups" controls:ListContextMenu.SelectsRow="True"
+                                 SelectionChanged="OnListSelectionChanged" DoubleTapped="OnListDoubleTapped">
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Open in Site Workspace" InputGesture="Enter" IsVisible="{Binding CanOpenInSiteWorkspace}"
+                                              Command="{Binding OpenInSiteWorkspaceCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator IsVisible="{Binding CanOpenInSiteWorkspace}" />
+                                    <MenuItem Header="{Binding MarkSiteToldLabel}" IsEnabled="{Binding CanMarkSiteTold}" Command="{Binding MarkSiteToldCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="CalendarCheck" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Log Service Call…" InputGesture="Ctrl+N" IsEnabled="{Binding CanLogServiceCall}" Command="{Binding LogServiceCallCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="Wrench" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:IssueRow">
+                                    <Grid ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition SharedSizeGroup="Sev" />
+                                            <ColumnDefinition Width="3*" />
+                                            <ColumnDefinition Width="3*" />
+                                            <ColumnDefinition SharedSizeGroup="Age" />
+                                            <ColumnDefinition SharedSizeGroup="Told" />
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition SharedSizeGroup="Status" />
+                                            <ColumnDefinition SharedSizeGroup="Actions" />
+                                        </Grid.ColumnDefinitions>
+                                        <controls:StatusPill Grid.Column="0" VerticalAlignment="Center" Tone="{Binding SeverityTone}" Text="{Binding Issue.Severity}" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                            <TextBlock Classes="ItemTitle" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                       Text="{Binding Issue.TestName}" ToolTip.Tip="{Binding Issue.TestName}" />
+                                            <!-- Escalated: site not told after 7 days, or Critical open over 30 days -->
+                                            <controls:StatusPill IsVisible="{Binding IsEscalated}" Tone="Bad" Icon="Clock" Text="{Binding EscalationText}" ToolTip.Tip="{Binding EscalationTip}" />
+                                            <controls:NotSyncedBadge IsVisible="{Binding NotSynced}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding PlaceText}" ToolTip.Tip="{Binding PlaceText}" />
+                                        <TextBlock Grid.Column="3" Classes="Body" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding AgeText}" />
+                                        <Panel Grid.Column="4" VerticalAlignment="Center">
+                                            <controls:StatusPill IsVisible="{Binding IsSiteNotTold}" Tone="Warn" Text="Not told" />
+                                            <TextBlock Classes="Body" IsVisible="{Binding !IsSiteNotTold}" Text="{Binding ToldText}" />
+                                        </Panel>
+                                        <TextBlock Grid.Column="5" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ResponsibleText}" ToolTip.Tip="{Binding ResponsibleText}" />
+                                        <controls:StatusPill Grid.Column="6" VerticalAlignment="Center" Tone="{Binding StatusTone}" Text="{Binding Status}" />
+                                        <StackPanel Grid.Column="7" Classes="RowActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button Classes="Ghost IconButton" IsVisible="{Binding IsSiteNotTold}" ToolTip.Tip="Mark Site Told (today)"
+                                                    Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).MarkSiteToldCommand}">
+                                                <LucideIcon Kind="CalendarCheck" />
+                                            </Button>
+                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Open in Site Workspace (Enter)"
+                                                    Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenInSiteWorkspaceCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <LucideIcon Kind="Hospital" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </controls:Skeleton>
+
+                    <controls:EmptyState Grid.Row="1" IsVisible="{Binding ShowsEmpty}" Icon="CircleCheck" Title="{Binding EmptyTitle}"
+                                         Hint="{Binding EmptyHint}" ActionText="{Binding EmptyActionText}" ActionCommand="{Binding EmptyActionCommand}" />
                 </Grid>
             </Border>
 
-            <!-- Work area: the chosen view, and the detail pane pushed in after it while a follow-up is selected (the detail-pane rule) -->
-            <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
-                <!-- ===== Inbox: folders | list ===== -->
-                <Border Grid.Column="0" Classes="Panel" IsVisible="{Binding IsInbox}"
-                        controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}"
-                        controls:ListShortcuts.FilterBox="{Binding #FollowUpFilter}">
-                    <Grid ColumnDefinitions="Auto,*">
-                        <!-- Wide enough for "Needs site notified" and a site's short name with its count -->
-                        <Border Grid.Column="0" Width="{DynamicResource InspectorWidth}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderColor}">
-                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                <ItemsControl ItemsSource="{Binding Folders}" Margin="{DynamicResource CardPadding}" AutomationProperties.Name="Follow-up folders">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:FollowUpFolder">
-                                            <Panel>
-                                                <!-- A group heading (By site): inset like the rows' icons (the rows' padding), with a gap above it -->
-                                                <Border IsVisible="{Binding IsHeader}" Padding="{DynamicResource SegmentPadding}" Margin="{DynamicResource StackGapSm}">
-                                                    <TextBlock Classes="SectionLabel" Text="{Binding Label}" />
-                                                </Border>
-                                                <Button Classes="FolderRow StretchRow" Classes.Active="{Binding IsSelected}" IsVisible="{Binding IsFolder}"
-                                                        AutomationProperties.Name="{Binding Label}" ToolTip.Tip="{Binding Label}"
-                                                        Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).SelectFolderCommand}"
-                                                        CommandParameter="{Binding}">
-                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                        <LucideIcon Grid.Column="0" Kind="{Binding Icon}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
-                                                        <TextBlock Grid.Column="2" Classes="Hint" Classes.AlertCount="{Binding ShowsAlert}" VerticalAlignment="Center" Text="{Binding CountText}" />
-                                                    </Grid>
-                                                </Button>
-                                            </Panel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </Border>
+            <!-- ===== Timeline: one lane per unit (FUP-09: virtualised lanes, the axis stays put) ===== -->
+            <views:FollowUpTimelineView Grid.Column="0" IsVisible="{Binding IsTimeline}" />
 
-                        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
-                            <!-- List header: folder | count | filter chip | filter box | Reload -->
-                            <Border Grid.Row="0" Classes="PanelHeader">
-                                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ListTitle}" />
-                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ListCount}" />
-                                    <Button Grid.Column="2" Classes="FilterChip" IsVisible="{Binding HasInsightFilter}" Command="{Binding RemoveInsightFilterCommand}"
-                                            ToolTip.Tip="Remove this filter">
-                                        <StackPanel Classes="ButtonContent">
-                                            <TextBlock Text="{Binding InsightFilterLabel}" />
-                                            <LucideIcon Kind="X" />
-                                        </StackPanel>
-                                    </Button>
-                                    <TextBox Grid.Column="4" x:Name="FollowUpFilter" MinWidth="{DynamicResource FilterBoxMinWidth}" MaxWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
-                                             PlaceholderText="Filter follow-ups" ToolTip.Tip="Filter by site, unit, test or responsible" Text="{Binding FilterText, Mode=TwoWay}">
-                                        <TextBox.InnerRightContent>
-                                            <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
-                                        </TextBox.InnerRightContent>
-                                    </TextBox>
-                                    <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
-                                        <LucideIcon Kind="RefreshCw" />
-                                    </Button>
-                                </Grid>
-                            </Border>
-
-                            <ListBox Grid.Row="1" Classes="FollowUpList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Items}" SelectedItem="{Binding InboxSelected}" SelectionMode="Single,Toggle"
-                                     AutomationProperties.Name="Follow-ups" controls:ListContextMenu.SelectsRow="True">
-                                <ListBox.ContextMenu>
-                                    <ContextMenu>
-                                        <MenuItem Header="Open in Site Workspace" IsVisible="{Binding CanOpenUnit}" Command="{Binding OpenUnitCommand}">
-                                            <MenuItem.Icon>
-                                                <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <Separator IsVisible="{Binding CanOpenUnit}" />
-                                        <MenuItem Header="{Binding MarkSiteToldLabel}" IsEnabled="{Binding CanMarkSiteTold}" Command="{Binding MarkSiteToldCommand}">
-                                            <MenuItem.Icon>
-                                                <LucideIcon Kind="CalendarCheck" Size="{DynamicResource IconSizeSm}" />
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                        <MenuItem Header="Resolve" IsEnabled="{Binding CanChange}" Command="{Binding ResolveCommand}">
-                                            <MenuItem.Icon>
-                                                <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" />
-                                            </MenuItem.Icon>
-                                        </MenuItem>
-                                    </ContextMenu>
-                                </ListBox.ContextMenu>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:IssueRow">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
-                                            <Border Grid.Column="0" Classes="NotToldDot" VerticalAlignment="Top" Margin="0,6,0,0"
-                                                    Classes.Unread="{Binding IsSiteNotTold}" />
-                                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                                                <!-- Title | responsible, kept beside the age at the right end (not floating mid-row) | age -->
-                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                                                    <TextBlock Grid.Column="0" Classes="Body RowTitle" Classes.Unread="{Binding IsSiteNotTold}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                                               Text="{Binding Issue.TestName}" ToolTip.Tip="{Binding Issue.TestName}" />
-                                                    <!-- A grid, not a horizontal stack, so a long name trims at the cap instead of running over the age -->
-                                                    <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center" MaxWidth="{DynamicResource DetailLabelWidth}">
-                                                        <LucideIcon Grid.Column="0" Kind="UserRound" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource MutedForegroundColor}" VerticalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding ResponsibleText}" ToolTip.Tip="{Binding ResponsibleText}" />
-                                                    </Grid>
-                                                    <TextBlock Grid.Column="2" Classes="Body" FontWeight="SemiBold" Classes.Old="{Binding IsOld}" MinWidth="{DynamicResource PageCellMinWidth}" TextAlignment="Right" Text="{Binding AgeText}" />
-                                                </Grid>
-                                                <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                    <controls:StatusBadge Grid.Column="0" Kind="{Binding RowBadgeClass}" Text="{Binding RowBadgeText}" />
-                                                    <!-- Escalated: site not told after 7 days, or Critical open over 30 days -->
-                                                    <Panel Grid.Column="1" IsVisible="{Binding IsEscalated}" ToolTip.Tip="{Binding EscalationTip}">
-                                                        <controls:StatusBadge Kind="Fail" Icon="Clock" Text="{Binding EscalationText}" />
-                                                    </Panel>
-                                                    <controls:NotSyncedBadge Grid.Column="2" IsVisible="{Binding NotSynced}" />
-                                                    <TextBlock Grid.Column="3" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding PlaceText}" ToolTip.Tip="{Binding PlaceText}" />
-                                                    <TextBlock Grid.Column="4" Classes="Hint" Classes.NotTold="{Binding IsSiteNotTold}" VerticalAlignment="Center" Text="{Binding ToldText}" />
-                                                </Grid>
-                                            </StackPanel>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-
-                            <!-- Nothing stored at all -->
-                            <StackPanel Grid.Row="1" Classes="EmptyState">
-                                <StackPanel.IsVisible>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="HasNoItems" />
-                                        <Binding Path="!Loading.HasError" />
-                                    </MultiBinding>
-                                </StackPanel.IsVisible>
-                                <LucideIcon Kind="CircleCheck" />
-                                <TextBlock Text="No open follow-ups. Failed results from completed tests appear here." />
-                                <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding RefreshCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="RefreshCw" />
-                                        <TextBlock Text="Reload" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-
-                            <!-- The folder is empty -->
-                            <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding FolderIsEmpty}">
-                                <LucideIcon Kind="CircleCheck" />
-                                <TextBlock Text="{Binding FolderEmptyTitle}" />
-                                <TextBlock Text="Try another folder." />
-                            </StackPanel>
-
-                            <!-- The filters hide everything in the folder -->
-                            <StackPanel Grid.Row="1" Classes="EmptyState">
-                                <StackPanel.IsVisible>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="NoMatches" />
-                                        <Binding Path="!Loading.HasError" />
-                                    </MultiBinding>
-                                </StackPanel.IsVisible>
-                                <LucideIcon Kind="Search" />
-                                <TextBlock Text="No follow-ups match the filter" />
-                                <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="X" />
-                                        <TextBlock Text="Clear Filter" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-
-                            <TextBlock Grid.Row="2" Classes="Hint" Margin="{DynamicResource SectionPadding}" TextWrapping="Wrap"
-                                       Text="A dot marks a follow-up the site has not been told about; those come first. Select one to open it beside the list." />
-                        </Grid>
-                    </Grid>
-                </Border>
-
-                <!-- ===== Timeline: one lane per unit ===== -->
-                <Border Grid.Column="0" Classes="Panel" IsVisible="{Binding IsTimeline}"
-                        controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}">
-                    <Grid RowDefinitions="Auto,Auto,*,Auto">
-                        <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Follow-ups by unit" />
-                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding TimelineCount}" />
-                                <Button Grid.Column="2" Classes="FilterChip" IsVisible="{Binding HasInsightFilter}" Command="{Binding RemoveInsightFilterCommand}"
-                                        ToolTip.Tip="Remove this filter">
-                                    <StackPanel Classes="ButtonContent">
-                                        <TextBlock Text="{Binding InsightFilterLabel}" />
-                                        <LucideIcon Kind="X" />
-                                    </StackPanel>
-                                </Button>
-                                <Border Grid.Column="4" Classes="Segmented" ToolTip.Tip="Time range">
-                                    <StackPanel>
-                                        <RadioButton Classes="Segment" GroupName="FollowUpsRange" IsChecked="{Binding IsWholeRange}" Content="{Binding WholeRangeLabel}" />
-                                        <RadioButton Classes="Segment" GroupName="FollowUpsRange" IsChecked="{Binding IsRecentRange}" Content="Last 6 Weeks" />
-                                    </StackPanel>
-                                </Border>
-                                <CheckBox Grid.Column="5" VerticalAlignment="Center" Content="Show Resolved" IsChecked="{Binding ShowResolved}" />
-                                <Button Grid.Column="6" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
-                                    <LucideIcon Kind="RefreshCw" />
-                                </Button>
-                            </Grid>
-                        </Border>
-
-                        <!-- Axis -->
-                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Height="{DynamicResource PageCellHeight}">
-                            <Border Grid.Column="0" Width="{DynamicResource DetailLabelWidth}" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource BorderColor}">
-                                <TextBlock Classes="Hint" VerticalAlignment="Center" Margin="{DynamicResource InsetRowPadding}" Text="Unit" />
-                            </Border>
-                            <Border Grid.Column="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderColor}">
-                                <ItemsControl Classes="Timeline" ItemsSource="{Binding Ticks}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><views:FollowUpTimelinePanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:FollowUpTimelineItem">
-                                            <Panel>
-                                                <Border IsVisible="{Binding IsTick}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderColor}" Padding="{DynamicResource InsetLeftSm}">
-                                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Label}" />
-                                                </Border>
-                                                <Border Classes="TodayTag" IsVisible="{Binding IsTodayTag}">
-                                                    <TextBlock Classes="Hint" Foreground="{DynamicResource AccentColor}" Text="{Binding Label}" />
-                                                </Border>
-                                            </Panel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Border>
-                        </Grid>
-
-                        <!-- Lanes -->
-                        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl ItemsSource="{Binding Lanes}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FollowUpTimelineLane">
-                                        <Grid ColumnDefinitions="Auto,*" Height="{DynamicResource RowHeight}">
-                                            <Border Grid.Column="0" Width="{DynamicResource DetailLabelWidth}" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource BorderColor}">
-                                                <StackPanel VerticalAlignment="Center" Margin="{DynamicResource InsetRowPadding}">
-                                                    <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
-                                                    <TextBlock Classes="Hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Sub}" ToolTip.Tip="{Binding Sub}" />
-                                                </StackPanel>
-                                            </Border>
-                                            <Border Grid.Column="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderColor}">
-                                                <ItemsControl Classes="Timeline" ItemsSource="{Binding Items}">
-                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><views:FollowUpTimelinePanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="vm:FollowUpTimelineItem">
-                                                            <Panel>
-                                                                <Rectangle IsVisible="{Binding IsGridLine}" Width="1" Fill="{DynamicResource BorderColor}" />
-                                                                <Rectangle IsVisible="{Binding IsTodayLine}" Width="2" Fill="{DynamicResource AccentColor}" />
-                                                                <Button IsVisible="{Binding IsBar}" Classes="TimelineBar"
-                                                                        Classes.Critical="{Binding IsCritical}" Classes.Major="{Binding IsMajor}" Classes.Minor="{Binding IsMinor}"
-                                                                        Classes.Resolved="{Binding IsResolved}" Classes.Selected="{Binding IsSelected}"
-                                                                        Classes.Dimmed="{Binding IsDimmed}"
-                                                                        ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}"
-                                                                        Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).SelectRowCommand}"
-                                                                        CommandParameter="{Binding Row}">
-                                                                    <TextBlock Classes="Hint" Foreground="{Binding $parent[Button].Foreground}" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
-                                                                </Button>
-                                                                <TextBlock IsVisible="{Binding IsOutsideLabel}" IsHitTestVisible="False" Classes="Hint" VerticalAlignment="Center" MaxWidth="{DynamicResource DetailLabelWidth}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="{DynamicResource InsetLeftSm}"
-                                                                           Classes.Dimmed="{Binding IsDimmed}" Text="{Binding Label}" />
-                                                                <Border IsVisible="{Binding IsToldMark}" Classes="ToldMark" VerticalAlignment="Top"
-                                                                        Classes.Dimmed="{Binding IsDimmed}" ToolTip.Tip="{Binding Tip}" />
-                                                            </Panel>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </Border>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding LanesEmpty}">
-                            <LucideIcon Kind="ChartGantt" />
-                            <TextBlock Text="No follow-ups in this time range." />
+            <!-- ===== The side sheet (FUP-05): one Save, Resolve… with Undo ===== -->
+            <controls:SideSheet x:Name="Sheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding IsSheetOpen}" Title="{Binding SheetTitle}" Lead="{Binding SheetLead}"
+                                IsDirty="{Binding IsDirty}" Message="{Binding ValidationMessage}"
+                                CancelCommand="{Binding CloseDetailsCommand}"
+                                PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" IsPrimaryEnabled="{Binding IsDirty}">
+                <controls:SideSheet.Secondary>
+                    <Button x:Name="ResolveButton" Classes="Secondary" IsEnabled="{Binding CanChange}"
+                            ToolTip.Tip="Close this follow-up with what was done (Undo for 10 seconds)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="CircleCheck" />
+                            <TextBlock Text="Resolve…" />
                         </StackPanel>
-
-                        <!-- Key and hint -->
-                        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource SectionPadding}">
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Critical" /><TextBlock Classes="Hint" Text="Critical" /></StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Major" /><TextBlock Classes="Hint" Text="Major" /></StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Minor" /><TextBlock Classes="Hint" Text="Minor" /></StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey" BorderThickness="1" BorderBrush="{DynamicResource BorderColor}" /><TextBlock Classes="Hint" Text="Resolved" /></StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"><Border Classes="ToldMark" VerticalAlignment="Center" /><TextBlock Classes="Hint" Text="Site told" /></StackPanel>
-                            </StackPanel>
-                            <TextBlock Grid.Column="1" Classes="Hint" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Text="{Binding TimelineHint}" />
-                        </Grid>
-                    </Grid>
-                </Border>
-
-                <!-- ===== Detail pane: pushed in while a follow-up is selected (the detail-pane rule) ===== -->
-                <Border Grid.Column="1" Classes="Panel DetailPane" IsVisible="{Binding HasSelected}">
-                    <Grid RowDefinitions="Auto,*,Auto">
-                        <Border Grid.Row="0" Classes="PanelHeader">
-                            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <controls:StatusBadge Kind="{Binding Selected.StatusBadgeClass}" Text="{Binding Selected.Status}" />
-                                        <controls:StatusBadge Kind="{Binding Selected.SeverityBadgeClass}" Text="{Binding Selected.Issue.Severity}" />
-                                        <controls:StatusBadge Kind="Fail" Text="Site not told" IsVisible="{Binding ShowSiteNotToldCallout}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Close details (Esc)" HotKey="Escape" Command="{Binding CloseDetailsCommand}">
-                                        <LucideIcon Kind="X" />
+                        <Button.Flyout>
+                            <Flyout Placement="TopEdgeAlignedRight">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource SideSheetWidth}">
+                                    <TextBlock Classes="PanelTitle" Text="Resolve the follow-up" />
+                                    <TextBox x:Name="ResolutionBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                                             PlaceholderText="What was done, e.g. collimator recalibrated by service; retest passed"
+                                             Text="{Binding Resolution}" />
+                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                                    <Button Classes="Primary" HorizontalAlignment="Right" Command="{Binding ResolveCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="CircleCheck" />
+                                            <TextBlock Text="Resolve" />
+                                        </StackPanel>
                                     </Button>
-                                </Grid>
-                                <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Selected.Issue.TestName}" />
-                                <!-- Unit · site: links to the Site Workspace while it is offered, plain text otherwise -->
-                                <WrapPanel>
-                                    <Button Classes="Crumb" IsVisible="{Binding CanOpenUnit}" Command="{Binding OpenUnitCommand}" ToolTip.Tip="Open in Site Workspace" Content="{Binding Selected.UnitText}" />
-                                    <TextBlock Classes="Secondary" VerticalAlignment="Center" IsVisible="{Binding !CanOpenUnit}" TextWrapping="Wrap" Text="{Binding Selected.UnitText}" />
-                                    <TextBlock Classes="Hint" VerticalAlignment="Center" Margin="{DynamicResource RecipeSeparatorMargin}" Text="·" />
-                                    <Button Classes="Crumb" IsVisible="{Binding CanOpenSite}" Command="{Binding OpenSiteCommand}" ToolTip.Tip="Open in Site Workspace" Content="{Binding Selected.SiteText}" />
-                                    <TextBlock Classes="Secondary" VerticalAlignment="Center" IsVisible="{Binding !CanOpenSite}" TextWrapping="Wrap" Text="{Binding Selected.SiteText}" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource PanelPadding}">
-                                <!-- Key figures -->
-                                <UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceSm}">
-                                    <Border Classes="Panel" Padding="{DynamicResource CardPadding}">
-                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="Hint" Text="Age" />
-                                            <TextBlock Classes="Body" FontWeight="SemiBold" Classes.Old="{Binding Selected.IsOld}" Text="{Binding Selected.DaysOpen, StringFormat='{}{0} days'}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="Panel" Padding="{DynamicResource CardPadding}">
-                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="Hint" Text="Opened" />
-                                            <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Selected.Opened}" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Classes="Panel" Padding="{DynamicResource CardPadding}">
-                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="Hint" Text="Site told" />
-                                            <TextBlock Classes="Body" FontWeight="SemiBold" Classes.NotTold="{Binding Selected.IsSiteNotTold}" Text="{Binding Selected.Notified}" />
-                                        </StackPanel>
-                                    </Border>
-                                </UniformGrid>
-
-                                <Border Classes="Callout Warning" IsVisible="{Binding ShowSiteNotToldCallout}">
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Classes="Body" FontWeight="SemiBold" Text="The site does not know yet" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Call or e-mail the site, then press Mark Site Told so the follow-up records the day they were told." />
-                                    </StackPanel>
-                                </Border>
-
-                                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="Hint" Text="Responsible" />
-                                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.ResponsibleText}" />
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="Hint" Text="Linked images" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" Text="{Binding Selected.ImagesText}" />
-                                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="Hint" Text="Service call" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.ServiceCallText}" />
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="Hint" Text="Site response" />
-                                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.SiteResponseText}" />
-                                </Grid>
-                                <Button Classes="Outline" HorizontalAlignment="Left" IsVisible="{Binding CanLogServiceCall}"
-                                        Command="{Binding LogServiceCallCommand}"
-                                        ToolTip.Tip="Add a service call to the unit's service log that fixes this follow-up">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Wrench" />
-                                        <TextBlock Text="Log Service Call" />
-                                    </StackPanel>
-                                </Button>
-
-                                <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="HISTORY" />
-                                    <Rectangle Classes="HDivider" />
-                                    <ItemsControl ItemsSource="{Binding History}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:FollowUpHistoryEntry">
-                                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
-                                                    <Border Grid.Column="0" Classes="HistoryDot" Classes.Told="{Binding IsTold}" Classes.Assigned="{Binding IsAssigned}"
-                                                            Classes.Retested="{Binding IsRetested}" Classes.Resolved="{Binding IsResolved}"
-                                                            Classes.Service="{Binding IsService}" />
-                                                    <TextBlock Grid.Column="1" Classes="Hint" MinWidth="{DynamicResource ReadingsCellWidth}" Text="{Binding When}" />
-                                                    <TextBlock Grid.Column="2" Classes="Body" TextWrapping="Wrap" Text="{Binding What}" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
                                 </StackPanel>
-
-                                <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="DETAILS" />
-                                    <Rectangle Classes="HDivider" />
-                                </StackPanel>
-                                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Severity" IsEnabled="{Binding CanChange}"
-                                          ItemsSource="{Binding Severities}" SelectedItem="{Binding Severity}" />
-                                <controls:DateField Label="Site told on" IsReadOnly="{Binding !CanChange}" SelectedDate="{Binding NotifiedDate}" />
-                                <Button Classes="Outline" HorizontalAlignment="Left" IsEnabled="{Binding CanChange}"
-                                        Command="{Binding SaveDetailsCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Save" />
-                                        <TextBlock Text="Save Details" />
-                                    </StackPanel>
-                                </Button>
-
-                                <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="RESOLUTION" />
-                                    <Rectangle Classes="HDivider" />
-                                </StackPanel>
-                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
-                                         PlaceholderText="e.g. collimator recalibrated by service; retest passed"
-                                         IsReadOnly="{Binding !CanChange}" Text="{Binding Resolution}" />
-                                <TextBlock Classes="ErrorText" TextWrapping="Wrap"
-                                           IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-
-                                <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="ARTIFACT RECORDS" />
-                                    <Rectangle Classes="HDivider" />
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasLinkedArtifacts}"
-                                               Text="No artifact records linked. Save one from the DICOM Viewer (Save to unit…, Artifact record) and link it here." />
-                                    <ItemsControl ItemsSource="{Binding LinkedArtifacts}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="img:ImageSeries">
-                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
-                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                        <TextBlock Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" />
-                                                        <TextBlock Classes="Hint">
-                                                            <TextBlock.Text>
-                                                                <MultiBinding StringFormat="{}{0} · {1} images">
-                                                                    <Binding Path="ScanSetting" />
-                                                                    <Binding Path="ImageCount" />
-                                                                </MultiBinding>
-                                                            </TextBlock.Text>
-                                                        </TextBlock>
-                                                    </StackPanel>
-                                                    <Button Grid.Column="1" Classes="Outline"
-                                                            Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenArtifactCommand}"
-                                                            CommandParameter="{Binding}">
-                                                        <StackPanel Classes="ButtonContent">
-                                                            <LucideIcon Kind="Eye" />
-                                                            <TextBlock Text="Open" />
-                                                        </StackPanel>
-                                                    </Button>
-                                                    <Button Grid.Column="2" Classes="Ghost"
-                                                            IsVisible="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanEdit}"
-                                                            Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).UnlinkArtifactCommand}"
-                                                            CommandParameter="{Binding}">
-                                                        <StackPanel Classes="ButtonContent">
-                                                            <LucideIcon Kind="Unlink" />
-                                                            <TextBlock Text="Unlink" />
-                                                        </StackPanel>
-                                                    </Button>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanLinkArtifact}">
-                                        <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ArtifactCandidates}"
-                                                  SelectedItem="{Binding SelectedArtifactCandidate}">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate x:DataType="img:ImageSeries">
-                                                    <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
-                                        <Button Grid.Column="1" Classes="Outline" Command="{Binding LinkArtifactCommand}"
-                                                ToolTip.Tip="Link this artifact record of the unit to the follow-up">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="Layers" />
-                                                <TextBlock Text="Link artifact record" />
-                                            </StackPanel>
-                                        </Button>
-                                    </Grid>
-                                </StackPanel>
-                            </StackPanel>
-                        </ScrollViewer>
-
-                        <!-- Footer: Mark Site Told · Assign · Resolve (the main action) -->
-                        <Border Grid.Row="2" Classes="SectionFooter">
-                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <Button Grid.Column="0" Classes="Outline" IsEnabled="{Binding CanMarkSiteTold}" Command="{Binding MarkSiteToldCommand}"
-                                        ToolTip.Tip="Record that the site was told today, and save">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="CalendarCheck" />
-                                        <TextBlock Text="{Binding MarkSiteToldLabel}" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Grid.Column="1" x:Name="AssignButton" Classes="Outline" IsEnabled="{Binding CanChange}"
-                                        ToolTip.Tip="Choose who is responsible for the fix">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="UserPlus" />
-                                        <TextBlock Text="Assign" />
-                                        <LucideIcon Kind="ChevronDown" />
-                                    </StackPanel>
-                                    <Button.Flyout>
-                                        <Flyout Placement="TopEdgeAlignedLeft">
-                                            <StackPanel x:Name="AssignMenu" Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource ComboMinWidth}">
-                                                <TextBlock Classes="GroupLabel" Text="RESPONSIBLE" />
-                                                <ItemsControl ItemsSource="{Binding KnownResponsibles}" IsVisible="{Binding HasKnownResponsibles}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="x:String">
-                                                            <Button Classes="FolderRow StretchRow" Content="{Binding}"
-                                                                    Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).AssignCommand}"
-                                                                    CommandParameter="{Binding}" />
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <TextBox PlaceholderText="e.g. service engineer, site contact" Text="{Binding Responsible}" />
-                                                <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding AssignCommand}">
-                                                    <StackPanel Classes="ButtonContent">
-                                                        <LucideIcon Kind="UserPlus" />
-                                                        <TextBlock Text="Assign" />
-                                                    </StackPanel>
-                                                </Button>
-                                            </StackPanel>
-                                        </Flyout>
-                                    </Button.Flyout>
-                                </Button>
-                                <Button Grid.Column="3" Classes="Primary" IsEnabled="{Binding CanChange}" ToolTip.Tip="Save the details above and close this follow-up"
-                                        Command="{Binding ResolveCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="CircleCheck" />
-                                        <TextBlock Text="Resolve" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-                        </Border>
-                    </Grid>
-                </Border>
-            </Grid>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </controls:SideSheet.Secondary>
+                <views:FollowUpSheetView />
+            </controls:SideSheet>
         </Grid>
-        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
+
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

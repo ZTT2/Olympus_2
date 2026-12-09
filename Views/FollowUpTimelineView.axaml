@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:FollowUpsViewModel"
+             x:Class="Olympus_2.Views.FollowUpTimelineView">
+    <!-- The Follow-ups Timeline (one lane per unit): the axis stays put above the lanes, which are virtualised (FUP-09); bars
+         outside the filters are dimmed. Styles are the page's (FollowUpsView). -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Follow-ups by unit" />
+                    <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding TimelineCount}" />
+                    <Border Grid.Column="3" Classes="Segmented" ToolTip.Tip="Time range">
+                        <StackPanel>
+                            <RadioButton Classes="Segment" GroupName="FollowUpsRange" IsChecked="{Binding IsWholeRange}" Content="{Binding WholeRangeLabel}" />
+                            <RadioButton Classes="Segment" GroupName="FollowUpsRange" IsChecked="{Binding IsRecentRange}" Content="Last 6 Weeks" />
+                        </StackPanel>
+                    </Border>
+                    <CheckBox Grid.Column="4" VerticalAlignment="Center" Content="Show Resolved" IsChecked="{Binding ShowResolved}" />
+                </Grid>
+            </Border>
+
+            <!-- Axis -->
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Height="{DynamicResource PageCellHeight}">
+                <Border Grid.Column="0" Width="{DynamicResource DetailLabelWidth}" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource BorderColor}">
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" Margin="{DynamicResource InsetRowPadding}" Text="Unit" />
+                </Border>
+                <Border Grid.Column="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderColor}">
+                    <ItemsControl Classes="Timeline" ItemsSource="{Binding Ticks}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><views:FollowUpTimelinePanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FollowUpTimelineItem">
+                                <Panel>
+                                    <Border IsVisible="{Binding IsTick}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderColor}" Padding="{DynamicResource InsetLeftSm}">
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Label}" />
+                                    </Border>
+                                    <Border Classes="TodayTag" IsVisible="{Binding IsTodayTag}">
+                                        <TextBlock Classes="Caption" Foreground="{DynamicResource AccentColor}" Text="{Binding Label}" />
+                                    </Border>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </Grid>
+
+            <!-- Lanes -->
+            <controls:Skeleton Grid.Row="2" IsActive="{Binding ShowsSkeleton}" Rows="6">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <controls:VirtualItemsControl ItemsSource="{Binding Lanes}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FollowUpTimelineLane">
+                            <Grid ColumnDefinitions="Auto,*" Height="{DynamicResource RowHeight}">
+                                <Border Grid.Column="0" Width="{DynamicResource DetailLabelWidth}" BorderThickness="0,0,1,1" BorderBrush="{DynamicResource BorderColor}">
+                                    <StackPanel VerticalAlignment="Center" Margin="{DynamicResource InsetRowPadding}">
+                                        <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                        <TextBlock Classes="Caption" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Sub}" ToolTip.Tip="{Binding Sub}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderColor}">
+                                    <ItemsControl Classes="Timeline" ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><views:FollowUpTimelinePanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FollowUpTimelineItem">
+                                                <Panel>
+                                                    <Rectangle IsVisible="{Binding IsGridLine}" Width="1" Fill="{DynamicResource BorderColor}" />
+                                                    <Rectangle IsVisible="{Binding IsTodayLine}" Width="2" Fill="{DynamicResource AccentColor}" />
+                                                    <Button IsVisible="{Binding IsBar}" Classes="TimelineBar"
+                                                            Classes.Critical="{Binding IsCritical}" Classes.Major="{Binding IsMajor}" Classes.Minor="{Binding IsMinor}"
+                                                            Classes.Resolved="{Binding IsResolved}" Classes.Selected="{Binding IsSelected}"
+                                                            Classes.Dimmed="{Binding IsDimmed}"
+                                                            ToolTip.Tip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}"
+                                                            Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).SelectRowCommand}"
+                                                            CommandParameter="{Binding Row}">
+                                                        <TextBlock Classes="Caption" Foreground="{Binding $parent[Button].Foreground}" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
+                                                    </Button>
+                                                    <TextBlock IsVisible="{Binding IsOutsideLabel}" IsHitTestVisible="False" Classes="Caption" VerticalAlignment="Center" MaxWidth="{DynamicResource DetailLabelWidth}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="{DynamicResource InsetLeftSm}"
+                                                               Classes.Dimmed="{Binding IsDimmed}" Text="{Binding Label}" />
+                                                    <Border IsVisible="{Binding IsToldMark}" Classes="ToldMark" VerticalAlignment="Top"
+                                                            Classes.Dimmed="{Binding IsDimmed}" ToolTip.Tip="{Binding Tip}" />
+                                                </Panel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </controls:VirtualItemsControl>
+            </ScrollViewer>
+            </controls:Skeleton>
+            <controls:EmptyState Grid.Row="2" IsVisible="{Binding ShowsLanesEmpty}" Icon="ChartGantt" Title="No follow-ups in this time range"
+                                 Hint="Choose the whole history, or Show Resolved." />
+
+            <!-- Key and hint -->
+            <Grid Grid.Row="3" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource SectionPadding}">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Critical" /><TextBlock Classes="Caption" Text="Critical" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Major" /><TextBlock Classes="Caption" Text="Major" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey Minor" /><TextBlock Classes="Caption" Text="Minor" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><Border Classes="SeverityKey" BorderThickness="1" BorderBrush="{DynamicResource BorderColor}" /><TextBlock Classes="Caption" Text="Resolved" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"><Border Classes="ToldMark" VerticalAlignment="Center" /><TextBlock Classes="Caption" Text="Site told" /></StackPanel>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="Caption" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Text="{Binding TimelineHint}" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

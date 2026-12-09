@@ -59,36 +59,35 @@ public class FollowUpEscalationTests
         OpenIssueAt(db, "Delta Imaging", "SN-D", now.AddDays(-2));                            // new: not escalated yet
 
         var page = new FollowUpsViewModel();
-        var escalated = page.Folders.Single(f => f.Key == FollowUpFolder.Escalated);
+        var escalated = page.Filters.Chip(FollowUpsViewModel.EscalatedChip)!;
         Assert.Equal(2, escalated.Count);
-        Assert.True(escalated.ShowsAlert);
+        Assert.True(escalated.IsBad);
 
-        page.SelectFolderCommand.Execute(escalated);
+        escalated.IsActive = true;
 
         Assert.Equal(new[] { untoldOld.Id, critical.Id }, page.Items.Select(i => i.Issue.Id));   // site not told first
         Assert.All(page.Items, i => Assert.True(i.IsEscalated));
         Assert.Equal("Not told 12 days", page.Items[0].EscalationText);
         Assert.Equal("Open 41 days", page.Items[1].EscalationText);
-        Assert.Equal("Escalated", page.ListTitle);
 
-        page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Open));
+        page.Filters.ClearAll();
         Assert.Equal(4, page.Items.Count);
         Assert.False(page.Items.Single(i => i.Issue.Id == toldOld.Id).IsEscalated);
         Assert.Equal(string.Empty, page.Items.Single(i => i.Issue.Id == toldOld.Id).EscalationText);
     }
 
     [AvaloniaFact]
-    public void The_Escalated_folder_is_empty_when_nothing_is_escalated()
+    public void The_Escalated_chip_shows_the_empty_state_when_nothing_is_escalated()
     {
         using var db = TestDatabase.Create();
         OpenIssueAt(db, "Alpha Hospital", "SN-A", DateTime.UtcNow.AddDays(-1));
         var page = new FollowUpsViewModel();
 
-        page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Escalated));
+        page.Filters.Chip(FollowUpsViewModel.EscalatedChip)!.IsActive = true;
 
         Assert.Empty(page.Items);
-        Assert.True(page.FolderIsEmpty);
-        Assert.Equal("Nothing is escalated", page.FolderEmptyTitle);
+        Assert.True(page.NoMatches);
+        Assert.Equal("No follow-ups match the filters", page.EmptyTitle);
     }
 
     [Fact]

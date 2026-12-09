@@ -28,7 +28,11 @@ public partial class FollowUpsViewModel
 
     /// <summary>Show Resolved (timeline): draws resolved follow-ups as dashed bars.</summary>
     [ObservableProperty] private bool _showResolved = true;
-    partial void OnShowResolvedChanged(bool value) => RebuildTimeline();
+    partial void OnShowResolvedChanged(bool value)
+    {
+        if (NeedsResolved && !_loadedResolved) Reload(keepEdits: true);
+        else RebuildTimeline();
+    }
 
     public BulkObservableCollection<FollowUpTimelineLane> Lanes { get; } = new();
 
@@ -36,6 +40,9 @@ public partial class FollowUpsViewModel
     public BulkObservableCollection<FollowUpTimelineItem> Ticks { get; } = new();
 
     public bool LanesEmpty => Lanes.Count == 0;
+
+    /// <summary>The timeline is read and has no lane (not while the skeleton shows).</summary>
+    public bool ShowsLanesEmpty => IsLoaded && Lanes.Count == 0;
     public string WholeRangeLabel { get; private set; } = "All";
 
     public string TimelineCount
@@ -47,12 +54,14 @@ public partial class FollowUpsViewModel
         }
     }
 
-    public string TimelineHint => HasInsightFilter ? "Bars outside the filter are dimmed."
+    public string TimelineHint => Filters.HasActiveFilters || SelectedSite?.SiteId is not null ? "Bars outside the filters are dimmed."
         : HasSelected ? "Select another bar to switch, or close the details."
         : "Select a bar to open its follow-up beside the timeline.";
 
     private void RebuildTimeline()
     {
+        // Built only while it is shown (switching to it builds it).
+        if (!IsTimeline) return;
         var today = DateTime.Today;
         var shown = _all.Where(r => ShowResolved || r.Issue.IsOpen).ToList();
         // An unreadable opened date (MinValue) or one before the last ten years would stretch the axis to nothing.
@@ -85,7 +94,7 @@ public partial class FollowUpsViewModel
         Ticks.ReplaceAll(tickDays.Select(t => FollowUpTimelineItem.Tick(At(t.Day), t.Label))
             .Append(FollowUpTimelineItem.TodayTag(At(today))));
 
-        var filter = InsightFilter;
+        var query = Filters.Query;
         var lanes = new List<FollowUpTimelineLane>();
         foreach (var unit in shown.GroupBy(r => r.Issue.UnitId)
                      .OrderBy(g => g.First().SiteText, StringComparer.CurrentCultureIgnoreCase)
@@ -100,7 +109,7 @@ public partial class FollowUpsViewModel
                 if (closed < start || opened > end) continue;
                 var (a, b) = (At(opened), At(closed));
                 var bar = FollowUpTimelineItem.Bar(row, a, Math.Max(b, a + 0.006), b - a >= InsideLabelMinWidth,
-                    dimmed: filter is not null && !filter.Test(row), selected: ReferenceEquals(row, Selected));
+                    dimmed: !MatchesFilters(row, query), selected: ReferenceEquals(row, Selected));
                 items.Add(bar);
                 if (!bar.LabelInside) items.Add(FollowUpTimelineItem.OutsideLabel(bar));
                 if (row.Issue.NotifiedDate is { } told && told.Date >= start && told.Date <= end)
@@ -115,6 +124,7 @@ public partial class FollowUpsViewModel
 
         Lanes.ReplaceAll(lanes);
         OnPropertyChanged(nameof(LanesEmpty));
+        OnPropertyChanged(nameof(ShowsLanesEmpty));
         OnPropertyChanged(nameof(TimelineCount));
         OnPropertyChanged(nameof(TimelineHint));
     }

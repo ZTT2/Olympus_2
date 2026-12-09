@@ -4,33 +4,39 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Remembered filters and saved views (<see cref="ListViewMemory"/>): the inbox folder, the typed filter, the insights filter,
-/// the View switch (Inbox · Timeline) and the timeline's Show Resolved.
+/// Remembered filters and saved views (<see cref="ListViewMemory"/>): the filter bar (search, chips, List · Timeline, Sort),
+/// the site scope and the timeline's Show Resolved.
 /// </summary>
 public partial class FollowUpsViewModel : IListViewPage
 {
     public string ListViewKey => "FollowUps";
 
-    public ListViewState CaptureListView() => new ListViewState()
-        .With("Folder", Folder.Key)
-        .With("Filter", FilterText)
-        .With("Insight", _insightKey)
-        .With("View", IsInbox ? "Inbox" : "Timeline")
+    public ListViewState CaptureListView() => Filters.CaptureInto(new ListViewState())
+        .With("Site", SelectedSite?.SiteId?.ToString(System.Globalization.CultureInfo.InvariantCulture))
         .With("ShowResolved", ShowResolved);
 
     public void ApplyListView(ListViewState state)
     {
-        if (state.Text("View") is "Inbox" or "Timeline") IsInbox = state.Text("View") == "Inbox";
         if (state.Flag("ShowResolved") is { } showResolved) ShowResolved = showResolved;
-        // A site folder that has no open follow-ups any more is not listed: the folder stays as it is.
-        if (state.Text("Folder") is { } key && Folders.FirstOrDefault(f => !f.IsHeader && f.Key == key) is { } folder && !ReferenceEquals(folder, Folder))
-            SelectFolder(folder);
-        if (state.ContainsKey("Filter") || state.ContainsKey("Insight"))
+        // A site that has no follow-ups any more is not offered: the scope stays as it is.
+        if (state.ContainsKey("Site"))
         {
-            // The insights count open follow-ups only: the Resolved folder takes none (as ToggleInsightFilter).
-            _insightKey = Folder.Key == FollowUpFolder.Resolved ? null : state.Text("Insight");
-            FilterText = state.Text("Filter") ?? string.Empty;
-            ApplyFilter();
+            var id = int.TryParse(state.Text("Site"), out var siteId) ? siteId : (int?)null;
+            if (SiteOptions.FirstOrDefault(s => s.SiteId == id) is { } site)
+            {
+                _applying = true;
+                try
+                {
+                    SelectedSite = site;
+                }
+                finally
+                {
+                    _applying = false;
+                }
+            }
         }
+
+        Filters.ApplyFrom(state);
+        OnFiltersChanged();
     }
 }

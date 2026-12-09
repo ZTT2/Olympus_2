@@ -8,30 +8,40 @@ The page is in the sidebar group PHYSICS TESTING and is shown to Administrator a
 
 ## Review the list
 
-1. Open **Follow-ups**. The line at the top reads, for example, "3 open · 1 critical · 2 not yet reported to the site".
-2. The list is grouped by site, then by severity (most severe first), with the unit as each row. Columns: **Failed test**, **Opened**, **Days**, **Site told**, **Responsible**, **Status** and **Images**. Click a heading to sort. Type in "Filter by site, unit, test or responsible" to narrow the list; if nothing matches, click **Clear Filter**.
-3. **Status** is **Open**, **Open · retested** (a retest has been run) or **Resolved**. Failures from a shielding verification are named "Shielding verification · {barrier}".
-4. Tick **Show resolved** to include resolved follow-ups.
-5. Select a row to see it in the **Follow-up** panel.
+1. Open **Follow-ups**. The header reads "Every open failure across your sites, until it is fixed". The scope chip beside the title shows **All sites**; pick one site to see only its follow-ups.
+2. Under the header, **Insights** is one line of pills such as "3 critical", "2 not told", "4 open over 30 days" or "Cedar Ridge 5". Click a pill to show only those follow-ups; click it again to show everything. **Insights** in the header hides or shows the line. The charts by age and by site are on the [Dashboard](dashboard.md).
+3. The filter bar under it: type in "Filter by site, unit, test or responsible" (Ctrl+F), or turn on **Not told**, **Escalated**, **Over 30 days**, **Severity** or **Resolved**. **Resolved** shows resolved follow-ups instead of open ones. **Clear all** removes every filter. On the right, **List** · **Timeline** switches the view and **Sort** orders the list.
+4. The list has the columns **Severity**, **Failed test**, **Unit · Site**, **Age**, **Site told** ("Not told" until the site was told), **Responsible** and **Status** (**Open**, **Open · retested** or **Resolved**). Click a heading to sort by it. By default follow-ups whose site was not told come first, then escalated ones, then the oldest. Failures from a shielding verification are named "Shielding verification · {barrier}".
+5. **Timeline** shows one lane per unit: a bar from the day a follow-up opened to the day it was resolved (or today), and a mark where the site was told. Choose the whole history or **Last 6 Weeks**, and tick **Show Resolved**. Bars outside the filters are dimmed; click a bar to open the follow-up.
 
 Completing a test session opens one follow-up for each failed test.
 
+## Open a follow-up in the Site Workspace
+
+Press **Enter** or **Ctrl+Enter** on a row, double-click it, or use the row's Site Workspace button (or **Open in Site Workspace** in the side sheet). The Site Workspace opens on the unit's **Follow-ups** tab with the follow-up selected. Its **Back to Follow-ups** chip brings this page back with your filters and selection.
+
 ## Update a follow-up
 
-1. Select an open follow-up.
-2. Set **Severity** (Minor, Major or Critical) and type who is **Responsible** (service engineer, site contact and so on).
-3. Pick **Site told on** from the calendar (or type it as yyyy-mm-dd), or click **Today** to record that the site was told today. **Today** saves at once.
-4. Click **Save Details**.
+1. Click a row. The follow-up opens in the side sheet beside the list.
+2. Set **Severity** (Minor, Major or Critical) and type who is **Responsible**, or click one of the recent names under it.
+3. Pick **Site told on** from the calendar (or type it as yyyy-mm-dd), or click **Today**.
+4. Click **Save** (Ctrl+S). **Cancel** or Esc closes the sheet and asks first when something is not saved.
+
+**Mark Site Told** (on the warning in the sheet, on the row, or in the row's right-click menu) records that the site was told today and saves at once, with **Undo** for 10 seconds.
+
+## Change several follow-ups at once
+
+Select rows with Ctrl or Shift. While two or more are selected, the filter bar becomes a bar with **Mark Site Told (n)**, **Assign…** and **Set Severity**, and **Clear** to drop the selection. Each saves every selected follow-up at once, with **Undo** for 10 seconds.
 
 ## Retest the failures
 
-Retests are started from the unit's **Test Results** tab in the Equipment Manager: select the failed test, open the **...** button and choose **Retest failed tests**, which re-runs only the failed tests. The retest is linked here and the status changes to Open · retested. See [Equipment Manager](equipment-manager.md).
+In the side sheet, **Open Failed Test** opens the failed test on the unit's Tests tab in the Site Workspace. Retests re-run only the failed tests (**Retest failed tests**, see [Equipment Manager](equipment-manager.md)); the retest is linked here and the status changes to Open · retested. **Log Service Call…** (Ctrl+N) adds the service call that fixes the follow-up.
 
 ## Resolve a follow-up
 
 1. Select the open follow-up.
-2. Describe what was done and the retest result in **Resolution**.
-3. Click **Resolve**.
+2. Click **Resolve…** at the foot of the sheet and describe what was done and the retest result.
+3. Click **Resolve**. The follow-up leaves the open list; **Undo** opens it again for 10 seconds.
 
 ## Link an artifact record
 
@@ -40,7 +50,7 @@ An artifact record is an image series saved against the unit to document a probl
 1. Select the follow-up. Under ARTIFACT RECORDS, the unit's unlinked artifact records appear in a drop-down.
 2. Choose one and click **Link artifact record**.
 3. Use **Open** to view a linked record, or **Unlink** to remove the link.
-4. The **Images** column in the list counts the linked records.
+4. **Images** at the top of the sheet counts the linked records.
 
 ## Messages and problems
 
@@ -48,8 +58,9 @@ An artifact record is an image series saved against the unit to document a probl
 |---|---|---|
 | That is not a date. Type it as yyyy-mm-dd or pick it from the calendar. | A typed date could not be read. | Pick the date from the calendar, or clear the box. |
 | Describe how the fault was fixed (for example: 'Collimator recalibrated by service; retest passed'). | Resolution is empty. | Describe the fix, then click Resolve. |
-| Follow-up saved / Follow-up resolved | Done. | None. |
-| That issue is already resolved or no longer exists. | Someone else resolved it, or it was removed. | Click the reload button. |
+| Follow-up saved / Follow-up resolved / Marked 3 follow-ups site told | Done. | None, or Undo within 10 seconds. |
+| That issue is already resolved or no longer exists. | Someone else resolved it, or it was removed. | Reload (F5, or Reload in the ⋯ menu). |
+| No follow-ups match the filters | The filters or the site hide every follow-up. | Click **Clear all**. |
 | No artifact records linked. Save one from the DICOM Viewer (Save to unit…, Artifact record) and link it here. | The follow-up has no artifact records. | Save one from the viewer first. |
 | Artifact record linked to the follow-up. / Artifact record unlinked. | Done. | None. |
 | This test is signed. Enter an amendment reason to change its images. | Linking would change the images of a signed test. | Make the change from the testing dialog with an amendment reason. |

@@ -194,11 +194,10 @@ public class CorrectiveLoopTests
 
     private static IssueRow FindRow(FollowUpsViewModel page, int issueId)
     {
-        page.IsTimeline = true;   // the timeline holds open and resolved follow-ups alike
-        page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Resolved));
+        page.Filters.Chip(FollowUpsViewModel.ResolvedChip)!.IsActive = true;   // resolved follow-ups are read when asked for
         var resolved = page.Items.FirstOrDefault(r => r.Issue.Id == issueId);
         if (resolved is not null) return resolved;
-        page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Open));
+        page.Filters.Chip(FollowUpsViewModel.ResolvedChip)!.IsActive = false;
         return page.Items.Single(r => r.Issue.Id == issueId);
     }
 }

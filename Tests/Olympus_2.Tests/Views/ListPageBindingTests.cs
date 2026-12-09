@@ -107,31 +107,7 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Follow_ups_follows_the_list_page_pattern_and_every_action_is_still_bound()
-    {
-        using var db = TestDatabase.Create();
-        SignInPhysicist();
-        try
-        {
-            var page = new FollowUpsViewModel();
-            var view = new FollowUpsView { DataContext = page };
-            var window = Host(view);
-            try
-            {
-                AssertListPagePattern(view, "Open");   // the inbox list is titled by its folder
-                AssertBound(BoundCommands(view),
-                    ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand),
-                    ("Mark Site Told", page.MarkSiteToldCommand), ("Save Details", page.SaveDetailsCommand),
-                    ("Hide Insights", page.ToggleInsightsCommand), ("Close details", page.CloseDetailsCommand),
-                    ("Resolve", page.ResolveCommand), ("Link artifact record", page.LinkArtifactCommand));
-            }
-            finally { window.Close(); }
-        }
-        finally { GlobalConfig.currentUser = null; }
-    }
-
-    [AvaloniaFact]
-    public void Follow_ups_detail_pane_is_pushed_in_beside_the_list_only_while_a_follow_up_is_selected()
+    public void Follow_ups_is_a_lens_with_a_page_header_and_filter_bar_and_every_action_is_still_bound()
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
@@ -146,17 +122,47 @@ public class ListPageBindingTests
             var window = Host(view);
             try
             {
-                Border Pane() => view.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("DetailPane"));
-                Assert.False(Pane().IsEffectivelyVisible);   // never an empty "Select a follow-up" panel
+                Assert.Equal("Follow-ups", view.GetVisualDescendants().OfType<Olympus_2.Controls.PageHeader>().Single().Title);
+                Assert.Single(view.GetVisualDescendants().OfType<Olympus_2.Controls.FilterBar>());
+                AssertBound(BoundCommands(view), ("Insights", page.ToggleInsightsCommand), ("Sort headings", page.SortByCommand),
+                    ("Open in Site Workspace (row)", page.OpenInSiteWorkspaceCommand));
+
+                page.Selected = page.Items.Single();
+                Dispatcher.UIThread.RunJobs();
+                AssertBound(BoundCommands(view), ("Save", page.SaveCommand), ("Today", page.ToldTodayCommand));
+            }
+            finally { window.Close(); }
+        }
+        finally { GlobalConfig.currentUser = null; }
+    }
+
+    [AvaloniaFact]
+    public void Follow_ups_side_sheet_is_pushed_in_beside_the_list_only_while_a_follow_up_is_selected()
+    {
+        using var db = TestDatabase.Create();
+        var (_, unit) = db.AddSiteAndUnit();
+        var session = Olympus_2.Tests.Integration.TestingTestData.CompleteSession(unit, new System.DateTime(2026, 11, 2));
+        session.Results[0].Status = TestStatus.Fail;
+        TestIssues.OpenForFailures(session, System.DateTime.UtcNow);
+        SignInPhysicist();
+        try
+        {
+            var page = new FollowUpsViewModel();
+            var view = new FollowUpsView { DataContext = page };
+            var window = Host(view);
+            try
+            {
+                var sheet = view.GetVisualDescendants().OfType<Olympus_2.Controls.SideSheet>().Single();
+                Assert.False(sheet.IsOpen);   // never an empty "Select a follow-up" panel
 
                 page.Selected = page.Items.Single();
                 Dispatcher.UIThread.RunJobs();
 
-                var pane = Pane();
-                Assert.True(pane.IsEffectivelyVisible);
-                var list = view.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("Panel") && b.IsEffectivelyVisible
-                    && !b.Classes.Contains("DetailPane") && b.Bounds.Height > pane.Bounds.Height / 2);
-                Assert.True(list.Bounds.Right <= pane.Bounds.Left, "the pane pushes the list narrower, never over it");
+                Assert.True(sheet.IsOpen);
+                var list = view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "FollowUpList");
+                Assert.True(list.Bounds.Width > 0);
+                Assert.True(Avalonia.VisualExtensions.TranslatePoint(list, new Avalonia.Point(list.Bounds.Width, 0), view)!.Value.X
+                            <= Avalonia.VisualExtensions.TranslatePoint(sheet, new Avalonia.Point(0, 0), view)!.Value.X + 1, "the sheet pushes the list narrower, never over it");
             }
             finally { window.Close(); }
         }

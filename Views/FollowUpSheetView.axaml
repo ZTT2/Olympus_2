@@ -1,0 +1,179 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:FollowUpsViewModel"
+             x:Class="Olympus_2.Views.FollowUpSheetView">
+    <!-- The follow-up side sheet's body (FUP-05): pills and the hand-offs, key figures, the fields Save keeps (Severity, Responsible with
+         the recent names, Site told with Today), service call and site response, artifact records, history. Shared so the Site
+         Workspace can show the same sheet (SWS-01). -->
+    <UserControl.Styles>
+        <Style Selector="Border.HistoryDot">
+            <Setter Property="Width" Value="{DynamicResource SpaceSm}" />
+            <Setter Property="Height" Value="{DynamicResource SpaceSm}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource MutedForegroundColor}" />
+        </Style>
+        <Style Selector="Border.HistoryDot.Told"><Setter Property="Background" Value="{DynamicResource InfoColor}" /></Style>
+        <Style Selector="Border.HistoryDot.Assigned"><Setter Property="Background" Value="{DynamicResource AccentColor}" /></Style>
+        <Style Selector="Border.HistoryDot.Retested"><Setter Property="Background" Value="{DynamicResource WarningColor}" /></Style>
+        <Style Selector="Border.HistoryDot.Resolved"><Setter Property="Background" Value="{DynamicResource SuccessColor}" /></Style>
+        <Style Selector="Border.HistoryDot.Service"><Setter Property="Background" Value="{DynamicResource ForegroundColor}" /></Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <!-- Pills, then the hand-offs: the unit's Follow-ups tab in the Site Workspace (Ctrl+Enter) and the failed test (FUP-04, FUP-07) -->
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <controls:StatusPill Tone="{Binding Selected.SeverityTone}" Text="{Binding Selected.Issue.Severity}" />
+            <controls:StatusPill Tone="{Binding Selected.StatusTone}" Text="{Binding Selected.Status}" />
+            <controls:StatusPill Tone="Warn" Text="Not told" IsVisible="{Binding ShowSiteNotToldCallout}" />
+        </StackPanel>
+        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+            <Button x:Name="SheetOpenInHub" Classes="Secondary" IsVisible="{Binding CanOpenInSiteWorkspace}"
+                    Command="{Binding OpenInSiteWorkspaceCommand}" ToolTip.Tip="Open on the unit's Follow-ups tab in the Site Workspace (Ctrl+Enter)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Hospital" />
+                    <TextBlock Text="Open in Site Workspace" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="SheetOpenFailedTest" Classes="Ghost" IsVisible="{Binding CanOpenFailedTest}" Command="{Binding OpenFailedTestCommand}"
+                    ToolTip.Tip="Open the failed test on the unit's Tests tab in the Site Workspace, to retest the failed items">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="FlaskConical" />
+                    <TextBlock Text="Open Failed Test" />
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+
+        <!-- Key figures -->
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                <TextBlock Classes="FieldLabel" Text="Age" />
+                <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Selected.DaysOpen, StringFormat='{}{0} days'}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                <TextBlock Classes="FieldLabel" Text="Opened" />
+                <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Selected.Opened}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
+                <TextBlock Classes="FieldLabel" Text="Images" />
+                <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Selected.ImagesText}" />
+            </StackPanel>
+        </Grid>
+
+        <controls:Banner Tone="Warn" Text="{Binding NotToldNotice}" ActionText="{Binding MarkSiteToldLabel}" ActionCommand="{Binding MarkSiteToldCommand}" />
+
+        <!-- The fields Save keeps (Ctrl+S) -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="DETAILS" />
+            <ComboBox x:Name="SeverityBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Severity" IsEnabled="{Binding CanChange}"
+                      ItemsSource="{Binding Severities}" SelectedItem="{Binding Severity}" />
+            <TextBox x:Name="ResponsibleBox" shadUi:ControlAssist.Label="Responsible" IsReadOnly="{Binding !CanChange}"
+                     PlaceholderText="e.g. service engineer, site contact" Text="{Binding Responsible}" />
+            <ItemsControl ItemsSource="{Binding KnownResponsibles}" IsVisible="{Binding CanChange}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Button Classes="Ghost" Content="{Binding}" ToolTip.Tip="Make this person responsible (Save keeps it)"
+                                Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).UseResponsibleCommand}"
+                                CommandParameter="{Binding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <controls:DateField Grid.Column="0" Label="Site told on" IsReadOnly="{Binding !CanChange}" SelectedDate="{Binding NotifiedDate}" />
+                <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Bottom" IsEnabled="{Binding CanChange}" Content="Today"
+                        Command="{Binding ToldTodayCommand}" ToolTip.Tip="The site was told today (Save keeps it)" />
+            </Grid>
+        </StackPanel>
+
+        <!-- Service call and the site's answer -->
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
+            <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Service call" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.ServiceCallText}" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Site response" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.SiteResponseText}" />
+        </Grid>
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="ARTIFACT RECORDS" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasLinkedArtifacts}"
+                       Text="No artifact records linked. Save one from the DICOM Viewer (Save to unit…, Artifact record) and link it here." />
+            <ItemsControl ItemsSource="{Binding LinkedArtifacts}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="img:ImageSeries">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Classes="Body" Text="{Binding Description}" TextWrapping="Wrap" />
+                                <TextBlock Classes="Caption">
+                                    <TextBlock.Text>
+                                        <MultiBinding StringFormat="{}{0} · {1} images">
+                                            <Binding Path="ScanSetting" />
+                                            <Binding Path="ImageCount" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Secondary"
+                                    Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenArtifactCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Eye" />
+                                    <TextBlock Text="Open" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Classes="Ghost"
+                                    IsVisible="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanEdit}"
+                                    Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).UnlinkArtifactCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Unlink" />
+                                    <TextBlock Text="Unlink" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanLinkArtifact}">
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ArtifactCandidates}"
+                          SelectedItem="{Binding SelectedArtifactCandidate}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="img:ImageSeries">
+                            <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="1" Classes="Secondary" Command="{Binding LinkArtifactCommand}"
+                        ToolTip.Tip="Link this artifact record of the unit to the follow-up">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Layers" />
+                        <TextBlock Text="Link artifact record" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="HISTORY" />
+            <ItemsControl ItemsSource="{Binding History}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:FollowUpHistoryEntry">
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                            <Border Grid.Column="0" Classes="HistoryDot" Classes.Told="{Binding IsTold}" Classes.Assigned="{Binding IsAssigned}"
+                                    Classes.Retested="{Binding IsRetested}" Classes.Resolved="{Binding IsResolved}"
+                                    Classes.Service="{Binding IsService}" />
+                            <TextBlock Grid.Column="1" Classes="Caption" MinWidth="{DynamicResource ReadingsCellWidth}" Text="{Binding When}" />
+                            <TextBlock Grid.Column="2" Classes="Body" TextWrapping="Wrap" Text="{Binding What}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
