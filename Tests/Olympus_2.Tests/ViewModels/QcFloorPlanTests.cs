@@ -224,12 +224,15 @@ public class QcFloorPlanTests
                 Assert.True(page.IsHealthTab);
                 var site = page.HealthRings[0];
                 Assert.NotNull(site.Share);
-                Assert.Equal(7, page.WeekDays.Count);
-                Assert.Equal(QcDayGrid.FourWeeks, page.MonthDays.Count);
-                Assert.Contains(page.WeekDays, d => d.IsToday);
+                Assert.Empty(page.WeekDays);    // QC-09: the calendars are built the first time Week or Month opens
+                Assert.Empty(page.MonthDays);
 
                 page.ShowOverviewTabCommand.Execute(QcOverviewTab.Week);
                 Assert.True(page.IsWeekTab);
+                Assert.Equal(1, page.OverviewTabIndex);
+                Assert.Equal(7, page.WeekDays.Count);
+                Assert.Equal(QcDayGrid.FourWeeks, page.MonthDays.Count);
+                Assert.Contains(page.WeekDays, d => d.IsToday);
                 page.ShowOverviewTabCommand.Execute(QcOverviewTab.Week);
                 Assert.False(page.IsOverviewOpen);   // the open tab again folds the panel
                 Assert.False(string.IsNullOrEmpty(page.OverviewSummary));

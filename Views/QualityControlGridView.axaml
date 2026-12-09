@@ -53,7 +53,7 @@
             controls:ListShortcuts.EditCommand="{Binding EditCheckCommand}"
             controls:ListShortcuts.OpenCommand="{Binding EditCheckCommand}"
             controls:ListShortcuts.ReloadCommand="{Binding LoadUnitsCommand}">
-        <Grid RowDefinitions="Auto,Auto,*">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
             <Border Grid.Row="0" Classes="PanelHeader">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                     <!-- Every unit: the title and how to use the grid -->
@@ -234,6 +234,46 @@
                     </StackPanel>
                 </Button>
             </StackPanel>
+            <!-- The key of the marks (QC-07): one line of S5 pills under the grid, each with the mark's own icon -->
+            <WrapPanel x:Name="Legend" Grid.Row="3" Margin="{DynamicResource SectionPadding}" ItemSpacing="{DynamicResource SpaceSm}"
+                       LineSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding !HasNoSite}">
+                <Border Classes="Pill Ok">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <controls:QcMarkIcon Mark="Pass" />
+                        <TextBlock VerticalAlignment="Center" Text="Pass" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Pill Bad">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <controls:QcMarkIcon Mark="Fail" />
+                        <TextBlock VerticalAlignment="Center" Text="{Binding Words.OutOfLimit}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Pill Neutral">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <controls:QcMarkIcon Mark="Recorded" />
+                        <TextBlock VerticalAlignment="Center" Text="{Binding Words.Recorded}" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Pill Warn">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <controls:QcMarkIcon Mark="Missed" />
+                        <TextBlock VerticalAlignment="Center" Text="Missed" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Pill Info">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <controls:QcMarkIcon Mark="Due" />
+                        <TextBlock VerticalAlignment="Center" Text="Due" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="Pill Neutral">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <controls:QcMarkIcon Mark="NoRecord" />
+                        <TextBlock VerticalAlignment="Center" Text="No record" />
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
         </Grid>
     </Border>
 </UserControl>

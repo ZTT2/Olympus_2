@@ -56,8 +56,57 @@ public partial class QualityControlViewModel
     /// <summary>The overview panel shows its tab; folded, it is a one-line summary.</summary>
     [ObservableProperty] private bool _isOverviewOpen = true;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsHealthTab), nameof(IsWeekTab), nameof(IsMonthTab))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsHealthTab), nameof(IsWeekTab), nameof(IsMonthTab), nameof(OverviewTabIndex))]
     private QcOverviewTab _overviewTab = QcOverviewTab.Health;
+
+    /// <summary>The Week and Month calendars have been opened once: until then they are not built (QC-09).</summary>
+    private bool _calendarOpened;
+
+    partial void OnOverviewTabChanged(QcOverviewTab value)
+    {
+        if (value == QcOverviewTab.Health || _calendarOpened) return;
+        _calendarOpened = true;
+        RebuildCalendar();
+        OnPropertyChanged(nameof(WeekTitle));
+    }
+
+    /// <summary>The overview's tabs (S6, QC-07): Health, Week, Month. Picking one opens a folded overview.</summary>
+    public int OverviewTabIndex
+    {
+        get => (int)OverviewTab;
+        set
+        {
+            if (value is < 0 or > (int)QcOverviewTab.Month) return;
+            OverviewTab = (QcOverviewTab)value;
+            IsOverviewOpen = true;
+        }
+    }
+
+    /// <summary>The view switch (QC-07, a Segmented control): the floor plan is shown.</summary>
+    public bool IsFloorPlanChecked
+    {
+        get => IsFloorPlanView;
+        set
+        {
+            if (value) SiteView = QcSiteView.FloorPlan;
+        }
+    }
+
+    /// <summary>The view switch: the model families are shown.</summary>
+    public bool IsFamiliesChecked
+    {
+        get => IsFamiliesView;
+        set
+        {
+            if (value) SiteView = QcSiteView.ModelFamilies;
+        }
+    }
+
+    partial void OnSiteViewChanged(QcSiteView value)
+    {
+        OnPropertyChanged(nameof(IsFloorPlanChecked));
+        OnPropertyChanged(nameof(IsFamiliesChecked));
+    }
 
     public bool IsHealthTab => OverviewTab == QcOverviewTab.Health;
     public bool IsWeekTab => OverviewTab == QcOverviewTab.Week;
@@ -105,7 +154,7 @@ public partial class QualityControlViewModel
     }
 
     /// <summary>The day the floor plan shows; null for today. Picked in the week or month calendar.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsShowingPastDay), nameof(ShownDayText))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsShowingPastDay), nameof(ShownDayText), nameof(ShownDayChip))]
     private DateTime? _focusDay;
 
     partial void OnFocusDayChanged(DateTime? value)
@@ -121,6 +170,9 @@ public partial class QualityControlViewModel
     public bool IsShowingPastDay => FocusDay is { } d && d.Date != GridToday.Date;
 
     public string ShownDayText => $"Showing the site as it was on {ShownDay:dddd d MMMM}";
+
+    /// <summary>The removable chip for a past day (QC-07): "Showing Tue 1 Dec"; its × goes back to today.</summary>
+    public string ShownDayChip => $"Showing {ShownDay:ddd d MMM}";
 
     [RelayCommand]
     private void BackToToday() => FocusDay = null;
@@ -215,7 +267,7 @@ public partial class QualityControlViewModel
 
     private void RebuildCalendar()
     {
-        if (_site is not { } site)
+        if (_site is not { } site || !_calendarOpened)
         {
             WeekDays.Clear();
             MonthDays.Clear();

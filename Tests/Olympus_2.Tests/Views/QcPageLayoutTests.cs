@@ -289,7 +289,7 @@ public class QcPageLayoutTests
                 Assert.True(Named<Control>(view, "HealthArea").IsEffectivelyVisible);
                 Assert.NotEmpty(view.GetVisualDescendants().OfType<QcRing>());
 
-                Named<Button>(view, "WeekTab").Command!.Execute(QcOverviewTab.Week);
+                Named<TabItem>(view, "WeekTab").IsSelected = true;   // QC-07: the overview's tabs are a TabControl
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(Named<Control>(view, "WeekArea").IsEffectivelyVisible);
                 Assert.False(Named<Control>(view, "HealthArea").IsEffectivelyVisible);
