@@ -31,6 +31,7 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
         _newStudy = newStudy;
         _notify = notify;
         _dialog = dialog;
+        InitFilters();
         Reload();
     }
 
@@ -84,21 +85,27 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
     private void ApplyUnits(List<SimulatedUnitRow> rows)
     {
         var keep = SelectedUnit is { } s ? (s.Saved?.Id, s.Definition.KeyAtVersion) : ((int?)null, (string?)null);
-        Units.ReplaceAll(rows);
+        _all = rows;
+        ApplyFilter();
         // The unit selected before, or the first one (as the Phantoms tab does, A24-14), so the preview pane is never empty when units exist.
-        SelectedUnit = rows.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2))
-                       ?? rows.FirstOrDefault();
+        SelectedUnit = Units.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2))
+                       ?? Units.FirstOrDefault();
         OnPropertyChanged(nameof(UnitSummary));
+        OnPropertyChanged(nameof(TotalCount));
     }
 
     /// <summary>Selects the saved simulated unit <paramref name="unitId"/>.</summary>
-    public void Select(int unitId) => SelectedUnit = Units.FirstOrDefault(r => r.Saved?.Id == unitId) ?? SelectedUnit;
+    public void Select(int unitId)
+    {
+        if (Units.All(r => r.Saved?.Id != unitId) && _all.Any(r => r.Saved?.Id == unitId)) Filters.ClearAll();
+        SelectedUnit = Units.FirstOrDefault(r => r.Saved?.Id == unitId) ?? SelectedUnit;
+    }
 
     /// <summary>New Simulated Unit: the dialog, starting from the selected unit (or the generic CT), saved as a new unit of yours.</summary>
     [RelayCommand]
     private void NewUnit()
     {
-        var start = SelectedUnit ?? Units.FirstOrDefault(u => u.Definition.Key == StarterUnitKey) ?? Units.FirstOrDefault();
+        var start = SelectedUnit ?? _all.FirstOrDefault(u => u.Definition.Key == StarterUnitKey) ?? _all.FirstOrDefault();
         if (start is null) return;
         Show(new EditSimulatedUnitViewModel(_dialog, start.Definition, start.Physics, saved: null, isNew: true));
     }

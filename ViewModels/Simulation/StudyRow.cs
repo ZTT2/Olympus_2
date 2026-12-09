@@ -68,10 +68,18 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
 
     /// <summary>The middle slice of the default reconstruction (40 px in the row), or null (the row shows the flask icon).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasThumbnail), nameof(ThumbnailName))]
+    [NotifyPropertyChangedFor(nameof(HasThumbnail), nameof(ThumbnailName), nameof(ShowsPlaceholderIcon))]
     private Bitmap? _thumbnail;
 
     public bool HasThumbnail => Thumbnail is not null;
+
+    /// <summary>The thumbnail is being drawn (SRD-04): the row shows a skeleton tile in its place.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPlaceholderIcon))]
+    private bool _isThumbnailPending;
+
+    /// <summary>No picture and none on its way: the flask icon.</summary>
+    public bool ShowsPlaceholderIcon => !HasThumbnail && !IsThumbnailPending;
 
     /// <summary>Text the Studies filter matches: the name, phantom, simulated unit and state.</summary>
     public bool Matches(string filter) =>

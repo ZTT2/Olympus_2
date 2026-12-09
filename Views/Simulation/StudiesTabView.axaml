@@ -8,9 +8,10 @@
              x:DataType="vm:StudiesTabViewModel"
              x:Class="Olympus_2.Views.Simulation.StudiesTabView">
 
-    <!-- The Studies tab (plan §3.3): the list (toolbar New Study · filter · divider · Delete; worklist rows; the storage
+    <!-- The Studies tab (plan §3.3): the list (the filter bar; worklist rows with Open and ⋯ at the end of the selected row; the storage
          footer) and the preview pane (one live pane, recipe, key facts, reconstructions, Open). First run, filtered
-         empty and load error are separate states. Ctrl+N New Study, Enter Open, Delete, F5, Ctrl+F (ListShortcuts). -->
+         empty and load error are separate states. New Study is the page header's Primary (SRD-01). Enter Open, Delete, Ctrl+D Duplicate,
+         F5, Ctrl+F (ListShortcuts). -->
     <Grid RowDefinitions="Auto,*" Margin="{DynamicResource UnitTabInset}">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
@@ -21,40 +22,12 @@
                     controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
                     controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
                     controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}"
-                    controls:ListShortcuts.FilterBox="{Binding #StudyFilter}">
+                    controls:ListShortcuts.FilterBox="{Binding #Filters}">
                 <Grid RowDefinitions="Auto,*,Auto">
-                    <Border Grid.Row="0" Classes="PanelHeader">
-                        <!-- The summary takes what is left and trims, so New Study, the filter and Delete always fit (narrow windows too);
-                             New Study hides while the list is empty, where the first-run state offers it. -->
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Studies" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding StudySummary}" />
-                            <Button x:Name="NewStudyButton" Grid.Column="2" Classes="Primary" Command="{Binding NewStudyCommand}" IsVisible="{Binding !HasNoStudies}"
-                                    ToolTip.Tip="Make a new simulated study (Ctrl+N)">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="Plus" />
-                                    <TextBlock Text="New Study" />
-                                </StackPanel>
-                            </Button>
-                            <TextBox x:Name="StudyFilter" Grid.Column="3" MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                     MaxWidth="{DynamicResource FilterBoxWidthWide}" VerticalContentAlignment="Center"
-                                     PlaceholderText="Filter studies" ToolTip.Tip="Filter by name, phantom, simulated unit or state" Text="{Binding FilterText, Mode=TwoWay}">
-                                <TextBox.InnerRightContent>
-                                    <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsFiltering}" />
-                                </TextBox.InnerRightContent>
-                            </TextBox>
-                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <Rectangle Classes="VDivider Toolbar" />
-                                <!-- The toolbar's Delete (plan §3.3: create · search · divider · Delete), labelled so it is not mistaken for clearing the filter -->
-                                <Button x:Name="DeleteStudyButton" Classes="Outline" Command="{Binding DeleteCommand}"
-                                        AutomationProperties.Name="Delete the selected study" ToolTip.Tip="Delete the selected study (Delete)">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Trash" />
-                                        <TextBlock Text="Delete Study" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </Grid>
+                    <!-- SRD-03: the standard filter bar (search, a chip per state with its count, Raw data not here) -->
+                    <Border Grid.Row="0" Classes="PanelBar Tools">
+                        <controls:FilterBar x:Name="Filters" State="{Binding Filters}" Watermark="Filter studies"
+                                            SearchTip="Filter by name, phantom, simulated unit or state (Ctrl+F)" />
                     </Border>
 
                     <ListBox x:Name="StudyList" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding Studies}"
@@ -62,11 +35,13 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:StudyRow">
                                 <Border Classes="WorklistRow">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <Border Classes="WorklistThumbnail" AutomationProperties.Name="{Binding ThumbnailName}">
                                             <Panel>
+                                                <!-- SRD-04: a skeleton tile while the thumbnail is being drawn -->
+                                                <controls:Skeleton IsActive="{Binding IsThumbnailPending}" />
                                                 <LucideIcon Kind="FlaskConical" Size="{DynamicResource IconSizeMd}"
-                                                            Foreground="{DynamicResource MutedColor}" IsVisible="{Binding !HasThumbnail}"
+                                                            Foreground="{DynamicResource MutedColor}" IsVisible="{Binding ShowsPlaceholderIcon}"
                                                             HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" IsVisible="{Binding HasThumbnail}" />
                                             </Panel>
@@ -75,16 +50,16 @@
                                             <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
                                             <TextBlock Classes="Secondary" Text="{Binding Detail}" />
                                         </StackPanel>
-                                        <Border Grid.Column="2" Classes="StatusBadge" Classes.Neutral="{Binding Chip.IsNeutral}"
-                                                Classes.Info="{Binding Chip.IsInfo}" Classes.Pass="{Binding Chip.IsPass}"
-                                                Classes.Warning="{Binding Chip.IsWarning}" Classes.Fail="{Binding Chip.IsFail}"
+                                        <Border Grid.Column="2" Classes="Pill" Classes.Neutral="{Binding Chip.IsNeutral}"
+                                                Classes.Info="{Binding Chip.IsInfo}" Classes.Ok="{Binding Chip.IsPass}"
+                                                Classes.Warn="{Binding Chip.IsWarning}" Classes.Bad="{Binding Chip.IsFail}"
                                                 AutomationProperties.Name="{Binding Chip.Label, StringFormat='Status: {0}'}">
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                 <LucideIcon Kind="{Binding Chip.Icon}" />
                                                 <TextBlock Text="{Binding Chip.Label}" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Grid.Column="3" Classes="StatusBadge Neutral" IsVisible="{Binding RawDataNotOnThisComputer}"
+                                        <Border Grid.Column="3" Classes="Pill Neutral" IsVisible="{Binding RawDataNotOnThisComputer}"
                                                 AutomationProperties.Name="{x:Static vm:StudyRow.RawDataNotOnThisComputerText}"
                                                 ToolTip.Tip="Its reconstructions open; a new reconstruction needs Acquire Again">
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -93,6 +68,29 @@
                                             </StackPanel>
                                         </Border>
                                         <TextBlock Grid.Column="4" Classes="Secondary" VerticalAlignment="Center" Text="{Binding Created}" />
+                                        <!-- SRD-02: Open and ⋯ at the end of the selected row (the same entries as the preview pane's ⋯) -->
+                                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
+                                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected, FallbackValue=False}"
+                                                    DataContext="{Binding $parent[ListBox].DataContext}" x:DataType="vm:StudiesTabViewModel">
+                                            <Button Classes="Ghost" Content="Open" Command="{Binding OpenCommand}" ToolTip.Tip="Open the study (Enter)" />
+                                            <Button Classes="Ghost IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions for this study">
+                                                <LucideIcon Kind="Ellipsis" />
+                                                <Button.Flyout>
+                                                    <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                                        <Border Classes="DropdownSurface">
+                                                            <ItemsControl ItemsSource="{Binding MoreEntries}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:StudyMenuEntry">
+                                                                        <Button Classes="Ghost PresetRow" Classes.Destructive="{Binding IsDestructive}"
+                                                                                Command="{Binding Command}" Content="{Binding Header}" />
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </Border>
+                                                    </Flyout>
+                                                </Button.Flyout>
+                                            </Button>
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -129,7 +127,7 @@
                         </StackPanel.IsVisible>
                         <LucideIcon Kind="Search" />
                         <TextBlock Text="No studies match the filter" />
-                        <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
+                        <Button Classes="Secondary" HorizontalAlignment="Center" Command="{Binding ClearFilterCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="X" />
                                 <TextBlock Text="Clear Filter" />
@@ -141,8 +139,8 @@
                     <Border x:Name="StorageFooter" Grid.Row="2" Classes="SectionFooter">
                         <StackPanel Spacing="{DynamicResource SpaceSm}">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <TextBlock x:Name="StorageLine" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StorageText}" />
-                                <Button x:Name="DeleteRawDataButton" Grid.Column="1" Classes="Outline" Command="{Binding DeleteRawDataCommand}"
+                                <TextBlock x:Name="StorageLine" Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StorageText}" />
+                                <Button x:Name="DeleteRawDataButton" Grid.Column="1" Classes="Secondary" Command="{Binding DeleteRawDataCommand}"
                                         ToolTip.Tip="Delete the selected study's raw data from this computer; its reconstructions stay">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="HardDrive" />
@@ -172,7 +170,7 @@
                     </StackPanel>
 
                     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding HasSelectedStudy}">
-                        <Border Grid.Row="0" Classes="PanelHeader">
+                        <Border Grid.Row="0" Classes="PanelBar">
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock x:Name="PreviewName" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding SelectedStudy.Name, FallbackValue=''}" />
                                 <TextBlock x:Name="PreviewRecipe" Classes="Secondary" TextWrapping="Wrap" Text="{Binding SelectedStudy.SubtitleText, FallbackValue=''}" />
@@ -196,7 +194,7 @@
                                 </Border>
 
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="KEY FACTS" />
+                                    <TextBlock Classes="SectionLabel" Text="KEY FACTS" />
                                     <Rectangle Classes="HDivider" />
                                     <ItemsControl x:Name="PreviewFacts" ItemsSource="{Binding SelectedStudy.Facts, FallbackValue={x:Null}}">
                                         <ItemsControl.ItemTemplate>
@@ -211,7 +209,7 @@
                                 </StackPanel>
 
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="RECONSTRUCTIONS" />
+                                    <TextBlock Classes="SectionLabel" Text="RECONSTRUCTIONS" />
                                     <Rectangle Classes="HDivider" />
                                     <ItemsControl ItemsSource="{Binding SelectedStudy.ReconstructionNames, FallbackValue={x:Null}}">
                                         <ItemsControl.ItemTemplate>
@@ -220,7 +218,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Classes="Hint" Text="None yet: Acquire makes the first one."
+                                    <TextBlock Classes="Caption" Text="None yet: Acquire makes the first one."
                                                IsVisible="{Binding !SelectedStudy.HasReconstructions, FallbackValue=False}" />
                                 </StackPanel>
                             </StackPanel>
@@ -229,14 +227,14 @@
                         <!-- Open (Primary) · ⋯ (Reconstruct…, Export DICOM…, Open in DICOM Viewer, Duplicate, Delete; plan §3.3) -->
                         <Border Grid.Row="2" Classes="SectionFooter">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource SpaceSm}">
-                                <Button x:Name="PreviewOpenButton" Classes="Primary" Command="{Binding OpenCommand}"
+                                <Button x:Name="PreviewOpenButton" Classes="Secondary" Command="{Binding OpenCommand}"
                                         ToolTip.Tip="Open the selected study (Enter)">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="FolderOpen" />
                                         <TextBlock Text="Open" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="PreviewMoreButton" Classes="Outline IconButton" ToolTip.Tip="More actions"
+                                <Button x:Name="PreviewMoreButton" Classes="Secondary IconButton" ToolTip.Tip="More actions"
                                         AutomationProperties.Name="More actions for the selected study">
                                     <LucideIcon Kind="Ellipsis" />
                                     <Button.Flyout>

@@ -8,7 +8,7 @@
              x:DataType="vm:PhantomsTabViewModel"
              x:Class="Olympus_2.Views.Simulation.PhantomsTabView">
 
-    <!-- The Phantoms tab (plan §3.5): the list (toolbar Edit a Copy or Open by selection · divider · Delete; worklist rows with
+    <!-- The Phantoms tab (plan §3.5): the list (the filter bar; Open and ⋯ at the end of the selected row; worklist rows with
          an axial thumbnail, the source chip and the region count) and the preview pane (three slices, facts, the Primary).
          Enter runs the Primary, Delete deletes your own, F5 reloads (ListShortcuts). -->
     <Grid RowDefinitions="Auto,*" Margin="{DynamicResource UnitTabInset}">
@@ -17,28 +17,14 @@
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
             <Border x:Name="PhantomsPanel" Grid.Column="0" Classes="Panel"
                     controls:ListShortcuts.OpenCommand="{Binding PrimaryCommand}"
+                    controls:ListShortcuts.EditCommand="{Binding PrimaryCommand}"
+                    controls:ListShortcuts.FilterBox="{Binding #Filters}"
                     controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
                     controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
                 <Grid RowDefinitions="Auto,*">
-                    <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Phantoms" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding PhantomSummary}" />
-                            <Button x:Name="PhantomPrimaryButton" Grid.Column="3" Classes="Primary" Command="{Binding PrimaryCommand}"
-                                    ToolTip.Tip="{Binding PrimaryTip}">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="Copy" />
-                                    <TextBlock Text="{Binding PrimaryLabel}" />
-                                </StackPanel>
-                            </Button>
-                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <Rectangle Classes="VDivider Toolbar" />
-                                <Button x:Name="DeletePhantomButton" Classes="Outline IconButton" Command="{Binding DeleteCommand}"
-                                        ToolTip.Tip="Delete your selected phantom (Delete)">
-                                    <LucideIcon Kind="Trash" />
-                                </Button>
-                            </StackPanel>
-                        </Grid>
+                    <!-- SRD-03: the standard filter bar (search, Built-in and Mine with their counts) -->
+                    <Border Grid.Row="0" Classes="PanelBar Tools">
+                        <controls:FilterBar x:Name="Filters" State="{Binding Filters}" Watermark="Filter phantoms" SearchTip="Filter by name, kind or source (Ctrl+F)" />
                     </Border>
 
                     <ListBox x:Name="PhantomList" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding Phantoms}"
@@ -46,7 +32,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:PhantomRow">
                                 <Border Classes="WorklistRow">
-                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <Border Classes="WorklistThumbnail" AutomationProperties.Name="{Binding ThumbnailName}">
                                             <Panel>
                                                 <LucideIcon Kind="Shapes" Size="{DynamicResource IconSizeMd}" Foreground="{DynamicResource MutedColor}"
@@ -58,15 +44,32 @@
                                             <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
                                             <TextBlock Classes="Secondary" Text="{Binding Kind}" />
                                         </StackPanel>
-                                        <Border Grid.Column="2" Classes="StatusBadge" Classes.Neutral="{Binding IsBuiltIn}" Classes.Accent="{Binding !IsBuiltIn}"
+                                        <!-- SRD-02: built-in rows carry a neutral pill; your own carry none -->
+                                        <Border Grid.Column="2" Classes="Pill Neutral" IsVisible="{Binding IsBuiltIn}"
                                                 VerticalAlignment="Center" AutomationProperties.Name="{Binding Source, StringFormat='Source: {0}'}">
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                <LucideIcon Kind="Lock" IsVisible="{Binding IsBuiltIn}" />
-                                                <LucideIcon Kind="User" IsVisible="{Binding !IsBuiltIn}" />
+                                                <LucideIcon Kind="Lock" />
                                                 <TextBlock Text="{Binding Source}" />
                                             </StackPanel>
                                         </Border>
                                         <TextBlock Grid.Column="3" Classes="Secondary" VerticalAlignment="Center" Text="{Binding RegionsText}" />
+                                        <!-- SRD-02: {Binding PrimaryLabel} and ⋯ at the end of the selected row -->
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
+                                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected, FallbackValue=False}"
+                                                    DataContext="{Binding $parent[ListBox].DataContext}" x:DataType="vm:PhantomsTabViewModel">
+                                            <Button Classes="Ghost" Command="{Binding PrimaryCommand}" ToolTip.Tip="Open the phantom, or edit a copy of a built-in (Enter, F2)">
+                                                <TextBlock Text="{Binding PrimaryLabel}" />
+                                            </Button>
+                                            <Button Classes="Ghost IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
+                                                <LucideIcon Kind="Ellipsis" />
+                                                <Button.Flyout>
+                                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                            <MenuItem Header="New Phantom from Selected" Command="{Binding NewFromSelectedCommand}" />
+                                                            <MenuItem Header="Delete" Command="{Binding DeleteCommand}" Classes="Destructive" />
+                                                    </MenuFlyout>
+                                                </Button.Flyout>
+                                            </Button>
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -85,7 +88,7 @@
                     </StackPanel>
 
                     <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding HasSelectedPhantom}">
-                        <Border Grid.Row="0" Classes="PanelHeader">
+                        <Border Grid.Row="0" Classes="PanelBar">
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock x:Name="PhantomPreviewName" Classes="PanelTitle" TextWrapping="Wrap"
                                            Text="{Binding SelectedPhantom.Name, FallbackValue=''}" />
@@ -102,21 +105,21 @@
                                                 AutomationProperties.Name="Axial slice of the selected phantom">
                                             <Image Source="{Binding AxialImage}" Stretch="Uniform" />
                                         </Border>
-                                        <TextBlock Classes="Hint" HorizontalAlignment="Center" Text="Axial" />
+                                        <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="Axial" />
                                     </StackPanel>
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <Border Classes="WorklistThumbnail" Width="NaN" Height="{DynamicResource PhotoSizeSmall}"
                                                 AutomationProperties.Name="Coronal slice of the selected phantom">
                                             <Image Source="{Binding CoronalImage}" Stretch="Uniform" />
                                         </Border>
-                                        <TextBlock Classes="Hint" HorizontalAlignment="Center" Text="Coronal" />
+                                        <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="Coronal" />
                                     </StackPanel>
                                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                                         <Border Classes="WorklistThumbnail" Width="NaN" Height="{DynamicResource PhotoSizeSmall}"
                                                 AutomationProperties.Name="Sagittal slice of the selected phantom">
                                             <Image Source="{Binding SagittalImage}" Stretch="Uniform" />
                                         </Border>
-                                        <TextBlock Classes="Hint" HorizontalAlignment="Center" Text="Sagittal" />
+                                        <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="Sagittal" />
                                     </StackPanel>
                                 </UniformGrid>
 
@@ -128,7 +131,7 @@
                                 </Border>
 
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="FACTS" />
+                                    <TextBlock Classes="SectionLabel" Text="FACTS" />
                                     <Rectangle Classes="HDivider" />
                                     <ItemsControl ItemsSource="{Binding SelectedPhantom.Facts, FallbackValue={x:Null}}">
                                         <ItemsControl.ItemTemplate>
@@ -143,7 +146,7 @@
                                 </StackPanel>
 
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="GroupLabel" Text="DESCRIPTION" />
+                                    <TextBlock Classes="SectionLabel" Text="DESCRIPTION" />
                                     <Rectangle Classes="HDivider" />
                                     <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
                                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedPhantom.Description, FallbackValue=''}" />
@@ -153,7 +156,7 @@
                         </ScrollViewer>
 
                         <Border Grid.Row="2" Classes="SectionFooter">
-                            <Button x:Name="PhantomPreviewPrimaryButton" Classes="Primary" HorizontalAlignment="Right" Command="{Binding PrimaryCommand}"
+                            <Button x:Name="PhantomPreviewPrimaryButton" Classes="Secondary" HorizontalAlignment="Right" Command="{Binding PrimaryCommand}"
                                     ToolTip.Tip="{Binding PrimaryTip}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="Copy" />

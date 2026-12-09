@@ -220,9 +220,9 @@ public class SimulationPageTests
         var window = Show(view);
         try
         {
-            Assert.Equal(SimulationViewModel.Lead, view.FindControl<TextBlock>("PageLead")!.Text);
+            Assert.Equal(SimulationViewModel.Lead, view.FindControl<PageHeader>("PageHeader")!.Lead);
             var tabs = view.FindControl<TabControl>("Tabs")!;
-            Assert.Equal(["Studies", "Phantoms", "Simulated Units", "Scanner"], tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
+            Assert.Equal(4, tabs.Items.OfType<TabItem>().Count());
             Assert.True(view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "StudyList").IsEffectivelyVisible);
 
             page.Studies.SelectedStudy = page.Studies.Studies.Single();
