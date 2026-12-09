@@ -15,7 +15,8 @@ The Client Dashboard shows your site's staff, at a glance, what is overdue, what
 ## Waiting on you
 The short list under the header holds what needs your site, one row each with its button:
 - a follow-up your physicist told you about that you haven't answered: **Respond**;
-- a report that was sent to you and that you haven't acknowledged: **Acknowledge**.
+- a report that was sent to you and that you haven't acknowledged: **Acknowledge**;
+- for an account that can enter Daily QC, a site whose QC is not finished today, for example "QC today: 5 of 12 done · 1 outside range": **Open Daily QC**. The pill is red when a value is outside its range, amber when a check was missed, blue otherwise. A site whose checks are all done and inside their range has no row.
 
 When the list is empty it says "Nothing is waiting on you."
 

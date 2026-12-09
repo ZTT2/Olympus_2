@@ -18,6 +18,8 @@ A client account that an administrator marked **Can enter Daily QC** sees **Dail
 8. A unit with no checks yet says so. **Ask my physicist to set up checks** opens a visit request with the note "Please set up daily QC for ..." filled in.
 9. The **My records** tab lists the technologists' values of the last 7 days at the site, newest first, each with its result and its review (and the physicist's note when there is one). The tab counts the values still waiting for review.
 10. **View last 4 weeks** opens the QC page (the rooms, the day grid and each check's history). Press F5 or use the menu's Reload to read Daily QC again.
+11. On the QC page you see the same plain words: **Outside range**, **Logged (no range)**, **Similar units**, **On-time rate** and **No checks set up yet**. A unit with no checks offers **Ask my physicist to set up checks** there too.
+12. The **Client Dashboard** shows "QC today: ..." for each of your sites with checks left, with **Open Daily QC**.
 
 ## Who can see it
 
@@ -43,11 +45,12 @@ A site or a unit in the **Site Workspace** has a **QC** tab. It shows the same s
 ## Read the page
 
 1. Open a site from the QC list (**Show Floor Plan Here**) or open its **QC** tab in the Site Workspace. On this page the **Site** drop-down in the band changes site.
-2. Beside it are the site's totals: **Due** (daily checks due today and weekly checks due this week), **Missed** (daily checks missed on their last working day and weekly checks missed last week) and **Out of limit this week**.
-3. The legend on the right explains the marks used in the grid.
-4. The main panel, **Last week and this week**, lists the units of the site. Each unit has a bar with its name, modality, room and serial number, and its status: **Up to date**, a count of due, missed and out-of-limit checks, or **No checklist**.
-5. Under each bar is one row per check: its name, frequency and limits, then one cell for each day from last week's Monday to this week's Sunday, and the check's status on the right: **Done today** / **Done this week**, **Out of limit today** / **Out of limit this week**, **Due today** / **Due this week**, **Missed last working day** / **Missed last week**, or **Not due today** (a daily check on a day that is not one of its working days). Today's column is outlined. Days that are not one of a daily check's working days are shaded in its row.
-6. A weekly check has one cell per week, showing the date and value of that week's record.
+2. Beside it are the site's totals, one colour per meaning: **Due** in blue (daily checks due today and weekly checks due this week), **Missed** in amber (daily checks missed on their last working day and weekly checks missed last week) and **Out of limit** in red (today, or this week for a weekly check). The status pills of units and checks use the same colours, with **Done** in green.
+3. Above the site's rooms are three tabs: **Health** (a ring per modality and the units with no checklist), **Week** and **Month** (each day's rooms; pick a day to see the rooms as they were). **Hide** folds them to one line. Beside them, **Floor plan** and **Model families** switch how the rooms are listed. While you look at a past day, a blue chip says "Showing Tue 3 Dec"; click its × to go back to today.
+4. The key of the marks is a line of pills under the grid.
+5. The main panel, **Last week and this week**, lists the units of the site. Each unit has a bar with its name, modality, room and serial number, and its status: **Up to date**, a count of due, missed and out-of-limit checks, or **No checklist**.
+6. Under each bar is one row per check: its name, frequency and limits, then one cell for each day from last week's Monday to this week's Sunday, and the check's status on the right: **Done today** / **Done this week**, **Out of limit today** / **Out of limit this week**, **Due today** / **Due this week**, **Missed last working day** / **Missed last week**, or **Not due today** (a daily check on a day that is not one of its working days). Today's column is outlined. Days that are not one of a daily check's working days are shaded in its row.
+7. A weekly check has one cell per week, showing the date and value of that week's record.
 
 If the grid is wider than the panel (on a laptop screen, for example), scroll it sideways inside the panel. The column headings move with it.
 
@@ -63,6 +66,7 @@ Every mark has its own icon, so you can tell them apart without relying on colou
 | Missed (cross) | No record on the last working day (daily check; on a Monday that is usually Friday) or last week (weekly check). |
 | Due (clock, dashed outline) | Not recorded yet today (daily) or this week (weekly). |
 | No record (dash) | An older day or week without a record. Olympus does not know whether the unit was in use that day, so it does not call these missed. |
+| Blue dot at the corner | A site technologist's value that waits for your review. The check's **History** shows **Waiting for review** (blue), **Reviewed** (green) or **Rejected** (red) on each technologist's record. |
 
 Days after today, and days that are not one of a daily check's working days (shaded) without a record, are left empty. A record made on such a day is still shown.
 
@@ -72,7 +76,7 @@ Days after today, and days that are not one of a daily check's working days (sha
 2. Click a check's name to open the check without picking a day.
 3. With the keyboard: Tab to a row's marks and use the Left and Right arrow keys (Home, End) to move from day to day. Each move opens that day's record.
 
-The panel on the right shows the check's name with the pencil (Edit, F2) and archive (Retire) buttons, the unit it belongs to, the **Today's value** box with **Record**, the facts (Status, Frequency, Limits, Units, Last recorded), the **Trend** and the **History**.
+The panel on the right shows the check's name with **Edit check** (F2), the unit it belongs to, the **Today's value** box with **Record**, the facts (Status, Frequency, Limits, Units, Last recorded), the **Trend** and the **History**.
 
 ## Record a check
 
@@ -81,7 +85,14 @@ The panel on the right shows the check's name with the pencil (Edit, F2) and arc
 3. Press Enter or click **Record**.
 4. A check with no limits can be recorded with the box empty. This logs that it was performed.
 
-A value inside the limits is recorded as Pass. A value outside is recorded as Fail and counts as "out of limit". A check with no limits is recorded as Recorded. The grid, the totals and the history update straight away, and the panel stays on the check you recorded. Past records cannot be changed.
+A value inside the limits is recorded as Pass. A value outside is recorded as Fail and counts as "out of limit". A check with no limits is recorded as Recorded. While you type, a small pill says what the value will record as (Pass, Fail or Logged). The grid, the totals and the history update straight away for that unit only; the rest of the site is not read again, and the cursor stays where it was. Past records cannot be changed.
+
+### Record all of a unit's due checks
+
+1. Open one unit (see below) and click **Record due checks**.
+2. A side sheet lists the unit's checks that are due or missed, each with its limits and a value box. **Fill from water scan…** fills the water checks from a scan, as on the page.
+3. Type a value and press Enter to record that check and move to the next box, or fill in several and click **Record all** (Ctrl+S). Every value is checked first; if one is wrong, nothing is recorded and the sheet says which.
+4. The sheet closes when everything is recorded. Esc or **Cancel** closes it; values you typed but did not record are dropped.
 
 ## The trend
 
@@ -92,17 +103,18 @@ The **Trend** chart shows the check's last 30 values over their dates. Dashed li
 To see one unit on its own, with more history and a larger trend:
 
 1. Choose the unit in the **Unit** drop-down beside **Site**, or click the **Open This Unit** button (four arrows) on the unit's bar.
-2. The page now shows that unit only: its name, modality, room, serial number and status at the top, with **Add Check**; its checks over the last four weeks, with taller rows; and the selected check across the width of the page underneath (today's value and facts, the trend, the history).
+2. The page now shows that unit only: its name, modality, room, serial number and status at the top, with **Add check** and **Record due checks**; its checks over the last four weeks, with taller rows; and the selected check across the width of the page underneath (today's value and facts, the trend, the history).
 3. To go back to every unit, click **All Units**, choose **All units** in the drop-down, or press Esc.
 
 Olympus remembers the unit you chose while the page is open, also after a reload. It is not saved when you close the app.
 
 ## Set up a unit's checklist
 
-1. A unit with no checks shows "This unit has no QC checklist yet." under its bar. Click **Add Standard Checks** there to load the starting ACR checklist for CT, mammography, MRI or nuclear medicine. Adjust the limits to your own QC manual afterwards.
-2. To add your own check, click **Add Check** on the unit's bar (or press Ctrl+N to add one to the unit of the selected check). Fill in **Check** (required), **Frequency** (Daily or Weekly), **Lower limit**, **Upper limit** and **Units**. Leave both limits empty if the check is recorded but not judged. For a daily check, choose its **Working days** with the seven day buttons (Mon to Sun; Monday to Friday are on for a new check). Tick Saturday for a unit that is checked on Saturdays: Saturday is then due, and is missed on Sunday if it had no record. Changing the working days also changes how past days are shown: the grid shades and empties the days by the check's current working days, and its past records stay as they were.
-3. To change a check, open it and click the pencil button (Edit the selected check), or press F2. Changing a limit does not change past results.
-4. To remove a check, open it, click the archive button, then **Retire**. The check leaves the checklist but its history is kept.
+1. A unit with no checks says "No checks set up yet." under its bar. Open the unit: its empty state says "This unit has no QC checklist yet". Click **Add standard checks** there to load the starting ACR checklist for CT, mammography, MRI or nuclear medicine. Adjust the limits to your own QC manual afterwards.
+2. To add your own check, click **Add check** on the unit's bar (or press Ctrl+N to add one to the unit of the selected check). A side sheet opens beside the page. Fill in **Check** (required), **Frequency** (Daily or Weekly), **Lower limit**, **Upper limit** and **Units**. Leave both limits empty if the check is recorded but not judged. For a daily check, choose its **Working days** with the seven day buttons (Mon to Sun; Monday to Friday are on for a new check). Tick Saturday for a unit that is checked on Saturdays: Saturday is then due, and is missed on Sunday if it had no record. Changing the working days also changes how past days are shown: the grid shades and empties the days by the check's current working days, and its past records stay as they were.
+   Click **Add check** or **Save** (Ctrl+S) to save; Esc or **Cancel** closes the sheet and asks first if you changed something.
+3. To change a check, open it and click **Edit check**, or press F2. Changing a limit does not change past results.
+4. To remove a check, open it in the side sheet, choose **Retire check…** in the sheet's **...** menu, then **Retire**. The check leaves the checklist but its history is kept.
 
 Press F5 or click the reload button at the top right of the grid to read the page again.
 
