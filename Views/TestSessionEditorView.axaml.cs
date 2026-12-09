@@ -28,6 +28,7 @@ public partial class TestSessionEditorView : UserControl
         _fill = new WindowFill(this, EditorCard);
         // Tunnel, so Enter is seen before a TextBox or ComboBox acts on it.
         TestsList.AddHandler(KeyDownEvent, OnReadingKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnFocusModeKeyDown, RoutingStrategies.Tunnel);
         AddHandler(GotFocusEvent, OnFieldGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         AnchorDataMenu();
         _imageSeriesItems.AddRange(ImageSeriesMenu.AddTo((MenuFlyout)DataMenuButton.Flyout!));
@@ -52,6 +53,8 @@ public partial class TestSessionEditorView : UserControl
             BindImageSeriesItems();
         if (e.PropertyName is null or nameof(TestSessionEditorViewModel.IsSideBySideShown) or nameof(TestSessionEditorViewModel.IsReportPreviewShown))
             ApplyLayout();
+        if (e.PropertyName is null or nameof(TestSessionEditorViewModel.IsFocusMode) or nameof(TestSessionEditorViewModel.CanUseFocusMode))
+            ApplyFocusMode();
     }
 
     /// <summary>
@@ -110,6 +113,7 @@ public partial class TestSessionEditorView : UserControl
         BindImageSeriesItems();
         ApplyLayout();
         ApplyFill();
+        ApplyFocusMode();
         if (_viewModel is not null)
         {
             _viewModel.ScrollRequested += OnScrollRequested;
@@ -175,6 +179,7 @@ public partial class TestSessionEditorView : UserControl
         _window = TopLevel.GetTopLevel(this) as Window;
         if (_window is not null) _window.Closing += OnWindowClosing;
         ApplyFill();
+        ApplyFocusMode();
         Dispatcher.UIThread.Post(() =>
         {
             if (_viewModel is not { CanEdit: true } vm) return;
@@ -205,6 +210,7 @@ public partial class TestSessionEditorView : UserControl
     {
         base.OnDetachedFromVisualTree(e);
         if (_window is not null) _window.Closing -= OnWindowClosing;
+        _focus.Exit();
         _window = null;
         _fill.Detach();
     }
@@ -236,6 +242,7 @@ public partial class TestSessionEditorView : UserControl
 
     private void OnClosing()
     {
+        _focus.Exit();
         if (_viewModel?.InSurvey != true) _fill.Closing();
     }
 

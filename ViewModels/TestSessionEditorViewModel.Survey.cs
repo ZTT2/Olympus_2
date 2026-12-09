@@ -29,6 +29,7 @@ public partial class TestSessionEditorViewModel
         OnPropertyChanged(nameof(InSurvey));
         OnPropertyChanged(nameof(CompleteText));
         OnPropertyChanged(nameof(ShowExportPdf));
+        LeaveFocusModeForSurvey();
     }
 
     /// <summary>Export PDF: never in a trial run; not in the survey either, whose finish step makes the visit report (and whose footer is narrower).</summary>

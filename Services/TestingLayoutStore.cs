@@ -7,7 +7,8 @@ namespace Olympus_2.Services;
 /// <summary>
 /// Keeps each account's layout of the testing dialog's Tests tab in <see cref="AppSettings"/> ("Testing.&lt;user id&gt;.Layout"):
 /// <c>tabs</c> (the Data Entry tab and the section tabs) or <c>sideBySide</c> (Data Entry on the left, a section on the right);
-/// and the Report preview switch ("Testing.&lt;user id&gt;.ReportPreview": <c>on</c> or <c>off</c>).
+/// the Report preview switch ("Testing.&lt;user id&gt;.ReportPreview": <c>on</c> or <c>off</c>); and focus mode
+/// ("Testing.&lt;user id&gt;.FocusMode": <c>on</c> or <c>off</c>).
 /// </summary>
 public static class TestingLayoutStore
 {
@@ -56,6 +57,35 @@ public static class TestingLayoutStore
         catch (Exception e) when (e is SqliteException or InvalidOperationException)
         {
             LogService.Warn("Could not keep the testing dialog's report preview choice.", e);
+        }
+    }
+
+    private static string? FocusKey => GlobalConfig.currentUser?.UserId is { } id ? $"Testing.{id}.FocusMode" : null;
+
+    /// <summary>True when the signed-in account last left focus mode on; false when no one is signed in or it cannot be read (logged).</summary>
+    public static bool LoadFocusMode()
+    {
+        if (FocusKey is not { } key) return false;
+        try { return AppSettings.Get(key) == On; }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not read the testing dialog's focus mode choice.", e);
+            return false;
+        }
+    }
+
+    /// <summary>Keeps the signed-in account's focus mode choice (nothing when no one is signed in; a failure is logged).</summary>
+    public static void SaveFocusMode(bool on)
+    {
+        if (FocusKey is not { } key) return;
+        try
+        {
+            using var connection = Db.Open();
+            AppSettings.Set(connection, key, on ? On : Off);
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn("Could not keep the testing dialog's focus mode choice.", e);
         }
     }
 

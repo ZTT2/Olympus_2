@@ -16,7 +16,7 @@ can see it, the main tasks step by step, and the messages you may meet. Words fo
    **Back** returns to the sign-in step without changing anything.
 3. To sign out, open the account menu at the bottom of the sidebar (it shows your name and role) and
    choose **Sign out** (Ctrl+Shift+Q). The same menu has **Settings**, **Administration** (administrators
-   only) and **Exit Olympus…**.
+   only), **User Guide** (F1), **Keyboard Shortcuts** (Ctrl+/) and **Exit Olympus…**.
 4. To close Olympus, choose **Exit Olympus…** or close the window (the X button or Alt+F4). Olympus asks
    "Exit Olympus?" and closes only when you click **Exit Olympus**. **Cancel** or Esc keeps it open. On the
    sign-in screen, **Exit** (or Esc) asks "Exiting Application".
@@ -33,6 +33,12 @@ actions… (Ctrl+K)") finds sites, units and tests in the sites you can see. Bel
   Results tab and starts a test) and **Open … in Equipment Manager**.
 
 Up and Down move through the list, Enter runs the highlighted row, Esc closes it.
+
+## Help and keyboard shortcuts
+
+Press **F1** on any page to open that page's guide inside Olympus (in the testing dialog, F1 opens the section about
+testing). Press **Ctrl+/** for the list of every keyboard shortcut, grouped by where it works. Both are also in the
+account menu: **User Guide** and **Keyboard Shortcuts**.
 
 | Message | What to do |
 |---|---|

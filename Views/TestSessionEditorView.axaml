@@ -211,7 +211,7 @@
                   <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
                     <!-- The band under the tabs: the tab strip at the left (the Data Entry tab with its table count, then one tab
                          per section with its tests done); at the right the layout toggle (Tabs | Side by side), the Report preview
-                         switch, the drop-down to jump to a test of the section shown, then the Data menu -->
+                         switch and Focus mode, the drop-down to jump to a test of the section shown, then the Data menu -->
                     <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <WrapPanel Grid.Column="0" Name="TabStrip" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding ShowTabStrip}">
@@ -261,10 +261,16 @@
                                              ToolTip.Tip="Data Entry on the left, the selected section's results on the right" />
                             </StackPanel>
                         </Border>
-                        <!-- Report preview: the report of what is entered now in a pane at the right; remembered per account -->
-                        <ToggleButton Grid.Column="2" Name="ReportPreviewToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Report preview"
-                                      IsChecked="{Binding IsReportPreviewShown}" IsVisible="{Binding CanShowReportPreview}"
-                                      ToolTip.Tip="Show the report beside the readings; it is made again a moment after each change (nothing is saved)" />
+                        <!-- Report preview: the report of what is entered now in a pane at the right; Focus mode: the dialog takes the
+                             whole screen (F11; Esc leaves it). Both remembered per account -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
+                            <ToggleButton Name="ReportPreviewToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Report preview"
+                                          IsChecked="{Binding IsReportPreviewShown}" IsVisible="{Binding CanShowReportPreview}"
+                                          ToolTip.Tip="Show the report beside the readings; it is made again a moment after each change (nothing is saved)" />
+                            <ToggleButton Name="FocusModeToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Focus mode"
+                                          IsChecked="{Binding IsFocusMode}" IsVisible="{Binding CanUseFocusMode}"
+                                          ToolTip.Tip="Full screen for the dialog alone (F11); Esc or F11 puts the window back" />
+                        </StackPanel>
                         <ComboBox Grid.Column="3" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
                                   ItemsSource="{Binding VisibleTests}" SelectedItem="{Binding JumpTarget}"
                                   PlaceholderText="{Binding GroupJumpPlaceholder}"

@@ -48,13 +48,14 @@ public partial class TestSessionEditorViewModel
 
     /// <summary>
     /// The end of both constructors: nothing is autosaved until something changes; the timer starts when the dialog can autosave.
-    /// Then the account's Report preview choice is applied.
+    /// Then the account's Report preview and focus mode choices are applied.
     /// </summary>
     private void InitAutosave()
     {
         _autosavedState = _savedState;
         if (CanAutosave && AutosaveTimerFactory?.Invoke() is { } timer) UseAutosaveTimer(timer);
         InitReportPreview();
+        InitFocusMode();
     }
 
     /// <summary>Runs the autosave on <paramref name="timer"/> (the constructor's, from <see cref="AutosaveTimerFactory"/>; tests pass a fake).</summary>
