@@ -49,6 +49,13 @@
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
                                             <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
                                             <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                                            <!-- SRD-09: the studies of one Acquire a Series sit together, each named by its value -->
+                                            <Border Classes="Pill Neutral" HorizontalAlignment="Left" IsVisible="{Binding IsInSeries}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                    <LucideIcon Kind="Layers" />
+                                                    <TextBlock Text="{Binding SeriesLabel}" />
+                                                </StackPanel>
+                                            </Border>
                                         </StackPanel>
                                         <Border Grid.Column="2" Classes="Pill" Classes.Neutral="{Binding Chip.IsNeutral}"
                                                 Classes.Info="{Binding Chip.IsInfo}" Classes.Ok="{Binding Chip.IsPass}"

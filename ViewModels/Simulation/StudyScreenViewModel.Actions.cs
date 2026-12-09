@@ -74,6 +74,7 @@ public sealed partial class StudyScreenViewModel
         MoreEntries.Add(new StudyMenuEntry("Open in DICOM Viewer", OpenInDicomViewerCommand));
         MoreEntries.Add(new StudyMenuEntry("Rename", StartRenameCommand));
         MoreEntries.Add(new StudyMenuEntry("Duplicate", DuplicateCommand));
+        MoreEntries.Add(new StudyMenuEntry("Acquire a Series…", AcquireSeriesCommand));
         MoreEntries.Add(new StudyMenuEntry("Delete", DeleteCommand, IsDestructive: true));
     }
 

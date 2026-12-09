@@ -46,7 +46,7 @@ you changed something.
 The header is the same in every workspace. Top left, **Sim Rad / Studies /** shows where you are: click **Studies** to go
 back to the list. Then the study's name, its state (Draft, Running, Complete, Failed or Interrupted), the SIMULATED chip and
 the recipe line (phantom, simulated unit, kV, mAs, quality; click a part to open that part of the set-up). On the right, in
-order: **⋯** (Reconstruct…, Open in DICOM Viewer, Rename, Duplicate, Delete), the Workspace menu (Ctrl+Shift+L),
+order: **⋯** (Reconstruct…, Open in DICOM Viewer, Rename, Duplicate, Acquire a Series…, Delete), the Workspace menu (Ctrl+Shift+L),
 **Focus Image** (Ctrl+Shift+F; Esc gives the space back) and the main button.
 
 The main button follows the state and shows its key: **Acquire** (Ctrl+Enter) in Draft, none while Running, **Export
@@ -121,6 +121,14 @@ study or the page: the jobs indicator in the top bar shows the work in progress 
 its place in line, how long it takes, Cancel and Open; **Move to Top** runs a waiting job next (after the one running now). A
 message with **Open** appears when a study is ready. When the study is Complete, its first reconstruction opens in the
 viewer.
+
+### Acquire a series
+
+To show one parameter side by side (80, 100, 120 and 140 kV, or IR strength 1 to 5), open a Draft and choose **⋯ › Acquire a
+Series…**. Pick the parameter (tube voltage, tube current-time, or IR strength, which needs SAFIRE-style or ADMIRE-style in
+Set-up) and type its values separated by commas (2 to 8). **Acquire Series** makes one Draft per value with the rest of the
+set-up and the seed of this study, named by its value ("ACR CT · 80 kV"), and queues them one after another. In the Studies
+list each carries a **Series · 80 kV** pill. The study you started from stays as it was.
 
 ## Reconstruct
 

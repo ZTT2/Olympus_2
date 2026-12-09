@@ -32,6 +32,7 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
         Dialog.Register<GeneratorParametersView, GeneratorParametersViewModel>();
         Dialog.Register<EditSimulatedUnitView, EditSimulatedUnitViewModel>();
         Dialog.Register<ReconstructView, ReconstructViewModel>();
+        Dialog.Register<AcquireSeriesView, AcquireSeriesViewModel>();
         Studies = new StudiesTabViewModel(Open, NewStudy, NotifyUser, Dialog, OpenAndRun);
         Phantoms = new PhantomsTabViewModel(NotifyUser, Dialog);
         Units = new SimulatedUnitsTabViewModel(NewStudy, NotifyUser, Dialog);

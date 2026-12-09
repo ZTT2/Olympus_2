@@ -83,6 +83,7 @@ public sealed class SimulationCommands
             new("Open in DICOM Viewer", study.OpenInDicomViewerCommand, Always),
             new("Rename", study.StartRenameCommand, Always),
             new("Duplicate", study.DuplicateCommand, Always),
+            new("Acquire a Series…", study.AcquireSeriesCommand, Always),
             new("Delete", study.DeleteCommand, Always),
         ];
     }

@@ -179,6 +179,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         ApplySetup(study, result.UnitPhysics);
         ApplyReconstructions(study, result.Reconstructions ?? Array.Empty<ReconstructionRow>(), result.HasRawData);
         AcquireCommand.NotifyCanExecuteChanged();
+        AcquireSeriesCommand.NotifyCanExecuteChanged();
         PreviewImageCommand.NotifyCanExecuteChanged();
         RefreshJob();
         PreviewOnFirstRead();
