@@ -118,7 +118,11 @@ public sealed record LibrarySearchResult(string Title, string Path, string Snipp
 }
 
 /// <summary>An entry in a tab's overview: title, a line under it and, for a model or catalogue entry, how complete it is.</summary>
-public sealed record LibraryOverviewEntry(string Title, string Subtitle, bool HasMeter, double Percent, IRelayCommand Open);
+public sealed record LibraryOverviewEntry(string Title, string Subtitle, bool HasMeter, double Percent, IRelayCommand Open)
+{
+    /// <summary>The entry's completeness as an S5 pill (RES-06); null for a document.</summary>
+    public EntryChip? Pill { get; init; }
+}
 
 /// <summary>
 /// A heading of a tab's overview with its entries: "Reference models 87" ("17 of 87" when filtered). Its entries are in
@@ -432,12 +436,16 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         if (Tab is not { } tab)
         {
             Overview = Array.Empty<LibraryOverviewGroup>();
+            OnPropertyChanged(nameof(NeedsSpecsCount));
             OnPropertyChanged(nameof(OverviewLede));
             return;
         }
 
         LibraryOverviewEntry Entry(object item, string subtitle, int filled, int total) => new(TitleOf(item), subtitle, total > 0,
-            total == 0 ? 0 : Math.Round(100.0 * filled / total), new RelayCommand(() => OpenEntry(tab, item)));
+            total == 0 ? 0 : Math.Round(100.0 * filled / total), new RelayCommand(() => OpenEntry(tab, item)))
+        {
+            Pill = item is ReferenceModel model ? ModelSpecStatus.TablePill(model) : ResourceArticleViewModel.FillChip(filled, total)
+        };
 
         var groups = new List<LibraryOverviewGroup>();
         if (InScope(ResourceEntryKind.ReferenceModel) && tab.Models.Count > 0)
@@ -456,6 +464,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
                 .Select(r => Entry(r, string.Join(" · ", new[] { r.SubType, r.Year, r.FileType }.Where(s => !string.IsNullOrWhiteSpace(s) && s != "—")), 0, 0))
                 .ToList()));
         Overview = groups;
+        OnPropertyChanged(nameof(NeedsSpecsCount));
         OnPropertyChanged(nameof(OverviewLede));
         OnPropertyChanged(nameof(OverviewCreateText));
         OnPropertyChanged(nameof(CanCreateFirst));

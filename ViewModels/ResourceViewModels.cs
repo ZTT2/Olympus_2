@@ -267,7 +267,11 @@ public partial class ModalityResourcesViewModel : ViewModelBase
             .WithTrimmedText("Make and model", m => m.DisplayName, TrimmedGridColumns.Share(2))
             .WithTrimmedText("Unit type", m => m.UnitType, TrimmedGridColumns.Share())
             .WithReadOnlyText("Units", m => _page.Usage.CountOf(m))
-            .WithReadOnlyText("Filled", m => m.Completeness);
+            // How complete the specification is, as an S5 pill (RES-06): Specs empty, Partly filled 6/14, Complete, Name unconfirmed
+            .WithTemplateColumn<ReferenceModel>("Specifications", new Avalonia.Controls.Templates.FuncDataTemplate<ReferenceModel>((m, _) =>
+                m is not null && ModelSpecStatus.TablePill(m) is { } pill
+                    ? Controls.StatusBadgeCell.Create(pill.Label, pill.Tone)
+                    : new Avalonia.Controls.TextBlock()));
 
     private FlatTreeDataGridSource<ResourceItem> BuildResourceSource() =>
         new FlatTreeDataGridSource<ResourceItem>(Resources)

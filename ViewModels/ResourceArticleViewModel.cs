@@ -15,14 +15,17 @@ public enum ResourceEntryKind
     Resource
 }
 
-/// <summary>A small coloured label of an entry (unit type, completeness, how many units use it). Tone is a StatusBadge class.</summary>
+/// <summary>
+/// A status pill of an entry (S5): unit type, completeness, how many units use it. Tone is one of the five pill tones
+/// (<see cref="Controls.StatusBadgeCell"/> Ok, Warn, Bad, Info, Neutral).
+/// </summary>
 public sealed record EntryChip(string Label, string Tone)
 {
-    public bool IsPass => Tone == "Pass";
-    public bool IsWarning => Tone == "Warning";
-    public bool IsInfo => Tone == "Info";
-    public bool IsAccent => Tone == "Accent";
-    public bool IsNeutral => Tone == "Neutral";
+    public bool IsOk => Tone == Controls.StatusBadgeCell.Ok;
+    public bool IsWarn => Tone == Controls.StatusBadgeCell.Warn;
+    public bool IsBad => Tone == Controls.StatusBadgeCell.Bad;
+    public bool IsInfo => Tone == Controls.StatusBadgeCell.Info;
+    public bool IsNeutral => !IsOk && !IsWarn && !IsBad && !IsInfo;
 }
 
 /// <summary>A link line of an entry: a linked unit (opens the Site Workspace) or another entry.</summary>
@@ -144,14 +147,8 @@ public sealed class ResourceArticleViewModel
         _ => "Documents"
     };
 
-    /// <summary>The chip that says how complete an entry is: "Complete", "6/18 filled" or "Empty · 0/18"; null with no core fields.</summary>
-    public static EntryChip? FillChip(int filled, int total) => total == 0
-        ? null
-        : filled >= total
-            ? new EntryChip("Complete", "Pass")
-            : filled == 0
-                ? new EntryChip($"Empty · 0/{total}", "Neutral")
-                : new EntryChip($"{filled}/{total} filled", "Warning");
+    /// <summary>The pill that says how complete an entry is: "Complete", "Partly filled 6/18" or "Specs empty"; null with no core fields.</summary>
+    public static EntryChip? FillChip(int filled, int total) => ModelSpecStatus.Fill(filled, total);
 
     /// <summary>The number of core fields of a reference model's field list.</summary>
     public static int CoreTotal(ReferenceModel model) => ReferenceModelSchema.FieldsFor(model.Modality, model.UnitType).Count(f => f.IsCore);
@@ -170,7 +167,8 @@ public sealed class ResourceArticleViewModel
         var type = string.IsNullOrWhiteSpace(model.UnitType) ? model.Modality : model.UnitType.Trim();
         var chips = new List<EntryChip> { new(type, "Info") };
         if (FillChip(filled, total) is { } fill) chips.Add(fill);
-        chips.Add(new EntryChip(units.Count == 1 ? "1 unit uses this model" : $"{units.Count} units use this model", "Accent"));
+        if (ModelSpecStatus.IsNameUnconfirmed(model)) chips.Add(new EntryChip("Name unconfirmed", "Warn"));
+        chips.Add(new EntryChip(units.Count == 1 ? "1 unit uses this model" : $"{units.Count} units use this model", "Neutral"));
         return new ResourceArticleViewModel(ResourceEntryKind.ReferenceModel, model, model.Modality)
         {
             KindLabel = "Reference model",
@@ -197,7 +195,7 @@ public sealed class ResourceArticleViewModel
         var (filled, total) = CoreCounts(component);
         var chips = new List<EntryChip> { new(component.KindLabel, "Neutral") };
         if (FillChip(filled, total) is { } fill) chips.Add(fill);
-        chips.Add(new EntryChip(fittedCount == 1 ? "Fitted to 1 unit" : $"Fitted to {fittedCount} units", "Accent"));
+        chips.Add(new EntryChip(fittedCount == 1 ? "Fitted to 1 unit" : $"Fitted to {fittedCount} units", "Neutral"));
         return new ResourceArticleViewModel(ResourceEntryKind.Component, component, modality)
         {
             KindLabel = component.KindLabel,

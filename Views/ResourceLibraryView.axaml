@@ -64,11 +64,11 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <StackPanel Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Classes="Hint" Text="{Binding Subtitle}" />
+                        <TextBlock Classes="Caption" Text="{Binding Subtitle}" />
                     </StackPanel>
-                    <ProgressBar Grid.Column="1" Width="{DynamicResource FieldMinWidth}" VerticalAlignment="Center"
-                                 Minimum="0" Maximum="100" Value="{Binding Percent}" IsVisible="{Binding HasMeter}"
-                                 ToolTip.Tip="{Binding Percent, StringFormat='{}{0} % of the core fields are filled'}" />
+                    <ContentControl Grid.Column="1" VerticalAlignment="Center" Content="{Binding Pill}"
+                                    IsVisible="{Binding Pill, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                    ToolTip.Tip="{Binding Percent, StringFormat='{}{0} % of the core fields are filled'}" />
                 </Grid>
             </Button>
         </DataTemplate>
@@ -139,6 +139,10 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <!-- RES-06: the models with an empty core field or an unconfirmed name, with how many there are -->
+                        <ToggleButton Classes="ChoiceChip" HorizontalAlignment="Left" IsChecked="{Binding Library.NeedsSpecs, Mode=TwoWay}"
+                                      Content="{Binding Library.NeedsSpecsCount, StringFormat='Needs specs {0}'}"
+                                      ToolTip.Tip="Show only the reference models with an empty core field or an unconfirmed name" />
                     </StackPanel>
                 </StackPanel>
 
@@ -152,8 +156,8 @@
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                             <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding IsExpanded}" Kind="ChevronRight"
                                                         Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Classes="RowTitle" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Count}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding Count}" VerticalAlignment="Center" />
                                         </Grid>
                                     </Button>
                                     <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding IsExpanded}"
@@ -171,9 +175,9 @@
                                                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                                                         <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding IsExpanded}" Kind="ChevronRight"
                                                                                     Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                                                                        <TextBlock Grid.Column="1" Classes="RowTitle" Text="{Binding Label}" VerticalAlignment="Center"
+                                                                        <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Label}" VerticalAlignment="Center"
                                                                                    TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                                                        <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding Count}" VerticalAlignment="Center" />
+                                                                        <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding Count}" VerticalAlignment="Center" />
                                                                     </Grid>
                                                                 </Button>
                                                             </DataTemplate>
@@ -205,7 +209,7 @@
                 <Border Grid.Row="0" Classes="PanelHeader">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" Text="{Binding Library.ResultCountText}" />
-                        <Button Grid.Column="1" Classes="Outline" Command="{Binding Library.ClearSearchCommand}">
+                        <Button Grid.Column="1" Classes="Secondary" Command="{Binding Library.ClearSearchCommand}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="X" />
                                 <TextBlock Text="Clear Search" />
@@ -226,7 +230,7 @@
                                         </Panel>
                                         <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
                                             <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Classes="Hint" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="Caption" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Snippet}" />
                                         </StackPanel>
                                     </Grid>
@@ -238,7 +242,7 @@
                 <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding Library.NoResults}">
                     <LucideIcon Kind="Search" />
                     <TextBlock Text="{Binding Library.SearchText, StringFormat='Nothing matches “{0}”'}" />
-                    <TextBlock Classes="Hint" Text="Try a make, a model number or a report number." />
+                    <TextBlock Classes="Caption" Text="Try a make, a model number or a report number." />
                 </StackPanel>
             </Grid>
         </Border>
@@ -268,13 +272,13 @@
                             <DataTemplate x:DataType="vm:LibraryOverviewGroup">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Classes="RowTitle" Text="{Binding Heading}" />
-                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Heading}" />
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
                                     </StackPanel>
                                     <Rectangle Classes="HDivider" />
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasEmptyText}">
-                                        <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding EmptyText}" />
-                                        <Button Classes="Outline" Content="Clear Filters" ToolTip.Tip="Show every reference model again"
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding EmptyText}" />
+                                        <Button Classes="Secondary" Content="Clear Filters" ToolTip.Tip="Show every reference model again"
                                                 Command="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library.ClearFiltersCommand}" />
                                     </StackPanel>
                                     <ItemsControl ItemsSource="{Binding Sections}">
@@ -289,7 +293,7 @@
                                                     <!-- A manufacturer's heading over its models -->
                                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHeading}">
                                                         <TextBlock Classes="SectionLabel" Text="{Binding Heading}" />
-                                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
                                                     </StackPanel>
                                                     <!-- Its product lines (a heading over two or more models) and lone models -->
                                                     <ItemsControl ItemsSource="{Binding Lines}">
@@ -303,8 +307,8 @@
                                                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHeading}"
                                                                                 Margin="{DynamicResource IndentMd}">
-                                                                        <TextBlock Classes="RowTitle" Text="{Binding Heading}" />
-                                                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                                                        <TextBlock Classes="ItemTitle" Text="{Binding Heading}" />
+                                                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
                                                                     </StackPanel>
                                                                     <ItemsControl ItemsSource="{Binding Entries}" Classes.Indented="{Binding HasHeading}" />
                                                                 </StackPanel>
@@ -370,7 +374,7 @@
                                 <ProgressBar VerticalAlignment="Center" Minimum="0" Maximum="100" Value="{Binding CompletenessPercent}" />
                                 <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding CompletenessText}" />
                             </Grid>
-                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CompletenessNote}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding CompletenessNote}" />
                         </StackPanel>
 
                         <!-- Specifications / details -->
@@ -387,7 +391,7 @@
                             <TextBlock Classes="GroupLabel" Text="LINKED UNITS" />
                             <Rectangle Classes="HDivider" />
                             <ItemsControl ItemsSource="{Binding LinkedUnits}" IsVisible="{Binding HasLinkedUnits}" />
-                            <TextBlock Classes="Hint" Text="{Binding NoLinkedUnitsText}" IsVisible="{Binding !HasLinkedUnits}" />
+                            <TextBlock Classes="Caption" Text="{Binding NoLinkedUnitsText}" IsVisible="{Binding !HasLinkedUnits}" />
                         </StackPanel>
 
                         <!-- Performance averages and, for CT, the default protocols (reference models; worked out when opened) -->

@@ -81,6 +81,48 @@ public class ResourceUnificationTests
     }
 
     [Fact]
+    public void Completeness_reads_as_a_pill_with_a_word()
+    {
+        Assert.Equal(("Specs empty", "Neutral"), Pill(ModelSpecStatus.Fill(0, 14)));
+        Assert.Equal(("Partly filled 6/14", "Warn"), Pill(ModelSpecStatus.Fill(6, 14)));
+        Assert.Equal(("Complete", "Ok"), Pill(ModelSpecStatus.Fill(14, 14)));
+        Assert.Null(ModelSpecStatus.Fill(0, 0));
+
+        var unconfirmed = new ReferenceModel { Modality = ModalityGroup.CT, Make = "Siemens", Model = "SOMATOM Perspective",
+            Notes = "Name not yet confirmed on a real unit." };
+        Assert.Equal(("Name unconfirmed", "Warn"), Pill(ModelSpecStatus.TablePill(unconfirmed)));
+        Assert.True(ModelSpecStatus.NeedsSpecs(unconfirmed));
+
+        static (string, string) Pill(EntryChip? chip) => (chip!.Label, chip.Tone);
+    }
+
+    [AvaloniaFact]
+    public void Needs_specs_narrows_both_views_to_the_models_that_need_work_and_counts_them()
+    {
+        using var db = TestDatabase.Create();
+        var full = new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" };
+        foreach (var field in ReferenceModelSchema.FieldsFor(full.Modality, full.UnitType).Where(f => f.IsCore)) full[field.Key] = "1";
+        ReferenceDataManager.AddReferenceModel(full);
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "Siemens", Model = "SOMATOM go.Up" });
+        var page = new ResourceViewModel();
+        var ct = page.Tabs.Single(t => t.Name == ModalityGroup.CT);
+        page.SelectedTab = ct;
+
+        Assert.Equal(1, page.Library.NeedsSpecsCount);
+        Assert.Equal("Specifications", ct.ModelSource.Columns[^1].Header?.ToString());
+
+        page.Library.NeedsSpecs = true;
+        Assert.True(page.Library.HasModelFilter);
+        Assert.Equal(1, ct.ModelSource.Rows.Count);
+        Assert.Equal("Siemens SOMATOM go.Up", ((ReferenceModel)ct.ModelSource.Rows[0].Model!).DisplayName);
+        Assert.Contains("1 of 2", ct.Summary);
+
+        page.Library.ClearFiltersCommand.Execute(null);
+        Assert.False(page.Library.NeedsSpecs);
+        Assert.Equal(2, ct.ModelSource.Rows.Count);
+    }
+
+    [Fact]
     public void The_search_text_of_a_document_holds_its_title_publisher_report_number_and_description()
     {
         var text = ResourceLibraryViewModel.SearchableText(new ResourceItem
