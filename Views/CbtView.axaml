@@ -600,6 +600,13 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <!-- CBT-06: while Add's side sheet is open, a dashed line at the end of the page shows where the new item lands. -->
+                <Panel Height="{DynamicResource RowHeight}" IsVisible="{Binding ShowLandsHere}">
+                    <Rectangle Stroke="{DynamicResource MutedColor}" StrokeThickness="1" StrokeDashArray="4,3"
+                               RadiusX="{DynamicResource SmRadius}" RadiusY="{DynamicResource SmRadius}" />
+                    <TextBlock Classes="Caption" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding LandsHereText}" />
+                </Panel>
+
               </StackPanel>
 
                 <!-- Cards view (option 1C): section cards that open their page, then the page's content as rows (with an optional description

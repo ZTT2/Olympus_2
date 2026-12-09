@@ -43,7 +43,7 @@ Pictures and Typst pages load when you scroll near them; until then grey bars st
 ## Add content (administrators and physicists)
 
 1. Open the library or section where the content goes.
-2. Click **Add** (Ctrl+N) at the right of the header and choose **Section**, **Text**, **Video**, **Sound**, **Picture**, **File**, **Web Link** or **Exercise**. On an empty page you can also click **Add Section**. The form opens in a panel at the right, so the page stays in view; a text gets a wider panel.
+2. Click **Add** (Ctrl+N) at the right of the header and choose **Section**, **Text**, **Video**, **Sound**, **Picture**, **File**, **Web Link** or **Exercise**. On an empty page you can also click **Add Section**. The form opens in a panel at the right, so the page stays in view, and a dashed line at the end of the page shows where the new item lands; a text gets a wider panel.
 3. Enter a **Title** (required) and the fields for that kind:
    - **Section:** an optional **Description**, an **Icon**, a **Colour** and a picture. Icons that fit the title show first under **Suggested for the title**; **Search icons** finds others. The picture shows across the top of the section's card, with the icon over it. A section with no icon and no picture shows its initials. The **Preview** at the right shows the card as it will look.
    - **Exercise:** under **Opens**, choose **Sim Rad Study** and a study on this computer, or **Sim Med Scenario** and a scenario (built in or saved). Write what to do in **Brief**. The pill shows how the row will read.

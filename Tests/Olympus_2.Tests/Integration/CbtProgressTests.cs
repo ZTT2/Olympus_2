@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Cbt;
@@ -59,5 +60,23 @@ public class CbtProgressTests
         CbtProgress.SetDone(1, text, true);
         CbtLibrary.Delete(text);
         Assert.Empty(CbtProgress.DoneBy(1));
+    }
+
+    [AvaloniaFact]
+    public void Add_shows_where_the_new_item_lands_until_the_sheet_closes()
+    {
+        using var db = TestDatabase.Create();
+        CbtViewModel.ResetLastLocation();
+        using var page = new CbtViewModel();
+        page.Navigate(CbtLibraries.Physics, null);
+        page.IsCards = false;
+        Assert.False(page.ShowLandsHere);
+
+        page.AddCommand.Execute(CbtKinds.Text);
+        Assert.True(page.ShowLandsHere);
+        Assert.Equal("New text lands here", page.LandsHereText);
+
+        page.Sheet.Close(saved: false);
+        Assert.False(page.ShowLandsHere);
     }
 }

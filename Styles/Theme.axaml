@@ -350,6 +350,8 @@
 
     <!-- ================= Corner radius ================= -->
     <CornerRadius x:Key="SmCornerRadius">8</CornerRadius>
+    <!-- SmCornerRadius as a number, for shapes (a Rectangle's RadiusX/RadiusY: CBT's dashed "lands here" line). -->
+    <x:Double x:Key="SmRadius">8</x:Double>
     <CornerRadius x:Key="MdCornerRadius">12</CornerRadius>
     <CornerRadius x:Key="LgCornerRadius">10</CornerRadius>
     <CornerRadius x:Key="XlCornerRadius">14</CornerRadius>

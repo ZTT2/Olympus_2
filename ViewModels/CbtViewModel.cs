@@ -75,6 +75,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         AppSyncNotifier.Changed += _syncHandler;
         SetUpFilters();
         StartVisit();
+        Sheet.PropertyChanged += (_, _) => NotifyLandsHere();
         Reload();
     }
 
