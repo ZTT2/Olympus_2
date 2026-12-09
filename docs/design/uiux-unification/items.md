@@ -195,16 +195,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SET-08 | 8 | Settings | Choose where Olympus starts | S | todo | |  |
 | SET-09 | 8 | Settings | Choose what the bell tells you | M | todo | |  |
 | SET-10 | 8 | Settings | Name sections by what they hold, and give Settings a key | S | todo | |  |
-| SHD-01 | 3 | Shielding | Cross-site lens of designs | M | doing | |  |
-| SHD-02 | 3 | Shielding | One Ctrl+N, one primary | S | doing | |  |
-| SHD-03 | 3 | Shielding | One editor frame for design and verification | M | doing | |  |
-| SHD-04 | 3 | Shielding | Status pills for design and verification | S | doing | |  |
-| SHD-05 | 3 | Shielding | Thumbnail floorplan and compact barrier table | S | doing | |  |
-| SHD-06 | 3 | Shielding | Virtualise the barriers grid in the design editor | M | doing | |  |
-| SHD-07 | 3 | Shielding | Room coverage view for a site | M | doing | |  |
-| SHD-08 | 3 | Shielding | Verifications list and start sheet with instrument check | S | doing | |  |
-| SHD-09 | 3 | Shielding | One banner and a chip for page-level notices | S | doing | |  |
-| SHD-10 | 3 | Shielding | Shielding work in the Site Workspace | M | doing | |  |
+| SHD-01 | 3 | Shielding | Cross-site lens of designs | M | done | 9706ec2b | Lens: all designs at all sites grouped by site, standard filter bar; site view kept behind Show Units and Designs |
+| SHD-02 | 3 | Shielding | One Ctrl+N, one primary | S | done | 9706ec2b | Ctrl+N New Design everywhere, Start Verification Ctrl+Shift+N |
+| SHD-03 | 3 | Shielding | One editor frame for design and verification | M | done | 4b4a3b5a | Both editors in Controls/EditorFrame (path back, pill, save-state line); editors keep their own Save/Discard question |
+| SHD-04 | 3 | Shielding | Status pills for design and verification | S | done | 9706ec2b | ShieldingPills (design status, verification result, room state) |
+| SHD-05 | 3 | Shielding | Thumbnail floorplan and compact barrier table | S | done | 9706ec2b | Services/FloorplanThumbnails + compact barrier table in the summary |
+| SHD-06 | 3 | Shielding | Virtualise the barriers grid in the design editor | M | done | 4b4a3b5a | VirtualItemsControl in a fixed-height box under sticky headings; only the chosen method section is built |
+| SHD-07 | 3 | Shielding | Room coverage view for a site | M | done | 9706ec2b | Rooms view: tile per shielded room for the Site chip |
+| SHD-08 | 3 | Shielding | Verifications list and start sheet with instrument check | S | doing | 9706ec2b | Verifications list done; start sheet with instrument check not done (see handoffs.md) |
+| SHD-09 | 3 | Shielding | One banner and a chip for page-level notices | S | done | 9706ec2b | One banner with action + chip |
+| SHD-10 | 3 | Shielding | Shielding work in the Site Workspace | M | done | 9706ec2b | Open in Site Workspace from lens rows (lens side only) |
 | SMD-01 | 6 | Sim Med | One Primary in the console header that follows the run | S | todo | |  |
 | SMD-02 | 6 | Sim Med | Keys for the workspaces and the order bar | S | todo | |  |
 | SMD-03 | 6 | Sim Med | One control per action, one verb per action | M | todo | |  |

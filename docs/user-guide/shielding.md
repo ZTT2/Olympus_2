@@ -8,7 +8,17 @@ The page is in the **RADIATION SAFETY** group of the sidebar and is shown to Adm
 
 ## Find a design
 
-1. When you open the page, pick a site from the site cards. Use the filter box ("Filter sites by name, shortcode or state") or the states drop-down ("All states") to narrow them, and **Clear Filter** if nothing matches. Sites are added on the [Equipment Manager](equipment-manager.md) page.
+The page opens on every shielding design at every site, grouped by site. Use the search box ("Search site, room, unit or design") and the filter chips (site, status, method, not verified, needs review) to narrow the list; **Clear all** removes every filter. The view switch has three views:
+
+- **Designs**: one row per design with its status pill (Draft, In Review, Approved) and its last verification result. Select a row to see its summary beside the list (floor plan thumbnail and a compact barrier table: **Barrier**, **Area beyond**, **Required**, **Specified**, **OK**). Press Enter or choose **Open Design** to open it. The row's **...** menu also has **Open in Site Workspace** (the design's room on the Site Workspace's Shielding tab), **Show Units and Designs** (the site view below), **Edit design** (F2), **View report**, **Export PDF…**, **Start Verification** (Ctrl+Shift+N), **New Design** (Ctrl+N) and **Delete design…**.
+- **Verifications**: every verification at every site with its result pill (Pass, Fail, Inconclusive, Incomplete). Enter or **Open Verification** opens it.
+- **Rooms**: for the site the Site chip picks, a tile per shielded room with its state: No design, Draft, Approved (not verified), Verified pass or Verified fail. Click a tile to open the room's newest design, or to start one when it has none.
+
+Page-level notices (for example barriers whose lead equivalent needs a review) show as one banner at the top with an action such as **Show them**.
+
+The site view below is still there: choose **Show Units and Designs** on a row, and **All sites** goes back to the list.
+
+1. In the site view, pick a site from the site cards. Use the filter box ("Filter sites by name, shortcode or state") or the states drop-down ("All states") to narrow them, and **Clear Filter** if nothing matches. Sites are added on the [Equipment Manager](equipment-manager.md) page.
 2. The site band at the top shows the site's photo, a **SITE** drop-down (tooltip "Change site"), and its **Address**, **Contact**, **Facility** and **Phone**. Click **All sites** (tooltip "Back to the list of sites") to return to the cards.
 3. In **Units**, pick a unit. **Shielded modalities only** (on by default) shows only units whose rooms need shielding: x-ray, fluoroscopy, CT, mammography, gamma camera and PET. Untick it to see every unit.
 4. The **Designs** list shows the designs for that unit. Select one to see its summary: its floor plan, its **Verifications**, its **Details** (**Design type**, **Designer**, **Workload distribution**, **Total workload**, **Last modified**), its **Barriers** and its **Notes**.
@@ -17,7 +27,7 @@ The page is in the **RADIATION SAFETY** group of the sidebar and is shown to Adm
 ## Create a shielding design
 
 1. Select a unit and click **New Design** (Ctrl+N). The design opens in the design editor, which takes over the whole page.
-2. At the top of the editor you see **Back To Designs**, the design's name with a status chip, and the buttons **Export PDF**, **Cancel** and **Create Design** (**Save** for an existing design, Ctrl+S). A design opened with **Open Design** starts in view mode, with **Close** and **Edit** instead. The editor has two tabs, **Floorplan** (it opens here) and **Details**.
+2. The editor uses the same frame as the other full-page editors. At the top you see the back button with the path (Shielding · site · unit and room), the design's name with its status pill, the revision line (revision, method and when it was last saved), and the buttons **Export PDF**, **Cancel** and **Create Design** (**Save** for an existing design, Ctrl+S). A design opened with **Open Design** starts in view mode, with **Close** and **Edit** instead. The editor has two tabs, **Floorplan** (it opens here) and **Details**.
 3. On the **Details** tab fill in **Design Name** (required), **Revision**, **Design Type**, **Status** and **Designer**.
 4. Choose the **Calculation Method**:
    - **NCRP 147 Radiographic**: enter **Workload Distribution**, **Patients per Week**, **Workload per Patient**, **Beam kVp** and, optionally, **Tube Output at 1 m**. Tube output is in mGy/mA·min (typically 3 to 6); a value in mGy/mAs is multiplied by 60, and a value below 0.5 shows a warning under the box. **Total weekly workload** is shown below.
@@ -25,7 +35,7 @@ The page is in the **RADIATION SAFETY** group of the sidebar and is shown to Adm
    - **Nuclear Medicine (TG-108 method)**: the workload is entered on each source location on the **Floorplan** tab. Optionally tick **Also limit uncontrolled areas to 0.02 mSv in any one hour**.
    - **Outside design (no calculation)**: record **Outside Designer**, **Company** and **Design Report**. For each barrier enter the **Specified** and **Required** shielding the outside designer gave. Olympus calculates nothing.
 5. Add barriers (see below), then click **Create Design** (or **Save** when editing). **Cancel** leaves the editor.
-6. To leave the editor with unsaved changes, click **Back To Designs**, **Cancel** or press Esc. Olympus asks "Save your changes?" with **Save** (**Create Design** for a new design), **Discard** and **Cancel**. **Cancel** keeps you in the editor. The same question appears if you click another page in the sidebar while a design is open.
+6. To leave the editor with unsaved changes, click the back button, **Cancel** or press Esc. Olympus asks "Save your changes?" with **Save** (**Create Design** for a new design), **Discard** and **Cancel**. **Cancel** keeps you in the editor. The same question appears if you click another page in the sidebar while a design is open.
 
 ## Draw the floorplan
 
@@ -52,7 +62,7 @@ Select a design, click the **...** button and choose **Export PDF…**, or click
 
 1. Select a design that has barriers. In **Verifications**, click **Start Verification** (Ctrl+Shift+N; Ctrl+N is always **New Design** on this page).
 2. In the **New shielding verification** dialog check the site, unit, design and scope, set the **Survey date \*** and **Surveyor** (your name by default), then choose **Start verification**.
-3. The editor opens. Nothing is saved until you save in the editor.
+3. The editor opens in the same frame as the design editor: the back button with the path (Shielding · design), the title with the result pill (Pass, Fail, Inconclusive, Incomplete or "No result yet") and a line that says "Unsaved changes" or the record's status. Nothing is saved until you save in the editor. The back button and Esc ask before discarding changes.
 
 Existing verifications are listed with their result; select one and click **Open**, or use the **...** button for **View report**, **Save as PDF…** and **Delete verification…**. A signed verification cannot be deleted; amend it instead.
 
