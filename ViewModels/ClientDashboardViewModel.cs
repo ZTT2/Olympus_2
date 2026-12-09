@@ -227,11 +227,14 @@ public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage
         var staff = IsStaff;
         _ = Loading.Run("the client dashboard", () =>
         {
-            var visible = ClientAccess.VisibleSiteIds(preview ?? GlobalConfig.currentUser);
-            return (Data: ClientDashboard.Load(visible, null, DateTime.Today), Previews: staff ? ReadPreviewChoices() : null);
+            var account = preview ?? GlobalConfig.currentUser;
+            var visible = ClientAccess.VisibleSiteIds(account);
+            return (Data: ClientDashboard.Load(visible, null, DateTime.Today), Previews: staff ? ReadPreviewChoices() : null,
+                QcToday: ReadQcToday(account, DateTime.Today));
         }, read =>
         {
             if (read.Previews is { } previews) SetPreviewChoices(previews);
+            _qcToday = read.QcToday;
             Show(read.Data);
         });
         _chartsTab.Invalidate();

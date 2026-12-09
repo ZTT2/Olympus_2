@@ -200,6 +200,7 @@ public partial class HomeViewModel : PageViewModel
         {
             dashboard.OpenRequested -= OpenClientDashboardDestination;
             dashboard.OpenRequested += OpenClientDashboardDestination;
+            dashboard.OpenDailyQc = GoToDailyQc;
         });
     }
 

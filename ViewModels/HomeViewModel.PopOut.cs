@@ -74,6 +74,7 @@ public partial class HomeViewModel
                 break;
             case ClientDashboardViewModel clientDashboard:
                 clientDashboard.OpenRequested += OpenClientDashboardDestination;
+                clientDashboard.OpenDailyQc = GoToDailyQc;
                 break;
             case SiteWorkspaceViewModel workspace:
                 workspace.OpenElsewhere = OpenDashboardDestination;

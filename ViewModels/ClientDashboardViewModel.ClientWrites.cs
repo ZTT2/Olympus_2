@@ -43,14 +43,31 @@ public sealed record ClientRequestRow(ClientRequest Request, string Subject, boo
 }
 
 /// <summary>What a row of "Waiting on you" asks the client to do (CDB-02).</summary>
-public enum ClientTodoKind { Answer, Acknowledge }
+public enum ClientTodoKind { Answer, Acknowledge, DailyQc }
 
 /// <summary>One row of "Waiting on you": a follow-up to answer or a sent report to acknowledge, with its one action.</summary>
 public sealed record ClientTodo(ClientTodoKind Kind, string Title, string Detail, object Item)
 {
-    public string ActionText => Kind == ClientTodoKind.Answer ? "Respond" : "Acknowledge";
-    public string PillText => Kind == ClientTodoKind.Answer ? "Follow-up" : "Report";
-    public string PillTone => Kind == ClientTodoKind.Answer && Item is ClientFollowUp { IsCritical: true } ? "Bad" : "Info";
+    public string ActionText => Kind switch
+    {
+        ClientTodoKind.Answer => "Respond",
+        ClientTodoKind.DailyQc => "Open Daily QC",
+        _ => "Acknowledge"
+    };
+
+    public string PillText => Kind switch
+    {
+        ClientTodoKind.Answer => "Follow-up",
+        ClientTodoKind.DailyQc => "Daily QC",
+        _ => "Report"
+    };
+
+    public string PillTone => Item switch
+    {
+        ClientFollowUp { IsCritical: true } when Kind == ClientTodoKind.Answer => "Bad",
+        ClientQcToday qc => qc.Tone,
+        _ => "Info"
+    };
 }
 
 /// <summary>
@@ -158,6 +175,7 @@ public sealed partial class ClientDashboardViewModel
             .Select(f => new ClientTodo(ClientTodoKind.Answer, $"Answer the follow-up: {f.TestName}", f.Detail, f))
             .Concat(Reports.Where(r => r.CanAcknowledge)
                 .Select(r => new ClientTodo(ClientTodoKind.Acknowledge, $"Acknowledge the report: {r.Title}", $"{r.Detail} · {r.DeliveryText}", r)))
+            .Concat(QcTodos())
             .ToList();
         OnPropertyChanged(nameof(Waiting));
         OnPropertyChanged(nameof(HasWaiting));
@@ -172,6 +190,7 @@ public sealed partial class ClientDashboardViewModel
         {
             case ClientFollowUp followUp: RespondToFollowUp(followUp); break;
             case ClientReport report: AcknowledgeReport(report); break;
+            case ClientQcToday: OpenDailyQc?.Invoke(); break;
         }
     }
 
