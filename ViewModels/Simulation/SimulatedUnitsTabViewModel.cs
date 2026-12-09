@@ -118,19 +118,20 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
         Show(new EditSimulatedUnitViewModel(_dialog, row.Definition, row.Physics, row.Saved, isNew: false));
     }
 
+    /// <summary>The side sheet beside the list (SRD-05): New Simulated Unit, Edit and Edit a Copy open their form here.</summary>
+    public SideSheetState<EditSimulatedUnitViewModel> Sheet { get; } = new();
+
+    /// <summary>Shows the form in the side sheet, in place of the preview pane; the list stays in view with its selection.</summary>
     private void Show(EditSimulatedUnitViewModel form)
     {
-        if (_dialog is null) return;
-        _dialog.CreateDialog(form)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                if (form.SavedUnitId is not { } id) return;
-                Reload();
-                Select(id);
-                UnitSaved?.Invoke(this, id);
-            })
-            .Show();
+        form.CloseSheet = saved => Sheet.Close(saved);
+        Sheet.Open(form, (closed, saved) =>
+        {
+            if (!saved || closed.SavedUnitId is not { } id) return;
+            Reload();
+            Select(id);
+            UnitSaved?.Invoke(this, id);
+        });
     }
 
     private bool CanDelete() => SelectedUnit is { IsBuiltIn: false };

@@ -104,9 +104,25 @@ public sealed partial class GeneratorParametersViewModel : ViewModelBase
             .OrderBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         Fields = model.Parameters.Select(p => new GeneratorField(p, values.GetValueOrDefault(p.Id) ?? p.Default, choices, _materials)).ToList();
         Groups = Fields.GroupBy(f => f.Parameter.Group).Select(g => new GeneratorFieldGroup(g.Key, g.ToList())).ToList();
-        foreach (var field in Fields) field.PropertyChanged += (_, _) => ValidationMessage = null;
         _name = saved?.Name ?? $"{model.BuiltIn.Name} (copy)";
+        foreach (var field in Fields)
+        {
+            field.PropertyChanged += (_, _) =>
+            {
+                ValidationMessage = null;
+                IsDirty = true;
+            };
+        }
     }
+
+    /// <summary>A field or the name changed since the form opened (the side sheet's unsaved-changes guard, SRD-05).</summary>
+    [ObservableProperty] private bool _isDirty;
+
+    /// <summary>Closes the side sheet the form is shown in (true when it saved); null when it is a dialog.</summary>
+    public Action<bool>? CloseSheet { get; set; }
+
+    /// <summary>The side sheet's Primary: Save for your own phantom, Save as Mine for a new one.</summary>
+    public string SaveText => _saved is not null ? "Save" : "Save as Mine";
 
     public string DialogTitle => _saved is null ? "Edit a Copy" : "Generator Parameters";
 
@@ -129,7 +145,11 @@ public sealed partial class GeneratorParametersViewModel : ViewModelBase
     /// <summary>The phantom Save made or changed, or null.</summary>
     public int? SavedPhantomId { get; private set; }
 
-    partial void OnNameChanged(string value) => ValidationMessage = null;
+    partial void OnNameChanged(string value)
+    {
+        ValidationMessage = null;
+        IsDirty = true;
+    }
 
     /// <summary>Every field back to the built-in's value.</summary>
     [RelayCommand]
@@ -165,9 +185,15 @@ public sealed partial class GeneratorParametersViewModel : ViewModelBase
             SavedPhantomId = PhantomManager.Save(phantom);
         }, "Could not save the phantom.");
         if (ValidationMessage is not null) return;
-        _dialog?.Close(this, new CloseDialogOptions { Success = true });
+        IsDirty = false;
+        if (CloseSheet is { } close) close(true);
+        else _dialog?.Close(this, new CloseDialogOptions { Success = true });
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog?.Close(this);
+    private void Cancel()
+    {
+        if (CloseSheet is { } close) close(false);
+        else _dialog?.Close(this);
+    }
 }

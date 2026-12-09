@@ -147,23 +147,23 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(CanRunPrimary))]
     private void Primary()
     {
-        if (SelectedPhantom is not { Parametric: { } model } row || _dialog is null) return;
+        if (SelectedPhantom is not { Parametric: { } model } row) return;
         ShowForm(new GeneratorParametersViewModel(_dialog, model, row.Definition, row.Saved));
     }
 
+    /// <summary>The side sheet beside the list (SRD-05): the generator parameters form opens here, in place of the preview pane.</summary>
+    public SideSheetState<GeneratorParametersViewModel> Sheet { get; } = new();
+
     private void ShowForm(GeneratorParametersViewModel form)
     {
-        if (_dialog is null) return;
-        _dialog.CreateDialog(form)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                if (form.SavedPhantomId is not { } id) return;
-                Reload();
-                Select(id);
-                PhantomSaved?.Invoke(this, id);
-            })
-            .Show();
+        form.CloseSheet = saved => Sheet.Close(saved);
+        Sheet.Open(form, (closed, saved) =>
+        {
+            if (!saved || closed.SavedPhantomId is not { } id) return;
+            Reload();
+            Select(id);
+            PhantomSaved?.Invoke(this, id);
+        });
     }
 
     /// <summary>
@@ -173,7 +173,7 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(CanRunPrimary))]
     private void NewFromSelected()
     {
-        if (SelectedPhantom is not { Parametric: { } model } row || _dialog is null) return;
+        if (SelectedPhantom is not { Parametric: { } model } row) return;
         ShowForm(new GeneratorParametersViewModel(_dialog, model, row.Definition, saved: null));
     }
 

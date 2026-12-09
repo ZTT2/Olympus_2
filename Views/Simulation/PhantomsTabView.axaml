@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:simulation="clr-namespace:Olympus_2.Views.Simulation"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1200"
              x:DataType="vm:PhantomsTabViewModel"
              x:Class="Olympus_2.Views.Simulation.PhantomsTabView">
@@ -79,7 +80,9 @@
             </Border>
 
             <!-- The preview pane: the selected phantom -->
-            <Border x:Name="PhantomPreviewPane" Grid.Column="1" Classes="Panel" Width="{DynamicResource SidePanelWidth}">
+            <!-- SRD-05: the preview pane, or the side sheet in its place while a phantom's parameters are edited -->
+            <Panel Grid.Column="1">
+            <Border x:Name="PhantomPreviewPane" Classes="Panel" Width="{DynamicResource SidePanelWidth}" IsVisible="{Binding !Sheet.IsOpen}">
                 <Panel>
                     <StackPanel Classes="EmptyState" IsVisible="{Binding !HasSelectedPhantom}">
                         <LucideIcon Kind="MousePointerClick" />
@@ -167,6 +170,14 @@
                     </Grid>
                 </Panel>
             </Border>
+
+            <controls:SideSheet x:Name="PhantomSheet" IsOpen="{Binding Sheet.IsOpen}" Title="{Binding Sheet.Editor.DialogTitle}"
+                                Lead="{Binding Sheet.Editor.Subtitle}" Message="{Binding Sheet.Editor.ValidationMessage}"
+                                IsDirty="{Binding Sheet.Editor.IsDirty}" CancelCommand="{Binding Sheet.Editor.CancelCommand}"
+                                PrimaryText="{Binding Sheet.Editor.SaveText}" PrimaryIcon="Save" PrimaryCommand="{Binding Sheet.Editor.SaveCommand}">
+                <simulation:GeneratorParameterFields DataContext="{Binding Sheet.Editor}" />
+            </controls:SideSheet>
+            </Panel>
         </Grid>
     </Grid>
 </UserControl>
