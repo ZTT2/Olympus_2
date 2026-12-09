@@ -69,8 +69,7 @@ public static class NotificationBuilder
             if (kind is null) continue;
             var row = WorkItem.For(due);
             yield return new NotificationItem(kind.Value, $"unit:{kind}:{due.Unit.id}:{Day(due.NextDue)}", row.Title, row.Detail,
-                row.StateText, row.IsFail, due.NextDue ?? today,
-                new DashboardDestination(ApplicationPageNames.EquipmentManager, due.Unit.SiteID, due.Unit.id, DashboardDestination.TestResultsTab));
+                row.StateText, row.IsFail, due.NextDue ?? today, UnitDestination(due.Unit));
         }
     }
 
@@ -79,13 +78,26 @@ public static class NotificationBuilder
     {
         foreach (var issue in sources.FollowUps)
         {
-            var row = WorkItem.For(issue, sources.Units.GetValueOrDefault(issue.UnitId), today);
+            var unit = sources.Units.GetValueOrDefault(issue.UnitId);
+            var row = WorkItem.For(issue, unit, today);
             if (row.Escalation is not { } escalation) continue;
+            var destination = unit?.SiteID is { } siteId
+                ? DashboardDestination.Hub(SiteWorkspaceRequest.FollowUp(siteId, issue.UnitId, issue.Id))
+                : row.Destination;
             yield return new NotificationItem(NotificationKind.FollowUp,
                 $"followup:{issue.Id}:{(escalation.SiteNotTold ? "nottold" : "")}{(escalation.CriticalOpenTooLong ? "critical" : "")}",
-                row.Title, row.Detail, row.StateText, true, issue.OpenedDate, row.Destination);
+                row.Title, row.Detail, row.StateText, true, issue.OpenedDate, destination);
         }
     }
+
+    /// <summary>
+    /// Where a unit's notification opens (DSH-18, as the Dashboard's rows, DSH-07): the unit on its Overview in the Site Workspace;
+    /// the Equipment Manager's Test Results for a unit with no site.
+    /// </summary>
+    private static DashboardDestination UnitDestination(Units unit) =>
+        unit is { SiteID: { } siteId, id: { } unitId }
+            ? DashboardDestination.Hub(SiteWorkspaceRequest.Unit(siteId, unitId, WorkspaceTabKind.Overview))
+            : new DashboardDestination(ApplicationPageNames.EquipmentManager, unit.SiteID, unit.id, DashboardDestination.TestResultsTab);
 
     /// <summary>The account's scheduled tasks not completed that end by the end of today (overdue ones too); Open goes to the Dashboard.</summary>
     private static IEnumerable<NotificationItem> Tasks(NotificationSources sources, DateTime now)

@@ -431,7 +431,7 @@ public class DashboardRedesignTests
     }
 
     [AvaloniaFact]
-    public void The_page_shows_four_tiles_the_zoom_switch_the_charts_button_and_last_updated_once()
+    public void The_page_has_one_header_a_headline_four_tiles_with_words_and_no_heavy_charts()
     {
         using var db = TestDatabase.Create();
         SignInAdmin(db);
@@ -444,38 +444,17 @@ public class DashboardRedesignTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
+            // S1 header with the one primary (DSH-01); the headline and four tiles (DSH-03, DSH-04), each with a status word.
+            Assert.Single(window.GetVisualDescendants().OfType<Olympus_2.Controls.PageHeader>(), h => h.Title == "Dashboard");
             var tiles = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("AttentionTile")).ToList();
-            Assert.Equal(4, tiles.Count);
-            tiles[0].Command!.Execute(tiles[0].CommandParameter);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal(AttentionKind.Overdue, dashboard.ActiveFilter);
-            Assert.Contains("Active", tiles[0].Classes);
-            dashboard.ClearFilterCommand.Execute(null);
-            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(5, tiles.Count);
+            Assert.Equal(["Overdue", "Due soon", "Open", "Expired"], dashboard.TileRow.Select(t => t.Word));
 
-            // One labelled action per row.
-            var actions = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("WorkAction"))
-                .Select(b => b.Content as string).ToList();
-            Assert.Equal(dashboard.WorklistGroups.SelectMany(g => g.Items).Select(i => i.ActionLabel), actions);
-
-            var segments = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Segment"))
-                .Select(b => b.Content as string).ToList();
-            Assert.Equal(new[] { "Day", "Week", "Month" }, segments);
-
-            // No pie chart and no Charts panel on the page: every chart is reachable through the Charts button's flyout.
+            // No in-page filter mode (DSH-05), no worklist buttons (DSH-07), no LiveCharts control on the page (DSH-27).
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("WorkAction"));
             Assert.Empty(window.GetVisualDescendants().OfType<LiveChartsCore.SkiaSharpView.Avalonia.PieChart>());
-            Assert.Empty(window.GetVisualDescendants().OfType<Expander>());
-            var chartsButton = window.GetVisualDescendants().OfType<Button>()
-                .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Charts");
-            chartsButton.Flyout!.ShowAt(chartsButton);
-            Dispatcher.UIThread.RunJobs();
-            var flyout = (Control)((Flyout)chartsButton.Flyout).Content!;
-            Assert.Single(flyout.GetVisualDescendants().OfType<ComboBox>(), c => c.PlaceholderText == "Go to chart");
-            Assert.Contains(flyout.GetVisualDescendants().OfType<Button>(), b => Avalonia.Automation.AutomationProperties.GetName(b) == "Next chart");
-            chartsButton.Flyout.Hide();
-
-            Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == dashboard.LastUpdated);
-            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == dashboard.UnitsAndSitesText);
+            Assert.Empty(window.GetVisualDescendants().OfType<LiveChartsCore.SkiaSharpView.Avalonia.CartesianChart>());
+            Assert.NotEmpty(window.GetVisualDescendants().OfType<Olympus_2.Controls.MiniBar>());
         }
         finally
         {

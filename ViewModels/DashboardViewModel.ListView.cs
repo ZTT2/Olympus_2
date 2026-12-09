@@ -11,10 +11,17 @@ public partial class DashboardViewModel : IListViewPage
 
     public ListViewState CaptureListView() => new ListViewState()
         .With("Worklist", ActiveFilter?.ToString() ?? string.Empty)
-        .With("Board", SelectedBoardFilter?.BoardId);
+        .With("Board", SelectedBoardFilter?.BoardId)
+        .With("Scope", SelectedScope.Label);
 
     public void ApplyListView(ListViewState state)
     {
+        // The scope chip (DSH-02), kept per account: applied now when the choice is known, else when the overview lands.
+        if (state.Text("Scope") is { Length: > 0 } scope)
+        {
+            if (Scopes.FirstOrDefault(s => s.Label == scope) is { } known) SelectedScope = known;
+            else _pendingScope = scope;
+        }
         // Empty is "every group"; a kind this version does not have is ignored.
         if (state.Text("Worklist") is { } worklist)
         {

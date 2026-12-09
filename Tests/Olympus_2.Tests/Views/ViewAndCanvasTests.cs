@@ -32,7 +32,7 @@ public class PageViewModelTests
         Assert.Equal(2, vm.SiteCount);
         Assert.Equal(2, vm.UnitCount);
         Assert.True(vm.HasUnits);
-        Assert.Contains(vm.ModalityBreakdown, s => s.Name == Modalities.XRayRoom && s.Count == 2);
+        Assert.Contains(vm.ModalityMarks, m => m.Name == Modalities.XRayRoom && m.Parts.Sum(p => p.Value) == 2);
     }
 
     [AvaloniaFact]

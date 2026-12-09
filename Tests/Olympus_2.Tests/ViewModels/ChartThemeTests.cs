@@ -1,44 +1,38 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using Olympus_2.Data;
-using Olympus_2.Models;
+using Avalonia.Media;
+using Olympus_2.Controls;
 using Olympus_2.Services;
-using Olympus_2.Tests.Infrastructure;
-using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.ViewModels;
 
-/// <summary>Chart keys and slices take the new theme's colours on a theme change, without reopening the page.</summary>
+/// <summary>Dashboard bars take the new theme's colours on a theme change, without rebuilding anything (DSH-20).</summary>
 public class ChartThemeTests
 {
     [AvaloniaFact]
-    public void Dashboard_modality_key_takes_the_new_themes_colour_on_a_theme_change()
+    public void A_dashboard_bar_takes_the_new_themes_colour_on_a_theme_change()
     {
         var theme = UiScaleService.Settings.Theme;
-        using var db = TestDatabase.Create();
-        db.SkipAdminPasswordChange();
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+        var bar = new MiniBar { Width = 100, Height = 10, Parts = [new BarPart(1, "ChartSeries1")] };
+        var window = new Avalonia.Controls.Window { Content = bar };
+        window.Show();
         try
         {
-            db.AddSiteAndUnit();
             ThemeService.Apply("Dark");
             Dispatcher.UIThread.RunJobs();
-            var page = new DashboardViewModel();
-            Assert.NotEmpty(page.ModalityBreakdown);
-            var dark = page.ModalityBreakdown[0].Color;
-            Assert.Equal(ChartStyle.PaletteColor(0), dark, ignoreCase: true);
+            var dark = Assert.IsAssignableFrom<ISolidColorBrush>(bar.BrushFor("ChartSeries1")).Color;
 
-            ThemeService.Apply("Nord Dark");   // Dark and Light share ChartSeries1; Nord does not
+            ThemeService.Apply("Nord Dark");   // Nord has its own chart ramp
             Dispatcher.UIThread.RunJobs();
-
-            var nord = page.ModalityBreakdown[0].Color;
-            Assert.Equal(ChartStyle.PaletteColor(0), nord, ignoreCase: true);
-            Assert.NotEqual(dark.ToUpperInvariant(), nord.ToUpperInvariant());
+            var nord = Assert.IsAssignableFrom<ISolidColorBrush>(bar.BrushFor("ChartSeries1")).Color;
+            Assert.NotEqual(dark, nord);
+            Assert.Equal("ErrorForegroundColor", MiniBar.BrushKey("Bad"));                    // status tones use the pill colours
+            Assert.NotNull(bar.BrushFor("Ok"));
         }
         finally
         {
+            window.Close();
             ThemeService.Apply(theme);
-            GlobalConfig.currentUser = null;
         }
     }
 }

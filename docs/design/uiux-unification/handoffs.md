@@ -98,3 +98,10 @@ Traps: tests were not run on this branch (lead runs tools/Run-Tests.ps1); `Follo
 
 ## uix-test-equipment (Test Equipment, TEQ-01..10)
 - Done: TEQ-01..10 (258cd384, on top of the WIP save dc4695de). Build -warnaserror 0/0; tests not run by the worker (Zack: the lead runs tools/Run-Tests.ps1). Trap for the merge: SyncSchema 29 -> 30 for the new synced table InstrumentCalibrations (SyncSchemaTests table count 79); reconcile with other bumps. The Kits dialog (InstrumentKitsView / InstrumentKitsViewModel) is gone: kits are a view of the page.
+
+## Dashboard (uix-dashboard, DSH-01..30)
+- Done: DSH-01..09, 12..14, 16..18, 20..22, 25, 26, 29 (d6bdddbe, 3324872d). Build clean with -warnaserror; tests compile but were not run (lead's call), so run the Dashboard*/Notification*/ChartTheme/KeyMap/DebtRatchet/Glossary filters first.
+- Half-done, VM/model side only, view not wired: DSH-10/11 (chart detail with range, comparison, Chart/Table switch: `DashboardViewModel.Cards.cs`, `DetailChart`, `Ranges`, `InRange`, `Compare`), DSH-24/28 (card order/hide + last-visit snapshot and 10-minute refresh: `Services/DashboardStateStore.cs` -> dashboard.json, `Arrange`, `SnapshotNote`, `RefreshEvery`; the view must run the timer), DSH-04/27 (`Controls/Sparkline.cs`, `Models/DashboardTrend.cs`: tiles need the Sparkline bound to their history), DSH-23 (`DashboardCharts` builds only included charts; hidden-card list not passed in yet). DSH-30: per-card errors partly done.
+- Left: DSH-15, DSH-19 (keyboard parity across tiles and chart cards).
+- Boards side (DSH-13/14/15, not in this worktree): add **Plan Week** and **Workload** to Boards; accept "open week N" from the Dashboard's 12-week horizon; open the task side sheet when a task is clicked in the Dashboard's This week strip; move the schedule/billing exports to their home. Then delete the leftover task-editing code in the Dashboard VM (`DashboardViewModel.Planning.cs`, `.Worklist.cs`, `.Exports.cs`, and add/edit/approve task commands) once Boards owns it.
+- Trap: the WIP save d6bdddbe was made after a D: drive dropout; 3324872d is the first build-verified commit.

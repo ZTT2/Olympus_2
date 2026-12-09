@@ -141,6 +141,10 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         else SyncStatusRequested?.Invoke();
     }
 
+    /// <summary>"See on Dashboard" at the flyout's foot (DSH-18): the Dashboard, whose tiles count the same things.</summary>
+    [RelayCommand]
+    private void SeeOnDashboard() => OpenRequested?.Invoke(new DashboardDestination(ApplicationPageNames.Dashboard));
+
     /// <summary>Mark all read: every notification listed now is read; new ones will count again.</summary>
     [RelayCommand]
     private void MarkAllRead()

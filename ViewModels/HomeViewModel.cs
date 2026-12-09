@@ -202,7 +202,8 @@ public partial class HomeViewModel : PageViewModel
         if (!CanOpenPhysicistApplications) return;
         Open<DashboardViewModel>(ApplicationPageNames.Dashboard, "Dashboard", dashboard =>
         {
-            dashboard.OpenBoards = GoToBoards;   // the Schedule's Open Boards
+            dashboard.OpenBoards = GoToBoards;   // the week strip and the due horizon open Boards
+            dashboard.OpenSiteWorkspace = GoToSiteWorkspace;   // the header's primary (Ctrl+Shift+W)
             dashboard.OpenRequested -= OpenDashboardDestination;
             dashboard.OpenRequested += OpenDashboardDestination;
         });
@@ -219,7 +220,8 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.EquipmentManager:
                 OpenEquipmentManager(equipment =>
                 {
-                    equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
+                    if (destination.LensView is { } lens) equipment.ApplyListView(lens);   // a Dashboard tile or chart mark (DSH-05)
+                    else equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
                     if (destination is { SessionId: { } session, UnitId: { } unit }) equipment.Testing.RevealSession(unit, session, open: true);
                     else if (destination is { StartsNewTest: true, UnitId: { } newTestUnit }) equipment.Testing.StartNewTest(newTestUnit);
                     else if (destination.StartsSurvey) WhenShown(() => equipment.StartSurveyCommand.Execute(null));

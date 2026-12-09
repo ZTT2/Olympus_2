@@ -110,68 +110,75 @@ public static class DashboardCharts
 
     private const string Last12Months = "last 12 months";
 
-    /// <summary>Every chart, in the order the Dashboard shows them (reads the database).</summary>
-    public static IReadOnlyList<DashboardChart> Load(IReadOnlyList<Units> units, IReadOnlyList<Sites> sites, DateTime today)
+    /// <summary>
+    /// Every chart, in the order the Dashboard shows them (reads the database). With <paramref name="include"/>, only the charts
+    /// whose title it accepts are built, and a read no included chart needs is never made (DSH-23: hidden cards cost nothing).
+    /// </summary>
+    public static IReadOnlyList<DashboardChart> Load(IReadOnlyList<Units> units, IReadOnlyList<Sites> sites, DateTime today,
+        Func<string, bool>? include = null)
     {
         today = today.Date;
         var allUnits = units;
         units = units.Where(u => !u.IsRetired).ToList();   // the equipment and due-date charts count units in use; history keeps every unit
-        var schedule = TestSchedule.GetSchedule(units, sites, today);
         var siteNames = sites.Where(s => s.SiteID is not null).GroupBy(s => s.SiteID!.Value).ToDictionary(g => g.Key, g => g.First().Name);
         var unitModality = allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
             .ToDictionary(g => g.Key, g => Modalities.Normalize(g.First().Modality) ?? "Unspecified");
         var from = FirstMonth(today);
-        var sessions = CompletedSessions(from);
-        var issues = TestIssues.Get(includeResolved: true);
-        var turnaround = TurnaroundRows(from, unitSite: allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
-            .ToDictionary(g => g.Key, g => g.First().SiteID is { } sid && siteNames.TryGetValue(sid, out var n) ? n : null));
-        var qc = QcRecords(QcFrom(today));
-        var instruments = Read("TestInstruments", _ => InstrumentManager.GetInstruments(), new List<TestInstrument>());
-        var doseReports = DoseReports(from);
+        var schedule = Defer(() => TestSchedule.GetSchedule(units, sites, today));
+        var sessions = Defer(() => CompletedSessions(from));
+        var issues = Defer(() => TestIssues.Get(includeResolved: true));
+        var turnaround = Defer(() => TurnaroundRows(from, unitSite: allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
+            .ToDictionary(g => g.Key, g => g.First().SiteID is { } sid && siteNames.TryGetValue(sid, out var n) ? n : null)));
+        var qc = Defer(() => QcRecords(QcFrom(today)));
+        var instruments = Defer(() => Read("TestInstruments", _ => InstrumentManager.GetInstruments(), new List<TestInstrument>()));
+        var doseReports = Defer(() => DoseReports(from));
 
-        return new[]
+        var builders = new (string Title, Func<DashboardChart> Build)[]
         {
-            Modality(units),
-            UnitsBySite(units.Select(u => u.SiteID is { } id && siteNames.TryGetValue(id, out var n) ? n : null)),
-            Makes(units.Select(u => u.Make)),
-            PrimaryPhysicists(units.Select(u => u.Owner)),
+            (ByModality, () => Modality(units)),
+            (BySite, () => UnitsBySite(units.Select(u => u.SiteID is { } id && siteNames.TryGetValue(id, out var n) ? n : null))),
+            (ByMake, () => Makes(units.Select(u => u.Make))),
+            (ByPrimaryPhysicist, () => PrimaryPhysicists(units.Select(u => u.Owner))),
 
-            WorkStates(UnitWork.For(schedule).Values),
-            DueStates(schedule.Select(i => i.State)),
-            Overdue(schedule),
-            OverdueModalities(schedule),
-            DueMonths(schedule.Select(i => i.NextDue), today),
-            SinceLastTested(schedule.Where(i => i.State != DueState.NotScheduled).Select(i => i.LastTested), today),
-            DueByPhysicist(schedule),
+            (ByWorkState, () => WorkStates(UnitWork.For(schedule.Value).Values)),
+            (ByDueState, () => DueStates(schedule.Value.Select(i => i.State))),
+            (OverdueBySite, () => Overdue(schedule.Value)),
+            (OverdueByModality, () => OverdueModalities(schedule.Value)),
+            (DuePerMonth, () => DueMonths(schedule.Value.Select(i => i.NextDue), today)),
+            (SinceLastTest, () => SinceLastTested(schedule.Value.Where(i => i.State != DueState.NotScheduled).Select(i => i.LastTested), today)),
+            (DueIn90ByPhysicist, () => DueByPhysicist(schedule.Value)),
 
-            CompletedPerMonth(CountByMonth(sessions.Select(s => s.Date)), today),
-            OverallResults(sessions.Select(s => s.OverallResult)),
-            Physicists(sessions.Select(s => s.Physicist)),
-            SessionModalities(sessions.Select(s => s.UnitId is { } id && unitModality.TryGetValue(id, out var m) ? m : null)),
-            FailedPerMonth(FailedResultMonths(from), today),
-            MostFailed(FailedTests(from)),
-            Turnaround(turnaround, today),
-            TurnaroundPhysicists(turnaround),
-            TurnaroundSites(turnaround),
+            (TestsPerMonth, () => CompletedPerMonth(CountByMonth(sessions.Value.Select(s => s.Date)), today)),
+            (SessionsByOverallResult, () => OverallResults(sessions.Value.Select(s => s.OverallResult))),
+            (SessionsByPhysicist, () => Physicists(sessions.Value.Select(s => s.Physicist))),
+            (SessionsByModality, () => SessionModalities(sessions.Value.Select(s => s.UnitId is { } id && unitModality.TryGetValue(id, out var m) ? m : null))),
+            (FailedResultsPerMonth, () => FailedPerMonth(FailedResultMonths(from), today)),
+            (MostFailedTests, () => MostFailed(FailedTests(from))),
+            (TurnaroundPerMonth, () => Turnaround(turnaround.Value, today)),
+            (TurnaroundByPhysicist, () => TurnaroundPhysicists(turnaround.Value)),
+            (TurnaroundBySite, () => TurnaroundSites(turnaround.Value)),
 
-            FollowUps(issues.Where(i => i.IsOpen).Select(i => i.Severity)),
-            FollowUpsOpened(CountByMonth(issues.Select(i => i.OpenedDate)), today),
-            FollowUpAges(issues.Where(i => i.IsOpen).Select(i => i.OpenedDate), today),
+            (FollowUpsBySeverity, () => FollowUps(issues.Value.Where(i => i.IsOpen).Select(i => i.Severity))),
+            (FollowUpsPerMonth, () => FollowUpsOpened(CountByMonth(issues.Value.Select(i => i.OpenedDate)), today)),
+            (FollowUpsByAge, () => FollowUpAges(issues.Value.Where(i => i.IsOpen).Select(i => i.OpenedDate), today)),
 
-            QcResults(qc.Where(r => r.Date >= today.AddDays(1 - QcDays)).Select(r => r.Status)),
-            QcWeeks(qc.Select(r => r.Date), today),
+            (QcByResult, () => QcResults(qc.Value.Where(r => r.Date >= today.AddDays(1 - QcDays)).Select(r => r.Status))),
+            (QcPerWeek, () => QcWeeks(qc.Value.Select(r => r.Date), today)),
 
-            CalibrationStates(instruments.Select(i => i.StateOn(today))),
-            Categories(instruments.Select(i => i.Category)),
+            (InstrumentsByCalibrationState, () => CalibrationStates(instruments.Value.Select(i => i.StateOn(today)))),
+            (InstrumentsByCategory, () => Categories(instruments.Value.Select(i => i.Category))),
 
-            DesignStatuses(Statuses("ShieldingDesigns", "SELECT Status, COUNT(*) FROM ShieldingDesigns GROUP BY Status")),
-            VerificationResults(Statuses("ShieldingVerifications",
+            (DesignsByStatus, () => DesignStatuses(Statuses("ShieldingDesigns", "SELECT Status, COUNT(*) FROM ShieldingDesigns GROUP BY Status"))),
+            (VerificationsByResult, () => VerificationResults(Statuses("ShieldingVerifications",
                 "SELECT Result, COUNT(*) FROM ShieldingVerifications WHERE Status IN ($c, $s) GROUP BY Result",
-                ("$c", VerificationStatuses.Complete), ("$s", VerificationStatuses.Signed))),
-            DoseReportMonths(CountByMonth(doseReports.Select(r => r.Date)), today),
-            ExamTypes(doseReports.Select(r => r.ExamType)),
+                ("$c", VerificationStatuses.Complete), ("$s", VerificationStatuses.Signed)))),
+            (DoseReportsPerMonth, () => DoseReportMonths(CountByMonth(doseReports.Value.Select(r => r.Date)), today)),
+            (DoseReportsByExamType, () => ExamTypes(doseReports.Value.Select(r => r.ExamType))),
         };
+        return builders.Where(b => include?.Invoke(b.Title) ?? true).Select(b => b.Build()).ToList();
     }
+
+    private static Lazy<T> Defer<T>(Func<T> read) => new(read);
 
     /* ===================== Equipment ===================== */
 

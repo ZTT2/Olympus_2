@@ -153,33 +153,4 @@ public class ListContextMenuPageTests
         }
     }
 
-    [AvaloniaFact]
-    public void The_needs_attention_menu_runs_the_rows_action_on_that_row()
-    {
-        using var db = TestDatabase.Create();
-        db.SkipAdminPasswordChange();
-        CalendarTaskRepository.EnsureTables();
-        TestingTestData.AddUnit(TestingTestData.AddSite("Menu Site"), Modalities.CT, "GE", "Revolution", "SN-M", null);
-        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
-        var dashboard = new DashboardViewModel();
-        var window = new Window { Width = 1600, Height = 1000, Content = new DashboardView { DataContext = dashboard } };
-        window.Show();
-        try
-        {
-            Dispatcher.UIThread.RunJobs();
-            var row = window.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("WorkRow"));
-            var item = Assert.IsType<WorkItem>(row.DataContext);
-            var menu = OpenMenu(row);
-            var action = menu.Items.OfType<MenuItem>().First();
-            Assert.Equal(item.ActionLabel, action.Header);
-            Assert.Same(dashboard.RunWorkActionCommand, action.Command);                 // found through the page, from the popup
-            Assert.Same(item, action.CommandParameter);
-            menu.Close();
-        }
-        finally
-        {
-            window.Close();
-            GlobalConfig.currentUser = null;
-        }
-    }
 }

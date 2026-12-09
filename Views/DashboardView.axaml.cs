@@ -1,6 +1,5 @@
-using System;
 using Avalonia.Controls;
-using Avalonia.Threading;
+using Avalonia.Input;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
@@ -10,16 +9,14 @@ public partial class DashboardView : UserControl
     public DashboardView()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, OnKeyDown, handledEventsToo: false);
     }
 
-    /// <summary>
-    /// The "Go to chart" dropdown is an action, not a second title: a pick opens that chart, then the dropdown goes back
-    /// to its placeholder (after its own selection change has finished).
-    /// </summary>
-    private void OnGoToChartPicked(object? sender, SelectionChangedEventArgs e)
+    /// <summary>F5 reads the page again (DSH-01, DSH-19); tiles, rows and marks are buttons, so Tab and Enter reach and open them.</summary>
+    private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (sender is not ComboBox { SelectedIndex: >= 0 } dropdown || DataContext is not DashboardViewModel dashboard) return;
-        dashboard.Charts.GoToCommand.Execute(dropdown.SelectedIndex);
-        Dispatcher.UIThread.Post(() => dropdown.SelectedIndex = -1);
+        if (e.Key != Key.F5 || e.KeyModifiers != KeyModifiers.None || DataContext is not DashboardViewModel dashboard) return;
+        dashboard.RefreshCommand.Execute(null);
+        e.Handled = true;
     }
 }
