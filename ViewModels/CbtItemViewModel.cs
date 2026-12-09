@@ -264,6 +264,27 @@ public sealed partial class CbtItemViewModel : ObservableObject
         _ => IsTypst ? "Text · Typst" : "Text"
     };
 
+    /// <summary>
+    /// The row's kind pill (CBT-08): the kind's word, with the text's format or the file's type after it ("Text · Typst",
+    /// "File · PDF").
+    /// </summary>
+    public string KindPill => Kind switch
+    {
+        CbtKinds.Text => IsTypst ? "Text · Typst" : "Text",
+        CbtKinds.File when Path.GetExtension(Node.FilePath) is { Length: > 1 } ext => $"File · {ext[1..].ToUpperInvariant()}",
+        _ => KindLabel
+    };
+
+    /// <summary>The line beside the kind pill: the file name, the web address's host or a section's counts.</summary>
+    public string Detail => Kind switch
+    {
+        CbtKinds.Section => CountText(SectionCount, ContentCount),
+        CbtKinds.Text => AddedText,
+        CbtKinds.Link => $"{HostOf(Url)} · {AddedText}",
+        CbtKinds.Video when !HasFile => $"{HostOf(Url)} · {AddedText}",
+        _ => $"{FileName} · {AddedText}"
+    };
+
     /// <summary>The play button's tooltip: where the video plays.</summary>
     public string PlayTip => HasFile ? "Play in this computer's video player" : "Open the video in the browser";
 
@@ -434,6 +455,11 @@ public sealed partial class CbtOutlineItem : ObservableObject
     public bool IsLibrary => SectionId is null;
 
     public List<CbtOutlineItem> Children { get; } = new();
+
+    /// <summary>The content items on this page and every page under it (the Browse rail's count).</summary>
+    public int ItemCount { get; set; }
+
+    public string CountText => ItemCount > 0 ? ItemCount.ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty;
 
     [ObservableProperty] private bool _isExpanded;
 
