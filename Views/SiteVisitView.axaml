@@ -105,6 +105,34 @@
                             </Button>
                         </Grid>
                     </StackPanel>
+
+                    <!-- The visit's travel (glossary: visit travel): miles fill in from the odometer readings; Mileage Export on the Dashboard -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="TRAVEL" />
+                        <Rectangle Classes="HDivider" />
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Start odometer" IsReadOnly="{Binding !CanEdit}"
+                                     Text="{Binding StartOdometer}" />
+                            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="End odometer" IsReadOnly="{Binding !CanEdit}"
+                                     Text="{Binding EndOdometer}" />
+                            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Miles driven" IsReadOnly="{Binding !CanEdit}"
+                                     ToolTip.Tip="Filled in from the odometer readings; type the miles yourself if you didn't note them"
+                                     Text="{Binding MilesDriven}" />
+                            <TextBox Grid.Column="3" shadUi:ControlAssist.Label="Travel time" PlaceholderText="1:30 or 90 (minutes)"
+                                     IsReadOnly="{Binding !CanEdit}" Text="{Binding TravelTime}" />
+                        </Grid>
+                        <TextBox shadUi:ControlAssist.Label="Travel notes" PlaceholderText="Flight, ferry, rental car, lodging…" AcceptsReturn="True"
+                                 TextWrapping="Wrap" IsReadOnly="{Binding !CanEdit}" Text="{Binding TravelNotes}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                            <Button Classes="Outline" ToolTip.Tip="Save this visit's travel (empty boxes: remove it)" Command="{Binding SaveTravelCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Car" />
+                                    <TextBlock Text="Save Travel" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding TravelSavedText}" />
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
             <!-- Extra actions of this dialog: the footer has room only for Close -->

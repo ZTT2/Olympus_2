@@ -212,6 +212,7 @@ public partial class SiteVisitViewModel : ViewModelBase
         InnerDialog.Register<Olympus_2.Views.SignCheckView, SignCheckViewModel>();
         InnerDialog.Register<Olympus_2.Views.ReportEmailView, ReportEmailViewModel>();
         Reload();
+        LoadTravel();
     }
 
     public Sites Site { get; }

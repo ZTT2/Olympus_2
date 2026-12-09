@@ -19,7 +19,7 @@ public sealed record BillingExportRequest(DateTime FirstMonth, DateTime LastMont
 
 /// <summary>
 /// The Billing Export dialog: a range of months (last month by default) and Signed only (on by default). Export closes it with
-/// <see cref="Result"/>; the page then asks where to save the CSV file.
+/// <see cref="Result"/>; the page then asks where to save the CSV file. The Mileage Export uses the same dialog without Signed only.
 /// </summary>
 public partial class BillingExportViewModel : ViewModelBase
 {
@@ -28,9 +28,11 @@ public partial class BillingExportViewModel : ViewModelBase
 
     private readonly DialogManager _dialog;
 
-    public BillingExportViewModel(DialogManager dialog, DateTime today)
+    /// <param name="mileage">True: the Mileage Export (travel of site visits); Signed only does not apply.</param>
+    public BillingExportViewModel(DialogManager dialog, DateTime today, bool mileage = false)
     {
         _dialog = dialog;
+        IsMileage = mileage;
         var thisMonth = new DateTime(today.Year, today.Month, 1);
         Months = Enumerable.Range(0, MonthsListed)
             .Select(i => thisMonth.AddMonths(-i))
@@ -39,6 +41,17 @@ public partial class BillingExportViewModel : ViewModelBase
         _firstMonth = Months[1];   // last month: the one usually invoiced
         _lastMonth = Months[1];
     }
+
+    /// <summary>The Mileage Export rather than the Billing Export.</summary>
+    public bool IsMileage { get; }
+
+    public bool ShowsSignedOnly => !IsMileage;
+
+    public string Title => IsMileage ? "Mileage Export" : "Billing Export";
+
+    public string Lead => IsMileage
+        ? "Save the travel recorded on site visits as a spreadsheet (CSV): one row per visit with its odometer readings, miles and travel time, then the totals per month."
+        : "Save the completed test sessions of every site as a spreadsheet (CSV) for invoicing: one row per test session, then a count per month, site and modality.";
 
     /// <summary>This month and the months before it, newest first.</summary>
     public IReadOnlyList<MonthChoice> Months { get; }

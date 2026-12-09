@@ -17,11 +17,14 @@ public enum SearchActionKind
     StartSurvey,
     AddSite,
     NewTask,
-    SignOut
+    SignOut,
+
+    /// <summary>A scanned instrument label (<see cref="RecordLinks"/>): the instrument on the Test Equipment page.</summary>
+    OpenInstrument
 }
 
-/// <summary>One search action: what to do, and the page, site or unit it is for.</summary>
-public sealed record SearchAction(SearchActionKind Kind, ApplicationPageNames? Page = null, int? SiteId = null, int? UnitId = null);
+/// <summary>One search action: what to do, and the page, site, unit or test instrument it is for.</summary>
+public sealed record SearchAction(SearchActionKind Kind, ApplicationPageNames? Page = null, int? SiteId = null, int? UnitId = null, int? InstrumentId = null);
 
 /// <summary>A page the search box can go to, with the label the sidebar (or account menu) gives it and who may open it.</summary>
 public sealed record SearchActionPage(ApplicationPageNames Page, string Label, Func<User?, bool> CanOpen);

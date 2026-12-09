@@ -452,7 +452,14 @@ public partial class HomeViewModel : PageViewModel
     partial void OnSearchTextChanged(string? value)
     {
         SearchResults.Clear();
-        if (!string.IsNullOrWhiteSpace(value))
+        if (RecordLinks.Parse(value) is { } link)
+        {
+            // A scanned QR label (a barcode scanner types the record link and Enter): only the record it names.
+            SearchHit? scanned = null;
+            if (Attempt(() => scanned = RecordLinks.Resolve(link, GlobalConfig.currentUser), "Could not read the label.") is null && scanned is not null)
+                SearchResults.Add(scanned);
+        }
+        else if (!string.IsNullOrWhiteSpace(value))
         {
             if (_searchIndex is null && !Loading.HasError)
             {
@@ -571,6 +578,10 @@ public partial class HomeViewModel : PageViewModel
                 break;
             case SearchActionKind.SignOut:
                 SignOut?.Invoke();
+                break;
+            case SearchActionKind.OpenInstrument when action.InstrumentId is { } instrumentId:
+                if (!CanOpenPhysicistApplications) return;
+                Open<TestEquipmentViewModel>(ApplicationPageNames.TestEquipment, "Test Equipment", page => page.Reveal(instrumentId));
                 break;
         }
     }

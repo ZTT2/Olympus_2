@@ -9,8 +9,7 @@
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
     <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
-            <controls:DialogHeader Title="Billing Export"
-                                   Lead="Save the completed test sessions of every site as a spreadsheet (CSV) for invoicing: one row per test session, then a count per month, site and modality."
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}"
                                    CloseCommand="{Binding CancelCommand}" />
         </shadUi:Card.Header>
 
@@ -22,7 +21,7 @@
                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Last month"
                               ItemsSource="{Binding Months}" SelectedItem="{Binding LastMonth, Mode=TwoWay}" />
                 </Grid>
-                <CheckBox IsChecked="{Binding SignedOnly}" Content="Signed only" />
+                <CheckBox IsChecked="{Binding SignedOnly}" Content="Signed only" IsVisible="{Binding ShowsSignedOnly}" />
             </StackPanel>
         </ScrollViewer>
 

@@ -153,7 +153,15 @@ public partial class TestEquipmentViewModel : PageViewModel
                 Pending: PendingSync.Load()), data =>
         {
             PendingSync.Use(data.Pending);
-            var selectedId = Selected?.Id;   // read here, not captured: Retry runs this again later
+            // A scanned label's instrument (Reveal) is selected; a retired one first needs Show retired, which loads again.
+            if (_revealId is { } reveal && data.Instruments.All(i => i.Id != reveal) && !ShowRetired)
+            {
+                ShowRetired = true;
+                return;
+            }
+
+            var selectedId = _revealId ?? Selected?.Id;   // read here, not captured: Retry runs this again later
+            _revealId = null;
             _bookings = data.Bookings;
             Items.ReplaceAll(data.Instruments);
             BuildGroups();
