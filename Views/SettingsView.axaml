@@ -235,13 +235,24 @@
                                                    Text="{Binding RadionuclideDataNotice}" />
                                     </Grid>
                                 </Border>
-                                <Button Classes="Outline" HorizontalAlignment="Left"
-                                        Command="{Binding OpenDataFolderCommand}" CommandParameter="{Binding $self}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="FolderOpen" />
-                                        <TextBlock Text="Open Data Folder" />
-                                    </StackPanel>
-                                </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Outline"
+                                            Command="{Binding OpenDataFolderCommand}" CommandParameter="{Binding $self}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FolderOpen" />
+                                            <TextBlock Text="Open Data Folder" />
+                                        </StackPanel>
+                                    </Button>
+                                    <!-- The first-run tour again: callouts next to the main controls (not for trainees) -->
+                                    <Button x:Name="TakeTourAgainButton" Classes="Outline" IsVisible="{Binding CanTakeTour}"
+                                            ToolTip.Tip="Show the quick tour of Olympus's main controls again"
+                                            Command="{Binding TakeTourAgainCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Compass" />
+                                            <TextBlock Text="Take the Tour Again" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
                             </StackPanel>
                         </Grid>
                     </Border>

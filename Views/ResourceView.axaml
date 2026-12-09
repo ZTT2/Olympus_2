@@ -71,7 +71,7 @@
         <Grid Grid.Row="1" Classes="ScreenBody" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
             <!-- Page header: what the selected tab holds; Reload; the View switch at the right end (the detail-pane rule).
                  No title: the shell's top bar names the page. -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                 <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            Text="{Binding HeaderSummary}" ToolTip.Tip="{Binding HeaderSummary}" />
                 <!-- The practice's standard findings (finding and recommendation text for failed tests): physicists and administrators -->
@@ -83,10 +83,19 @@
                         <TextBlock Text="Standard Findings" />
                     </StackPanel>
                 </Button>
-                <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding ReloadCommand}">
+                <!-- Anonymised results by make and model for research or benchmarking: physicists and administrators -->
+                <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanExportFleet}"
+                        ToolTip.Tip="Save the results of signed test sessions by make and model, anonymised, as a CSV file"
+                        Command="{Binding ExportFleetCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileDown" />
+                        <TextBlock Text="Fleet Export…" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding ReloadCommand}">
                     <LucideIcon Kind="RefreshCw" />
                 </Button>
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="Hint" VerticalAlignment="Center" Text="View" />
                     <Border Classes="Segmented ViewSwitch">
                         <StackPanel>

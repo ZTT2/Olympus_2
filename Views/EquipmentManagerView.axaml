@@ -59,7 +59,7 @@
                                 <TextBlock Text="Edit Site" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="Outline"
+                        <Button x:Name="PlanVisitButton" Classes="Outline"
                                 ToolTip.Tip="Plan today's visit: every unit due at this site, most urgent first"
                                 IsEnabled="{Binding FacilitySelected}"
                                 Command="{Binding PlanSiteVisitCommand}">

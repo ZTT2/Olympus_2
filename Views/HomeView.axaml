@@ -45,7 +45,7 @@
                 <!-- Administrators and physicists only; clients see just the client applications -->
                 <StackPanel Spacing="{DynamicResource SpaceXs}"
                             IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}">
-                    <shadUi:SidebarItem Content="Dashboard" Route="Dashboard" Command="{Binding GoToDashboardCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarDashboard" Content="Dashboard" Route="Dashboard" Command="{Binding GoToDashboardCommand}"
                                         ToolTip.Tip="Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
@@ -67,7 +67,7 @@
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
                                Text="PHYSICS TESTING" />
-                    <shadUi:SidebarItem Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarEquipmentManager" Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
                                         ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
@@ -75,7 +75,7 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
-                    <shadUi:SidebarItem Content="Site Workspace" Route="SiteWorkspace" Command="{Binding GoToSiteWorkspaceCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarSiteWorkspace" Content="Site Workspace" Route="SiteWorkspace" Command="{Binding GoToSiteWorkspaceCommand}"
                                         ToolTip.Tip="Site Workspace" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
@@ -91,7 +91,7 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
-                    <shadUi:SidebarItem Content="Follow-ups" Route="FollowUps" Command="{Binding GoToFollowUpsCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarFollowUps" Content="Follow-ups" Route="FollowUps" Command="{Binding GoToFollowUpsCommand}"
                                         ToolTip.Tip="Follow-ups" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
@@ -219,7 +219,7 @@
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
                                Text="CLIENT APPLICATIONS" />
-                    <shadUi:SidebarItem Content="Client Dashboard" Route="ClientDashboard" Command="{Binding GoToClientDashboardCommand}"
+                    <shadUi:SidebarItem x:Name="SidebarClientDashboard" Content="Client Dashboard" Route="ClientDashboard" Command="{Binding GoToClientDashboardCommand}"
                                         ToolTip.Tip="Client Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
@@ -477,6 +477,9 @@
                             Margin="{DynamicResource PagePadding}"
                             Content="{Binding CurrentView}" />
         </Grid>
+
+        <!-- The first-run tour: its offer at sign-in and its callouts next to the shell's and the page's controls -->
+        <views:TourLayerView Grid.Column="0" Grid.ColumnSpan="2" DataContext="{Binding Tour}" />
 
         <!-- Import DICOM (files dropped anywhere on the shell) and the Save to unit dialogs that follow it. -->
         <shadUi:DialogHost Grid.Column="0" Grid.ColumnSpan="2" Manager="{Binding Dialog}" />

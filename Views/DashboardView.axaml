@@ -670,7 +670,7 @@
                 </Border>
 
                 <!-- My open drafts: your Draft test sessions, newest first; Resume opens one in the testing dialog. Hidden when there are none. -->
-                <Border Classes="Panel" IsVisible="{Binding HasMyOpenDrafts}">
+                <Border x:Name="MyOpenDraftsPanel" Classes="Panel" IsVisible="{Binding HasMyOpenDrafts}">
                     <Grid RowDefinitions="Auto,Auto">
                         <Border Grid.Row="0" Classes="PanelHeader">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">

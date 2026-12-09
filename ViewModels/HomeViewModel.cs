@@ -144,6 +144,9 @@ public partial class HomeViewModel : PageViewModel
         {
             _leaveConfirmed = false;
         }
+
+        // The first-run tour's offer, once the start page is on screen (not after Don't Ask Again or a tour taken).
+        Tour.OfferIfFirstRun(GlobalConfig.currentUser);
     }
 
     /// <summary>
@@ -646,6 +649,6 @@ public partial class HomeViewModel : PageViewModel
     [RelayCommand]
     private void GoToSettings()
     {
-        Open(ApplicationPageNames.Settings, "Settings");
+        Open<SettingsViewModel>(ApplicationPageNames.Settings, "Settings", settings => settings.StartTour = StartTour);
     }
 }

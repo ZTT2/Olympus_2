@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.FleetExportView"
+             x:DataType="vm:FleetExportViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ExportCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Fleet Export"
+                                   Lead="Save the results of signed test sessions by make and model as a spreadsheet (CSV) for research or benchmarking. Anonymised: no site, address, serial number, room, physicist or day; each unit gets a code that holds only inside the file."
+                                   CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality"
+                          ItemsSource="{Binding Modalities}" SelectedItem="{Binding Modality, Mode=TwoWay}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="First month"
+                              ItemsSource="{Binding Months}" SelectedItem="{Binding FirstMonth, Mode=TwoWay}" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Last month"
+                              ItemsSource="{Binding Months}" SelectedItem="{Binding LastMonth, Mode=TwoWay}" />
+                </Grid>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <CheckBox IsChecked="{Binding Aggregate}" Content="Aggregate by model" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{x:Static vm:FleetExportViewModel.AggregateHint}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Export" PrimaryIcon="FileDown" PrimaryCommand="{Binding ExportCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
