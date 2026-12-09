@@ -16,10 +16,10 @@ The header says **Resources** and what the page holds. On the right:
 
 ## Find a reference model or document
 
-The **Library** / **Simple** switch under the header picks the view. Both share the selected entry.
+One filter bar under the header serves both views: **Search the library** (Ctrl+F) on the left, then the filters as chips (**Kind**, **Manufacturer**, **Product line**, **Needs specs**, and **Type** for documents in Simple), **Clear all**, the count, and the **Library** / **Simple** switch at the right. A filter you set stays when you change view. Both views share the selected entry.
 
-- **Library**: type in **Search the library** (Ctrl+F). The results appear once you stop typing for a moment; the last results stay on screen until the new ones are ready. The search looks through names, types, other names, report numbers, notes and every specification. On the left, pick a modality to see its overview, or open its tree (manufacturers, product lines, models). **Manufacturer** and **Product Line** narrow the reference models of that tab.
-- **Simple**: choose a modality tab (each shows how many entries it holds), then **Reference Models**, the tab's parts catalogue or **Documents**. Type in the filter box to narrow the table; if nothing matches, click **Clear Filter**.
+- **Library**: type in the search. The results appear once you stop typing for a moment; the last results stay on screen until the new ones are ready. The search looks through names, types, other names, report numbers, notes and every specification. On the left, pick a modality to see its overview, or open its tree (manufacturers, product lines, models). **Manufacturer** and **Product line** narrow the reference models of that tab.
+- **Simple**: choose a modality tab (each shows how many entries it holds), then **Reference Models**, the tab's parts catalogue or **Documents** (with a **Kind** chosen, the table follows it). The search narrows the table; if nothing matches, click **Clear Filter**.
 
 **Needs specs** (with its count) keeps only the reference models that still have an empty core field or an unconfirmed name. Turn it on with a site chosen to work through the models your sites use first.
 

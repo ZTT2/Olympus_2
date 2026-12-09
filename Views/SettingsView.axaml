@@ -171,6 +171,36 @@
                                 </StackPanel>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="Olympus opens this page each time you sign in on this computer. Changes apply at once." />
+
+                                <!-- The sidebar site switcher's pins (SHL-01), in pin order: move up or down, unpin; each with Undo -->
+                                <TextBlock Classes="FieldLabel" Text="Pinned in the sidebar" />
+                                <ItemsControl x:Name="PinnedPlaces" ItemsSource="{Binding Pins}" IsVisible="{Binding HasPins}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PinnedPlaceRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                <controls:StatusPill Grid.Column="0" Tone="Neutral" Text="{Binding KindText}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Classes="Caption" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up"
+                                                        AutomationProperties.Name="Move up">
+                                                    <LucideIcon Kind="ArrowUp" />
+                                                </Button>
+                                                <Button Grid.Column="3" Classes="Ghost IconButton" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move down"
+                                                        AutomationProperties.Name="Move down">
+                                                    <LucideIcon Kind="ArrowDown" />
+                                                </Button>
+                                                <Button Grid.Column="4" Classes="Ghost IconButton" Command="{Binding UnpinCommand}" ToolTip.Tip="Unpin"
+                                                        AutomationProperties.Name="Unpin">
+                                                    <LucideIcon Kind="PinOff" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Pin a site or unit from the site switcher under Site Workspace in the sidebar. Pins show there in this order." />
                             </StackPanel>
 
                             <!-- ===== Notifications (your account, this computer): per kind, bell and daily summary (SET-09) ===== -->

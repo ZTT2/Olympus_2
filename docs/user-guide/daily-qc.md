@@ -121,7 +121,8 @@ Press F5 or click the reload button at the top right of the grid to read the pag
 ## Look at history and attach images
 
 1. Open a check. **History** lists its latest 60 records with date, value, result (Pass, Fail or Recorded) and images. The day you picked in the grid is highlighted.
-2. To attach images to a record (for example the daily water scan), click the image button on that history row and choose **Attach image series from DICOM files or a ZIP…** or **Attach image series from a folder…**. Complete the save dialog that opens. A record can have images attached only once; after that the row shows **Open images** instead.
+2. A Fail record shows **Log follow-up** under it (physicists and administrators). Click it to open a follow-up for that value, linked to the record, so it is tracked to a fix on the [Follow-ups](follow-ups.md) page. The row then shows **Follow-up logged**; click it to open the follow-up in the Site Workspace.
+3. To attach images to a record (for example the daily water scan), click the image button on that history row and choose **Attach image series from DICOM files or a ZIP…** or **Attach image series from a folder…**. Complete the save dialog that opens. A record can have images attached only once; after that the row shows **Open images** instead.
 3. Click **Open images** to view the series in the DICOM viewer.
 
 ## Messages and problems

@@ -74,69 +74,14 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <!-- Library (the detail-pane rule): a rail with the search box, scope chips and the category tree; on the right the search results,
+    <!-- Library (the detail-pane rule): a rail with the category tree (the search and filters are the page's filter bar, RES-02); on the right the search results,
          the selected tab's overview or the selected entry's reading view -->
     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXl}"
-          controls:ListShortcuts.AddCommand="{Binding AddCommand}"
-          controls:ListShortcuts.FilterBox="{Binding #LibrarySearch}">
+          controls:ListShortcuts.AddCommand="{Binding AddCommand}">
 
         <!-- ================= Rail ================= -->
         <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}">
             <Grid RowDefinitions="Auto,*">
-                <StackPanel Grid.Row="0" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
-                    <TextBox x:Name="LibrarySearch" VerticalContentAlignment="Center"
-                             PlaceholderText="Search the library"
-                             ToolTip.Tip="Search every modality (Ctrl+F)"
-                             Text="{Binding Library.SearchText, Mode=TwoWay}">
-                        <TextBox.InnerRightContent>
-                            <LucideIcon Classes="FilterIcon" Kind="Search" />
-                        </TextBox.InnerRightContent>
-                    </TextBox>
-                    <ItemsControl ItemsSource="{Binding Library.Scopes}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:LibraryScopeOption">
-                                <ToggleButton Classes="ChoiceChip" Content="{Binding Label}" IsChecked="{Binding IsChecked}"
-                                              ToolTip.Tip="{Binding Label, StringFormat='Show {0} in the tree and the search'}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <!-- Manufacturer and Product Line filters: narrow the tree, the overview and the search to some reference models -->
-                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding Library.ShowModelFilters}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <TextBlock Classes="SectionLabel" Text="Filters" VerticalAlignment="Center" ToolTip.Tip="Narrow the tree, the overview and the search to some reference models" />
-                            <Button Grid.Column="1" Classes="Ghost" Content="Clear Filters" Command="{Binding Library.ClearFiltersCommand}"
-                                    IsVisible="{Binding Library.HasModelFilter}" ToolTip.Tip="Show every reference model again" />
-                        </Grid>
-                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Manufacturer" ItemsSource="{Binding Library.ManufacturerOptions}"
-                                  SelectedItem="{Binding Library.SelectedManufacturer, Mode=TwoWay}"
-                                  ToolTip.Tip="Show the reference models of one manufacturer">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:LibraryFilterOption">
-                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Product Line" ItemsSource="{Binding Library.ProductLineOptions}"
-                                  SelectedItem="{Binding Library.SelectedProductLine, Mode=TwoWay}"
-                                  ToolTip.Tip="Show the reference models of one product line (Revolution, SOMATOM, Aquilion ONE …)">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:LibraryFilterOption">
-                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <!-- RES-06: the models with an empty core field or an unconfirmed name, with how many there are -->
-                        <ToggleButton Classes="ChoiceChip" HorizontalAlignment="Left" IsChecked="{Binding Library.NeedsSpecs, Mode=TwoWay}"
-                                      Content="{Binding Library.NeedsSpecsCount, StringFormat='Needs specs {0}'}"
-                                      ToolTip.Tip="Show only the reference models with an empty core field or an unconfirmed name" />
-                    </StackPanel>
-                </StackPanel>
-
                 <!-- The tree as one flat, virtualised list (RES-05): only the rows in view are built; bars while the page first loads -->
                 <controls:Skeleton Grid.Row="1" Rows="10" Margin="{DynamicResource PanelPadding}" IsActive="{Binding Loading.ShowsSkeleton}">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled">

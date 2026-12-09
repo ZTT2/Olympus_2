@@ -79,6 +79,7 @@ public partial class ResourceViewModel : PageViewModel
                 Library.OnSelectionChanged();
             };
         SelectedTab = Tabs.FirstOrDefault();
+        InitFilterBar();
         Reload();
     }
 

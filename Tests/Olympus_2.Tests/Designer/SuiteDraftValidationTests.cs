@@ -155,11 +155,33 @@ public sealed class SuiteDraftValidationTests : AdminDatabaseTests
 
         foreach (var t in formTimers.Where(t => t.Running).ToList()) t.Fire();   // the form's tick first: it reads the draft's problems
         Assert.Equal(0, SuiteValidator.ValidateCount - before);
-        timer.Fire();                                                             // the draft validates and hands the form its problems
+        timer.Fire();                                                             // the draft checks the edited test and hands the form its problems
 
-        Assert.Equal(1, SuiteValidator.ValidateCount - before);
+        Assert.Equal(0, SuiteValidator.ValidateCount - before);                  // TST-05: only the edited test and its readers
         Assert.Contains(vm.Editor!.Problems, p => p.IsError && p.Code.StartsWith("F2"));
         Assert.True(HasBrokenFormula(vm));
+        Assert.True(vm.IsValidationStale);                                        // the whole suite still waits for the next screen change
+
+        vm.EnsureValidated();
+        Assert.Equal(1, SuiteValidator.ValidateCount - before);
+        Assert.True(HasBrokenFormula(vm));
+    }
+
+    [AvaloniaFact]
+    public void A_test_form_edit_checks_only_that_test_and_its_readers_and_a_structure_edit_the_whole_suite()
+    {
+        var timer = new FakeTimer();
+        var vm = NewDraft(timer);
+        var before = SuiteValidator.ValidateCount;
+        Break(vm);
+        timer.Fire();
+        Assert.Equal(0, SuiteValidator.ValidateCount - before);
+        Assert.InRange(vm.LastPartialValidationSize, 1, vm.Definition.Tests.Count);
+
+        vm.AddTestCommand.Execute(null);                                          // structure: the pause validates everything
+        timer.Fire();
+        Assert.Equal(1, SuiteValidator.ValidateCount - before);
+        Assert.False(vm.IsValidationStale);
     }
 
     [AvaloniaFact]

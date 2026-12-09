@@ -145,8 +145,15 @@
                                             ToolTip.Tip="Add a page: a Page Break at the end of the body">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="FilePlus" /><TextBlock Text="Add page" /></StackPanel>
                                     </Button>
-                                    <TextBlock x:Name="CanvasPageCount" Grid.Column="5" Classes="Body" VerticalAlignment="Center" Text="{Binding PageCountText}"
-                                               ToolTip.Tip="The sheets of the body; a Page Break starts the next one" />
+                                    <!-- "Page 2 of 3" for the sheet at the top of the canvas; the page count in Spread (every page at once) -->
+                                    <Panel Grid.Column="5" VerticalAlignment="Center">
+                                        <TextBlock x:Name="CanvasPageInView" Classes="Body" Text="{Binding #DesignCanvas.PageInViewText}"
+                                                   IsVisible="{Binding #DesignCanvas.PageInViewText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                   ToolTip.Tip="The page at the top of the canvas; a Page Break starts the next one" />
+                                        <TextBlock x:Name="CanvasPageCount" Classes="Body" Text="{Binding PageCountText}"
+                                                   IsVisible="{Binding #DesignCanvas.PageInViewText, Converter={x:Static ObjectConverters.IsNull}}"
+                                                   ToolTip.Tip="The sheets of the body; a Page Break starts the next one" />
+                                    </Panel>
                                     <StackPanel x:Name="CanvasZoomBar" Grid.Column="6" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <Button x:Name="CanvasZoomOutButton" Classes="Ghost IconButton" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)"
                                                 AutomationProperties.Name="Zoom out" Command="{Binding ZoomCanvasOutCommand}">

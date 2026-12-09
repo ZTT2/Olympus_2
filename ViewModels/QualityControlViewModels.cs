@@ -405,10 +405,14 @@ public partial class QualityControlViewModel : PageViewModel
             var images = unitId is { } u
                 ? ImageSeriesManager.ForQcCheck(u, id).ToLookup(s => s.QcRecordId!.Value)
                 : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
-            return (Records: QualityControl.History(id).AsEnumerable().Reverse().Take(60).ToList(), Images: images);
+            var records = QualityControl.History(id).AsEnumerable().Reverse().Take(60).ToList();
+            // The follow-ups logged from these records (QC-05).
+            var followUps = Olympus_2.Models.Testing.TestIssues.ForQcRecords(records.Where(r => r.Status == QualityControl.Fail).Select(r => r.Id));
+            return (Records: records, Images: images, FollowUps: followUps);
         }, loaded => History.ReplaceAll(loaded.Records.Select(r => new QcHistoryRow(r, loaded.Images[r.Id].ToList(), this)
         {
-            IsHighlighted = SelectedDay is { } day && r.Performed.Date == day.Date
+            IsHighlighted = SelectedDay is { } day && r.Performed.Date == day.Date,
+            FollowUpId = loaded.FollowUps.TryGetValue(r.Id, out var issue) ? issue : null
         })));
     }
 

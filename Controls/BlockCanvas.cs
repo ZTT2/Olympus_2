@@ -113,6 +113,7 @@ public partial class BlockCanvas : Decorator
         AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
         AddHandler(DoubleTappedEvent, OnDoubleTapped);
         _scroller.PropertyChanged += (_, e) => { if (e.Property == BoundsProperty) OnScrollerBoundsChanged(); };
+        _scroller.ScrollChanged += (_, _) => UpdatePageInView();   // the canvas bar's "Page n of N" (RPT-06)
         Rebuild();
     }
 
@@ -177,6 +178,7 @@ public partial class BlockCanvas : Decorator
         {
             if (change.Property == SampleProperty) EndInlineEdit(commit: false);
             Rebuild();
+            if (change.Property == ViewProperty) UpdatePageInView();   // Spread shows no "Page n of N"; the other views once laid out
         }
     }
 

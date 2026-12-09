@@ -117,6 +117,27 @@ public class BlockCanvasPaperTests
     }
 
     [AvaloniaFact]
+    public void The_canvas_says_which_page_is_at_the_top_and_nothing_in_Spread()
+    {
+        var layout = new ReportLayout { Body = { Spacer("s1", 400), Spacer("s2", 400), Text("t", "After") } };
+        var (window, canvas, _) = Show(layout);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Page 1 of 2", canvas.PageInViewText);
+            canvas.View = CanvasView.Spread;
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(canvas.PageInViewText);
+        }
+        finally
+        {
+            window.Close();
+            BlockPictureCache.Synchronous = false;
+        }
+    }
+
+    [AvaloniaFact]
     public void A_body_taller_than_a_page_flows_on_to_the_next_sheet()
     {
         var layout = new ReportLayout { Body = { Spacer("s1", 400), Spacer("s2", 400), Text("t", "After") } };

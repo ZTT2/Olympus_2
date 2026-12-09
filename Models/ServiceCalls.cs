@@ -163,7 +163,8 @@ public static class ServiceCalls
                                                SELECT i.ID, i.ServiceCallID FROM TestIssues i
                                                LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                                                LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
-                                               WHERE COALESCE(s.UnitID, v.UnitID) = $u
+                                               LEFT JOIN QcRecords q ON q.ID = i.QcRecordID
+                                               WHERE COALESCE(s.UnitID, v.UnitID, q.UnitID) = $u
                                                """, r => (Id: r.GetInt32(0), Call: r.Int(1)), ("$u", unitId));
         if (wanted.Except(unitIssues.Select(i => i.Id)).Any())
             throw new InvalidOperationException("A service call can only fix follow-ups of its own unit.");

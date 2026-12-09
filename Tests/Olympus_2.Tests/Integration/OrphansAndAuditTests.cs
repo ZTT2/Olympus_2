@@ -22,6 +22,7 @@ internal static class DeleteChecks
         "SELECT COUNT(*) FROM TestSessionInstruments WHERE SessionID NOT IN (SELECT ID FROM TestSessions)",
         "SELECT COUNT(*) FROM TestIssues WHERE SessionID <> 0 AND SessionID NOT IN (SELECT ID FROM TestSessions)",
         "SELECT COUNT(*) FROM TestIssues WHERE VerificationID IS NOT NULL AND VerificationID NOT IN (SELECT ID FROM ShieldingVerifications)",
+        "SELECT COUNT(*) FROM TestIssues WHERE QcRecordID IS NOT NULL AND QcRecordID NOT IN (SELECT ID FROM QcRecords)",
         "SELECT COUNT(*) FROM TestIssues WHERE RetestSessionID IS NOT NULL AND RetestSessionID NOT IN (SELECT ID FROM TestSessions)",
         "SELECT COUNT(*) FROM TestSessions WHERE RetestOfSessionID IS NOT NULL AND RetestOfSessionID NOT IN (SELECT ID FROM TestSessions)",
         "SELECT COUNT(*) FROM QcChecks WHERE UnitID NOT IN (SELECT ID FROM Units)",

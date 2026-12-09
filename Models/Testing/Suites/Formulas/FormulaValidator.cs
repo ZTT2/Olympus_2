@@ -626,8 +626,11 @@ public static partial class FormulaValidator
     /// references between tests (F209, listed in suite order). Checklist tests have no formulas.
     /// </summary>
     public static IReadOnlyList<FormulaProblem> ValidateTests(IReadOnlyList<SuiteTest> tests, IReadOnlyList<SuiteConstant> constants,
-        IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null, IReadOnlyList<SuitePage>? pages = null, ForEachKeys? forEach = null)
+        IReadOnlyDictionary<string, UnitAttributeInfo>? unitAttributes = null, IReadOnlyList<SuitePage>? pages = null, ForEachKeys? forEach = null,
+        IReadOnlySet<string>? only = null)
     {
+        // only (TST-05): check just these tests (an edited test and its readers); every test still names the tests they read.
+        bool Checked(SuiteTest t) => only is null || only.Contains(t.Id);
         var problems = new List<FormulaProblem>();
         var pageContext = PageContext.From(pages ?? Array.Empty<SuitePage>());
         var byId = new Dictionary<string, bool>(StringComparer.Ordinal);
@@ -636,19 +639,19 @@ public static partial class FormulaValidator
         var attributes = unitAttributes ?? new Dictionary<string, UnitAttributeInfo>(StringComparer.Ordinal);
 
         // A test's condition (spec §5): only {unit.…} and {const.…} (F216). Checked for every kind of test.
-        foreach (var test in tests.Where(t => !string.IsNullOrWhiteSpace(t.When)))
+        foreach (var test in tests.Where(t => Checked(t) && !string.IsNullOrWhiteSpace(t.When)))
         {
             var check = Validate(test.When, ContextFor(FormulaPart.When, test, test.Inputs.Select(i => i.Id).ToList(), constantIds, byId, attributes, pageContext, forEach));
             foreach (var error in check.Errors) problems.Add(new FormulaProblem(test.Id, "when", error));
         }
 
-        foreach (var test in tests.Where(t => !string.IsNullOrWhiteSpace(t.Applies)))
+        foreach (var test in tests.Where(t => Checked(t) && !string.IsNullOrWhiteSpace(t.Applies)))
         {
             var check = Validate(test.Applies,ContextFor(FormulaPart.Applies,test,test.Inputs.Select(i => i.Id).ToList(),constantIds,byId,attributes,pageContext,forEach));
             foreach (var error in check.Errors) problems.Add(new FormulaProblem(test.Id,"applies",error));
         }
 
-        foreach (var test in tests.Where(t => !t.IsChecklist))
+        foreach (var test in tests.Where(t => Checked(t) && !t.IsChecklist))
         {
             if (test.Decimals < 0 || test.Decimals > 6)
                 problems.Add(new FormulaProblem(test.Id, "decimals", new FormulaError("F211", "decimals must be a whole number from 0 to 6", 0, 0)));
@@ -675,10 +678,10 @@ public static partial class FormulaValidator
             }
         }
 
-        foreach (var id in constantIds.Where(c => c is "pi" or "e").Distinct())
+        foreach (var id in constantIds.Where(c => only is null && c is "pi" or "e").Distinct())
             problems.Add(new FormulaProblem(string.Empty, null, new FormulaError("F201", $"The constant id '{id}' is built in ({{const.{id}}}); a suite constant can't use it", 0, 0)));
 
-        foreach (var cycle in SuiteDependencyGraph.Build(tests).Cycles.Where(c => c.Count > 2))
+        foreach (var cycle in SuiteDependencyGraph.Build(tests).Cycles.Where(c => c.Count > 2 && (only is null || c.Any(only.Contains))))
             problems.Add(new FormulaProblem(cycle[0], "formula", new FormulaError("F209", "Circular reference: " + string.Join(" → ", cycle), 0, 0)));
 
         return problems;

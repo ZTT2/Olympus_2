@@ -246,6 +246,8 @@ public static class SyncStore
             return sessionUid is null ? SyncUid.New() : Seeded("TestIssues", $"{sessionUid}:{testId}");
         }
 
+        // A QC follow-up's TestID holds its QC record's Uid already (QC-05): the same id on every installation.
+        if (testId.StartsWith("qc:", StringComparison.Ordinal)) return Seeded("TestIssues", testId);
         var match = VerificationTestId.Match(testId);
         if (!match.Success) return SyncUid.New();
         var verificationUid = Db.Query(transaction, "SELECT Uid FROM ShieldingVerifications WHERE ID = $id", r => r.Str(0),

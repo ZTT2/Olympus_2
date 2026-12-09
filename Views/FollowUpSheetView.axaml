@@ -31,6 +31,14 @@
             <controls:StatusPill Tone="{Binding Selected.StatusTone}" Text="{Binding Selected.Status}" />
             <controls:StatusPill Tone="Warn" Text="Not told" IsVisible="{Binding ShowSiteNotToldCallout}" />
         </StackPanel>
+        <!-- QC-05: where a follow-up logged from a QC value came from, with the link back to the unit's QC -->
+        <Button x:Name="SheetQcSource" Classes="Link" HorizontalAlignment="Left" IsVisible="{Binding HasQcSource}"
+                Command="{Binding OpenQcRecordCommand}" ToolTip.Tip="Open the unit's QC in the Site Workspace, where this value is in its check's history">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="ClipboardCheck" />
+                <TextBlock Text="{Binding QcSourceText}" TextWrapping="Wrap" />
+            </StackPanel>
+        </Button>
         <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
             <Button x:Name="SheetOpenInHub" Classes="Secondary" IsVisible="{Binding CanOpenInSiteWorkspace}"
                     Command="{Binding OpenInSiteWorkspaceCommand}" ToolTip.Tip="Open on the unit's Follow-ups tab in the Site Workspace (Ctrl+Enter)">

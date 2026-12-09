@@ -515,6 +515,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     public void MarkEdited(string? field)
     {
         _samplesForAll = true;   // not one test's edit: the next sample pass works out every test (TST-05)
+        _fullAtPause = true;     // and the pause validates the whole suite
         MarkEditedCore(field);
     }
 
@@ -554,16 +555,26 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     {
         _validationTimer?.Stop();
         if (_stopped) return;
-        EnsureValidated();
+        // Only test form edits since the last validation: check those tests and their readers; the whole suite waits (TST-05).
+        if (!_fullAtPause && _testsToCheck.Count > 0) ValidateTouchedTests();
+        else EnsureValidated();
     }
 
     /// <summary>Re-runs the validator over the in-memory definition and refills <see cref="Problems"/>; stops a waiting validation pause.</summary>
     public void Revalidate()
     {
         _validationStale = false;
+        _fullAtPause = false;
+        _testsToCheck.Clear();
         _validationTimer?.Stop();
         var found = SuiteValidator.Validate(Definition, _basedOn, _history, _modality, _lastPublished, SuiteManager.StepImageExists)
             .OrderBy(p => p.IsError ? 0 : p.Severity == ProblemSeverity.Warning ? 1 : 2).ToList();
+        ShowProblems(found);
+    }
+
+    /// <summary>Shows <paramref name="found"/> as the draft's problems: the counts, the outline, the test form, then the sample chips.</summary>
+    private void ShowProblems(List<SuiteProblem> found)
+    {
         Problems.Clear();
         foreach (var p in found) Problems.Add(p);
         OnPropertyChanged(nameof(ErrorCount));

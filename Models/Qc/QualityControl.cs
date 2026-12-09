@@ -318,6 +318,9 @@ public static class QualityControl
         foreach (var (id, name) in Db.Query(transaction, "SELECT ID, Name FROM QcChecks WHERE UnitID = $u",
                      r => (r.GetInt32(0), r.Str(1)), ("$u", unitId)))
             AuditTrail.Record(transaction, "QcCheck", id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Name", name, null);
+        // The follow-ups logged from the unit's QC values (QC-05) go with them.
+        Testing.TestIssues.RecordDeleted(transaction, "QcRecordID IN (SELECT ID FROM QcRecords WHERE UnitID = $u)", ("$u", unitId));
+        Db.Execute(transaction, "DELETE FROM TestIssues WHERE QcRecordID IN (SELECT ID FROM QcRecords WHERE UnitID = $u)", ("$u", unitId));
         Db.Execute(transaction, "DELETE FROM QcRecords WHERE UnitID = $u", ("$u", unitId));
         Db.Execute(transaction, "DELETE FROM QcChecks WHERE UnitID = $u", ("$u", unitId));
     }
