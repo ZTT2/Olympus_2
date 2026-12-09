@@ -65,6 +65,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         _examDate = (copy ? DateTime.Today : existing?.ExamDate ?? DateTime.Today).Date;
         _physicist = copy ? GlobalConfig.currentUser?.DisplayName ?? existing?.Physicist : existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
         _notes = copy ? null : existing?.Notes;
+        _followUpPlan = copy ? null : existing?.FollowUpPlan;
         if (existing is not null)
             foreach (var (k, v) in existing.Inputs) _values[k] = v;
         _unitPicker = new DoseUnitPicker(siteUnits.Select(u => new DoseUnitChoice(u, existing?.UnitIds.Contains(u.id ?? -1) == true)));
@@ -122,6 +123,9 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     [ObservableProperty] private DateTime? _examDate;
     [ObservableProperty] private string? _physicist;
     [ObservableProperty] private string? _notes;
+
+    /// <summary>What happens next for the patient (DOS-05); asked for while the worksheet's result is above a notification level.</summary>
+    [ObservableProperty] private string? _followUpPlan;
 
     [ObservableProperty] private string _examType;
 
@@ -223,7 +227,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         var report = new DoseReport
         {
             Id = _existing?.Id, SiteId = Site?.SiteID ?? 0, PatientMrn = PatientMrn?.Trim() ?? string.Empty, PatientName = PatientName,
-            PatientDob = dob, ExamType = ExamType, ExamDate = examDate, Physicist = Physicist, Method = Method, Notes = Notes,
+            PatientDob = dob, ExamType = ExamType, ExamDate = examDate, Physicist = Physicist, Method = Method, Notes = Notes, FollowUpPlan = FollowUpPlan,
             Inputs = CurrentInputs(),
             Results = Calculation.Results.ToDictionary(r => r.Key, r => r.Value, StringComparer.OrdinalIgnoreCase),
             UnitIds = UnitPicker.SelectedIds.ToList()

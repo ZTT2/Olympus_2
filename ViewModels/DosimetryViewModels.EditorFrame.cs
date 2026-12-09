@@ -15,7 +15,7 @@ public partial class DoseReportEditorViewModel
     /// <summary>The inputs whose change is an unsaved change (worksheet values and units are tracked where they change).</summary>
     private static readonly HashSet<string> TrackedInputs =
     [
-        nameof(PatientMrn), nameof(PatientName), nameof(PatientDob), nameof(ExamDate), nameof(Physicist), nameof(Notes),
+        nameof(PatientMrn), nameof(PatientName), nameof(PatientDob), nameof(ExamDate), nameof(Physicist), nameof(Notes), nameof(FollowUpPlan),
         nameof(ExamType), nameof(Method)
     ];
 

@@ -139,6 +139,11 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+                    <!-- DOS-05: its own field, shown in the detail pane and printed on the PDF; stays on this installation -->
+                    <TextBox x:Name="FollowUpPlanBox" shadUi:ControlAssist.Label="Follow-up plan" AcceptsReturn="True" TextWrapping="Wrap"
+                             MinHeight="{DynamicResource NotesMinHeight}"
+                             shadUi:ControlAssist.Hint="For a report above a notification level: what happens next for the patient. Printed on the PDF."
+                             PlaceholderText="Skin check at 2 to 4 weeks, letter to the referrer" Text="{Binding FollowUpPlan}" />
                     <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                              PlaceholderText="Clinical question, assumptions, recommendations" Text="{Binding Notes}" />
                 </StackPanel>

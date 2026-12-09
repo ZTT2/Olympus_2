@@ -85,4 +85,32 @@ public class DosimetryLensTests
         var editor = new DoseReportEditorViewModel(new ShadUI.DialogManager(), site, Array.Empty<Units>(), report) { SiteChoices = new[] { site } };
         Assert.False(editor.CanChooseSite);
     }
+    [AvaloniaFact]
+    public void An_above_level_report_asks_for_a_follow_up_plan_which_is_saved_on_its_own()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        DoseNotificationLevels.Set(DoseReport.Fluoroscopy, new[] { 1.0 });
+        var id = DoseReports.Save(new DoseReport
+        {
+            SiteId = site.SiteID!.Value, PatientMrn = "F-1", ExamType = DoseReport.Fluoroscopy,
+            Results = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase) { [DoseWorksheet.SkinDose] = 1800 }
+        });
+        var page = new DosimetryViewModel();
+        GroupedRows.Select(page.Source, page.Groups, r => r.Report.PatientMrn == "F-1");
+        Assert.True(page.SelectedNeedsFollowUpPlan);
+
+        var report = DoseReports.Get(id)!;
+        report.FollowUpPlan = "Skin check at 2 to 4 weeks.";
+        DoseReports.Save(report);
+        Assert.Equal("Skin check at 2 to 4 weeks.", DoseReports.Get(id)!.FollowUpPlan);
+        // The plan may name the patient: the audit keeps only the fact of a change.
+        Assert.DoesNotContain(Olympus_2.Models.Audit.AuditTrail.For("DoseReport", id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            e => (e.NewValue ?? string.Empty).Contains("Skin check"));
+
+        page.RefreshCommand.Execute(null);
+        Assert.Equal("F-1", page.Selected?.Report.PatientMrn);
+        Assert.False(page.SelectedNeedsFollowUpPlan);
+        Assert.True(page.Selected!.HasFollowUpPlan);
+    }
 }

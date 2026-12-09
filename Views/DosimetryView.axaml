@@ -229,7 +229,16 @@
                         <!-- Action bar (DOS-05): Export PDF is the primary, Edit (F2) secondary; ⋯ has Duplicate, Open in Site Workspace, Delete -->
                         <Border Grid.Row="1" Classes="PanelBar Tools">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <Button Classes="Primary" Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}"
+                                <!-- The primary follows the report: Add Follow-up Plan while an above-level report has none, else Export PDF -->
+                                <Button Classes="Primary" IsVisible="{Binding SelectedNeedsFollowUpPlan}" IsEnabled="{Binding CanEdit}"
+                                        Command="{Binding AddFollowUpPlanCommand}" ToolTip.Tip="Record what happens next for the patient; it prints on the report">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ClipboardList" />
+                                        <TextBlock Text="Add Follow-up Plan" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes.Secondary="{Binding SelectedNeedsFollowUpPlan}" Classes.Primary="{Binding !SelectedNeedsFollowUpPlan}"
+                                        Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}"
                                         ToolTip.Tip="Save this report as a PDF">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="FileDown" />
@@ -286,8 +295,8 @@
                                     <Border Classes="Callout Warning" IsVisible="{Binding SelectedIsAbove}">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                                             <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SelectedLevelSentence}" />
-                                            <TextBlock Classes="Body" TextWrapping="Wrap"
-                                                       Text="Record the patient follow-up plan in Notes before you export the report." />
+                                            <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding SelectedNeedsFollowUpPlan}"
+                                                       Text="No follow-up plan recorded. Add it before you export; it prints on the report." />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -355,6 +364,11 @@
                                     </ItemsControl>
                                     <TextBlock Classes="Body" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"
                                                IsVisible="{Binding Selected.HasRecalculationNote, FallbackValue=False}" Text="{Binding Selected.RecalculationNote, FallbackValue=''}" />
+                                </StackPanel>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Selected.HasFollowUpPlan, FallbackValue=False}">
+                                    <TextBlock Classes="GroupLabel" Text="FOLLOW-UP PLAN" />
+                                    <Rectangle Classes="HDivider" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Selected.Report.FollowUpPlan, FallbackValue=''}" />
                                 </StackPanel>
                                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Selected.HasNotes, FallbackValue=False}">
                                     <TextBlock Classes="GroupLabel" Text="NOTES" />

@@ -39,6 +39,13 @@ public sealed class DoseReport
     /// <summary>How a result was obtained, when it was supplied rather than calculated (for example the fetal dose method).</summary>
     public string? Method { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>
+    /// What happens next for the patient of a report above a notification level (skin check, letter to the referrer), DOS-05;
+    /// printed on the PDF. Free text that may name the patient: stays on the installation (not synced) and is never audited.
+    /// </summary>
+    public string? FollowUpPlan { get; set; }
+
     public List<int> UnitIds { get; set; } = new();
 }
 
@@ -71,7 +78,7 @@ public static partial class DoseReports
                                    UnitID  INTEGER NOT NULL,
                                    PRIMARY KEY (ReportID, UnitID));
                                """);
-        Db.EnsureColumns(connection, "DoseReports", ("PatientDOB", "TEXT"));
+        Db.EnsureColumns(connection, "DoseReports", ("PatientDOB", "TEXT"), ("FollowUpPlan", "TEXT"));
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_DoseReports_Site ON DoseReports(SiteID, ExamDate)");
     }
 
@@ -106,8 +113,8 @@ public static partial class DoseReports
         {
             report.Id = (int)Db.Insert(transaction, """
                                     INSERT INTO DoseReports (SiteID, PatientMRN, PatientName, PatientDOB, ExamType, ExamDate, Physicist, InputsJson,
-                                                             ResultsJson, Method, Notes, CreatedDate, ModifiedDate)
-                                    VALUES ($site, $mrn, $name, $dob, $type, $date, $phys, $inputs, $results, $method, $notes, $now, $now)
+                                                             ResultsJson, Method, Notes, FollowUpPlan, CreatedDate, ModifiedDate)
+                                    VALUES ($site, $mrn, $name, $dob, $type, $date, $phys, $inputs, $results, $method, $notes, $plan, $now, $now)
                                     """, Values(report, inputsJson, resultsJson));
             AuditTrail.Record(transaction, Entity, report.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
                 "ExamType", null, report.ExamType, now);
@@ -124,7 +131,7 @@ public static partial class DoseReports
             Db.Execute(transaction, """
                                     UPDATE DoseReports SET SiteID = $site, PatientMRN = $mrn, PatientName = $name, PatientDOB = $dob, ExamType = $type,
                                         ExamDate = $date, Physicist = $phys, InputsJson = $inputs, ResultsJson = $results,
-                                        Method = $method, Notes = $notes, ModifiedDate = $now
+                                        Method = $method, Notes = $notes, FollowUpPlan = $plan, ModifiedDate = $now
                                     WHERE ID = $id
                                     """, Values(report, inputsJson, resultsJson).Append(("$id", report.Id)).ToArray());
             Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", report.Id));
@@ -144,7 +151,7 @@ public static partial class DoseReports
         ("$dob", report.PatientDob?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
         ("$type", report.ExamType), ("$date", report.ExamDate.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
         ("$phys", report.Physicist.NullIfBlank()), ("$inputs", inputsJson), ("$results", resultsJson),
-        ("$method", report.Method.NullIfBlank()), ("$notes", report.Notes.NullIfBlank()), ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture))
+        ("$method", report.Method.NullIfBlank()), ("$notes", report.Notes.NullIfBlank()), ("$plan", report.FollowUpPlan.NullIfBlank()), ("$now", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture))
     ];
 
     /// <summary>The reports for the given sites, newest exam first. Null means every site.</summary>
@@ -172,13 +179,14 @@ public static partial class DoseReports
     }
 
     private const string Columns =
-        "ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, PatientDOB";
+        "ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, PatientDOB, FollowUpPlan";
 
     private static DoseReport Read(SqliteDataReader r) => new()
     {
         Id = r.Int(0), SiteId = r.Int(1) ?? 0, PatientMrn = r.Str(2) ?? string.Empty, PatientName = r.Str(3),
         ExamType = r.Str(4) ?? DoseReport.Radiography, ExamDate = r.Date(5) ?? DateTime.Today, Physicist = r.Str(6),
-        Inputs = ParseInputs(r.Str(7)), Results = ParseResults(r.Str(8)), Method = r.Str(9), Notes = r.Str(10), PatientDob = r.Date(11)
+        Inputs = ParseInputs(r.Str(7)), Results = ParseResults(r.Str(8)), Method = r.Str(9), Notes = r.Str(10), PatientDob = r.Date(11),
+        FollowUpPlan = r.Str(12)
     };
 
     private static Dictionary<string, string?> ParseInputs(string? json) =>

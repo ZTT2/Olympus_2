@@ -71,6 +71,9 @@ public sealed class DoseReportDisplay
     public string MethodText => Report.Method ?? "—";
     public string PhysicistText => Report.Physicist ?? "—";
     public bool HasNotes => !string.IsNullOrWhiteSpace(Report.Notes);
+
+    /// <summary>The report has a follow-up plan (DOS-05): printed under its own heading.</summary>
+    public bool HasFollowUpPlan => !string.IsNullOrWhiteSpace(Report.FollowUpPlan);
     public string ResultSummary => Results.FirstOrDefault() ?? "No result";
 
     /// <summary>
@@ -123,6 +126,7 @@ public static class DoseReportService
                     col.Item().Element(c => List(c, "Values used", d.Inputs));
                     col.Item().Element(c => List(c, "Calculation", d.Steps));
                     if (d.RecalculationNote is { } recalculated) col.Item().Text(recalculated).FontSize(8.5f).FontColor(Warn);
+                    if (d.HasFollowUpPlan) col.Item().Element(c => List(c, "Follow-up plan", new[] { d.Report.FollowUpPlan! }));
                     if (d.HasNotes) col.Item().Element(c => List(c, "Notes", new[] { d.Report.Notes! }));
                     col.Item().PaddingTop(16).Text($"Medical physicist: {d.PhysicistText}").FontSize(8).FontColor(Muted);
                     col.Item().Text("These are estimates from the values shown. The uncertainty of patient dose estimates is typically 20–50 %.")

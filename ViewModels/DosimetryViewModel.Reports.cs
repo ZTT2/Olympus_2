@@ -23,7 +23,7 @@ public partial class DosimetryViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelected), nameof(SelectedHeading), nameof(SelectedSubheading), nameof(SelectedValueText),
         nameof(SelectedIsAbove), nameof(SelectedLevelChip), nameof(SelectedLevelTone), nameof(SelectedLevelWord), nameof(SelectedHasNoLevel),
-        nameof(SelectedGaugeLevels), nameof(SelectedGaugeScale), nameof(SelectedLevelSentence))]
+        nameof(SelectedGaugeLevels), nameof(SelectedGaugeScale), nameof(SelectedLevelSentence), nameof(SelectedNeedsFollowUpPlan))]
     [NotifyCanExecuteChangedFor(nameof(DuplicateCommand), nameof(OpenInSiteWorkspaceCommand))]
     private DoseReportDisplay? _selected;
 
@@ -41,6 +41,12 @@ public partial class DosimetryViewModel
     public string SelectedValueText => Selected?.LevelValueText ?? string.Empty;
 
     public bool SelectedIsAbove => Selected?.Level?.IsAbove == true;
+
+    /// <summary>
+    /// An above-level report without a follow-up plan (DOS-05): the action bar's primary is Add Follow-up Plan (it opens the
+    /// editor), and Export PDF steps back to a secondary button.
+    /// </summary>
+    public bool SelectedNeedsFollowUpPlan => SelectedIsAbove && Selected?.HasFollowUpPlan == false;
 
     /// <summary>The level against the notification levels with the level's value ("Above 1 Gy"): the pill's tooltip.</summary>
     public string SelectedLevelChip => Selected?.Level?.ChipText ?? string.Empty;
@@ -216,6 +222,10 @@ public partial class DosimetryViewModel
     {
         if (CanNew) Open(null, copy: false);
     }
+
+    /// <summary>Add Follow-up Plan: the editor, where the plan is its own field.</summary>
+    [RelayCommand]
+    private void AddFollowUpPlan() => Edit();
 
     [RelayCommand]
     private void Edit()
