@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -12,10 +12,20 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One tile of the tile row (DSH-04, DSH-29): its count (null until known: a skeleton, never 0) and its status word.</summary>
-public sealed record DashboardTile(string Key, string Label, int? Count, string Word, string Tone, string Hint)
+/// <summary>
+/// One tile of the tile row (DSH-04, DSH-29): its count (null until known: a skeleton, never 0), its status word, and on All
+/// sites its 12-week sparkline and "since a month ago" line (<see cref="DashboardTrend"/>).
+/// </summary>
+public sealed record DashboardTile(string Key, string Label, int? Count, string Word, string Tone, string Hint,
+    IReadOnlyList<double>? Trend = null, string Delta = "")
 {
     public bool IsKnown => Count is not null;
+
+    public bool HasTrend => Trend is { Count: >= 2 };
+    public bool HasDelta => Delta.Length > 0;
+
+    /// <summary>The sparkline's colour: the pill's tone, the first chart colour for Info.</summary>
+    public string TrendTone => Tone == "Info" ? "ChartSeries1" : Tone;
 
     public string CountText => Count?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
@@ -88,12 +98,18 @@ public partial class DashboardViewModel
     private OverviewInputs? _inputs;
     private string? _pendingScope;
 
-    /// <summary>Shown before the first read lands: tiles, headline and cards show skeletons (DSH-29).</summary>
-    public bool ShowsSkeleton => Overview is null;
+    /// <summary>
+    /// Shown before the first read lands with no snapshot from the last visit: tiles and headline show skeletons (DSH-29).
+    /// With a snapshot they show its numbers at once, marked "refreshing" (DSH-28).
+    /// </summary>
+    public bool ShowsSkeleton => Overview is null && _snapshot is null;
+
+    /// <summary>The site list and the cards wait for this refresh's read, snapshot or not (lists are not kept).</summary>
+    public bool IsReading => Overview is null;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsSkeleton), nameof(ComplianceText), nameof(ComplianceDetail), nameof(ComplianceParts),
-        nameof(HasCompliance), nameof(IsFirstRun), nameof(IsAllClear), nameof(AllClearText), nameof(SitesTitleCount))]
+    [NotifyPropertyChangedFor(nameof(ShowsSkeleton), nameof(IsReading), nameof(SnapshotNote), nameof(ComplianceText), nameof(ComplianceDetail),
+        nameof(ComplianceParts), nameof(HasCompliance), nameof(IsFirstRun), nameof(ShowsChartGrid), nameof(IsAllClear), nameof(AllClearText), nameof(SitesTitleCount))]
     private DashboardOverview? _overview;
 
     /// <summary>The scope chip's choices (DSH-02): All sites, My units, then each Primary physicist.</summary>
@@ -133,12 +149,18 @@ public partial class DashboardViewModel
     [ObservableProperty] private IReadOnlyList<AgendaDay> _agenda = [];
     [ObservableProperty] private IReadOnlyList<DraftRow> _draftRows = [];
 
-    public bool HasCompliance => Overview?.CompliancePercent is not null;
-    public string ComplianceText => Overview?.CompliancePercent is { } p ? $"{p}%" : string.Empty;
-    public string ComplianceDetail => Overview is { } o ? $"{o.UpToDate} of {o.ScheduledUnits.Plural("unit")} up to date" : string.Empty;
+    /// <summary>The headline's counts: this read's, else the last visit's snapshot (DSH-28).</summary>
+    private (int Scheduled, int UpToDate, int DueSoon, int Overdue)? Headline =>
+        Overview is { } o ? (o.ScheduledUnits, o.UpToDate, o.DueSoon, o.Overdue)
+        : _snapshot is { } s ? (s.Scheduled, s.UpToDate, s.DueSoon, s.Overdue)
+        : null;
 
-    public IReadOnlyList<BarPart> ComplianceParts => Overview is { } o
-        ? [new(o.UpToDate, "Ok"), new(o.DueSoon, "Warn"), new(o.Overdue, "Bad")]
+    public bool HasCompliance => Headline is { Scheduled: > 0 };
+    public string ComplianceText => Headline is { Scheduled: > 0 } h ? $"{(int)Math.Floor(100.0 * h.UpToDate / h.Scheduled)}%" : string.Empty;
+    public string ComplianceDetail => Headline is { } h ? $"{h.UpToDate} of {h.Scheduled.Plural("unit")} up to date" : string.Empty;
+
+    public IReadOnlyList<BarPart> ComplianceParts => Headline is { } h
+        ? [new(h.UpToDate, "Ok"), new(h.DueSoon, "Warn"), new(h.Overdue, "Bad")]
         : [];
 
     /// <summary>No sites yet (DSH-30): one "Add your first site" card instead of zeros.</summary>
@@ -236,16 +258,29 @@ public partial class DashboardViewModel
         OnPropertyChanged(nameof(ViewAllSitesText));
     }
 
+    /// <summary>
+    /// The tile row from this read, else from the last visit's snapshot (DSH-28). On All sites each tile carries its trend
+    /// (DSH-04) and the counts are kept as today's history entry and the next visit's snapshot.
+    /// </summary>
     private void ShowTiles()
     {
         var o = Overview;
+        var s = o is null ? _snapshot : null;
+        int? calibration = _calibrationsKnown ? ExpiredCalibrationCount : s?.Calibration;
+        var today = DateTime.Today;
+        if (o is not null && SelectedScope.IsAll) KeepSnapshot(o, today);
+        DashboardTile Tile(string key, string label, int? count, string word, string tone, string hint) =>
+            SelectedScope.IsAll && count is { } n
+                ? new(key, label, count, word, tone, hint, DashboardTrend.Weekly(_state.History, key, today), DashboardTrend.Delta(_state.History, key, n, today))
+                : new(key, label, count, word, tone, hint);
         TileRow =
         [
-            new("Overdue", "Overdue units", o?.Overdue, "Overdue", "Bad", "Past due or never tested"),
-            new("DueSoon", $"Due in {TestSchedule.DueSoonDays} days", o?.DueSoon, "Due soon", "Warn", "Units falling due"),
-            new("FollowUps", "Open follow-ups", o?.OpenFollowUps, "Open", "Info",
-                UnreportedFollowUpCount > 0 ? $"{UnreportedFollowUpCount} not yet reported to the site" : "All reported to the sites"),
-            new("Calibration", "Calibration expired", _calibrationsKnown ? (int?)ExpiredCalibrationCount : null, "Expired", "Bad",
+            Tile("Overdue", "Overdue units", o?.Overdue ?? s?.Overdue, "Overdue", "Bad", "Past due or never tested"),
+            Tile("DueSoon", $"Due in {TestSchedule.DueSoonDays} days", o?.DueSoon ?? s?.DueSoon, "Due soon", "Warn", "Units falling due"),
+            Tile("FollowUps", "Open follow-ups", o?.OpenFollowUps ?? s?.FollowUps, "Open", "Info",
+                o is null ? "Failed tests waiting to be resolved"
+                : UnreportedFollowUpCount > 0 ? $"{UnreportedFollowUpCount} not yet reported to the site" : "All reported to the sites"),
+            Tile("Calibration", "Calibration expired", calibration, "Expired", "Bad",
                 _calibrationsKnown ? $"{CalibrationDueCount} more due within {TestInstrument.DueSoonDays} days" : "Test equipment")
         ];
     }
@@ -266,7 +301,9 @@ public partial class DashboardViewModel
         if (_inputs is not { } inputs) return;
         var scope = SelectedScope;
         var units = inputs.Data.Units.Where(scope.Includes).ToList();
-        _ = Loading.RunHeavy("the dashboard charts", () => DashboardCharts.Load(units, inputs.Data.Sites, inputs.Today), ShowCharts);
+        var hidden = _state.HiddenCards.ToHashSet();   // hidden cards are never computed (DSH-23, DSH-24)
+        _ = Loading.RunHeavy("the dashboard charts",
+            () => DashboardCharts.Load(units, inputs.Data.Sites, inputs.Today, t => t != DashboardCharts.ByModality && !hidden.Contains(t)), ShowCharts);
     }
 
     /// <summary>A site row (Enter or click): the site in the Site Workspace on its Units tab (DSH-06, DSH-07).</summary>

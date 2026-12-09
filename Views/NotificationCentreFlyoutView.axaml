@@ -3,13 +3,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Notifications"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="580"
              x:DataType="vm:NotificationCentreViewModel"
              x:Class="Olympus_2.Views.NotificationCentreFlyoutView">
 
     <!-- The notification centre's flyout, opened by the header's bell: Mark all read, then the notifications grouped by kind
          (newest first in each group), each with its status chip, "New" while unread, and Open. -->
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Width="{DynamicResource SidePanelWidth}">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" Width="{DynamicResource SidePanelWidth}">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
             <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Notifications" />
             <Button x:Name="MarkAllReadButton" Grid.Column="1" Classes="Outline" Command="{Binding MarkAllReadCommand}"
@@ -49,15 +50,9 @@
                                                     <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
                                                                ToolTip.Tip="{Binding Detail}" />
                                                 </StackPanel>
-                                                <!-- Status chip: icon and words, never colour alone -->
-                                                <Border Grid.Column="1" Classes="StatusBadge" VerticalAlignment="Center"
-                                                        Classes.Fail="{Binding IsFail}" Classes.Warning="{Binding IsWarning}">
-                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                        <LucideIcon Kind="TriangleAlert" />
-                                                        <TextBlock Text="{Binding StateText}" />
-                                                    </StackPanel>
-                                                </Border>
-                                                <Button Grid.Column="2" Classes="Outline WorkAction" VerticalAlignment="Center" Content="Open"
+                                                <!-- S5 status pill (DSH-18): words, never colour alone -->
+                                                <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding StateText}" VerticalAlignment="Center" />
+                                                <Button Grid.Column="2" Classes="Outline WorkAction" VerticalAlignment="Center" Content="{Binding OpenText}"
                                                         ToolTip.Tip="{Binding OpenTip}"
                                                         Command="{Binding $parent[UserControl].((vm:NotificationCentreViewModel)DataContext).OpenCommand}"
                                                         CommandParameter="{Binding}" />
@@ -71,5 +66,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+
+        <!-- The Dashboard counts the same things on its tiles (DSH-18) -->
+        <Button x:Name="SeeOnDashboardButton" Grid.Row="3" Classes="Link" HorizontalAlignment="Left" Content="See on Dashboard"
+                Command="{Binding SeeOnDashboardCommand}" ToolTip.Tip="Open the Dashboard: overdue, due soon, follow-ups and calibrations at a glance" />
     </Grid>
 </UserControl>

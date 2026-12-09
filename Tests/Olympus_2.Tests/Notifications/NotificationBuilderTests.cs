@@ -55,7 +55,8 @@ public class NotificationBuilderTests
         Assert.Equal(new[] { NotificationKind.UnitOverdue, NotificationKind.UnitOverdue, NotificationKind.UnitDueThisWeek },
             items.Select(i => i.Kind));
         var dueThisWeek = items[2];
-        Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, 2, 3, DashboardDestination.TestResultsTab),
+        // DSH-18: the unit on its Overview in the Site Workspace, as the Dashboard's rows
+        Assert.Equal(new DashboardDestination(ApplicationPageNames.SiteWorkspace, 2, 3, WorkspaceTab: WorkspaceTabKind.Overview),
             dueThisWeek.Destination);
         Assert.Equal($"unit:UnitDueThisWeek:3:{Today.AddDays(5):yyyy-MM-dd}", dueThisWeek.Key);
         // Newest first: the never-tested unit counts from today, after the unit overdue for 20 days.
@@ -74,7 +75,9 @@ public class NotificationBuilderTests
 
         // Newest first: the one opened 10 days ago, then the Critical one opened 40 days ago.
         Assert.Equal(new[] { "followup:1:nottold", "followup:3:critical" }, items.Select(i => i.Key));
-        Assert.All(items, i => Assert.Equal(new DashboardDestination(ApplicationPageNames.FollowUps), i.Destination));
+        // DSH-18: the follow-up selected on its site's Follow-ups tab in the Site Workspace
+        Assert.All(items, i => Assert.Equal((ApplicationPageNames.SiteWorkspace, 2, (WorkspaceTabKind?)WorkspaceTabKind.FollowUps),
+            (i.Destination!.Page, i.Destination.SiteId!.Value, i.Destination.WorkspaceTab)));
     }
 
     [Fact]

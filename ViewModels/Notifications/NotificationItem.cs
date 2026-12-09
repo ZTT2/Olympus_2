@@ -60,7 +60,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         ApplicationPageNames.EquipmentManager => "Open the unit in the Equipment Manager",
         ApplicationPageNames.TestEquipment => "Open the Test Equipment page",
         ApplicationPageNames.FollowUps => "Open the Follow-ups page",
-        ApplicationPageNames.SiteWorkspace => "Open the site's Documents in the Site Workspace",
+        ApplicationPageNames.SiteWorkspace => "Open in Site Workspace (Enter)",
         ApplicationPageNames.Dashboard => "Open the Dashboard's schedule",
         ApplicationPageNames.QualityControl => "Open the QC page",
         _ => "Show the sync status and its conflicts"
@@ -76,6 +76,12 @@ public sealed record NotificationRow(NotificationItem Item, bool IsUnread)
     public bool IsFail => Item.IsFail;
     public bool IsWarning => !Item.IsFail;
     public string OpenTip => Item.OpenTip;
+
+    /// <summary>The S5 pill's tone (DSH-18): Bad for a failure or overdue, Warn otherwise.</summary>
+    public string Tone => Item.IsFail ? "Bad" : "Warn";
+
+    /// <summary>The row's verb: "Open in Site Workspace" for a record of the hub (DSH-18), else "Open".</summary>
+    public string OpenText => Item.Destination?.Page == ApplicationPageNames.SiteWorkspace ? "Open in Site Workspace" : "Open";
 
     /// <summary>Screen-reader name, e.g. "Unread: GE Optima CT660, Overdue".</summary>
     public string AccessibleName => $"{(IsUnread ? "Unread: " : "")}{Title}, {StateText}";

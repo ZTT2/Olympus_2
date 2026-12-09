@@ -80,6 +80,11 @@ public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId
     /// </summary>
     public static DashboardDestination Lens(ListViewState view) => new(ApplicationPageNames.EquipmentManager, LensView: view);
 
+    /// <summary>A record in the Site Workspace (the hand-off, DSH-07, DSH-18): its site, tab and row as the request names them.</summary>
+    public static DashboardDestination Hub(SiteWorkspaceRequest request) =>
+        new(ApplicationPageNames.SiteWorkspace, request.SiteId, request.UnitId, WorkspaceTab: request.Tab ?? WorkspaceTabKind.Overview,
+            WorkspaceRow: request.Row);
+
     /// <summary>A site document on its site's Documents tab in the Site Workspace (a Site documents row's Open).</summary>
     public static DashboardDestination SiteDocument(SiteDocument document) =>
         new(ApplicationPageNames.SiteWorkspace, document.SiteId, WorkspaceTab: WorkspaceTabKind.Documents,

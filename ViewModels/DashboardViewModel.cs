@@ -24,7 +24,8 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
     private void ShowCharts(IReadOnlyList<DashboardChart> charts)
     {
         LoadedCharts = charts;
-        ChartCards = Cards(charts);
+        ChartCards = Arrange(Cards(charts), _state.CardOrder, _state.HiddenCards);
+        if (DetailCard is { } open) DetailCard = ChartCards.FirstOrDefault(c => c.Title == open.Title);   // the detail follows a refresh
     }
 
     [ObservableProperty]
@@ -190,6 +191,7 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
         Dialog.Register<TaskEditorView, TaskEditorViewModel>();
         RegisterExportDialogs();
         RegisterPlanningDialogs();
+        LoadState();   // the last visit's snapshot paints the tiles at once (DSH-28)
         Refresh();
         RefreshSchedule();   // the old Today panel's state, kept until Boards owns all task editing (handoffs.md)
         LoadBoardFilters();
