@@ -172,7 +172,7 @@ Done at 660e3e8a: a new technologist page (`DailyQcViewModel`, `Views/DailyQcVie
 ## uix-administration (Administration, ADM-01..10)
 
 - Tests written (AdminRedesignTests plus updated admin tests) but not run, per Zack; the lead's full run may surface failures.
-- AuditLogView/AuditLogViewModel are no longer opened (the Audit trail tab replaced them). Delete them together with their DialogAnatomyTests entry.
+- AuditLogView/AuditLogViewModel deleted in round 2 (uix-r2-misc) with their DialogAnatomyTests entries.
 - Choices: header Primary is Add Account on Accounts and Back Up Now on Backups, none elsewhere; recovery key on Security plus a tile; restore question has no computer name (not stored with backups); 90+ days unsigned-in and backups older than 7 days are warnings; audit trail opens only Site and Unit entries.
 - The page is not an IKeptPage; tabs reload on open.
 
