@@ -16,9 +16,25 @@ public sealed record PlanChoice<T>(T Value, string Label)
     public override string ToString() => Label;
 }
 
-/// <summary>What Plan Week works from, read by the Dashboard: the units' schedule, what is on the calendar already and the physicists to choose from.</summary>
+/// <summary>What Plan Week works from (<see cref="Read"/>): the units' schedule, what is on the calendar already and the physicists to choose from.</summary>
 public sealed record WeekPlanInput(IReadOnlyList<DueItem> Schedule, IReadOnlySet<int> ScheduledUnitIds, IReadOnlySet<string> OpenTaskNames,
-    IReadOnlyList<User> Physicists, User Viewer, DateTime Today);
+    IReadOnlyList<User> Physicists, User Viewer, DateTime Today)
+{
+    /// <summary>
+    /// Reads what Plan Week needs: the units in use and their schedule, the units already on the calendar, and the physicists:
+    /// the viewer, and for an administrator every account named as a unit's Primary physicist. Boards opens Plan Week with it.
+    /// </summary>
+    public static WeekPlanInput Read(User viewer, DateTime today)
+    {
+        var units = EquipmentManager.GetUnits().Where(u => !u.IsRetired).ToList();
+        var schedule = TestSchedule.GetSchedule(units, EquipmentManager.GetSites(), today);
+        var physicists = new List<User> { viewer };
+        if (viewer.IsAdministrator)
+            physicists.AddRange(CalendarTaskRepository.GetUsers()
+                .Where(u => u.UserId != viewer.UserId && units.Any(unit => WeekPlanner.IsPrimaryPhysicist(unit.Owner, u))));
+        return new WeekPlanInput(schedule, CalendarTaskRepository.OpenTaskUnitIds(), UnitWork.OpenTaskNames(), physicists, viewer, today);
+    }
+}
 
 /// <summary>One site of the plan: ticked to plan it, and the day it goes on (a working day of the week or Next week).</summary>
 public partial class WeekPlanSiteRow : ObservableObject

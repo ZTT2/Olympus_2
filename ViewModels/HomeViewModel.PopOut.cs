@@ -75,9 +75,6 @@ public partial class HomeViewModel
             case ClientDashboardViewModel clientDashboard:
                 clientDashboard.OpenRequested += OpenClientDashboardDestination;
                 break;
-            case Boards.BoardsViewModel boards:
-                boards.OpenUnit = unit => OpenEquipmentManager(equipment => equipment.Reveal(unit.SiteID, unit.id));
-                break;
             case SiteWorkspaceViewModel workspace:
                 workspace.OpenElsewhere = OpenDashboardDestination;
                 break;

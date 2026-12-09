@@ -73,7 +73,7 @@ public partial class TaskEditorViewModel : PageViewModel
     /// <summary>The board column the task sits in. Changing it on an existing task moves its card when the task is saved.</summary>
     [ObservableProperty] private BoardColumnChoice? _selectedColumn;
 
-    [ObservableProperty] private LinkChoice _selectedSite = LinkChoice.None;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanOpenInWorkspace))] private LinkChoice _selectedSite = LinkChoice.None;
     [ObservableProperty] private LinkChoice _selectedUnit = LinkChoice.None;
     [ObservableProperty] private LinkChoice _selectedFollowUp = LinkChoice.None;
 
@@ -101,6 +101,9 @@ public partial class TaskEditorViewModel : PageViewModel
     public int? SavedTaskId { get; private set; }
 
     public bool IsNew { get; }
+
+    /// <summary>The id of the task being edited (0 for a new one).</summary>
+    public int TaskId => _task.Id;
 
     /// <summary>
     /// True for a "Test due" task (one the Dashboard's Schedule button starts, or one of those being edited): its name cannot
@@ -139,8 +142,52 @@ public partial class TaskEditorViewModel : PageViewModel
     {
         if (!CanDelete) return;
         DeleteRequested = true;
-        _dialogManager.Close(this, new CloseDialogOptions { Success = true });
+        CloseEditor(saved: true);
     }
+
+    /// <summary>Set when the editor is shown in the page's side sheet (Boards) instead of as a dialog.</summary>
+    public SideSheetState<TaskEditorViewModel>? Sheet { get; init; }
+
+    /// <summary>A field changed since the editor opened: closing the side sheet asks first.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanOpenInWorkspace))]
+    [NotifyCanExecuteChangedFor(nameof(OpenInWorkspaceCommand))]
+    private bool _isDirty;
+
+    private bool _ready;
+
+    private static readonly HashSet<string> EditableFields = new(StringComparer.Ordinal)
+    {
+        nameof(Name), nameof(Description), nameof(Notes), nameof(IsAllDay), nameof(HasDate), nameof(SelectedColumn),
+        nameof(SelectedSite), nameof(SelectedUnit), nameof(SelectedFollowUp), nameof(StartDate), nameof(StartTime),
+        nameof(EndDate), nameof(EndTime), nameof(AssignedUser),
+    };
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (_ready && e.PropertyName is { } name && EditableFields.Contains(name)) IsDirty = true;
+    }
+
+    /// <summary>The side sheet's title: the task's name once it has one.</summary>
+    public string SheetTitle => IsNew ? "New task" : _task.Name;
+
+    /// <summary>
+    /// "Open in Site Workspace" (Boards side sheet, BRD-04): shown when the task is linked to a site or unit and the shell
+    /// listens; it waits for Save or Cancel while a field has changed, so no edit is left behind.
+    /// </summary>
+    public bool CanOpenInWorkspace => SiteWorkspaceNavigator.IsAvailable && SelectedSite?.Id is not null && !IsNew;
+
+    /// <summary>Opens the linked unit (or site) in the Site Workspace, with a return chip back to Boards.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenWorkspaceNow))]
+    private void OpenInWorkspace()
+    {
+        if (SelectedSite?.Id is not { } siteId) return;
+        var request = SelectedUnit?.Id is { } unitId ? SiteWorkspaceRequest.Unit(siteId, unitId) : SiteWorkspaceRequest.Site(siteId);
+        SiteWorkspaceNavigator.Open(request with { ReturnLabel = $"Boards · {_task.Name}" });
+    }
+
+    private bool CanOpenWorkspaceNow() => !IsDirty;
 
     public List<BoardColumnChoice> ColumnChoices { get; } = new();
     public bool HasColumnChoices => ColumnChoices.Count > 0;
@@ -254,6 +301,8 @@ public partial class TaskEditorViewModel : PageViewModel
         CanSave = IsNew || BoardRules.CanChange(currentUser, _task.AssignedUserId);
         HasDate = IsNew && draft is null ? !startUndated : _task.IsScheduled;
         LoadBoardsAndLinks(newTaskColumnId);
+        Attachments.CollectionChanged += (_, _) => IsDirty = true;
+        _ready = true;
     }
 
     /// <summary>Fills the column and link choices and, for an existing task, its history. A failed read leaves them empty.</summary>
@@ -520,13 +569,19 @@ public partial class TaskEditorViewModel : PageViewModel
         }
 
         SavedStartAt = HasDate ? start : null;
-        _dialogManager.Close(this, new CloseDialogOptions { Success = true });
+        IsDirty = false;
+        CloseEditor(saved: true);
     }
 
     [RelayCommand]
-    private void Cancel()
+    private void Cancel() => CloseEditor(saved: false);
+
+    /// <summary>Closes the side sheet when the editor is in one, else the dialog.</summary>
+    private void CloseEditor(bool saved)
     {
-        _dialogManager.Close(this);
+        if (Sheet is { } sheet) sheet.Close(saved);
+        else if (saved) _dialogManager.Close(this, new CloseDialogOptions { Success = true });
+        else _dialogManager.Close(this);
     }
 
     private static string ContentTypeFor(string extension) => extension.ToLowerInvariant() switch

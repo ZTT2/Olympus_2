@@ -293,8 +293,9 @@ public class BoardsPageTests
         GlobalConfig.currentUser = admin;
         var (_, unit) = db.AddSiteAndUnit("Providence Imaging Center", "DEMO-XR-102");   // never tested: overdue
         var page = new BoardsViewModel();
-        Units? opened = null;
-        page.OpenUnit = u => opened = u;
+        (int SiteId, int? UnitId)? opened = null;
+        var previous = Olympus_2.Services.SiteWorkspaceNavigator.OpenHandler;
+        Olympus_2.Services.SiteWorkspaceNavigator.OpenHandler = r => opened = (r.SiteId, r.UnitId);
 
         Select(page, BoardTabKind.UnitPipeline);
 
@@ -307,8 +308,10 @@ public class BoardsPageTests
         Assert.Equal("Schedule Task…", card.ActionText);
         Assert.False(page.Board.Drop(card, Column(page, "Being tested"), 0));
 
+        // A pipeline card opens its unit in the Site Workspace (BRD-04), not in Equipment Manager.
         card.OpenCommand!.Execute(card);
-        Assert.Equal(unit.id, opened?.id);
+        Olympus_2.Services.SiteWorkspaceNavigator.OpenHandler = previous;
+        Assert.Equal((unit.SiteID!.Value, unit.id), opened);
 
         // Once a task is linked to the unit it is Scheduled and names its task.
         CalendarTaskRepository.SaveTask(new CalendarTask

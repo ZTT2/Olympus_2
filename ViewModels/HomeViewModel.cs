@@ -28,6 +28,7 @@ public partial class HomeViewModel : PageViewModel
         Jobs = new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
+        Services.BoardsNavigator.OpenHandler = OpenBoards;
         NotificationCentre = CreateNotificationCentre();
         ShowStartPage();
     }
@@ -309,15 +310,21 @@ public partial class HomeViewModel : PageViewModel
     }
 
     /// <summary>
-    /// Boards: task boards, My tasks, the unit pipeline and the archive. A unit card of the pipeline opens its unit in
-    /// Equipment Manager; the page asks for that through a delegate, because it has no reference to the shell.
+    /// Boards: task boards, My tasks, the unit pipeline and the archive. Its cards open their work in the Site Workspace
+    /// (<see cref="Services.SiteWorkspaceNavigator"/>), so the page needs no wiring.
     /// </summary>
     [RelayCommand]
     private void GoToBoards()
     {
         if (!CanOpenPhysicistApplications) return;
-        Open<Boards.BoardsViewModel>(ApplicationPageNames.Boards, "Boards", boards =>
-            boards.OpenUnit = unit => OpenEquipmentManager(page => page.Reveal(unit.SiteID, unit.id)));
+        Open(ApplicationPageNames.Boards, "Boards");
+    }
+
+    /// <summary>Boards from another page (<see cref="Services.BoardsNavigator"/>): a week, Plan Week or a task in the side sheet.</summary>
+    private void OpenBoards(Services.BoardsRequest request)
+    {
+        if (!CanOpenPhysicistApplications) return;
+        Open<Boards.BoardsViewModel>(ApplicationPageNames.Boards, "Boards", boards => boards.Show(request));
     }
 
     [RelayCommand]

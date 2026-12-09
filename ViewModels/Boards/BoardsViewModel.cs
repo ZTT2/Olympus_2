@@ -48,7 +48,7 @@ public sealed record AssigneeChoice(int? UserId, string Label)
 /// pipeline and the archive. A card is dragged to another column to change its stage, onto a day of the week strip to
 /// schedule it, and opened to edit it. Administrators add boards, edit columns and approve finished tasks.
 /// </summary>
-public partial class BoardsViewModel : PageViewModel
+public partial class BoardsViewModel : PageViewModel, IKeptPage
 {
     /// <summary>
     /// The tab the signed-in account last had open, kept with its sign-in (the <see cref="User"/> object of the
@@ -81,7 +81,7 @@ public partial class BoardsViewModel : PageViewModel
 
     public BoardsViewModel()
     {
-        Dialog.Register<TaskEditorView, TaskEditorViewModel>();
+        Dialog.Register<WeekPlanView, WeekPlanViewModel>();
         Dialog.Register<BoardEditorView, BoardEditorViewModel>();
         Board.Move = MoveCard;
         BuildWeek();
@@ -125,6 +125,7 @@ public partial class BoardsViewModel : PageViewModel
 
     partial void OnSelectedTabChanged(BoardTab? value)
     {
+        SyncViews();
         if (_settingTabs || value is null) return;
         RememberTab(value.Key);
         LoadSelected();
@@ -144,6 +145,7 @@ public partial class BoardsViewModel : PageViewModel
             tabs.Add(new BoardTab(BoardTabKind.Archive, "Archive"));
             _settingTabs = true;
             Tabs.ReplaceAll(tabs);
+            BoardChoices.ReplaceAll(tabs.Where(t => t.Kind == BoardTabKind.Board));
             SelectedTab = tabs.FirstOrDefault(t => t.Key == keep) ?? tabs.FirstOrDefault();
             _settingTabs = false;
             LoadSelected();
@@ -213,7 +215,8 @@ public partial class BoardsViewModel : PageViewModel
                 var all = _tasks.Count(t => t.ColumnId == column.Id);   // the limit counts every card, filtered out or not
                 var view = new BoardColumnViewModel($"column:{column.Id}", column.Name)
                 {
-                    Kind = BoardRules.TypeText(column.Type),
+                    // The type only when the name doesn't already say it ("To do" under a column named To do says nothing).
+                    Kind = BoardRules.TypeText(column.Type) is var type && !string.Equals(type, column.Name.Trim(), StringComparison.CurrentCultureIgnoreCase) ? type : string.Empty,
                     Tag = column,
                     AddCommand = column.Type == BoardColumnType.Done ? null : AddTaskCommand,
                     CountText = BoardRules.CountText(column, all),
@@ -419,13 +422,10 @@ public partial class BoardsViewModel : PageViewModel
                 OpenEditor(task, null, 0, false, "Task updated");
                 break;
             case PipelineUnit unit:
-                OpenUnit?.Invoke(unit.Due.Unit);
+                OpenPipelineUnit(unit);
                 break;
         }
     }
-
-    /// <summary>Opens a unit in Equipment Manager; set by the shell (the page has no reference to it).</summary>
-    public Action<Units>? OpenUnit { get; set; }
 
     /// <summary>
     /// Opens the New task dialog for a unit whose test is due, pre-filled as the Dashboard's Schedule button does it
@@ -455,43 +455,6 @@ public partial class BoardsViewModel : PageViewModel
         };
         OpenEditor(null, draft, 0, false, "Task added to the schedule");
     }
-
-    private void OpenEditor(CalendarTask? task, CalendarTask? draft, int columnId, bool startUndated, string successMessage)
-    {
-        var editor = new TaskEditorViewModel(task, draft?.StartAt ?? DateTime.Today, Dialog, draft, columnId, startUndated) { AllowDelete = true };
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                if (editor.DeleteRequested)
-                {
-                    if (task is not null) ConfirmDelete(task);   // Delete Task… in the dialog: nothing was saved
-                    return;
-                }
-
-                TasksChanged();
-                NotifyUser("Boards", successMessage);
-            })
-            .Show();
-    }
-
-    /// <summary>Asks, then deletes the task (administrators; the repository checks again).</summary>
-    private void ConfirmDelete(CalendarTask task) =>
-        Dialog.CreateDialog($"Delete \"{task.Name}\"?", "The task and its images are removed from its board and the Schedule. This can't be undone.")
-            .WithPrimaryButton("Delete", () =>
-                {
-                    if (Try("Boards", () => CalendarTaskRepository.DeleteTask(task.Id, CurrentUser), failure: "Could not delete the task."))
-                    {
-                        TasksChanged();
-                        NotifyUser("Boards", "Task deleted");
-                    }
-
-                    Dialog.Close(true);
-                },
-                DialogButtonStyle.Destructive)
-            .WithCancelButton("Cancel", () => Dialog.Close(false))
-            .Dismissible()
-            .Show();
 
     // ------------------------------------------------------------------ boards and columns (administrators)
 
