@@ -20,6 +20,8 @@
                 <ResourceInclude Source="avares://Olympus_2/Controls/FormulaEditor.axaml" />
                 <!-- SideSheet control theme (Controls/SideSheet.cs): the docked editing sheet, standards S4 -->
                 <ResourceInclude Source="avares://Olympus_2/Controls/SideSheet.axaml" />
+                <!-- EditorFrame control theme (Controls/EditorFrame.cs): the frame round a large editor, standards S11 (FND-08) -->
+                <ResourceInclude Source="avares://Olympus_2/Controls/EditorFrame.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

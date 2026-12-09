@@ -22,7 +22,9 @@ The page is in the sidebar group RADIATION SAFETY and is shown to Administrator 
 4. Under UNITS USED tick the units at the site that were used.
 5. Add **Notes** if useful (clinical question, assumptions, recommendations).
 6. Fill in the WORKSHEET. Fields marked * are required. The RESULT section updates as you type and shows the step-by-step working.
-7. Click **Save Report**.
+7. Click **Save Report** (top right, or press Ctrl+S).
+
+The editor's header shows where you came from (**Dosimetry · site name**, click it or press Esc to go back), the title with a **New** or **Saved** pill, and a line that says "Not saved yet", "No unsaved changes" or "Unsaved changes". Going back with unsaved changes asks "Discard your unsaved changes?": **Keep Editing** returns to the report, **Discard** leaves without saving. A problem that stops the save shows in red under the title and under the field it is about.
 
 Worksheets by exam type:
 

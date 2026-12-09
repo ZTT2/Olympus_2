@@ -51,6 +51,7 @@ public static class KeyboardShortcuts
 {
     public const string Everywhere = "Everywhere";
     public const string Dialogs = "Dialogs";
+    public const string Editors = "Editors (report designer, dose report, shielding)";
     public const string Lists = "Lists";
     public const string TestingDialog = "Testing dialog";
     public const string InputPages = "Input pages (Data Entry)";

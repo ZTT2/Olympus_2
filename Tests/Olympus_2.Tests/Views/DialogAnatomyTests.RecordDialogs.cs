@@ -8,11 +8,11 @@ namespace Olympus_2.Tests.Views;
 
 public partial class DialogAnatomyTests
 {
-    /// <summary>The record dialogs (editors for instruments, dose reports, resources and reference models; the audit trail, release notes and document viewers).</summary>
+    /// <summary>The record dialogs (editors for instruments, resources and reference models; the audit trail, release notes and document viewers).
+    /// The dose report editor left this table for the editor frame (FND-08, EditorFrameTests).</summary>
     private static readonly Dictionary<Type, Func<TestDatabase, object>> BatchRecordDialogs = new()
     {
         [typeof(InstrumentEditorView)] = _ => new InstrumentEditorViewModel(new DialogManager(), null),
-        [typeof(DoseReportEditorView)] = db => new DoseReportEditorViewModel(new DialogManager(), db.AddSiteAndUnit().Site, [], null),
         [typeof(ResourceEditorView)] = _ => new ResourceEditorViewModel(new DialogManager(), ModalityGroup.CT, null),
         [typeof(ReferenceModelEditorView)] = _ => new ReferenceModelEditorViewModel(new DialogManager(), ModalityGroup.CT, null),
         [typeof(AuditLogView)] = _ => new AuditLogViewModel(new DialogManager()),

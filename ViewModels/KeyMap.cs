@@ -67,6 +67,11 @@ public static class KeyMap
     public static readonly KeyboardShortcut SideSheetSave =
         K(KeyboardShortcuts.Dialogs, KeyScope.Local, "Save in a side sheet (an editor beside its list; Ctrl+S too)", "Ctrl+Enter");
 
+    // Large editors in the editor frame (Controls/EditorFrame.cs, S11).
+    public static readonly KeyboardShortcut EditorSave = K(KeyboardShortcuts.Editors, KeyScope.Local, "Save", "Ctrl+S");
+    public static readonly KeyboardShortcut EditorBack =
+        K(KeyboardShortcuts.Editors, KeyScope.Local, "Back; unsaved changes are asked about first", "Esc");
+
     // Lists and pages (ListShortcuts): one meaning per page for the page keys, one per list for the row keys.
     /// <summary>Ctrl+N: the page primary's create (on a list, Add).</summary>
     public static readonly KeyboardShortcut Create = K(KeyboardShortcuts.Lists, KeyScope.Page, "Add (the page's main create)", "Ctrl+N");

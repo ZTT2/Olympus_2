@@ -598,6 +598,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         _examType = existing?.ExamType ?? DoseReport.Radiography;
         _method = existing?.Method ?? DoseWorksheet.MethodsFor(_examType).FirstOrDefault();
         BuildFields();
+        StartTrackingChanges();
     }
 
     public Sites Site { get; }
@@ -664,7 +665,11 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         foreach (var f in Fields) _values[f.Field.Key] = f.Value;
         Fields.Clear();
         foreach (var field in DoseWorksheet.FieldsFor(ExamType, Method))
-            Fields.Add(new DoseFieldViewModel(field, _values.TryGetValue(field.Key, out var v) ? v : null, Recalculate));
+            Fields.Add(new DoseFieldViewModel(field, _values.TryGetValue(field.Key, out var v) ? v : null, () =>
+            {
+                MarkChanged();
+                Recalculate();
+            }));
         Recalculate();
     }
 
