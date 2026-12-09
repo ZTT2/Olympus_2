@@ -57,3 +57,9 @@ Next steps:
 - RPT-08: group `BlockPropertiesPane` fields under Content / Show when / Copies / Style and show `BlockPropertiesViewModel.Message` under the refused field; Internal pill on the block is `Controls/BlockCanvas*` work.
 - RPT-09 rest: "Where it is used" in `PublishTemplateView` (use `TemplateListViewModel.ReleaseUse()`), and "Open in Site Workspace" on the preview header (needs the session's site and unit ids from `PreviewSessionChoice`).
 Traps: the page's list is built with `autoSelectFirst: false`; tests that open a version use `page.OpenVersionCommand` or set `List.SelectedTemplate` then `List.SelectedVersion`. `ReportDesignerTests.cs` is over 800 lines already (ratchet allows it); add new tests to `ReportTemplatesListTests.cs`.
+
+## uix-client-report-viewer (Client Report Viewer, CRV-01..10)
+All ten items built (ef655ea5); tests were written but not run (Zack: build gate only). For the next pass:
+- Run `ClientReportViewer`, `ClientDashboardTests`, `RoadmapScreenTests`, `UnitTestingPanelTests`, `EquipmentManagerStructureTests`, `EquipmentManagerLoadFailureTests`, `ListViewPageTests` and `RedesignScreenshotTests`: the page now opens the only (or last) site at once and its tab indexes changed (Documents = 2), so older tests that expect the picker or tabs 4/5 may need the same update as `ClientReportViewerLayoutTests`.
+- Not built: counts on Documents and Images and greyed empty unit tabs (they would read every tab up front, against CRV-06); Respond to a follow-up from Overview (Respond lives on the Client Dashboard, CDB-08); the ticked follow-up goes into the request note, not a link column (no schema or sync change).
+- Base hooks added to the Equipment Manager for this page only: `UnitPassesPageFilter`, `HasPageUnitFilter`, `AddUnitColumns`, `LoadsUnitTabsWhenOpened` / `IsTestingTab` / `ImagesTabIndex` / `TestingTabFor`, `OnUnitSelected`, `DueOf`; `SelectedUnitItem` is protected.
