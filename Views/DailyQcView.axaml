@@ -1,0 +1,201 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+             x:Class="Olympus_2.Views.DailyQcView"
+             x:DataType="vm:DailyQcViewModel">
+
+    <!-- Daily QC (wave 7, DQC-01..10): a site technologist's page. The client header (site as scope, Start today's checks),
+         a rejected value at the top, the totals, then Today (every check of the site grouped by unit: Enter records and moves
+         to the next check) and My records (each record's review). View last 4 weeks opens the physicist's QC page. -->
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
+          controls:ListShortcuts.AddCommand="{Binding StartChecksCommand}"
+          controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
+        <controls:PageHeader Grid.Row="0" Title="Daily QC" Lead="{Binding Lead}"
+                             PrimaryText="Start today's checks" PrimaryIcon="ClipboardCheck" PrimaryKey="Create"
+                             PrimaryTip="Put the cursor in the first check that still needs a value"
+                             PrimaryCommand="{Binding StartChecksCommand}"
+                             RefreshCommand="{Binding ReloadCommand}">
+            <controls:PageHeader.Scope>
+                <Panel>
+                    <ComboBox x:Name="SitePicker" MinWidth="{DynamicResource DashboardLegendMinWidth}" IsVisible="{Binding CanPickSite}"
+                              ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}"
+                              ToolTip.Tip="The site whose checks are shown">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:Sites">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" IsVisible="{Binding !CanPickSite}" Text="{Binding SiteName}" />
+                </Panel>
+            </controls:PageHeader.Scope>
+            <controls:PageHeader.Secondary>
+                <Button x:Name="LastWeeksButton" Classes="Secondary" Command="{Binding ViewLastWeeksCommand}"
+                        ToolTip.Tip="Open the QC page: every check's day grid, the rooms and each check's history">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CalendarDays" />
+                        <TextBlock Text="View last 4 weeks" />
+                    </StackPanel>
+                </Button>
+            </controls:PageHeader.Secondary>
+        </controls:PageHeader>
+
+        <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
+            <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+            <controls:Banner x:Name="RejectedBanner" Tone="Bad" Text="{Binding RejectedNotice}"
+                             ActionText="Record it again" ActionCommand="{Binding RecordAgainCommand}" />
+            <!-- One colour per meaning (DQC-08): Due = info, Missed = warn, Outside range = bad, Done = ok -->
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasUnits}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <controls:StatusPill Tone="Info" Text="Due today" />
+                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding DueText}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <controls:StatusPill Tone="Warn" Text="Missed" />
+                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding MissedText}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <controls:StatusPill Tone="Bad" Text="Outside range" />
+                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding OutsideText}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <controls:StatusPill Tone="Ok" Text="Done" />
+                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding DoneText}" />
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+
+        <TabControl Grid.Row="2" Classes="Tabs">
+            <TabItem x:Name="TodayTab">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Text="Today" />
+                        <Border Classes="TabCount" IsVisible="{Binding HasDue}">
+                            <TextBlock Text="{Binding DueCount}" />
+                        </Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <Border Classes="Panel">
+                    <controls:Skeleton IsActive="{Binding Loading.ShowsSkeleton}" Rows="8">
+                        <Panel>
+                            <controls:EmptyState x:Name="NoUnits" Icon="ClipboardCheck" IsVisible="{Binding ShowsNoUnits}"
+                                                 Title="{Binding NoUnitsTitle}" Hint="{Binding NoUnitsHint}" />
+                            <ScrollViewer IsVisible="{Binding HasUnits}">
+                                <ItemsControl x:Name="TodayList" ItemsSource="{Binding Groups}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="{DynamicResource SpaceLg}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DailyQcUnitGroup">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <Border Classes="GroupBar">
+                                                    <TextBlock Classes="ItemTitle" Text="{Binding Label}" />
+                                                </Border>
+                                                <!-- No dead ends (DQC-09): the one thing a technologist can do is ask -->
+                                                <controls:EmptyState Icon="ClipboardList" IsVisible="{Binding !HasChecks}"
+                                                                     Title="{Binding EmptyTitle}"
+                                                                     Hint="Your medical physicist sets up the daily and weekly checks for each unit."
+                                                                     ActionText="Ask my physicist to set up checks"
+                                                                     ActionCommand="{Binding $parent[UserControl].((vm:DailyQcViewModel)DataContext).AskForChecksCommand}"
+                                                                     ActionCommandParameter="{Binding}" />
+                                                <ItemsControl ItemsSource="{Binding Rows}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:DailyQcRow">
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                <Grid ColumnDefinitions="3*,2*,2*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                                        <TextBlock Classes="Body" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                                        <TextBlock Classes="Caption" Text="{Binding Hint}" IsVisible="{Binding HasHint}" />
+                                                                    </StackPanel>
+                                                                    <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding RangeText}" />
+                                                                    <Panel Grid.Column="2" VerticalAlignment="Center">
+                                                                        <StackPanel IsVisible="{Binding NeedsValue}">
+                                                                            <TextBox Classes="QcValue" Text="{Binding Input}" PlaceholderText="{Binding Placeholder}"
+                                                                                     KeyDown="OnValueKeyDown"
+                                                                                     ToolTip.Tip="Type the value and press Enter to record it" />
+                                                                            <TextBlock Classes="ErrorText" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                                        </StackPanel>
+                                                                        <TextBlock Classes="Body" IsVisible="{Binding !NeedsValue}" Text="{Binding ValueText}" />
+                                                                    </Panel>
+                                                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                                        <controls:StatusPill Tone="{Binding StatusTone}" Text="{Binding StatusText}" />
+                                                                        <controls:StatusPill Tone="{Binding ReviewTone}" Text="{Binding ReviewText}" IsVisible="{Binding HasReview}" />
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                                <!-- The next step after a value outside the range (DQC-07) -->
+                                                                <controls:Banner Tone="Bad" Text="{Binding OutsideMessage}"
+                                                                                 ActionText="Tell my physicist"
+                                                                                 ActionCommand="{Binding $parent[UserControl].((vm:DailyQcViewModel)DataContext).TellPhysicistCommand}"
+                                                                                 ActionCommandParameter="{Binding}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Panel>
+                    </controls:Skeleton>
+                </Border>
+            </TabItem>
+            <TabItem x:Name="RecordsTab">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Text="My records" />
+                        <Border Classes="TabCount" IsVisible="{Binding HasWaiting}">
+                            <TextBlock Text="{Binding WaitingCount}" />
+                        </Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <Border Classes="Panel">
+                    <Panel>
+                        <controls:EmptyState Icon="ClipboardList" IsVisible="{Binding !HasRecords}" Title="No records in the last 7 days"
+                                             Hint="Values you record show here with your physicist's review." />
+                        <ScrollViewer IsVisible="{Binding HasRecords}">
+                            <ItemsControl x:Name="RecordsList" ItemsSource="{Binding Records}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DailyQcRecordRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Classes="Body" Text="{Binding Title}" />
+                                                <TextBlock Classes="Caption" Text="{Binding Detail}" />
+                                                <TextBlock Classes="Caption" Text="{Binding ReviewNote}" IsVisible="{Binding HasReviewNote}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                <controls:StatusPill Tone="{Binding ResultTone}" Text="{Binding ResultText}" />
+                                                <controls:StatusPill Tone="{Binding ReviewTone}" Text="{Binding ReviewText}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Panel>
+                </Border>
+            </TabItem>
+        </TabControl>
+
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Toast}" />
+    </Grid>
+</UserControl>

@@ -48,6 +48,7 @@ public partial class App : Application
         collection.AddTransient<ClientDashboardViewModel>();
         collection.AddTransient<TestEquipmentViewModel>();
         collection.AddTransient<QualityControlViewModel>();
+        collection.AddTransient<DailyQcViewModel>();
         collection.AddTransient<DosimetryViewModel>();
         collection.AddTransient<FollowUpsViewModel>();
         collection.AddTransient<SiteWorkspaceViewModel>();
@@ -68,6 +69,7 @@ public partial class App : Application
             ApplicationPageNames.ClientReportViewer => x.GetRequiredService<ClientReportViewerViewModel>(),
             ApplicationPageNames.TestEquipment => x.GetRequiredService<TestEquipmentViewModel>(),
             ApplicationPageNames.QualityControl => x.GetRequiredService<QualityControlViewModel>(),
+            ApplicationPageNames.DailyQc => x.GetRequiredService<DailyQcViewModel>(),
             ApplicationPageNames.Dosimetry => x.GetRequiredService<DosimetryViewModel>(),
             ApplicationPageNames.FollowUps => x.GetRequiredService<FollowUpsViewModel>(),
             ApplicationPageNames.DicomViewer => new DicomViewerViewModel(),

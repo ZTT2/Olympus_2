@@ -4,6 +4,21 @@ Use this page for routine quality control that technologists do between test ses
 
 The page shows two weeks at a glance: every check of every unit at the site, with a mark for each day of last week and this week. Pick a mark to open that record, and record today's value in the panel on the right.
 
+## Daily QC for site technologists
+
+A client account that an administrator marked **Can enter Daily QC** sees **Daily QC** in the sidebar under CLIENT APPLICATIONS. It opens on today's checks of your site; the physicist's QC page described below stays one click away.
+
+1. The header says **Daily QC** and today's date. With more than one site, pick the site in the drop-down beside the title.
+2. Under it are today's totals, one colour per meaning: **Due today** (blue), **Missed** (amber), **Outside range** (red) and **Done** (green, for example "5 of 12").
+3. The **Today** tab lists every check of the site, grouped by unit: the check, its **allowed range** (or "Logged, no range"), a value box, and its status.
+4. Click **Start today's checks** (Ctrl+N) to put the cursor in the first check that still needs a value. Type the value and press Enter: the value is recorded, only that row and the totals change, and the cursor moves to the next check. A check with no range can be recorded with the box empty, or with a short note.
+5. Each value you record waits for your medical physicist's review. Its row shows **Waiting for review**, then **Reviewed** or **Rejected**.
+6. A value outside the range shows a red note on its row with what to do: repeat the check once, and if it is still outside, tell your physicist before scanning patients. **Tell my physicist** opens a retest request for the unit with the check, value and date already in the note. Change the note if you like, then send it.
+7. When your physicist rejects a value, a red banner at the top says which check, when and why. **Record it again** puts the cursor in that check.
+8. A unit with no checks yet says so. **Ask my physicist to set up checks** opens a visit request with the note "Please set up daily QC for ..." filled in.
+9. The **My records** tab lists the technologists' values of the last 7 days at the site, newest first, each with its result and its review (and the physicist's note when there is one). The tab counts the values still waiting for review.
+10. **View last 4 weeks** opens the QC page (the rooms, the day grid and each check's history). Press F5 or use the menu's Reload to read Daily QC again.
+
 ## Who can see it
 
 The page is **QC** in the sidebar section PHYSICS TESTING. It is shown to Administrator and Physicist accounts only. Client accounts never see it. Everything on the page is available to the accounts that can open it; there is no separate read-only mode.
