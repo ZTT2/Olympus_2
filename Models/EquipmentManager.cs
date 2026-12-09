@@ -346,6 +346,7 @@ public static partial class EquipmentManager
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);
         ClinicalProtocols.DeleteForUnit(transaction, id);
+        ProtocolReviews.DeleteForUnit(transaction, id);
         ReferenceComponents.DeleteForUnit(transaction, id);
         ShieldingManager.DeleteDesignsForUnit(transaction, id, afterCommit);
         Imaging.ImageSeriesManager.DeleteForUnit(transaction, id, afterCommit);

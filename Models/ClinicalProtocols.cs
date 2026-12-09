@@ -411,8 +411,14 @@ public static class ClinicalProtocols
         ClientAccess.EnsureCanEdit();
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        MarkReviewed(transaction, id, date, AuditTrail.CurrentUserName);
+        transaction.Commit();
+    }
+
+    /// <summary>Records a review of one protocol by <paramref name="who"/> inside the caller's transaction (an annual protocol review marks each protocol).</summary>
+    internal static void MarkReviewed(SqliteTransaction transaction, int id, DateTime date, string who)
+    {
         var old = Find(transaction, id) ?? throw new InvalidOperationException("That protocol no longer exists.");
-        var who = AuditTrail.CurrentUserName;
         Db.Execute(transaction, "UPDATE ClinicalProtocols SET ReviewedDate = $d, ReviewedBy = $w, ModifiedDate = $now WHERE ID = $id",
             ("$d", date.Date), ("$w", who), ("$now", DateTime.UtcNow), ("$id", id));
         AuditTrail.RecordChanges(transaction, Entity, Id(id), new (string, string?, string?)[]
@@ -420,7 +426,6 @@ public static class ClinicalProtocols
             ("ReviewedDate", old.ReviewedDate is { } r ? Day(r) : null, Day(date)),
             ("ReviewedBy", old.ReviewedBy, who)
         });
-        transaction.Commit();
     }
 
     // ------------------------------------------------------------------ deleting

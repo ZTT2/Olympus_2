@@ -56,6 +56,13 @@
                         <TextBlock Text="Start from reference model" />
                     </StackPanel>
                 </Button>
+                <Button Classes="Outline" IsVisible="{Binding CanOpenAnnualReview}" Command="{Binding OpenAnnualReviewCommand}"
+                        ToolTip.Tip="Compare the unit's protocols with last year's review and the reference set; record this year's review">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ClipboardCheck" />
+                        <TextBlock Text="Annual Review…" />
+                    </StackPanel>
+                </Button>
             </WrapPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
                 <TextBox Width="220" PlaceholderText="Search protocols" Text="{Binding SearchText}" Classes="Search" />

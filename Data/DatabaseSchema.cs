@@ -163,6 +163,7 @@ public static class DatabaseSchema
         ClientRequests.CreateTables();
         ServiceCalls.CreateTables();
         ClinicalProtocols.CreateTables();
+        ProtocolReviews.CreateTables();
         Models.Cbt.CbtLibrary.CreateTables();
         TestSchedule.CreateTables();
         InstrumentManager.CreateTables();
