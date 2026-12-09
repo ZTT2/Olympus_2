@@ -55,6 +55,7 @@ public partial class ResourceViewModel : PageViewModel
         Dialog.Register<ResourceEditorView, ResourceEditorViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<StandardFindingsView, StandardFindingsViewModel>();
+        Dialog.Register<FleetExportView, FleetExportViewModel>();
         Toast = new ToastManager();
 
         foreach (var group in ModalityGroup.ResourceTabs)
@@ -110,6 +111,7 @@ public partial class ResourceViewModel : PageViewModel
     {
         if (Data.GlobalConfig.currentUser?.UserId == _usageUserId) return;
         OnPropertyChanged(nameof(CanEditStandardFindings));
+        OnPropertyChanged(nameof(CanExportFleet));
         Usage = ReferenceUsage.Empty;
         foreach (var tab in Tabs) tab.RefreshArticle();
         Reload();

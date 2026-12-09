@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tour="clr-namespace:Olympus_2.ViewModels.Tour"
+             x:Class="Olympus_2.Views.TourLayerView"
+             x:DataType="tour:TourViewModel">
+    <!-- The first-run tour over the shell (HomeView): a Canvas with no background, so clicks pass through to the page except on
+         the cards. The code-behind places the highlight and the callout next to the step's named control. -->
+    <Canvas x:Name="LayerCanvas">
+        <Border x:Name="Highlight" IsHitTestVisible="False" IsVisible="False"
+                BorderBrush="{DynamicResource PrimaryColor}" BorderThickness="2" CornerRadius="{DynamicResource MdCornerRadius}" />
+
+        <!-- One step: title, "3 of 9", text, then Skip at the left and Back / Next at the right -->
+        <Border x:Name="Callout" Classes="Panel" Width="{DynamicResource DialogWidthSm}" IsVisible="{Binding IsActive}">
+            <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ProgressText}" />
+                </Grid>
+                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Button Grid.Column="0" Classes="Ghost" Content="Skip" ToolTip.Tip="Close the tour" Command="{Binding SkipCommand}" />
+                    <Button Grid.Column="2" Classes="Outline" Content="Back" IsEnabled="{Binding CanGoBack}" Command="{Binding BackCommand}" />
+                    <Button x:Name="NextButton" Grid.Column="3" Classes="Primary" Content="{Binding NextText}" Command="{Binding NextCommand}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- The offer at an account's first sign-in -->
+        <Border x:Name="Offer" Classes="Panel" Width="{DynamicResource DialogWidthSm}" IsVisible="{Binding IsOffered}">
+            <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                <TextBlock Classes="PanelTitle" Text="Take a quick tour?" />
+                <TextBlock Classes="Body" TextWrapping="Wrap"
+                           Text="A few callouts show where the main controls are. It takes about a minute, and Settings shows it again any time." />
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Button Grid.Column="0" Classes="Ghost" Content="Don't Ask Again" Command="{Binding DontAskAgainCommand}" />
+                    <Button Grid.Column="2" Classes="Outline" Content="Not Now" Command="{Binding NotNowCommand}" />
+                    <Button Grid.Column="3" Classes="Primary" Content="Start" Command="{Binding StartTourCommand}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Canvas>
+</UserControl>
