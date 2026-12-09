@@ -89,7 +89,7 @@ public class EquipmentRegisterTests
         try
         {
             (int Site, int? Unit)? opened = null;
-            SiteWorkspaceNavigator.OpenHandler = (s, u) => opened = (s, u);
+            SiteWorkspaceNavigator.OpenHandler = r => opened = (r.SiteId, r.UnitId);
             var page = new EquipmentManagerViewModel();
             var register = page.Register!;
             await register.ApplyFilters();
