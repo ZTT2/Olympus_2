@@ -594,6 +594,17 @@
             </controls:SideSheet.MenuItems>
             <views:QcCheckEditorFields DataContext="{Binding CheckSheet.Editor}" />
         </controls:SideSheet>
+
+        <!-- Record due checks (QC-04): every check due today for the open unit, Enter records a row, Record all (Ctrl+Enter) -->
+        <controls:SideSheet x:Name="DueSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                            IsOpen="{Binding DueSheet.IsOpen}" Title="Record due checks"
+                            Lead="{Binding DueSheet.Editor.Lead}"
+                            Message="{Binding DueSheet.Editor.Message}" IsDirty="{Binding DueSheet.Editor.IsDirty}"
+                            CancelCommand="{Binding DueSheet.Editor.CancelCommand}"
+                            PrimaryText="Record all" PrimaryIcon="Check"
+                            PrimaryCommand="{Binding DueSheet.Editor.RecordAllCommand}">
+            <views:QcDueSheetFields DataContext="{Binding DueSheet.Editor}" />
+        </controls:SideSheet>
         </Grid>
 
         <shadUi:DialogHost x:Name="DialogLayer" Grid.RowSpan="2" Manager="{Binding Dialog}" />

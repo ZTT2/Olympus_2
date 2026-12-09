@@ -115,6 +115,7 @@ public partial class QualityControlViewModel
             check.Update(item with { Check = item.Check.Copy() }, IsOutOfLimitNow(item));
         UnitSummary = $"{Checks.Count.Plural("check")} · {SelectedUnit?.StatusText}";
         OnPropertyChanged(nameof(CanFillFromWaterScan));
+        OnPropertyChanged(nameof(CanRecordDue));
         LoadHistory();
     }
 

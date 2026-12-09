@@ -78,6 +78,21 @@
                         </Panel>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <!-- Record due checks (QC-04): the unit's checks due today in one pass, in a side sheet -->
+                        <Button x:Name="RecordDueButton" Classes="Secondary" IsEnabled="{Binding CanRecordDue}"
+                                ToolTip.Tip="Record every check of this unit due today, one after another"
+                                Command="{Binding OpenRecordDueCommand}">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanRecord" />
+                                    <Binding Path="IsSingleUnit" />
+                                </MultiBinding>
+                            </Button.IsVisible>
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ListChecks" />
+                                <TextBlock Text="Record due checks" />
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="AddCheckButton" Classes="Secondary" IsEnabled="{Binding HasUnit}"
                                 ToolTip.Tip="Add a check to this unit's checklist (Ctrl+N)" Command="{Binding AddCheckCommand}">
                             <Button.IsVisible>

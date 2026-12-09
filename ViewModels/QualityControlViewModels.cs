@@ -125,7 +125,7 @@ public partial class QcCheckRow : ObservableObject
     private string? _value;
 
     /// <summary>
-    /// What the value typed so far would record as (QC-04's live pill): "Pass" or "Outside range" for a judged check,
+    /// What the value typed so far would record as (QC-04's live pill): "Pass" or "Fail" for a judged check,
     /// "Logged" for one with no range; null while the box is empty or not a number.
     /// </summary>
     public string? LiveResult => QcWords.LiveResult(Check, Value);
@@ -133,7 +133,16 @@ public partial class QcCheckRow : ObservableObject
     /// <summary>The live pill's tone (S5): Ok, Bad or Neutral.</summary>
     public string LiveTone => QcWords.LiveTone(Check, Value);
 
-    public bool HasLiveResult => LiveResult is not null;
+    public bool HasLiveResult => LiveResult is not null && !IsDone;
+
+    /// <summary>The status pill's tone (S5, DQC-08): Due info, Missed warn, Out of limit bad, Done ok, Not due neutral.</summary>
+    public string StatusTone => Item.State switch
+    {
+        QcDueState.Done => IsOutOfLimit ? Olympus_2.Controls.StatusBadgeCell.Bad : Olympus_2.Controls.StatusBadgeCell.Ok,
+        QcDueState.Missed => Olympus_2.Controls.StatusBadgeCell.Warn,
+        QcDueState.Due => Olympus_2.Controls.StatusBadgeCell.Info,
+        _ => Olympus_2.Controls.StatusBadgeCell.Neutral
+    };
 
     /// <summary>Records the typed value (Enter in the value box).</summary>
     [RelayCommand]
@@ -166,6 +175,7 @@ public partial class QualityControlViewModel : PageViewModel
             OnHistoryChanged();
         };
         Units.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SiteHasNoUnits));
+        Checks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CanRecordDue));
         Dialog = new DialogManager();
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         Toast = new ToastManager();
@@ -321,6 +331,7 @@ public partial class QualityControlViewModel : PageViewModel
         {
             _checksUnitId = unit?.Unit.id;
             _checksLoaded = false;
+            if (DueSheet.Editor?.Unit.Unit.id != unit?.Unit.id) DueSheet.Close(saved: false);   // its rows were another unit's
             Checks.Clear();
             UnitSummary = string.Empty;
             OnPropertyChanged(nameof(HasNoChecks));
@@ -425,10 +436,11 @@ public partial class QualityControlViewModel : PageViewModel
     public SideSheetState<QcCheckEditorViewModel> CheckSheet { get; } = new();
 
     /// <summary>A side sheet is open (the page's Escape leaves it to the sheet).</summary>
-    public bool IsSheetOpen => CheckSheet.IsOpen;
+    public bool IsSheetOpen => CheckSheet.IsOpen || DueSheet.IsOpen;
 
     private void OpenEditor(QcCheck check)
     {
+        DueSheet.Close(saved: false);   // one sheet at a time
         CheckSheet.Close(saved: false);
         CheckSheet.Open(new QcCheckEditorViewModel(check) { Sheet = CheckSheet }, (_, saved) =>
         {
