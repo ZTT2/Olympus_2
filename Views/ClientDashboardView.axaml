@@ -5,6 +5,7 @@
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
@@ -116,7 +117,7 @@
         </Border>
 
         <!-- ============ CDB-04: one tab set with counts ============ -->
-        <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
             <TabControl x:Name="Tabs" Grid.Column="0" Classes="Tabs" SelectedIndex="{Binding SelectedTabIndex}">
 
                 <!-- Units: filter chips over one virtualised list (CDB-03, CDB-05) -->
@@ -371,6 +372,16 @@
                     </Border>
                 </TabItem>
             </TabControl>
+
+            <!-- CDB-08: Respond in the side sheet beside the tabs; the list stays in view -->
+            <controls:SideSheet x:Name="RespondSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding Sheet.IsOpen}" Title="Respond to Follow-up"
+                                Lead="Tell your medical physicist the service is booked or the fault is fixed."
+                                Message="{Binding Sheet.Editor.ValidationMessage}" IsDirty="{Binding Sheet.Editor.IsDirty}"
+                                CancelCommand="{Binding Sheet.Editor.CancelCommand}"
+                                PrimaryText="Send Response" PrimaryIcon="Send" PrimaryCommand="{Binding Sheet.Editor.SendCommand}">
+                <views:FollowUpResponseView DataContext="{Binding Sheet.Editor}" />
+            </controls:SideSheet>
         </Grid>
 
         <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Dialog}" />

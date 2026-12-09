@@ -184,21 +184,6 @@ public sealed partial class ClientDashboardViewModel
         OnPropertyChanged(nameof(HasReports));
     }
 
-    /// <summary>Respond to a follow-up: Service booked or Fixed, with the date and a note (#40).</summary>
-    [RelayCommand]
-    private void RespondToFollowUp(ClientFollowUp? followUp)
-    {
-        if ((followUp ?? SelectedFollowUp) is not { } item || !CanRespond) return;
-        Dialog.CreateDialog(new FollowUpResponseViewModel(Dialog, item))
-            .WithSuccessCallback(_ =>
-            {
-                NotifyUser("Follow-ups", "Your response was sent to your medical physicist.");
-                Refresh();
-            })
-            .Dismissible()
-            .Show();
-    }
-
     /// <summary>Acknowledge a sent report of your site (#18): today's date, once.</summary>
     [RelayCommand]
     private void AcknowledgeReport(ClientReport? report)

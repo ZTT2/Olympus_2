@@ -5,33 +5,28 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="420"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="520"
              x:Class="Olympus_2.Views.FollowUpResponseView"
-             x:DataType="vm:FollowUpResponseViewModel"
-             controls:DialogKeys.SaveCommand="{Binding SendCommand}"
-             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <!-- Respond to a follow-up (D305): Service booked or Fixed, a date and a note; the physicist resolves it -->
-    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <shadUi:Card.Header>
-            <controls:DialogHeader Title="Respond to Follow-up" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}"
-                                   ShowRequiredLegend="True" />
-        </shadUi:Card.Header>
-        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto"
-                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
-                <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Response *"
-                          ItemsSource="{Binding Responses}" SelectedItem="{Binding Response}" />
-                <controls:DateField Grid.Row="0" Grid.Column="1" Label="Date *" SelectedDate="{Binding Date}" />
-                <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Note"
-                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
-                         PlaceholderText="The engineer's visit, what was done, a job number" Text="{Binding Note}" />
-                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="Hint" TextWrapping="Wrap"
-                           Text="Your medical physicist sees your answer and closes the follow-up once the fix is confirmed." />
-            </Grid>
-        </ScrollViewer>
-        <shadUi:Card.Footer>
-            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
-                                   PrimaryText="Send Response" PrimaryIcon="Send" PrimaryCommand="{Binding SendCommand}" />
-        </shadUi:Card.Footer>
-    </shadUi:Card>
+             x:DataType="vm:FollowUpResponseViewModel">
+    <!-- Respond to a follow-up (D305), the Client Dashboard's side sheet body (CDB-08): the follow-up stays in view at the top,
+         then Service booked or Fixed, a date and a note; the physicist resolves it -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <Border Classes="Panel" Padding="{DynamicResource PanelPadding}">
+            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding FollowUp.TestName}" />
+                    <controls:StatusPill VerticalAlignment="Center" Tone="{Binding FollowUp.SeverityTone}" Text="{Binding FollowUp.Severity}" />
+                </StackPanel>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding FollowUp.Detail}" />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding FollowUp.ResponseText}" IsVisible="{Binding FollowUp.HasResponse}" />
+            </StackPanel>
+        </Border>
+        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Response *"
+                  ItemsSource="{Binding Responses}" SelectedItem="{Binding Response}" />
+        <controls:DateField Label="Date *" SelectedDate="{Binding Date}" />
+        <TextBox shadUi:ControlAssist.Label="Note" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                 PlaceholderText="The engineer's visit, what was done, a job number" Text="{Binding Note}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                   Text="Your medical physicist sees your answer and closes the follow-up once the fix is confirmed." />
+    </StackPanel>
 </UserControl>

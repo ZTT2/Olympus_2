@@ -276,6 +276,37 @@ public class ClientDashboardTests
         }
     }
 
+    [AvaloniaFact]
+    public void Respond_opens_the_side_sheet_and_an_answered_follow_up_leaves_Waiting_on_you()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            var seed = SeedSites(db);
+            Issue(Session(seed.NorthCt, TestSession.Complete, DateTime.Today.AddDays(-5), signed: true), "Noise");
+            SignInClient(seed);
+            var page = new ClientDashboardViewModel();
+            var todo = Assert.Single(page.Waiting);
+
+            page.DoTodoCommand.Execute(todo);
+            Assert.True(page.Sheet.IsOpen);
+            var sheet = page.Sheet.Editor!;
+            Assert.Equal("Noise", sheet.FollowUp.TestName);
+            Assert.False(sheet.IsDirty);
+            sheet.Note = "Engineer booked";
+            Assert.True(sheet.IsDirty);
+            sheet.SendCommand.Execute(null);
+
+            Assert.False(page.Sheet.IsOpen);
+            Assert.Empty(page.Waiting);
+            Assert.Equal("Answered", Assert.Single(page.FollowUps).AnswerText);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
     [Fact]
     public void A_site_is_shown_from_what_was_read_without_reading_again()
     {
