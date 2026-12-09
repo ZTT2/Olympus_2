@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Site Workspace &#183; Mockup 2: Unit page with Start Test and the edit sheet</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.hubwrap{display:flex;gap:var(--gap);height:100%;min-height:0}
+.tree{width:252px;flex:none}
+.tree .panel-body{padding:0}
+.tree .site{display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid var(--border-soft);font-size:12px}
+.tree .site b{font-weight:600}
+.tree .site .pill{margin-left:auto}
+.tree .unit{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 28px;font-size:11.5px;color:var(--fg-lead)}
+.tree .unit .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.tree .unit.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary);color:var(--fg);font-weight:600}
+.tree .site.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.d-bad{background:var(--bad)}.d-warn{background:var(--warn)}.d-ok{background:var(--ok)}.d-n{background:var(--outline)}
+.rec{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.crumb-site{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.crumb-site a{color:var(--primary);text-decoration:none;font-weight:600}
+.return{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;background:var(--info-bg);color:var(--info-fg);font-size:11px;font-weight:600;border:1px solid var(--info)}
+.lines div{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.lines div:last-child{border-bottom:0}
+.lines .when{margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.k{display:flex;gap:18px}.k div{display:flex;flex-direction:column}.k b{font-size:18px;font-weight:650}.k span{font-size:10.5px;color:var(--muted)}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:11.5px}.facts span{color:var(--muted)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Site Workspace &#183; Mockup 2: Unit page with Start Test and the edit sheet</h1>
+  <p>Tree collapsed to a rail, so the docked sheet fits beside the page. A unit has every unit tab in the hub (Performance, Images, Service Log, Tasks), a draft strip that continues the test in place, and Edit Unit opens a side sheet over the page instead of a modal dialog or a trip to the Equipment Manager.</p>
+  <p class="implements">Implements: <b>SWS-01</b>, <b>SWS-02</b>, <b>SWS-03</b> &#183; Standards: <b>S1 page header</b>, <b>S4 side sheet</b>, <b>S5 status pills</b>, <b>S6 tabs</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub active"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Site Workspace</span><span class="sep">/</span><span>Cedar Ridge Imaging</span><span class="sep">/</span><b>CT 2</b></div>
+      <div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+<div class="hubwrap" style="margin-right:452px">
+<div class="panel" style="width:56px;flex:none;align-items:center">
+  <div style="padding:10px 0"><span class="btn ghost sm" title="Expand (Ctrl B)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M9 4v16"/></svg></span></div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)"><div class="avatar" style="background:var(--raised);color:var(--fg)">CR</div><span class="d-bad" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">PI</div><span class="d-warn" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">NV</div><span class="d-bad" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">LO</div><span class="d-n" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">MV</div><span class="d-ok" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">SA</div><span class="d-ok" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">RC</div><span class="d-warn" style="width:7px;height:7px;border-radius:50%"></span></div>
+</div>
+<div class="rec">
+  <div class="page-header">
+    <div class="titles">
+      <div class="crumb-site"><a>Cedar Ridge Imaging</a> / Unit</div>
+      <h2 class="page-title">CT 2 &#183; Siemens SOMATOM go.Up</h2>
+      <div style="display:flex;gap:6px;margin:3px 0"><span class="pill bad">Overdue 20 days</span><span class="pill warn">2 open follow-ups</span></div>
+      <div class="page-lead">Rm 114 &#183; Serial 108452 &#183; Last tested 2025-11-18 &#183; Test interval 12 months</div>
+    </div>
+    <div class="page-actions"><button class="btn ghost">&#8943;</button><button class="btn" style="border-color:var(--primary);color:var(--primary)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg> Edit Unit <span class="kbd">F2</span></button><button class="btn primary"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg> Continue Test <span class="kbd">Ctrl T</span></button></div>
+  </div>
+  <div class="tabs"><span class="on">Overview</span><span>Tests <span class="n">7</span></span><span>Follow-ups <span class="n bad">2</span></span><span>Performance</span><span>Images <span class="n">18</span></span><span>Service Log <span class="n">3</span></span><span>Documents <span class="n">4</span></span><span>More &#9662;</span></div>
+  <div class="banner info" style="justify-content:flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>Draft in progress:</b> ACR CT annual &#183; 2026-12-08 &#183; 14 of 31 done
+    <span style="flex:1"></span><div class="progress" style="width:110px"><i style="width:45%"></i></div><button class="btn sm primary">Continue</button><button class="btn sm ghost">Discard draft&#8230;</button></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)">
+    <div class="panel">
+      <div class="panel-head"><h3 class="panel-title">Unit details</h3><div class="right"><span class="btn ghost sm"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg> Edit</span></div></div>
+      <div class="panel-body facts"><span>Modality</span><span style="color:var(--fg)">CT</span><span>Model no.</span><span style="color:var(--fg)">11061600</span><span>Local ID</span><span style="color:var(--fg)">CRI-CT2</span><span>Location</span><span style="color:var(--fg)">Main building, floor 1</span><span>Primary physicist</span><span style="color:var(--fg)">Zack T.</span><span>Service contact</span><span style="color:var(--fg)">Siemens Healthineers, (800) 888-7436</span></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3 class="panel-title">Tests</h3><div class="right"><span class="btn ghost sm">View all 7</span></div></div>
+      <div class="panel-body lines">
+        <div><span class="pill info">Draft</span>ACR CT annual<span class="when">2026-12-08</span></div>
+        <div><span class="pill bad">3 failed</span>ACR CT annual &#183; 28 of 31 passed<span class="when">2025-11-18</span></div>
+        <div><span class="pill ok">Signed</span>ACR CT annual &#183; 31 of 31 passed<span class="when">2024-11-12</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3 class="panel-title">Open follow-ups</h3></div>
+      <div class="panel-body lines">
+        <div><span class="pill bad">Critical</span>CT number of water: 7.2 HU (limit &#177;5)<span class="when">2025-11-18</span></div>
+        <div><span class="pill warn">Minor</span>Laser alignment 3 mm off at isocentre<span class="when">2025-11-18</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3 class="panel-title">Service Log</h3><div class="right"><span class="btn ghost sm"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Add Service Call</span></div></div>
+      <div class="panel-body lines">
+        <div><span class="pill warn">Open</span>Siemens: tube arcing during long scans<span class="when">2026-12-01</span></div>
+        <div><span class="pill neutral">Closed</span>Detector recalibration<span class="when">2026-06-09</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+    </div>
+  </main>
+<div class="sheet" style="top:46px;width:452px">
+  <div class="sheet-head"><div><div class="cap">Edit unit</div><b style="font-size:var(--fs-lg)">CT 2 &#183; Siemens SOMATOM go.Up</b></div><span class="btn ghost sm" style="margin-left:auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg> <span class="kbd">Esc</span></span></div>
+  <div class="sheet-body">
+    <div class="cap">Unit</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Modality *</label><div class="select">CT</div></div>
+      <div class="field"><label>Manufacturer *</label><div class="select">Siemens</div></div>
+      <div class="field"><label>Model *</label><div class="select">SOMATOM go.Up</div></div>
+      <div class="field"><label>Serial number *</label><div class="input">108452</div></div>
+    </div>
+    <div class="cap">Where it is</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Room</label><div class="input focus" style="color:var(--fg)">Rm 116</div><div class="help">Was Rm 114</div></div>
+      <div class="field"><label>Location</label><div class="input" style="color:var(--fg)">Main building, floor 1</div></div>
+    </div>
+    <div class="cap">Service and testing</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Test interval</label><div class="select">Standard (12 months)</div></div>
+      <div class="field"><label>Primary physicist</label><div class="select">Zack T.</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Install date</label><div class="input" style="color:var(--fg)">2021-03-15</div></div>
+      <div class="field"><label>Software version</label><div class="input" style="color:var(--fg)">VA40A-SP2</div></div>
+      <div class="field"><label>Service contact</label><div class="input" style="color:var(--fg)">Siemens Healthineers</div></div>
+      <div class="field"><label>Service contract</label><div class="input" style="color:var(--fg)">SH-CO-55120</div></div>
+    </div>
+    <div class="field"><label>Notes</label><div class="input" style="height:54px;align-items:flex-start;padding-top:6px">Moved to Rm 116 during the 2026 renovation.</div></div>
+    <div class="inset small" style="display:flex;gap:8px;align-items:center"><span class="muted">Sheet &#8943; menu:</span><span>Duplicate Unit, Retire Unit&#8230;, Delete Unit&#8230;</span></div>
+  </div>
+  <div class="sheet-foot"><span class="muted small" style="margin-right:auto">Saved to the audit trail</span><button class="btn">Cancel</button><button class="btn primary">Save <span class="kbd">Ctrl S</span></button></div>
+</div>
+  <span class="annot" style="left:1136px;top:62px">1</span>
+  <span class="annot" style="left:1064px;top:166px">2</span>
+  <span class="annot" style="left:776px;top:208px">3</span>
+  <span class="annot" style="left:1110px;top:98px">3</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">1</span><span><b>SWS-01</b> Edit Unit (F2) opens the S4 side sheet; the page stays visible, Save and Cancel sit in the sheet footer, Esc closes.</span></div>
+  <div><span class="annot">2</span><span><b>SWS-02</b> The unit page has every unit tab, including Performance, Images, Service Log and Tasks, which today exist only on the Equipment Manager.</span></div>
+  <div><span class="annot">3</span><span><b>SWS-03</b> Continue Test (Ctrl T) and the draft strip resume the test inside the hub; closing it returns to this unit.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings · Mockup 3: Password checks and the Settings key</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.layout{display:grid;grid-template-columns:236px 1fr;gap:var(--gap);flex:1;min-height:0}
+.rail{padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.rail .cap{padding:10px 8px 4px;display:flex;align-items:center;gap:6px}
+.rail .item{padding:6px 10px;border-radius:var(--r-sm);font-size:12px;color:var(--fg-lead);display:flex;align-items:center;gap:8px}
+.rail .item.sel{background:var(--primary-10);color:var(--fg);font-weight:600;box-shadow:inset 3px 0 0 var(--primary)}
+.rail .item .n{margin-left:auto}
+.rail .input{min-width:0;margin:2px 2px 6px}
+.sect-title{font-size:var(--fs-sub);font-weight:650;margin:0}
+.field-row{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border-soft)}
+.field-row:last-child{border-bottom:0}
+.field-row>label{font-size:12px;font-weight:600;color:var(--fg-lead);padding-top:5px}
+.toggle{width:30px;height:17px;border-radius:9px;background:var(--raised);border:1px solid var(--border);position:relative;display:inline-block;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--outline)}
+.toggle.on{background:var(--primary);border-color:var(--primary)}.toggle.on::after{left:15px;background:var(--primary-fg)}
+.swatch{border:1px solid var(--border);border-radius:var(--r-lg);padding:8px 10px;display:flex;flex-direction:column;gap:5px;background:var(--card)}
+.swatch.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.swatch .dots{display:flex;gap:4px}.swatch .dots i{width:16px;height:16px;border-radius:4px;border:1px solid var(--border)}
+.swatch .nm{font-weight:600;font-size:12px;display:flex;align-items:center;gap:6px}
+.stylecard{border:1px solid var(--border);border-radius:var(--r-lg);padding:7px 9px;background:var(--card);font-size:11.5px;display:flex;flex-direction:column;gap:3px}
+.stylecard.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.stylecard b{font-size:12px}
+.slider{height:4px;background:var(--raised);border-radius:2px;position:relative;flex:1}
+.slider i{position:absolute;left:0;top:0;bottom:0;width:42%;background:var(--primary);border-radius:2px}
+.slider b{position:absolute;left:42%;top:-6px;width:16px;height:16px;border-radius:50%;background:var(--card);border:2px solid var(--primary);margin-left:-8px}
+.pv{border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:var(--win);display:grid;grid-template-columns:96px 1fr;height:300px;color:var(--fg)}
+.pv .ps{background:var(--sidebar);border-right:1px solid var(--border);padding:10px 6px;display:flex;flex-direction:column;gap:3px;font-size:10.5px}
+.pv .ps div{padding:3px 6px;border-radius:4px;color:var(--fg-lead)}.pv .ps div.a{background:var(--card);color:var(--fg);font-weight:600;box-shadow:inset 2px 0 0 var(--primary)}
+.pv .pm{padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.savebar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--border);background:var(--inset)}
+.savebar .grow{font-size:12px}
+.rule{display:flex;align-items:center;gap:6px;font-size:11.5px}
+.rule.ok{color:var(--ok-fg)}.rule.no{color:var(--muted)}
+.sig{height:64px;border:1px solid var(--border);border-radius:var(--r-md);background:#fff;display:flex;align-items:center;padding:0 14px}
+.handle{color:var(--outline);display:inline-flex}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Settings · Mockup 3: Password checks and the Settings key</h1>
+  <p>Password rules are checked as you type, with errors under the box they belong to, and the forced-change notice is a proper warning banner. Settings gets Ctrl+, in the account menu.</p>
+  <p class="implements">Implements: <b>SET-07</b>, <b>SET-10</b> · Standards: <b>S7 inline banners</b>, <b>S10 keyboard parity</b>, <b>S1 page header</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account "><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><span>Account</span><span class="sep">/</span><b>Settings</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div><div class="content"><div class="banner warn"><b>Choose a new password.</b> Your account is using a temporary password set by an administrator. <span style="margin-left:auto;text-decoration:underline">Go to Password</span></div><div class="page-header"><div class="titles"><h2 class="page-title">Settings</h2><div class="page-lead">How Olympus looks on this computer, and your own account.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Open data folder</button></div></div><div class="layout"><div class="panel rail">
+<div class="input">⌕ Filter settings <span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+<div class="cap">Your account</div>
+<div class="item">Profile and signature</div>
+<div class="item sel">Password</div>
+<div class="item">Start page and pins</div>
+<div class="item">Notifications</div>
+<div class="item">Multi-user Sync<span class="pill ok n">Synced</span></div>
+<div class="cap">This computer</div>
+<div class="item">Appearance</div>
+<div class="item">Text size and window</div>
+<div class="item">Simulation on this computer</div>
+<div class="item">About Olympus</div>
+<div style="margin-top:auto;padding:10px" class="muted small">Your account settings follow you to every computer. This computer settings stay here.</div></div>
+<div class="panel"><div class="panel-head"><h3 class="sect-title">Password</h3><span class="scope">Your account</span><span class="meta">Used to sign in and to unlock Olympus</span></div>
+<div class="panel-body" style="display:grid;grid-template-columns:420px 1fr;gap:30px;align-content:start">
+<div class="col" style="gap:14px">
+ <div class="field "><label>Current password</label><div class="input" style="color:var(--fg);justify-content:space-between"><span>••••••••</span><span class="muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div></div>
+ <div class="field "><label>New password</label><div class="input" style="color:var(--fg);justify-content:space-between"><span>•••••••••••</span><span class="muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div></div>
+ <div class="inset col" style="gap:5px">
+  <div class="rule ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg> At least 5 characters</div>
+  <div class="rule ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg> No space at the start or end</div>
+  <div class="rule ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg> Different from your current password</div>
+ </div>
+ <div class="field err"><label>Confirm new password</label><div class="input" style="color:var(--fg);justify-content:space-between"><span>••••••••••</span><span class="muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div><div class="help"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 6l12 12M18 6L6 18"/></svg> Does not match the new password yet.</div></div>
+</div>
+<div class="col" style="gap:10px;max-width:420px">
+ <div class="cap">How it works</div>
+ <div class="small muted">Rules tick as you type, and a problem shows under the box it belongs to. Nothing is sent until every rule is met.</div>
+ <div class="small muted">On a computer joined to a sync service, the new password is also your sync password the next time you connect.</div>
+ <div class="cap" style="margin-top:10px">Where your account is signed in</div>
+ <div style="border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden">
+  <div class="list-item"><div class="grow"><div class="title">PHYS-WS-04 (this computer)</div><div class="sub">Signed in today 08:12</div></div><span class="pill ok">Active</span></div>
+  <div class="list-item"><div class="grow"><div class="title">ZT-LAPTOP</div><div class="sub">Last seen 6 Dec 17:40 · synced</div></div><span class="pill neutral">Idle</span></div>
+  <div class="list-item"><div class="grow"><div class="title">CEDAR-RIDGE-QC</div><div class="sub">Last seen 21 Nov 10:05</div></div><span class="pill warn">3 weeks</span></div>
+ </div>
+ <div class="small muted">Revoke a device you no longer use in Multi-user Sync.</div>
+</div></div>
+<div class="savebar"><span class="grow muted">Fill all three boxes to change your password.</span><button class="btn ghost">Cancel</button><button class="btn primary" style="opacity:.5">Change password <span class="kbd">Ctrl S</span></button></div>
+</div></div></div>
+<div class="menu" style="left:16px;bottom:58px;width:250px"><div class="hl">Settings<span class="kbd">Ctrl ,</span></div><div>Administration</div><hr><div>Sign out<span class="kbd">Ctrl Shift Q</span></div><div style="color:var(--bad-fg)">Exit Olympus…<span class="kbd">Alt F4</span></div></div>
+</main>
+
+<span class="annot" style="left:1360px;top:57px">7</span><span class="annot" style="left:880px;top:385px">7</span><span class="annot" style="left:880px;top:448px">7</span><span class="annot" style="left:256px;top:772px">10</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">7</span><span><b>SET-07</b> Forced-change notice as a warn banner; live rule checklist; the mismatch shows under Confirm, with show/hide on each box.</span></div><div><span class="annot">10</span><span><b>SET-10</b> Ctrl+, opens Settings and is shown in the account menu beside the existing Sign out key.</span></div>
+</div>
+</body></html>

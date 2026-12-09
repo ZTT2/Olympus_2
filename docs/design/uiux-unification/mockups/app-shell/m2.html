@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>App shell · Mockup 2: Search that waits, remembers, and a page that is kept</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.switch{margin:2px 0 4px 22px;border:1px solid var(--border);background:var(--card);border-radius:var(--r-md);padding:5px 8px;font-size:11.5px;display:flex;align-items:center;gap:6px;font-weight:600}
+.switch::after{content:"▾";margin-left:auto;color:var(--muted);font-size:10px}
+.sub{margin-left:22px;display:flex;align-items:center;gap:7px;padding:3px 8px;font-size:11.5px;color:var(--fg-lead)}
+.sub i{width:7px;height:7px;border-radius:50%;flex:none}
+.topbar .search.mid{margin:0 auto;width:440px}
+.cluster{display:flex;align-items:center;gap:4px;padding-left:10px;border-left:1px solid var(--border)}
+.job{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;border-radius:13px;background:var(--raised);font-size:11px;color:var(--fg-lead)}
+.job .progress{width:46px;height:5px}
+.popup{position:absolute;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:0 14px 40px #0003;z-index:8}
+.grp{padding:8px 12px 3px}
+.hit{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:12px}
+.hit.hl{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.hit .ic{width:22px;height:22px;border-radius:5px;background:var(--raised);display:grid;place-items:center;font-size:10px;color:var(--muted);font-weight:700;flex:none}
+.hit .t{font-weight:550}.hit .s{font-size:10.5px;color:var(--muted)}
+.dashed{outline:1.5px dashed var(--outline);outline-offset:3px;border-radius:4px}
+.slot{font-size:9.5px;color:var(--muted);font-family:var(--mono);position:absolute;top:-17px;left:0;white-space:nowrap}
+.rel{position:relative}
+.tight .nav{padding:4px 8px}.tight .nav-group{padding:8px 8px 2px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>App shell · Mockup 2: Search that waits, remembers, and a page that is kept</h1>
+  <p>Search waits for a pause in typing, runs off the UI thread and shows fast groups first while PDF text is still searched. Recent items lead the list. Coming back to Equipment Manager shows the kept page with its filters, then refreshes it.</p>
+  <p class="implements">Implements: <b>SHL-04</b>, <b>SHL-02</b> · Standards: <b>S2 filter bar</b>, <b>S8 site context</b>, <b>S9 hand-off to the hub</b>, <b>S7 skeletons while loading</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav active"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><b>Equipment Manager</b></div><div class="search mid"><span style="color:var(--fg)">⌕ cedar</span> <span class="kbd">Ctrl K</span></div><div class="cluster"><span class="job"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4 20h16L14 9V3"/></svg>1 study <span class="progress"><i style="width:62%"></i></span></span><span class="pill ok" style="margin:0 4px">Synced 10:42</span><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div></div></div><div class="content"><div class="page-header"><div class="titles"><h2 class="page-title">Equipment Manager<span class="scope">All sites</span></h2><div class="page-lead">Every unit at every site. Open one to work on it in the Site Workspace.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Import…</button><button class="btn primary">+ Add unit <span class="kbd">Ctrl N</span></button></div></div><div class="filterbar"><div class="input" style="color:var(--fg)">⌕ siemens <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip on">Due in 60 days <span class="x">×</span></span><span class="chip on">CT, MR, Fluoro, NM <span class="x">×</span></span><span class="small" style="color:var(--primary)">Clear all</span><span class="pill neutral plain" style="margin-left:auto">Kept from your last visit · updated just now</span><span class="select">Sort: Due date</span></div><div class="panel" style="flex:1"><table class="t"><tr><th>Unit</th><th>Site</th><th>Room</th><th>Serial</th><th>Status</th></tr><tr class=""><td><b style="font-weight:550">CT 2 · Siemens SOMATOM go.Up</b></td><td>Cedar Ridge Imaging</td><td>Rm 114</td><td>108422</td><td><span class="pill warn">Due 12 Dec</span></td></tr><tr class=""><td><b style="font-weight:550">MR 1 · Siemens MAGNETOM Vida</b></td><td>Providence Imaging Center</td><td>Rm 20</td><td>175033</td><td><span class="pill bad">Overdue 34 d</span></td></tr><tr class="sel"><td><b style="font-weight:550">Fluoro 1 · Siemens Luminos dRF Max</b></td><td>Cedar Ridge Imaging</td><td>Rm 130</td><td>40217</td><td><span class="pill warn">Due 9 Jan</span></td></tr><tr class=""><td><b style="font-weight:550">CT 3 · Canon Aquilion ONE</b></td><td>North Valley Hospital</td><td>Rm 3</td><td>2EA1934</td><td><span class="pill warn">Due 20 Dec</span></td></tr><tr class=""><td><b style="font-weight:550">Mammo 3 · GE Senographe Pristina</b></td><td>North Valley Hospital</td><td>Rm 41</td><td>PR-55810</td><td><span class="pill warn">Due 2 Jan</span></td></tr><tr class=""><td><b style="font-weight:550">DR 4 · Philips DigitalDiagnost C90</b></td><td>Summit Outpatient Imaging</td><td>Rm 7</td><td>DD-81144</td><td><span class="pill bad">Overdue 3 d</span></td></tr><tr class=""><td><b style="font-weight:550">CT 1 · GE Revolution EVO</b></td><td>Front Range Orthopedics</td><td>Rm 2</td><td>RE-30217</td><td><span class="pill warn">Due 28 Dec</span></td></tr><tr class=""><td><b style="font-weight:550">MR 2 · GE SIGNA Artist</b></td><td>North Valley Hospital</td><td>Rm 44</td><td>SA-77120</td><td><span class="pill warn">Due 6 Jan</span></td></tr><tr class=""><td><b style="font-weight:550">NM 1 · Siemens Symbia Intevo</b></td><td>Providence Imaging Center</td><td>Rm 9</td><td>SY-4410</td><td><span class="pill warn">Due 15 Jan</span></td></tr><tr class=""><td><b style="font-weight:550">Fluoro 2 · Siemens Cios Spin</b></td><td>North Valley Hospital</td><td>OR 4</td><td>CS-20981</td><td><span class="pill warn">Due 22 Jan</span></td></tr><tr class=""><td><b style="font-weight:550">CT 4 · Siemens SOMATOM Force</b></td><td>Providence Imaging Center</td><td>Rm 3</td><td>SF-71021</td><td><span class="pill bad">Overdue 9 d</span></td></tr><tr class=""><td><b style="font-weight:550">MR 3 · Siemens MAGNETOM Sola</b></td><td>Summit Outpatient Imaging</td><td>Rm 12</td><td>MS-55102</td><td><span class="pill warn">Due 30 Jan</span></td></tr><tr class=""><td><b style="font-weight:550">Mammo 4 · Siemens MAMMOMAT Revelation</b></td><td>Front Range Orthopedics</td><td>Rm 6</td><td>MR-1180</td><td><span class="pill warn">Due 4 Feb</span></td></tr></table><div class="panel-body" style="flex:none;border-top:1px solid var(--border-soft)"><span class="small muted">13 of 214 units · filters, sort, selection and scroll are kept when you come back to this page.</span></div></div></div>
+</main>
+<div class="popup" style="left:686px;top:42px;width:470px;padding:4px 0"><div class="grp cap">Recent</div><div class="hit hl"><span class="ic">S</span><div class="grow"><div class="t">Cedar Ridge Imaging</div><div class="s">Site · opened 10 min ago</div></div><span class="kbd">Enter</span></div><div class="hit"><span class="ic">U</span><div class="grow"><div class="t">CT 2 · SOMATOM go.Up · Rm 114</div><div class="s">Unit · Cedar Ridge Imaging · opened yesterday</div></div><span class="pill warn">Due 12 Dec</span></div><div class="grp cap">Sites</div><div class="hit"><span class="ic">S</span><div class="grow"><div class="t">Cedar Ridge Imaging · Woodmen</div><div class="s">Colorado Springs, CO · 4 units</div></div></div><div class="grp cap">Tests</div><div class="hit"><span class="ic">T</span><div class="grow"><div class="t">ACR CT annual · CT 2</div><div class="s">Cedar Ridge Imaging · signed 14 Dec 2025</div></div><span class="pill ok">Signed</span></div><div class="grp cap">Documents</div><div class="hit"><span class="ic">D</span><div class="grow col" style="gap:5px"><div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:45%"></div></div><span class="s">Searching documents…</span></div><div class="grp cap">Actions</div><div class="hit"><span class="ic">→</span><div class="grow"><div class="t">Open Cedar Ridge Imaging in Site Workspace</div></div></div><div class="hit"><span class="ic">+</span><div class="grow"><div class="t">Plan visit at Cedar Ridge Imaging</div></div></div><div style="border-top:1px solid var(--border-soft);padding:6px 12px" class="small muted">↑ ↓ move · Enter open · Esc close · searching after you pause typing</div></div>
+<span class="annot" style="left:1150px;top:56px">4</span><span class="annot" style="left:1150px;top:396px">4</span><span class="annot" style="left:1212px;top:126px">2</span><span class="annot" style="left:596px;top:118px">2</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">4</span><span><b>SHL-04</b> 150 ms debounce and background search: Recent first, then sites, tests and actions at once; documents stream in under a skeleton row.</span></div><div><span class="annot">2</span><span><b>SHL-02</b> Pages are kept between visits: filters, sort, selection and scroll come back, and the list refreshes in the background ("updated just now").</span></div>
+</div>
+</body></html>

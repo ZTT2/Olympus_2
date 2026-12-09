@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Administration · Mockup 3: Backups and recovery</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.tabs{flex:none}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:11px 14px;display:flex;flex-direction:column;gap:6px}
+.tile .top{display:flex;align-items:center;gap:8px}.tile .lbl{font-size:11px;color:var(--muted);font-weight:500}
+.tile .val{font-size:var(--fs-sub);font-weight:650}
+.danger{border-color:var(--bad)}.danger .panel-head{background:var(--bad-bg)}
+.danger .panel-title{color:var(--bad-fg)}
+.drow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-soft)}.drow:last-child{border-bottom:0}
+.drow .grow b{display:block;font-size:12px}.drow .grow span{font-size:11px;color:var(--muted)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.edit{outline:2px solid var(--focus);outline-offset:-2px;background:var(--card)}
+.toggle{width:30px;height:17px;border-radius:9px;background:var(--raised);border:1px solid var(--border);position:relative;display:inline-block;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--outline)}
+.toggle.on{background:var(--primary);border-color:var(--primary)}.toggle.on::after{left:15px;background:var(--primary-fg)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Administration · Mockup 3: Backups and recovery</h1>
+  <p>A summary strip says at a glance whether the practice is protected. All replacing actions sit in one Danger zone in the same destructive style, and restoring names exactly what would be lost.</p>
+  <p class="implements">Implements: <b>ADM-06</b>, <b>ADM-07</b>, <b>ADM-10</b> · Standards: <b>S1 page header</b>, <b>S5 status pills</b>, <b>S7 feedback</b>, <b>S6 one tab style</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><span>Account</span><span class="sep">/</span><b>Administration</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div><div class="content"><div class="page-header"><div class="titles"><h2 class="page-title">Administration</h2><div class="page-lead">Accounts, practice settings, backups and security for this practice.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Export copy…</button><button class="btn primary">Back up now <span class="kbd">Ctrl B</span></button></div></div><div class="tabs"><span class="">Accounts<span class="n">14</span></span><span class="">Practice</span><span class="on">Backups and recovery<span class="n bad">1</span></span><span class="">Security</span><span class="">Multi-user Sync<span class="n">2</span></span><span class="">Maintenance</span></div><div class="grid g4"><div class="tile"><div class="top"><span class="lbl">Database backup</span><span class="pill ok" style="margin-left:auto">Protected</span></div><div class="val">2 h ago</div><div class="muted small">automatic, at start of day</div><button class="btn sm" style="align-self:flex-start">Back up now</button></div><div class="tile"><div class="top"><span class="lbl">Asset backup</span><span class="pill warn" style="margin-left:auto">Out of date</span></div><div class="val">12 days ago</div><div class="muted small">to E:\Olympus Assets, 38 GB</div><button class="btn sm" style="align-self:flex-start">Back up assets</button></div><div class="tile"><div class="top"><span class="lbl">Recovery key</span><span class="pill ok" style="margin-left:auto">Saved</span></div><div class="val">3 Mar 2026</div><div class="muted small">confirmed by akim</div><button class="btn sm" style="align-self:flex-start">Show key…</button></div><div class="tile"><div class="top"><span class="lbl">Sync</span><span class="pill warn" style="margin-left:auto">2 conflicts</span></div><div class="val">Synced 10:42</div><div class="muted small">2 conflicts to review</div><button class="btn sm" style="align-self:flex-start">Review conflicts</button></div></div><div class="row" style="flex:1"><div class="col grow"><div class="panel"><div class="panel-head"><h3 class="panel-title">Backups in the Backups folder</h3><span class="meta">10 kept · automatic keeps 10</span><div class="right"><button class="btn ghost sm">Open folder</button></div></div><table class="t"><tr><th>Made</th><th>Kind</th><th class="num">Size</th><th>Computer</th></tr><tr class=""><td>Today 07:02</td><td><span class="pill ok">Automatic</span></td><td class="num">182 MB</td><td>PHYS-WS-04</td></tr><tr class=""><td>7 Dec 07:05</td><td><span class="pill ok">Automatic</span></td><td class="num">181 MB</td><td>PHYS-WS-04</td></tr><tr class="sel"><td>6 Dec 18:31</td><td><span class="pill info">Manual</span></td><td class="num">181 MB</td><td>PHYS-WS-04</td></tr><tr class=""><td>6 Dec 07:01</td><td><span class="pill ok">Automatic</span></td><td class="num">180 MB</td><td>PHYS-WS-04</td></tr><tr class=""><td>2 Dec 09:14</td><td><span class="pill warn">Before restore</span></td><td class="num">176 MB</td><td>PHYS-WS-04</td></tr><tr class=""><td>1 Dec 07:03</td><td><span class="pill ok">Automatic</span></td><td class="num">176 MB</td><td>PHYS-WS-04</td></tr><tr class=""><td>30 Nov 07:04</td><td><span class="pill ok">Automatic</span></td><td class="num">175 MB</td><td>PHYS-WS-04</td></tr><tr class=""><td>29 Nov 07:02</td><td><span class="pill ok">Automatic</span></td><td class="num">175 MB</td><td>PHYS-WS-04</td></tr><tr class=""><td>26 Nov 16:45</td><td><span class="pill info">Manual</span></td><td class="num">174 MB</td><td>ZT-LAPTOP</td></tr><tr class=""><td>25 Nov 07:01</td><td><span class="pill ok">Automatic</span></td><td class="num">174 MB</td><td>PHYS-WS-04</td></tr></table></div>
+<div class="panel"><div class="panel-head"><h3 class="panel-title">Automatic backups</h3><span class="meta">At start, and at close if anything changed, at most every 12 h</span><div class="right"><button class="btn ghost sm">Change…</button></div></div></div></div><div class="col" style="width:520px"><div class="panel"><div class="panel-head"><h3 class="panel-title">Copies</h3></div><div class="panel-body">
+<div class="drow"><div class="grow"><b>Export database copy</b><span>Encrypted copy to a folder you choose, such as a USB drive</span></div><button class="btn">Export copy…</button></div>
+<div class="drow"><div class="grow"><b>Pilot copy</b><span>Without dose reports and artifact series, for the sync pilot</span></div><button class="btn">Save pilot copy…</button></div></div></div><div class="panel danger"><div class="panel-head"><h3 class="panel-title">Danger zone</h3><span class="meta">Replaces this computer's database</span></div><div class="panel-body">
+<div class="drow"><div class="grow"><b>Restore the selected backup</b><span>6 Dec 18:31 · manual · a safety copy is made first</span></div><button class="btn danger">Restore selected…</button></div>
+<div class="drow"><div class="grow"><b>Restore from a file</b><span>A backup or exported copy from anywhere; asks for its recovery key if needed</span></div><button class="btn danger">Restore from file…</button></div>
+<div class="drow"><div class="grow"><b>Restore assets</b><span>Copies files back from the asset backup folder</span></div><button class="btn danger">Restore assets…</button></div></div></div></div></div></div>
+</main>
+<div class="overlay"></div><div class="dialog" style="width:560px"><div style="display:flex;gap:10px;align-items:center"><b style="font-size:var(--fs-sub)">Restore the backup from 6 Dec 18:31?</b><span class="pill info" style="margin-left:auto">Manual · 181 MB</span></div>
+<div class="small">Made on PHYS-WS-04 by akim. Olympus saves a safety copy of the current database first, then signs everyone out.</div>
+<div class="inset col" style="gap:6px"><div class="cap">Changed since this backup, and lost if you restore</div>
+<table class="t"><tr><td>Tests</td><td class="num"><b>14</b></td><td class="muted">9 signed, incl. ACR CT annual at Cedar Ridge Imaging</td></tr><tr><td>Units</td><td class="num"><b>3</b></td><td class="muted">CT 2 · Rm 114 edited; 2 added at North Valley Hospital</td></tr><tr><td>Site documents</td><td class="num"><b>2</b></td><td class="muted">Providence Imaging Center</td></tr><tr><td>Accounts</td><td class="num"><b>1</b></td><td class="muted">tlee added</td></tr></table></div>
+<div class="banner warn">Consider exporting a copy of today's database before you restore.</div>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn">Cancel</button><button class="btn danger">Restore and sign everyone out</button></div></div>
+<span class="annot" style="left:240px;top:150px">6</span><span class="annot" style="left:1048px;top:498px">10</span><span class="annot" style="left:560px;top:265px">7</span><span class="annot" style="left:1412px;top:62px">10</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">6</span><span><b>ADM-06</b> Four tiles with pills and one action each: database backup, asset backup, recovery key, sync.</span></div><div><span class="annot">10</span><span><b>ADM-10</b> One primary per tab in the header (Back up now); every restore action in one Danger zone, all destructive style.</span></div><div><span class="annot">7</span><span><b>ADM-07</b> The restore question names the backup and counts tests, units, documents and accounts changed since, from the audit trail.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Equipment Manager &#183; Mockup 1: The cross-site equipment register</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.tick{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;vertical-align:middle;background:var(--card)}
+.tick.on{background:var(--primary);border-color:var(--primary);position:relative}
+.tick.on::after{content:"";position:absolute;left:3px;top:0px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.t td.c,.t th.c{width:28px;padding-right:0}
+.site-row td{background:var(--inset);font-weight:600;font-size:11px;color:var(--fg-lead)}
+.bulkbar{display:flex;gap:8px;align-items:center;background:var(--primary-10);border:1px solid var(--primary);border-radius:var(--r-lg);padding:6px 10px}
+.summary{font-size:11px;color:var(--muted)}
+.rowact{display:inline-flex;gap:6px}
+.lines div{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.lines div:last-child{border-bottom:0}.lines .when{margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:11.5px}.facts span{color:var(--muted)}
+.return{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;background:var(--info-bg);color:var(--info-fg);font-size:11px;font-weight:600;border:1px solid var(--info)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Equipment Manager &#183; Mockup 1: The cross-site equipment register</h1>
+  <p>The page opens on one list of every unit at every site, with the standard filter bar, the scope chip, one status pill per unit and its next due date. Site cards, the site band and the unit tabs leave this page; a row opens in the Site Workspace.</p>
+  <p class="implements">Implements: <b>EQM-01</b>, <b>EQM-02</b>, <b>EQM-09</b> &#183; Standards: <b>S1 page header</b>, <b>S2 filter bar</b>, <b>S3 list style</b>, <b>S5 status pills</b>, <b>S8 site context</b>, <b>S9 hand-off to the hub</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav active"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Equipment Manager</span><span class="sep">/</span><b>All sites</b></div>
+      <div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+<div class="page-header">
+  <div class="titles"><h2 class="page-title">Equipment Manager <span class="scope">All sites</span></h2><div class="page-lead">Every unit at every site. Open a row to work on it in the Site Workspace.</div></div>
+  <div class="page-actions"><button class="btn ghost" title="Import Sites and Units&#8230;, Export to CSV">&#8943;</button><button class="btn">Import&#8230;</button><button class="btn">Export</button><button class="btn primary"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Add Unit <span class="kbd">Ctrl N</span></button></div>
+</div>
+<div class="filterbar">
+  <div class="input" style="min-width:260px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg> Search site, unit, room or serial <span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+  <span class="chip">Modality &#9662;</span>
+  <span class="chip on">Due: overdue or within 30 days <span class="x">&#215;</span></span>
+  <span class="chip">Site &#9662;</span><span class="chip">Physicist &#9662;</span><span class="chip">Follow-ups &#9662;</span><span class="chip">Service status: In service &#9662;</span>
+  <span class="btn ghost sm">Clear all</span>
+  <span style="flex:1"></span>
+  <div class="seg"><span class="on">List</span><span>Group by site</span></div>
+  <span class="select">Sort: Next due</span>
+</div>
+<div class="summary">16 of 142 units &#183; 6 sites &#183; 1 never tested</div>
+<div class="panel" style="flex:1"><table class="t"><thead><tr><th>Site</th><th>Unit</th><th>Room</th><th>Serial</th><th class="num">Last tested</th><th class="num">Next due &#9652;</th><th>Status</th><th class="num">Follow-ups</th><th>Physicist</th><th></th></tr></thead><tbody><tr><td>North Valley Hospital</td><td>CT 3 (ED) &#183; GE Revolution Apex</td><td>ED-3</td><td>AP1029</td><td class="num">Never</td><td class="num">Now</td><td><span class="pill bad">Never tested</span></td><td class="num"><span class="muted">0</span></td><td>Priya R.</td><td style="text-align:right;width:190px"></td></tr><tr><td>North Valley Hospital</td><td>CT 1 &#183; GE Revolution CT</td><td>B-104</td><td>VN2231</td><td class="num">2025-09-30</td><td class="num">2026-09-30</td><td><span class="pill bad">Overdue 69 days</span></td><td class="num"><span class="pill warn plain">2</span></td><td>Priya R.</td><td style="text-align:right;width:190px"></td></tr><tr><td>North Valley Hospital</td><td>CT 2 &#183; Siemens SOMATOM X.cite</td><td>B-106</td><td>SX1187</td><td class="num">2025-10-14</td><td class="num">2026-10-14</td><td><span class="pill bad">Overdue 55 days</span></td><td class="num"><span class="muted">0</span></td><td>Priya R.</td><td style="text-align:right;width:190px"></td></tr><tr class="sel"><td>Cedar Ridge Imaging</td><td>CT 2 &#183; Siemens SOMATOM go.Up</td><td>114</td><td>108452</td><td class="num">2025-11-18</td><td class="num">2026-11-18</td><td><span class="pill bad">Overdue 20 days</span></td><td class="num"><span class="pill warn plain">2</span></td><td>Zack T.</td><td style="text-align:right;width:190px"><span class="rowact"><span class="btn sm"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg> Open in Site Workspace <span class="kbd">Enter</span></span></span></td></tr><tr><td>Cedar Ridge Imaging</td><td>Mammo 1 &#183; Hologic 3Dimensions</td><td>210</td><td>H3D-55821</td><td class="num">2025-11-30</td><td class="num">2026-11-30</td><td><span class="pill bad">Overdue 8 days</span></td><td class="num"><span class="pill warn plain">1</span></td><td>Zack T.</td><td style="text-align:right;width:190px"></td></tr><tr><td>Riverbend Cardiology</td><td>CT &#183; Canon Aquilion ONE</td><td>CT-1</td><td>AQ7734</td><td class="num">2025-12-02</td><td class="num">2026-12-02</td><td><span class="pill bad">Overdue 6 days</span></td><td class="num"><span class="muted">0</span></td><td>Zack T.</td><td style="text-align:right;width:190px"></td></tr><tr><td>St. Anne&#8217;s Women&#8217;s Health</td><td>Mammo 2 &#183; GE Senographe Pristina</td><td>B-2</td><td>SP77310</td><td class="num">2025-12-04</td><td class="num">2026-12-04</td><td><span class="pill bad">Overdue 4 days</span></td><td class="num"><span class="muted">0</span></td><td>Zack T.</td><td style="text-align:right;width:190px"></td></tr><tr><td>Providence Imaging Center</td><td>CT &#183; Philips Incisive CT</td><td>12</td><td>PI55190</td><td class="num">2025-12-15</td><td class="num">2026-12-15</td><td><span class="pill warn">Due in 7 days</span></td><td class="num"><span class="pill warn plain">1</span></td><td>Zack T.</td><td style="text-align:right;width:190px"></td></tr><tr><td>Providence Imaging Center</td><td>MR 1 &#183; GE SIGNA Artist 1.5T</td><td>20</td><td>SA15-0921</td><td class="num">2025-12-18</td><td class="num">2026-12-18</td><td><span class="pill warn">Due in 10 days</span></td><td class="num"><span class="muted">0</span></td><td>Priya R.</td><td style="text-align:right;width:190px"></td></tr><tr><td>North Valley Hospital</td><td>PET/CT &#183; Siemens Biograph Vision</td><td>NM-2</td><td>BV0921</td><td class="num">2025-12-21</td><td class="num">2026-12-21</td><td><span class="pill warn">Due in 13 days</span></td><td class="num"><span class="muted">0</span></td><td>Priya R.</td><td style="text-align:right;width:190px"></td></tr><tr><td>Riverbend Cardiology</td><td>Cath lab &#183; Siemens ARTIS icono</td><td>CL-2</td><td>AI44012</td><td class="num">2025-12-22</td><td class="num">2026-12-22</td><td><span class="pill warn">Due in 14 days</span></td><td class="num"><span class="muted">0</span></td><td>Zack T.</td><td style="text-align:right;width:190px"></td></tr><tr><td>Cedar Ridge Imaging</td><td>CT 1 &#183; GE Revolution EVO</td><td>112</td><td>EV40311</td><td class="num">2025-12-29</td><td class="num">2026-12-29</td><td><span class="pill warn">Due in 21 days</span></td><td class="num"><span class="muted">0</span></td><td>Zack T.</td><td style="text-align:right;width:190px"></td></tr><tr><td>Cedar Ridge Imaging</td><td>Fluoro C-arm &#183; Philips Zenition 70</td><td>OR 4</td><td>ZN70-1182</td><td class="num">2026-01-02</td><td class="num">2027-01-02</td><td><span class="pill warn">Due in 25 days</span></td><td class="num"><span class="muted">0</span></td><td>Zack T.</td><td style="text-align:right;width:190px"></td></tr><tr><td>Mesa Verde Clinic</td><td>CT &#183; GE Revolution ACT</td><td>2</td><td>RA8802</td><td class="num">2026-01-04</td><td class="num">2027-01-04</td><td><span class="pill warn">Due in 27 days</span></td><td class="num"><span class="muted">0</span></td><td>Priya R.</td><td style="text-align:right;width:190px"></td></tr><tr><td>Mesa Verde Clinic</td><td>X-ray &#183; Carestream DRX-Evolution</td><td>1</td><td>DRX-30218</td><td class="num">2026-01-05</td><td class="num">2027-01-05</td><td><span class="pill warn">Due in 28 days</span></td><td class="num"><span class="muted">0</span></td><td>Priya R.</td><td style="text-align:right;width:190px"></td></tr><tr><td>St. Anne&#8217;s Women&#8217;s Health</td><td>CT sim &#183; Siemens SOMATOM go.Sim</td><td>RT-1</td><td>GS3310</td><td class="num">2026-01-06</td><td class="num">2027-01-06</td><td><span class="pill warn">Due in 29 days</span></td><td class="num"><span class="muted">0</span></td><td>Zack T.</td><td style="text-align:right;width:190px"></td></tr></tbody></table>
+  <div style="margin-top:auto;padding:8px 14px;border-top:1px solid var(--border-soft);display:flex;gap:14px" class="small muted"><span><span class="kbd">Enter</span> open in Site Workspace</span><span><span class="kbd">Ctrl Enter</span> open its site</span><span><span class="kbd">F2</span> edit here</span><span><span class="kbd">Space</span> select</span><span style="margin-left:auto">Rows are built as you scroll</span></div>
+</div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:498px;top:64px">1</span>
+  <span class="annot" style="left:236px;top:108px">2</span>
+  <span class="annot" style="left:1010px;top:158px">9</span>
+  <span class="annot" style="left:1556px;top:222px">3</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">1</span><span><b>EQM-01</b> One register of all units across sites, with the All sites scope chip; Group by site is a view option.</span></div>
+  <div><span class="annot">2</span><span><b>EQM-02</b> The standard filter bar: search (Ctrl F), filter chips with removable active values and Clear all, view switch and sort on the right.</span></div>
+  <div><span class="annot">9</span><span><b>EQM-09</b> Status is one pill with a word, using the hub's words; Next due has its own sortable column.</span></div>
+  <div><span class="annot">3</span><span><b>EQM-03</b> The selected row offers Open in Site Workspace (Enter) and an in-place edit (F2).</span></div>
+</div>
+</body></html>

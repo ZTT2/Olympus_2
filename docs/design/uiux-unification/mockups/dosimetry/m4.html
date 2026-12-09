@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dosimetry · Mockup 4: filtering while typing and loading across sites</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:10.5px;letter-spacing:.03em}
+.rowact{display:inline-flex;gap:2px}.rowact .icon-btn{width:22px;height:22px}
+.abar{display:flex;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border-soft)}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:5px 12px;font-size:11.5px}.facts .k{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:11px}
+.result{background:var(--inset);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}
+.big{font-size:22px;font-weight:650}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Dosimetry · Mockup 4: filtering while typing and loading across sites</h1>
+  <p>Typing filters after a short pause, without rebuilding the chart on every key. Sites load in the background with a progress line and skeleton rows, and a no-match state names the filter and offers the next step.</p>
+  <p class="implements">Implements: <b>DOS-04</b> · Standards: <b>S2 filter bar</b>, <b>S7 feedback (skeletons, empty states)</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav active"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><b>Dosimetry</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Dosimetry <span class="scope">All sites ▾</span></h2><div class="page-lead">Patient dose reports for every site, with the practice's notification levels.</div></div>
+        <div class="page-actions"><button class="btn ghost"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn primary">+ New Dose Report <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="filterbar">
+        <div class="input focus" style="min-width:290px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg> <span style="color:var(--fg)">providence fluo</span><span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+        <span class="chip on">Exam type: Fluoroscopy <span class="x">✕</span></span><span class="chip">Above notification level · 1</span><span class="small muted" style="margin-left:4px">Clear all</span>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><div class="seg"><span class="on">List</span><span>Levels</span><span>Timeline</span></div><span class="select">Sort: Exam date</span></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:-8px"><div class="progress" style="height:3px;flex:1"><i style="width:60%"></i></div><span class="small muted">Loading reports for 2 of 4 sites…</span></div>
+      <div class="row grow" style="min-height:0"><div class="col grow"><div class="panel"><table class="t"><thead><tr><th>Exam date</th><th>Site</th><th>Patient</th><th>MRN</th><th>Exam type</th><th>Unit</th><th class="num">Result</th><th>Level</th><th>Physicist</th><th></th></tr></thead><tbody><tr class="grp"><td colspan="10">DECEMBER 2026</td></tr><tr class=""><td>2026-12-03</td><td>Providence Imaging Center</td><td>J. M.</td><td class="mono">•••• 7730</td><td>Fluoroscopy</td><td>Cath 1 · Philips Azurion 7</td><td class="num">Ka,r 3.42 Gy</td><td><span class="pill bad">Above level</span></td><td>Zack T.</td><td style="width:76px"></td></tr><tr class="grp"><td colspan="10">STILL LOADING · NORTH VALLEY HOSPITAL, LAKESIDE ORTHOPEDICS</td></tr><tr><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:150px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:170px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60px"></div></td></tr><tr><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:150px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:170px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60px"></div></td></tr><tr><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:150px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:170px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60px"></div></td></tr><tr><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:150px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:170px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60px"></div></td></tr></tbody></table><div style="padding:7px 12px;border-top:1px solid var(--border-soft)" class="small muted">Results update when typing pauses (about 200 ms). The list keeps the rows it has; loaded sites appear as they arrive.</div></div>
+      <div class="panel grow"><div class="panel-head"><span class="cap">The same search with the scope on North Valley Hospital</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:center"><div class="empty" style="margin:14px"><b style="color:var(--fg)">No dose reports match "providence fluo" at North Valley Hospital</b><div class="small">The filter is kept while you switch scope. Clear it or start a report for this site.</div><div style="display:flex;gap:8px"><button class="btn sm">Clear search</button><button class="btn sm primary">+ New Dose Report</button></div></div></div></div></div></div>
+    </div>
+  </main>
+
+<span class="annot" style="left:236px;top:104px">4</span><span class="annot" style="left:938px;top:150px">4</span><span class="annot" style="left:1500px;top:403px">4</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">4</span><span><b>DOS-04</b> Debounced filter (about 200 ms) with no chart rebuild per key; a thin progress line and skeleton rows while sites load; the empty state offers Clear search or New Dose Report.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Follow-ups · Mockup 1: Cross-site list</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css"><style>
+.ctl{display:flex;gap:8px;align-items:center}
+.k{font-size:9.5px;font-weight:700;letter-spacing:.06em}
+.k.visit{color:var(--primary)} .k.retest{color:var(--info-fg)} .k.due{color:var(--warn-fg)} .k.task{color:var(--muted)}
+.kcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:8px 10px;display:flex;flex-direction:column;gap:4px;position:relative}
+.kcard .t1{font-weight:600;font-size:12px;line-height:1.3}
+.kcard .ln{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcard .ft{display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--muted)}
+.kcard .ft .avatar{margin-left:auto;width:20px;height:20px;font-size:9px}
+.kcard.sel{border-color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.kcard .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+.avatar.b{background:var(--info)} .avatar.c{background:var(--warn)}
+.colhead{display:flex;align-items:center;gap:6px;font-weight:600;font-size:12px;padding:0 2px}
+.colhead .n{font-weight:500;color:var(--muted);font-size:11px}
+.mini{font-size:10.5px;color:var(--muted)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;flex:none;vertical-align:middle}
+.cb.on{background:var(--primary);border-color:var(--primary);box-shadow:inset 0 0 0 2px var(--card)}
+.sec{display:flex;flex-direction:column;gap:8px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:11.5px}.kv .l{color:var(--muted)}
+
+.strip{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.strip .lbl{font-size:11px;color:var(--muted);margin-right:2px}
+.grp td{background:var(--inset);font-weight:600;font-size:11px;color:var(--fg-lead)}
+.t td.chk,.t th.chk{width:26px;padding-right:0}
+.bulk{display:flex;gap:8px;align-items:center;background:var(--primary-10);border:1px solid var(--primary);border-radius:var(--r-md);padding:4px 8px;height:36px}
+.bulk b{color:var(--primary);font-size:12px}
+.tl{position:relative}
+.tl-row{display:grid;grid-template-columns:230px 1fr;border-bottom:1px solid var(--border-soft);height:34px;align-items:center}
+.tl-row .nm{padding:0 12px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-row .nm span{color:var(--muted);font-size:10.5px}
+.tl-track{position:relative;height:100%;border-left:1px solid var(--border-soft)}
+.tb{position:absolute;top:11px;height:12px;border-radius:6px;border:1.5px solid}
+.tb.c{background:var(--bad-bg);border-color:var(--bad)} .tb.m{background:var(--warn-bg);border-color:var(--warn)} .tb.n{background:var(--raised);border-color:var(--outline)}
+.tb.res{opacity:.5}
+.tick{position:absolute;top:0;bottom:0;border-left:1px dashed var(--border)}
+.tickl{position:absolute;top:6px;font-size:10px;color:var(--muted);transform:translateX(-50%)}
+.today{position:absolute;top:0;bottom:0;border-left:2px solid var(--primary)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Follow-ups · Mockup 1: Cross-site list</h1>
+  <p>Follow-ups as a cross-site lens: a real header with the scope chip and one primary, a one-line strip of pills instead of the charts panel, one filter bar instead of folders plus chips plus a box, and the shared sortable table.</p>
+  <p class="implements">Implements: <b>FUP-01</b>, <b>FUP-02</b>, <b>FUP-03</b>, <b>FUP-10</b> · Standards: <b>S1 page header</b>, <b>S2 filter bar</b>, <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S8 site context</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav active"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Across all sites</span><span class="sep">/</span><b>Follow-ups</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+  <div class="titles"><h2 class="page-title">Follow-ups <span class="scope" data-a="1s">All sites <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></h2><div class="page-lead">Every open failure across your sites, until it is fixed. Open a row to work on it in the Site Workspace.</div></div>
+  <div class="page-actions" data-a="1"><button class="btn ghost" title="Reload (F5), Export list">⋯</button><button class="btn">Insights</button><button class="btn primary">+ Log Service Call… <span class="kbd">Ctrl N</span></button></div>
+</div><div class="strip"><span class="lbl">At a glance</span><span class="pill bad" data-a="10">3 critical</span><span class="pill warn">4 not told</span><span class="pill warn">2 open over 30 days</span><span class="pill neutral">Cedar Ridge Imaging 4</span><span class="pill neutral">North Valley Hospital 3</span><span class="small muted">Click a pill to filter · charts are on the Dashboard</span></div><div class="filterbar" data-a="2">
+  <div class="input"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Filter by test, unit or responsible <span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+  <span class="chip on">Open 10</span><span class="chip">Needs site notice 4</span><span class="chip">Escalated 2</span><span class="chip">Resolved</span>
+  <span class="chip">Severity: All <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  <div class="ctl" style="margin-left:auto"><div class="seg"><span class="on">List</span><span class="">Timeline</span></div><span class="select"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg> Not told first</span></div>
+</div><div class="panel" style="flex:1" data-a="3"><table class="t"><thead><tr><th>Severity</th><th>Failed test <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></th><th>Unit</th><th class="num">Age</th><th>Site told</th><th>Responsible</th><th>Status</th><th class="num"></th></tr></thead><tbody><tr class="grp"><td colspan="8">Cedar Ridge Imaging · 4 open</td></tr><tr><td><span class="pill bad">Critical</span></td><td><b style="font-weight:550">CT number accuracy (water)</b></td><td>CT 2 · SOMATOM go.Up · Rm 114</td><td class="num">41 d</td><td><span class="pill bad">Not told</span></td><td>Service engineer</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr class="sel"><td><span class="pill warn">Major</span></td><td><b style="font-weight:550">Detector uniformity</b></td><td>DR 1 · DRX-Evolution · Rm 108</td><td class="num">12 d</td><td>2 Dec</td><td>Carestream service</td><td><span class="pill info plain">Open · retested</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr><td><span class="pill neutral">Minor</span></td><td><b style="font-weight:550">Light field congruence</b></td><td>DR 1 · DRX-Evolution · Rm 108</td><td class="num">12 d</td><td><span class="pill bad">Not told</span></td><td>Site contact</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr><td><span class="pill neutral">Minor</span></td><td><b style="font-weight:550">Compression force display</b></td><td>MG 1 · Selenia Dimensions · Rm 120</td><td class="num">6 d</td><td><span class="pill bad">Not told</span></td><td><span class=muted>Not assigned</span></td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr class="grp"><td colspan="8">North Valley Hospital · 3 open</td></tr><tr><td><span class="pill bad">Critical</span></td><td><b style="font-weight:550">Shielding verification · Door D2</b></td><td>Fluoro Rm 2 · north wall</td><td class="num">33 d</td><td>18 Nov</td><td>Facilities</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr><td><span class="pill warn">Major</span></td><td><b style="font-weight:550">kVp accuracy at 120 kV</b></td><td>RF 3 · Luminos dRF Max · Rm 2</td><td class="num">19 d</td><td>24 Nov</td><td>Siemens service</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr><td><span class="pill neutral">Minor</span></td><td><b style="font-weight:550">Monitor luminance uniformity</b></td><td>CT 1 · Revolution EVO · Rm 1</td><td class="num">9 d</td><td>1 Dec</td><td>Site contact</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr class="grp"><td colspan="8">Providence Imaging Center · 3 open</td></tr><tr><td><span class="pill warn">Major</span></td><td><b style="font-weight:550">Half-value layer</b></td><td>MG 2 · Selenia Dimensions · Rm 3</td><td class="num">15 d</td><td>27 Nov</td><td>Hologic service</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr><td><span class="pill neutral">Minor</span></td><td><b style="font-weight:550">Phantom image score: specks</b></td><td>MG 2 · Selenia Dimensions · Rm 3</td><td class="num">15 d</td><td>27 Nov</td><td>Hologic service</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr><td><span class="pill neutral">Minor</span></td><td><b style="font-weight:550">Grid uniformity</b></td><td>DR 4 · Ysio Max · Rm 6</td><td class="num">3 d</td><td><span class="pill bad">Not told</span></td><td><span class=muted>Not assigned</span></td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr class="grp"><td colspan="8">Riverside Women's Center · 2 open</td></tr><tr><td><span class="pill warn">Major</span></td><td><b style="font-weight:550">AEC thickness tracking</b></td><td>MG 3 · Senographe Pristina · Rm 2</td><td class="num">27 d</td><td>14 Nov</td><td>GE service</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr><tr><td><span class="pill neutral">Minor</span></td><td><b style="font-weight:550">Viewbox luminance</b></td><td>Reading room 1</td><td class="num">21 d</td><td><span class="pill bad">Not told</span></td><td>Site contact</td><td><span class="pill neutral plain">Open</span></td><td class="num"><span class="rowact"><button class="btn sm ghost" title="Mark site told (T)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button><button class="btn sm ghost" title="Open in Site Workspace (Ctrl+O)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></button></span></td></tr></tbody></table><div class="small muted" style="padding:8px 12px;margin-top:auto;border-top:1px solid var(--border-soft)">12 open · grouped by site · Enter opens the follow-up, Ctrl+O opens the unit in the Site Workspace, T marks the site told</div></div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:1248px;top:70px">1</span>
+  <span class="annot" style="left:420px;top:57px">1s</span>
+  <span class="annot" style="left:293px;top:113px">10</span>
+  <span class="annot" style="left:225px;top:146px">2</span>
+  <span class="annot" style="left:1566px;top:189px">3</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">1</span><span><b>FUP-01</b> Fixed action order: ⋯ (Reload, Export), Insights, and one primary Log Service Call (Ctrl+N).</span></div>
+  <div><span class="annot">1s</span><span><b>FUP-01</b> Scope chip: All sites, or one site, which replaces the By site folders.</span></div>
+  <div><span class="annot">10</span><span><b>FUP-10</b> The insights panel shrinks to one line of pills that filter the list; the charts stay on the Dashboard.</span></div>
+  <div><span class="annot">2</span><span><b>FUP-02</b> One S2 bar: search, status chips that were folders, severity, then the List / Timeline switch and sort.</span></div>
+  <div><span class="annot">3</span><span><b>FUP-03</b> Shared table: severity and "Not told" are worded pills, headings sort, row actions show at the row end.</span></div>
+</div>
+</body></html>

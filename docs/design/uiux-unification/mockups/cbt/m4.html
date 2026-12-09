@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CBT · Mockup 4: Trainee progress</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.rail{width:250px;flex:none}
+.tree div{display:flex;gap:6px;align-items:center;padding:4px 8px;border-radius:var(--r-sm);font-size:11.5px;color:var(--fg-lead)}
+.tree div .n{margin-left:auto;font-size:10px;color:var(--muted)}
+.tree div.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary);color:var(--fg);font-weight:600}
+.tree .l2{padding-left:22px}.tree .l3{padding-left:36px}
+.badge{width:30px;height:30px;border-radius:var(--r-md);display:grid;place-items:center;font-weight:700;font-size:11px;flex:none;background:var(--primary-10);color:var(--primary)}
+.rowact{display:inline-flex;gap:4px;margin-left:auto}
+.paper{background:#fff;border:1px solid var(--border);border-radius:4px;padding:18px 22px;box-shadow:0 2px 6px #0001;font-size:11.5px;color:var(--fg)}
+.paper h4{margin:0 0 6px;font-size:13px}
+.mono{font-family:var(--mono);font-size:11px;line-height:1.6;white-space:pre-wrap;color:var(--fg)}
+.prog{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+.prog .progress{flex:1}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>CBT · Mockup 4: Trainee progress</h1>
+  <p>A trainee's start page: done marks roll up into progress on each library and section, new items are marked, readings linked from a Sim Med debrief show at the top, and Continue picks up at the next unread item.</p>
+  <p class="implements">Implements: <b>CBT-09</b> · Standards: <b>S2 filter bar</b>, <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S7 feedback</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav active"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div class="crumbs"><b>CBT</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">CBT</h2><div class="page-lead">The practice's training library. Medical and Physics.</div></div><div class="page-actions"><button class="btn ghost">⋯</button></div></div><div class="filterbar"><div class="input" style="min-width:320px">⌕ Search both libraries <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="muted small">Recently viewed</span><span class="chip">CT › Dose</span><span class="chip">MR › Safety zones</span><span class="chip">Trauma › Tension pneumothorax</span></div>
+<div class="banner info"><b>From your Sim Med run of 3 Dec</b><span>Your instructor linked 2 readings: Tension pneumothorax, Tranexamic acid in trauma.</span><span class="grow"></span><button class="btn sm">Open Readings</button></div>
+<div class="grid g2"><div class="card"><div class="row" style="gap:10px;align-items:center"><span class="badge">M</span><div><b style="font-size:15px">Medical</b><div class="muted small">9 sections · 80 items</div></div><span class="grow"></span><span class="pill info">5 new</span></div><div class="prog" style="margin-top:12px"><span>34 of 80 done</span><div class="progress"><i style="width:42%"></i></div><span>42 %</span></div></div>
+<div class="card"><div class="row" style="gap:10px;align-items:center"><span class="badge">P</span><div><b style="font-size:15px">Physics</b><div class="muted small">7 sections · 64 items</div></div><span class="grow"></span><span class="pill info">2 new</span></div><div class="prog" style="margin-top:12px"><span>12 of 64 done</span><div class="progress"><i style="width:19%"></i></div><span>19 %</span></div></div></div>
+<div class="panel"><div class="panel-head"><h3 class="panel-title">Continue</h3><span class="meta">sections you have started, most recent first</span></div><div class="panel-body" style="padding:0">
+<div class="list-item"><span class="badge">TR</span><div><div class="title">Medical › Trauma</div><div class="sub">Last opened today</div></div><div class="prog" style="margin-left:auto;width:320px"><span>8 of 12 done</span><div class="progress"><i style="width:66%"></i></div></div></div>
+<div class="list-item sel"><span class="badge">CT</span><div><div class="title">Physics › CT › Image quality</div><div class="sub">Next: Iterative reconstruction: what strength does</div></div><span class="pill info" style="margin-left:auto">New</span><div class="prog" style="width:320px"><span>3 of 9 done</span><div class="progress"><i style="width:33%"></i></div></div><button class="btn sm">Continue <span class="kbd">Enter</span></button></div>
+<div class="list-item"><span class="badge">MR</span><div><div class="title">Physics › MR › Safety zones</div><div class="sub">Last opened 28 Nov</div></div><div class="prog" style="margin-left:auto;width:320px"><span>1 of 4 done</span><div class="progress"><i style="width:25%"></i></div></div></div>
+<div class="list-item"><span class="badge">AW</span><div><div class="title">Medical › Airway</div><div class="sub">Last opened 21 Nov</div></div><div class="prog" style="margin-left:auto;width:320px"><span>6 of 6 done</span><div class="progress"><i style="width:100%"></i></div></div><span class="pill ok">Done</span></div>
+</div></div>
+<div class="panel grow"><div class="panel-head"><h3 class="panel-title">New since your last visit</h3><span class="meta">7 items</span></div><div class="panel-body" style="padding:0">
+<div class="list-item"><span class="pill neutral">Video · 8 min</span><div class="title">Measuring CNR on module 2</div><span class="muted small" style="margin-left:auto">Physics › CT › Image quality</span><button class="btn sm">Mark as Done</button></div>
+<div class="list-item"><span class="pill neutral">Text</span><div class="title">Tranexamic acid in trauma: timing</div><span class="muted small" style="margin-left:auto">Medical › Trauma</span><button class="btn sm">Mark as Done</button></div>
+<div class="list-item"><span class="pill neutral">Picture</span><div class="title">FBP and SAFIRE-style 3 side by side</div><span class="muted small" style="margin-left:auto">Physics › CT › Image quality</span><span class="pill ok">Done</span></div>
+<div class="list-item"><span class="pill neutral">Text · Typst</span><div class="title">Gradient heating and the SAR limit</div><span class="muted small" style="margin-left:auto">Physics › MR › Safety zones</span><button class="btn sm">Mark as Done</button></div>
+<div class="list-item"><span class="pill neutral">Link</span><div class="title">Massive transfusion protocol (practice copy)</div><span class="muted small" style="margin-left:auto">Medical › Trauma</span><button class="btn sm">Mark as Done</button></div>
+</div></div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:1180px;top:232px">9</span>
+  <span class="annot" style="left:1390px;top:402px">9</span>
+  <span class="annot" style="left:1470px;top:618px">9</span>
+  <span class="annot" style="left:236px;top:148px">9</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">9</span><span><b>CBT-09</b> Mark as Done per item (a video watched to 90 % marks itself), progress per library and section, New pills since the last visit, and readings linked from a Sim Med debrief (SMD-09) at the top.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Site Workspace &#183; Mockup 5: New site, loading and empty states</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.hubwrap{display:flex;gap:var(--gap);height:100%;min-height:0}
+.tree{width:252px;flex:none}
+.tree .panel-body{padding:0}
+.tree .site{display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid var(--border-soft);font-size:12px}
+.tree .site b{font-weight:600}
+.tree .site .pill{margin-left:auto}
+.tree .unit{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 28px;font-size:11.5px;color:var(--fg-lead)}
+.tree .unit .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.tree .unit.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary);color:var(--fg);font-weight:600}
+.tree .site.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.d-bad{background:var(--bad)}.d-warn{background:var(--warn)}.d-ok{background:var(--ok)}.d-n{background:var(--outline)}
+.rec{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.crumb-site{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.crumb-site a{color:var(--primary);text-decoration:none;font-weight:600}
+.return{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;background:var(--info-bg);color:var(--info-fg);font-size:11px;font-weight:600;border:1px solid var(--info)}
+.lines div{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.lines div:last-child{border-bottom:0}
+.lines .when{margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.k{display:flex;gap:18px}.k div{display:flex;flex-direction:column}.k b{font-size:18px;font-weight:650}.k span{font-size:10.5px;color:var(--muted)}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:11.5px}.facts span{color:var(--muted)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Site Workspace &#183; Mockup 5: New site, loading and empty states</h1>
+  <p>A brand-new site shows a setup checklist with one button per step; empty tabs say what goes there and offer the one next action; a record that is loading shows a skeleton instead of a blank area. The tree is collapsed to a rail of site initials and state dots.</p>
+  <p class="implements">Implements: <b>SWS-07</b>, <b>SWS-08</b>, <b>SWS-09</b>, <b>SWS-10</b> &#183; Standards: <b>S1 page header</b>, <b>S5 status pills</b>, <b>S6 tabs</b>, <b>S7 feedback</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub active"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Site Workspace</span><span class="sep">/</span><b>Lakeside Orthopedics</b></div>
+      <div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+<div class="hubwrap">
+<div class="panel" style="width:56px;flex:none;align-items:center">
+  <div style="padding:10px 0"><span class="btn ghost sm" title="Expand (Ctrl B)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M9 4v16"/></svg></span></div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">CR</div><span class="d-bad" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">PI</div><span class="d-warn" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">NV</div><span class="d-bad" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)"><div class="avatar" style="background:var(--raised);color:var(--fg)">LO</div><span class="d-n" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">MV</div><span class="d-ok" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">SA</div><span class="d-ok" style="width:7px;height:7px;border-radius:50%"></span></div><div style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;width:100%;"><div class="avatar" style="background:var(--raised);color:var(--fg)">RC</div><span class="d-warn" style="width:7px;height:7px;border-radius:50%"></span></div>
+</div>
+<div class="rec">
+  <div class="page-header">
+    <div class="titles">
+      <div class="crumb-site">Site &#183; Boise, ID &#183; added 2026-12-08</div>
+      <h2 class="page-title">Lakeside Orthopedics <span class="pill neutral">New site</span></h2>
+      <div class="page-lead">No units yet. Finish the setup below and the site starts showing on the Dashboard.</div>
+    </div>
+    <div class="page-actions"><button class="btn ghost">&#8943;</button><button class="btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg> Edit Site <span class="kbd">F2</span></button><button class="btn primary"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Add Unit <span class="kbd">Ctrl N</span></button></div>
+  </div>
+  <div class="tabs"><span class="on">Overview</span><span>Units <span class="n">0</span></span><span>Visits <span class="n">0</span></span><span>Tests <span class="n">0</span></span><span>Follow-ups <span class="n">0</span></span><span>QC</span><span>Shielding</span><span>Dosimetry</span><span>Documents <span class="n">0</span></span><span>Contacts <span class="n">0</span></span></div>
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:var(--gap)">
+    <div class="panel">
+      <div class="panel-head"><h3 class="panel-title">Set up this site</h3><span class="meta">2 of 6 done</span><div class="right"><div class="progress" style="width:120px"><i style="width:33%"></i></div></div></div>
+      <div class="panel-body" style="padding:0"><div class="list-item"><div style="width:74px"><span class="pill ok"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg> Done</span></div><div class="grow"><div class="title">Add the site</div><div class="sub">Lakeside Orthopedics, Boise, ID</div></div></div><div class="list-item"><div style="width:74px"><span class="pill neutral">To do</span></div><div class="grow"><div class="title">Add its units</div><div class="sub">Add them one by one, or import a CSV of the site&#8217;s units.</div></div><button class="btn sm">Add Unit</button></div><div class="list-item"><div style="width:74px"><span class="pill neutral">To do</span></div><div class="grow"><div class="title">Add the primary contact</div><div class="sub">Who to call before a visit and to send reports to.</div></div><button class="btn sm">Add Contact</button></div><div class="list-item"><div style="width:74px"><span class="pill neutral">To do</span></div><div class="grow"><div class="title">Add the registration certificate</div><div class="sub">Kept on Documents with its expiry date.</div></div><button class="btn sm">Add Document</button></div><div class="list-item"><div style="width:74px"><span class="pill ok"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg> Done</span></div><div class="grow"><div class="title">Set the primary physicist</div><div class="sub">Zack T.</div></div></div><div class="list-item"><div style="width:74px"><span class="pill neutral">To do</span></div><div class="grow"><div class="title">Plan the first visit</div><div class="sub">Opens Start Visit with every unit ticked (never tested).</div></div><button class="btn sm">Start Visit</button></div></div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <div class="panel-head"><h3 class="panel-title">Units</h3><span class="meta">empty tab</span></div>
+        <div class="panel-body"><div class="empty"><b style="color:var(--fg)">No units at this site yet</b><span class="small">Units you add here get their due dates from the modality&#8217;s test interval.</span><button class="btn primary sm"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Add Unit</button></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3 class="panel-title">Another site, loading</h3><span class="meta">North Valley Hospital</span></div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:9px">
+          <div style="display:flex;gap:10px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:20%"></div></div><div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:75%"></div><div class="skeleton" style="width:82%"></div>
+          <div class="small muted">Header and counts first (one read per kind for the whole site), then each tab&#8217;s rows the first time it is opened.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:var(--gap)">
+    <div class="panel"><div class="panel-head"><h3 class="panel-title">North Valley Hospital &#183; Units tab</h3><span class="meta">212 units, first open of the tab</span></div>
+      <table class="t"><thead><tr><th>Unit</th><th>Make and model</th><th class="num">Next due</th><th>Status</th></tr></thead><tbody><tr><td>CT 1 &#183; Rm B-104</td><td>GE Revolution CT</td><td class="num">2026-09-30</td><td><span class="pill bad">Overdue 69 days</span></td></tr><tr><td>CT 2 &#183; Rm B-106</td><td>Siemens SOMATOM X.cite</td><td class="num">2026-10-14</td><td><span class="pill bad">Overdue 55 days</span></td></tr><tr><td>Cath lab 1</td><td>Philips Azurion 7</td><td class="num">2026-11-02</td><td><span class="pill bad">Overdue 36 days</span></td></tr><tr><td>Mammo 3 &#183; Breast Center</td><td>GE Senographe Pristina</td><td class="num">2026-11-20</td><td><span class="pill bad">Overdue 18 days</span></td></tr><tr><td>PET/CT &#183; NM-2</td><td>Siemens Biograph Vision</td><td class="num">2026-12-21</td><td><span class="pill warn">Due in 13 days</span></td></tr><tr><td><div class="skeleton" style="width:80%"></div></td><td><div class="skeleton" style="width:70%"></div></td><td><div class="skeleton" style="width:60%;margin-left:auto"></div></td><td><div class="skeleton" style="width:50%"></div></td></tr></tbody></table>
+      <div class="small muted" style="padding:8px 14px">Only the rows on screen are built. Arrow keys in the tree wait 150 ms before reading a record; the filter waits 200 ms.</div></div>
+    <div class="col">
+      <div class="panel"><div class="panel-head"><h3 class="panel-title">Documents</h3><span class="meta">empty tab</span></div>
+        <div class="panel-body" style="display:flex;align-items:center;gap:10px"><span class="small muted grow">No documents yet. Keep the registration certificate here so its expiry shows on the Dashboard.</span><button class="btn sm">Add Document</button></div></div>
+      <div class="panel"><div class="panel-head"><h3 class="panel-title">Contacts</h3><span class="meta">empty tab</span></div>
+        <div class="panel-body" style="display:flex;align-items:center;gap:10px"><span class="small muted grow">No contacts yet. The primary contact gets the reports.</span><button class="btn sm">Add Contact</button></div></div>
+    </div>
+  </div>
+</div>
+</div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:870px;top:268px">10</span>
+  <span class="annot" style="left:1556px;top:548px">7</span>
+  <span class="annot" style="left:700px;top:590px">8</span>
+  <span class="annot" style="left:286px;top:256px">9</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">10</span><span><b>SWS-10</b> A new site gets a setup checklist; every empty tab has one sentence and its one next action.</span></div>
+  <div><span class="annot">7</span><span><b>SWS-07</b> Skeleton while the record loads; the header and counts are read first and each tab only when opened, with batched reads instead of one query per unit.</span></div>
+  <div><span class="annot">8</span><span><b>SWS-08</b> Debounced tree selection and filter, virtualised tree, list and floor plan, and no shared size scope on list rows.</span></div>
+  <div><span class="annot">9</span><span><b>SWS-09</b> The tree collapses to a rail by choice (Ctrl B) and never hides itself when a row is opened.</span></div>
+</div>
+</body></html>

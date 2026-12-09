@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Client Dashboard · Mockup 4: Acknowledge with Undo</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.ic2{display:inline-flex;color:var(--muted)}
+.rowend{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.t td:last-child{max-width:none;overflow:visible}
+.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:11px}
+
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Client Dashboard · Mockup 4: Acknowledge with Undo</h1>
+  <p>Acknowledge and Withdraw are one click, so they get a toast with Undo instead of a confirmation dialog. The Reports tab shows whether each report was received.</p>
+  <p class="implements">Implements: <b>CDB-09</b>, <b>CDB-04</b>, <b>CDB-02</b> · Standards: <b>S7 feedback (toast with Undo)</b>, <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S6 tabs</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav active"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></span>Client Dashboard<span class="count">3</span></div>
+<div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span>Client Report Viewer</div>
+<div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/></svg></span>Daily QC<span class="count">7</span></div>
+
+    <div class="account"><div class="avatar">DO</div><div><b>Dana Ortiz</b><div class="muted small">Client · Cedar Ridge Imaging</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>My site</span><span class="sep">/</span><span>Cedar Ridge Imaging</span><span class="sep">/</span><b>Client Dashboard</b></div>
+      <div class="search">⌕ Search your units, reports and checks… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Client Dashboard <span class="scope">Cedar Ridge Imaging ▾</span></h2><div class="page-lead">Your units, visits and reports from your medical physicist, Mid-State Physics.</div></div>
+        <div class="page-actions"><button class="btn ghost" title="More">⋯</button><button class="btn">Request a retest</button><button class="btn primary">+ Request a visit <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="tabs"><span class="">Units <span class="n">9</span></span><span class="">Visits <span class="n">1</span></span><span class="">Follow-ups <span class="n bad">2</span></span><span class="on">Reports <span class="n">6</span></span><span class="">Requests <span class="n">1</span></span><span class="">At a glance</span></div>
+      <div class="filterbar"><div class="input" style="min-width:260px">⌕ Search reports <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip">Not acknowledged <b>1</b></span><span class="chip">Last 12 months</span><span class="grow"></span><span class="select">Sort: Newest first</span></div>
+      <div class="panel" style="flex:none"><table class="t"><thead><tr><th>Unit</th><th>Report</th><th>Tested</th><th>Result</th><th>Received</th><th style="width:220px"></th></tr></thead><tbody><tr class="sel"><td><b style="font-weight:550">CT 1 · GE Revolution EVO</b></td><td>ACR CT annual</td><td>24 Nov 2026</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Received 8 Dec</span></td><td><div class="rowend rowact" ><button class="btn sm">View report <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">X-ray 2 · Fujifilm FDR Visionary</b></td><td>Radiographic annual</td><td>2 Jul 2026</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Received 9 Jul</span></td><td><div class="rowend rowact" ><button class="btn sm">View report <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">X-ray 1 · Carestream DRX-Evolution</b></td><td>Radiographic annual</td><td>14 Jun 2026</td><td><span class="pill warn">Pass with follow-up</span></td><td><span class="pill warn">Not acknowledged yet</span></td><td><div class="rowend rowact" style=opacity:1><button class="btn sm">View report <span class="kbd">Enter</span></button><button class="btn sm">Acknowledge</button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">Fluoro 1 · Siemens Luminos dRF Max</b></td><td>Fluoroscopy annual</td><td>9 Aug 2026</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Received 20 Aug</span></td><td><div class="rowend rowact" ><button class="btn sm">View report <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">US 1 · GE LOGIQ E10</b></td><td>Ultrasound annual</td><td>21 Sep 2026</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Received 25 Sep</span></td><td><div class="rowend rowact" ><button class="btn sm">View report <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">Mammo 1 · Hologic 3Dimensions</b></td><td>ACR Mammography annual</td><td>17 Mar 2026</td><td><span class="pill ok">Pass</span></td><td><span class="pill ok">Received 23 Mar</span></td><td><div class="rowend rowact" ><button class="btn sm">View report <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr></tbody></table></div>
+      <div class="row"><div class="card grow"><div class="cap">Waiting on you</div><div class="small" style="margin-top:4px">CT 1 report left this list when you acknowledged it. 3 items still waiting.</div></div><div class="card grow"><div class="cap">Why acknowledge?</div><div class="small" style="margin-top:4px">It tells your physicist that the report reached your site, so nobody has to chase it by phone.</div></div></div>
+      <div class="cap">Requests tab: Withdraw follows the same pattern</div>
+      <div class="panel" style="flex:none"><table class="t"><thead><tr><th>Request</th><th>Unit or site</th><th>Preferred dates</th><th>Sent by</th><th>Status</th><th style="width:200px"></th></tr></thead><tbody>
+<tr class="sel"><td><b style="font-weight:550">Retest</b></td><td>CT 2 · Rm 114</td><td>10 to 18 Dec 2026</td><td>Dana Ortiz, 2 Dec</td><td><span class="pill info">Waiting for your physicist</span></td><td><div class="rowend rowact"><button class="btn sm">Withdraw</button></div></td></tr>
+<tr><td><b style="font-weight:550">Visit</b></td><td>Whole site</td><td>5 to 9 Oct 2026</td><td>Dana Ortiz, 28 Sep</td><td><span class="pill neutral">Declined: covered by the 15 Dec visit</span></td><td></td></tr>
+<tr><td><b style="font-weight:550">Retest</b></td><td>Mammo 1 · Rm 205</td><td>1 to 5 Apr 2026</td><td>Lee Park, 20 Mar</td><td><span class="pill ok">Done 2 Apr</span></td><td></td></tr>
+</tbody></table></div>
+    </div>
+  </main>
+<div class="toast">Report acknowledged · CT 1 · ACR CT annual, received today <b>Undo</b><span style="opacity:.6">10 s</span></div>
+<span class="annot" style="left:1080px;top:836px">9</span><span class="annot" style="left:302px;top:126px">4</span><span class="annot" style="left:236px;top:470px">2</span><span class="annot" style="left:1570px;top:610px">9</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">9</span><span><b>CDB-09</b> Toast with Undo for 10 seconds after Acknowledge (and after Withdraw on the Requests tab); no dialog.</span></div>
+  <div><span class="annot">4</span><span><b>CDB-04</b> Reports tab: View report (Enter) and Acknowledge at the row end; a Received column in words.</span></div>
+  <div><span class="annot">2</span><span><b>CDB-02</b> The acknowledged report leaves Waiting on you; the sidebar count drops from 4 to 3.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dashboard · Mockup 3: Loading, errors and empty states</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.annot.in{position:static;display:inline-grid;box-shadow:none;margin-left:5px;vertical-align:middle;flex:none}
+.stack{display:flex;height:9px;border-radius:3px;overflow:hidden;background:var(--raised)}
+.stack i{display:block;height:100%}
+.s-bad{background:var(--bad)}.s-warn{background:var(--warn)}.s-ok{background:var(--ok)}.s-info{background:var(--info)}.s-pri{background:var(--primary)}.s-out{background:var(--outline)}
+.key{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted)}.key i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.takeaway{font-size:11px;color:var(--fg-lead);margin:0 0 8px}
+.link{color:var(--primary);font-size:11px;font-weight:600}
+.tilehead{display:flex;align-items:center;gap:6px}
+.kpi .value{margin-top:2px}
+.list-item .title,.list-item .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowrap{white-space:nowrap}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Dashboard · Mockup 3: Loading, errors and empty states</h1>
+  <p>The page opens instantly from the last snapshot and fills in card by card: skeletons where a number is not known yet, a Retry on the one card that failed, and empty states that say whether things are all clear or simply not there.</p>
+  <p class="implements">Implements: <b>DSH-21</b>, <b>DSH-22</b>, <b>DSH-25</b>, <b>DSH-28</b>, <b>DSH-29</b>, <b>DSH-30</b> · Standards: <b>S1 page header</b>, <b>S5 status pills</b>, <b>S7 feedback</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav active"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside><main class="main"><div class="topbar"><div class="crumbs"><b>Dashboard</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+<div class="content">
+ <div class="page-header">
+  <div class="titles"><h2 class="page-title">Dashboard <span class="scope">All sites ▾</span></h2><div class="page-lead">How your 31 sites and 244 units stand today. Click any tile, bar or row to open it where the work happens.</div></div>
+  <div class="page-actions"><button class="btn ghost">⋯</button><button class="btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg> Refreshing… <span class="kbd">F5</span></button><span class="annot in">28</span><button class="btn primary">Open Site Workspace <span class="kbd">Ctrl Shift W</span></button></div>
+ </div>
+ <div class="banner info"><b>Showing your last snapshot from 08:42.</b> Fresh numbers replace each card as they arrive. 2 tests were signed since then, so Overdue and Due soon will move.<span style="margin-left:auto" class="small">Refreshes when you come back to this page and every 10 minutes</span></div>
+ <div class="grid" style="grid-template-columns:1.35fr 1fr 1fr 1fr 1fr">
+  <div class="kpi" style="flex-direction:row;align-items:center;gap:14px"><div class="skeleton" style="width:62px;height:62px;border-radius:50%"></div><div style="flex:1"><div class="skeleton" style="width:60%;height:10px;margin-bottom:8px"></div><div class="skeleton" style="width:80%;height:16px;margin-bottom:8px"></div><div class="skeleton" style="width:50%;height:9px;margin-bottom:0px"></div></div><span class="annot in">29</span></div>
+  <div class="kpi bad"><div class="tilehead"><span class="label">Overdue units</span><span class="pill bad">Overdue</span><span class="annot in">21</span></div><div class="value">8</div><div class="delta" style="color:var(--ok-fg)">Updated just now · 1 fewer</div><svg class="spark" viewBox="0 0 70 24"><polyline fill="none" stroke="var(--bad)" stroke-width="1.6" points="0,18 12,17 24,19 36,14 48,12 60,9 70,8"/></svg></div>
+  <div class="kpi"><div class="tilehead"><span class="label">Due in 30 days</span><span class="pill neutral">From 08:42</span></div><div class="value" style="color:var(--muted)">23</div><div class="delta muted">Refreshing…</div><div class="progress" style="position:absolute;left:14px;right:14px;bottom:8px;height:3px"><i style="width:55%"></i></div></div>
+  <div class="kpi"><div class="tilehead"><span class="label">Open follow-ups</span></div><div class="skeleton" style="width:36px;height:24px;margin-bottom:6px"></div><div class="skeleton" style="width:70%;height:9px;margin-bottom:0px"></div></div>
+  <div class="kpi" style="border-color:var(--bad)"><div class="tilehead"><span class="label">Calibration expired</span><span class="pill bad">Failed</span><span class="annot in">30</span></div><div class="small" style="color:var(--bad-fg);margin:4px 0 6px">Couldn't read the test equipment calibrations.</div><div><button class="btn sm"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg> Retry</button></div></div>
+ </div>
+ <div class="grid" style="grid-template-columns:1.3fr 1fr 1fr;grid-template-rows:1fr 1fr;flex:1;min-height:0">
+  <div class="panel" style="grid-row:span 2">
+   <div class="panel-head"><h3 class="panel-title">Sites needing attention</h3><span class="annot in">25</span><span class="meta">from 08:42, built once</span><div class="right"><span class="key"><i class="s-bad"></i>Overdue</span><span class="key"><i class="s-ok"></i>Current</span></div></div>
+   <div style="flex:1;overflow:hidden"><div class="list-item"><div class="grow" style="min-width:0"><div class="title">Cedar Ridge Imaging</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>18 units · Maria Lopez</span><span class="pill bad">3 follow-ups, 1 critical</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:22.2%"></i><i class="s-warn" style="width:16.7%"></i><i class="s-ok" style="width:61.1%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">4 overdue · 3 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">North Valley Hospital</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>34 units · Zack T.</span><span class="pill warn">4 follow-ups</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:5.9%"></i><i class="s-warn" style="width:14.7%"></i><i class="s-ok" style="width:79.4%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">2 overdue · 5 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Providence Imaging Center</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>19 units · Dev Patel</span><span class="pill warn">2 follow-ups, 1 document</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:5.3%"></i><i class="s-warn" style="width:21.1%"></i><i class="s-ok" style="width:73.7%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">1 overdue · 4 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Riverside Cancer Center</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>12 units · Zack T.</span><span class="pill warn">1 follow-up</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:8.3%"></i><i class="s-warn" style="width:16.7%"></i><i class="s-ok" style="width:75.0%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">1 overdue · 2 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">St. Brendan Medical Center</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>26 units · Dev Patel</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:3.8%"></i><i class="s-warn" style="width:11.5%"></i><i class="s-ok" style="width:84.6%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">1 overdue · 3 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Lakeshore Orthopedics</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>9 units · Hannah Cho</span><span class="pill warn">2 follow-ups</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:33.3%"></i><i class="s-ok" style="width:66.7%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 3 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Mesa Women's Imaging</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>10 units · Maria Lopez</span><span class="pill bad">1 document expired</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:20.0%"></i><i class="s-ok" style="width:80.0%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 2 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Harbor View Clinic</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>6 units · Hannah Cho</span><span class="pill warn">1 follow-up</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:16.7%"></i><i class="s-ok" style="width:83.3%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 1 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Summit Pediatric Imaging</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>5 units · Hannah Cho</span><span class="pill warn">1 document expiring</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:0.0%"></i><i class="s-ok" style="width:100.0%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 0 due</span></div></div>
+   <div class="panel-head" style="border-top:1px solid var(--border-soft);border-bottom:0"><span class="meta">Showing 9 of 31 sites</span><div class="right"><span class="link">View all 31 sites ›</span></div></div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Units by modality</h3><span class="annot in">22</span><span class="meta">loads after the tiles</span></div>
+   <div class="panel-body"><div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><div class="skeleton" style="width:40px;height:9px;margin-bottom:0px"></div><div style="flex:1"><div class="skeleton" style="width:50%;height:9px;margin-bottom:0px"></div></div><div class="skeleton" style="width:70px;height:9px;margin-bottom:0px"></div></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><div class="skeleton" style="width:40px;height:9px;margin-bottom:0px"></div><div style="flex:1"><div class="skeleton" style="width:92%;height:9px;margin-bottom:0px"></div></div><div class="skeleton" style="width:70px;height:9px;margin-bottom:0px"></div></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><div class="skeleton" style="width:40px;height:9px;margin-bottom:0px"></div><div style="flex:1"><div class="skeleton" style="width:44%;height:9px;margin-bottom:0px"></div></div><div class="skeleton" style="width:70px;height:9px;margin-bottom:0px"></div></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><div class="skeleton" style="width:40px;height:9px;margin-bottom:0px"></div><div style="flex:1"><div class="skeleton" style="width:30%;height:9px;margin-bottom:0px"></div></div><div class="skeleton" style="width:70px;height:9px;margin-bottom:0px"></div></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><div class="skeleton" style="width:40px;height:9px;margin-bottom:0px"></div><div style="flex:1"><div class="skeleton" style="width:40%;height:9px;margin-bottom:0px"></div></div><div class="skeleton" style="width:70px;height:9px;margin-bottom:0px"></div></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><div class="skeleton" style="width:40px;height:9px;margin-bottom:0px"></div><div style="flex:1"><div class="skeleton" style="width:26%;height:9px;margin-bottom:0px"></div></div><div class="skeleton" style="width:70px;height:9px;margin-bottom:0px"></div></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:14px"><div class="skeleton" style="width:40px;height:9px;margin-bottom:0px"></div><div style="flex:1"><div class="skeleton" style="width:38%;height:9px;margin-bottom:0px"></div></div><div class="skeleton" style="width:70px;height:9px;margin-bottom:0px"></div></div></div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Report turnaround</h3><span class="meta">median days</span></div>
+   <div class="panel-body" style="display:flex;align-items:center;justify-content:center">
+    <div class="empty" style="border-color:var(--bad);width:100%"><b style="color:var(--bad-fg)">Couldn't load report turnaround</b><span class="small">The database did not answer in time. The other cards are live.</span><button class="btn sm"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg> Retry</button></div>
+   </div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Site documents</h3><span class="meta">86 documents</span></div>
+   <div class="panel-body" style="display:flex;align-items:center">
+    <div class="empty" style="width:100%"><span class="pill ok">All current</span><b style="color:var(--fg)">No site document expires in the next 60 days</b><span class="small">The next one is the Mesa Women's Imaging state registration, on 2 March 2027.</span></div>
+   </div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">My open drafts</h3></div>
+   <div class="panel-body" style="display:flex;align-items:center">
+    <div class="empty" style="width:100%"><b style="color:var(--fg)">No open drafts</b><span class="small">A test you save as a draft shows here with its progress.</span><span class="link">Open Site Workspace ›</span></div>
+   </div>
+  </div>
+ </div>
+</div></main>
+</div>
+<div class="annot-legend">
+<div><span class="annot">21</span><span><b>DSH-21</b> Sites and units are read once per refresh and shared by every card, so tiles and lists never disagree.</span></div>
+<div><span class="annot">22</span><span><b>DSH-22</b> Staged loading: tiles first (one aggregate read), then the visible charts, then agenda and drafts.</span></div>
+<div><span class="annot">25</span><span><b>DSH-25</b> The site list is built once when its reads are in, not rebuilt five times as each loader lands.</span></div>
+<div><span class="annot">28</span><span><b>DSH-28</b> Opens at once from the last snapshot, refreshes in the background, again on return and every 10 minutes.</span></div>
+<div><span class="annot">29</span><span><b>DSH-29</b> Skeletons until a card's own number is known; never a false 0.</span></div>
+<div><span class="annot">30</span><span><b>DSH-30</b> Errors stay on their card with Retry; empty states tell all clear from no data. A new install shows one card, Add your first site, instead of zeros.</span></div>
+</div>
+</body></html>

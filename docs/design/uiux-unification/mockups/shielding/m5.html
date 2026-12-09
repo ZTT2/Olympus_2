@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Shielding · Mockup 5: room coverage and shielding work in the Site Workspace</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:10.5px;letter-spacing:.03em}
+.rowact{display:inline-flex;gap:2px}.rowact .icon-btn{width:22px;height:22px}
+.abar{display:flex;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border-soft)}
+.facts{display:grid;grid-template-columns:120px 1fr;gap:5px 12px;font-size:11.5px}.facts .k{color:var(--muted)}
+.plan{background:var(--inset);border:1px solid var(--border-soft);border-radius:var(--r-md)}
+.ef-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.secnav{display:flex;gap:6px}.secnav span{font-size:11px;padding:3px 9px;border-radius:12px;background:var(--raised);color:var(--fg-lead)}.secnav span.on{background:var(--primary-10);color:var(--primary);font-weight:600}
+.t input{font:inherit}.cell{border:1px solid var(--border);border-radius:4px;padding:1px 6px;background:var(--card);display:inline-block;min-width:44px;text-align:right}
+.tile{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:92px}
+.tile.sel{box-shadow:inset 0 0 0 2px var(--primary)}
+.tile .rm{font-weight:600}.tile .u{font-size:10.5px;color:var(--muted)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Shielding · Mockup 5: room coverage and shielding work in the Site Workspace</h1>
+  <p>At one site, every shielded room is a tile with its shielding state, so missing designs and unverified rooms stand out. In the Site Workspace a tile or row opens the design in a side sheet with Open Design and Start Verification, without leaving the hub.</p>
+  <p class="implements">Implements: <b>SHD-07</b>, <b>SHD-10</b> · Standards: <b>S4 side sheet</b>, <b>S5 status pills</b>, <b>S6 one tab style</b>, <b>S9 hand-off to the hub</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub active"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Site Workspace</span><span class="sep">/</span><b>Cedar Ridge Imaging</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Cedar Ridge Imaging <span class="pill bad">2 rooms with no design</span><span class="pill warn">1 not verified</span></h2><div class="page-lead">1450 Cedar Ridge Pkwy, Boise ID · 9 units · primary physicist Zack T.</div></div>
+        <div class="page-actions"><button class="btn ghost"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Add Unit…</button><button class="btn primary">Start Visit <span class="kbd">Ctrl Enter</span></button></div>
+      </div>
+      <div class="tabs"><span>Overview</span><span>Units <span class="n">9</span></span><span>Tests</span><span>Follow-ups <span class="n bad">2</span></span><span>Dose Reports <span class="n">14</span></span><span class="on">Shielding <span class="n">5</span></span><span>Documents</span><span>Contacts</span></div>
+      <div style="display:flex;gap:8px;align-items:center"><div class="seg"><span>Designs</span><span>Verifications</span><span class="on">Rooms</span></div><span class="small muted">Shielded rooms only · the same Rooms view as the Shielding page at one site</span><button class="btn sm" style="margin-left:auto">+ New Design <span class="kbd">Ctrl N</span></button></div>
+      <div class="col" style="gap:8px"><div class="cap">CT</div><div class="grid g4"><div class="tile"><div class="rm">Rm 114</div><div class="u">CT 2 · Siemens SOMATOM go.Up</div><span class="pill ok">Pass</span><div class="u">Approved rev 2 · verified 2025-03-11</div></div><div class="tile"><div class="rm">Rm 118</div><div class="u">CT 3 · Canon Aquilion ONE (2027 install)</div><span class="pill bad">No design</span><div class="u">Install planned 2027-02</div></div></div>
+<div class="cap">Radiography and fluoroscopy</div><div class="grid g4"><div class="tile sel"><div class="rm">Rm 108</div><div class="u">Rad 1 · Carestream DRX-Evolution</div><span class="pill warn">Approved · not verified</span><div class="u">Rev 1 · approved 2026-11-02</div></div><div class="tile"><div class="rm">Rm 110</div><div class="u">Fluoro · Siemens Luminos dRF</div><span class="pill neutral">Draft</span><div class="u">Rev 3 · renovation</div></div><div class="tile"><div class="rm">Rm 112</div><div class="u">Rad 2 · Konica Minolta mKDR</div><span class="pill bad">No design</span><div class="u">Shielded modality</div></div><div class="tile"><div class="rm">Rm 106</div><div class="u">Dental pano · Planmeca ProMax</div><span class="pill ok">Pass</span><div class="u">Outside design · 2022</div></div></div>
+<div class="cap">Mammography</div><div class="grid g4"><div class="tile"><div class="rm">Rm 116</div><div class="u">Mammo · Hologic 3Dimensions</div><span class="pill ok">Pass</span><div class="u">Outside design · verified 2024-08-19</div></div></div></div><style>.content{padding-right:462px}</style>
+    </div>
+  </main>
+<div class="sheet">
+  <div class="sheet-head"><div><div class="cap">Shielding design</div><b style="font-size:14px">Rad room 1 · Revision 1</b><div class="small muted">Rm 108 · Carestream DRX-Evolution · NCRP 147 Radiographic</div></div><span style="margin-left:auto"><button class="btn sm ghost">Export PDF</button></span><span class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+  <div class="sheet-body">
+    <div style="display:flex;gap:6px"><span class="pill ok">Approved</span><span class="pill warn">Not verified</span></div>
+    <svg viewBox="0 0 360 150" width="100%" height="130" class="plan"><rect x="60" y="20" width="220" height="110" fill="none" stroke="var(--fg)" stroke-width="5"/><rect x="140" y="55" width="70" height="35" rx="4" fill="var(--primary-10)" stroke="var(--primary)"/><circle cx="175" cy="72" r="5" fill="var(--primary)"/><line x1="280" y1="40" x2="280" y2="80" stroke="var(--card)" stroke-width="6"/><text x="292" y="64" font-size="10" fill="var(--muted)">Door</text><text x="8" y="80" font-size="10" fill="var(--muted)">Corridor</text><text x="140" y="146" font-size="10" fill="var(--muted)">Control</text></svg>
+    <div class="cap">Barriers · 7</div>
+    <table class="t"><thead><tr><th>Barrier</th><th>Area beyond</th><th>Required</th><th>Specified</th><th></th></tr></thead><tbody><tr><td>Primary wall A</td><td>Corridor</td><td class="num">1.1 mm Pb</td><td class="num">1.6 mm Pb</td><td><span class="pill ok">OK</span></td></tr><tr><td>Wall B</td><td>Control room</td><td class="num">0.6 mm Pb</td><td class="num">0.8 mm Pb</td><td><span class="pill ok">OK</span></td></tr><tr><td>Door D1</td><td>Corridor</td><td class="num">0.7 mm Pb</td><td class="num">0.8 mm Pb</td><td><span class="pill ok">OK</span></td></tr><tr><td>Floor</td><td>Parking level</td><td class="num">—</td><td class="num">6 in concrete</td><td><span class="pill ok">OK</span></td></tr></tbody></table>
+    <div class="inset small">No signed shielding verification is recorded for this design. The room has been in use since 2026-11-10.</div>
+  </div>
+  <div class="sheet-foot"><button class="btn">Open Design <span class="kbd">Enter</span></button><button class="btn primary">Start Verification <span class="kbd">Ctrl Shift N</span></button></div>
+</div>
+<span class="annot" style="left:222px;top:158px">7</span><span class="annot" style="left:470px;top:228px">7</span><span class="annot" style="left:1150px;top:14px">10</span><span class="annot" style="left:1150px;top:862px">10</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">7</span><span><b>SHD-07</b> Rooms view: RoomFloorPlan tiles per shielded room, grouped by modality, each with a pill: No design, Draft, Approved · not verified, Pass, Fail.</span></div>
+  <div><span class="annot">10</span><span><b>SHD-10</b> In the hub the design opens in a side sheet with thumbnail, barriers and Open Design / Start Verification; Open Design uses the shared editor frame and Back returns here.</span></div>
+</div>
+</body></html>

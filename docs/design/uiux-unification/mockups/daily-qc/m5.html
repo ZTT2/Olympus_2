@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Daily QC · Mockup 5: No checks yet, and the dashboard hand-off</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.ic2{display:inline-flex;color:var(--muted)}
+.rowend{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.t td:last-child{max-width:none;overflow:visible}
+.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:11px}
+.qrow{display:grid;grid-template-columns:1fr 120px 150px 190px;gap:12px;align-items:center;padding:7px 14px;border-bottom:1px solid var(--border-soft)}
+.qrow.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.qrow .nm{font-weight:550}.qrow .ds{font-size:10.5px;color:var(--muted)}
+.ugrp{display:flex;gap:8px;align-items:center;padding:7px 14px;background:var(--inset);border-bottom:1px solid var(--border-soft);font-weight:600;font-size:11.5px}
+.val{white-space:nowrap;overflow:hidden;height:26px;border:1px solid var(--outline);border-radius:var(--r-md);background:var(--card);display:flex;align-items:center;padding:0 8px;font-size:11.5px;color:var(--muted)}
+.val.focus{outline:2px solid var(--focus);outline-offset:1px;color:var(--fg)}
+.val.done{border-color:var(--border-soft);background:var(--inset);color:var(--fg)}
+.cell{width:22px;height:22px;border-radius:4px;display:grid;place-items:center;font-size:11px;font-weight:700;position:relative}
+.cell.ok{background:var(--ok-bg);color:var(--ok-fg)}.cell.bad{background:var(--bad-bg);color:var(--bad-fg)}.cell.warn{background:var(--warn-bg);color:var(--warn-fg)}
+.cell.info{background:var(--info-bg);color:var(--info-fg);border:1px dashed var(--info)}.cell.none{color:var(--muted)}.cell.off{background:var(--raised)}
+.cell.rev::after{content:"";position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;background:var(--info);box-shadow:0 0 0 1.5px var(--card)}
+.narrow .qrow{grid-template-columns:1fr 100px 110px 130px}
+.big .cell{width:26px;height:26px}.big td{padding-top:8px;padding-bottom:8px}
+.cell.today{outline:2px solid var(--primary);outline-offset:1px}
+
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Daily QC · Mockup 5: No checks yet, and the dashboard hand-off</h1>
+  <p>A unit with no checks offers the one thing a technologist can do: ask the physicist. Daily QC also shows up on the Client Dashboard's Waiting on you list, so the three client pages work as one app.</p>
+  <p class="implements">Implements: <b>DQC-09</b>, <b>DQC-10</b>, <b>DQC-05</b> · Standards: <b>S7 feedback (empty state with one action)</b>, <b>S1 page header</b>, <b>S3 one list style</b>, <b>S5 status pills</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></span>Client Dashboard<span class="count">4</span></div>
+<div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span>Client Report Viewer</div>
+<div class="nav active"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/></svg></span>Daily QC<span class="count">7</span></div>
+
+    <div class="account"><div class="avatar">DO</div><div><b>Dana Ortiz</b><div class="muted small">Client · Cedar Ridge Imaging</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>My site</span><span class="sep">/</span><span>Cedar Ridge Imaging</span><span class="sep">/</span><b>Daily QC</b></div>
+      <div class="search">⌕ Search your units, reports and checks… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Daily QC <span class="scope">Cedar Ridge Imaging ▾</span></h2><div class="page-lead">Today's checks for Cedar Ridge Imaging · Tue 8 Dec 2026. Type a value and press Enter.</div></div>
+        <div class="page-actions"><button class="btn ghost" title="More">⋯</button><button class="btn">View last 4 weeks</button><button class="btn primary">Start today's checks <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="tabs"><span class="on">Today <span class=n>7</span></span><span class="">Last 4 weeks</span><span class="">My records <span class=n>3</span></span><span class="">On-time rate</span><span class="">Rooms</span></div>
+      <div class="row" style="flex:1">
+        <div class="col grow">
+          <div class="panel" style="flex:none"><div class="ugrp">NM 1 · Siemens Symbia Intevo · Rm 140<span class="muted small" style="font-weight:400">no checks yet</span></div>
+            <div style="padding:16px"><div class="empty"><b style="color:var(--fg);font-size:14px">No checks set up for NM 1 yet</b><span>Your medical physicist sets up the daily and weekly checks for each unit. Ask them, and they will add the standard checks for nuclear medicine.</span><button class="btn primary">Ask my physicist to set up checks</button><span class="small">Sends a request with the note "Please set up daily QC for NM 1".</span></div></div></div>
+          <div class="panel" style="flex:none"><div class="ugrp">US 1 · GE LOGIQ E10 · Rm 130<span class="muted small" style="font-weight:400">1 check · done</span></div>
+            <div class="qrow"><div><div class="nm">Probe and cable check</div><div class="ds">Look for cracks, delamination, cable damage</div></div><div class="small">Logged, no range</div><div class="val done">Logged</div><div class="rowend"><span class="pill ok">Done 7:55</span></div></div></div>
+          <div class="panel" style="flex:none"><div class="ugrp">MR 1 · GE SIGNA Explorer 1.5T · Rm 120<span class="muted small" style="font-weight:400">weekly checks · none due today</span></div>
+            <div class="qrow"><div><div class="nm">Centre frequency</div><div class="ds">Weekly · from the prescan</div></div><div class="small">63.86 MHz ± 50 ppm</div><div class="val done">63.861 MHz</div><div class="rowend"><span class="pill ok">Done Mon 7 Dec</span></div></div>
+            <div class="qrow"><div><div class="nm">Signal-to-noise, head coil</div><div class="ds">Weekly · ACR phantom slice 7</div></div><div class="small">at least 180</div><div class="val done">214</div><div class="rowend"><span class="pill ok">Done Mon 7 Dec</span></div></div></div>
+          <div class="panel" style="flex:none"><div class="ugrp">X-ray 1 · Carestream DRX-Evolution · Rm 101<span class="muted small" style="font-weight:400">1 check · done</span></div>
+            <div class="qrow"><div><div class="nm">Detector check</div><div class="ds">Flat-field image, look for dead lines or blotches</div></div><div class="small">Logged, no range</div><div class="val done">Logged</div><div class="rowend"><span class="pill ok">Done 7:50</span></div></div></div>
+          <div class="banner info">Staff see Add Standard Checks here instead; technologists are never shown a button they cannot use.</div>
+        </div>
+        <div class="col" style="width:470px;flex:none">
+          <div class="cap">On your Client Dashboard</div>
+          <div class="panel" style="flex:none"><div class="panel-head"><h3 class="panel-title">Waiting on you</h3><span class="pill neutral plain">4</span></div>
+            <div class="list-item"><span class="pill info">Today</span><div class="grow"><div class="title">Daily QC: 5 of 12 checks done</div><div class="sub">7 still due on CT 1, CT 2 and Mammo 1 · 1 outside range</div></div><button class="btn sm">Open Daily QC</button></div>
+            <div class="list-item"><span class="pill warn">Answer</span><div class="grow"><div class="title">Mammo 1 · Compression force display reads 18% high</div><div class="sub">Follow-up · Major</div></div><button class="btn sm">Respond</button></div>
+            <div class="list-item"><span class="pill info">Confirm</span><div class="grow"><div class="title">CT 1 · ACR CT annual report</div><div class="sub">Sent 2 Dec · not acknowledged yet</div></div><button class="btn sm">Acknowledge</button></div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="cap">One client app</div>
+            <div class="small">Client Dashboard, Client Report Viewer and Daily QC share the header (title, site chip, ⋯, secondary, one primary), the tab style, the list style and the pills.</div>
+            <div class="small muted">The Daily QC sidebar count (7) is the number of checks still due today.</div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<span class="annot" style="left:785px;top:324px">9</span><span class="annot" style="left:1268px;top:212px">10</span><span class="annot" style="left:780px;top:248px">5</span><span class="annot" style="left:1270px;top:449px">10</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">9</span><span><b>DQC-09</b> Empty state for technologists: Ask my physicist to set up checks (a prefilled request) instead of Add Standard Checks they cannot use.</span></div>
+  <div><span class="annot">10</span><span><b>DQC-10</b> QC today on the Client Dashboard with Open Daily QC; the three client pages share one header, tab, list and pill style.</span></div>
+  <div><span class="annot">5</span><span><b>DQC-05</b> Plain empty-state wording that names who acts: your medical physicist.</span></div>
+</div>
+</body></html>

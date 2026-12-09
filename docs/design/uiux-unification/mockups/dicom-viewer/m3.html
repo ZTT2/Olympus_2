@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>DICOM Viewer · Mockup 3: Import in progress</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.vp{background:var(--fg);border-radius:var(--r-lg);position:relative;overflow:hidden;flex:1;min-width:0;border:2px solid transparent}
+.vp.act{border-color:var(--primary)}
+.vp .ct{position:absolute;font-family:var(--mono);font-size:10px;color:var(--border);line-height:1.5}
+.vp .tl{left:10px;top:8px}.vp .tr{right:10px;top:8px;text-align:right}.vp .bl{left:10px;bottom:8px}.vp .br{right:10px;bottom:8px;text-align:right}
+.vp svg.img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.vp .ov{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border-radius:var(--r-lg);padding:12px 14px;width:280px;display:flex;flex-direction:column;gap:8px;font-size:11.5px}
+.ribbon{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:6px 10px}
+.ribbon .grp{display:flex;gap:4px;align-items:center;padding-right:8px;border-right:1px solid var(--border-soft)}
+.ribbon .grp:last-child{border-right:0}
+.tool{white-space:nowrap;height:26px;padding:0 7px;border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-lead)}
+.tool.on{background:var(--primary-10);color:var(--primary);font-weight:600}
+.side{width:350px;flex:none}
+.side .tabs span{padding:7px 6px;font-size:11px}
+.thumb{width:40px;height:40px;border-radius:var(--r-sm);background:var(--fg);flex:none;display:grid;place-items:center}
+.list-item .acts{margin-left:auto;display:flex;gap:4px}
+.vp.bar .tl,.vp.bar .tr{top:36px}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>DICOM Viewer · Mockup 3: Import in progress</h1>
+  <p>While a large folder is read, the series list fills at once with skeleton thumbnails that are drawn in parallel, progress has its own bar with Cancel, and skipped files are a banner with one action. Rows open with Enter and have their actions at the row end.</p>
+  <p class="implements">Implements: <b>DCM-05</b>, <b>DCM-02</b>, <b>DCM-08</b> · Standards: <b>S7 feedback</b>, <b>S3 one list style</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav active"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside>
+  <main class="main">
+<div class="topbar"><div class="crumbs"><span>Physics tools</span><span class="sep">/</span><b>DICOM Viewer</b></div><div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">DICOM Viewer </h2><div class="page-lead">Open DICOM images, measure them, and save anonymised series to a unit.</div></div>
+<div class="page-actions"><button class="btn ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8"/></svg> Save series&#8230; <span class="kbd">Ctrl S</span></button><button class="btn primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Import&#8230; <span class="kbd">Ctrl O</span></button></div></div><div class="ribbon"><div class="tabs" style="border:0;margin-right:6px"><span class="on">Home</span><span class="">Layout</span><span class="">Image</span></div><div class="grp"><span class="tool on">Select <span class="kbd">Esc</span></span><span class="tool">Pan <span class="kbd">P</span></span><span class="tool">Zoom <span class="kbd">Z</span></span><span class="tool">Distance <span class="kbd">D</span></span><span class="tool">Angle <span class="kbd">A</span></span><span class="tool">Ellipse <span class="kbd">E</span></span><span class="tool">Rectangle <span class="kbd">R</span></span><span class="tool">More tools <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div><div class="grp"><span class="select" style="white-space:nowrap">Soft tissue <span class="kbd">1</span></span><span class="small muted" style="white-space:nowrap">W 400 L 40</span></div><div class="grp"><span class="tool">Reset view <span class="kbd">0</span></span><span class="tool">Cine <span class="kbd">Space</span></span></div></div>
+<div class="banner warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg><span><b>12 files skipped:</b> not DICOM (thumbs.db, report.pdf and 10 more).</span><button class="btn sm" style="margin-left:auto">Show list</button><span class="muted"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></span></div>
+<div class="row grow" style="min-height:0"><div class="row grow" style="gap:8px"><div class="vp act"><svg class="img" width="320" height="320" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" style="fill:var(--muted);stroke:var(--fg-lead);stroke-width:3"/><circle cx="100" cy="45" r="15" style="fill:var(--border)"/><circle cx="155" cy="100" r="15" style="fill:var(--fg-lead)"/><circle cx="100" cy="155" r="15" style="fill:var(--outline)"/><circle cx="45" cy="100" r="15" style="fill:var(--inset)"/><circle cx="122" cy="78" r="3" style="fill:var(--card)"/><circle cx="78" cy="122" r="3" style="fill:var(--card)"/></svg><div class="ct tl">Cedar Ridge Imaging<br>Ax 5mm ACR module 1<br>Ser 3 &#183; Im 1/48</div><div class="ct tr">SIEMENS SOMATOM go.Up<br>120 kV &#183; 200 mAs</div><div class="ct bl">Z 1.00</div><div class="ct br">W 400 L 40</div></div></div><div class="panel side"><div class="tabs" style="padding:0 8px"><span class="on">Series <span class="n">6</span></span><span class="">Measurements <span class="n">0</span></span><span class="">Header</span><span class="">Profile</span><span class="">QA</span></div>
+<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--border-soft)"><div class="row" style="gap:8px;align-items:center"><span class="small"><b>Reading files&#8230;</b> 1,284 of 2,324</span><button class="btn sm ghost" style="margin-left:auto">Cancel</button></div><div class="progress"><i style="width:55%"></i></div></div>
+<div><div class="list-item"><div class="thumb"><svg width="30" height="30" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" style="fill:var(--muted)"/></svg></div><div style="min-width:0"><div class="title">Ax 5mm ACR module 1</div><div class="sub">CT &#183; 120 kV &#183; 48 images</div></div></div><div class="list-item sel"><div class="thumb"><svg width="30" height="30" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" style="fill:var(--muted)"/></svg></div><div style="min-width:0"><div class="title">Ax 5mm ACR module 2</div><div class="sub">CT &#183; 120 kV &#183; 48 images</div></div><div class="acts"><button class="btn sm">Open <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><button class="btn sm ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div></div><div class="list-item"><div class="thumb"><svg width="30" height="30" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" style="fill:var(--muted)"/></svg></div><div style="min-width:0"><div class="title">Ax 1.25mm low contrast</div><div class="sub">CT &#183; 120 kV &#183; 192 images</div></div></div><div class="list-item"><div class="thumb"><div class="skeleton" style="width:30px;height:30px;opacity:.35"></div></div><div style="min-width:0"><div class="title">Ax 5mm water uniformity</div><div class="sub">CT &#183; 120 kV &#183; 40 images</div></div></div><div class="list-item"><div class="thumb"><div class="skeleton" style="width:30px;height:30px;opacity:.35"></div></div><div style="min-width:0"><div class="title">Scout AP</div><div class="sub">CT &#183; 1 image</div></div></div><div class="list-item"><div class="thumb"><div class="skeleton" style="width:30px;height:30px;opacity:.35"></div></div><div style="min-width:0"><div class="title">Dose report</div><div class="sub">SC &#183; 1 image</div></div></div></div></div></div>
+    </div>
+  </main>
+
+<span class="annot" style="left:224px;top:170px">02</span>
+<span class="annot" style="left:1560px;top:240px">02</span>
+<span class="annot" style="left:1222px;top:525px">05</span>
+<span class="annot" style="left:1520px;top:388px">08</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">02</span><span><b>DCM-02</b> Problems are an inline banner with the fix (Show list); progress is a bar with Cancel, not a status line at the end of the ribbon.</span></div>
+<div><span class="annot">05</span><span><b>DCM-05</b> Thumbnails are drawn several at a time, rows in view first; rows not drawn yet show a skeleton tile with the series text.</span></div>
+<div><span class="annot">08</span><span><b>DCM-08</b> S3 series rows: Enter opens in the active pane; Open in pane (1 to 4), Save series and Remove from list (Del) at the row end.</span></div>
+</div>
+</body></html>

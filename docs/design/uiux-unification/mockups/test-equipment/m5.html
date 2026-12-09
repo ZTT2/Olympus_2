@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Test Equipment · Mockup 5: filtering, reloading and loading states</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:10.5px;letter-spacing:.03em}
+.rowact{display:inline-flex;gap:2px}.rowact .icon-btn{width:22px;height:22px}
+.facts{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:11.5px}.facts .k{color:var(--muted)}
+.abar{display:flex;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border-soft)}
+.keys{display:flex;gap:12px;color:var(--muted);font-size:10.5px;padding:7px 12px;border-top:1px solid var(--border-soft);margin-top:auto}
+.drop{border:1.5px dashed var(--border);border-radius:var(--r-md);padding:10px;display:flex;align-items:center;gap:10px;font-size:11.5px}
+.mono{font-family:var(--mono);font-size:11px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Test Equipment · Mockup 5: filtering, reloading and loading states</h1>
+  <p>Typing filters after a short pause; retired instruments are filtered in memory, not reloaded; a reload shows a thin progress line while the list stays usable; a detail tab shows a skeleton while it loads; no match offers the next step.</p>
+  <p class="implements">Implements: <b>TEQ-06</b>, <b>TEQ-05</b> · Standards: <b>S2 filter bar</b>, <b>S7 feedback (skeletons, empty states)</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav active"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><b>Test Equipment</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Test Equipment</h2><div class="page-lead">Meters, chambers, phantoms and check sources, with their calibration and who has them.</div></div>
+        <div class="page-actions"><button class="btn ghost"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Kits</button><button class="btn">Bookings</button><button class="btn primary">+ Add Instrument <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="filterbar" style="position:relative">
+        <div class="input focus" style="min-width:300px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg> <span style="color:var(--fg)">radcal</span><span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+        <span class="chip on">Retired · 4 <span class="x">✕</span></span><span class="chip">Expired · 1</span><span class="chip">Due in 30 days · 2</span><span class="small muted" style="margin-left:4px">Clear all</span>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><div class="seg"><span class="on">Instruments</span><span>Kits</span><span>Bookings</span></div><span class="select">Sort: Calibration due</span></div>
+      </div>
+      <div class="progress" style="margin-top:-8px;height:3px"><i style="width:45%"></i></div>
+      <div class="row grow" style="min-height:0"><div class="col grow"><div class="panel"><table class="t"><thead><tr><th>Instrument</th><th>Type</th><th>Serial number</th><th>Calibration due</th><th>Status</th><th>With</th></tr></thead><tbody><tr class="grp"><td colspan="7">ION CHAMBERS AND ELECTROMETERS</td></tr><tr class=""><td><b style="font-weight:550">Radcal Accu-Gold+ with 10X6-6</b></td><td>Ion chamber</td><td class="mono">48211</td><td>2026-12-29</td><td><span class="pill warn">Due in 21 d</span></td><td>Priya N.</td></tr><tr class="sel"><td><b style="font-weight:550">Radcal 10X6-3CT pencil chamber</b></td><td>Ion chamber</td><td class="mono">30577</td><td>2027-04-02</td><td><span class="pill ok">Calibrated</span></td><td>Shelf A</td></tr><tr class="grp"><td colspan="6">RETIRED</td></tr><tr><td><b style="font-weight:550;color:var(--muted)">Radcal 9010 with 10X5-6</b></td><td>Ion chamber</td><td class="mono">9010-772</td><td>2019-06-30</td><td><span class="pill neutral">Retired</span></td><td>Storage</td></tr></tbody></table><div class="keys"><span>3 shown of 17 · retired included from memory, no reload</span><span style="margin-left:auto">Reloading after F5 · the list stays usable</span></div></div>
+      <div class="panel grow"><div class="panel-head"><span class="cap">The same filter with no match</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:center"><div class="empty" style="margin:14px"><b style="color:var(--fg)">No instruments match "radcal 9015"</b><div class="small">Nothing in use or retired has that name, type, make, model or serial number.</div><div style="display:flex;gap:8px"><button class="btn sm">Clear search</button><button class="btn sm primary">+ Add Instrument</button></div></div></div></div></div><div class="panel" style="width:400px;flex:none"><div class="panel-head" style="flex-direction:column;align-items:flex-start;gap:3px"><div style="display:flex;width:100%;align-items:center"><h3 class="panel-title">Radcal 10X6-3CT pencil chamber</h3><span class="pill ok" style="margin-left:auto">Calibrated</span></div><div class="meta">Ion chamber · Radcal · s/n 30577</div></div>
+<div class="abar"><button class="btn primary sm">Check Out</button><button class="btn sm">Book…</button><button class="btn sm ghost" style="margin-left:auto"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+<div class="tabs" style="padding:0 8px"><span>Calibration</span><span>Bookings</span><span>Constancy</span><span class="on">Used in <span class="n">…</span></span></div>
+<div class="panel-body"><div class="small muted" style="margin-bottom:6px">Loading the tests that used this instrument…</div><div style="display:flex;gap:12px;align-items:center;margin:9px 0"><div class="skeleton" style="width:110px"></div><div class="skeleton grow"></div></div><div style="display:flex;gap:12px;align-items:center;margin:9px 0"><div class="skeleton" style="width:110px"></div><div class="skeleton grow"></div></div><div style="display:flex;gap:12px;align-items:center;margin:9px 0"><div class="skeleton" style="width:110px"></div><div class="skeleton grow"></div></div><div style="display:flex;gap:12px;align-items:center;margin:9px 0"><div class="skeleton" style="width:110px"></div><div class="skeleton grow"></div></div><div style="display:flex;gap:12px;align-items:center;margin:9px 0"><div class="skeleton" style="width:110px"></div><div class="skeleton grow"></div></div></div></div></div>
+    </div>
+  </main>
+
+<span class="annot" style="left:900px;top:126px">6</span><span class="annot" style="left:236px;top:146px">6</span><span class="annot" style="left:820px;top:430px">6</span><span class="annot" style="left:1160px;top:322px">5</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">6</span><span><b>TEQ-06</b> Filter debounced by about 200 ms; the Retired chip filters in memory; F5 shows a thin progress line instead of blanking the list. The empty state names the filter and offers Clear search or Add Instrument.</span></div>
+  <div><span class="annot">5</span><span><b>TEQ-05</b> A tab that is still loading shows a skeleton, never a frozen pane.</span></div>
+</div>
+</body></html>

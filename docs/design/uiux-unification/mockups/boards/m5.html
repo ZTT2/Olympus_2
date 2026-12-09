@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Boards · Mockup 5: Hand-off: the card opened in the Site Workspace</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css"><style>
+.ctl{display:flex;gap:8px;align-items:center}
+.k{font-size:9.5px;font-weight:700;letter-spacing:.06em}
+.k.visit{color:var(--primary)} .k.retest{color:var(--info-fg)} .k.due{color:var(--warn-fg)} .k.task{color:var(--muted)}
+.kcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:8px 10px;display:flex;flex-direction:column;gap:4px;position:relative}
+.kcard .t1{font-weight:600;font-size:12px;line-height:1.3}
+.kcard .ln{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcard .ft{display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--muted)}
+.kcard .ft .avatar{margin-left:auto;width:20px;height:20px;font-size:9px}
+.kcard.sel{border-color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.kcard .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+.avatar.b{background:var(--info)} .avatar.c{background:var(--warn)}
+.colhead{display:flex;align-items:center;gap:6px;font-weight:600;font-size:12px;padding:0 2px}
+.colhead .n{font-weight:500;color:var(--muted);font-size:11px}
+.mini{font-size:10.5px;color:var(--muted)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;flex:none;vertical-align:middle}
+.cb.on{background:var(--primary);border-color:var(--primary);box-shadow:inset 0 0 0 2px var(--card)}
+.sec{display:flex;flex-direction:column;gap:8px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:11.5px}.kv .l{color:var(--muted)}
+
+.bwrap{display:flex;gap:var(--gap);flex:1;min-height:0}
+.tray{width:252px;flex:none}
+.tray .grp{padding:8px 12px 4px;display:flex;align-items:center;gap:6px}
+.titem{display:flex;gap:8px;align-items:flex-start;padding:6px 12px;border-bottom:1px solid var(--border-soft)}
+.titem .gr{color:var(--outline);margin-top:2px}
+.titem .tt{font-weight:550;font-size:11.5px} .titem .ss{font-size:10.5px;color:var(--muted)}
+.titem>div{min-width:0;flex:1}.titem .tt,.titem .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titem .pill{margin-left:auto;flex:none}
+.board{flex:1;min-width:0;display:flex;flex-direction:column}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--inset)}
+.lane{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 12px 10px;border-bottom:1px solid var(--border-soft);align-content:start}
+.lane .lh{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+.lane .stack{display:flex;flex-direction:column;gap:7px}
+.lane.fold .lh{color:var(--fg-lead)}
+.drop{border:1.5px dashed var(--primary);background:var(--primary-10);border-radius:var(--r-lg);height:58px;display:grid;place-items:center;color:var(--primary);font-size:11px;font-weight:600}
+.plan{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.day{background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:6px 7px;display:flex;flex-direction:column;gap:4px;min-height:104px}
+.day.today{border-color:var(--primary);box-shadow:inset 0 2px 0 var(--primary)}
+.day.drop2{border:1.5px dashed var(--primary);background:var(--primary-10)}
+.day .dh{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600}
+.day .dh span{color:var(--muted);font-weight:500}
+.chipt{font-size:10px;border-radius:4px;padding:2px 5px;background:var(--inset);border:1px solid var(--border-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chipt b{font-weight:700;font-size:9px;letter-spacing:.04em;margin-right:3px}
+.chipt.v b{color:var(--primary)} .chipt.r b{color:var(--info-fg)} .chipt.d b{color:var(--warn-fg)} .chipt.t b{color:var(--muted)}
+.dragghost{opacity:.92;transform:rotate(-2deg);box-shadow:0 10px 24px #0003;position:absolute;width:228px;z-index:9}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Boards · Mockup 5: Hand-off: the card opened in the Site Workspace</h1>
+  <p>Open in Site Workspace on a Visit card lands on the site with the visit's units ready to test. The hub shows where the card came from and keeps the plan and the work in step.</p>
+  <p class="implements">Implements: <b>BRD-04</b>, <b>BRD-02</b> · Standards: <b>S9 hand-off to the hub</b>, <b>S8 site context</b>, <b>S1 page header</b>, <b>S6 tabs</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub active"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Site Workspace</span><span class="sep">/</span><b>Cedar Ridge Imaging</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="banner info" data-a="4"><b>From Boards</b> Visit · Annual visit: CT, DR and MG rooms · Tue 15 Dec · assigned to Zack T.
+  <div class="ctl" style="margin-left:auto"><button class="btn sm"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg> Back to Boards</button><button class="btn sm"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Mark task done</button></div></div>
+<div class="page-header">
+  <div class="titles"><h2 class="page-title">Cedar Ridge Imaging <span class="pill bad">1 overdue</span><span class="pill warn">2 open follow-ups</span></h2><div class="page-lead">1200 Cedar Ridge Pkwy, Austin TX · 9 units · Primary physicist Zack T.</div></div>
+  <div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Add Unit…</button><button class="btn primary"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z"/></svg> Start Survey <span class="kbd">Ctrl Enter</span></button></div>
+</div>
+<div class="tabs"><span>Overview</span><span class="on">This visit <span class="n">5</span></span><span>Units <span class="n">9</span></span><span>Tests</span><span>Follow-ups <span class="n bad">2</span></span><span>QC</span><span>Shielding</span><span>Documents</span><span>Contacts</span></div>
+<div class="row" style="flex:1">
+ <div class="col grow"><div class="panel" data-a="2">
+  <div class="panel-head"><h3 class="panel-title">Units on this visit</h3><span class="pill neutral plain">3 of 5 tested</span><div class="progress" style="width:160px"><i style="width:60%"></i></div><div class="right"><button class="btn sm">+ Add unit to visit</button></div></div>
+  <table class="t"><thead><tr><th>Unit</th><th>Test</th><th>State</th><th class="num"></th></tr></thead><tbody>
+  <tr><td><b style="font-weight:550">CT 2 · Siemens SOMATOM go.Up · Rm 114</b></td><td>ACR CT annual</td><td><span class="pill bad">Overdue</span></td><td class="num"><button class="btn sm primary">Start Test</button></td></tr>
+  <tr><td><b style="font-weight:550">US 2 · GE LOGIQ E10 · Rm 122</b></td><td>Ultrasound annual</td><td><span class="pill warn">Due 30 Dec</span></td><td class="num"><button class="btn sm">Start Test</button></td></tr>
+  <tr><td><b style="font-weight:550">DR 1 · Carestream DRX-Evolution · Rm 108</b></td><td>Retest: detector uniformity</td><td><span class="pill ok">Tested today</span></td><td class="num"><button class="btn sm ghost">Open</button></td></tr>
+  <tr><td><b style="font-weight:550">MG 1 · Hologic Selenia Dimensions · Rm 120</b></td><td>ACR mammography annual</td><td><span class="pill ok">Tested today</span></td><td class="num"><button class="btn sm ghost">Open</button></td></tr>
+  <tr><td><b style="font-weight:550">MR 1 · Philips Ingenia 1.5T · Rm 130</b></td><td>ACR MR annual</td><td><span class="pill info">Report being finalized</span></td><td class="num"><button class="btn sm ghost">Open</button></td></tr>
+  </tbody></table>
+  <div class="small muted" style="padding:10px 14px">The visit card on Boards updates as each unit is tested. When the last one is signed, Mark task done moves it to Done.</div>
+ </div>
+ <div class="grid g2" style="flex:1">
+  <div class="panel"><div class="panel-head"><h3 class="panel-title">Visit notes</h3><span class="meta">from the card</span></div><div class="panel-body small">Badge in at the front desk. Rm 114 is free after 2 pm. Ask for Maria Lopez (imaging manager) on arrival.<div class="muted" style="margin-top:8px">Edited on Boards by Zack T. on 1 Dec</div></div></div>
+  <div class="panel"><div class="panel-head"><h3 class="panel-title">Today at this site</h3></div>
+   <div class="list-item"><span class="pill ok">Signed</span><div><div class="title">DR 1 retest: detector uniformity</div><div class="sub">10:42 · passed · follow-up can be resolved</div></div></div>
+   <div class="list-item"><span class="pill info">Draft</span><div><div class="title">MG 1 ACR mammography annual</div><div class="sub">11:30 · 31 of 34 items entered</div></div></div></div>
+ </div></div>
+ <div class="col" style="width:360px">
+  <div class="panel"><div class="panel-head"><h3 class="panel-title">Planned for this site</h3><span class="meta">on Boards</span></div>
+   <div class="list-item sel"><span class="k visit">VISIT</span><div><div class="title">Annual visit: CT, DR and MG rooms</div><div class="sub">Tue 15 Dec · Zack T.</div></div></div>
+   <div class="list-item"><span class="k retest">RETEST</span><div><div class="title">Retest detector uniformity</div><div class="sub">Today · Zack T.</div></div></div>
+   <div class="list-item"><span class="k task">TASK</span><div><div class="title">Send shielding letter</div><div class="sub">Fri 11 Dec · Anna K.</div></div></div>
+   <div style="padding:8px 12px"><button class="btn sm" data-a="4b">Plan on Boards…</button></div></div>
+  <div class="panel"><div class="panel-head"><h3 class="panel-title">Open follow-ups</h3><span class="meta">2</span></div>
+   <div class="list-item"><span class="pill warn">Major</span><div><div class="title">Detector uniformity</div><div class="sub">DR 1 · told 2 Dec</div></div></div>
+   <div class="list-item"><span class="pill neutral">Minor</span><div><div class="title">Light field congruence</div><div class="sub">DR 1 · not told</div></div></div></div>
+  <div class="panel" style="flex:1"><div class="panel-head"><h3 class="panel-title">On site today</h3></div>
+   <div class="list-item"><span class="avatar b">ML</span><div><div class="title">Maria Lopez</div><div class="sub">Imaging manager · (512) 555-0143</div></div></div>
+   <div class="list-item"><span class="avatar c">DK</span><div><div class="title">Dev Kapoor</div><div class="sub">Lead CT technologist · ext. 2214</div></div></div></div>
+ </div>
+</div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:225px;top:55px">4</span>
+  <span class="annot" style="left:1191px;top:218px">2</span>
+  <span class="annot" style="left:1344px;top:424px">4b</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">4</span><span><b>BRD-04</b> The hub knows the card it was opened from: Back to Boards, and Mark task done without leaving the site.</span></div>
+  <div><span class="annot">2</span><span><b>BRD-02</b> The Visit's units with Start Test on each; testing here is what moves the card's "3 of 5" on Boards.</span></div>
+  <div><span class="annot">4b</span><span><b>BRD-04</b> The site's planned cards are listed in the hub, and Plan on Boards adds one, so planning stays on Boards.</span></div>
+</div>
+</body></html>

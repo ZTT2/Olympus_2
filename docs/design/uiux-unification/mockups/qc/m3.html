@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>QC · Mockup 3: QC tab in the Site Workspace</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css"><style>
+.ctl{display:flex;gap:8px;align-items:center}
+.k{font-size:9.5px;font-weight:700;letter-spacing:.06em}
+.k.visit{color:var(--primary)} .k.retest{color:var(--info-fg)} .k.due{color:var(--warn-fg)} .k.task{color:var(--muted)}
+.kcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:8px 10px;display:flex;flex-direction:column;gap:4px;position:relative}
+.kcard .t1{font-weight:600;font-size:12px;line-height:1.3}
+.kcard .ln{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcard .ft{display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--muted)}
+.kcard .ft .avatar{margin-left:auto;width:20px;height:20px;font-size:9px}
+.kcard.sel{border-color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.kcard .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+.avatar.b{background:var(--info)} .avatar.c{background:var(--warn)}
+.colhead{display:flex;align-items:center;gap:6px;font-weight:600;font-size:12px;padding:0 2px}
+.colhead .n{font-weight:500;color:var(--muted);font-size:11px}
+.mini{font-size:10.5px;color:var(--muted)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;flex:none;vertical-align:middle}
+.cb.on{background:var(--primary);border-color:var(--primary);box-shadow:inset 0 0 0 2px var(--card)}
+.sec{display:flex;flex-direction:column;gap:8px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:11.5px}.kv .l{color:var(--muted)}
+
+.bulk{display:flex;gap:8px;align-items:center;background:var(--primary-10);border:1px solid var(--primary);border-radius:var(--r-md);padding:4px 8px;height:36px}
+.bulk b{color:var(--primary);font-size:12px}
+.mk{width:20px;height:20px;border-radius:5px;display:inline-grid;place-items:center;font-size:10.5px;font-weight:700;border:1px solid transparent}
+.mk.p{background:var(--ok-bg);color:var(--ok-fg)} .mk.f{background:var(--bad);color:#fff} .mk.m{background:var(--warn-bg);color:var(--warn-fg)}
+.mk.d{border:1.5px dashed var(--info);color:var(--info-fg)} .mk.n{color:var(--outline)} .mk.r{background:var(--raised);color:var(--fg-lead)} .mk.e{opacity:0}
+.grid14{display:grid;grid-template-columns:230px repeat(10,30px) 1fr;align-items:center;gap:0 2px}
+.grid14 .h{font-size:10px;color:var(--muted);text-align:center}
+.grid14 .h.today{color:var(--primary);font-weight:700}
+.grid14 .nm{font-size:11.5px;padding:5px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid14 .nm span{color:var(--muted);font-size:10.5px}
+.rooms{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.room{border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 11px;background:var(--card);display:flex;flex-direction:column;gap:4px}
+.room.sel{border-color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.room .rt{font-weight:600;font-size:12px}.room .rm{font-size:10.5px;color:var(--muted)}
+.modh{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;color:var(--fg-lead);margin:4px 0 -4px}
+.rec{display:grid;grid-template-columns:1fr 92px 110px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border-soft)}
+.rec .cn{font-size:11.5px;font-weight:550}.rec .cl{font-size:10.5px;color:var(--muted)}
+.rec.cur .input{outline:2px solid var(--focus);outline-offset:1px}
+.days{display:flex;gap:4px}.days span{width:30px;height:24px;border-radius:5px;border:1px solid var(--border);display:grid;place-items:center;font-size:10.5px}
+.days span.on{background:var(--primary-10);border-color:var(--primary);color:var(--primary);font-weight:600}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>QC · Mockup 3: QC tab in the Site Workspace</h1>
+  <p>The floor plan and recording move into a QC tab of the Site Workspace, with one tab style for Today, Week, Month and Checklist, one view switch, and the key as a line of pills.</p>
+  <p class="implements">Implements: <b>QC-02</b>, <b>QC-07</b> · Standards: <b>S9 hand-off to the hub</b>, <b>S6 tabs</b>, <b>S5 status pills</b>, <b>S8 site context</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub active"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Site Workspace</span><span class="sep">/</span><b>Cedar Ridge Imaging</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+  <div class="titles"><h2 class="page-title">Cedar Ridge Imaging <span class="pill bad">1 out of limit</span><span class="pill warn">1 missed</span></h2><div class="page-lead">1200 Cedar Ridge Pkwy, Austin TX · 9 units · Primary physicist Zack T.</div></div>
+  <div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Add Unit…</button><button class="btn primary"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z"/></svg> Start Survey <span class="kbd">Ctrl Enter</span></button></div>
+</div>
+<div class="tabs" data-a="2"><span>Overview</span><span>Units <span class="n">9</span></span><span>Tests</span><span>Follow-ups <span class="n bad">2</span></span><span class="on">QC <span class="n bad">2</span></span><span>Shielding</span><span>Documents</span><span>Contacts</span></div>
+<div class="filterbar" data-a="7">
+  <div class="tabs" style="border:0"><span class="on">Today <span class="n">12 due</span></span><span>Week</span><span>Month</span><span>Checklist <span class="n">6 units</span></span></div>
+  <span class="chip on">Showing today, Wed 9 Dec</span>
+  <div class="ctl" style="margin-left:auto"><div class="seg"><span class="on">Floor plan</span><span>Families</span><span>Grid</span></div><button class="btn primary sm">Record Due Checks <span class="kbd">Ctrl R</span></button></div>
+</div>
+<div class="row" style="flex:1">
+ <div class="panel grow"><div class="panel-body col" style="gap:12px">
+  <div class="modh">CT <span class="mini">2 rooms</span></div>
+  <div class="rooms"><div class="room sel"><div class="rt">CT 2 · Rm 114</div><div class="rm">Siemens SOMATOM go.Up</div><div><span class="pill bad">Out of limit</span></div><div class=small style=color:var(--bad-fg)>Water noise 6.4 HU (≤ 5.5)</div></div><div class="room"><div class="rt">CT 3 · Rm 116</div><div class="rm">Siemens SOMATOM X.cite</div><div><span class="pill ok">Done today</span></div></div></div>
+  <div class="modh">MR <span class="mini">1 room</span></div>
+  <div class="rooms"><div class="room"><div class="rt">MR 1 · Rm 130</div><div class="rm">Philips Ingenia 1.5T</div><div><span class="pill info">Due 4</span></div></div></div>
+  <div class="modh">Mammography <span class="mini">2 rooms</span></div>
+  <div class="rooms"><div class="room"><div class="rt">MG 1 · Rm 120</div><div class="rm">Hologic Selenia Dimensions</div><div><span class="pill warn">Missed 1</span></div><div class=small style=color:var(--bad-fg)>Weekly phantom image not recorded last week</div></div><div class="room"><div class="rt">MG 4 · Rm 121</div><div class="rm">Hologic 3Dimensions</div><div><span class="pill info">Due 3</span></div></div></div>
+  <div class="modh">Nuclear medicine and other <span class="mini">4 rooms</span></div>
+  <div class="rooms"><div class="room"><div class="rt">NM 2 · Rm 140</div><div class="rm">GE Discovery NM/CT 670</div><div><span class="pill ok">Done today</span></div></div><div class="room"><div class="rt">DR 1 · Rm 108</div><div class="rm">Carestream DRX-Evolution</div><div><span class="pill neutral">No checklist</span></div></div><div class="room"><div class="rt">US 2 · Rm 122</div><div class="rm">GE LOGIQ E10</div><div><span class="pill neutral">No checklist</span></div></div><div class="room"><div class="rt">PX 1 · Rm 101</div><div class="rm">Planmeca ProMax</div><div><span class="pill neutral">No checklist</span></div></div></div>
+  <div class="ctl small" style="margin-top:auto" data-a="7b"><span class="muted">Key</span><span class="pill ok">Pass</span><span class="pill bad">Fail</span><span class="pill neutral">Recorded</span><span class="pill warn">Missed</span><span class="pill info">Due</span><span class="pill neutral plain">No record</span></div>
+ </div></div>
+ <div class="panel" style="width:400px"><div class="panel-head"><h3 class="panel-title">CT 2 · Rm 114</h3><span class="pill bad">Out of limit</span><div class="right"><button class="btn sm"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg> Open unit</button></div></div>
+  <div class="panel-body col" style="gap:10px">
+   <div class="grid14" style="grid-template-columns:150px repeat(5,26px)"><span></span><span class="h">Thu</span><span class="h">Fri</span><span class="h">Mon</span><span class="h">Tue</span><span class="h today">Wed</span>
+   <span class="nm">Water CT number</span><span class="mk p">✓</span><span class="mk p">✓</span><span class="mk p">✓</span><span class="mk p">✓</span><span class="mk p">✓</span><span class="nm">Water noise (SD)</span><span class="mk p">✓</span><span class="mk p">✓</span><span class="mk p">✓</span><span class="mk m">✕</span><span class="mk f">!</span><span class="nm">Uniformity</span><span class="mk p">✓</span><span class="mk p">✓</span><span class="mk p">✓</span><span class="mk m">✕</span><span class="mk p">✓</span><span class="nm">Slice thickness</span><span class="mk n">–</span><span class="mk n">–</span><span class="mk n">–</span><span class="mk n">–</span><span class="mk p">✓</span><span class="nm">Laser alignment</span><span class="mk r">•</span><span class="mk r">•</span><span class="mk r">•</span><span class="mk m">✕</span><span class="mk d"></span></div>
+   <div class="banner bad">Water noise 6.4 HU is above 5.5 HU today. <b>Open follow-up</b></div>
+   <div class="small muted">Tue was missed on 3 checks. Click a mark to open that record; Record Due Checks fills the rest of today.</div>
+   <div class="sec"><span class="cap">Today's records</span>
+    <div class="list-item" style="padding:5px 0"><span class="pill ok">Pass</span><div><div class="title">Water CT number · 1.2 HU</div><div class="sub">07:42 · Dev Kapoor</div></div></div>
+    <div class="list-item" style="padding:5px 0"><span class="pill bad">Fail</span><div><div class="title">Water noise (SD) · 6.4 HU</div><div class="sub">07:42 · Dev Kapoor · limit 5.5 HU</div></div></div>
+    <div class="list-item" style="padding:5px 0"><span class="pill ok">Pass</span><div><div class="title">Uniformity · 2.8 HU</div><div class="sub">07:43 · Dev Kapoor</div></div></div></div>
+  </div></div>
+</div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:1566px;top:113px">2</span>
+  <span class="annot" style="left:225px;top:162px">7</span>
+  <span class="annot" style="left:1136px;top:843px">7b</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">2</span><span><b>QC-02</b> QC is a tab of the site (and of each unit) in the hub; the QC page keeps only the cross-site list.</span></div>
+  <div><span class="annot">7</span><span><b>QC-07</b> S6 tabs for Today, Week, Month and Checklist; one segmented control for Floor plan, Families and Grid; the shown day is a chip.</span></div>
+  <div><span class="annot">7b</span><span><b>QC-07</b> The key is one line of status pills instead of a popup behind a Key button.</span></div>
+</div>
+</body></html>

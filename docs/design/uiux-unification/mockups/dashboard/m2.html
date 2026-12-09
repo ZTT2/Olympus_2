@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dashboard · Mockup 2: Hand-off into the Site Workspace</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.annot.in{position:static;display:inline-grid;box-shadow:none;margin-left:5px;vertical-align:middle;flex:none}
+.stack{display:flex;height:9px;border-radius:3px;overflow:hidden;background:var(--raised)}
+.stack i{display:block;height:100%}
+.s-bad{background:var(--bad)}.s-warn{background:var(--warn)}.s-ok{background:var(--ok)}.s-info{background:var(--info)}.s-pri{background:var(--primary)}.s-out{background:var(--outline)}
+.key{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted)}.key i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.takeaway{font-size:11px;color:var(--fg-lead);margin:0 0 8px}
+.link{color:var(--primary);font-size:11px;font-weight:600}
+.tilehead{display:flex;align-items:center;gap:6px}
+.kpi .value{margin-top:2px}
+.list-item .title,.list-item .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowrap{white-space:nowrap}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Dashboard · Mockup 2: Hand-off into the Site Workspace</h1>
+  <p>Every tile, bar and row is a link with one verb: open it where the work happens. Site rows and chart bars open the Site Workspace; tiles open the cross-site list; the bell uses the same rows and keys.</p>
+  <p class="implements">Implements: <b>DSH-05</b>, <b>DSH-07</b>, <b>DSH-09</b>, <b>DSH-18</b>, <b>DSH-19</b> · Standards: <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S8 site context</b>, <b>S9 hand-off to the hub</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav active"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside><main class="main"><div class="topbar"><div class="crumbs"><b>Dashboard</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+<div class="content">
+ <div class="page-header">
+  <div class="titles"><h2 class="page-title">Dashboard <span class="scope">All sites ▾</span></h2><div class="page-lead">How your 31 sites and 244 units stand today. Click any tile, bar or row to open it where the work happens.</div></div>
+  <div class="page-actions"><button class="btn ghost">⋯</button><button class="btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg> Updated 08:42 <span class="kbd">F5</span></button><button class="btn primary">Open Site Workspace <span class="kbd">Ctrl Shift W</span></button></div>
+ </div>
+ <div class="grid g4">
+  <div class="kpi bad" style="outline:2px solid var(--focus);outline-offset:2px"><div class="tilehead"><span class="label">Overdue units</span><span class="pill bad">Overdue</span><span class="annot in">5</span></div><div class="value">9</div><div class="delta muted">+3 since last month</div><svg class="spark" viewBox="0 0 70 24"><polyline fill="none" stroke="var(--bad)" stroke-width="1.6" points="0,18 12,17 24,19 36,14 48,12 60,9 70,6"/></svg><div style="position:absolute;left:0;top:calc(100% + 8px);z-index:9;background:var(--fg);color:var(--card);border-radius:var(--r-md);padding:7px 10px;font-size:11px;width:300px;box-shadow:0 8px 20px #0003">Overdue units: 9. Opens Equipment Manager filtered to <b>Overdue</b> across all sites. <span class="kbd">Enter</span></div></div>
+  <div class="kpi warn"><div class="tilehead"><span class="label">Due in 30 days</span><span class="pill warn">Due soon</span></div><div class="value">23</div><div class="delta muted">4 fewer than last month</div><svg class="spark" viewBox="0 0 70 24"><polyline fill="none" stroke="var(--warn)" stroke-width="1.6" points="0,6 12,8 24,7 36,10 48,12 60,13 70,14"/></svg></div>
+  <div class="kpi warn"><div class="tilehead"><span class="label">Open follow-ups</span><span class="pill warn">Open</span></div><div class="value">14</div><div class="delta muted">5 not yet told to the site</div></div>
+  <div class="kpi bad"><div class="tilehead"><span class="label">Calibration expired</span><span class="pill bad">Expired</span></div><div class="value">2</div><div class="delta muted">Raysafe X2, Fluke 451P</div></div>
+ </div>
+ <div class="grid" style="grid-template-columns:1.2fr 1fr 0.9fr;flex:1;min-height:0">
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Sites needing attention</h3><span class="meta">most urgent first</span><div class="right"><span class="key"><i class="s-bad"></i>Overdue</span><span class="key"><i class="s-warn"></i>Due 30 d</span><span class="key"><i class="s-ok"></i>Current</span></div></div>
+   <div style="flex:1;overflow:hidden">
+    <div class="list-item sel"><div class="grow" style="min-width:0"><div class="title">Cedar Ridge Imaging</div><div class="sub">18 units · Maria Lopez · 4 overdue · 3 due</div></div><div class="stack" style="width:90px"><i class="s-bad" style="width:22.2%"></i><i class="s-warn" style="width:16.7%"></i><i class="s-ok" style="width:61.1%"></i></div><button class="btn sm primary">Open in Site Workspace <span class="kbd">Enter</span></button><span class="annot in">7</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">North Valley Hospital</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>34 units · Zack T.</span><span class="pill warn">4 follow-ups</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:5.9%"></i><i class="s-warn" style="width:14.7%"></i><i class="s-ok" style="width:79.4%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">2 overdue · 5 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Providence Imaging Center</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>19 units · Dev Patel</span><span class="pill warn">2 follow-ups, 1 document</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:5.3%"></i><i class="s-warn" style="width:21.1%"></i><i class="s-ok" style="width:73.7%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">1 overdue · 4 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Riverside Cancer Center</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>12 units · Zack T.</span><span class="pill warn">1 follow-up</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:8.3%"></i><i class="s-warn" style="width:16.7%"></i><i class="s-ok" style="width:75.0%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">1 overdue · 2 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">St. Brendan Medical Center</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>26 units · Dev Patel</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:3.8%"></i><i class="s-warn" style="width:11.5%"></i><i class="s-ok" style="width:84.6%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">1 overdue · 3 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Lakeshore Orthopedics</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>9 units · Hannah Cho</span><span class="pill warn">2 follow-ups</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:33.3%"></i><i class="s-ok" style="width:66.7%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 3 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Mesa Women's Imaging</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>10 units · Maria Lopez</span><span class="pill bad">1 document expired</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:20.0%"></i><i class="s-ok" style="width:80.0%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 2 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Harbor View Clinic</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>6 units · Hannah Cho</span><span class="pill warn">1 follow-up</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:16.7%"></i><i class="s-ok" style="width:83.3%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 1 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Summit Pediatric Imaging</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>5 units · Hannah Cho</span><span class="pill warn">1 document expiring</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:0.0%"></i><i class="s-ok" style="width:100.0%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 0 due</span></div>
+<div class="list-item"><div class="grow" style="min-width:0"><div class="title">Westgate Urgent Care</div><div class="sub" style="display:flex;gap:6px;align-items:center"><span>7 units · Dev Patel</span><span class="pill info">1 client request</span></div></div><div class="stack" style="width:100px"><i class="s-bad" style="width:0.0%"></i><i class="s-warn" style="width:0.0%"></i><i class="s-ok" style="width:100.0%"></i></div><span class="small muted nowrap" style="width:104px;text-align:right">0 overdue · 0 due</span></div>
+   </div>
+  </div>
+  <div class="card" style="position:relative;display:flex;flex-direction:column">
+   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h3 class="panel-title">Overdue units by site</h3><span class="annot in">9</span><span class="meta muted small">9 units at 5 sites</span><span class="link" style="margin-left:auto">Detail ›</span></div>
+   <p class="takeaway">Cedar Ridge Imaging holds 4 of the 9 overdue units.</p>
+   <div style="display:flex;align-items:center;gap:8px;margin:0 0 34px"><span class="small nowrap" style="width:150px;overflow:hidden;text-overflow:ellipsis">Cedar Ridge Imaging</span><div style="flex:1"><div class="s-bad" style="outline:2px solid var(--focus);outline-offset:2px;height:20px;border-radius:3px;width:88%"></div></div><span class="small" style="width:16px;text-align:right">4</span></div><div style="display:flex;align-items:center;gap:8px;margin:0 0 34px"><span class="small nowrap" style="width:150px;overflow:hidden;text-overflow:ellipsis">North Valley Hospital</span><div style="flex:1"><div class="s-bad" style="height:20px;border-radius:3px;width:44%"></div></div><span class="small" style="width:16px;text-align:right">2</span></div><div style="display:flex;align-items:center;gap:8px;margin:0 0 34px"><span class="small nowrap" style="width:150px;overflow:hidden;text-overflow:ellipsis">Providence Imaging Center</span><div style="flex:1"><div class="s-bad" style="height:20px;border-radius:3px;width:22%"></div></div><span class="small" style="width:16px;text-align:right">1</span></div><div style="display:flex;align-items:center;gap:8px;margin:0 0 34px"><span class="small nowrap" style="width:150px;overflow:hidden;text-overflow:ellipsis">Riverside Cancer Center</span><div style="flex:1"><div class="s-bad" style="height:20px;border-radius:3px;width:22%"></div></div><span class="small" style="width:16px;text-align:right">1</span></div><div style="display:flex;align-items:center;gap:8px;margin:0 0 34px"><span class="small nowrap" style="width:150px;overflow:hidden;text-overflow:ellipsis">St. Brendan Medical Center</span><div style="flex:1"><div class="s-bad" style="height:20px;border-radius:3px;width:22%"></div></div><span class="small" style="width:16px;text-align:right">1</span></div><div class="menu" style="left:120px;top:74px;width:285px;min-width:0">
+ <div class="hl"><b>Open Cedar Ridge in Site Workspace</b><span class="kbd">Enter</span></div>
+ <div>Its 4 units in Equipment Manager</div>
+ <hr><div>Open chart detail<span class="kbd">Space</span></div>
+</div>
+   <div class="inset small muted" style="margin-top:auto">Every bar is a link: pointer cursor, focus ring and the same Enter key. A site's bar opens that site in the Site Workspace with Needs attention on; the menu offers the cross-site list instead.</div>
+  </div>
+  <div class="panel">
+   <div class="panel-head"><h3 class="panel-title">Tests completed per month</h3><div class="right"><span class="link">Detail ›</span></div></div>
+   <div class="panel-body" style="display:flex;flex-direction:column"><p class="takeaway">October was the busiest month this year: 26 signed tests.</p><div style="display:flex;gap:4px;align-items:flex-end;flex:1"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">14</span><div class="bar" style="width:70%;height:98px"></div><span class="small muted">Jan</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">17</span><div class="bar" style="width:70%;height:119px"></div><span class="small muted">Feb</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">21</span><div class="bar" style="width:70%;height:147px"></div><span class="small muted">Mar</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">19</span><div class="bar" style="width:70%;height:133px"></div><span class="small muted">Apr</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">23</span><div class="bar" style="width:70%;height:161px"></div><span class="small muted">May</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">18</span><div class="bar" style="width:70%;height:126px"></div><span class="small muted">Jun</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">15</span><div class="bar" style="width:70%;height:105px"></div><span class="small muted">Jul</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">20</span><div class="bar" style="width:70%;height:140px"></div><span class="small muted">Aug</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">24</span><div class="bar" style="width:70%;height:168px"></div><span class="small muted">Sep</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">26</span><div class="bar" style="width:70%;height:182px"></div><span class="small muted">Oct</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">22</span><div class="bar" style="width:70%;height:154px"></div><span class="small muted">Nov</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%"><span class="small muted">6</span><div class="bar" style="width:70%;height:42px"></div><span class="small muted">Dec</span></div></div></div>
+  </div>
+ </div>
+ <div class="inset small" style="display:flex;gap:14px;align-items:center"><span class="annot in">19</span><span><span class="kbd">←</span> <span class="kbd">→</span> move between tiles and cards</span><span><span class="kbd">↑</span> <span class="kbd">↓</span> rows and bars</span><span><span class="kbd">Enter</span> open</span><span><span class="kbd">Space</span> chart detail</span><span><span class="kbd">Esc</span> back</span><span><span class="kbd">F5</span> refresh</span></div>
+</div></main>
+<div class="panel" style="position:absolute;top:44px;right:14px;width:390px;z-index:9;box-shadow:0 14px 40px #0004">
+ <div class="panel-head"><h3 class="panel-title">Notifications</h3><span class="annot in">18</span><div class="right"><span class="link">Mark all read</span></div></div>
+ <div class="list-item" style="background:var(--inset)"><span class="cap">Units due this week</span><span class="muted small" style="margin-left:auto">3</span></div>
+ <div class="list-item sel"><div class="grow" style="min-width:0"><div class="title">CT 2 · Siemens SOMATOM go.Up · Rm 114</div><div class="sub">Cedar Ridge Imaging · due 14 Oct, 55 days ago</div></div><span class="pill bad">Overdue</span><span class="kbd">Enter</span></div>
+ <div class="list-item"><div class="grow" style="min-width:0"><div class="title">Mammo 1 · Hologic 3Dimensions</div><div class="sub">Mesa Women's Imaging · due Fri 11 Dec</div></div><span class="pill warn">Due soon</span></div>
+ <div class="list-item"><div class="grow" style="min-width:0"><div class="title">R&amp;F 1 · Siemens Luminos dRF Max</div><div class="sub">North Valley Hospital · due Mon 14 Dec</div></div><span class="pill warn">Due soon</span></div>
+ <div class="list-item" style="background:var(--inset)"><span class="cap">Escalated follow-ups</span><span class="muted small" style="margin-left:auto">2</span></div>
+ <div class="list-item"><div class="grow" style="min-width:0"><div class="title">CTDIvol 12% above baseline</div><div class="sub">CT 2 · Cedar Ridge Imaging · site not told 9 days</div></div><span class="pill bad">Escalated</span></div>
+ <div class="list-item"><div class="grow" style="min-width:0"><div class="title">Mammo AEC density step fails</div><div class="sub">Mammo 2 · Providence Imaging Center · open 34 days</div></div><span class="pill bad">Escalated</span></div>
+ <div class="panel-head" style="border-top:1px solid var(--border-soft);border-bottom:0"><span class="meta">Each row opens in the Site Workspace on its tab.</span><div class="right"><span class="link">See on Dashboard ›</span></div></div>
+</div>
+</div>
+<div class="annot-legend">
+<div><span class="annot">5</span><span><b>DSH-05</b> A tile opens the cross-site list with its filter as a chip (here Equipment Manager, Overdue). No hidden filter mode on the Dashboard.</span></div>
+<div><span class="annot">7</span><span><b>DSH-07</b> One hand-off verb on every row: Open in Site Workspace (Enter). Start test, Schedule and Decline live in the hub.</span></div>
+<div><span class="annot">9</span><span><b>DSH-09</b> Bars and slices are links: Enter opens the site in the hub; the menu offers the list view or chart detail.</span></div>
+<div><span class="annot">18</span><span><b>DSH-18</b> The bell's rows use S5 pills, open in the Site Workspace with Enter, and its counts match the tiles.</span></div>
+<div><span class="annot">19</span><span><b>DSH-19</b> Keyboard parity: arrows across tiles and cards, Enter, Space, Esc and F5, shown in tooltips.</span></div>
+</div>
+</body></html>

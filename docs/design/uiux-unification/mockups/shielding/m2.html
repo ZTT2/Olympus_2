@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Shielding · Mockup 2: a design selected, summary beside the list</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:10.5px;letter-spacing:.03em}
+.rowact{display:inline-flex;gap:2px}.rowact .icon-btn{width:22px;height:22px}
+.abar{display:flex;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border-soft)}
+.facts{display:grid;grid-template-columns:120px 1fr;gap:5px 12px;font-size:11.5px}.facts .k{color:var(--muted)}
+.plan{background:var(--inset);border:1px solid var(--border-soft);border-radius:var(--r-md)}
+.ef-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.secnav{display:flex;gap:6px}.secnav span{font-size:11px;padding:3px 9px;border-radius:12px;background:var(--raised);color:var(--fg-lead)}.secnav span.on{background:var(--primary-10);color:var(--primary);font-weight:600}
+.t input{font:inherit}.cell{border:1px solid var(--border);border-radius:4px;padding:1px 6px;background:var(--card);display:inline-block;min-width:44px;text-align:right}
+.tile{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:92px}
+.tile.sel{box-shadow:inset 0 0 0 2px var(--primary)}
+.tile .rm{font-weight:600}.tile .u{font-size:10.5px;color:var(--muted)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Shielding · Mockup 2: a design selected, summary beside the list</h1>
+  <p>Selecting a design shows a summary beside the list: a cached floorplan thumbnail loaded off the UI thread, its verifications, and the barriers as a compact table instead of wrapping cards.</p>
+  <p class="implements">Implements: <b>SHD-05</b>, <b>SHD-04</b> · Standards: <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S8 open in Site Workspace</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav active"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><b>Shielding</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Shielding <span class="scope">All sites ▾</span></h2><div class="page-lead">Shielding designs and verifications for every site. A row opens its room in the Site Workspace.</div></div>
+        <div class="page-actions"><button class="btn ghost"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Start Verification <span class="kbd">Ctrl Shift N</span></button><button class="btn primary">+ New Design <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="filterbar">
+        <div class="input" style="min-width:290px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg> Search site, room, unit or design<span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+        <span class="chip">Status: Any ▾</span><span class="chip">Method: Any ▾</span><span class="chip" style="border-color:var(--warn);color:var(--warn-fg)">Not verified · 4</span><span class="chip">Needs review · 3</span><span class="small muted" style="margin-left:4px">Clear all</span>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><div class="seg"><span class="on">Designs</span><span>Verifications</span><span>Rooms</span></div><span class="select">Sort: Site</span></div>
+      </div>
+      <div class="row grow" style="min-height:0"><div class="panel grow"><table class="t"><thead><tr><th>Room and unit</th><th>Design</th><th>Status</th><th>Verification</th></tr></thead><tbody><tr class="grp"><td colspan="9">CEDAR RIDGE IMAGING · 5 DESIGNS</td></tr><tr class=""><td>Rm 114 · CT 2</td><td><b style="font-weight:550">CT 2 room shielding</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill ok">Pass</span></td></tr><tr class=""><td>Rm 108 · Rad 1</td><td><b style="font-weight:550">Rad room 1</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill warn">Not verified</span></td></tr><tr class=""><td>Rm 110 · Fluoro</td><td><b style="font-weight:550">Fluoro room renovation</b></td><td><span class="pill neutral">Draft</span></td><td><span class="pill neutral">Not verified</span></td></tr><tr class=""><td>Rm 116 · Mammo</td><td><b style="font-weight:550">Mammography suite</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill ok">Pass</span></td></tr><tr class="grp"><td colspan="9">PROVIDENCE IMAGING CENTER · 4 DESIGNS</td></tr><tr class="sel"><td>Rm B12 · PET/CT</td><td><b style="font-weight:550">PET/CT suite</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill bad">Fail</span></td></tr><tr class=""><td>Rm B10 · Gamma camera</td><td><b style="font-weight:550">Nuclear medicine hot lab and camera</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill ok">Pass</span></td></tr><tr class=""><td>Rm 201 · Rad room</td><td><b style="font-weight:550">Rad room 201</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill warn">Inconclusive</span></td></tr><tr class="grp"><td colspan="9">NORTH VALLEY HOSPITAL · 3 DESIGNS</td></tr><tr class=""><td>Cath 1 · Cath lab</td><td><b style="font-weight:550">Cath lab 1</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill warn">Not verified</span></td></tr><tr class=""><td>Rm 3 · CT 1</td><td><b style="font-weight:550">ED CT</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill ok">Pass</span></td></tr><tr class=""><td>OR 4 · C-arm 2</td><td><b style="font-weight:550">OR 4 portable use</b></td><td><span class="pill neutral">Archived</span></td><td><span class="pill neutral">Not verified</span></td></tr><tr class="grp"><td colspan="9">LAKESIDE ORTHOPEDICS · 1 DESIGN</td></tr><tr class=""><td>Rm 2 · Rad</td><td><b style="font-weight:550">Rad room 2</b></td><td><span class="pill ok">Approved</span></td><td><span class="pill ok">Pass</span></td></tr></tbody></table></div><div class="panel" style="width:560px;flex:none">
+<div class="panel-head" style="flex-direction:column;align-items:flex-start;gap:3px"><div style="display:flex;gap:8px;align-items:center;width:100%"><h3 class="panel-title">PET/CT suite · Revision 3</h3><span style="margin-left:auto;display:flex;gap:6px"><span class="pill ok">Approved</span><span class="pill bad">Fail</span></span></div><div class="meta">Providence Imaging Center · Rm B12 · Siemens Biograph Vision · Nuclear medicine (TG-108) · designer Zack T.</div></div>
+<div class="abar"><button class="btn primary sm">Open Design <span class="kbd">Enter</span></button><button class="btn sm">Start Verification</button><button class="btn sm ghost"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v6H4V6h6"/></svg> Open in Site Workspace</button><button class="btn sm ghost" style="margin-left:auto"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+<div class="panel-body" style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:12px"><div style="width:250px;flex:none;position:relative"><svg viewBox="0 0 360 200" width="100%" height="170" class="plan">
+<rect x="70" y="30" width="200" height="130" fill="none" stroke="var(--fg)" stroke-width="5"/>
+<line x1="70" y1="95" x2="20" y2="95" stroke="var(--outline)" stroke-width="1"/><line x1="270" y1="70" x2="340" y2="70" stroke="var(--outline)" stroke-width="1"/>
+<rect x="150" y="80" width="60" height="30" rx="4" fill="var(--primary-10)" stroke="var(--primary)"/><circle cx="180" cy="95" r="5" fill="var(--primary)"/>
+<line x1="70" y1="30" x2="270" y2="30" stroke="var(--bad)" stroke-width="5"/>
+<text x="150" y="22" font-size="10" fill="var(--bad-fg)">North wall · Fail</text><text x="282" y="110" font-size="10" fill="var(--muted)">Uptake 2</text><text x="10" y="120" font-size="10" fill="var(--muted)">Corridor</text><text x="120" y="182" font-size="10" fill="var(--muted)">Control room</text>
+<rect x="245" y="155" width="25" height="5" fill="var(--warn)"/></svg></div>
+<div class="col" style="gap:6px;flex:1"><div class="cap">Verifications</div>
+<div class="list-item" style="padding:6px 0"><div class="grow"><div class="title">2026-10-02 · Check source</div><div class="sub">Zack T. · signed · 1 follow-up</div></div><span class="pill bad">Fail</span></div>
+<div class="list-item" style="padding:6px 0"><div class="grow"><div class="title">2025-03-20 · Check source</div><div class="sub">Priya N. · signed</div></div><span class="pill ok">Pass</span></div>
+<div class="facts" style="margin-top:6px"><span class="k">Total workload</span><span>120 patients/wk · F-18</span><span class="k">Last modified</span><span>2026-09-12</span></div></div></div>
+<div class="cap">Barriers · 6</div><table class="t"><thead><tr><th>Barrier</th><th>Area beyond</th><th>Required</th><th>Specified</th><th></th></tr></thead><tbody><tr><td>North wall</td><td>Waiting room B11</td><td class="num">12.4 mm Pb</td><td class="num">12.7 mm Pb</td><td><span class="pill bad">Fail on survey</span></td></tr><tr><td>East wall</td><td>Uptake 2</td><td class="num">9.1 mm Pb</td><td class="num">12.7 mm Pb</td><td><span class="pill ok">OK</span></td></tr><tr><td>South wall</td><td>Control room</td><td class="num">6.8 mm Pb</td><td class="num">6.4 mm Pb</td><td><span class="pill warn">Needs review</span></td></tr><tr><td>West wall</td><td>Corridor</td><td class="num">4.2 mm Pb</td><td class="num">6.4 mm Pb</td><td><span class="pill ok">OK</span></td></tr><tr><td>Door D1</td><td>Control room</td><td class="num">6.8 mm Pb</td><td class="num">6.4 mm Pb</td><td><span class="pill warn">Needs review</span></td></tr><tr><td>Floor</td><td>Basement storage</td><td class="num">3.0 mm Pb</td><td class="num">4 in concrete</td><td><span class="pill ok">OK</span></td></tr></tbody></table>
+</div></div></div>
+    </div>
+  </main>
+
+<span class="annot" style="left:1010px;top:345px">5</span><span class="annot" style="left:1010px;top:520px">5</span><span class="annot" style="left:1555px;top:162px">4</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">5</span><span><b>SHD-05</b> Thumbnail decoded at pane size, off the UI thread and cached; barriers as a compact table with Required, Specified and a pill. Arrowing through designs stays instant.</span></div>
+  <div><span class="annot">4</span><span><b>SHD-04</b> The same pills in the summary header as on the row: Approved and the latest verification, Fail.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>App shell · Mockup 3: Sync conflicts resolved in the flyout</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.switch{margin:2px 0 4px 22px;border:1px solid var(--border);background:var(--card);border-radius:var(--r-md);padding:5px 8px;font-size:11.5px;display:flex;align-items:center;gap:6px;font-weight:600}
+.switch::after{content:"▾";margin-left:auto;color:var(--muted);font-size:10px}
+.sub{margin-left:22px;display:flex;align-items:center;gap:7px;padding:3px 8px;font-size:11.5px;color:var(--fg-lead)}
+.sub i{width:7px;height:7px;border-radius:50%;flex:none}
+.topbar .search.mid{margin:0 auto;width:440px}
+.cluster{display:flex;align-items:center;gap:4px;padding-left:10px;border-left:1px solid var(--border)}
+.job{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;border-radius:13px;background:var(--raised);font-size:11px;color:var(--fg-lead)}
+.job .progress{width:46px;height:5px}
+.popup{position:absolute;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:0 14px 40px #0003;z-index:8}
+.grp{padding:8px 12px 3px}
+.hit{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:12px}
+.hit.hl{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.hit .ic{width:22px;height:22px;border-radius:5px;background:var(--raised);display:grid;place-items:center;font-size:10px;color:var(--muted);font-weight:700;flex:none}
+.hit .t{font-weight:550}.hit .s{font-size:10.5px;color:var(--muted)}
+.dashed{outline:1.5px dashed var(--outline);outline-offset:3px;border-radius:4px}
+.slot{font-size:9.5px;color:var(--muted);font-family:var(--mono);position:absolute;top:-17px;left:0;white-space:nowrap}
+.rel{position:relative}
+.tight .nav{padding:4px 8px}.tight .nav-group{padding:8px 8px 2px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>App shell · Mockup 3: Sync conflicts resolved in the flyout</h1>
+  <p>The sync badge moves into the header cluster and its flyout lets you act on each conflict in place. The bell refreshes on a schedule instead of on every page change.</p>
+  <p class="implements">Implements: <b>SHL-06</b>, <b>SHL-03</b>, <b>SHL-05</b> · Standards: <b>S5 status pills</b>, <b>S7 feedback</b>, <b>S9 hand-off to the hub</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav active"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><b>Dashboard</b></div><div class="search mid">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="cluster"><span class="job"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4 20h16L14 9V3"/></svg>1 study <span class="progress"><i style="width:62%"></i></span></span><span class="pill ok" style="margin:0 4px">Synced 10:42 · 2 conflicts</span><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div></div></div><div class="content"><div class="page-header"><div class="titles"><h2 class="page-title">Dashboard<span class="scope">All sites</span></h2><div class="page-lead">What is due, overdue and done across all sites.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Open Boards</button></div></div><div class="grid g4"><div class="kpi warn"><span class="label">Units due in 30 days</span><span class="value">23</span></div><div class="kpi bad"><span class="label">Overdue units</span><span class="value">4</span></div><div class="kpi bad"><span class="label">Open follow-ups</span><span class="value">7</span></div><div class="kpi ok"><span class="label">Tests signed this month</span><span class="value">61</span></div></div><div class="row" style="flex:1"><div class="panel grow"><div class="panel-head"><h3 class="panel-title">Tests signed per month</h3></div><div class="panel-body" style="display:flex;gap:14px;align-items:flex-end"><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px"><span class="small" style="font-weight:600">38</span><div class="bar" style="height:180px;width:46%"></div><span class="small muted">Jul</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px"><span class="small" style="font-weight:600">49</span><div class="bar" style="height:236px;width:46%"></div><span class="small muted">Aug</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px"><span class="small" style="font-weight:600">61</span><div class="bar" style="height:292px;width:46%"></div><span class="small muted">Sep</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px"><span class="small" style="font-weight:600">45</span><div class="bar" style="height:215px;width:46%"></div><span class="small muted">Oct</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px"><span class="small" style="font-weight:600">69</span><div class="bar" style="height:333px;width:46%"></div><span class="small muted">Nov</span></div><div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px"><span class="small" style="font-weight:600">24</span><div class="bar" style="height:118px;width:46%"></div><span class="small muted">Dec</span></div></div></div><div class="panel" style="width:420px"><div class="panel-head"><h3 class="panel-title">Due this week</h3></div><div class="list-item"><div class="grow"><div class="title">CT 2 · Rm 114</div><div class="sub">Cedar Ridge Imaging</div></div><span class="pill warn">Fri 12 Dec</span></div><div class="list-item"><div class="grow"><div class="title">Fluoro 1 · Rm 130</div><div class="sub">Cedar Ridge Imaging</div></div><span class="pill warn">Thu 11 Dec</span></div><div class="list-item"><div class="grow"><div class="title">MR 1 · Rm 20</div><div class="sub">Providence Imaging Center</div></div><span class="pill bad">Overdue</span></div><div class="list-item"><div class="grow"><div class="title">Mammo 3 · Rm 41</div><div class="sub">North Valley Hospital</div></div><span class="pill warn">Sat 13 Dec</span></div><div class="list-item"><div class="grow"><div class="title">DR 4 · Rm 7</div><div class="sub">Summit Outpatient Imaging</div></div><span class="pill bad">Overdue</span></div></div></div></div>
+</main>
+<div class="popup" style="right:20px;top:46px;width:470px"><div style="padding:12px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border-soft)"><b style="font-size:var(--fs-lg)">Multi-user sync</b><span class="pill warn">2 conflicts</span><button class="btn sm" style="margin-left:auto">Sync now</button></div><div style="padding:8px 14px" class="small muted">Synced 10:42 today. Next run about 10:47. Changes from this computer are sent as zthompson.</div><div class="list-item" style="align-items:flex-start"><div class="grow"><div class="title">CT 2 · SOMATOM go.Up · Rm 114 <span class="pill warn">Lost</span></div><div class="sub">kchen saved a later change on ZT-LAPTOP: Room "Rm 114" kept there, "Rm 114A" here. 10:40</div><div class="row" style="gap:6px;margin-top:6px"><button class="btn sm">Keep theirs</button><button class="btn sm">Use mine…</button><button class="btn ghost sm">Open in Site Workspace</button></div></div></div><div class="list-item" style="align-items:flex-start"><div class="grow"><div class="title">Cedar Ridge Imaging · Woodmen <span class="pill warn">Duplicate</span></div><div class="sub">Another site already has this name on the sync service. 09:58</div><div class="row" style="gap:6px;margin-top:6px;align-items:center"><div class="input" style="min-width:0;width:230px;height:23px;color:var(--fg);white-space:nowrap;font-size:11px">Cedar Ridge Woodmen II</div><button class="btn sm primary">Rename</button><button class="btn ghost sm">Keep</button></div></div></div><div style="padding:8px 14px;border-top:1px solid var(--border-soft);display:flex" class="small"><span class="muted">Resolved here, nothing else to open.</span><span style="margin-left:auto;color:var(--primary)">All conflicts and devices</span></div></div><div class="popup" style="right:20px;top:470px;width:470px;padding:10px 14px" ><div class="row" style="align-items:center;gap:8px"><b>Notifications</b><span class="pill neutral plain">Updated 10:40 · refreshes every 5 min and when you open the bell</span></div><div class="small muted" style="margin-top:6px">Opening a page no longer re-reads all seven kinds of notice. The count also refreshes after each sync run and when you save a test, follow-up or document.</div></div>
+<span class="annot" style="left:1086px;top:56px">6</span><span class="annot" style="left:1086px;top:170px">6</span><span class="annot" style="left:1086px;top:262px">6</span><span class="annot" style="left:1086px;top:476px">3</span><span class="annot" style="left:1245px;top:12px">5</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">6</span><span><b>SHL-06</b> Each conflict row has its actions in the flyout: Keep theirs, Use mine, Rename for a duplicate, Open in Site Workspace.</span></div><div><span class="annot">3</span><span><b>SHL-03</b> Bell refreshes when opened, every 5 minutes, after a sync and on saves of a watched kind, not on every page change.</span></div><div><span class="annot">5</span><span><b>SHL-05</b> Sync status lives in the header cluster beside the bell, as a pill with its word.</span></div>
+</div>
+</body></html>

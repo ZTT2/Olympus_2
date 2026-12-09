@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>DICOM Viewer · Mockup 2: Save to unit in a side sheet</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.vp{background:var(--fg);border-radius:var(--r-lg);position:relative;overflow:hidden;flex:1;min-width:0;border:2px solid transparent}
+.vp.act{border-color:var(--primary)}
+.vp .ct{position:absolute;font-family:var(--mono);font-size:10px;color:var(--border);line-height:1.5}
+.vp .tl{left:10px;top:8px}.vp .tr{right:10px;top:8px;text-align:right}.vp .bl{left:10px;bottom:8px}.vp .br{right:10px;bottom:8px;text-align:right}
+.vp svg.img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.vp .ov{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border-radius:var(--r-lg);padding:12px 14px;width:280px;display:flex;flex-direction:column;gap:8px;font-size:11.5px}
+.ribbon{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:6px 10px}
+.ribbon .grp{display:flex;gap:4px;align-items:center;padding-right:8px;border-right:1px solid var(--border-soft)}
+.ribbon .grp:last-child{border-right:0}
+.tool{white-space:nowrap;height:26px;padding:0 7px;border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--fg-lead)}
+.tool.on{background:var(--primary-10);color:var(--primary);font-weight:600}
+.side{width:350px;flex:none}
+.side .tabs span{padding:7px 6px;font-size:11px}
+.thumb{width:40px;height:40px;border-radius:var(--r-sm);background:var(--fg);flex:none;display:grid;place-items:center}
+.list-item .acts{margin-left:auto;display:flex;gap:4px}
+.vp.bar .tl,.vp.bar .tr{top:36px}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>DICOM Viewer · Mockup 2: Save to unit in a side sheet</h1>
+  <p>Saving a series to a unit becomes a side sheet beside the image, so the physicist sees the series they tick. Opened from the Site Workspace, the site and unit are already chosen, and the header shows the unit with a way back to the hub.</p>
+  <p class="implements">Implements: <b>DCM-03</b>, <b>DCM-04</b> · Standards: <b>S4 side sheet</b>, <b>S8 site context</b>, <b>S9 hub hand-off</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav active"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside>
+  <main class="main">
+<div class="topbar"><div class="crumbs"><span>Site Workspace</span><span class="sep">/</span><span>Cedar Ridge Imaging</span><span class="sep">/</span><b>DICOM Viewer</b></div><div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">DICOM Viewer <span class="scope">Cedar Ridge Imaging &#183; CT 2</span><button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg> Open in Site Workspace</button></h2><div class="page-lead">Open DICOM images, measure them, and save anonymised series to a unit.</div></div>
+<div class="page-actions"><button class="btn ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8"/></svg> Save series&#8230; <span class="kbd">Ctrl S</span></button><button class="btn primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Import&#8230; <span class="kbd">Ctrl O</span></button></div></div><div class="ribbon"><div class="tabs" style="border:0;margin-right:6px"><span class="">Home</span><span class="">Layout</span><span class="on">Image</span></div><div class="grp"><span class="tool">Invert</span><span class="tool on">Image text <span class="kbd">T</span></span><span class="select">Grey</span></div><div class="grp"><span class="tool">Key image <span class="kbd">K</span></span><span class="tool">Set as baseline <span class="kbd">B</span></span><span class="tool">Compare with baseline</span></div><div class="grp"><span class="tool">Export PNG <span class="kbd">Ctrl E</span></span></div></div>
+<div class="row grow" style="min-height:0;padding-right:470px"><div class="row grow" style="gap:8px"><div class="vp act"><svg class="img" width="340" height="340" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" style="fill:var(--muted);stroke:var(--fg-lead);stroke-width:3"/><circle cx="100" cy="45" r="15" style="fill:var(--border)"/><circle cx="155" cy="100" r="15" style="fill:var(--fg-lead)"/><circle cx="100" cy="155" r="15" style="fill:var(--outline)"/><circle cx="45" cy="100" r="15" style="fill:var(--inset)"/><circle cx="122" cy="78" r="3" style="fill:var(--card)"/><circle cx="78" cy="122" r="3" style="fill:var(--card)"/></svg><div class="ct tl">Cedar Ridge Imaging<br>Ax 5mm ACR module 1<br>Ser 3 &#183; Im 24/48</div><div class="ct tr">SIEMENS SOMATOM go.Up<br>120 kV &#183; 200 mAs</div><div class="ct bl">Z 1.00</div><div class="ct br">W 400 L 40</div></div></div></div>
+    </div>
+  </main>
+<div class="sheet" style="width:470px">
+<div class="sheet-head"><b style="font-size:14px">Save to unit</b><span class="pill info">2 series</span><span class="kbd" style="margin-left:auto">Esc</span></div>
+<div class="sheet-body">
+ <div class="cap">Unit</div>
+ <div class="g2 grid" style="gap:10px"><div class="field"><label>Site</label><div class="input">Cedar Ridge Imaging</div></div><div class="field"><label>Unit</label><div class="input">CT 2 &#183; SOMATOM go.Up &#183; Rm 114</div></div></div>
+ <div class="field help muted small">Filled in from the Site Workspace you came from.</div>
+ <div class="cap">Kind</div>
+ <div class="row" style="gap:10px;align-items:center"><span class="seg"><span class="on">Test series</span><span>Artifact record</span></span><span class="cb on">&#10003;</span><span class="small">This is a phantom / QA acquisition</span></div>
+ <div class="cap">Series</div>
+ <div class="inset" style="padding:0">
+  <div class="list-item sel"><span class="cb on">&#10003;</span><div class="grow"><div class="title">Ax 5mm ACR module 1</div><div class="sub">48 images &#183; shown in the active pane</div></div><div class="input" style="min-width:130px;height:24px">ACR 120 kV</div><span class="pill neutral">Baseline</span></div>
+  <div class="list-item"><span class="cb on">&#10003;</span><div class="grow"><div class="title">Ax 1.25mm low contrast</div><div class="sub">192 images</div></div><div class="input" style="min-width:130px;height:24px">ACR low contrast</div><span class="pill plain neutral">&#8212;</span></div>
+  <div class="list-item"><span class="cb"></span><div class="grow"><div class="title">Scout AP</div><div class="sub">1 image &#183; burned-in text</div></div><button class="btn sm">Black out&#8230;</button></div>
+ </div>
+ <div class="cap">Link to</div>
+ <div class="field"><label>Test session</label><div class="input">ACR CT annual &#183; 2026-12-08 &#183; draft</div></div>
+ <div class="cap">Anonymisation preview</div>
+ <div class="inset small" style="display:flex;flex-wrap:wrap;gap:6px"><span class="pill bad">Removed: patient name, ID, birth date</span><span class="pill bad">Removed: institution, private tags</span><span class="pill ok">Kept: dates, technique, device</span></div>
+</div>
+<div class="sheet-foot"><button class="btn ghost">Cancel</button><button class="btn primary">Save 2 series <span class="kbd">Ctrl S</span></button></div></div>
+<span class="annot" style="left:1112px;top:12px">03</span>
+<span class="annot" style="left:1545px;top:846px">03</span>
+<span class="annot" style="left:548px;top:62px">04</span>
+<span class="annot" style="left:1362px;top:86px">04</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">03</span><span><b>DCM-03</b> Save to unit is an S4 side sheet: the active pane stays visible, Save and Cancel sit in the footer, Esc closes. Black out stays a full-screen step.</span></div>
+<div><span class="annot">04</span><span><b>DCM-04</b> The header names the site and unit of the images with Open in Site Workspace; coming from the hub, Site and Unit are pre-filled.</span></div>
+</div>
+</body></html>

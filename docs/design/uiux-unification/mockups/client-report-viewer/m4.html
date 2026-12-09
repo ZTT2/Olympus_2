@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Client Report Viewer · Mockup 4: Filtering units and loading a tab</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.ic2{display:inline-flex;color:var(--muted)}
+.rowend{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.t td:last-child{max-width:none;overflow:visible}
+.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:11px}
+.pane-l{width:400px;flex:none}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Client Report Viewer · Mockup 4: Filtering units and loading a tab</h1>
+  <p>The unit filter waits for typing to stop, empty results offer one next action, and each unit tab loads only when it is opened, with skeleton rows while it reads.</p>
+  <p class="implements">Implements: <b>CRV-05</b>, <b>CRV-06</b>, <b>CRV-04</b> · Standards: <b>S2 filter bar</b>, <b>S7 feedback (skeletons, empty state)</b>, <b>S6 tabs</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></span>Client Dashboard<span class="count">4</span></div>
+<div class="nav active"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span>Client Report Viewer</div>
+<div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/></svg></span>Daily QC<span class="count">7</span></div>
+
+    <div class="account"><div class="avatar">DO</div><div><b>Dana Ortiz</b><div class="muted small">Client · Cedar Ridge Imaging</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>My site</span><span class="sep">/</span><span>Cedar Ridge Imaging</span><span class="sep">/</span><b>Client Report Viewer</b></div>
+      <div class="search">⌕ Search your units, reports and checks… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Client Report Viewer <span class="scope">Cedar Ridge Imaging ▾</span></h2><div class="page-lead">Reports and results for your units, from your medical physicist.</div></div>
+        <div class="page-actions"><button class="btn ghost" title="More">⋯</button><button class="btn">Request a retest of CT 2</button><button class="btn primary">+ Request a visit <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="tabs"><span class="on">Units <span class="n">9</span></span><span class="">Dose reports <span class="n">14</span></span><span class="">Requests <span class="n">1</span></span><span class="">Contacts <span class="n">4</span></span></div>
+      <div class="row" style="flex:1">
+        <div class="col pane-l">
+          <div class="panel pane-l">
+  <div class="panel-head" style="flex-direction:column;align-items:stretch;gap:8px">
+    <div class="input focus" style="min-width:0"><span style="color:var(--fg)">soma</span> <span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+    <div class="filterbar"><span class="chip on">CT <span class=x>✕</span></span><span class="chip">MR</span><span class="chip">X-ray</span><span class="chip">Overdue</span><span class="chip">Open follow-up</span><span class="chip">Retired</span></div>
+  </div>
+  <div class="list-item sel"><div class="grow"><div class="title">CT 2</div><div class="sub">Siemens SOMATOM go.Up · Rm 114</div></div><span class="pill bad">Test overdue</span></div>
+</div>
+          <div class="inset small"><b>Filter waits 150 ms after you stop typing.</b><div class="muted">"soma" in CT: 1 of 9 units. The list does not redraw on every letter.</div></div>
+          <div class="cap">Another search: "somx"</div>
+          <div class="empty" style="padding:16px"><b style="color:var(--fg)">No units match "somx"</b><span class="small">Check the spelling, or clear the filter.</span><button class="btn sm">Clear filter</button></div>
+        </div>
+        <div class="panel grow">
+          <div class="panel-head"><div><h3 class="panel-title">CT 2 · Siemens SOMATOM go.Up</h3><div class="meta">CT · Rm 114 · Serial 108422 · Cedar Ridge Imaging</div></div><div class="right"><span class="pill bad">Test overdue</span></div></div>
+          <div class="tabs" style="padding:0 14px"><span class="">Overview</span><span class="">Test reports <span class=n>4</span></span><span class="">Documents <span class=n>3</span></span><span class="on">Images <span class=n>12</span></span><span class="">Trends</span></div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:14px">
+            <div class="small muted">Reading the image series of CT 2… This tab loads only when you open it.</div>
+            <div style="display:flex;gap:10px;align-items:center"><div class="skeleton" style="width:90px;height:60px"></div><div class="grow" style="display:flex;flex-direction:column;gap:6px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:35%"></div></div></div><div style="display:flex;gap:10px;align-items:center"><div class="skeleton" style="width:90px;height:60px"></div><div class="grow" style="display:flex;flex-direction:column;gap:6px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:35%"></div></div></div><div style="display:flex;gap:10px;align-items:center"><div class="skeleton" style="width:90px;height:60px"></div><div class="grow" style="display:flex;flex-direction:column;gap:6px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:35%"></div></div></div><div style="display:flex;gap:10px;align-items:center"><div class="skeleton" style="width:90px;height:60px"></div><div class="grow" style="display:flex;flex-direction:column;gap:6px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:35%"></div></div></div><div style="display:flex;gap:10px;align-items:center"><div class="skeleton" style="width:90px;height:60px"></div><div class="grow" style="display:flex;flex-direction:column;gap:6px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:35%"></div></div></div><div style="display:flex;gap:10px;align-items:center"><div class="skeleton" style="width:90px;height:60px"></div><div class="grow" style="display:flex;flex-direction:column;gap:6px"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:35%"></div></div></div>
+            <div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="cap">What loads when</div>
+              <div class="small">Overview: with the unit · Test reports: when opened · Documents: when opened · Images: when opened (now) · Trends: when opened</div>
+              <div class="small muted">Today the test sessions and image series of a unit load as soon as it is selected, and the dose reports of a site load even when you look at units.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<span class="annot" style="left:236px;top:196px">5</span><span class="annot" style="left:236px;top:236px">4</span><span class="annot" style="left:640px;top:236px">6</span><span class="annot" style="left:1570px;top:286px">6</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">5</span><span><b>CRV-05</b> Debounced filter: applied 150 ms after the last key, matched once per change.</span></div>
+  <div><span class="annot">4</span><span><b>CRV-04</b> Active modality chip with ✕; a no-match state with Clear filter as the one action.</span></div>
+  <div><span class="annot">6</span><span><b>CRV-06</b> Images tab: loads on open with skeleton rows; Test reports and Dose reports also load on demand.</span></div>
+</div>
+</body></html>

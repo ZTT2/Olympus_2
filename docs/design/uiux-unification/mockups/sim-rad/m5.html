@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sim Rad · Mockup 5: Add to CBT hand-off</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.thumb{width:34px;height:34px}
+.t td{vertical-align:middle}
+.prev-img{background:#0b0f10;border-radius:var(--r-lg);height:230px;display:grid;place-items:center;position:relative}
+.prev-img .pill{position:absolute;left:10px;top:10px}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:11.5px}
+.facts span:nth-child(odd){color:var(--muted)}
+.rowact{display:inline-flex;gap:4px}
+.foot{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--border-soft);font-size:11px;color:var(--muted)}
+.ribbon{display:flex;gap:18px;align-items:flex-end;padding:8px 12px}
+.ribbon .grp{display:flex;flex-direction:column;gap:4px}
+.ribbon .grp .cap{font-size:9.5px}
+.ribbon .grp div{display:flex;gap:4px}
+.vline{width:1px;align-self:stretch;background:var(--border-soft)}
+.viewer{background:#0b0f10;border-radius:var(--r-lg);position:relative;display:grid;place-items:center;flex:1;min-height:0}
+.viewer .ov{position:absolute;color:#c9d2d3;font-family:var(--mono);font-size:10px}
+.stages{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.stage{display:flex;flex-direction:column;gap:3px;border:1px solid var(--border);border-radius:var(--r-md);padding:5px 8px;background:var(--card);font-size:11px;min-width:112px}
+.stage.cur{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.verdict td:last-child{text-align:right}
+.side .tabs span{padding:7px 8px;white-space:nowrap}
+.side .t td,.side .t th{padding:6px 7px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Sim Rad · Mockup 5: Add to CBT hand-off</h1>
+  <p>A finished study goes straight into the training library: ⋯ › Add to CBT… opens a side sheet to pick the section and add the slice on screen as a picture, stamped SIMULATED, or as an exercise that opens the study.</p>
+  <p class="implements">Implements: <b>SRD-10</b> · Standards: <b>S1 page header</b>, <b>S4 side sheet</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav active"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div class="crumbs"><span>Sim Rad</span><span class="sep">/</span><span>Studies</span><span class="sep">/</span><b>ACR 464 · 120 kV · Br40 S3</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">ACR 464 · 120 kV · Br40 S3 <span class="pill ok">Complete</span> <span class="pill neutral plain">SIMULATED</span></h2><div class="page-lead">ACR 464 CT · Sim go.Top 64 · 120 kV · 200 mAs · Realistic · Br40 · SAFIRE-style 3</div></div><div class="page-actions"><button class="btn ghost">⋯</button><span class="seg"><span class="on">Ribbon</span><span>Pipeline</span><span>Instrument</span><span>Notebook</span></span><button class="btn">Focus Image <span class="kbd">Ctrl Shift F</span></button><button class="btn primary">Export DICOM… <span class="kbd">Ctrl E</span></button></div></div><div class="panel"><div class="tabs" style="padding:0 8px"><span>Study</span><span>Acquire</span><span class="on">Reconstruct</span><span>View</span></div>
+<div class="ribbon"><div class="grp"><div><button class="btn sm">Reconstruct… <span class="kbd">Ctrl R</span></button></div><span class="cap">New</span></div><div class="vline"></div>
+<div class="grp"><div><span class="select" style="height:23px">SAFIRE-style</span><span class="select" style="height:23px">Strength 3</span></div><span class="cap">Method</span></div><div class="vline"></div>
+<div class="grp"><div><span class="select" style="height:23px">Br40</span></div><span class="cap">Kernel</span></div><div class="vline"></div>
+<div class="grp"><div><button class="btn sm">Set as Default</button><button class="btn sm">Open in Viewer</button></div><span class="cap">Reconstructions</span></div></div></div><div class="row grow" style="min-height:0"><div class="col grow" style="gap:10px"><div class="viewer"><span class="ov" style="left:10px;top:8px">SIMULATED · Br40 S3 SAFIRE-style<br>Slice 3 of 10 · 5 mm</span><span class="ov" style="right:10px;bottom:8px">W 100 · L 100</span><svg width="330" height="330" viewBox="0 0 100 100" style="display:block;border-radius:4px;background:#0b0f10"><circle cx="50" cy="50" r="40" fill="#6b7476"/><circle cx="50" cy="50" r="36" fill="#7d8688"/><circle cx="32" cy="38" r="7" fill="#d9dcdc"/><circle cx="68" cy="38" r="7" fill="#2a2f30"/><circle cx="32" cy="64" r="7" fill="#aeb3b3"/><circle cx="68" cy="64" r="7" fill="#565d5e"/><circle cx="50" cy="30" r="7" fill="#8c9496"/></svg></div></div><div class="panel side" style="width:420px;flex:none"><div class="tabs" style="padding:0 8px"><span>Set-up</span><span class="on">Reconstructions <span class="n">3</span></span><span>Ground truth</span><span>Details</span></div><div class="panel-body"><div class="list-item sel"><div><div class="title">Br40 S3 SAFIRE-style</div><div class="sub">Default · 10 slices · 5 mm</div></div></div><div class="list-item"><div><div class="title">Br40 FBP</div><div class="sub">10 slices · 5 mm</div></div></div><div class="list-item"><div><div class="title">Br64 S3</div><div class="sub">10 slices · 5 mm</div></div></div></div></div></div>
+    </div>
+  </main>
+  <div class="menu" style="left:900px;top:108px;width:230px"><div>Reconstruct… <span class="kbd">Ctrl R</span></div><div>Open in DICOM Viewer</div><div class="hl">Add to CBT…</div><div>Acquire a Series…</div><hr><div>Rename <span class="kbd">F2</span></div><div>Duplicate <span class="kbd">Ctrl D</span></div><div style="color:var(--bad-fg)">Delete <span class="kbd">Del</span></div></div>  <div class="sheet" style="width:450px"><div class="sheet-head"><div><div class="cap">Add to CBT</div><b style="font-size:14px">ACR 464 · 120 kV · Br40 S3</b></div><button class="btn ghost sm" style="margin-left:auto">✕ <span class="kbd">Esc</span></button></div>
+<div class="sheet-body">
+<div class="field"><label>Section</label><div class="select">Physics › CT › Image quality › Iterative reconstruction</div></div>
+<div class="field"><label>Add as</label><span class="seg"><span class="on">Picture</span><span>Exercise</span></span><div class="help">A picture is the slice on screen. An exercise opens this study read-only in Sim Rad.</div></div>
+<div style="background:#0b0f10;border-radius:var(--r-lg);height:200px;display:grid;place-items:center;position:relative"><svg width="170" height="170" viewBox="0 0 100 100" style="display:block;border-radius:4px;background:#0b0f10"><circle cx="50" cy="50" r="40" fill="#6b7476"/><circle cx="50" cy="50" r="36" fill="#7d8688"/><circle cx="32" cy="38" r="7" fill="#d9dcdc"/><circle cx="68" cy="38" r="7" fill="#2a2f30"/><circle cx="32" cy="64" r="7" fill="#aeb3b3"/><circle cx="68" cy="64" r="7" fill="#565d5e"/><circle cx="50" cy="30" r="7" fill="#8c9496"/></svg><span class="pill warn" style="position:absolute;left:10px;top:10px">SIMULATED</span><span style="position:absolute;right:10px;bottom:8px;color:#c9d2d3;font-family:var(--mono);font-size:10px">W 100 · L 100 · slice 3</span></div>
+<div class="field"><label>Title</label><div class="input">Low contrast with SAFIRE-style strength 3</div></div>
+<div class="field"><label>Caption</label><div class="input" style="height:auto;padding:5px 10px">ACR module 2 at 120 kV, 200 mAs. Compare the 6 mm rod with the FBP picture above.</div></div>
+<div class="small muted">The picture keeps the SIMULATED stamp and has no patient details. It syncs with the CBT library.</div>
+</div>
+<div class="sheet-foot"><button class="btn">Cancel</button><button class="btn primary">Add to CBT <span class="kbd">Ctrl S</span></button></div></div>
+  <span class="annot" style="left:1105px;top:172px">10</span>
+  <span class="annot" style="left:1147px;top:96px">10</span>
+  <span class="annot" style="left:1147px;top:170px">10</span>
+  <span class="annot" style="left:1340px;top:862px">10</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">10</span><span><b>SRD-10</b> ⋯ › Add to CBT… on a Complete study: choose the CBT section, Picture or Exercise, title and caption; the picture keeps the SIMULATED stamp. A toast then offers Open in CBT.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CBT · Mockup 1: Library page</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.rail{width:250px;flex:none}
+.tree div{display:flex;gap:6px;align-items:center;padding:4px 8px;border-radius:var(--r-sm);font-size:11.5px;color:var(--fg-lead)}
+.tree div .n{margin-left:auto;font-size:10px;color:var(--muted)}
+.tree div.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary);color:var(--fg);font-weight:600}
+.tree .l2{padding-left:22px}.tree .l3{padding-left:36px}
+.badge{width:30px;height:30px;border-radius:var(--r-md);display:grid;place-items:center;font-weight:700;font-size:11px;flex:none;background:var(--primary-10);color:var(--primary)}
+.rowact{display:inline-flex;gap:4px;margin-left:auto}
+.paper{background:#fff;border:1px solid var(--border);border-radius:4px;padding:18px 22px;box-shadow:0 2px 6px #0001;font-size:11.5px;color:var(--fg)}
+.paper h4{margin:0 0 6px;font-size:13px}
+.mono{font-family:var(--mono);font-size:11px;line-height:1.6;white-space:pre-wrap;color:var(--fg)}
+.prog{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+.prog .progress{flex:1}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>CBT · Mockup 1: Library page</h1>
+  <p>Shared page pattern: S1 header with Add (Ctrl+N) last, one filter bar with scope and kind chips, a Browse rail instead of three stacked panels, row actions on hover or selection, and kind and sync state as worded pills.</p>
+  <p class="implements">Implements: <b>CBT-01</b>, <b>CBT-02</b>, <b>CBT-03</b>, <b>CBT-07</b>, <b>CBT-08</b> · Standards: <b>S1 page header</b>, <b>S2 filter bar</b>, <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S6 one tab style</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav active"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div class="crumbs"><span>CBT</span><span class="sep">/</span><span>Physics</span><span class="sep">/</span><b>CT</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">CT</h2><div class="page-lead">Physics › CT. Sections and content for CT physics: dose, image quality and ACR testing.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><span class="split-btn"><button class="btn primary">+ Add <span class="kbd">Ctrl N</span></button><button class="btn primary">▾</button></span></div></div><div class="filterbar"><div class="input" style="min-width:280px">⌕ Search this section <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip on">This section <span class="x">×</span></span><span class="chip">Text</span><span class="chip">Video</span><span class="chip">Picture</span><span class="chip">File</span><span class="chip">Link</span><span class="grow"></span><span class="seg"><span class="on">Page</span><span>Cards</span></span></div><div class="row grow" style="min-height:0"><div class="panel rail"><div class="panel-head"><h3 class="panel-title">Browse</h3><span class="right"><button class="btn sm ghost">«</button></span></div><div class="panel-body tree" style="padding:8px">
+<div>Medical<span class="n">80</span></div>
+<div>Physics<span class="n">64</span></div>
+<div class="l2 sel">CT<span class="n">22</span></div>
+<div class="l3">Dose<span class="n">8</span></div>
+<div class="l3 ">Image quality<span class="n">9</span></div>
+<div class="l3">ACR testing<span class="n">5</span></div>
+<div class="l2">MR<span class="n">14</span></div>
+<div class="l2">Mammography<span class="n">11</span></div>
+<div class="l2">Nuclear medicine<span class="n">9</span></div>
+<div class="l2">Radiation safety<span class="n">8</span></div>
+</div></div><div class="panel grow"><div class="panel-head"><h3 class="panel-title">On this page</h3><span class="meta">3 sections · 7 items · in order</span><span class="right muted small">Drag a row to reorder, or Alt+Shift+Up and Down</span></div><div class="panel-body" style="padding:0">
+<div class="list-item"><span class="badge">D</span><div><div class="title">Dose</div><div class="sub">2 sections · 6 items</div></div><span class="rowact"></span></div>
+<div class="list-item sel"><span class="badge">IQ</span><div><div class="title">Image quality</div><div class="sub">3 sections · 6 items</div></div><span class="rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm">Edit <span class="kbd">F2</span></button><button class="btn sm ghost">⋯</button></span></div>
+<div class="list-item"><span class="badge">AT</span><div><div class="title">ACR testing</div><div class="sub">5 items</div></div></div>
+<div class="list-item"><span class="pill neutral">Text · Typst · 4 pages</span><div><div class="title">CTDIvol and DLP: what the console shows</div><div class="sub">Added by Zack T. · 12 Nov · 2 addenda</div></div></div>
+<div class="list-item"><span class="pill neutral">Video · 12 min</span><div><div class="title">Running the ACR CT phantom, step by step</div><div class="sub">Added by M. Alvarez · 3 Nov</div></div><span class="rowact"><span class="pill warn">Not on this computer yet</span></span></div>
+<div class="list-item"><span class="pill neutral">Picture</span><div><div class="title">Ring artefact from a failing detector channel</div><div class="sub">Added by Zack T. · 28 Oct</div></div></div>
+<div class="list-item"><span class="pill neutral">File · PDF</span><div><div class="title">AAPM Report 204: size-specific dose estimates</div><div class="sub">Added by Zack T. · 21 Oct</div></div></div>
+<div class="list-item"><span class="pill neutral">Link</span><div><div class="title">ACR CT accreditation testing guidance</div><div class="sub">acr.org · Added by M. Alvarez · 14 Oct</div></div></div>
+<div class="list-item"><span class="pill neutral">Text</span><div><div class="title">Pitch, rotation time and dose in helical CT</div><div class="sub">Added by Zack T. · 2 Oct · 1 addendum</div></div></div>
+<div class="list-item"><span class="pill neutral">Sound · 6 min</span><div><div class="title">Case review: the overexposed head CT</div><div class="sub">Added by M. Alvarez · 29 Sep</div></div></div>
+</div></div></div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:1450px;top:60px">1</span>
+  <span class="annot" style="left:524px;top:112px">2</span>
+  <span class="annot" style="left:1500px;top:112px">2</span>
+  <span class="annot" style="left:236px;top:150px">3</span>
+  <span class="annot" style="left:1250px;top:268px">7</span>
+  <span class="annot" style="left:498px;top:362px">8</span>
+  <span class="annot" style="left:1400px;top:414px">8</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">1</span><span><b>CBT-01</b> Header in S1 order: ⋯ (Edit section, Delete section, Reload F5), then the Add split button last with Ctrl+N; its arrow lists the kinds.</span></div>
+  <div><span class="annot">2</span><span><b>CBT-02</b> One filter bar: search (Ctrl+F) with a scope chip, kind chips, and the Page/Cards switch at the right end.</span></div>
+  <div><span class="annot">3</span><span><b>CBT-03</b> Browse as a collapsible rail with counts; the current section keeps the teal edge.</span></div>
+  <div><span class="annot">7</span><span><b>CBT-07</b> Row actions on hover or selection; click selects, Enter opens, F2 edits, in both views.</span></div>
+  <div><span class="annot">8</span><span><b>CBT-08</b> Kind as a worded pill ("Video · 12 min"); a file not yet synced says so on the row.</span></div>
+</div>
+</body></html>

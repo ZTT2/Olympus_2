@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Client Dashboard · Mockup 5: Staff preview as a client</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.ic2{display:inline-flex;color:var(--muted)}
+.rowend{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.t td:last-child{max-width:none;overflow:visible}
+.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:11px}
+
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Client Dashboard · Mockup 5: Staff preview as a client</h1>
+  <p>A physicist picks a client account in the scope chip and sees that account's sites, its Waiting on you list and its buttons (disabled), instead of a sentence saying they see every site.</p>
+  <p class="implements">Implements: <b>CDB-10</b>, <b>CDB-01</b>, <b>CDB-05</b> · Standards: <b>S8 site context (scope chip)</b>, <b>S1 page header</b>, <b>S7 feedback (banner)</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav active"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Client applications</span><span class="sep">/</span><span>Client Dashboard</span><span class="sep">/</span><b>Preview</b></div>
+      <div class="search">⌕ Search your units, reports and checks… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Client Dashboard <span class="scope">Preview as: Dana Ortiz (Cedar Ridge Imaging) ▾</span></h2><div class="page-lead">You are previewing exactly what this client account sees. Its buttons are shown but do nothing.</div></div>
+        <div class="page-actions"><button class="btn ghost" title="More">⋯</button><button class="btn" style="opacity:.5" title="Preview only">Request a retest</button><button class="btn primary" style="opacity:.5" title="Preview only">+ Request a visit <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="banner info"><b>Preview only.</b> Request, Respond, Acknowledge and Withdraw are disabled here; hover them to see "Preview only". Exit with Esc.</div>
+      <div class="row" style="flex:1">
+        <div class="col grow">
+          <div class="tabs"><span class="on">Units <span class="n">9</span></span><span class="">Visits <span class="n">1</span></span><span class="">Follow-ups <span class="n bad">2</span></span><span class="">Reports <span class="n">6</span></span><span class="">Requests <span class="n">1</span></span><span class="">At a glance</span></div>
+          <div class="filterbar"><div class="input" style="min-width:260px">⌕ Search units, rooms or serials <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip">Overdue <b>1</b></span><span class="chip">Due in 30 days <b>2</b></span><span class="chip">Visit booked <b>2</b></span><span class="chip">Open follow-up <b>2</b></span><span class="grow"></span><span class="select">Sort: Needs attention first</span></div>
+          <div class="panel" style="flex:none"><table class="t"><thead><tr><th>Unit</th><th>Room</th><th>Status</th><th>Next test due</th><th>Visit</th><th style="width:150px"></th></tr></thead><tbody><tr class="sel"><td><b style="font-weight:550">CT 2 · Siemens SOMATOM go.Up</b></td><td>Rm 114</td><td><span class="pill bad">Test overdue</span></td><td>28 Nov 2026</td><td><span class="pill info">Visit booked Tue 15 Dec</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">Mammo 1 · Hologic 3Dimensions</b></td><td>Rm 205</td><td><span class="pill warn">Open follow-up</span></td><td>17 Mar 2027</td><td><span class="muted">None</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">MR 1 · GE SIGNA Explorer 1.5T</b></td><td>Rm 120</td><td><span class="pill warn">Due in 12 days</span></td><td>20 Dec 2026</td><td><span class="pill info">Visit booked Tue 15 Dec</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">NM 1 · Siemens Symbia Intevo</b></td><td>Rm 140</td><td><span class="pill warn">Due in 26 days</span></td><td>3 Jan 2027</td><td><span class="muted">None</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">CT 1 · GE Revolution EVO</b></td><td>Rm 112</td><td><span class="pill ok">Up to date</span></td><td>24 Nov 2027</td><td><span class="muted">None</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">X-ray 1 · Carestream DRX-Evolution</b></td><td>Rm 101</td><td><span class="pill warn">Open follow-up</span></td><td>14 Jun 2027</td><td><span class="muted">None</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">X-ray 2 · Fujifilm FDR Visionary</b></td><td>Rm 102</td><td><span class="pill ok">Up to date</span></td><td>2 Jul 2027</td><td><span class="muted">None</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">Fluoro 1 · Siemens Luminos dRF Max</b></td><td>Rm 110</td><td><span class="pill ok">Up to date</span></td><td>9 Aug 2027</td><td><span class="muted">None</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">US 1 · GE LOGIQ E10</b></td><td>Rm 130</td><td><span class="pill ok">Up to date</span></td><td>21 Sep 2027</td><td><span class="muted">None</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr></tbody></table></div>
+          <div class="inset small muted">Dana's sidebar shows Client Dashboard, Client Report Viewer and Daily QC, because her account can enter Daily QC.</div>
+        </div>
+        <div class="col" style="width:400px;flex:none"><div class="panel" style="flex:none">
+  <div class="panel-head"><h3 class="panel-title">Waiting on you</h3><span class="pill neutral plain">4</span><span class="meta">Things only your site can do</span></div>
+  <div class="list-item"><span class="pill warn">Answer</span><div class="grow"><div class="title">Mammo 1 · Compression force display reads 18% high</div><div class="sub">Follow-up from ACR Mammography annual, 17 Nov · Major</div></div><button class="btn sm" style="opacity:.5" title="Preview only">Respond</button></div>
+  <div class="list-item"><span class="pill info">Confirm</span><div class="grow"><div class="title">CT 1 · ACR CT annual report</div><div class="sub">Sent to you on 2 Dec · not acknowledged yet</div></div><button class="btn sm" style="opacity:.5" title="Preview only">Acknowledge</button></div>
+  <div class="list-item"><span class="pill warn">Answer</span><div class="grow"><div class="title">X-ray 1 · Light field misaligned by 2.5 cm</div><div class="sub">Follow-up from Radiographic annual, 14 Jun · Minor</div></div><button class="btn sm" style="opacity:.5" title="Preview only">Respond</button></div>
+  <div class="list-item"><span class="pill info">Today</span><div class="grow"><div class="title">Daily QC: 5 of 12 checks done</div><div class="sub">7 checks still due today on CT 1, CT 2 and Mammo 1</div></div><button class="btn sm" style="opacity:.5" title="Preview only">Open Daily QC</button></div>
+</div><div class="card" style="flex:none;display:flex;flex-direction:column;gap:8px">
+  <div class="cap">Next visit</div>
+  <div style="display:flex;gap:12px;align-items:center"><div class="inset" style="text-align:center;padding:6px 12px"><div class="small muted">Tue</div><div style="font-size:20px;font-weight:650;line-height:1">15</div><div class="small muted">Dec</div></div>
+  <div><div style="font-weight:600">Annual tests, 2 units</div><div class="small muted">CT 2 (Rm 114), MR 1 (Rm 120)</div><div class="small muted">Your physicist: Zack T.</div></div></div>
+</div><div class="card" style="flex:none;display:flex;flex-direction:column;gap:8px">
+  <div class="cap">Your requests</div>
+  <div style="display:flex;gap:8px;align-items:center"><div class="grow"><div style="font-weight:550">Retest of CT 2</div><div class="small muted">Sent 2 Dec · preferred 10 to 18 Dec</div></div><span class="pill info">Waiting for your physicist</span></div>
+</div></div>
+      </div>
+    </div>
+  </main>
+<div class="menu" style="left:400px;top:108px;width:330px">
+<div class="cap" style="padding:4px 10px">Preview as a client account</div>
+<div class="hl"><b>Dana Ortiz</b><span class="muted small" style="margin-left:auto">Cedar Ridge Imaging</span></div>
+<div>Priya Shah<span class="muted small" style="margin-left:auto">Providence Imaging Center</span></div>
+<div>Tom Becker<span class="muted small" style="margin-left:auto">North Valley Hospital + 2</span></div>
+<hr><div>All sites (no client view)</div></div>
+<span class="annot" style="left:680px;top:64px">10</span><span class="annot" style="left:1490px;top:56px">1</span><span class="annot" style="left:1150px;top:300px">5</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">10</span><span><b>CDB-10</b> Preview as: pick any client account; the page shows its sites and to-dos with actions disabled (tooltip Preview only).</span></div>
+  <div><span class="annot">1</span><span><b>CDB-01</b> The same header and button order as the client sees, so support calls can follow the client's screen.</span></div>
+  <div><span class="annot">5</span><span><b>CDB-05</b> The units list is one virtualised list; preview uses the same read as the client, nothing extra.</span></div>
+</div>
+</body></html>

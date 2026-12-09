@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Daily QC · Mockup 3: Review state and a rejected value</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.ic2{display:inline-flex;color:var(--muted)}
+.rowend{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.t td:last-child{max-width:none;overflow:visible}
+.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:11px}
+.qrow{display:grid;grid-template-columns:1fr 120px 150px 190px;gap:12px;align-items:center;padding:7px 14px;border-bottom:1px solid var(--border-soft)}
+.qrow.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.qrow .nm{font-weight:550}.qrow .ds{font-size:10.5px;color:var(--muted)}
+.ugrp{display:flex;gap:8px;align-items:center;padding:7px 14px;background:var(--inset);border-bottom:1px solid var(--border-soft);font-weight:600;font-size:11.5px}
+.val{white-space:nowrap;overflow:hidden;height:26px;border:1px solid var(--outline);border-radius:var(--r-md);background:var(--card);display:flex;align-items:center;padding:0 8px;font-size:11.5px;color:var(--muted)}
+.val.focus{outline:2px solid var(--focus);outline-offset:1px;color:var(--fg)}
+.val.done{border-color:var(--border-soft);background:var(--inset);color:var(--fg)}
+.cell{width:22px;height:22px;border-radius:4px;display:grid;place-items:center;font-size:11px;font-weight:700;position:relative}
+.cell.ok{background:var(--ok-bg);color:var(--ok-fg)}.cell.bad{background:var(--bad-bg);color:var(--bad-fg)}.cell.warn{background:var(--warn-bg);color:var(--warn-fg)}
+.cell.info{background:var(--info-bg);color:var(--info-fg);border:1px dashed var(--info)}.cell.none{color:var(--muted)}.cell.off{background:var(--raised)}
+.cell.rev::after{content:"";position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;background:var(--info);box-shadow:0 0 0 1.5px var(--card)}
+.narrow .qrow{grid-template-columns:1fr 100px 110px 130px}
+.big .cell{width:26px;height:26px}.big td{padding-top:8px;padding-bottom:8px}
+.cell.today{outline:2px solid var(--primary);outline-offset:1px}
+
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Daily QC · Mockup 3: Review state and a rejected value</h1>
+  <p>The review decision is visible where the technologist works: a banner for a rejected value with its note and Record it again, and pills for Waiting for review, Reviewed and Rejected on every record.</p>
+  <p class="implements">Implements: <b>DQC-06</b>, <b>DQC-08</b>, <b>DQC-05</b> · Standards: <b>S7 feedback (inline banner)</b>, <b>S5 status pills</b>, <b>S3 one list style</b>, <b>S6 tabs</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></span>Client Dashboard<span class="count">4</span></div>
+<div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span>Client Report Viewer</div>
+<div class="nav active"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/></svg></span>Daily QC<span class="count">7</span></div>
+
+    <div class="account"><div class="avatar">DO</div><div><b>Dana Ortiz</b><div class="muted small">Client · Cedar Ridge Imaging</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>My site</span><span class="sep">/</span><span>Cedar Ridge Imaging</span><span class="sep">/</span><b>Daily QC</b></div>
+      <div class="search">⌕ Search your units, reports and checks… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Daily QC <span class="scope">Cedar Ridge Imaging ▾</span></h2><div class="page-lead">Your recorded values and what your medical physicist decided about them.</div></div>
+        <div class="page-actions"><button class="btn ghost" title="More">⋯</button><button class="btn">View last 4 weeks</button><button class="btn primary">Start today's checks <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="banner bad"><span class="grow"><b>Your physicist rejected CT number of water on CT 2 (Mon 7 Dec, 12.1 HU):</b> "Phantom not centred. Please re-centre and scan again." Zack T., 8 Dec 9:10</span><button class="btn sm">Record it again</button></div>
+      <div class="tabs"><span class="">Today <span class=n>7</span></span><span class="">Last 4 weeks</span><span class="on">My records <span class=n>3</span></span><span class="">On-time rate</span><span class="">Rooms</span></div>
+      <div class="row" style="flex:1">
+        <div class="panel" style="width:420px;flex:none"><div class="panel-head"><h3 class="panel-title">My records</h3><span class="meta">Last 7 days</span></div>
+<div class="list-item sel"><div class="grow"><div class="title">CT 2 · CT number of water</div><div class="sub">Mon 7 Dec · 12.1 HU</div></div><span class="pill bad">Rejected</span></div>
+<div class="list-item"><div class="grow"><div class="title">CT 2 · CT number of water</div><div class="sub">Fri 4 Dec · 1.4 HU · by Lee Park</div></div><span class="pill info">Waiting for review</span></div>
+<div class="list-item"><div class="grow"><div class="title">Mammo 1 · Phantom image score</div><div class="sub">Wed 2 Dec · 5 / 4 / 4</div></div><span class="pill info">Waiting for review</span></div>
+<div class="list-item"><div class="grow"><div class="title">CT 1 · Noise in water</div><div class="sub">Thu 3 Dec · 4.7 HU</div></div><span class="pill ok">Reviewed</span></div>
+<div class="list-item"><div class="grow"><div class="title">CT 1 · CT number of water</div><div class="sub">Thu 3 Dec · 0.4 HU</div></div><span class="pill ok">Reviewed</span></div>
+<div class="list-item"><div class="grow"><div class="title">Mammo 1 · Monitor cleaning and check</div><div class="sub">Thu 3 Dec · Logged</div></div><span class="pill ok">Reviewed</span></div>
+<div class="list-item"><div class="grow"><div class="title">X-ray 1 · Detector check</div><div class="sub">Wed 2 Dec · Logged</div></div><span class="pill ok">Reviewed</span></div>
+<div class="list-item"><div class="grow"><div class="title">CT 2 · Noise in water</div><div class="sub">Wed 2 Dec · 5.1 HU</div></div><span class="pill ok">Reviewed</span></div>
+<div class="list-item"><div class="grow"><div class="title">US 1 · Probe and cable check</div><div class="sub">Tue 1 Dec · Logged</div></div><span class="pill ok">Reviewed</span></div>
+</div>
+        <div class="panel grow"><div class="panel-head"><div><h3 class="panel-title">CT number of water</h3><div class="meta">CT 2 · Siemens SOMATOM go.Up · Rm 114 · daily, Mon to Fri · allowed -7 to 7 HU</div></div></div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px"><div class="cap">Last 12 values</div><svg width="100%" height="140" viewBox="0 0 860 140"><rect x="0" y="32" width="860" height="56" fill="var(--ok-bg)"/><line x1="0" x2="860" y1="32" y2="32" stroke="var(--outline)" stroke-dasharray="4 3"/><line x1="0" x2="860" y1="88" y2="88" stroke="var(--outline)" stroke-dasharray="4 3"/><polyline fill="none" stroke="var(--primary)" stroke-width="2" points="40,58 112,59 184,63 256,56 328,58 400,57 472,56 544,58 616,61 688,56 760,54 832,12"/><circle cx="40" cy="58" r="3" fill="var(--primary)"/><circle cx="112" cy="59" r="3" fill="var(--primary)"/><circle cx="184" cy="63" r="3" fill="var(--primary)"/><circle cx="256" cy="56" r="3" fill="var(--primary)"/><circle cx="328" cy="58" r="3" fill="var(--primary)"/><circle cx="400" cy="57" r="3" fill="var(--primary)"/><circle cx="472" cy="56" r="3" fill="var(--primary)"/><circle cx="544" cy="58" r="3" fill="var(--primary)"/><circle cx="616" cy="61" r="3" fill="var(--primary)"/><circle cx="688" cy="56" r="3" fill="var(--primary)"/><circle cx="760" cy="54" r="3" fill="var(--primary)"/><circle cx="832" cy="12" r="5" fill="var(--bad)"/><text x="772" y="10" font-size="11" fill="var(--bad-fg)">12.1 HU</text><text x="4" y="28" font-size="10" fill="var(--muted)">7 HU</text><text x="4" y="100" font-size="10" fill="var(--muted)">-7 HU</text></svg><table class="t"><thead><tr><th>Date</th><th>Value</th><th>Result</th><th>Review</th><th>By</th></tr></thead><tbody>
+<tr class="sel"><td>Mon 7 Dec</td><td class="num">12.1 HU</td><td><span class="pill bad">Outside range</span></td><td><span class="pill bad">Rejected: phantom not centred</span></td><td>Dana Ortiz</td></tr>
+<tr><td>Fri 4 Dec</td><td class="num">1.4 HU</td><td><span class="pill ok">Done</span></td><td><span class="pill info">Waiting for review</span></td><td>Lee Park</td></tr>
+<tr><td>Thu 3 Dec</td><td class="num">0.9 HU</td><td><span class="pill ok">Done</span></td><td><span class="pill ok">Reviewed 4 Dec</span></td><td>Dana Ortiz</td></tr>
+<tr><td>Wed 2 Dec</td><td class="num">-0.3 HU</td><td><span class="pill ok">Done</span></td><td><span class="pill ok">Reviewed 4 Dec</span></td><td>Dana Ortiz</td></tr>
+<tr><td>Tue 1 Dec</td><td class="num">0.5 HU</td><td><span class="pill ok">Done</span></td><td><span class="pill ok">Reviewed 4 Dec</span></td><td>Lee Park</td></tr>
+<tr><td>Mon 30 Nov</td><td class="num">1.1 HU</td><td><span class="pill ok">Done</span></td><td><span class="pill ok">Reviewed 1 Dec</span></td><td>Dana Ortiz</td></tr>
+<tr><td>Fri 27 Nov</td><td class="num">0.7 HU</td><td><span class="pill ok">Done</span></td><td><span class="pill ok">Reviewed 30 Nov</span></td><td>Lee Park</td></tr>
+<tr><td>Thu 26 Nov</td><td>–</td><td><span class="pill neutral">No record</span></td><td><span class="muted">Holiday, unit closed</span></td><td></td></tr>
+<tr><td>Wed 25 Nov</td><td class="num">0.4 HU</td><td><span class="pill ok">Done</span></td><td><span class="pill ok">Reviewed 30 Nov</span></td><td>Dana Ortiz</td></tr>
+</tbody></table></div></div>
+      </div>
+    </div>
+  </main>
+
+<span class="annot" style="left:236px;top:106px">6</span><span class="annot" style="left:640px;top:236px">6</span><span class="annot" style="left:1180px;top:420px">8</span><span class="annot" style="left:660px;top:88px">5</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">6</span><span><b>DQC-06</b> Rejected banner with the physicist's note and Record it again; My records tab lists each record with Waiting for review, Reviewed or Rejected.</span></div>
+  <div><span class="annot">8</span><span><b>DQC-08</b> Outside range is red, a review waiting is blue; history rows use the same pills as the Today list.</span></div>
+  <div><span class="annot">5</span><span><b>DQC-05</b> Plain lead and labels: allowed range, My records, Waiting for review.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Equipment Manager &#183; Mockup 4: Hand-off: Start Test from the register runs in the hub</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.tick{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;vertical-align:middle;background:var(--card)}
+.tick.on{background:var(--primary);border-color:var(--primary);position:relative}
+.tick.on::after{content:"";position:absolute;left:3px;top:0px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.t td.c,.t th.c{width:28px;padding-right:0}
+.site-row td{background:var(--inset);font-weight:600;font-size:11px;color:var(--fg-lead)}
+.bulkbar{display:flex;gap:8px;align-items:center;background:var(--primary-10);border:1px solid var(--primary);border-radius:var(--r-lg);padding:6px 10px}
+.summary{font-size:11px;color:var(--muted)}
+.rowact{display:inline-flex;gap:6px}
+.lines div{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.lines div:last-child{border-bottom:0}.lines .when{margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:11.5px}.facts span{color:var(--muted)}
+.return{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;background:var(--info-bg);color:var(--info-fg);font-size:11px;font-weight:600;border:1px solid var(--info)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Equipment Manager &#183; Mockup 4: Hand-off: Start Test from the register runs in the hub</h1>
+  <p>A register row's Start Test hands the unit to the Site Workspace, where the test runs in place with a return chip to the register. The testing screen builds only the section on screen and has the standard footer order, with Export PDF moved into the overflow menu.</p>
+  <p class="implements">Implements: <b>EQM-03</b>, <b>EQM-04</b>, <b>EQM-07</b>, <b>EQM-08</b> &#183; Standards: <b>S1 page header</b>, <b>S6 tabs</b>, <b>S7 feedback</b>, <b>S9 hand-off to the hub</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub active"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Site Workspace</span><span class="sep">/</span><span>North Valley Hospital</span><span class="sep">/</span><span>CT 1</span><span class="sep">/</span><b>Test</b></div>
+      <div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+<div style="display:flex;align-items:center;gap:10px"><span class="return"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Back to Equipment Manager &#183; CT &#183; Due in 30 days &#183; 10</span><span class="muted small">Started from a register row with Start Test. Closing the test brings you back to the register as you left it.</span></div>
+<div class="page-header">
+  <div class="titles">
+    <div class="small muted"><a style="color:var(--primary);font-weight:600">North Valley Hospital</a> / CT 1 &#183; GE Revolution CT / Test</div>
+    <h2 class="page-title">ACR CT annual &#183; 2026-12-08 <span class="pill info">Draft</span></h2>
+    <div class="page-lead">Physicist Priya R. &#183; Test equipment: CT dose phantom + 100 mm chamber, ACR 464 phantom</div>
+  </div>
+  <div class="page-actions"><button class="btn ghost" title="Export PDF, View suite, Copy previous readings">&#8943;</button><button class="btn">Images (2)</button><button class="btn">Data &#9662;</button></div>
+</div>
+<div class="tabs"><span>Data Entry <span class="n">4</span></span><span>Alignment <span class="n">3 / 3</span></span><span class="on">CT number and noise <span class="n">3 / 4</span></span><span>Resolution <span class="n">0 / 3</span></span><span>Dose <span class="n">0 / 6</span></span><span>Walkthrough</span><span>Summary</span><span>Test equipment</span></div>
+<div class="row" style="flex:1">
+  <div class="col grow" style="gap:8px"><div class="inset" style="display:grid;grid-template-columns:1fr 150px 120px 80px;gap:10px;align-items:center">
+  <div><b style="font-weight:600">CT number of water (HU)</b><div class="muted small">Previous 1.4</div></div>
+  <div class="input" style="min-width:0;color:var(--fg)">0.8</div><div class="small muted">Limit &#177; 5</div><span class="pill ok" style="justify-self:start">Pass</span></div><div class="inset" style="display:grid;grid-template-columns:1fr 150px 120px 80px;gap:10px;align-items:center">
+  <div><b style="font-weight:600">CT number uniformity, max difference (HU)</b><div class="muted small">Previous 2.6</div></div>
+  <div class="input" style="min-width:0;color:var(--fg)">3.1</div><div class="small muted">Limit &#8804; 5</div><span class="pill ok" style="justify-self:start">Pass</span></div><div class="inset" style="display:grid;grid-template-columns:1fr 150px 120px 80px;gap:10px;align-items:center">
+  <div><b style="font-weight:600">Noise, centre ROI SD (HU)</b><div class="muted small">Previous 6.10</div></div>
+  <div class="input" style="min-width:0;color:var(--fg)">6.42</div><div class="small muted">Limit &#177; 10 % of 6.1</div><span class="pill ok" style="justify-self:start">Pass</span></div><div class="inset" style="display:grid;grid-template-columns:1fr 150px 120px 80px;gap:10px;align-items:center">
+  <div><b style="font-weight:600">Artefacts (P, F or N)</b><div class="muted small">Previous P</div></div>
+  <div class="input focus" style="min-width:0;color:var(--fg)">P, F or N</div><div class="small muted">Limit none</div><span class="pill neutral" style="justify-self:start">To do</span></div>
+    <div class="panel"><div class="panel-head"><h3 class="panel-title">CT number of water over time</h3><span class="meta">this unit, last 5 tests, limits dashed</span></div>
+      <div class="panel-body" style="padding:6px 14px"><svg width="100%" height="120" viewBox="0 0 900 120" preserveAspectRatio="none">
+        <line x1="0" y1="20" x2="900" y2="20" stroke="var(--outline)" stroke-dasharray="4 4"/><line x1="0" y1="100" x2="900" y2="100" stroke="var(--outline)" stroke-dasharray="4 4"/>
+        <polyline fill="none" stroke="var(--primary)" stroke-width="2" points="40,62 240,55 440,66 640,49 860,57"/>
+        <circle cx="860" cy="57" r="4" fill="var(--primary)"/></svg></div></div>
+  </div>
+  <div class="col" style="width:290px;flex:none">
+  <div class="panel">
+    <div class="panel-head"><h3 class="panel-title">Built on demand</h3></div>
+    <div class="panel-body lines">
+      <div>CT number and noise<span class="when"><span class="pill ok plain">On screen</span></span></div>
+      <div>Alignment, Resolution, Dose<span class="when">When opened</span></div>
+      <div>Walkthrough (31 steps)<span class="when">When opened</span></div>
+      <div>Summary (31 rows)<span class="when">When opened</span></div>
+      <div>Images, Test equipment<span class="when">When opened</span></div>
+    </div>
+    <div class="small muted" style="padding:0 14px 12px">The first reading can be typed before the other sections exist. Long lists inside a section are virtualised.</div>
+  </div>
+  <div class="panel"><div class="panel-head"><h3 class="panel-title">CT 1 &#183; this unit</h3><span class="pill bad">Overdue 69 days</span></div>
+    <div class="panel-body lines">
+      <div><span class="pill bad">Critical</span>Table height indicator off by 4 mm<span class="when">2025-09-30</span></div>
+      <div><span class="pill warn">Minor</span>Laser drift at 12 o&#8217;clock<span class="when">2025-09-30</span></div>
+      <div><span class="pill warn">Open</span>Service call: GE, detector module<span class="when">2026-11-26</span></div>
+    </div>
+    <div class="small muted" style="padding:0 14px 12px">Open follow-ups and service calls stay beside the test, so a failed item can be linked without leaving the hub.</div>
+  </div>
+  </div>
+</div>
+<div class="card" style="display:flex;align-items:center;gap:8px;padding:10px 14px">
+  <span class="small muted">12 of 31 done &#183; Draft saved 10:42</span><span style="flex:1"></span>
+  <button class="btn">Close <span class="kbd">Esc</span></button><button class="btn">Save Draft <span class="kbd">Ctrl S</span></button><button class="btn primary">Complete <span class="kbd">Ctrl Enter</span></button>
+</div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:226px;top:54px">3</span>
+  <span class="annot" style="left:516px;top:98px">4</span>
+  <span class="annot" style="left:1556px;top:216px">7</span>
+  <span class="annot" style="left:1556px;top:834px">8</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">3</span><span><b>EQM-03</b> The register hands the unit to the hub; the return chip restores the register's filters and place.</span></div>
+  <div><span class="annot">4</span><span><b>EQM-04</b> The testing screen no longer opens over the Equipment Manager: it runs inside the Site Workspace, under the unit's crumb.</span></div>
+  <div><span class="annot">7</span><span><b>EQM-07</b> Only the section on screen is built; Walkthrough, Summary, Images and the other sections build the first time they are opened.</span></div>
+  <div><span class="annot">8</span><span><b>EQM-08</b> One footer order: status on the left, Close, Save Draft, then Complete as the one primary. Export PDF is in the overflow menu.</span></div>
+</div>
+</body></html>

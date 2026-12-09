@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sim Rad · Mockup 2: Simulated unit in a side sheet</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.thumb{width:34px;height:34px}
+.t td{vertical-align:middle}
+.prev-img{background:#0b0f10;border-radius:var(--r-lg);height:230px;display:grid;place-items:center;position:relative}
+.prev-img .pill{position:absolute;left:10px;top:10px}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:11.5px}
+.facts span:nth-child(odd){color:var(--muted)}
+.rowact{display:inline-flex;gap:4px}
+.foot{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--border-soft);font-size:11px;color:var(--muted)}
+.ribbon{display:flex;gap:18px;align-items:flex-end;padding:8px 12px}
+.ribbon .grp{display:flex;flex-direction:column;gap:4px}
+.ribbon .grp .cap{font-size:9.5px}
+.ribbon .grp div{display:flex;gap:4px}
+.vline{width:1px;align-self:stretch;background:var(--border-soft)}
+.viewer{background:#0b0f10;border-radius:var(--r-lg);position:relative;display:grid;place-items:center;flex:1;min-height:0}
+.viewer .ov{position:absolute;color:#c9d2d3;font-family:var(--mono);font-size:10px}
+.stages{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.stage{display:flex;flex-direction:column;gap:3px;border:1px solid var(--border);border-radius:var(--r-md);padding:5px 8px;background:var(--card);font-size:11px;min-width:112px}
+.stage.cur{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.verdict td:last-child{text-align:right}
+.side .tabs span{padding:7px 8px;white-space:nowrap}
+.side .t td,.side .t th{padding:6px 7px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Sim Rad · Mockup 2: Simulated unit in a side sheet</h1>
+  <p>Editing a simulated unit moves out of a modal dialog into the shared side sheet: the list stays visible, the sheet says which studies the change reaches, and Save and Cancel sit in its footer with their keys.</p>
+  <p class="implements">Implements: <b>SRD-05</b>, <b>SRD-02</b> · Standards: <b>S3 one list style</b>, <b>S4 side sheet</b>, <b>S5 status pills</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav active"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div class="crumbs"><span>Education</span><span class="sep">/</span><span>Sim Rad</span><span class="sep">/</span><b>Simulated Units</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">Sim Rad</h2><div class="page-lead">Image synthetic phantoms on simulated units. Every image it makes is marked SIMULATED.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Settings</button><button class="btn primary">+ New Simulated Unit <span class="kbd">Ctrl N</span></button></div></div><div class="tabs"><span class="">Studies <span class="n">42</span></span><span class="">Phantoms <span class="n">9</span></span><span class="on">Simulated Units <span class="n">6</span></span><span class="">Scanner <span class="pill info">1 running</span></span></div><div class="filterbar"><div class="input" style="min-width:260px">⌕ Search simulated units <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip">Built-in 3</span><span class="chip">Mine 3</span><span class="chip">CT</span></div>
+<div class="panel" style="width:900px"><table class="t"><thead><tr><th>Simulated unit</th><th>Detector</th><th>Tube voltage</th><th>Source</th><th class="num">Studies</th><th></th></tr></thead><tbody><tr class=""><td><b>Sim go.Top 64</b></td><td>CT · 64 × 0.6 mm</td><td>70 to 140 kV</td><td><span class="pill neutral">Built-in</span></td><td class="num">12</td><td style="text-align:right;width:130px"></td></tr><tr class=""><td><b>Sim go.Up 32</b></td><td>CT · 32 × 0.7 mm</td><td>80 to 130 kV</td><td><span class="pill neutral">Built-in</span></td><td class="num">3</td><td style="text-align:right;width:130px"></td></tr><tr class=""><td><b>Sim wide-cone 256</b></td><td>CT · 256 × 0.625 mm</td><td>70 to 140 kV</td><td><span class="pill neutral">Built-in</span></td><td class="num">0</td><td style="text-align:right;width:130px"></td></tr><tr class="sel"><td><b>Teaching CT · wide bowtie</b></td><td>CT · 64 × 0.6 mm</td><td>80 to 140 kV</td><td><span class="pill info">Mine</span></td><td class="num">6</td><td style="text-align:right;width:130px"><span class="rowact"><button class="btn sm">Edit <span class="kbd">F2</span></button><button class="btn sm ghost">⋯</button></span></td></tr><tr class=""><td><b>Teaching CT · no grid</b></td><td>CT · 64 × 0.6 mm</td><td>80 to 140 kV</td><td><span class="pill info">Mine</span></td><td class="num">2</td><td style="text-align:right;width:130px"></td></tr><tr class=""><td><b>Low-dose demo unit</b></td><td>CT · 32 × 0.7 mm</td><td>70 to 120 kV</td><td><span class="pill info">Mine</span></td><td class="num">1</td><td style="text-align:right;width:130px"></td></tr></tbody></table></div>
+    </div>
+  </main>
+  <div class="sheet" style="width:470px"><div class="sheet-head"><div><div class="cap">Edit simulated unit</div><b style="font-size:14px">Teaching CT · wide bowtie</b></div><span class="pill info" style="margin-left:auto">Mine</span><button class="btn ghost sm">✕ <span class="kbd">Esc</span></button></div>
+<div class="sheet-body">
+<div class="banner info">Used by 6 studies. The 4 Drafts pick up this change; the 2 acquired studies keep the unit as it ran.</div>
+<div class="tabs"><span class="on">CT parameters</span><span>Physics defaults</span></div>
+<div class="field"><label>Name</label><div class="input">Teaching CT · wide bowtie</div></div>
+<div class="cap">Technique</div>
+<div class="grid g3"><div class="field"><label>Lowest kV</label><div class="input">80</div></div><div class="field"><label>Highest kV</label><div class="input">140</div></div><div class="field"><label>Rotation time (s)</label><div class="input">0.5</div></div></div>
+<div class="cap">Geometry</div>
+<div class="grid g3"><div class="field"><label>Source to isocentre (mm)</label><div class="input">595</div></div><div class="field"><label>Source to detector (mm)</label><div class="input">1085.6</div></div><div class="field"><label>Fan angle (°)</label><div class="input">50</div></div></div>
+<div class="cap">Detector and filtration</div>
+<div class="grid g2"><div class="field"><label>Rows × width</label><div class="input">64 × 0.6 mm</div></div><div class="field"><label>Bowtie filter</label><div class="select">Wide (body)</div></div>
+<div class="field err"><label>Added aluminium (mm)</label><div class="input">14</div><div class="help">Use 0 to 12 mm: the spectrum model is set up for that range.</div></div><div class="field"><label>Anti-scatter grid</label><div class="select">Off</div></div></div>
+</div>
+<div class="sheet-foot"><span class="muted small" style="margin-right:auto">1 problem to fix</span><button class="btn">Cancel</button><button class="btn primary">Save <span class="kbd">Ctrl S</span></button></div></div>
+  <span class="annot" style="left:1108px;top:18px">5</span>
+  <span class="annot" style="left:1108px;top:92px">5</span>
+  <span class="annot" style="left:1086px;top:340px">2</span>
+  <span class="annot" style="left:1372px;top:862px">5</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">5</span><span><b>SRD-05</b> Side sheet instead of the modal dialog: the list stays in view, the banner says which studies the change reaches, Save (Ctrl+S) and Cancel (Esc) in the footer, errors under the field.</span></div>
+  <div><span class="annot">2</span><span><b>SRD-02</b> Edit (F2) and ⋯ at the end of the selected row; built-ins show a Built-in pill and offer Edit a Copy.</span></div>
+</div>
+</body></html>

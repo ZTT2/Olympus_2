@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Resources · Mockup 5: Linked units and the hub hand-off</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.kv{display:grid;grid-template-columns:170px 1fr;gap:5px 12px;font-size:11.5px}.kv .k{color:var(--muted)}
+.tree .list-item{padding:5px 12px}.tree .ind1{padding-left:26px}.tree .ind2{padding-left:40px}
+.doc{background:var(--card);border:1px solid var(--border);box-shadow:0 2px 8px #0001;margin:0 auto;padding:36px 44px;display:flex;flex-direction:column;gap:7px}
+.ln{height:7px;background:var(--border-soft);border-radius:3px}
+.strip .pg{width:74px;height:96px;border:1px solid var(--border);background:var(--card);border-radius:3px;padding:8px 7px;display:flex;flex-direction:column;gap:4px}
+.strip .pg.on{outline:2px solid var(--primary)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;flex:none}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Resources · Mockup 5: Linked units and the hub hand-off</h1>
+  <p>The site filter becomes the standard scope chip. A model's linked units are grouped by site with each unit's due status, and each site opens in the Site Workspace. Documents for the model use the same Read action and keys as every list.</p>
+  <p class="implements">Implements: <b>RES-09</b>, <b>RES-10</b>, <b>RES-08</b> · Standards: <b>S8 site context</b>, <b>S9 hub hand-off</b>, <b>S5 status pills</b>, <b>S6 tabs</b>, <b>S3 one list style</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav active"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside>
+  <main class="main">
+<div class="topbar"><div class="crumbs"><span>Physics tools</span><span class="sep">/</span><b>Resources</b></div><div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">Resources <span class="scope">All sites</span></h2><div class="page-lead">Reference models, part catalogues and documents that units are checked against.</div></div>
+<div class="page-actions"><button class="btn ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Import&#8230;</button><span class="split-btn"><button class="btn primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Add reference model <span class="kbd">Ctrl N</span></button><button class="btn primary"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></span></div></div><div class="tabs"><span class="">X-Ray <span class="n">214</span></span><span class="">Fluoroscopy <span class="n">62</span></span><span class="on">CT <span class="n">148</span></span><span class="">MRI <span class="n">121</span></span><span class="">Ultrasound <span class="n">96</span></span><span class="">Mammography <span class="n">58</span></span><span class="">Nuclear Medicine <span class="n">74</span></span><span class="">General <span class="n">31</span></span></div><div class="filterbar"><div class="input" style="min-width:280px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> Search the library<span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip on">Reference models <span class="x">&#215;</span></span><span class="chip on">Siemens <span class="x">&#215;</span></span><span class="chip">Product line <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span><span class="chip">Type <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span><span class="chip">Needs specs <span class="pill neutral plain" style="padding:0 6px">112</span></span><button class="btn sm ghost">Clear all</button><span style="margin-left:auto" class="small muted">38 models</span><span class="seg"><span class="on">Library</span><span>Simple</span></span></div>
+<div class="row grow" style="min-height:0">
+ <div class="panel" style="width:450px;flex:none"><table class="t"><thead><tr><th>Make and model</th><th class="num">Linked units</th><th>Specifications</th><th></th></tr></thead><tbody><tr class="sel"><td><b style="font-weight:550">Siemens SOMATOM go.Up</b></td><td class="num">4 units</td><td><span class="pill warn">Partly filled 9/14</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM go.Top</b></td><td class="num">1 unit</td><td><span class="pill ok">Complete</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM Definition AS+</b></td><td class="num">2 units</td><td><span class="pill warn">Partly filled 6/14</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM Drive</b></td><td class="num">0 units</td><td><span class="pill neutral">Specs empty</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM X.cite</b></td><td class="num">0 units</td><td><span class="pill neutral">Specs empty</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM Force</b></td><td class="num">1 unit</td><td><span class="pill ok">Complete</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM Perspective</b></td><td class="num">0 units</td><td><span class="pill warn">Name unconfirmed</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens Biograph Vision CT part</b></td><td class="num">1 unit</td><td><span class="pill warn">Partly filled 4/14</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM Emotion 16</b></td><td class="num">2 units</td><td><span class="pill ok">Complete</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM Edge Plus</b></td><td class="num">0 units</td><td><span class="pill neutral">Specs empty</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens SOMATOM Scope</b></td><td class="num">1 unit</td><td><span class="pill warn">Partly filled 8/14</span></td><td></td></tr><tr class=""><td><b style="font-weight:550">Siemens NAEOTOM Alpha</b></td><td class="num">0 units</td><td><span class="pill neutral">Specs empty</span></td><td></td></tr></tbody></table></div>
+ <div class="panel grow"><div class="panel-head"><div><div class="cap">CT &#183; Reference model</div><div class="panel-title">Siemens SOMATOM go.Up</div></div><div class="right"><span class="pill warn">Partly filled 9/14</span><button class="btn sm">Edit <span class="kbd">F2</span></button></div></div>
+ <div style="padding:0 14px"><div class="tabs"><span class="">Specifications</span><span class="">Averages <span class="n">12</span></span><span class="">Protocols <span class="n">4</span></span><span class="on">Linked units <span class="n">4</span></span></div></div>
+ <div class="row grow" style="min-height:0;padding:12px 14px;gap:14px"><div class="grow col" style="gap:0;border:1px solid var(--border-soft);border-radius:var(--r-lg);overflow:hidden"><div class="list-item" style="background:var(--inset)"><b class="small">Cedar Ridge Imaging</b><span class="sub">2 units</span><button class="btn sm ghost" style="margin-left:auto"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg> Open in Site Workspace</button></div><div class="list-item" style="padding-left:24px"><div class="grow"><div class="title">CT 2 &#183; Rm 114</div><div class="sub">SN 108233</div></div><span class="pill ok">Current &#183; due 2027-03-02</span></div><div class="list-item" style="padding-left:24px"><div class="grow"><div class="title">CT 1 &#183; Rm 112</div><div class="sub">SN 107954</div></div><span class="pill warn">Due in 12 days</span></div><div class="list-item" style="background:var(--inset)"><b class="small">Providence Imaging Center</b><span class="sub">1 unit</span><button class="btn sm ghost" style="margin-left:auto"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg> Open in Site Workspace</button></div><div class="list-item" style="padding-left:24px"><div class="grow"><div class="title">CT &#183; Main ED</div><div class="sub">SN 110021</div></div><span class="pill bad">Overdue 9 days</span></div><div class="list-item" style="background:var(--inset)"><b class="small">North Valley Hospital</b><span class="sub">1 unit</span><button class="btn sm ghost" style="margin-left:auto"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg> Open in Site Workspace</button></div><div class="list-item" style="padding-left:24px"><div class="grow"><div class="title">CT 3 &#183; Outpatient</div><div class="sub">SN 109387</div></div><span class="pill ok">Current &#183; due 2027-06-18</span></div></div>
+ <div class="col" style="width:330px;gap:6px"><div class="cap">Documents for this model</div><div style="border:1px solid var(--border-soft);border-radius:var(--r-lg);overflow:hidden"><div class="list-item sel"><span class="muted"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg></span><div class="grow"><div class="title">SOMATOM go. platform user manual</div><div class="sub">Manufacturer Manual &#183; 2024</div></div><button class="btn sm">Read <span class="kbd">Enter</span></button><button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="list-item"><span class="muted"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg></span><div class="grow"><div class="title">ACR CT QC Manual 2017</div><div class="sub">ACR Manual &#183; 2017</div></div></div><div class="list-item"><span class="muted"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg></span><div class="grow"><div class="title">SOMATOM go. acceptance test checklist</div><div class="sub">Form / Template &#183; 2023</div></div></div></div></div></div></div>
+</div>
+    </div>
+  </main>
+
+<span class="annot" style="left:412px;top:64px">09</span>
+<span class="annot" style="left:1216px;top:395px">09</span>
+<span class="annot" style="left:1000px;top:302px">10</span>
+<span class="annot" style="left:1555px;top:326px">08</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">09</span><span><b>RES-09</b> The site filter is the S8 scope chip; linked units are grouped by site with due status pills, and each site has Open in Site Workspace (S9).</span></div>
+<div><span class="annot">10</span><span><b>RES-10</b> Linked units is one of the model's S6 tabs, with its count, in both views.</span></div>
+<div><span class="annot">08</span><span><b>RES-08</b> Documents for the model: Read (Enter) at the row end, the rest in the row menu, the same names everywhere.</span></div>
+</div>
+</body></html>

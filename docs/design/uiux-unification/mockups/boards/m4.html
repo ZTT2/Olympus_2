@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Boards · Mockup 4: Archive as a table, and the New menu</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css"><style>
+.ctl{display:flex;gap:8px;align-items:center}
+.k{font-size:9.5px;font-weight:700;letter-spacing:.06em}
+.k.visit{color:var(--primary)} .k.retest{color:var(--info-fg)} .k.due{color:var(--warn-fg)} .k.task{color:var(--muted)}
+.kcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:8px 10px;display:flex;flex-direction:column;gap:4px;position:relative}
+.kcard .t1{font-weight:600;font-size:12px;line-height:1.3}
+.kcard .ln{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcard .ft{display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--muted)}
+.kcard .ft .avatar{margin-left:auto;width:20px;height:20px;font-size:9px}
+.kcard.sel{border-color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.kcard .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+.avatar.b{background:var(--info)} .avatar.c{background:var(--warn)}
+.colhead{display:flex;align-items:center;gap:6px;font-weight:600;font-size:12px;padding:0 2px}
+.colhead .n{font-weight:500;color:var(--muted);font-size:11px}
+.mini{font-size:10.5px;color:var(--muted)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;flex:none;vertical-align:middle}
+.cb.on{background:var(--primary);border-color:var(--primary);box-shadow:inset 0 0 0 2px var(--card)}
+.sec{display:flex;flex-direction:column;gap:8px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:11.5px}.kv .l{color:var(--muted)}
+
+.bwrap{display:flex;gap:var(--gap);flex:1;min-height:0}
+.tray{width:252px;flex:none}
+.tray .grp{padding:8px 12px 4px;display:flex;align-items:center;gap:6px}
+.titem{display:flex;gap:8px;align-items:flex-start;padding:6px 12px;border-bottom:1px solid var(--border-soft)}
+.titem .gr{color:var(--outline);margin-top:2px}
+.titem .tt{font-weight:550;font-size:11.5px} .titem .ss{font-size:10.5px;color:var(--muted)}
+.titem>div{min-width:0;flex:1}.titem .tt,.titem .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titem .pill{margin-left:auto;flex:none}
+.board{flex:1;min-width:0;display:flex;flex-direction:column}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--inset)}
+.lane{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:8px 12px 10px;border-bottom:1px solid var(--border-soft);align-content:start}
+.lane .lh{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+.lane .stack{display:flex;flex-direction:column;gap:7px}
+.lane.fold .lh{color:var(--fg-lead)}
+.drop{border:1.5px dashed var(--primary);background:var(--primary-10);border-radius:var(--r-lg);height:58px;display:grid;place-items:center;color:var(--primary);font-size:11px;font-weight:600}
+.plan{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.day{background:var(--card);border:1px solid var(--border);border-radius:var(--r-md);padding:6px 7px;display:flex;flex-direction:column;gap:4px;min-height:104px}
+.day.today{border-color:var(--primary);box-shadow:inset 0 2px 0 var(--primary)}
+.day.drop2{border:1.5px dashed var(--primary);background:var(--primary-10)}
+.day .dh{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600}
+.day .dh span{color:var(--muted);font-weight:500}
+.chipt{font-size:10px;border-radius:4px;padding:2px 5px;background:var(--inset);border:1px solid var(--border-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chipt b{font-weight:700;font-size:9px;letter-spacing:.04em;margin-right:3px}
+.chipt.v b{color:var(--primary)} .chipt.r b{color:var(--info-fg)} .chipt.d b{color:var(--warn-fg)} .chipt.t b{color:var(--muted)}
+.dragghost{opacity:.92;transform:rotate(-2deg);box-shadow:0 10px 24px #0003;position:absolute;width:228px;z-index:9}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Boards · Mockup 4: Archive as a table, and the New menu</h1>
+  <p>The Archive becomes the shared table with hover actions and a virtualised list, filtered by the same S2 bar. The primary New button splits into the kinds of planned work.</p>
+  <p class="implements">Implements: <b>BRD-07</b>, <b>BRD-02</b>, <b>BRD-01</b> · Standards: <b>S1 page header</b>, <b>S2 filter bar</b>, <b>S3 one list style</b>, <b>S5 status pills</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav active"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Work</span><span class="sep">/</span><b>Boards</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+  <div class="titles"><h2 class="page-title">Boards <span class="select" data-a="1">Board: Practice</span></h2><div class="page-lead">Plan visits, retests and tasks. Open a card to do the work in the Site Workspace.</div></div>
+  <div class="page-actions" data-a="1b"><button class="btn ghost" title="Edit columns, Close board, Add board, Reload (F5)">⋯</button><button class="btn">Approve 2</button>
+  <div class="split-btn" data-a="2b"><button class="btn primary">+ New task <span class="kbd">Ctrl N</span></button><button class="btn primary"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+</div><div class="tabs"><span class="">Board <span class="n">18</span></span><span class="">My tasks <span class="n">6</span></span><span class="">Unit pipeline <span class="n">11</span></span><span class="on">Archive</span></div>
+<div class="filterbar" data-a="7b">
+  <div class="input focus"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> <span style="color:var(--fg)">north valley</span><span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+  <span class="scope">All sites</span><span class="chip on">Kind: Retest, Visit <span class="x">✕</span></span><span class="chip on">Completed: last 90 days <span class="x">✕</span></span><span class="chip">Board: All <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="small muted">Clear all</span>
+  <div class="ctl" style="margin-left:auto"><span class="select"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg> Completed, newest</span></div>
+</div>
+<div class="panel" style="flex:1">
+  <table class="t"><thead><tr><th>Kind</th><th>Task</th><th>Board</th><th>Site · unit</th><th>Completed</th><th>By</th><th>Status</th><th class="num"></th></tr></thead><tbody><tr class=""><td><span class="k retest">RETEST</span></td><td><b style="font-weight:550">Retest detector uniformity</b></td><td>Practice</td><td>Cedar Ridge Imaging · DR 1</td><td>2 Dec 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">ZT</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k visit">VISIT</span></td><td><b style="font-weight:550">Annual visit: CT and MR</b></td><td>Practice</td><td>North Valley Hospital · 4 units</td><td>28 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">RM</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k due">TEST DUE</span></td><td><b style="font-weight:550">ACR CT annual</b></td><td>Practice</td><td>Providence Imaging Center · CT 1</td><td>26 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">ZT</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k task">TASK</span></td><td><b style="font-weight:550">Renew state registration</b></td><td>Admin</td><td>Cedar Ridge Imaging</td><td>24 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">AK</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class="sel"><td><span class="k retest">RETEST</span></td><td><b style="font-weight:550">Retest kVp accuracy</b></td><td>Practice</td><td>North Valley Hospital · RF 3</td><td>20 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">RM</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k visit">VISIT</span></td><td><b style="font-weight:550">Mammo semi-annual visit</b></td><td>Practice</td><td>Providence Imaging Center · 2 units</td><td>18 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">ZT</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k due">TEST DUE</span></td><td><b style="font-weight:550">ACR MR annual</b></td><td>Practice</td><td>Cedar Ridge Imaging · MR 1</td><td>12 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">ZT</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k task">TASK</span></td><td><b style="font-weight:550">Order new CTDI phantom</b></td><td>Admin</td><td>No site</td><td>10 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">AK</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k due">TEST DUE</span></td><td><b style="font-weight:550">Ultrasound annual</b></td><td>Practice</td><td>Cedar Ridge Imaging · US 2</td><td>6 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">RM</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k retest">RETEST</span></td><td><b style="font-weight:550">Retest AEC repeatability</b></td><td>Practice</td><td>North Valley Hospital · DR 2</td><td>3 Nov 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">ZT</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k visit">VISIT</span></td><td><b style="font-weight:550">Annual visit: fluoro rooms</b></td><td>Practice</td><td>North Valley Hospital · 3 units</td><td>30 Oct 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">RM</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k due">TEST DUE</span></td><td><b style="font-weight:550">ACR CT annual</b></td><td>Practice</td><td>North Valley Hospital · CT 1</td><td>27 Oct 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">ZT</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k task">TASK</span></td><td><b style="font-weight:550">Update shielding drawings</b></td><td>Admin</td><td>Providence Imaging Center</td><td>22 Oct 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">AK</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k due">TEST DUE</span></td><td><b style="font-weight:550">Dental pano annual</b></td><td>Practice</td><td>Cedar Ridge Imaging · PX 1</td><td>19 Oct 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">RM</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k retest">RETEST</span></td><td><b style="font-weight:550">Retest half-value layer</b></td><td>Practice</td><td>Providence Imaging Center · MG 2</td><td>15 Oct 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">ZT</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr><tr class=""><td><span class="k task">TASK</span></td><td><b style="font-weight:550">Collect dosimeter badges</b></td><td>Admin</td><td>North Valley Hospital</td><td>12 Oct 2026</td><td><span class="avatar" style="width:20px;height:20px;font-size:9px">AK</span></td><td><span class="pill ok">Approved</span></td><td class="num"><span class="rowact"><button class="btn sm">Open</button> <button class="btn sm ghost">Re-open</button></span></td></tr></tbody></table>
+  <div class="small muted" data-a="7" style="padding:8px 12px;margin-top:auto;border-top:1px solid var(--border-soft)">212 archived tasks · rows are created as you scroll · Enter opens, Ctrl+R re-opens (administrators)</div>
+</div>
+    </div>
+  </main>
+<div class="menu" style="right:22px;top:132px;width:250px" data-a="2">
+ <div class="hl">New task <span class="kbd">Ctrl N</span></div><div>New visit… <span class="muted small" style="margin-left:auto">site + units</span></div><div>New retest… <span class="muted small" style="margin-left:auto">from follow-ups</span></div><div>New test due… <span class="muted small" style="margin-left:auto">one unit</span></div><hr><div>Add board…</div></div>
+  <span class="annot" style="left:226px;top:839px">7</span>
+  <span class="annot" style="left:225px;top:164px">7b</span>
+  <span class="annot" style="left:1319px;top:123px">2</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">7</span><span><b>BRD-07</b> Archive is an S3 table in a virtualising list: rows are built as they scroll in; Open and Re-open appear on hover.</span></div>
+  <div><span class="annot">7b</span><span><b>BRD-07</b> Search is debounced (200 ms) and filters existing rows instead of rebuilding them; filters are removable chips.</span></div>
+  <div><span class="annot">2</span><span><b>BRD-02</b> New splits into Task, Visit, Retest and Test due, each with its own few fields; Add board lives here too (BRD-01).</span></div>
+</div>
+</body></html>

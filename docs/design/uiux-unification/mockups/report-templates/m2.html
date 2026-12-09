@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Report Templates · Mockup 2: Template list and one New template flow</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.frame{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:8px 12px}
+.frame .name{font-size:var(--fs-sub);font-weight:650}
+.frame .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.vsep{width:1px;height:20px;background:var(--border)}
+.pillbtn{cursor:default;border:1px solid transparent}
+.outline-row{display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.outline-row.grp{background:var(--inset);font-weight:600;font-size:11px;color:var(--fg-lead)}
+.outline-row.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.outline-row .pill{margin-left:auto}
+.mono{font-family:var(--mono);font-size:11px}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none;font-size:9px}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+
+.sheetpg{background:var(--card);border:1px solid var(--border);box-shadow:0 2px 10px #0001;width:430px;margin:0 auto;padding:22px 26px;display:flex;flex-direction:column;gap:8px}
+.blk{border:1px solid var(--border);border-radius:var(--r-md);padding:7px 10px;font-size:11px;display:flex;flex-direction:column;gap:3px;background:var(--card)}
+.blk.sel{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-10)}
+.blk .t1{display:flex;gap:6px;align-items:center}.blk .ty{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.zone{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-top:1px dashed var(--border);padding-top:4px}
+.ln{height:6px;background:var(--border-soft);border-radius:3px}
+.pal .list-item{padding:6px 12px;font-size:11.5px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Report Templates · Mockup 2: Template list and one New template flow</h1>
+  <p>Templates and their versions become one grouped list with state pills and where each version is used. New Template, New Draft From and Import merge into one New template sheet with a Start from choice, the same sheet Test Suites uses for New suite.</p>
+  <p class="implements">Implements: <b>RPT-02</b>, <b>RPT-10</b> · Standards: <b>S1 page header</b>, <b>S3 one list style</b>, <b>S4 side sheet</b>, <b>S5 status pills</b>, <b>S7 empty state</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav active"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside>
+  <main class="main">
+<div class="topbar"><div class="crumbs"><span>Physics tools</span><span class="sep">/</span><b>Report Templates</b></div><div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">Report Templates</h2><div class="page-lead">The layouts of test reports. Open a version to design it, then publish it so a release can use it.</div></div>
+<div class="page-actions"><button class="btn ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Import&#8230;</button><button class="btn primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New template <span class="kbd">Ctrl N</span></button></div></div>
+<div class="row grow" style="min-height:0;padding-right:460px"><div class="panel" style="width:520px;flex:none"><div class="panel-head"><span class="panel-title">Templates</span><span class="meta">4 templates &#183; 7 versions</span><div class="right"><span class="small muted">Enter opens &#183; Del deletes a draft</span></div></div><div style="padding:8px 10px;border-bottom:1px solid var(--border-soft)"><div class="input" style="min-width:0;height:26px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> Search templates <span class="kbd" style="margin-left:auto">Ctrl F</span></div></div><div class="list-item" style="background:var(--inset)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><b class="small">Standard</b><span class="pill neutral plain">Any</span><span class="sub" style="margin-left:auto">1 version</span></div><div class="list-item" style="padding-left:30px"><b class="small">v1</b><span class="pill ok">Published</span><span class="sub">Used by Release 2026-Q4 (5 modalities)</span></div><div class="list-item" style="background:var(--inset)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><b class="small">CT annual report</b><span class="pill neutral plain">CT</span><span class="sub" style="margin-left:auto">3 versions</span></div><div class="list-item" style="padding-left:30px"><b class="small">v3</b><span class="pill info">Draft</span><span class="sub">saved 10:40</span></div><div class="list-item sel" style="padding-left:30px"><b class="small">v2</b><span class="pill ok">Published</span><span class="sub">Used by Release 2026-Q4</span><span style="margin-left:auto;display:flex;gap:4px"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></span></div><div class="list-item" style="padding-left:30px"><b class="small">v1</b><span class="pill neutral">Retired</span><span class="sub"></span></div><div class="list-item" style="background:var(--inset)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><b class="small">Mammography MQSA report</b><span class="pill neutral plain">Mammography</span><span class="sub" style="margin-left:auto">1 version</span></div><div class="list-item" style="padding-left:30px"><b class="small">v2</b><span class="pill ok">Published</span><span class="sub">Used by Release 2026-Q4</span></div><div class="list-item" style="background:var(--inset)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg><b class="small">X-Ray room report</b><span class="pill neutral plain">X-Ray</span><span class="sub" style="margin-left:auto">1 version</span></div><div class="list-item" style="padding-left:30px"><b class="small">v1</b><span class="pill info">Draft</span><span class="sub">saved Mon</span></div></div>
+<div class="empty grow" style="justify-content:center"><b>No template version open</b><span>Open a version, or start a new template.</span><button class="btn">Open CT annual report v3 (draft)</button></div></div>
+    </div>
+  </main>
+<div class="sheet" style="width:460px"><div class="sheet-head"><b style="font-size:14px">New template</b><span class="kbd" style="margin-left:auto">Esc</span></div>
+<div class="sheet-body"><div class="field"><label>Name *</label><div class="input focus" style="min-width:0">MRI ACR annual report</div></div>
+<div class="field"><label>Scope</label><div class="select" style="width:100%%">MRI</div><div class="help">A modality scope lets blocks name that modality's tests and sections.</div></div>
+<div class="cap">Start from</div>
+<div class="inset row" style="gap:10px;align-items:flex-start;border-color:var(--primary)"><span class="cb on" style="border-radius:50%%">&#8226;</span><div><b class="small">Standard v1</b><div class="small muted">The built-in layout, the report Olympus made before templates.</div></div></div>
+<div class="inset row" style="gap:10px;align-items:flex-start"><span class="cb" style="border-radius:50%%"></span><div class="grow"><b class="small">An existing version</b><div class="small muted">Copy the blocks of another template version.</div><div class="select" style="margin-top:6px">CT annual report v2</div></div></div>
+<div class="inset row" style="gap:10px;align-items:flex-start"><span class="cb" style="border-radius:50%%"></span><div><b class="small">A template file</b><div class="small muted">.olympus-template.json or .zip, checked before it becomes the draft.</div></div></div>
+<div class="small muted">Test Suites uses the same sheet for New suite.</div></div>
+<div class="sheet-foot"><button class="btn ghost">Cancel</button><button class="btn primary">Create and open draft <span class="kbd">Ctrl Enter</span></button></div></div>
+<span class="annot" style="left:746px;top:108px">02</span>
+<span class="annot" style="left:214px;top:300px">02</span>
+<span class="annot" style="left:1124px;top:14px">10</span>
+<span class="annot" style="left:1124px;top:230px">10</span>
+<span class="annot" style="left:1550px;top:846px">10</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">02</span><span><b>RPT-02</b> One grouped S3 list: template rows with scope, versions under them with state pills and Used by; row-end Open and overflow; Enter opens, Del deletes a draft.</span></div>
+<div><span class="annot">10</span><span><b>RPT-10</b> One S4 New template sheet: Name, Scope, Start from (Standard, an existing version, or a file). New draft becomes a row action on a version.</span></div>
+</div>
+</body></html>

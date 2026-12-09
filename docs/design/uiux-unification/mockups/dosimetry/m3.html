@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dosimetry · Mockup 3: the Levels view and one action bar on the report</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:10.5px;letter-spacing:.03em}
+.rowact{display:inline-flex;gap:2px}.rowact .icon-btn{width:22px;height:22px}
+.abar{display:flex;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border-soft)}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:5px 12px;font-size:11.5px}.facts .k{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:11px}
+.result{background:var(--inset);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px 12px}
+.big{font-size:22px;font-weight:650}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Dosimetry · Mockup 3: the Levels view and one action bar on the report</h1>
+  <p>List, Levels and Timeline are one view switch on the filter bar, and the chart is only built when chosen. The report detail has one action bar whose primary follows the report's state: an above-level report without a follow-up plan asks for one first.</p>
+  <p class="implements">Implements: <b>DOS-05</b>, <b>DOS-07</b> · Standards: <b>S2 filter bar (view switch)</b>, <b>S5 status pills</b>, <b>S7 inline banner</b>, <b>S10 keyboard</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav active"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><b>Dosimetry</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Dosimetry <span class="scope">All sites ▾</span></h2><div class="page-lead">Patient dose reports for every site, with the practice's notification levels.</div></div>
+        <div class="page-actions"><button class="btn ghost"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn primary">+ New Dose Report <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="filterbar">
+        <div class="input" style="min-width:290px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg> Search MRN, patient or exam<span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+        <span class="chip">Above notification level · 2</span><span class="chip">This year · 64</span><span class="small muted" style="margin-left:4px">Clear all</span>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><div class="seg"><span>List</span><span class="on">Levels</span><span>Timeline</span></div><span class="select">Sort: Exam date</span></div>
+      </div>
+      <div class="row grow" style="min-height:0"><div class="panel grow"><div class="panel-head"><h3 class="panel-title">Fluoroscopy against the notification levels</h3><span class="meta">2026 · all sites · click a point to open its report</span></div>
+      <div class="panel-body"><div style="display:flex;gap:6px;margin-bottom:6px"><span class="chip">Radiography</span><span class="chip on">Fluoroscopy</span><span class="chip">CT</span><span class="chip">Fetal dose</span></div><svg viewBox="0 0 600 220" width="100%" height="300">
+<text x="8" y="16" font-size="11" fill="var(--muted)">Ka,r (Gy)</text>
+<line x1="40" y1="30" x2="40" y2="190" stroke="var(--border)"/><line x1="40" y1="190" x2="590" y2="190" stroke="var(--border)"/>
+<line x1="40" y1="72" x2="590" y2="72" stroke="var(--bad)" stroke-dasharray="5 4"/><text x="46" y="66" font-size="10.5" fill="var(--bad-fg)">Notification level 3 Gy</text>
+<line x1="40" y1="110" x2="590" y2="110" stroke="var(--warn)" stroke-dasharray="3 4"/><text x="440" y="124" font-size="10.5" fill="var(--warn-fg)">Follow-up review 2 Gy</text>
+<circle cx="60" cy="150" r="5" fill="var(--ok)" /><circle cx="90" cy="140" r="5" fill="var(--ok)" /><circle cx="140" cy="140" r="5" fill="var(--ok)" /><circle cx="170" cy="90" r="5" fill="var(--ok)" /><circle cx="220" cy="60" r="5" fill="var(--bad)" /><circle cx="260" cy="130" r="5" fill="var(--ok)" /><circle cx="300" cy="115" r="5" fill="var(--ok)" /><circle cx="340" cy="80" r="5" fill="var(--ok)" /><circle cx="380" cy="45" r="7" fill="var(--bad)" stroke="var(--fg)" stroke-width="2"/><circle cx="420" cy="125" r="5" fill="var(--ok)" /><circle cx="470" cy="105" r="5" fill="var(--ok)" /><circle cx="520" cy="95" r="5" fill="var(--ok)" />
+<text x="40" y="206" font-size="10" fill="var(--muted)">Jan 2026</text><text x="300" y="206" font-size="10" fill="var(--muted)">Jun</text><text x="550" y="206" font-size="10" fill="var(--muted)">Dec</text>
+<text x="44" y="186" font-size="10" fill="var(--muted)">0</text><text x="44" y="40" font-size="10" fill="var(--muted)">5</text></svg>
+      <div class="small muted" style="margin:4px 0 10px">12 fluoroscopy reports · 2 above the notification level. The chart is built only when the Levels or Timeline view is chosen; List is the default.</div>
+      <div class="cap" style="margin-bottom:4px">Above the notification level</div><table class="t"><thead><tr><th>Exam date</th><th>Site</th><th>Patient</th><th>Unit</th><th class="num">Ka,r</th><th>Follow-up plan</th></tr></thead><tbody><tr class="sel"><td>2026-12-03</td><td>Providence Imaging Center</td><td>J. M.</td><td>Cath 1 · Philips Azurion 7</td><td class="num">3.42 Gy</td><td><span class="pill warn">Missing</span></td></tr><tr><td>2026-11-19</td><td>North Valley Hospital</td><td>D. P.</td><td>Fluoro · Siemens Luminos dRF</td><td class="num">5.10 Gy</td><td><span class="pill ok">Recorded</span></td></tr></tbody></table></div></div><div class="panel" style="width:430px;flex:none;position:relative">
+<div class="panel-head" style="flex-direction:column;align-items:flex-start;gap:3px"><div style="display:flex;gap:8px;align-items:center;width:100%"><h3 class="panel-title">Fluoroscopy · J. M.</h3><span class="pill bad" style="margin-left:auto">Above level</span><span class="icon-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div><div class="meta">2026-12-03 · Providence Imaging Center · Cath 1 · Philips Azurion 7</div></div>
+<div class="abar"><button class="btn primary sm">Add Follow-up Plan</button><button class="btn sm">Edit <span class="kbd">F2</span></button><button class="btn sm">Export PDF</button><button class="btn sm ghost" style="margin-left:auto"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+<div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
+<div class="result"><div class="cap">Reference air kerma Ka,r</div><div class="big" style="color:var(--bad-fg)">3.42 Gy</div><div class="progress" style="margin:6px 0"><i style="width:68%;background:var(--bad)"></i></div><div class="small muted">Notification level 3 Gy · follow-up review 2 Gy</div></div>
+<div class="banner warn">No follow-up plan recorded. Add it before you export; it prints on the report.</div>
+<div class="facts"><span class="k">Patient</span><span>J. M. · MRN •••• 7730 <span style="color:var(--primary)">Show</span></span><span class="k">Method</span><span>From the unit's Ka,r</span><span class="k">Screening time</span><span>38.6 min</span><span class="k">Estimated skin dose</span><span>2.9 Gy peak (backscatter 1.3)</span><span class="k">Physicist</span><span>Zack T.</span></div>
+</div></div></div>
+    </div>
+  </main>
+<div class="menu" style="right:30px;top:276px"><div>Duplicate<span class="kbd">Ctrl D</span></div><div>Open in Site Workspace</div><hr><div style="color:var(--bad-fg)">Delete<span class="kbd">Del</span></div></div>
+<span class="annot" style="left:1210px;top:124px">7</span><span class="annot" style="left:600px;top:250px">7</span><span class="annot" style="left:1132px;top:238px">5</span><span class="annot" style="left:1132px;top:362px">5</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">7</span><span><b>DOS-07</b> List / Levels / Timeline in the filter bar; the chart takes the full width and is created only when its view is shown.</span></div>
+  <div><span class="annot">5</span><span><b>DOS-05</b> Action bar: Add Follow-up Plan is primary while an above-level report has none, then Export PDF; Edit (F2) secondary; ⋯ holds Duplicate (Ctrl D), Open in Site Workspace and Delete (Del).</span></div>
+</div>
+</body></html>

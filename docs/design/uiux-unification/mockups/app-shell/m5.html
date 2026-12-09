@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>App shell · Mockup 5: Shared PageHeader and the style map</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.switch{margin:2px 0 4px 22px;border:1px solid var(--border);background:var(--card);border-radius:var(--r-md);padding:5px 8px;font-size:11.5px;display:flex;align-items:center;gap:6px;font-weight:600}
+.switch::after{content:"▾";margin-left:auto;color:var(--muted);font-size:10px}
+.sub{margin-left:22px;display:flex;align-items:center;gap:7px;padding:3px 8px;font-size:11.5px;color:var(--fg-lead)}
+.sub i{width:7px;height:7px;border-radius:50%;flex:none}
+.topbar .search.mid{margin:0 auto;width:440px}
+.cluster{display:flex;align-items:center;gap:4px;padding-left:10px;border-left:1px solid var(--border)}
+.job{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;border-radius:13px;background:var(--raised);font-size:11px;color:var(--fg-lead)}
+.job .progress{width:46px;height:5px}
+.popup{position:absolute;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:0 14px 40px #0003;z-index:8}
+.grp{padding:8px 12px 3px}
+.hit{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:12px}
+.hit.hl{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.hit .ic{width:22px;height:22px;border-radius:5px;background:var(--raised);display:grid;place-items:center;font-size:10px;color:var(--muted);font-weight:700;flex:none}
+.hit .t{font-weight:550}.hit .s{font-size:10.5px;color:var(--muted)}
+.dashed{outline:1.5px dashed var(--outline);outline-offset:3px;border-radius:4px}
+.slot{font-size:9.5px;color:var(--muted);font-family:var(--mono);position:absolute;top:-17px;left:0;white-space:nowrap}
+.rel{position:relative}
+.tight .nav{padding:4px 8px}.tight .nav-group{padding:8px 8px 2px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>App shell · Mockup 5: Shared PageHeader and the style map</h1>
+  <p>One PageHeader control lays out title, scope, lead and actions the same way on every page, like DialogHeader already does for dialogs. The table shows the drift found in the styles and what each family folds into.</p>
+  <p class="implements">Implements: <b>SHL-08</b>, <b>SHL-09</b> · Standards: <b>S1 page header</b>, <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S6 one tab style</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav active"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><b>Equipment Manager</b></div><div class="search mid">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="cluster"><span class="job"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4 20h16L14 9V3"/></svg>1 study <span class="progress"><i style="width:62%"></i></span></span><span class="pill ok" style="margin:0 4px">Synced 10:42</span><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div></div></div><div class="content"><div class="page-header" style="padding-top:18px"><div class="titles rel dashed"><span class="slot">Title · Scope · Lead</span><h2 class="page-title">Equipment Manager<span class="scope">All sites</span></h2><div class="page-lead">Every unit at every site. Open one to work on it in the Site Workspace.</div></div><div class="page-actions rel dashed"><span class="slot">Actions: overflow · secondaries · one primary + key</span><button class="btn ghost">⋯</button><button class="btn">Import…</button><button class="btn">Export</button><button class="btn primary">+ Add unit <span class="kbd">Ctrl N</span></button></div></div><div class="row" style="flex:1"><div class="panel grow"><div class="panel-head"><h3 class="panel-title">Style drift and the consolidation</h3><span class="meta">Old names become aliases first, then are removed page by page</span></div><table class="t" style="table-layout:fixed"><colgroup><col style="width:120px"><col style="width:140px"><col style="width:110px"><col><col style="width:260px"></colgroup><tr><th>Pattern</th><th>Today</th><th>Proposed</th><th>Found in Styles/Controls.axaml and Views</th><th>Keep</th></tr><tr><td><b style="font-weight:600">Header bars</b></td><td><span class="pill warn">9</span></td><td><span class="pill ok">3</span></td><td style="white-space:normal">PanelHeader 75, SectionHeader 48, ScreenHeader 17, ListHeader 9, GroupHeading 5, WorkGroupBand 4, TableHeader 3, ToolbarBand 2, BarrierHeader 1</td><td style="white-space:normal">PageHeader, PanelHeader, ListHeader</td></tr><tr><td><b style="font-weight:600">Page titles</b></td><td><span class="pill warn">18 of 118 views</span></td><td><span class="pill ok">every page</span></td><td style="white-space:normal">Most main pages rely on the shell bar title</td><td style="white-space:normal">controls:PageHeader on every page</td></tr><tr><td><b style="font-weight:600">Title styles</b></td><td><span class="pill warn">9</span></td><td><span class="pill ok">3</span></td><td style="white-space:normal">PageTitle, PanelTitle, DialogTitle, SectionTitle, ItemTitle = RowTitle, WorkGroupTitle, RoomTileTitle, PageColumnTitle</td><td style="white-space:normal">PageTitle, PanelTitle, ItemTitle</td></tr><tr><td><b style="font-weight:600">Label styles</b></td><td><span class="pill warn">7</span></td><td><span class="pill ok">3</span></td><td style="white-space:normal">Hint, FieldLabel = Secondary, GroupLabel, SectionLabel, FormLabel (no style), MonitorLabel</td><td style="white-space:normal">FieldLabel, Caption, Caption caps</td></tr><tr><td><b style="font-weight:600">Button roles</b></td><td><span class="pill warn">6 general + 15 special</span></td><td><span class="pill ok">5</span></td><td style="white-space:normal">Primary, Secondary 138 and Outline 638 for one job, Ghost, Destructive, IconButton</td><td style="white-space:normal">Primary, Secondary, Ghost, Destructive, Icon</td></tr><tr><td><b style="font-weight:600">Tab patterns</b></td><td><span class="pill warn">3</span></td><td><span class="pill ok">1 + view switch</span></td><td style="white-space:normal">SubTabs 8 files, default TabControl 14, Segmented as sections 13</td><td style="white-space:normal">.tabs for sections, segmented only for views</td></tr><tr><td><b style="font-weight:600">Panels and notes</b></td><td><span class="pill warn">5</span></td><td><span class="pill ok">3</span></td><td style="white-space:normal">Panel 257, FormCard 19, Callout 85, SectionBody 32, PhotoFrame also used as a notice (SettingsView.axaml:408)</td><td style="white-space:normal">.panel, .inset, .banner</td></tr><tr><td><b style="font-weight:600">Status badges</b></td><td><span class="pill warn">2 mechanisms</span></td><td><span class="pill ok">1</span></td><td style="white-space:normal">StatusBadge class 127, StatusBadge control 59; Pass/Warning/Fail beside Warn/Bad</td><td style="white-space:normal">.pill ok, warn, bad, info, neutral</td></tr></table><div class="panel-body small muted" style="flex:none">Counts are class uses across Views/*.axaml and Controls (118 view files). PanelHeader, SectionHeader and ScreenHeader share one surface and border and differ only in padding and minimum height (Controls.axaml:331, 1140, 1440).</div><div class="panel-body" style="flex:none;border-top:1px solid var(--border-soft)"><div class="cap" style="margin-bottom:8px">How to get there without a big-bang change</div><div class="grid g3" style="gap:12px"><div class="inset"><b>1. Aliases</b><div class="small muted">Old class names point at the kept styles. Nothing on screen moves except near-duplicates becoming identical.</div></div><div class="inset"><b>2. PageHeader on the sidebar pages</b><div class="small muted">The sidebar pages adopt controls:PageHeader; the shell bar stops repeating the page name.</div></div><div class="inset"><b>3. Remove and guard</b><div class="small muted">Old names are removed page by page; a style test fails when a view uses a class that is not in the kept list.</div></div></div></div></div><div class="panel" style="width:380px"><div class="panel-head"><h3 class="panel-title">One set of parts</h3></div><div class="panel-body col" style="gap:10px"><div class="cap">Type ramp</div><div class="page-title" style="font-size:var(--fs-title)">PageTitle 17.5</div><div class="panel-title">PanelTitle 14</div><div style="font-weight:600">ItemTitle 12.5</div><div>Body 12.5</div><div class="small" style="font-weight:600;color:var(--fg-lead)">FieldLabel 11</div><div class="cap">Caption caps 10.5</div><div class="cap" style="margin-top:4px">Buttons</div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn primary">Primary</button><button class="btn">Secondary</button><button class="btn ghost">Ghost</button><button class="btn danger">Destructive</button><button class="btn ghost" style="padding:0 7px">⋯</button></div><div class="cap" style="margin-top:4px">Sections and views</div><div class="tabs"><span class="on">Units<span class="n">13</span></span><span>Tests</span><span>Documents</span></div><div><span class="seg"><span class="on">List</span><span>Rooms</span></span></div><div class="cap" style="margin-top:4px">Status</div><div class="row" style="gap:5px;flex-wrap:wrap"><span class="pill ok">In date</span><span class="pill warn">Due soon</span><span class="pill bad">Overdue</span><span class="pill info">Draft</span><span class="pill neutral">Retired</span></div></div></div></div></div>
+</main>
+
+<span class="annot" style="left:606px;top:70px">8</span><span class="annot" style="left:1212px;top:92px">8</span><span class="annot" style="left:214px;top:232px">8</span><span class="annot" style="left:214px;top:380px">9</span><span class="annot" style="left:214px;top:428px">9</span><span class="annot" style="left:1560px;top:150px">9</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">8</span><span><b>SHL-08</b> controls:PageHeader with Title, Scope, Lead and an Actions slot in S1 order; nine header bars fold into three.</span></div><div><span class="annot">9</span><span><b>SHL-09</b> One type ramp of six, five button roles, .tabs for sections with segmented only for views, one status pill.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,257 @@
+# UI/UX unification: item status
+
+One row per improvement. Workers set Status and Commit on their own rows only, in the same commit as the work.
+Status: `todo` · `doing` (claimed in .agent-claims.md) · `done` · `skipped` (say why in Notes) · `blocked`.
+
+Details of each page item: `findings/<page>.md`. Foundation items are defined in `plan.md`.
+
+| Id | Wave | Page | Improvement | Size | Status | Commit | Notes |
+|---|---|---|---|---|---|---|---|
+| FND-01 | 1 | Shared | Shared PageHeader control and three header bars instead of nine (= SHL-08) | M | todo | | |
+| FND-02 | 1 | Shared | One type ramp, five button roles, one tab style, one status pill (= SHL-09) | L | todo | | |
+| FND-03 | 1 | Shared | Docked SideSheet host: edit a record beside its list (S4) | M | todo | | |
+| FND-04 | 1 | Shared | FilterBar control: search with 200 ms debounce, chips, Clear all, view switch, bulk-action bar (S2, S3) | M | todo | | |
+| FND-05 | 1 | Shared | Feedback kit: Undo toast for any reversible action, page banner, skeleton, empty state (S7) | M | todo | | |
+| FND-06 | 1 | Shared | Keep pages alive between visits, load tabs on first open, virtualised list helpers (= SHL-02, P1-P3) | M | todo | | |
+| FND-07 | 1 | Shared | One key map (S10) and one verb per action in glossary.md (S12) | S | todo | | |
+| FND-08 | 1 | Shared | Shared editor frame for large editors: back, title, state pill, save state, stage primary (S11) | M | todo | | |
+| ADM-01 | 8 | Administration | Tabs grouped by job, with a page header | S | todo | |  |
+| ADM-02 | 8 | Administration | Edit accounts in a side sheet | M | todo | |  |
+| ADM-03 | 8 | Administration | One toolbar and row actions like every list | S | todo | |  |
+| ADM-04 | 8 | Administration | Access and state as pills, with filter chips | S | todo | |  |
+| ADM-05 | 8 | Administration | The audit trail as a fast, filterable tab | M | todo | |  |
+| ADM-06 | 8 | Administration | A data-protection summary at the top of Backups | S | todo | |  |
+| ADM-07 | 8 | Administration | Restore shows what will be lost | M | todo | |  |
+| ADM-08 | 8 | Administration | Intervals and dose levels edit like one table | S | todo | |  |
+| ADM-09 | 8 | Administration | Load each tab when it is opened | S | todo | |  |
+| ADM-10 | 8 | Administration | Destructive actions look and sit the same | S | todo | |  |
+| SHL-01 | 8 | App shell | WORK group with a site switcher | M | todo | |  |
+| SHL-02 | 1 | App shell | Keep pages alive between visits | M | todo | | built as FND-06 |
+| SHL-03 | 8 | App shell | Refresh the bell on a schedule, not on every page | S | todo | |  |
+| SHL-04 | 8 | App shell | Search that waits for you, and remembers | S | todo | |  |
+| SHL-05 | 8 | App shell | Header: where you are, then search, then status | S | todo | |  |
+| SHL-06 | 8 | App shell | Resolve sync conflicts from the flyout | S | todo | |  |
+| SHL-07 | 8 | App shell | Sign-in errors where you are looking | S | todo | |  |
+| SHL-08 | 1 | App shell | A shared PageHeader and three header bars instead of nine | M | todo | | built as FND-01 |
+| SHL-09 | 1 | App shell | One type ramp, five button roles, one tab style, one badge | L | todo | | built as FND-02 |
+| SHL-10 | 8 | App shell | Warn before the idle lock and say what is held | S | todo | |  |
+| BRD-01 | 4 | Boards | A real page header, and tabs only for views | S | todo | |  |
+| BRD-02 | 4 | Boards | Kinds of planned work: Visit, Retest, Test due, Task | L | todo | |  |
+| BRD-03 | 4 | Boards | "Needs planning" tray beside the board | M | todo | |  |
+| BRD-04 | 4 | Boards | Cards open the work in the Site Workspace | M | todo | |  |
+| BRD-05 | 4 | Boards | Edit tasks in a side sheet, not a modal | M | todo | |  |
+| BRD-06 | 4 | Boards | Swimlanes: group the board by site or by person | M | todo | |  |
+| BRD-07 | 4 | Boards | Filter without rebuilding, and a virtualised archive | S | todo | |  |
+| BRD-08 | 4 | Boards | Instant card moves with Undo | M | todo | |  |
+| BRD-09 | 4 | Boards | One card anatomy and loading skeletons | S | todo | |  |
+| BRD-10 | 4 | Boards | Two-week planning lane instead of the week strip | M | todo | |  |
+| CBT-01 | 6 | CBT | Header in the shared order, with a key for Add | S | todo | |  |
+| CBT-02 | 6 | CBT | One filter bar instead of three panels | S | todo | |  |
+| CBT-03 | 6 | CBT | Browse as a rail beside the page | M | todo | |  |
+| CBT-04 | 6 | CBT | Search that waits for typing to stop and keeps an index | S | todo | |  |
+| CBT-05 | 6 | CBT | Draw pictures and Typst pages when they come into view | M | todo | |  |
+| CBT-06 | 6 | CBT | Edit in a side sheet that keeps the page in view | M | todo | |  |
+| CBT-07 | 6 | CBT | Row actions on hover, one selection model, keys | S | todo | |  |
+| CBT-08 | 6 | CBT | Kind and availability as pills with words | S | todo | |  |
+| CBT-09 | 6 | CBT | Done marks and progress for trainees | M | todo | |  |
+| CBT-10 | 6 | CBT | Exercise items that open Sim Rad and Sim Med | M | todo | |  |
+| CDB-01 | 7 | Client Dashboard | "My site" page header with one primary action | S | todo | |  |
+| CDB-02 | 7 | Client Dashboard | "Waiting on you" list at the top | M | todo | |  |
+| CDB-03 | 7 | Client Dashboard | Tiles become S2 filter chips | S | todo | |  |
+| CDB-04 | 7 | Client Dashboard | One tab set instead of five stacked panels | M | todo | |  |
+| CDB-05 | 7 | Client Dashboard | Virtualise the lists and load charts when shown | M | todo | |  |
+| CDB-06 | 7 | Client Dashboard | Change site without reading the database again, with skeletons | S | todo | |  |
+| CDB-07 | 7 | Client Dashboard | Plain-language status pills that say what happens next | S | todo | |  |
+| CDB-08 | 7 | Client Dashboard | Answer a follow-up in a side sheet | M | todo | |  |
+| CDB-09 | 7 | Client Dashboard | Undo after Acknowledge and Withdraw | S | todo | |  |
+| CDB-10 | 7 | Client Dashboard | "Preview as" for staff | M | todo | |  |
+| CRV-01 | 7 | Client Report Viewer | Same "my site" header as the Client Dashboard | S | todo | |  |
+| CRV-02 | 7 | Client Report Viewer | Open "my site" straight away | S | todo | |  |
+| CRV-03 | 7 | Client Report Viewer | Site-level S6 tabs replace the Units / Dose reports drop-down | S | todo | |  |
+| CRV-04 | 7 | Client Report Viewer | S2 filter bar and S3 rows for the units list | M | todo | |  |
+| CRV-05 | 7 | Client Report Viewer | Debounce the unit filter | S | todo | |  |
+| CRV-06 | 7 | Client Report Viewer | Load each tab when it is opened, with skeletons | M | todo | |  |
+| CRV-07 | 7 | Client Report Viewer | Report rows with Acknowledge and View at the row end | S | todo | |  |
+| CRV-08 | 7 | Client Report Viewer | Request a retest in a side sheet that knows the context | M | todo | |  |
+| CRV-09 | 7 | Client Report Viewer | Fewer, plain-language unit tabs | M | todo | |  |
+| CRV-10 | 7 | Client Report Viewer | Plain-language status summary for the selected unit | S | todo | |  |
+| DQC-01 | 7 | Daily QC | Client header: "Daily QC" with one primary action | S | todo | |  |
+| DQC-02 | 7 | Daily QC | "Today" list: record due checks one after another | M | todo | |  |
+| DQC-03 | 7 | Daily QC | Record without reloading the whole site | S | todo | |  |
+| DQC-04 | 7 | Daily QC | Lighter first load for technologists | M | todo | |  |
+| DQC-05 | 7 | Daily QC | Plain words for non-physicists | S | todo | |  |
+| DQC-06 | 7 | Daily QC | Show review state in the list and grid | M | todo | |  |
+| DQC-07 | 7 | Daily QC | A next step after an out-of-range value | M | todo | |  |
+| DQC-08 | 7 | Daily QC | Missed is a warning, out of range is a problem | S | todo | |  |
+| DQC-09 | 7 | Daily QC | No dead ends for technologists | S | todo | |  |
+| DQC-10 | 7 | Daily QC | QC on the Client Dashboard, one client app | M | todo | |  |
+| DSH-01 | 4 | Dashboard | Give the page a real header (S1) with Reload in it | S | todo | |  |
+| DSH-02 | 4 | Dashboard | Scope chip: All sites, My units, or one physicist | M | todo | |  |
+| DSH-03 | 4 | Dashboard | Lead with one compliance headline | S | todo | |  |
+| DSH-04 | 4 | Dashboard | Tiles say their status in words and show a trend | S | todo | |  |
+| DSH-05 | 4 | Dashboard | Tiles drill into the cross-site list, not an in-page filter | S | todo | |  |
+| DSH-06 | 4 | Dashboard | Replace the Needs attention workbench with "Sites needing attention" | M | todo | |  |
+| DSH-07 | 4 | Dashboard | One hand-off verb on every row: Open in Site Workspace | M | todo | |  |
+| DSH-08 | 4 | Dashboard | Charts on the page as a grid, not a one-at-a-time flyout | M | todo | |  |
+| DSH-09 | 4 | Dashboard | Click a bar, slice or point to drill in | M | todo | |  |
+| DSH-10 | 4 | Dashboard | Chart detail with time range and filters | M | todo | |  |
+| DSH-11 | 4 | Dashboard | A Table view and text labels for every chart | S | todo | |  |
+| DSH-12 | 4 | Dashboard | Units by modality shows due state, not just size | S | todo | |  |
+| DSH-13 | 4 | Dashboard | A 12-week due horizon that hands off to Boards | M | todo | |  |
+| DSH-14 | 4 | Dashboard | The Schedule becomes a read-only "This week" strip; task editing moves to Boards | M | todo | |  |
+| DSH-15 | 4 | Dashboard | Plan Week, Workload and the exports move to their homes | S | todo | |  |
+| DSH-16 | 4 | Dashboard | Physicist workload as a chart on the page | S | todo | |  |
+| DSH-17 | 4 | Dashboard | My open drafts as progress bars that open in the hub | S | todo | |  |
+| DSH-18 | 4 | Dashboard | Notification centre rows use the same hand-off and pills | S | todo | |  |
+| DSH-19 | 4 | Dashboard | Keyboard parity across tiles and charts | S | todo | |  |
+| DSH-20 | 4 | Dashboard | Charts follow the theme without rebuilding | S | todo | |  |
+| DSH-21 | 4 | Dashboard | Read sites and units once per refresh | S | todo | |  |
+| DSH-22 | 4 | Dashboard | Stage loading: tiles first, then charts, then the rest | M | todo | |  |
+| DSH-23 | 4 | Dashboard | Compute only the charts on screen | S | todo | |  |
+| DSH-24 | 4 | Dashboard | Let each person choose and order the cards | M | todo | |  |
+| DSH-25 | 4 | Dashboard | Rebuild the worklist once, not five times | S | todo | |  |
+| DSH-26 | 4 | Dashboard | Virtualise and cap the long lists | S | todo | |  |
+| DSH-27 | 4 | Dashboard | Lightweight sparklines; full chart controls only in detail | M | todo | |  |
+| DSH-28 | 4 | Dashboard | Open instantly from the last snapshot, refresh in the background | M | todo | |  |
+| DSH-29 | 4 | Dashboard | Skeletons, never false zeros, while loading | S | todo | |  |
+| DSH-30 | 4 | Dashboard | Per-card errors and honest empty states | S | todo | |  |
+| DCM-01 | 5 | DICOM Viewer | Give the viewer the S1 page header and move Import into it | M | todo | |  |
+| DCM-02 | 5 | DICOM Viewer | Replace the one-line status text with S7 feedback | S | todo | |  |
+| DCM-03 | 5 | DICOM Viewer | Save to unit in a side sheet, not an XL modal | M | todo | |  |
+| DCM-04 | 5 | DICOM Viewer | Hand a saved series off to the Site Workspace | S | todo | |  |
+| DCM-05 | 5 | DICOM Viewer | Draw series thumbnails in parallel, visible rows first, with skeletons | S | todo | |  |
+| DCM-06 | 5 | DICOM Viewer | Stop the UI-thread pass over every slice when a series opens | S | todo | |  |
+| DCM-07 | 5 | DICOM Viewer | Open saved series without a full rescan, with progress on the pane | M | todo | |  |
+| DCM-08 | 5 | DICOM Viewer | Make the series list an S3 list with keys and row actions | S | todo | |  |
+| DCM-09 | 5 | DICOM Viewer | One tab style with counts for the side panel; skipped files as a pill | S | todo | |  |
+| DCM-10 | 5 | DICOM Viewer | Shortcuts for the image actions, shown on the buttons | S | todo | |  |
+| DOS-01 | 3 | Dosimetry | All-sites lens with a scope chip | M | todo | |  |
+| DOS-02 | 3 | Dosimetry | S1 page header | S | todo | |  |
+| DOS-03 | 3 | Dosimetry | Edit the report in a wide side sheet | M | todo | |  |
+| DOS-04 | 3 | Dosimetry | Debounce filtering and stop rebuilding the chart per key | S | todo | |  |
+| DOS-05 | 3 | Dosimetry | One action bar with a state-driven primary | S | todo | |  |
+| DOS-06 | 3 | Dosimetry | Dose reports worked on in the Site Workspace | M | todo | |  |
+| DOS-07 | 3 | Dosimetry | View switch on the filter bar; chart only when shown | S | todo | |  |
+| DOS-08 | 3 | Dosimetry | Tiles become filter chips | S | todo | |  |
+| DOS-09 | 3 | Dosimetry | Level as a pill and patient details masked in lists | S | todo | |  |
+| DOS-10 | 3 | Dosimetry | CT worksheet uses the unit's protocol | M | todo | |  |
+| EQM-01 | 2 | Equipment Manager | One register of all units | L | todo | |  |
+| EQM-02 | 2 | Equipment Manager | The standard filter bar | M | todo | |  |
+| EQM-03 | 2 | Equipment Manager | Rows open in the hub | S | todo | |  |
+| EQM-04 | 2 | Equipment Manager | Remove the duplicate site and unit actions | M | todo | |  |
+| EQM-05 | 2 | Equipment Manager | Bulk changes to many units | M | todo | |  |
+| EQM-06 | 2 | Equipment Manager | Fast first paint for the register | M | todo | |  |
+| EQM-07 | 2 | Equipment Manager | Faster testing screen | M | todo | |  |
+| EQM-08 | 2 | Equipment Manager | One footer order for the testing screen | S | todo | |  |
+| EQM-09 | 2 | Equipment Manager | Status as one pill with a word | S | todo | |  |
+| EQM-10 | 2 | Equipment Manager | Ctrl+N means one thing per page | S | todo | |  |
+| FUP-01 | 3 | Follow-ups | Page header with scope chip and one primary | S | todo | |  |
+| FUP-02 | 3 | Follow-ups | One filter bar instead of three filter systems | M | todo | |  |
+| FUP-03 | 3 | Follow-ups | A sortable table in the shared list style | M | todo | |  |
+| FUP-04 | 3 | Follow-ups | Rows open in the Site Workspace, with the same sheet | M | todo | |  |
+| FUP-05 | 3 | Follow-ups | One side sheet with one Save | M | todo | |  |
+| FUP-06 | 3 | Follow-ups | Select several and act once | M | todo | |  |
+| FUP-07 | 3 | Follow-ups | Start the retest from the follow-up | S | todo | |  |
+| FUP-08 | 3 | Follow-ups | Patch the row instead of reloading everything | M | todo | |  |
+| FUP-09 | 3 | Follow-ups | Debounced search and virtualised timeline | S | todo | |  |
+| FUP-10 | 3 | Follow-ups | Insights as a one-line strip, charts left to the Dashboard | S | todo | |  |
+| QC-01 | 3 | QC | A cross-site QC list as the page | L | todo | |  |
+| QC-02 | 3 | QC | A QC tab in the Site Workspace | L | todo | |  |
+| QC-03 | 3 | QC | An Awaiting review queue across sites | M | todo | |  |
+| QC-04 | 3 | QC | Record a unit's due checks in one pass | M | todo | |  |
+| QC-05 | 3 | QC | Out of limit can open a follow-up | M | todo | |  |
+| QC-06 | 3 | QC | Checks are added and edited in a side sheet | S | todo | |  |
+| QC-07 | 3 | QC | One tab style and one view switch | S | todo | |  |
+| QC-08 | 3 | QC | Record without re-reading the site | M | todo | |  |
+| QC-09 | 3 | QC | Query by site and virtualise | M | todo | |  |
+| QC-10 | 3 | QC | Status totals become filter chips | S | todo | |  |
+| RPT-01 | 5 | Report Templates | Use the shared designer frame | M | todo | |  |
+| RPT-02 | 5 | Report Templates | Templates and versions as one grouped S3 list | M | todo | |  |
+| RPT-03 | 5 | Report Templates | Messages as toasts and banners, not text lines over the canvas | S | todo | |  |
+| RPT-04 | 5 | Report Templates | Load the preview's test sessions off the UI thread, and make them searchable | S | todo | |  |
+| RPT-05 | 5 | Report Templates | Build the preview off the UI thread and show when it is stale | S | todo | |  |
+| RPT-06 | 5 | Report Templates | One viewer toolbar for previews | S | todo | |  |
+| RPT-07 | 5 | Report Templates | Separate sample data from view mode on the canvas bar | S | todo | |  |
+| RPT-08 | 5 | Report Templates | Group block properties and put errors at the field | M | todo | |  |
+| RPT-09 | 5 | Report Templates | Hand the previewed test off to the hub, and show where a version is used | S | todo | |  |
+| RPT-10 | 5 | Report Templates | One New template flow, shared with New suite | M | todo | |  |
+| RES-01 | 5 | Resources | An S1 header with one Add action in both views | S | todo | |  |
+| RES-02 | 5 | Resources | One S2 filter bar shared by both views | M | todo | |  |
+| RES-03 | 5 | Resources | Edit records in a side sheet, keep the list and article visible | M | todo | |  |
+| RES-04 | 5 | Resources | Debounce search and filtering | S | todo | |  |
+| RES-05 | 5 | Resources | Virtualise the Library tree and search results | M | todo | |  |
+| RES-06 | 5 | Resources | Show model completeness as status pills and a "Needs specs" filter | S | todo | |  |
+| RES-07 | 5 | Resources | One document viewer toolbar, with page prefetch and a page strip | M | todo | |  |
+| RES-08 | 5 | Resources | Clear, consistent names for reading a document | S | todo | |  |
+| RES-09 | 5 | Resources | Site scope chip and linked units grouped by site | S | todo | |  |
+| RES-10 | 5 | Resources | Same detail sections in both views, as S6 tabs | S | todo | |  |
+| SET-01 | 8 | Settings | Section list on the left and a settings filter | M | todo | |  |
+| SET-02 | 8 | Settings | Say who each setting belongs to | S | todo | |  |
+| SET-03 | 8 | Settings | One way to save | M | todo | |  |
+| SET-04 | 8 | Settings | A live preview of the look | M | todo | |  |
+| SET-05 | 8 | Settings | Show the contrast of each look | S | todo | |  |
+| SET-06 | 8 | Settings | Load each section only when it is shown | S | todo | |  |
+| SET-07 | 8 | Settings | Password checks while you type | S | todo | |  |
+| SET-08 | 8 | Settings | Choose where Olympus starts | S | todo | |  |
+| SET-09 | 8 | Settings | Choose what the bell tells you | M | todo | |  |
+| SET-10 | 8 | Settings | Name sections by what they hold, and give Settings a key | S | todo | |  |
+| SHD-01 | 3 | Shielding | Cross-site lens of designs | M | todo | |  |
+| SHD-02 | 3 | Shielding | One Ctrl+N, one primary | S | todo | |  |
+| SHD-03 | 3 | Shielding | One editor frame for design and verification | M | todo | |  |
+| SHD-04 | 3 | Shielding | Status pills for design and verification | S | todo | |  |
+| SHD-05 | 3 | Shielding | Thumbnail floorplan and compact barrier table | S | todo | |  |
+| SHD-06 | 3 | Shielding | Virtualise the barriers grid in the design editor | M | todo | |  |
+| SHD-07 | 3 | Shielding | Room coverage view for a site | M | todo | |  |
+| SHD-08 | 3 | Shielding | Verifications list and start sheet with instrument check | S | todo | |  |
+| SHD-09 | 3 | Shielding | One banner and a chip for page-level notices | S | todo | |  |
+| SHD-10 | 3 | Shielding | Shielding work in the Site Workspace | M | todo | |  |
+| SMD-01 | 6 | Sim Med | One Primary in the console header that follows the run | S | todo | |  |
+| SMD-02 | 6 | Sim Med | Keys for the workspaces and the order bar | S | todo | |  |
+| SMD-03 | 6 | Sim Med | One control per action, one verb per action | M | todo | |  |
+| SMD-04 | 6 | Sim Med | Refresh only what is on screen | M | todo | |  |
+| SMD-05 | 6 | Sim Med | An event log that appends instead of rebuilding | S | todo | |  |
+| SMD-06 | 6 | Sim Med | Dark console surface while a run is live | S | todo | |  |
+| SMD-07 | 6 | Sim Med | Scenarios as a standard list, edited in a side sheet | M | todo | |  |
+| SMD-08 | 6 | Sim Med | Staged vitals that show what will change | S | todo | |  |
+| SMD-09 | 6 | Sim Med | End-of-run summary with CBT follow-up | M | todo | |  |
+| SMD-10 | 6 | Sim Med | Live view of the Patient Monitor on the console | M | todo | |  |
+| SRD-01 | 6 | Sim Rad | One page header with one Primary per tab | S | todo | |  |
+| SRD-02 | 6 | Sim Rad | One row-action model on all four tabs | S | todo | |  |
+| SRD-03 | 6 | Sim Rad | Filter bar with state chips and tab counts | S | todo | |  |
+| SRD-04 | 6 | Sim Rad | Thumbnails decoded small, visible rows first, with skeletons | S | todo | |  |
+| SRD-05 | 6 | Sim Rad | Edit simulated units and phantoms in a side sheet | M | todo | |  |
+| SRD-06 | 6 | Sim Rad | Study header in the shared order, with the shortcut on the Primary | S | todo | |  |
+| SRD-07 | 6 | Sim Rad | One tab style inside the console | S | todo | |  |
+| SRD-08 | 6 | Sim Rad | GPU-aware estimate and a visible job queue | M | todo | |  |
+| SRD-09 | 6 | Sim Rad | Acquire a series: one parameter swept over several studies | L | todo | |  |
+| SRD-10 | 6 | Sim Rad | Add to CBT from a study | M | todo | |  |
+| SWS-01 | 2 | Site Workspace | Edit in place with side sheets | L | todo | |  |
+| SWS-02 | 2 | Site Workspace | A complete unit page | L | todo | |  |
+| SWS-03 | 2 | Site Workspace | Tests run inside the hub | M | todo | |  |
+| SWS-04 | 2 | Site Workspace | One visit flow on the site | M | todo | |  |
+| SWS-05 | 2 | Site Workspace | Hand-off from every other page | M | todo | |  |
+| SWS-06 | 2 | Site Workspace | One row of tabs with QC and Visits | M | todo | |  |
+| SWS-07 | 2 | Site Workspace | Read only the tab on screen | M | todo | |  |
+| SWS-08 | 2 | Site Workspace | Virtualise the long lists | S | todo | |  |
+| SWS-09 | 2 | Site Workspace | Keep your place while editing | S | todo | |  |
+| SWS-10 | 2 | Site Workspace | A new site sets itself up | S | todo | |  |
+| TEQ-01 | 3 | Test Equipment | S1 page header with one primary | S | todo | |  |
+| TEQ-02 | 3 | Test Equipment | Calibration status chips replace the summary line and the Show retired box | S | todo | |  |
+| TEQ-03 | 3 | Test Equipment | Enter opens, F2 edits | S | todo | |  |
+| TEQ-04 | 3 | Test Equipment | Edit and record calibration in a side sheet | M | todo | |  |
+| TEQ-05 | 3 | Test Equipment | Load the detail pane off the UI thread, by tab | M | todo | |  |
+| TEQ-06 | 3 | Test Equipment | Debounce the filter and keep retired in memory | S | todo | |  |
+| TEQ-07 | 3 | Test Equipment | One action bar on the detail pane | S | todo | |  |
+| TEQ-08 | 3 | Test Equipment | "Used in" list for a calibration recall | M | todo | |  |
+| TEQ-09 | 3 | Test Equipment | Calibration certificate file and history | M | todo | |  |
+| TEQ-10 | 3 | Test Equipment | Kits and bookings as views of the page | M | todo | |  |
+| TST-01 | 5 | Test Suites | One designer frame shared with Report Templates | M | todo | |  |
+| TST-02 | 5 | Test Suites | Fix the Ctrl+P clash and use one key map in both designers | S | todo | |  |
+| TST-03 | 5 | Test Suites | Build only the screen on view | M | todo | |  |
+| TST-04 | 5 | Test Suites | Virtualise the outline and the Problems list | S | todo | |  |
+| TST-05 | 5 | Test Suites | Re-work only what an edit touches | M | todo | |  |
+| TST-06 | 5 | Test Suites | Status as S5 pills with words, the same in both designers | S | todo | |  |
+| TST-07 | 5 | Test Suites | Suite list as the standard S2 filter bar and S3 list | S | todo | |  |
+| TST-08 | 5 | Test Suites | Publish in a side sheet, the same flow as Report Templates | M | todo | |  |
+| TST-09 | 5 | Test Suites | Try draft on unit with a scope chip and a hub link | S | todo | |  |
+| TST-10 | 5 | Test Suites | Drop the Save / Discard / Stay dialog when leaving Edit Test | S | todo | |  |

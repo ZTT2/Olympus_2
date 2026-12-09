@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Administration · Mockup 5: Practice tab</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.tabs{flex:none}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:11px 14px;display:flex;flex-direction:column;gap:6px}
+.tile .top{display:flex;align-items:center;gap:8px}.tile .lbl{font-size:11px;color:var(--muted);font-weight:500}
+.tile .val{font-size:var(--fs-sub);font-weight:650}
+.danger{border-color:var(--bad)}.danger .panel-head{background:var(--bad-bg)}
+.danger .panel-title{color:var(--bad-fg)}
+.drow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-soft)}.drow:last-child{border-bottom:0}
+.drow .grow b{display:block;font-size:12px}.drow .grow span{font-size:11px;color:var(--muted)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.edit{outline:2px solid var(--focus);outline-offset:-2px;background:var(--card)}
+.toggle{width:30px;height:17px;border-radius:9px;background:var(--raised);border:1px solid var(--border);position:relative;display:inline-block;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--outline)}
+.toggle.on{background:var(--primary);border-color:var(--primary)}.toggle.on::after{left:15px;background:var(--primary-fg)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Administration · Mockup 5: Practice tab</h1>
+  <p>Test intervals and dose levels become two small tables edited in place: a cell commits on Enter and offers Undo. The brand form keeps one Save, shown only while it has changes.</p>
+  <p class="implements">Implements: <b>ADM-08</b>, <b>ADM-01</b> · Standards: <b>S3 one list style</b>, <b>S7 toast with Undo</b>, <b>S4 save and cancel in a footer</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><span>Account</span><span class="sep">/</span><b>Administration</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div><div class="content"><div class="page-header"><div class="titles"><h2 class="page-title">Administration</h2><div class="page-lead">Accounts, practice settings, backups and security for this practice.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Preview a report</button></div></div><div class="tabs"><span class="">Accounts<span class="n">14</span></span><span class="on">Practice</span><span class="">Backups and recovery<span class="n bad">1</span></span><span class="">Security</span><span class="">Multi-user Sync<span class="n">2</span></span><span class="">Maintenance</span></div><div class="row" style="flex:1"><div class="panel" style="width:520px"><div class="panel-head"><h3 class="panel-title">Practice brand</h3><span class="meta">Letterhead on test, visit, shielding and dose reports</span></div>
+<div class="panel-body col" style="gap:10px"><div class="field"><label>Practice name</label><div class="input" style="color:var(--fg)">Olympus Physics Consulting</div></div>
+<div class="field"><label>Contact line 1</label><div class="input" style="color:var(--fg)">2150 W. Drake Rd, Suite 300, Fort Collins, CO 80526</div></div>
+<div class="field"><label>Contact line 2</label><div class="input" style="color:var(--fg)">(970) 555-0100 · physics@olympusphysics.com</div></div>
+<div class="field"><label>Contact line 3</label><div class="input">Web address</div></div>
+<div class="row" style="gap:8px;align-items:center"><span class="cap">Logo</span><button class="btn sm">Choose logo…</button><button class="btn ghost sm">Remove</button></div>
+<div class="cap">Preview</div><div class="inset" style="background:#fff;display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;border-radius:8px;background:var(--primary)"></div><div><b>Olympus Physics Consulting</b><div class="small muted">2150 W. Drake Rd, Suite 300, Fort Collins, CO 80526</div><div class="small muted">(970) 555-0100 · physics@olympusphysics.com</div></div></div></div>
+<div class="savebar" style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--border);background:var(--inset);margin-top:auto"><span class="pill warn">Unsaved</span><span class="small" style="flex:1">Contact line 2 changed</span><button class="btn ghost">Discard</button><button class="btn primary">Save <span class="kbd">Ctrl S</span></button></div></div><div class="col grow"><div class="panel"><div class="panel-head"><h3 class="panel-title">Test intervals</h3><span class="meta">Counted from the latest completed test; a unit can override it</span></div><table class="t"><tr><th>Modality</th><th>Due every</th><th class="num">Units</th></tr><tr><td>CT</td><td class="">12 months</td><td class="num">48</td></tr><tr><td>MR</td><td class="">12 months</td><td class="num">21</td></tr><tr><td>Mammography</td><td class="edit"><span class="select" style="height:24px">6 months</span> <span class="small muted">Enter to keep · Esc to cancel</span></td><td class="num">14</td></tr><tr><td>Radiography</td><td class="">12 months</td><td class="num">63</td></tr><tr><td>Fluoroscopy</td><td class="">12 months</td><td class="num">19</td></tr><tr><td>Nuclear medicine</td><td class="">12 months</td><td class="num">7</td></tr><tr><td>Ultrasound</td><td class="">24 months</td><td class="num">22</td></tr><tr><td>Dental</td><td class="">Not scheduled</td><td class="num">31</td></tr></table></div>
+<div class="panel"><div class="panel-head"><h3 class="panel-title">Dose notification levels</h3><span class="meta">Drawn and flagged on the Dosimetry page for every user</span></div><table class="t"><tr><th>Exam</th><th>Measure</th><th>Level</th></tr><tr><td>CT head</td><td class="muted">CTDIvol</td><td>75 mGy</td></tr><tr><td>CT abdomen and pelvis</td><td class="muted">CTDIvol</td><td>30 mGy</td></tr><tr><td>Fluoroscopy</td><td class="muted">Reference air kerma</td><td>3 Gy</td></tr><tr><td>Interventional</td><td class="muted">Peak skin dose</td><td class="muted">No level set</td></tr><tr><td>CT chest</td><td class="muted">CTDIvol</td><td>21 mGy</td></tr><tr><td>Pediatric CT head, 1 to 5 years</td><td class="muted">CTDIvol</td><td>40 mGy</td></tr><tr><td>Mammography, 4.5 cm breast</td><td class="muted">Mean glandular dose</td><td>3 mGy</td></tr></table></div></div></div></div><div class="toast" style="left:62%">CT interval: 12 → 14 months <b>Undo</b></div>
+</main>
+
+<span class="annot" style="left:1520px;top:318px">8</span><span class="annot" style="left:1115px;top:852px">8</span><span class="annot" style="left:700px;top:822px">8</span><span class="annot" style="left:410px;top:120px">1</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">8</span><span><b>ADM-08</b> Intervals and levels edit in the table (Enter commits, Esc cancels) with an Undo toast; no per-row Apply buttons. The brand form has one Save in a footer shown only while changed.</span></div><div><span class="annot">1</span><span><b>ADM-01</b> Practice tab holds what prints and what is due: brand, intervals and dose levels.</span></div>
+</div>
+</body></html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Client Dashboard · Mockup 3: Loading and filtered states</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.ic2{display:inline-flex;color:var(--muted)}
+.rowend{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.t td:last-child{max-width:none;overflow:visible}
+.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:11px}
+
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Client Dashboard · Mockup 3: Loading and filtered states</h1>
+  <p>Skeleton rows while the page reads, chip filters and site changes that work from data already loaded, and charts built only when their tab is opened.</p>
+  <p class="implements">Implements: <b>CDB-05</b>, <b>CDB-06</b>, <b>CDB-03</b> · Standards: <b>S7 feedback (skeletons)</b>, <b>S2 filter bar</b>, <b>S3 one list style</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav active"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></span>Client Dashboard<span class="count">4</span></div>
+<div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span>Client Report Viewer</div>
+<div class="nav"><span style="display:inline-flex;opacity:.8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/></svg></span>Daily QC<span class="count">7</span></div>
+
+    <div class="account"><div class="avatar">DO</div><div><b>Dana Ortiz</b><div class="muted small">Client · Cedar Ridge Imaging</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>My site</span><span class="sep">/</span><span>Cedar Ridge Imaging</span><span class="sep">/</span><b>Client Dashboard</b></div>
+      <div class="search">⌕ Search your units, reports and checks… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="page-header">
+        <div class="titles"><h2 class="page-title">Client Dashboard <span class="scope">Cedar Ridge Imaging ▾</span></h2><div class="page-lead">Your units, visits and reports from your medical physicist, Mid-State Physics.</div></div>
+        <div class="page-actions"><button class="btn ghost" title="More">⋯</button><button class="btn">Request a retest</button><button class="btn primary">+ Request a visit <span class="kbd">Ctrl N</span></button></div>
+      </div>
+      <div class="row" style="flex:1">
+        <div class="col grow">
+          <div class="cap">Loading after Reload (F5)</div>
+          <div class="tabs"><span class="on">Units <span class="n">9</span></span><span class="">Visits <span class="n">1</span></span><span class="">Follow-ups <span class="n bad">2</span></span><span class="">Reports <span class="n">6</span></span><span class="">Requests <span class="n">1</span></span><span class="">At a glance</span></div>
+          <div class="panel" style="flex:none"><table class="t"><thead><tr><th>Unit</th><th>Room</th><th>Status</th><th>Next test due</th><th>Visit</th><th></th></tr></thead><tbody><tr><td><div class="skeleton" style="width:220px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:110px"></div></td><td></td></tr><tr><td><div class="skeleton" style="width:180px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:110px"></div></td><td></td></tr><tr><td><div class="skeleton" style="width:240px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:110px"></div></td><td></td></tr><tr><td><div class="skeleton" style="width:200px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:110px"></div></td><td></td></tr><tr><td><div class="skeleton" style="width:160px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:110px"></div></td><td></td></tr></tbody></table></div>
+          <div class="cap" style="margin-top:6px">Filtered by a chip: no new database read</div>
+          <div class="filterbar"><div class="input" style="min-width:260px">⌕ Search units, rooms or serials <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip">Overdue <b>1</b></span><span class="chip on">Due in 30 days <b>2</b> <span class=x>✕</span></span><span class="chip">Visit booked <b>2</b></span><span class="chip">Open follow-up <b>2</b></span><span class="small" style="color:var(--primary);font-weight:600">Clear all</span><span class="grow"></span><span class="select">Sort: Needs attention first</span></div>
+          <div class="panel" style="flex:none"><table class="t"><thead><tr><th>Unit</th><th>Room</th><th>Status</th><th>Next test due</th><th>Visit</th><th style="width:150px"></th></tr></thead><tbody><tr class="sel"><td><b style="font-weight:550">MR 1 · GE SIGNA Explorer 1.5T</b></td><td>Rm 120</td><td><span class="pill warn">Due in 12 days</span></td><td>20 Dec 2026</td><td><span class="pill info">Visit booked Tue 15 Dec</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr><tr class=""><td><b style="font-weight:550">NM 1 · Siemens Symbia Intevo</b></td><td>Rm 140</td><td><span class="pill warn">Due in 26 days</span></td><td>3 Jan 2027</td><td><span class="muted">None</span></td><td><div class="rowend rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></div></td></tr></tbody></table></div>
+          <div class="small muted">Showing 2 of 9 units. Sorted with overdue first.</div>
+          <div class="cap" style="margin-top:6px">Empty after a filter: one next action</div>
+          <div class="empty" style="padding:18px"><b style="color:var(--fg)">No units are overdue</b><span class="small">Every unit at Cedar Ridge Imaging has been tested on time.</span><button class="btn sm">Show all 9 units</button></div>
+        </div>
+        <div class="col" style="width:360px;flex:none">
+          <div class="panel" style="flex:none"><div class="panel-head"><h3 class="panel-title">At a glance</h3><span class="meta">Built when this tab opens</span></div>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:10px">
+              <div class="small" style="font-weight:600">Units by status</div>
+              <div style="display:flex;gap:4px;height:14px"><div style="flex:5;background:var(--ok);border-radius:3px"></div><div style="flex:3;background:var(--warn);border-radius:3px"></div><div style="flex:1;background:var(--bad);border-radius:3px"></div></div>
+              <div class="small muted">5 up to date · 3 due soon or with a follow-up · 1 overdue</div>
+              <div class="small" style="font-weight:600;margin-top:6px">Tests completed per month</div>
+              <div style="display:flex;align-items:flex-end;gap:8px;height:80px;border-bottom:1px solid var(--border)"><div class="bar" style="flex:1;height:20%"></div><div class="bar" style="flex:1;height:0%"></div><div class="bar" style="flex:1;height:40%"></div><div class="bar" style="flex:1;height:20%"></div><div class="bar" style="flex:1;height:60%"></div><div class="bar" style="flex:1;height:0%"></div><div class="bar" style="flex:1;height:20%"></div><div class="bar" style="flex:1;height:40%"></div><div class="bar" style="flex:1;height:0%"></div><div class="bar" style="flex:1;height:20%"></div><div class="bar" style="flex:1;height:80%"></div><div class="bar" style="flex:1;height:20%"></div></div>
+              <div class="small muted" style="display:flex;justify-content:space-between"><span>Jan</span><span>Jun</span><span>Dec</span></div>
+            </div></div>
+          <div class="banner info">Site picked in the scope chip: filtered from what is already loaded, so it changes at once.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<span class="annot" style="left:440px;top:120px">6</span><span class="annot" style="left:1000px;top:400px">3</span><span class="annot" style="left:1570px;top:112px">5</span><span class="annot" style="left:1250px;top:470px">6</span><span class="annot" style="left:1100px;top:640px">3</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">6</span><span><b>CDB-06</b> Skeleton rows on first load and Reload; a site change in the scope chip filters in memory instead of reading again.</span></div>
+  <div><span class="annot">3</span><span><b>CDB-03</b> Active chip with its count, a remove ✕ and Clear all; the list says how many of the units it shows.</span></div>
+  <div><span class="annot">5</span><span><b>CDB-05</b> One virtualised list instead of nested ItemsControls; the charts are built only when At a glance is opened.</span></div>
+</div>
+</body></html>

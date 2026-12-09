@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Equipment Manager &#183; Mockup 3: Quick edit in the shared side sheet</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.tick{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;vertical-align:middle;background:var(--card)}
+.tick.on{background:var(--primary);border-color:var(--primary);position:relative}
+.tick.on::after{content:"";position:absolute;left:3px;top:0px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.t td.c,.t th.c{width:28px;padding-right:0}
+.site-row td{background:var(--inset);font-weight:600;font-size:11px;color:var(--fg-lead)}
+.bulkbar{display:flex;gap:8px;align-items:center;background:var(--primary-10);border:1px solid var(--primary);border-radius:var(--r-lg);padding:6px 10px}
+.summary{font-size:11px;color:var(--muted)}
+.rowact{display:inline-flex;gap:6px}
+.lines div{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.lines div:last-child{border-bottom:0}.lines .when{margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:11.5px}.facts span{color:var(--muted)}
+.return{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;background:var(--info-bg);color:var(--info-fg);font-size:11px;font-weight:600;border:1px solid var(--info)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Equipment Manager &#183; Mockup 3: Quick edit in the shared side sheet</h1>
+  <p>F2 on a register row opens the same unit sheet the Site Workspace uses, docked beside a narrowed list, with the site as its first field. The header keeps only register actions; site actions, Plan Visit and the unit tabs live in the hub. The footer follows one order: status left, Cancel, then the primary.</p>
+  <p class="implements">Implements: <b>EQM-03</b>, <b>EQM-04</b>, <b>EQM-08</b> &#183; Standards: <b>S1 page header</b>, <b>S2 filter bar</b>, <b>S4 side sheet</b>, <b>S7 feedback</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav active"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Equipment Manager</span><span class="sep">/</span><span>All sites</span><span class="sep">/</span><b>Edit unit</b></div>
+      <div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+<div style="margin-right:452px;display:flex;flex-direction:column;gap:var(--gap);min-height:0;flex:1">
+<div class="page-header">
+  <div class="titles"><h2 class="page-title">Equipment Manager <span class="scope">All sites</span></h2><div class="page-lead">Every unit at every site.</div></div>
+  <div class="page-actions"><button class="btn ghost">&#8943;</button><button class="btn">Export</button><button class="btn primary"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Add Unit <span class="kbd">Ctrl N</span></button></div>
+</div>
+<div class="filterbar"><div class="input" style="min-width:220px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg> Search <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip">Modality &#9662;</span><span class="chip on">Due: 30 days <span class="x">&#215;</span></span><span class="btn ghost sm">Clear all</span></div>
+<div class="panel" style="flex:1"><table class="t"><thead><tr><th>Site</th><th>Unit</th><th>Room</th><th class="num">Next due</th><th>Status</th></tr></thead><tbody><tr><td>North Valley Hospital</td><td>CT 3 (ED) &#183; GE Revolution Apex</td><td>ED-3</td><td class="num">Now</td><td><span class="pill bad">Never tested</span></td></tr><tr><td>North Valley Hospital</td><td>CT 1 &#183; GE Revolution CT</td><td>B-104</td><td class="num">2026-09-30</td><td><span class="pill bad">Overdue 69 days</span></td></tr><tr><td>North Valley Hospital</td><td>CT 2 &#183; Siemens SOMATOM X.cite</td><td>B-106</td><td class="num">2026-10-14</td><td><span class="pill bad">Overdue 55 days</span></td></tr><tr><td>Cedar Ridge Imaging</td><td>CT 2 &#183; Siemens SOMATOM go.Up</td><td>114</td><td class="num">2026-11-18</td><td><span class="pill bad">Overdue 20 days</span></td></tr><tr><td>Cedar Ridge Imaging</td><td>Mammo 1 &#183; Hologic 3Dimensions</td><td>210</td><td class="num">2026-11-30</td><td><span class="pill bad">Overdue 8 days</span></td></tr><tr><td>Riverbend Cardiology</td><td>CT &#183; Canon Aquilion ONE</td><td>CT-1</td><td class="num">2026-12-02</td><td><span class="pill bad">Overdue 6 days</span></td></tr><tr><td>St. Anne&#8217;s Women&#8217;s Health</td><td>Mammo 2 &#183; GE Senographe Pristina</td><td>B-2</td><td class="num">2026-12-04</td><td><span class="pill bad">Overdue 4 days</span></td></tr><tr class="sel"><td>Providence Imaging Center</td><td>CT &#183; Philips Incisive CT</td><td>12</td><td class="num">2026-12-15</td><td><span class="pill warn">Due in 7 days</span></td></tr><tr><td>Providence Imaging Center</td><td>MR 1 &#183; GE SIGNA Artist 1.5T</td><td>20</td><td class="num">2026-12-18</td><td><span class="pill warn">Due in 10 days</span></td></tr><tr><td>North Valley Hospital</td><td>PET/CT &#183; Siemens Biograph Vision</td><td>NM-2</td><td class="num">2026-12-21</td><td><span class="pill warn">Due in 13 days</span></td></tr><tr><td>Riverbend Cardiology</td><td>Cath lab &#183; Siemens ARTIS icono</td><td>CL-2</td><td class="num">2026-12-22</td><td><span class="pill warn">Due in 14 days</span></td></tr><tr><td>Cedar Ridge Imaging</td><td>CT 1 &#183; GE Revolution EVO</td><td>112</td><td class="num">2026-12-29</td><td><span class="pill warn">Due in 21 days</span></td></tr><tr><td>Cedar Ridge Imaging</td><td>Fluoro C-arm &#183; Philips Zenition 70</td><td>OR 4</td><td class="num">2027-01-02</td><td><span class="pill warn">Due in 25 days</span></td></tr><tr><td>Mesa Verde Clinic</td><td>CT &#183; GE Revolution ACT</td><td>2</td><td class="num">2027-01-04</td><td><span class="pill warn">Due in 27 days</span></td></tr><tr><td>Mesa Verde Clinic</td><td>X-ray &#183; Carestream DRX-Evolution</td><td>1</td><td class="num">2027-01-05</td><td><span class="pill warn">Due in 28 days</span></td></tr><tr><td>St. Anne&#8217;s Women&#8217;s Health</td><td>CT sim &#183; Siemens SOMATOM go.Sim</td><td>RT-1</td><td class="num">2027-01-06</td><td><span class="pill warn">Due in 29 days</span></td></tr></tbody></table></div>
+</div>
+    </div>
+  </main>
+<div class="sheet" style="top:46px;width:452px">
+  <div class="sheet-head"><div><div class="cap">Edit unit</div><b style="font-size:var(--fs-lg)">CT &#183; Philips Incisive CT</b><div class="small muted">Providence Imaging Center</div></div>
+    <span class="btn sm" style="margin-left:auto"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg> Open in Site Workspace</span><span class="btn ghost sm"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+  <div class="sheet-body">
+    <div class="field"><label>Site *</label><div class="select">Providence Imaging Center</div><div class="help">Moving a unit to another site keeps its history.</div></div>
+    <div class="cap">Unit</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Modality *</label><div class="select">CT</div></div>
+      <div class="field"><label>Manufacturer *</label><div class="select">Philips</div></div>
+      <div class="field"><label>Model *</label><div class="select">Incisive CT</div></div>
+      <div class="field err"><label>Serial number *</label><div class="input" style="color:var(--fg)">108452</div><div class="help">A unit with serial number 108452 already exists: CT 2 at Cedar Ridge Imaging.</div></div>
+    </div>
+    <div class="cap">Where it is</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Room</label><div class="input" style="color:var(--fg)">12</div></div>
+      <div class="field"><label>Local ID</label><div class="input" style="color:var(--fg)">PIC-CT</div></div>
+    </div>
+    <div class="cap">Service and testing</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>Test interval</label><div class="select">Standard (12 months)</div></div>
+      <div class="field"><label>Primary physicist</label><div class="select">Zack T.</div></div>
+    </div>
+    <div class="inset small" style="display:flex;gap:8px"><span>More actions: Duplicate Unit, Retire Unit&#8230;, Delete Unit&#8230;, the same as the row&#8217;s right-click menu and the hub&#8217;s unit header.</span></div>
+  </div>
+  <div class="sheet-foot"><span class="small" style="margin-right:auto;color:var(--bad-fg)">1 field to fix</span><button class="btn">Cancel <span class="kbd">Esc</span></button><button class="btn primary">Save <span class="kbd">Ctrl S</span></button></div>
+</div>
+  <span class="annot" style="left:1136px;top:62px">3</span>
+  <span class="annot" style="left:880px;top:66px">4</span>
+  <span class="annot" style="left:1250px;top:862px">8</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">3</span><span><b>EQM-03</b> F2 opens the shared unit sheet over the register; Enter would open the unit in the Site Workspace, as the sheet's own button does.</span></div>
+  <div><span class="annot">4</span><span><b>EQM-04</b> No Edit Site, Plan Visit, Manage contacts, Annual Summary or Site summary here any more: the page keeps only actions across many units.</span></div>
+  <div><span class="annot">8</span><span><b>EQM-08</b> One footer order for sheets, editors and the testing screen: status on the left, then Cancel, then the one primary.</span></div>
+</div>
+</body></html>

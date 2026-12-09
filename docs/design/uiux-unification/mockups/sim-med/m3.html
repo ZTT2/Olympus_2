@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sim Med · Mockup 3: Prepare: scenarios and the editor sheet</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.app[data-theme=dark]{color:var(--fg)}
+.ws{display:flex;gap:8px;align-items:center}
+.seg span .kbd{margin-left:5px}
+.order{flex:1}
+.phasebar{display:flex;gap:8px;align-items:center;padding:7px 12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:11.5px}
+.rail{width:236px;flex:none}
+.letter{width:22px;height:22px;border-radius:6px;background:var(--raised);display:grid;place-items:center;font-weight:700;color:var(--primary);flex:none}
+.fr{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border-soft)}
+.fr .grow{font-size:11px}
+.mon{background:#05090a;border-radius:var(--r-lg);padding:10px;display:grid;grid-template-columns:1fr 92px;gap:6px 10px}
+.mon .num{font-family:var(--mono);font-size:22px;font-weight:600;line-height:1}
+.mon .lab{font-size:9.5px;letter-spacing:.06em;font-family:var(--mono)}
+.vit{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.vf .input{min-width:0;font-family:var(--mono);color:var(--fg)}
+.vf.chg .input{border-color:var(--warn);box-shadow:inset 3px 0 0 var(--warn)}
+.vf .was{font-size:10px;color:var(--warn-fg)}
+.ev{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.ev .tm{font-family:var(--mono);color:var(--muted);width:42px;font-size:10.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.pump{display:grid;grid-template-columns:22px 1fr 90px 74px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.score{display:flex;gap:10px;align-items:center;padding:6px 12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:11px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Sim Med · Mockup 3: Prepare: scenarios and the editor sheet</h1>
+  <p>Prepare becomes a standard Olympus list: search and system chips, one row style with Start and ⋯ at the row end, and the scenario editor in a wide side sheet over the list instead of replacing the scenario viewer. No run is live, so the console is in the user's theme.</p>
+  <p class="implements">Implements: <b>SMD-07</b> · Standards: <b>S1 page header</b>, <b>S2 filter bar</b>, <b>S3 one list style</b>, <b>S4 side sheet</b>, <b>S5 status pills</b>, <b>S6 one tab style</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav active"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div class="crumbs"><span>Education</span><span class="sep">/</span><span>Sim Med</span><span class="sep">/</span><b>Prepare</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">Sim Med</h2><div class="page-lead">Prepare a scenario, then run it on the Patient Monitor. Nothing runs until you start.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Show Monitor</button><button class="btn primary">Start Scenario <span class="kbd">Ctrl Shift Enter</span></button></div></div><div class="ws"><span class="seg"><span class="on">Prepare<span class="kbd">1</span></span><span>Run<span class="kbd">2</span></span><span>Treat<span class="kbd">3</span></span><span>Imaging<span class="kbd">4</span></span><span>Assess<span class="kbd">5</span></span><span>Plan<span class="kbd">6</span></span></span></div><div class="filterbar"><div class="input" style="min-width:240px">⌕ Search scenarios <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip">Built-in 5</span><span class="chip">Mine 3</span><span class="chip on">Trauma <span class="x">×</span></span><span class="chip">Cardiac</span><span class="chip">Airway</span><span class="chip">Sepsis</span><span class="chip">Neuro</span></div>
+<div class="panel" style="width:800px"><table class="t"><thead><tr><th>Scenario</th><th>System</th><th class="num">Phases</th><th class="num">Length</th><th>Source</th><th>Last run</th><th></th></tr></thead><tbody><tr class="sel"><td><b>Chest trauma, motorcyclist</b></td><td>Trauma</td><td class="num">4</td><td class="num">18 min</td><td><span class="pill info">Mine</span></td><td>3 Dec</td><td style="text-align:right;width:120px"><span class="rowact"><button class="btn sm">Start</button><button class="btn sm ghost">⋯</button></span></td></tr><tr class=""><td><b>Anaphylaxis after antibiotics</b></td><td>Airway</td><td class="num">3</td><td class="num">12 min</td><td><span class="pill neutral">Built-in</span></td><td>28 Nov</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Septic shock, elderly</b></td><td>Sepsis</td><td class="num">4</td><td class="num">20 min</td><td><span class="pill neutral">Built-in</span></td><td>21 Nov</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>STEMI to VF arrest</b></td><td>Cardiac</td><td class="num">5</td><td class="num">15 min</td><td><span class="pill neutral">Built-in</span></td><td>—</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Pelvic fracture, haemorrhage</b></td><td>Trauma</td><td class="num">3</td><td class="num">16 min</td><td><span class="pill info">Mine</span></td><td>14 Nov</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Subarachnoid bleed</b></td><td>Neuro</td><td class="num">3</td><td class="num">14 min</td><td><span class="pill neutral">Built-in</span></td><td>—</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Opioid overdose</b></td><td>Airway</td><td class="num">2</td><td class="num">8 min</td><td><span class="pill info">Mine</span></td><td>2 Nov</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Paediatric asthma</b></td><td>Airway</td><td class="num">3</td><td class="num">12 min</td><td><span class="pill neutral">Built-in</span></td><td>—</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Hyperkalaemia, broad complex</b></td><td>Cardiac</td><td class="num">3</td><td class="num">10 min</td><td><span class="pill neutral">Built-in</span></td><td>—</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Burns, enclosed space</b></td><td>Trauma</td><td class="num">4</td><td class="num">18 min</td><td><span class="pill info">Mine</span></td><td>19 Oct</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Diabetic ketoacidosis</b></td><td>Metabolic</td><td class="num">3</td><td class="num">16 min</td><td><span class="pill neutral">Built-in</span></td><td>—</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Status epilepticus</b></td><td>Neuro</td><td class="num">3</td><td class="num">12 min</td><td><span class="pill neutral">Built-in</span></td><td>—</td><td style="text-align:right;width:120px"></td></tr><tr class=""><td><b>Ruptured AAA</b></td><td>Cardiac</td><td class="num">4</td><td class="num">15 min</td><td><span class="pill info">Mine</span></td><td>7 Oct</td><td style="text-align:right;width:120px"></td></tr></tbody></table></div>
+    </div>
+  </main>
+  <div class="sheet" style="width:560px"><div class="sheet-head"><div><div class="cap">Edit scenario</div><b style="font-size:14px">Chest trauma, motorcyclist</b></div><span class="pill info" style="margin-left:auto">Mine</span><button class="btn ghost sm">✕ <span class="kbd">Esc</span></button></div>
+<div class="sheet-body"><div class="tabs"><span>Scenario</span><span>Patient</span><span>Resting vitals</span><span class="on">Phases <span class="n">4</span></span></div>
+<div class="inset"><div class="row" style="gap:8px;align-items:center"><span class="letter">1</span><b>Arrival in resus</b><span class="grow"></span><span class="pill neutral">0:00</span></div><div class="small muted" style="margin-top:4px">Moves on: after 4 min, or when B is assessed. Expected: high-flow oxygen, ABCDE.</div></div>
+<div class="inset" style="border-color:var(--primary)"><div class="row" style="gap:8px;align-items:center"><span class="letter">2</span><b>Tension pneumothorax</b><span class="grow"></span><span class="pill neutral">4:00</span></div>
+<div class="grid g2" style="margin-top:8px"><div class="field"><label>On entry</label><div class="input">SpO2 84, HR 128, Art 82/48</div></div><div class="field"><label>Moves on</label><div class="input">After 6 min, or needle decompression</div></div></div>
+<div class="field" style="margin-top:8px"><label>Expected actions</label><div class="chips"><span class="chip on">Needle decompression by 2:00</span><span class="chip on">Chest X-ray by 3:00</span><span class="chip">+ Add</span></div></div></div>
+<div class="inset"><div class="row" style="gap:8px;align-items:center"><span class="letter">3</span><b>Massive haemorrhage</b><span class="grow"></span><span class="pill neutral">10:00</span></div><div class="small muted" style="margin-top:4px">Moves on: after 5 min. Expected: transfuse O-negative, tranexamic acid.</div></div>
+<div class="inset"><div class="row" style="gap:8px;align-items:center"><span class="letter">4</span><b>Stabilised for CT</b><span class="grow"></span><span class="pill neutral">15:00</span></div><div class="small muted" style="margin-top:4px">Ends the scenario. Expected: CT trauma ordered.</div></div>
+<button class="btn" style="align-self:flex-start">+ Add Phase</button></div>
+<div class="sheet-foot"><span class="muted small" style="margin-right:auto">An invented person only: never enter a real patient.</span><button class="btn">Cancel</button><button class="btn primary">Save Scenario <span class="kbd">Ctrl S</span></button></div></div>
+  <span class="annot" style="left:480px;top:150px">7</span>
+  <span class="annot" style="left:960px;top:224px">7</span>
+  <span class="annot" style="left:1018px;top:14px">7</span>
+  <span class="annot" style="left:1330px;top:862px">7</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">7</span><span><b>SMD-07</b> Scenarios as an S3 list with an S2 filter (Built-in, Mine, systems); Start and ⋯ at the row end; Import, Devices and the drug library in the page ⋯; the editor opens as a wide side sheet with tabs and Save (Ctrl+S) and Cancel (Esc).</span></div>
+</div>
+</body></html>

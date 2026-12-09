@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>App shell · Mockup 1: WORK group, site switcher and header status cluster</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.switch{margin:2px 0 4px 22px;border:1px solid var(--border);background:var(--card);border-radius:var(--r-md);padding:5px 8px;font-size:11.5px;display:flex;align-items:center;gap:6px;font-weight:600}
+.switch::after{content:"▾";margin-left:auto;color:var(--muted);font-size:10px}
+.sub{margin-left:22px;display:flex;align-items:center;gap:7px;padding:3px 8px;font-size:11.5px;color:var(--fg-lead)}
+.sub i{width:7px;height:7px;border-radius:50%;flex:none}
+.topbar .search.mid{margin:0 auto;width:440px}
+.cluster{display:flex;align-items:center;gap:4px;padding-left:10px;border-left:1px solid var(--border)}
+.job{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;border-radius:13px;background:var(--raised);font-size:11px;color:var(--fg-lead)}
+.job .progress{width:46px;height:5px}
+.popup{position:absolute;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:0 14px 40px #0003;z-index:8}
+.grp{padding:8px 12px 3px}
+.hit{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:12px}
+.hit.hl{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.hit .ic{width:22px;height:22px;border-radius:5px;background:var(--raised);display:grid;place-items:center;font-size:10px;color:var(--muted);font-weight:700;flex:none}
+.hit .t{font-weight:550}.hit .s{font-size:10.5px;color:var(--muted)}
+.dashed{outline:1.5px dashed var(--outline);outline-offset:3px;border-radius:4px}
+.slot{font-size:9.5px;color:var(--muted);font-family:var(--mono);position:absolute;top:-17px;left:0;white-space:nowrap}
+.rel{position:relative}
+.tight .nav{padding:4px 8px}.tight .nav-group{padding:8px 8px 2px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>App shell · Mockup 1: WORK group, site switcher and header status cluster</h1>
+  <p>The sidebar keeps the template's WORK group and adds a site switcher with recent sites and pinned units under Site Workspace. The header reads left to right: where you are, search, then one status cluster (jobs, sync, bell).</p>
+  <p class="implements">Implements: <b>SHL-01</b>, <b>SHL-05</b> · Standards: <b>S1 page header</b>, <b>S8 site context</b>, <b>S9 hand-off to the hub</b>, <b>S6 one tab style</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar tight">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub active"><span class="ic"></span>Site Workspace</div>
+<div class="switch">Cedar Ridge Imaging</div><div class="sub"><i style="background:var(--warn)"></i>CT 2 · Rm 114</div><div class="sub"><i style="background:var(--bad)"></i>North Valley Hospital</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><span>Site Workspace</span><span class="sep">/</span><span>Cedar Ridge Imaging</span><span class="sep">/</span><b>Units</b></div><div class="search mid">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="cluster"><span class="job"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4 20h16L14 9V3"/></svg>1 study <span class="progress"><i style="width:62%"></i></span></span><span class="pill ok" style="margin:0 4px">Synced 10:42</span><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div></div></div><div class="content"><div class="page-header"><div class="titles"><h2 class="page-title">Cedar Ridge Imaging<span class="scope">One site</span></h2><div class="page-lead">13 units · 4 contacts · next visit Thu 11 Dec</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Plan visit</button><button class="btn primary">+ New test <span class="kbd">Ctrl N</span></button></div></div><div class="tabs"><span class="on">Units<span class="n">13</span></span><span>Tests<span class="n">48</span></span><span>Follow-ups<span class="n bad">2</span></span><span>QC</span><span>Shielding</span><span>Dosimetry</span><span>Documents<span class="n">9</span></span><span>Contacts</span><span>Visits</span></div><div class="filterbar"><div class="input">⌕ Filter units <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip">CT 2</span><span class="chip">MR 1</span><span class="chip">Mammo 2</span><span class="chip on">Due in 60 days <span class="x">×</span></span><span class="small" style="color:var(--primary)">Clear all</span><span class="seg" style="margin-left:auto"><span class="on">List</span><span>Rooms</span></span></div><div class="panel" style="flex:1"><table class="t"><tr><th>Unit</th><th>Room</th><th>Next test</th><th>Due</th><th>Status</th><th></th></tr><tr class="sel"><td><b style="font-weight:550">CT 2 · Siemens SOMATOM go.Up</b></td><td>Rm 114</td><td>ACR CT annual</td><td>12 Dec</td><td><span class="pill warn">Due soon</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">CT 1 · GE Revolution EVO</b></td><td>Rm 112</td><td>ACR CT annual</td><td>3 Apr</td><td><span class="pill ok">In date</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">MR 1 · Siemens MAGNETOM Vida 3T</b></td><td>Rm 20</td><td>ACR MRI annual</td><td>4 Nov</td><td><span class="pill bad">Overdue</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">Mammo 1 · Hologic 3Dimensions</b></td><td>Rm 205</td><td>MQSA annual</td><td>2 Mar</td><td><span class="pill ok">In date</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">Mammo 2 · Hologic Selenia Dimensions</b></td><td>Rm 206</td><td>MQSA annual</td><td>18 Feb</td><td><span class="pill ok">In date</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">Fluoro 1 · Siemens Luminos dRF Max</b></td><td>Rm 130</td><td>Annual fluoroscopy</td><td>9 Jan</td><td><span class="pill warn">Due soon</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">DR 1 · Carestream DRX-Evolution</b></td><td>Rm 101</td><td>Radiographic annual</td><td>22 Jun</td><td><span class="pill ok">In date</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">DR 2 · Fujifilm FDR Smart X</b></td><td>Rm 102</td><td>Radiographic annual</td><td>30 May</td><td><span class="pill ok">In date</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">US 1 · GE LOGIQ E10</b></td><td>Rm 150</td><td>Ultrasound annual</td><td>14 Aug</td><td><span class="pill ok">In date</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">US 2 · Philips EPIQ Elite</b></td><td>Rm 151</td><td>Ultrasound annual</td><td>2 Sep</td><td><span class="pill ok">In date</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">DEXA 1 · Hologic Horizon A</b></td><td>Rm 160</td><td>Bone density annual</td><td>11 Jul</td><td><span class="pill ok">In date</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr><tr class=""><td><b style="font-weight:550">CT 3 · Siemens SOMATOM X.cite</b></td><td>Rm 116</td><td>ACR CT annual</td><td>27 Jan</td><td><span class="pill warn">Due soon</span></td><td><span class="rowact"><button class="btn ghost sm">Start test</button><button class="btn ghost sm">⋯</button></span></td></tr></table></div></div>
+</main>
+<div class="menu" style="left:200px;top:236px;width:300px"><div style="padding:6px 10px 2px" class="cap">Recent sites</div>
+<div class="hl"><b style="font-weight:600">Cedar Ridge Imaging</b><span class="muted small" style="margin-left:auto">now</span></div>
+<div>Providence Imaging Center<span class="muted small" style="margin-left:auto">yesterday</span></div><div>North Valley Hospital<span class="muted small" style="margin-left:auto">5 Dec</span></div>
+<div>Summit Outpatient Imaging<span class="muted small" style="margin-left:auto">2 Dec</span></div><div>Front Range Orthopedics<span class="muted small" style="margin-left:auto">28 Nov</span></div><hr>
+<div style="padding:6px 10px 2px" class="cap">Pinned units</div><div><span class="pill warn">Due 12 Dec</span>CT 2 · Rm 114</div><div><span class="pill ok">In date</span>MR 1 · Providence</div><hr>
+<div>All sites…<span class="kbd">Ctrl Shift S</span></div><div>Manage pins in Settings</div></div>
+<span class="annot" style="left:192px;top:170px">1</span><span class="annot" style="left:505px;top:232px">1</span><span class="annot" style="left:226px;top:26px">5</span><span class="annot" style="left:1140px;top:8px">5</span><span class="annot" style="left:1290px;top:8px">5</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">1</span><span><b>SHL-01</b> Site switcher under Site Workspace: the current site, recent sites and pinned units with status, Ctrl+Shift+S; pins come from Settings (SET-08).</span></div><div><span class="annot">5</span><span><b>SHL-05</b> Clickable breadcrumb on the left, search in the centre, and one status cluster on the right in fixed order: jobs, sync (moved up from the sidebar footer), bell.</span></div>
+</div>
+</body></html>

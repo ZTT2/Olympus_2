@@ -63,6 +63,18 @@ Raw notes, no format needed. One line each; add a screenshot path if you have on
 
 Ordered by priority, then ID. All P2 because none was stated; adjust as you like.
 
+### CHG-016 · Whole app: unify the UI and UX, Site Workspace as the work hub
+- Kind: CHG
+- Status: in-progress
+- Priority: P2
+- Area: Whole app
+- Where: every sidebar page, Settings, Administration, the app shell
+- Expected: Build the 240 improvements from the 2026-12-08 page-by-page review so the app reads as one product: Dashboard for visuals, Boards for planning, the Site Workspace for all other physics work, other physics pages as cross-site lists that open into it, and one header, filter bar, list, tab, pill, side-sheet, feedback and key-map pattern everywhere. Keep the report designer's WYSIWYG page canvas.
+- Evidence: docs/design/uiux-unification/ (plan.md, items.md, standards.md, findings/, mockups/); gallery https://claude.ai/artifact/QjLTRFcxbhaQhSbw6NWUsn
+- Acceptance: every row of docs/design/uiux-unification/items.md is done or skipped with a reason; each wave merged green.
+- Size: large
+- Notes: Zack 2026-12-08: "make it happen", with a plan that allows handoffs to other agents. Waves and the handoff protocol are in plan.md; per-item status in items.md.
+
 ### CHG-005 · Test suite: audit follow-ups
 - Kind: CHG
 - Status: open

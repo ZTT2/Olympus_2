@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Resources · Mockup 4: Reading a document</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.kv{display:grid;grid-template-columns:170px 1fr;gap:5px 12px;font-size:11.5px}.kv .k{color:var(--muted)}
+.tree .list-item{padding:5px 12px}.tree .ind1{padding-left:26px}.tree .ind2{padding-left:40px}
+.doc{background:var(--card);border:1px solid var(--border);box-shadow:0 2px 8px #0001;margin:0 auto;padding:36px 44px;display:flex;flex-direction:column;gap:7px}
+.ln{height:7px;background:var(--border-soft);border-radius:3px}
+.strip .pg{width:74px;height:96px;border:1px solid var(--border);background:var(--card);border-radius:3px;padding:8px 7px;display:flex;flex-direction:column;gap:4px}
+.strip .pg.on{outline:2px solid var(--primary)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-block;flex:none}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Resources · Mockup 4: Reading a document</h1>
+  <p>The document viewer gets the shared viewer toolbar at the top: page n of N that you can type into, zoom and Fit width. Neighbouring pages are rendered in the background and a page strip renders lazily. Actions use one set of names: Read, Open in default app, Show in folder, Open web page.</p>
+  <p class="implements">Implements: <b>RES-07</b>, <b>RES-08</b> · Standards: <b>S1 page header</b>, <b>S10 keyboard parity</b>, <b>S7 feedback</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav active"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside>
+  <main class="main">
+<div class="topbar"><div class="crumbs"><span>Physics tools</span><span class="sep">/</span><span>Resources</span><span class="sep">/</span><b>AAPM Report 270</b></div><div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><div class="crumbs small"><span>Resources</span><span class="sep">/</span><span>General</span><span class="sep">/</span><span>Documents</span></div><h2 class="page-title">AAPM Report 270: Display quality assurance <span class="pill info">AAPM Report</span></h2><div class="page-lead">AAPM &#183; 2019 &#183; stored in the Olympus resources folder</div></div>
+<div class="page-actions"><button class="btn ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Open in default app</button><button class="btn">Close <span class="kbd">Esc</span></button></div></div>
+<div class="row" style="align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:6px 10px">
+ <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="small">Page</span><div class="input" style="min-width:46px;width:46px;height:24px">3</div><span class="small muted">of 48</span><button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+ <span style="margin-left:auto" class="small muted">Pages 2 and 4 ready</span><button class="btn sm ghost">&#8722;</button><button class="btn sm">100 %</button><button class="btn sm ghost">+</button><button class="btn sm">Fit width</button></div>
+<div class="row grow" style="min-height:0"><div class="col strip" style="width:96px;flex:none;gap:10px;overflow:hidden;align-items:center"><div class="pg"><div class="ln" style="height:4px;width:90%"></div><div class="ln" style="height:4px;width:70%"></div><div class="ln" style="height:4px;width:85%"></div><div class="ln" style="height:4px;width:60%"></div><div class="ln" style="height:4px;width:80%"></div><div class="ln" style="height:4px;width:75%"></div></div><div class="pg"><div class="ln" style="height:4px;width:90%"></div><div class="ln" style="height:4px;width:70%"></div><div class="ln" style="height:4px;width:85%"></div><div class="ln" style="height:4px;width:60%"></div><div class="ln" style="height:4px;width:80%"></div><div class="ln" style="height:4px;width:75%"></div></div><div class="pg on"><div class="ln" style="height:4px;width:90%"></div><div class="ln" style="height:4px;width:70%"></div><div class="ln" style="height:4px;width:85%"></div><div class="ln" style="height:4px;width:60%"></div><div class="ln" style="height:4px;width:80%"></div><div class="ln" style="height:4px;width:75%"></div></div><div class="pg"><div class="ln" style="height:4px;width:90%"></div><div class="ln" style="height:4px;width:70%"></div><div class="ln" style="height:4px;width:85%"></div><div class="ln" style="height:4px;width:60%"></div><div class="ln" style="height:4px;width:80%"></div><div class="ln" style="height:4px;width:75%"></div></div><div class="pg"><div class="ln" style="height:4px;width:90%"></div><div class="ln" style="height:4px;width:70%"></div><div class="ln" style="height:4px;width:85%"></div><div class="ln" style="height:4px;width:60%"></div><div class="ln" style="height:4px;width:80%"></div><div class="ln" style="height:4px;width:75%"></div></div><div class="pg"><div class="skeleton" style="height:100%%;opacity:.6"></div></div><div class="pg"><div class="skeleton" style="height:100%%;opacity:.6"></div></div></div><div class="grow inset" style="overflow:hidden;padding:16px"><div class="doc" style="width:560px;height:620px"><div class="cap">AAPM Report No. 270 &#183; page 3</div><b style="font-size:15px">2. Display performance tests</b><div class="ln" style="width:100%"></div><div class="ln" style="width:96%"></div><div class="ln" style="width:98%"></div><div class="ln" style="width:90%"></div><div class="ln" style="width:60%"></div><b style="font-size:12.5px;margin-top:8px">2.1 Luminance response</b><div class="ln" style="width:100%"></div><div class="ln" style="width:94%"></div><div class="ln" style="width:97%"></div><div class="ln" style="width:99%"></div><div class="ln" style="width:88%"></div><div class="ln" style="width:92%"></div><div class="ln" style="width:40%"></div><div class="inset" style="height:120px;margin:6px 0;display:grid;place-items:center" ><span class="small muted">Figure 2. TG18-LN test patterns</span></div><div class="ln" style="width:100%"></div><div class="ln" style="width:97%"></div><div class="ln" style="width:93%"></div><div class="ln" style="width:98%"></div><div class="ln" style="width:70%"></div></div></div></div>
+    </div>
+  </main>
+<div class="menu" style="right:290px;top:118px;width:230px"><div class="hl">Read <span class="kbd">Enter</span></div><div>Open in default app</div><div>Show in folder</div><div>Open web page</div><hr><div>Edit <span class="kbd">F2</span></div><div>Delete <span class="kbd">Del</span></div></div>
+<span class="annot" style="left:420px;top:126px">07</span>
+<span class="annot" style="left:1340px;top:128px">07</span>
+<span class="annot" style="left:236px;top:300px">07</span>
+<span class="annot" style="left:1290px;top:86px">08</span>
+<span class="annot" style="left:1066px;top:110px">08</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">07</span><span><b>RES-07</b> Shared viewer toolbar (page n of N, zoom, Fit width) on top; the next and previous pages render in the background; a low-resolution page strip renders as it scrolls into view.</span></div>
+<div><span class="annot">08</span><span><b>RES-08</b> One vocabulary: Read (Enter) inside Olympus, Open in default app, Show in folder, Open web page; the same words in the row menu.</span></div>
+</div>
+</body></html>

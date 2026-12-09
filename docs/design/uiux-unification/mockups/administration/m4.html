@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Administration · Mockup 4: Security tab with the audit trail</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.tabs{flex:none}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:11px 14px;display:flex;flex-direction:column;gap:6px}
+.tile .top{display:flex;align-items:center;gap:8px}.tile .lbl{font-size:11px;color:var(--muted);font-weight:500}
+.tile .val{font-size:var(--fs-sub);font-weight:650}
+.danger{border-color:var(--bad)}.danger .panel-head{background:var(--bad-bg)}
+.danger .panel-title{color:var(--bad-fg)}
+.drow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-soft)}.drow:last-child{border-bottom:0}
+.drow .grow b{display:block;font-size:12px}.drow .grow span{font-size:11px;color:var(--muted)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.edit{outline:2px solid var(--focus);outline-offset:-2px;background:var(--card)}
+.toggle{width:30px;height:17px;border-radius:9px;background:var(--raised);border:1px solid var(--border);position:relative;display:inline-block;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--outline)}
+.toggle.on{background:var(--primary);border-color:var(--primary)}.toggle.on::after{left:15px;background:var(--primary-fg)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Administration · Mockup 4: Security tab with the audit trail</h1>
+  <p>The audit trail moves out of a modal dialog into the Security tab, beside the idle lock and recovery key. It reads in pages in the background, filters with chips and opens records in the Site Workspace.</p>
+  <p class="implements">Implements: <b>ADM-05</b>, <b>ADM-09</b>, <b>ADM-01</b> · Standards: <b>S2 filter bar</b>, <b>S3 one list style</b>, <b>S7 skeletons while loading</b>, <b>S8 hand-off to the hub</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><span>Account</span><span class="sep">/</span><b>Administration</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div><div class="content"><div class="page-header"><div class="titles"><h2 class="page-title">Administration</h2><div class="page-lead">Accounts, practice settings, backups and security for this practice.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Export audit trail…</button><button class="btn primary">Show recovery key… <span class="kbd">Ctrl R</span></button></div></div><div class="tabs"><span class="">Accounts<span class="n">14</span></span><span class="">Practice</span><span class="">Backups and recovery<span class="n bad">1</span></span><span class="on">Security</span><span class="">Multi-user Sync<span class="n">2</span></span><span class="">Maintenance</span></div><div class="row" style="flex:1"><div class="col" style="width:350px"><div class="panel"><div class="panel-head"><h3 class="panel-title">Idle lock</h3><span class="scope">This computer</span></div><div class="panel-body col" style="gap:8px"><div class="row" style="align-items:center;gap:10px"><span class="small" style="font-weight:600">Lock Olympus</span><span class="select">After 15 minutes</span></div><div class="muted small">Unsaved work, simulations and sync carry on behind the lock.</div></div></div>
+<div class="panel"><div class="panel-head"><h3 class="panel-title">Recovery key</h3><span class="pill ok" style="margin-left:auto">Saved</span></div><div class="panel-body col" style="gap:8px"><div class="muted small">Opens this computer's encrypted database and backups anywhere else. Confirmed 3 Mar 2026 by akim.</div><button class="btn" style="align-self:flex-start">Show recovery key…</button></div></div>
+<div class="panel"><div class="panel-head"><h3 class="panel-title">Loading on demand</h3></div><div class="panel-body col" style="gap:7px"><div class="small">Each tab reads its data the first time it is opened. Opening Administration now reads only the accounts.</div><div class="row" style="gap:6px;flex-wrap:wrap"><span class="pill ok">Accounts loaded</span><span class="pill ok">Security loaded</span><span class="pill neutral">Practice not opened</span><span class="pill neutral">Maintenance not opened</span></div></div></div></div><div class="panel grow"><div class="panel-head"><h3 class="panel-title">Audit trail</h3><span class="meta">Who changed what and when. Entries cannot be edited.</span><div class="right"><button class="btn ghost sm">⋯</button></div></div>
+<div class="panel-body" style="flex:none;padding-bottom:6px"><div class="filterbar"><div class="input focus" style="min-width:230px;color:var(--fg)">⌕ cedar ridge</div><span class="chip on">User: zthompson <span class="x">×</span></span><span class="chip on">Record: Test, Unit <span class="x">×</span></span><span class="chip on">Last 7 days <span class="x">×</span></span><span class="chip">+ Filter</span><span class="small" style="color:var(--primary);margin-left:4px">Clear all</span></div></div>
+<table class="t"><tr><th>When</th><th>User</th><th>Record</th><th></th><th>Field</th><th>Old</th><th>New</th></tr><tr class="sel"><td>Today 10:41</td><td>zthompson</td><td><span class="pill neutral plain">Test</span></td><td>ACR CT annual · CT 2 · Cedar Ridge Imaging</td><td>Status</td><td class="muted">Draft</td><td>Signed</td></tr><tr class=""><td>Today 10:38</td><td>zthompson</td><td><span class="pill neutral plain">Test</span></td><td>ACR CT annual · CT 2 · Cedar Ridge Imaging</td><td>CT number, water</td><td class="muted">0.4</td><td>0.6</td></tr><tr class=""><td>Today 09:55</td><td>akim</td><td><span class="pill neutral plain">Account</span></td><td>tlee</td><td>Access</td><td class="muted">empty</td><td>Physicist</td></tr><tr class=""><td>Today 09:12</td><td>kchen</td><td><span class="pill neutral plain">Unit</span></td><td>MR 1 · Vida 3T · Providence Imaging Center</td><td>Room</td><td class="muted">Rm 18</td><td>Rm 20</td></tr><tr class=""><td>Today 08:47</td><td>jpatel</td><td><span class="pill neutral plain">Follow-up</span></td><td>Mammo 2 · North Valley Hospital</td><td>State</td><td class="muted">Open</td><td>Resolved</td></tr><tr class=""><td>7 Dec 16:30</td><td>zthompson</td><td><span class="pill neutral plain">Site</span></td><td>Cedar Ridge Imaging</td><td>Main contact</td><td class="muted">J. Ward</td><td>P. Ellis</td></tr><tr class=""><td>7 Dec 15:02</td><td>kchen</td><td><span class="pill neutral plain">Test equipment</span></td><td>RaySafe X2 · s/n 41522</td><td>Calibration due</td><td class="muted">12 Jan 2026</td><td>11 Jan 2027</td></tr><tr class=""><td>7 Dec 14:15</td><td>akim</td><td><span class="pill neutral plain">Practice</span></td><td>Test intervals</td><td>Mammography</td><td class="muted">12 months</td><td>6 months</td></tr><tr class=""><td>7 Dec 11:20</td><td>zthompson</td><td><span class="pill neutral plain">Test</span></td><td>Annual fluoro · Fluoro 1 · Cedar Ridge Imaging</td><td>Status</td><td class="muted">In progress</td><td>Draft</td></tr><tr class=""><td>7 Dec 10:02</td><td>jpatel</td><td><span class="pill neutral plain">Site document</span></td><td>Radiation safety program · North Valley Hospital</td><td>Expires</td><td class="muted">empty</td><td>1 Dec 2027</td></tr><tr class=""><td>6 Dec 17:55</td><td>kchen</td><td><span class="pill neutral plain">Unit</span></td><td>CT 2 · SOMATOM go.Up · Cedar Ridge Imaging</td><td>Interval</td><td class="muted">empty</td><td>14 months</td></tr><tr class=""><td>6 Dec 16:40</td><td>akim</td><td><span class="pill neutral plain">Account</span></td><td>dbrooks</td><td>Sites</td><td class="muted">2</td><td>0</td></tr><tr class=""><td>6 Dec 15:12</td><td>zthompson</td><td><span class="pill neutral plain">Follow-up</span></td><td>CT 2 · Cedar Ridge Imaging</td><td>Note</td><td class="muted">empty</td><td>Vendor booked 9 Dec</td></tr><tr><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:230px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:40px"></div></td></tr><tr><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:230px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:40px"></div></td></tr><tr><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:230px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:40px"></div></td></tr><tr><td><div class="skeleton" style="width:70px"></div></td><td><div class="skeleton" style="width:60px"></div></td><td><div class="skeleton" style="width:50px"></div></td><td><div class="skeleton" style="width:230px"></div></td><td><div class="skeleton" style="width:80px"></div></td><td><div class="skeleton" style="width:40px"></div></td><td><div class="skeleton" style="width:40px"></div></td></tr></table><div class="panel-body" style="flex:none;display:flex;align-items:center;gap:10px;border-top:1px solid var(--border-soft)"><span class="small muted">Showing 200 of 1,284 matching changes · reading the next 200…</span><button class="btn sm" style="margin-left:auto">Load older</button><span class="small muted">Enter opens the record in the Site Workspace</span></div></div></div></div>
+</main>
+
+<span class="annot" style="left:1340px;top:230px">5</span><span class="annot" style="left:1050px;top:735px">5</span><span class="annot" style="left:420px;top:483px">9</span><span class="annot" style="left:655px;top:118px">1</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">5</span><span><b>ADM-05</b> Audit trail as a table: background paging with skeleton rows, debounced filter, removable chips for user, record type and dates, Load older, Enter opens the record.</span></div><div><span class="annot">9</span><span><b>ADM-09</b> Tabs read their data on first open; the page no longer loads every tab before drawing.</span></div><div><span class="annot">1</span><span><b>ADM-01</b> Security tab gathers idle lock, recovery key and the audit trail.</span></div>
+</div>
+</body></html>

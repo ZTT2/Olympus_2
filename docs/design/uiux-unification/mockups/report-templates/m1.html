@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Report Templates · Mockup 1: Designer in the shared frame</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.frame{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:8px 12px}
+.frame .name{font-size:var(--fs-sub);font-weight:650}
+.frame .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.vsep{width:1px;height:20px;background:var(--border)}
+.pillbtn{cursor:default;border:1px solid transparent}
+.outline-row{display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.outline-row.grp{background:var(--inset);font-weight:600;font-size:11px;color:var(--fg-lead)}
+.outline-row.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.outline-row .pill{margin-left:auto}
+.mono{font-family:var(--mono);font-size:11px}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none;font-size:9px}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+
+.sheetpg{background:var(--card);border:1px solid var(--border);box-shadow:0 2px 10px #0001;width:430px;margin:0 auto;padding:22px 26px;display:flex;flex-direction:column;gap:8px}
+.blk{border:1px solid var(--border);border-radius:var(--r-md);padding:7px 10px;font-size:11px;display:flex;flex-direction:column;gap:3px;background:var(--card)}
+.blk.sel{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-10)}
+.blk .t1{display:flex;gap:6px;align-items:center}.blk .ty{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.zone{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-top:1px dashed var(--border);padding-top:4px}
+.ln{height:6px;background:var(--border-soft);border-radius:3px}
+.pal .list-item{padding:6px 12px;font-size:11.5px}
+
+.paper{width:430px;margin:0 auto;background:#fff;color:#111;box-shadow:0 3px 14px #0002;padding:22px 26px;font-size:8.5px;display:flex;flex-direction:column;gap:7px;font-family:"IBM Plex Sans",sans-serif}
+.pb{position:relative;border:1px solid transparent;border-radius:3px;padding:2px 3px;margin:-2px -3px}
+.pb.sel{border:1.5px solid #0D7A6E;box-shadow:0 0 0 3px #0D7A6E1F}.pb .tag{position:absolute;top:-14px;left:-1px;background:#0D7A6E;color:#fff;font-size:8px;padding:0 5px;border-radius:3px 3px 0 0}
+.ph{display:flex;align-items:center;gap:8px;border-bottom:2px solid #104378;padding-bottom:5px}.ph .lg{width:20px;height:20px;border-radius:5px;background:#104378}.ph b{font-size:11.5px}.ph .r{margin-left:auto;text-align:right;color:#555;font-size:7.5px}
+.info{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 8px;background:#F1F4F8;padding:5px 7px;border-radius:3px;font-size:7.5px}.info span{color:#666;display:block}.info b{font-size:8px}
+.rh{margin:0;font-size:10px;color:#104378}
+table.rt{width:100%;border-collapse:collapse;font-size:7.5px}.rt th{text-align:left;background:#E6ECF3;padding:2px 4px}.rt td{padding:2px 4px;border-bottom:1px solid #e5e9ee}
+.rt .p{color:#17723F;font-weight:600}.rt .f{color:#B3282C;font-weight:600}
+.rd{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #dde3ea;font-size:7.5px}.rd div{padding:2px 4px;border-bottom:1px solid #eef1f4}.rd .h{background:#E6ECF3;font-weight:600}
+.nt{font-size:7.5px;color:#333;border-left:2px solid #C27C0E;padding:3px 6px;background:#FFF7E6}
+.sig{display:flex;justify-content:space-between;align-items:flex-end;font-size:7.5px}.sig i{font-family:cursive;font-size:12px;color:#104378}
+.ft{border-top:1px solid #ddd;padding-top:4px;display:flex;color:#777;font-size:7px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Report Templates · Mockup 1: Designer in the shared frame</h1>
+  <p>Report Templates uses the same designer frame as Test Suites, so Publish, Preview, undo and the draft state sit in the same places on both pages. The canvas bar separates sample data (one select) from the view mode, and the canvas zoom uses the shared viewer toolbar.</p>
+  <p class="implements">Implements: <b>RPT-01</b>, <b>RPT-07</b>, <b>RPT-06</b> · Standards: <b>S1 page header</b>, <b>S5 status pills</b>, <b>S6 tabs</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav active"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside>
+  <main class="main">
+<div class="topbar"><div class="crumbs"><span>Physics tools</span><span class="sep">/</span><span>Report Templates</span><span class="sep">/</span><b>CT annual report</b></div><div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="frame"><button class="btn ghost sm"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg> Templates</button><div class="vsep"></div><span class="name">CT annual report</span><span class="pill info">Draft v3</span><span class="small muted">Saved 10:40</span>
+<div class="acts"><button class="btn ghost" title="More"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn ghost" title="Undo (Ctrl Z)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button><button class="btn ghost" title="Redo (Ctrl Y)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button><div class="vsep"></div><span class="pill ok pillbtn">No problems</span>
+<button class="btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> Preview <span class="kbd">F5</span></button><button class="btn primary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg> Publish&#8230; <span class="kbd">Ctrl P</span></button></div></div><div class="tabs"><span class="on">Design</span><span class="">Preview</span></div><div class="row" style="align-items:center;gap:8px"><span class="select">Sample: CT &#183; Typical</span><span class="seg"><span class="on">Pages</span><span>Spread</span><span>Client and internal</span></span><button class="btn sm ghost">Redline</button><div class="row" style="gap:4px;align-items:center;margin-left:auto"><button class="btn sm ghost"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><span class="small">Page 1 of 3</span><button class="btn sm ghost"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><div class="vsep" style="margin:0 6px"></div><button class="btn sm ghost">&#8722;</button><button class="btn sm">100 %</button><button class="btn sm ghost">+</button><button class="btn sm">Fit width</button></div></div><div class="row grow" style="min-height:0"><div class="panel pal" style="width:210px;flex:none"><div class="panel-head"><span class="panel-title">Blocks</span></div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Heading</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Text</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Info panel</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Results table</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Readings</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Columns</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Image</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Signature</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Page break</div><div class="list-item" style="background:var(--inset)"><span class="cap">Presets</span></div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Site info panel</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Page number footer</div><div class="list-item"><span class="muted"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>Failed tests only</div></div><div class="grow inset" style="overflow:hidden;padding:16px"><div class="paper"><div class="pb"><div class="ph"><div class="lg"></div><div><b>CT annual (ACR 2017) annual report</b><div style="color:#555;font-size:7.5px">Olympic Health Physics</div></div><div class="r">Report 2026-131<br>8 Dec 2026</div></div></div><div class="pb"><div class="info"><div><span>Facility</span><b>Cedar Ridge Imaging</b></div><div><span>Unit</span><b>CT 2 · SOMATOM go.Up</b></div><div><span>Room</span><b>114</b></div><div><span>Serial</span><b>108233</b></div></div></div><div class="pb sel"><span class="tag">Results table</span><h4 class="rh">Results</h4><table class="rt"><tr><th>Test</th><th>Measured</th><th>Limit</th><th>Result</th></tr><tr><td>CT number of water</td><td>1.8 HU</td><td>±5 HU</td><td class="p">Pass</td></tr><tr><td>Uniformity</td><td>3.1 HU</td><td>≤5 HU</td><td class="p">Pass</td></tr><tr><td>Low contrast</td><td>6 mm</td><td>6 mm</td><td class="p">Pass</td></tr><tr><td>Slice thickness</td><td>5.3 mm</td><td>5 ± 1.5 mm</td><td class="p">Pass</td></tr><tr><td>Image noise</td><td>6.7 HU</td><td>≤6.0 HU</td><td class="f">Fail</td></tr></table><div class="muted" style="font-size:7px;color:#777">38 tests · 1 failed</div></div><div class="pb"><div class="rd"><div class="h">kVp</div><div class="h">Measured 1</div><div class="h">Measured 2</div><div class="h">Mean</div><div>80</div><div>79.6</div><div>80.2</div><div>79.9</div><div>100</div><div>99.1</div><div>99.7</div><div>99.4</div><div>120</div><div>119.8</div><div>120.4</div><div>120.1</div></div></div><div class="pb"><div class="nt"><b>Physicist notes:</b> Image noise above limit at 120 kVp head protocol. Service review recommended; retest within 30 days.</div></div><div class="pb"><div class="sig"><div><i>Zack Thompson</i><div>Zack T., MS, DABR · 2026-12-08</div></div></div></div><div class="pb"><div class="ft"><span>Cedar Ridge Imaging · CT 2</span><span style="margin-left:auto">Page 1 of 3</span></div></div></div></div><div class="panel" style="width:300px;flex:none"><div class="panel-head"><div><div class="cap">Selected block</div><div class="panel-title">Results table</div></div></div>
+<div class="panel-body col" style="gap:9px"><div class="cap">Content</div><div class="field"><label>Title</label><div class="input" style="min-width:0">All results</div></div><div class="field"><label>Sections</label><div class="input" style="min-width:0">All sections</div></div>
+<div class="cap">Show when</div><div class="field"><div class="input mono" style="min-width:0">any test</div></div><div class="cap">Copies</div><div class="row small" style="gap:6px;align-items:center"><span class="cb"></span>Internal (left out of the client copy)</div><div class="cap">Style</div><div class="field"><label>Striped rows</label><div class="select">Use page style</div></div></div></div></div>
+    </div>
+  </main>
+
+<span class="annot" style="left:214px;top:52px">01</span>
+<span class="annot" style="left:1560px;top:40px">01</span>
+<span class="annot" style="left:212px;top:178px">07</span>
+<span class="annot" style="left:480px;top:156px">07</span>
+<span class="annot" style="left:1500px;top:156px">06</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">01</span><span><b>RPT-01</b> The shared designer frame (as TST-01): Back, name, state pill, save state; overflow (Export, Compare, Retire, Delete draft), undo and redo, problems pill, Preview F5, Publish (Ctrl P) as the one primary. The 15-button ribbon goes.</span></div>
+<div><span class="annot">07</span><span><b>RPT-07</b> Sample data is one select (CT, Typical); the segmented control is kept for the view mode only; Redline stays a toggle.</span></div>
+<div><span class="annot">06</span><span><b>RPT-06</b> The shared viewer toolbar: page n of N, zoom, 100 %, Fit width, in the same place on the canvas, the preview and the document viewer.</span></div>
+</div>
+</body></html>

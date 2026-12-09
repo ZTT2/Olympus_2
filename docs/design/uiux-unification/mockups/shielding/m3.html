@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Shielding · Mockup 3: the design editor in the shared editor frame</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>.grp td{background:var(--inset);font-weight:600;color:var(--fg-lead);font-size:10.5px;letter-spacing:.03em}
+.rowact{display:inline-flex;gap:2px}.rowact .icon-btn{width:22px;height:22px}
+.abar{display:flex;gap:6px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border-soft)}
+.facts{display:grid;grid-template-columns:120px 1fr;gap:5px 12px;font-size:11.5px}.facts .k{color:var(--muted)}
+.plan{background:var(--inset);border:1px solid var(--border-soft);border-radius:var(--r-md)}
+.ef-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.secnav{display:flex;gap:6px}.secnav span{font-size:11px;padding:3px 9px;border-radius:12px;background:var(--raised);color:var(--fg-lead)}.secnav span.on{background:var(--primary-10);color:var(--primary);font-weight:600}
+.t input{font:inherit}.cell{border:1px solid var(--border);border-radius:4px;padding:1px 6px;background:var(--card);display:inline-block;min-width:44px;text-align:right}
+.tile{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:92px}
+.tile.sel{box-shadow:inset 0 0 0 2px var(--primary)}
+.tile .rm{font-weight:600}.tile .u{font-size:10.5px;color:var(--muted)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Shielding · Mockup 3: the design editor in the shared editor frame</h1>
+  <p>Design and verification editors share one frame: back with the path, title with a status pill, a save-state line and one primary on the right. The Details tab jumps by section and the barriers are a virtualised grid with sticky headings.</p>
+  <p class="implements">Implements: <b>SHD-03</b>, <b>SHD-06</b> · Standards: <b>S1 header order</b>, <b>S5 status pills</b>, <b>S6 one tab style</b>, <b>S10 keyboard (Esc, Ctrl S)</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav active"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumbs"><span>Shielding</span><span class="sep">/</span><span>Providence Imaging Center</span><span class="sep">/</span><b>PET/CT suite</b></div>
+      <div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div>
+      <div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+    </div>
+    <div class="content">
+      <div class="ef-head">
+        <button class="btn ghost" style="padding:0 6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg> Back</button>
+        <div style="min-width:0"><div class="small muted">Providence Imaging Center / PET/CT · Rm B12 / Shielding design</div>
+        <h2 class="page-title">PET/CT suite · Revision 4 <span class="pill neutral">Draft</span></h2></div>
+        <div class="small" style="margin-left:18px;color:var(--warn-fg);display:flex;gap:6px;align-items:center"><span style="width:7px;height:7px;border-radius:50%;background:var(--warn)"></span>Unsaved changes · last saved 14:02</div>
+        <div class="page-actions"><button class="btn ghost"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Export PDF</button><button class="btn">Cancel <span class="kbd">Esc</span></button><button class="btn primary">Save <span class="kbd">Ctrl S</span></button></div>
+      </div>
+      <div class="tabs"><span>Floorplan</span><span class="on">Details</span></div>
+      <div style="display:flex;gap:10px;align-items:center"><div class="secnav"><span>Design</span><span>Workload</span><span>Floorplan image</span><span class="on">Barriers · 9</span><span>Notes</span></div><span class="small muted" style="margin-left:auto">Only the Nuclear medicine (TG-108) inputs are built for this design</span></div>
+      <div class="panel"><div class="panel-head"><h3 class="panel-title">Barriers</h3><span class="meta">Hover a value to see the working · ruler rows are drawn on the Floorplan tab</span><div class="right"><button class="btn sm">+ Add Barrier</button></div></div>
+      <table class="t"><thead><tr><th>Barrier</th><th>Type</th><th>Area beyond</th><th class="num">d (m)</th><th class="num">T</th><th class="num">U</th><th class="num">P</th><th>Preshielding</th><th class="num">Required</th><th class="num">Existing</th><th></th></tr></thead><tbody><tr><td><b style="font-weight:550">North wall</b></td><td>Secondary</td><td>Waiting room B11</td><td class="num"><span class="cell">2.9</span></td><td class="num"><span class="cell">1</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.02</td><td>—</td><td class="num">8.0</td><td class="num">12.4</td><td><span class="pill bad">Add 4.4 mm</span></td></tr><tr><td><b style="font-weight:550">East wall</b></td><td>Secondary</td><td>Uptake 2</td><td class="num"><span class="cell">3.4</span></td><td class="num"><span class="cell">1/5</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.1</td><td>—</td><td class="num">12.7</td><td class="num">9.1</td><td><span class="pill ok">OK</span></td></tr><tr class="sel"><td><b style="font-weight:550">South wall</b></td><td>Secondary</td><td>Control room</td><td class="num"><span class="cell">2.2</span></td><td class="num"><span class="cell">1</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.1</td><td>—</td><td class="num">6.4</td><td class="num">6.8</td><td><span class="pill warn">Add 0.4 mm</span></td></tr><tr><td><b style="font-weight:550">West wall</b></td><td>Secondary</td><td>Corridor</td><td class="num"><span class="cell">3.0</span></td><td class="num"><span class="cell">1/5</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.02</td><td>—</td><td class="num">6.4</td><td class="num">4.2</td><td><span class="pill ok">OK</span></td></tr><tr><td><b style="font-weight:550">Door D1</b></td><td>Secondary</td><td>Control room</td><td class="num"><span class="cell">2.4</span></td><td class="num"><span class="cell">1</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.1</td><td>—</td><td class="num">6.4</td><td class="num">6.8</td><td><span class="pill warn">Add 0.4 mm</span></td></tr><tr><td><b style="font-weight:550">Window W1</b></td><td>Secondary</td><td>Control room</td><td class="num"><span class="cell">2.1</span></td><td class="num"><span class="cell">1</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.1</td><td>—</td><td class="num">6.4</td><td class="num">5.9</td><td><span class="pill ok">OK</span></td></tr><tr><td><b style="font-weight:550">Floor</b></td><td>Secondary</td><td>Basement storage</td><td class="num"><span class="cell">3.6</span></td><td class="num"><span class="cell">1/20</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.02</td><td>—</td><td class="num">4 in conc.</td><td class="num">3.0</td><td><span class="pill ok">OK</span></td></tr><tr><td><b style="font-weight:550">Ceiling</b></td><td>Secondary</td><td>Office 2B</td><td class="num"><span class="cell">3.9</span></td><td class="num"><span class="cell">1</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.02</td><td>—</td><td class="num">2 in conc.</td><td class="num">5.6</td><td><span class="pill bad">Add 3.6 mm</span></td></tr><tr><td><b style="font-weight:550">Uptake 1 wall</b></td><td>Secondary</td><td>Uptake 1</td><td class="num"><span class="cell">2.0</span></td><td class="num"><span class="cell">1</span></td><td class="num"><span class="cell">1</span></td><td class="num">0.1</td><td>—</td><td class="num">12.7</td><td class="num">10.5</td><td><span class="pill ok">OK</span></td></tr></tbody></table>
+      <div style="padding:8px 12px;border-top:1px solid var(--border-soft)" class="small muted">3 barriers need more shielding · Weekly design goal P in mSv · Required and Existing in mm Pb unless stated</div></div>
+      <div class="card" style="margin-top:auto;padding:10px 14px"><div class="cap" style="margin-bottom:8px">The verification editor in the same frame (today a dialog card with buttons in its footer)</div>
+      <div class="ef-head" style="border:0;padding:0"><button class="btn ghost" style="padding:0 6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg> Back</button><div style="white-space:nowrap"><div class="small muted">Providence Imaging Center / Rm 201 / Shielding verification</div><h2 class="page-title" style="font-size:var(--fs-sub)">Verification 2026-09-17 <span class="pill warn">Inconclusive</span></h2></div>
+      <div class="small muted" style="margin-left:18px;white-space:nowrap">Saved 13:40 · complete, not signed</div><div class="page-actions"><button class="btn ghost"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Save Draft</button><button class="btn">Complete</button><button class="btn primary">Sign <span class="kbd">Ctrl Enter</span></button></div></div></div>
+    </div>
+  </main>
+
+<span class="annot" style="left:222px;top:58px">3</span><span class="annot" style="left:780px;top:96px">3</span><span class="annot" style="left:1565px;top:48px">3</span><span class="annot" style="left:222px;top:810px">3</span><span class="annot" style="left:236px;top:160px">6</span><span class="annot" style="left:236px;top:250px">6</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">3</span><span><b>SHD-03</b> Shared editor frame: Back (Esc) returns to the lens or the hub, path above the title, Draft pill, "Unsaved changes · last saved 14:02", then ⋯, Export PDF, Cancel and one primary. The verification editor uses the same frame (primary: Save Draft, Complete or Sign) instead of a dialog card.</span></div>
+  <div><span class="annot">6</span><span><b>SHD-06</b> Section links replace one long scroll; only the chosen calculation method's inputs are built; barriers are a virtualised grid whose header stays in view.</span></div>
+</div>
+</body></html>

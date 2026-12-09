@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sim Rad · Mockup 1: Studies list</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.thumb{width:34px;height:34px}
+.t td{vertical-align:middle}
+.prev-img{background:#0b0f10;border-radius:var(--r-lg);height:230px;display:grid;place-items:center;position:relative}
+.prev-img .pill{position:absolute;left:10px;top:10px}
+.facts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:11.5px}
+.facts span:nth-child(odd){color:var(--muted)}
+.rowact{display:inline-flex;gap:4px}
+.foot{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--border-soft);font-size:11px;color:var(--muted)}
+.ribbon{display:flex;gap:18px;align-items:flex-end;padding:8px 12px}
+.ribbon .grp{display:flex;flex-direction:column;gap:4px}
+.ribbon .grp .cap{font-size:9.5px}
+.ribbon .grp div{display:flex;gap:4px}
+.vline{width:1px;align-self:stretch;background:var(--border-soft)}
+.viewer{background:#0b0f10;border-radius:var(--r-lg);position:relative;display:grid;place-items:center;flex:1;min-height:0}
+.viewer .ov{position:absolute;color:#c9d2d3;font-family:var(--mono);font-size:10px}
+.stages{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.stage{display:flex;flex-direction:column;gap:3px;border:1px solid var(--border);border-radius:var(--r-md);padding:5px 8px;background:var(--card);font-size:11px;min-width:112px}
+.stage.cur{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.verdict td:last-child{text-align:right}
+.side .tabs span{padding:7px 8px;white-space:nowrap}
+.side .t td,.side .t th{padding:6px 7px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Sim Rad · Mockup 1: Studies list</h1>
+  <p>The list screen becomes an ordinary Olympus list page: one header with one Primary, the shared filter bar with state chips, one row style with actions at the row end, and thumbnails that load small with skeletons while they draw.</p>
+  <p class="implements">Implements: <b>SRD-01</b>, <b>SRD-02</b>, <b>SRD-03</b>, <b>SRD-04</b> · Standards: <b>S1 page header</b>, <b>S2 filter bar</b>, <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S6 one tab style</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><i></i>OLYMPUS</div>
+    <div class="nav-group">WORK</div>
+    <div class="nav"><span class="ic"></span>Dashboard</div>
+    <div class="nav"><span class="ic"></span>Boards</div>
+    <div class="nav hub"><span class="ic"></span>Site Workspace</div>
+    <div class="nav-group">ACROSS ALL SITES</div>
+    <div class="nav"><span class="ic"></span>Equipment Manager</div>
+    <div class="nav"><span class="ic"></span>QC</div>
+    <div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+    <div class="nav"><span class="ic"></span>Test Equipment</div>
+    <div class="nav"><span class="ic"></span>Shielding</div>
+    <div class="nav"><span class="ic"></span>Dosimetry</div>
+    <div class="nav-group">PHYSICS TOOLS</div>
+    <div class="nav"><span class="ic"></span>DICOM Viewer</div>
+    <div class="nav"><span class="ic"></span>Resources</div>
+    <div class="nav"><span class="ic"></span>Test Suites</div>
+    <div class="nav"><span class="ic"></span>Report Templates</div>
+    <div class="nav-group">EDUCATION AND TRAINING</div>
+    <div class="nav active"><span class="ic"></span>Sim Rad</div>
+    <div class="nav"><span class="ic"></span>Sim Med</div>
+    <div class="nav"><span class="ic"></span>CBT</div>
+    <div class="nav-group">CLIENT APPLICATIONS</div>
+    <div class="nav"><span class="ic"></span>Client Dashboard</div>
+    <div class="nav"><span class="ic"></span>Client Report Viewer</div>
+    <div class="nav"><span class="ic"></span>Daily QC</div>
+    <div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div class="crumbs"><span>Education</span><span class="sep">/</span><span>Sim Rad</span><span class="sep">/</span><b>Studies</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">Sim Rad</h2><div class="page-lead">Image synthetic phantoms on simulated units. Every image it makes is marked SIMULATED.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Settings</button><button class="btn primary">+ New Study <span class="kbd">Ctrl N</span></button></div></div><div class="tabs"><span class="on">Studies <span class="n">42</span></span><span class="">Phantoms <span class="n">9</span></span><span class="">Simulated Units <span class="n">6</span></span><span class="">Scanner <span class="pill info">1 running</span></span></div><div class="filterbar"><div class="input" style="min-width:260px">⌕ Search studies, phantoms, units <span class="kbd" style="margin-left:auto">Ctrl F</span></div>
+<span class="chip">Draft 5</span><span class="chip on">Complete 33 <span class="x">×</span></span><span class="chip">Running 1</span><span class="chip">Failed 2</span><span class="chip">Raw data not here 4</span>
+<span class="small" style="color:var(--primary);font-weight:600">Clear all</span>
+<span class="grow"></span><span class="select">Newest first</span><span class="seg"><span class="on">List</span><span>Grid</span></span></div>
+<div class="row grow" style="min-height:0">
+ <div class="panel grow"><table class="t"><thead><tr><th></th><th>Study</th><th>State</th><th>Changed</th><th class="num">Size</th><th></th></tr></thead><tbody><tr class="sel"><td style="width:46px"><svg width="34" height="34" viewBox="0 0 100 100" style="display:block;border-radius:4px;background:#0b0f10"><circle cx="50" cy="50" r="40" fill="#6b7476"/><circle cx="50" cy="50" r="36" fill="#7d8688"/><circle cx="32" cy="38" r="7" fill="#d9dcdc"/><circle cx="68" cy="38" r="7" fill="#2a2f30"/><circle cx="32" cy="64" r="7" fill="#aeb3b3"/><circle cx="68" cy="64" r="7" fill="#565d5e"/><circle cx="50" cy="30" r="7" fill="#8c9496"/></svg></td><td><b>ACR 464 · 120 kV · Br40 S3</b><div class="muted small">ACR 464 CT · Sim go.Top 64</div></td><td><span class="pill ok">Complete</span></td><td>Today 09:12</td><td class="num">1.2 GB</td><td style="width:150px;text-align:right"><span class="rowact"><button class="btn sm">Open <span class="kbd">Enter</span></button><button class="btn sm ghost">⋯</button></span></td></tr><tr class=""><td style="width:46px"><div class="skeleton thumb" style="height:34px"></div></td><td><b>ACR 464 · 80 kV low dose</b><div class="muted small">ACR 464 CT · Sim go.Top 64</div></td><td><span class="pill info">Running</span></td><td>Today 09:40</td><td class="num">—</td><td style="width:150px;text-align:right"></td></tr><tr class=""><td style="width:46px"><svg width="34" height="34" viewBox="0 0 100 100" style="display:block;border-radius:4px;background:#0b0f10"><circle cx="50" cy="50" r="40" fill="#6b7476"/><circle cx="50" cy="50" r="36" fill="#7d8688"/><circle cx="32" cy="38" r="7" fill="#d9dcdc"/><circle cx="68" cy="38" r="7" fill="#2a2f30"/><circle cx="32" cy="64" r="7" fill="#aeb3b3"/><circle cx="68" cy="64" r="7" fill="#565d5e"/><circle cx="50" cy="30" r="7" fill="#8c9496"/></svg></td><td><b>Water 200 mm · noise vs mAs</b><div class="muted small">Water cylinder 200 mm · Sim go.Top 64</div></td><td><span class="pill ok">Complete</span></td><td>Yesterday</td><td class="num">640 MB</td><td style="width:150px;text-align:right"></td></tr><tr class=""><td style="width:46px"><div class="skeleton thumb" style="height:34px"></div></td><td><b>Head phantom · beam hardening off</b><div class="muted small">Head, bone inserts · Teaching CT · wide bowtie</div></td><td><span class="pill ok">Complete</span></td><td>Yesterday</td><td class="num">880 MB</td><td style="width:150px;text-align:right"></td></tr><tr class=""><td style="width:46px"><svg width="34" height="34" viewBox="0 0 100 100" style="display:block;border-radius:4px;background:#0b0f10"><circle cx="50" cy="50" r="40" fill="#6b7476"/><circle cx="50" cy="50" r="36" fill="#7d8688"/><circle cx="32" cy="38" r="7" fill="#d9dcdc"/><circle cx="68" cy="38" r="7" fill="#2a2f30"/><circle cx="32" cy="64" r="7" fill="#aeb3b3"/><circle cx="68" cy="64" r="7" fill="#565d5e"/><circle cx="50" cy="30" r="7" fill="#8c9496"/></svg></td><td><b>ACR 464 · ADMIRE-style 3 at 5 mm</b><div class="muted small">ACR 464 CT · Sim go.Top 64</div></td><td><span class="pill bad">Failed</span></td><td>2 Dec</td><td class="num">—</td><td style="width:150px;text-align:right"></td></tr><tr class=""><td style="width:46px"><svg width="34" height="34" viewBox="0 0 100 100" style="display:block;border-radius:4px;background:#0b0f10"><circle cx="50" cy="50" r="40" fill="#6b7476"/><circle cx="50" cy="50" r="36" fill="#7d8688"/><circle cx="32" cy="38" r="7" fill="#d9dcdc"/><circle cx="68" cy="38" r="7" fill="#2a2f30"/><circle cx="32" cy="64" r="7" fill="#aeb3b3"/><circle cx="68" cy="64" r="7" fill="#565d5e"/><circle cx="50" cy="30" r="7" fill="#8c9496"/></svg></td><td><b>Slice width ramps · 1.25 mm</b><div class="muted small">Slice-width ramps · Sim go.Top 64</div></td><td><span class="pill neutral">Draft</span></td><td>2 Dec</td><td class="num">—</td><td style="width:150px;text-align:right"></td></tr><tr class=""><td style="width:46px"><div class="skeleton thumb" style="height:34px"></div></td><td><b>Chest anatomy · scatter on and off</b><div class="muted small">Anatomical chest · Sim go.Top 64</div></td><td><span class="pill ok">Complete</span></td><td>1 Dec</td><td class="num">2.4 GB</td><td style="width:150px;text-align:right"></td></tr><tr class=""><td style="width:46px"><svg width="34" height="34" viewBox="0 0 100 100" style="display:block;border-radius:4px;background:#0b0f10"><circle cx="50" cy="50" r="40" fill="#6b7476"/><circle cx="50" cy="50" r="36" fill="#7d8688"/><circle cx="32" cy="38" r="7" fill="#d9dcdc"/><circle cx="68" cy="38" r="7" fill="#2a2f30"/><circle cx="32" cy="64" r="7" fill="#aeb3b3"/><circle cx="68" cy="64" r="7" fill="#565d5e"/><circle cx="50" cy="30" r="7" fill="#8c9496"/></svg></td><td><b>ACR 464 · grid in</b><div class="muted small">ACR 464 CT · Teaching CT · wide bowtie</div></td><td><span class="pill warn">Interrupted</span></td><td>30 Nov</td><td class="num">410 MB</td><td style="width:150px;text-align:right"></td></tr><tr class=""><td style="width:46px"><div class="skeleton thumb" style="height:34px"></div></td><td><b>Low contrast · d′ teaching set</b><div class="muted small">ACR 464 CT · Sim go.Top 64</div></td><td><span class="pill ok">Complete</span></td><td>29 Nov</td><td class="num">1.1 GB</td><td style="width:150px;text-align:right"></td></tr><tr class=""><td style="width:46px"><div class="skeleton thumb" style="height:34px"></div></td><td><b>Water 320 mm · cupping</b><div class="muted small">Water cylinder 320 mm · Sim go.Top 64</div></td><td><span class="pill neutral">Draft</span></td><td>28 Nov</td><td class="num">—</td><td style="width:150px;text-align:right"></td></tr></tbody></table>
+ <div class="grow"></div>
+ <div class="foot"><span>42 studies · 18.4 GB, of which raw data 14.1 GB (not backed up)</span><span class="grow"></span><button class="btn sm">Delete Raw Data…</button></div></div>
+ <div class="panel" style="width:360px;flex:none"><div class="panel-head"><h3 class="panel-title">ACR 464 · 120 kV · Br40 S3</h3><span class="right"><span class="pill ok">Complete</span></span></div>
+ <div class="panel-body col" style="gap:10px"><div class="prev-img"><span class="pill neutral">SIMULATED</span><svg width="190" height="190" viewBox="0 0 100 100" style="display:block;border-radius:4px;background:#0b0f10"><circle cx="50" cy="50" r="40" fill="#6b7476"/><circle cx="50" cy="50" r="36" fill="#7d8688"/><circle cx="32" cy="38" r="7" fill="#d9dcdc"/><circle cx="68" cy="38" r="7" fill="#2a2f30"/><circle cx="32" cy="64" r="7" fill="#aeb3b3"/><circle cx="68" cy="64" r="7" fill="#565d5e"/><circle cx="50" cy="30" r="7" fill="#8c9496"/></svg></div>
+ <div class="cap">Key facts</div><div class="facts"><span>Phantom</span><span>ACR 464 CT</span><span>Simulated unit</span><span>Sim go.Top 64</span><span>Technique</span><span>120 kV · 200 mAs · 1 s</span><span>Quality</span><span>Realistic, Monte Carlo scatter</span><span>Ran on</span><span>GPU, 2 min 12 s</span></div>
+ <div class="cap">Reconstructions</div><div class="small">Br40 S3 SAFIRE-style (default) · Br40 FBP · Br64 S3</div></div>
+ <div class="foot" style="justify-content:flex-end"><button class="btn ghost">⋯</button><button class="btn">Open <span class="kbd">Enter</span></button></div></div>
+</div>
+    </div>
+  </main>
+
+  <span class="annot" style="left:1500px;top:56px">1</span>
+  <span class="annot" style="left:738px;top:128px">3</span>
+  <span class="annot" style="left:497px;top:176px">3</span>
+  <span class="annot" style="left:1090px;top:232px">2</span>
+  <span class="annot" style="left:214px;top:322px">4</span>
+  <span class="annot" style="left:1440px;top:850px">1</span>
+</div>
+<div class="annot-legend">
+  <div><span class="annot">1</span><span><b>SRD-01</b> One Primary in the page header (New Study, Ctrl+N); the preview pane keeps a secondary Open.</span></div>
+  <div><span class="annot">2</span><span><b>SRD-02</b> Row actions appear at the end of the selected or hovered row; same keys on every tab (Enter, F2, Del, Ctrl+N).</span></div>
+  <div><span class="annot">3</span><span><b>SRD-03</b> Shared filter bar with state chips and Clear all; tabs carry counts and a running pill.</span></div>
+  <div><span class="annot">4</span><span><b>SRD-04</b> Thumbnails decode at tile size, rows in view first; skeleton tiles while they draw.</span></div>
+</div>
+</body></html>

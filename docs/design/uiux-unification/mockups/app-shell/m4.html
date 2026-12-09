@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>App shell · Mockup 4: Sign-in and idle lock</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.switch{margin:2px 0 4px 22px;border:1px solid var(--border);background:var(--card);border-radius:var(--r-md);padding:5px 8px;font-size:11.5px;display:flex;align-items:center;gap:6px;font-weight:600}
+.switch::after{content:"▾";margin-left:auto;color:var(--muted);font-size:10px}
+.sub{margin-left:22px;display:flex;align-items:center;gap:7px;padding:3px 8px;font-size:11.5px;color:var(--fg-lead)}
+.sub i{width:7px;height:7px;border-radius:50%;flex:none}
+.topbar .search.mid{margin:0 auto;width:440px}
+.cluster{display:flex;align-items:center;gap:4px;padding-left:10px;border-left:1px solid var(--border)}
+.job{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;border-radius:13px;background:var(--raised);font-size:11px;color:var(--fg-lead)}
+.job .progress{width:46px;height:5px}
+.popup{position:absolute;background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:0 14px 40px #0003;z-index:8}
+.grp{padding:8px 12px 3px}
+.hit{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:12px}
+.hit.hl{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.hit .ic{width:22px;height:22px;border-radius:5px;background:var(--raised);display:grid;place-items:center;font-size:10px;color:var(--muted);font-weight:700;flex:none}
+.hit .t{font-weight:550}.hit .s{font-size:10.5px;color:var(--muted)}
+.dashed{outline:1.5px dashed var(--outline);outline-offset:3px;border-radius:4px}
+.slot{font-size:9.5px;color:var(--muted);font-family:var(--mono);position:absolute;top:-17px;left:0;white-space:nowrap}
+.rel{position:relative}
+.tight .nav{padding:4px 8px}.tight .nav-group{padding:8px 8px 2px}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>App shell · Mockup 4: Sign-in and idle lock</h1>
+  <p>Signed-out screens have no sidebar. A failed sign-in says so under the password and stays until you type; Caps Lock is flagged; the username is remembered. Before the idle lock a toast gives a minute's warning, and the lock card lists what is being kept.</p>
+  <p class="implements">Implements: <b>SHL-07</b>, <b>SHL-10</b> · Standards: <b>S7 feedback (inline errors, toast)</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app" style="grid-template-columns:1fr">
+
+<main class="main">
+<div class="content" style="align-items:center;justify-content:center;flex-direction:row;gap:40px;background:var(--sidebar)"><div class="col" style="gap:8px"><div class="cap">Sign-in screen</div><div class="card" style="width:430px;display:flex;flex-direction:column;gap:12px;padding:26px 28px">
+<div class="brand" style="padding:0 0 6px"><i></i>OLYMPUS</div><b style="font-size:var(--fs-title)">Sign in</b>
+<div class="field"><label>Username</label><div class="input" style="color:var(--fg)">zthompson</div><div class="help">Remembered on this computer. <span style="color:var(--primary)">Not you?</span></div></div>
+<div class="field err"><label>Password</label><div class="input focus" style="color:var(--fg);justify-content:space-between"><span>•••••••••</span><span class="muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div>
+<div class="help">Incorrect username or password. Check the password and try again.</div></div>
+<div><span class="pill warn">Caps Lock is on</span></div>
+<div class="row" style="gap:8px;justify-content:flex-end"><button class="btn ghost">Exit <span class="kbd">Esc</span></button><button class="btn primary">Sign in <span class="kbd">Enter</span></button></div>
+<div class="inset small col" style="gap:6px"><div class="cap">While signing in</div><div class="row" style="gap:8px;align-items:center"><button class="btn primary" style="opacity:.75">Signing in…</button><span class="muted">then, on a computer joined to a sync service:</span></div><div class="muted">"Checking with the sync service…" under the button, with Cancel after 10 s.</div></div>
+</div></div><div class="col" style="gap:8px"><div class="cap">Idle lock, over the open page</div><div class="card" style="width:470px;display:flex;flex-direction:column;gap:12px;padding:26px 28px">
+<div class="row" style="align-items:center;gap:10px"><div class="avatar" style="width:34px;height:34px;font-size:12px">ZT</div><div><b style="font-size:var(--fs-title)">Olympus is locked</b><div class="muted small">Zack Thompson · Physicist · locked at 11:05</div></div></div>
+<div class="cap">Kept while locked</div>
+<div style="border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden">
+<div class="list-item"><div class="grow"><div class="title">ACR CT annual · CT 2 · Cedar Ridge Imaging</div><div class="sub">Unsaved readings on page 3 of 7</div></div><span class="pill warn">Unsaved</span></div>
+<div class="list-item"><div class="grow"><div class="title">Sim Rad study: ACR 464 low dose</div><div class="sub">Reconstructing, about 4 min left</div></div><span class="pill info">Running 62 %</span></div>
+<div class="list-item"><div class="grow"><div class="title">Multi-user sync</div><div class="sub">Carries on in the background</div></div><span class="pill ok">Synced 11:02</span></div></div>
+<div class="field"><label>Password</label><div class="input focus" style="color:var(--fg);justify-content:space-between"><span>••••</span><span class="muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span></div></div>
+<div class="row" style="gap:8px;align-items:center"><button class="btn">Sign out instead…</button><span class="small muted grow">asks about the unsaved test first</span><button class="btn primary">Unlock <span class="kbd">Enter</span></button></div>
+</div></div></div><div class="small muted" style="position:absolute;left:22px;bottom:16px">Olympus 2.60.0 · production database · joined to sync.olympusphysics.com</div><div class="toast" style="bottom:22px">Olympus locks in 60 s because nothing has been used for 14 minutes <b>Stay signed in</b><span style="opacity:.6">any key</span></div>
+</main>
+
+<span class="annot" style="left:334px;top:352px">7</span><span class="annot" style="left:334px;top:430px">7</span><span class="annot" style="left:334px;top:488px">7</span><span class="annot" style="left:334px;top:592px">7</span><span class="annot" style="left:1250px;top:358px">10</span><span class="annot" style="left:1094px;top:848px">10</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">7</span><span><b>SHL-07</b> Username remembered; the error sits under Password and stays until you type; Caps Lock note; "Signing in…" and "Checking with the sync service…" busy states.</span></div><div><span class="annot">10</span><span><b>SHL-10</b> A toast 60 s before locking with "Stay signed in"; the lock card lists unsaved work, running simulations and sync so Sign out instead shows its cost.</span></div>
+</div>
+</body></html>

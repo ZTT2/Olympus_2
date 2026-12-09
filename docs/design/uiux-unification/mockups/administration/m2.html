@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Administration · Mockup 2: Editing a client account in the side sheet</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.tabs{flex:none}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:11px 14px;display:flex;flex-direction:column;gap:6px}
+.tile .top{display:flex;align-items:center;gap:8px}.tile .lbl{font-size:11px;color:var(--muted);font-weight:500}
+.tile .val{font-size:var(--fs-sub);font-weight:650}
+.danger{border-color:var(--bad)}.danger .panel-head{background:var(--bad-bg)}
+.danger .panel-title{color:var(--bad-fg)}
+.drow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-soft)}.drow:last-child{border-bottom:0}
+.drow .grow b{display:block;font-size:12px}.drow .grow span{font-size:11px;color:var(--muted)}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.edit{outline:2px solid var(--focus);outline-offset:-2px;background:var(--card)}
+.toggle{width:30px;height:17px;border-radius:9px;background:var(--raised);border:1px solid var(--border);position:relative;display:inline-block;flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--outline)}
+.toggle.on{background:var(--primary);border-color:var(--primary)}.toggle.on::after{left:15px;background:var(--primary-fg)}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Administration · Mockup 2: Editing a client account in the side sheet</h1>
+  <p>Add and Edit open a side sheet instead of a modal dialog, so the accounts list stays in view. A client's sites get a search box and a count instead of a 200 px scroll inside a scroll.</p>
+  <p class="implements">Implements: <b>ADM-02</b>, <b>ADM-03</b> · Standards: <b>S4 side sheet</b>, <b>S3 one list style</b>, <b>S10 keyboard parity</b></p>
+</div>
+<div class="app" style="">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div>
+</aside>
+<main class="main">
+<div class="topbar"><div class="crumbs"><span>Account</span><span class="sep">/</span><b>Administration</b></div><div class="search">⌕ Search sites, units, tests, actions… <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div><div class="content"><div class="page-header"><div class="titles"><h2 class="page-title">Administration</h2><div class="page-lead">Accounts, practice settings, backups and security for this practice.</div></div><div class="page-actions"><button class="btn ghost">⋯</button><button class="btn">Audit trail</button><button class="btn primary">+ Add account <span class="kbd">Ctrl N</span></button></div></div><div class="tabs"><span class="on">Accounts<span class="n">14</span></span><span class="">Practice</span><span class="">Backups and recovery<span class="n bad">1</span></span><span class="">Security</span><span class="">Multi-user Sync<span class="n">2</span></span><span class="">Maintenance</span></div><div class="filterbar"><div class="input">⌕ Filter accounts <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip on">All 14</span><span class="chip">Administrators 2</span><span class="chip">Physicists 5</span><span class="chip">Clients 5</span><span class="chip">Trainees 1</span><span class="chip">Needs attention 4</span><span style="margin-left:auto" class="select">Sort: Name</span></div><div class="panel" style="flex:1;margin-right:440px"><table class="t"><tr><th>Username</th><th>Name</th><th>Access</th><th>Sites</th><th>Last sign-in</th><th style="width:1%"></th></tr><tr class=""><td><b style="font-weight:550">zthompson</b></td><td>Zack Thompson</td><td><span class="pill ok">Physicist</span></td><td>All sites</td><td>Today 08:12</td><td></td></tr><tr class=""><td><b style="font-weight:550">akim</b></td><td>Alice Kim</td><td><span class="pill info">Administrator</span></td><td>All sites</td><td>Today 07:55</td><td></td></tr><tr class="sel"><td><b style="font-weight:550">rmorales</b></td><td>Rosa Morales</td><td><span class="pill neutral">Client</span></td><td>3 sites</td><td>2 Dec 14:20</td><td></td></tr><tr class=""><td><b style="font-weight:550">jpatel</b></td><td>Jay Patel</td><td><span class="pill ok">Physicist</span></td><td>All sites</td><td>5 Dec 16:02</td><td></td></tr><tr class=""><td><b style="font-weight:550">lnguyen</b></td><td>Linh Nguyen</td><td><span class="pill neutral">Trainee</span></td><td>Education only</td><td>4 Dec 09:31</td><td></td></tr><tr class=""><td><b style="font-weight:550">dbrooks</b></td><td>Dana Brooks</td><td><span class="pill neutral">Client</span></td><td><span class="muted">None</span></td><td>Never</td><td></td></tr><tr class=""><td><b style="font-weight:550">mwhite</b></td><td>Marcus White</td><td><span class="pill ok">Physicist</span></td><td>All sites</td><td>12 Aug 11:40</td><td></td></tr><tr class=""><td><b style="font-weight:550">sortega</b></td><td>Sam Ortega</td><td><span class="pill neutral">Client</span></td><td>1 site</td><td>28 Nov 08:05</td><td></td></tr><tr class=""><td><b style="font-weight:550">kchen</b></td><td>Karen Chen</td><td><span class="pill ok">Physicist</span></td><td>All sites</td><td>7 Dec 15:44</td><td></td></tr><tr class=""><td><b style="font-weight:550">bharris</b></td><td>Ben Harris</td><td><span class="pill neutral">Client</span></td><td>2 sites</td><td>6 Dec 07:12</td><td></td></tr><tr class=""><td><b style="font-weight:550">tlee</b></td><td>Tom Lee</td><td><span class="pill ok">Physicist</span></td><td>All sites</td><td>3 Dec 10:20</td><td></td></tr><tr class=""><td><b style="font-weight:550">admin.backup</b></td><td>Backup Administrator</td><td><span class="pill info">Administrator</span></td><td>All sites</td><td>1 Oct 09:00</td><td></td></tr><tr class=""><td><b style="font-weight:550">pellis</b></td><td>Pat Ellis</td><td><span class="pill neutral">Client</span></td><td>1 site</td><td>5 Dec 13:02</td><td></td></tr><tr class=""><td><b style="font-weight:550">gwatts</b></td><td>Grace Watts</td><td><span class="pill neutral">Trainee</span></td><td>Education only</td><td>8 Dec 07:40</td><td></td></tr></table></div></div>
+</main>
+<div class="sheet" style="top:46px"><div class="sheet-head"><div class="grow"><div style="font-weight:650;font-size:var(--fs-lg)">Edit account · rmorales</div><div class="muted small">Rosa Morales · last sign-in 2 Dec 14:20</div></div><span class="pill neutral">Client</span><button class="btn ghost sm">Esc</button></div>
+<div class="sheet-body" style="gap:10px">
+<div class="cap">Sign-in</div>
+<div class="grid g2" style="gap:10px"><div class="field"><label>Username</label><div class="input" style="color:var(--fg)">rmorales</div></div><div class="field"><label>Access</label><div><span class="seg"><span>Admin</span><span>Physicist</span><span class="on">Client</span><span>Trainee</span></span></div></div></div>
+<div style="display:flex;gap:8px;align-items:center"><span class="toggle on"></span><span class="small">Can enter Daily QC</span></div>
+<div class="row" style="align-items:center;gap:8px"><div class="cap">Sites this client can view</div><span class="muted small" style="margin-left:auto">3 of 31 sites</span></div>
+<div class="input">⌕ Find a site <span class="muted" style="margin-left:auto">Select all · Clear</span></div>
+<div style="border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden"><div class="list-item" style="padding:6px 10px"><span class="cb on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></span><div class="grow"><div class="title">Cedar Ridge Imaging</div><div class="sub">Colorado Springs, CO · 9 units</div></div></div><div class="list-item" style="padding:6px 10px"><span class="cb on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></span><div class="grow"><div class="title">Cedar Ridge Imaging · Woodmen</div><div class="sub">Colorado Springs, CO · 4 units</div></div></div><div class="list-item" style="padding:6px 10px"><span class="cb on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7"/></svg></span><div class="grow"><div class="title">Providence Imaging Center</div><div class="sub">Pueblo, CO · 7 units</div></div></div><div class="list-item" style="padding:6px 10px"><span class="cb"></span><div class="grow"><div class="title">North Valley Hospital</div><div class="sub">Greeley, CO · 22 units</div></div></div><div class="list-item" style="padding:6px 10px"><span class="cb"></span><div class="grow"><div class="title">Front Range Orthopedics</div><div class="sub">Loveland, CO · 3 units</div></div></div><div class="list-item" style="padding:6px 10px"><span class="cb"></span><div class="grow"><div class="title">Summit Outpatient Imaging</div><div class="sub">Fort Collins, CO · 6 units</div></div></div></div>
+<div class="cap">Person</div>
+<div class="grid g2" style="gap:10px"><div class="field"><label>First name</label><div class="input" style="color:var(--fg)">Rosa</div></div><div class="field"><label>Last name</label><div class="input" style="color:var(--fg)">Morales</div></div>
+<div class="field"><label>Role</label><div class="input" style="color:var(--fg)">Imaging Manager</div></div><div class="field"><label>Email</label><div class="input" style="color:var(--fg)">rmorales@cedarridgeimaging.org</div></div></div>
+</div>
+<div class="sheet-foot"><button class="btn ghost" style="margin-right:auto">Reset password…</button><button class="btn">Cancel</button><button class="btn primary">Save <span class="kbd">Ctrl S</span></button></div></div>
+<span class="annot" style="left:1140px;top:62px">2</span><span class="annot" style="left:1550px;top:370px">2</span><span class="annot" style="left:1470px;top:846px">3</span><span class="annot" style="left:700px;top:320px">3</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">2</span><span><b>ADM-02</b> The account is edited in a right-hand sheet; the list stays visible with the row selected. Sites get Find, a count and Select all / Clear.</span></div><div><span class="annot">3</span><span><b>ADM-03</b> Save (Ctrl+S) and Cancel in the sheet footer, Esc closes; Enter on a row opens the sheet.</span></div>
+</div>
+</body></html>

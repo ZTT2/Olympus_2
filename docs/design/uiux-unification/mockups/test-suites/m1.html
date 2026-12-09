@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Test Suites · Mockup 1: Suite list in the standard list frame</title>
+<link rel="stylesheet" href="../../kit/olympus-kit.css">
+<style>
+.frame{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-panel);padding:8px 12px}
+.frame .name{font-size:var(--fs-sub);font-weight:650}
+.frame .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.vsep{width:1px;height:20px;background:var(--border)}
+.pillbtn{cursor:default;border:1px solid transparent}
+.outline-row{display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid var(--border-soft);font-size:11.5px}
+.outline-row.grp{background:var(--inset);font-weight:600;font-size:11px;color:var(--fg-lead)}
+.outline-row.sel{background:var(--primary-10);box-shadow:inset 3px 0 0 var(--primary)}
+.outline-row .pill{margin-left:auto}
+.mono{font-family:var(--mono);font-size:11px}
+.cb{width:13px;height:13px;border:1.5px solid var(--outline);border-radius:3px;display:inline-grid;place-items:center;flex:none;font-size:9px}
+.cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+</style><script src="../../kit/theme.js"></script></head>
+<body>
+<div class="mock-meta">
+  <h1>Test Suites · Mockup 1: Suite list in the standard list frame</h1>
+  <p>The suite list uses the same header, filter bar and list as every list page: New suite is the one primary, modality filters are chips with Clear all, a row opens with Enter, and state and problems are pills with words. Page tabs carry counts.</p>
+  <p class="implements">Implements: <b>TST-07</b>, <b>TST-06</b> · Standards: <b>S1 page header</b>, <b>S2 filter bar</b>, <b>S3 one list style</b>, <b>S5 status pills</b>, <b>S6 tabs</b></p>
+</div>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><i></i>OLYMPUS</div>
+<div class="nav-group">WORK</div>
+<div class="nav"><span class="ic"></span>Dashboard</div>
+<div class="nav"><span class="ic"></span>Boards</div>
+<div class="nav hub"><span class="ic"></span>Site Workspace</div>
+<div class="nav-group">ACROSS ALL SITES</div>
+<div class="nav"><span class="ic"></span>Equipment Manager</div>
+<div class="nav"><span class="ic"></span>QC</div>
+<div class="nav"><span class="ic"></span>Follow-ups<span class="count">7</span></div>
+<div class="nav"><span class="ic"></span>Test Equipment</div>
+<div class="nav"><span class="ic"></span>Shielding</div>
+<div class="nav"><span class="ic"></span>Dosimetry</div>
+<div class="nav-group">PHYSICS TOOLS</div>
+<div class="nav"><span class="ic"></span>DICOM Viewer</div>
+<div class="nav"><span class="ic"></span>Resources</div>
+<div class="nav active"><span class="ic"></span>Test Suites</div>
+<div class="nav"><span class="ic"></span>Report Templates</div>
+<div class="nav-group">EDUCATION AND TRAINING</div>
+<div class="nav"><span class="ic"></span>Sim Rad</div>
+<div class="nav"><span class="ic"></span>Sim Med</div>
+<div class="nav"><span class="ic"></span>CBT</div>
+<div class="nav-group">CLIENT APPLICATIONS</div>
+<div class="nav"><span class="ic"></span>Client Dashboard</div>
+<div class="nav"><span class="ic"></span>Client Report Viewer</div>
+<div class="nav"><span class="ic"></span>Daily QC</div>
+<div class="account"><div class="avatar">ZT</div><div><b>Zack T.</b><div class="muted small">Physicist</div></div></div></aside>
+  <main class="main">
+<div class="topbar"><div class="crumbs"><span>Physics tools</span><span class="sep">/</span><b>Test Suites</b></div><div class="search">&#8981; Search sites, units, tests, actions&#8230; <span class="kbd">Ctrl K</span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg><span class="dot"></span></div><div class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div></div>
+    <div class="content">
+<div class="page-header"><div class="titles"><h2 class="page-title">Test Suites</h2><div class="page-lead">The tests each modality runs. Edit a draft, then publish it so a release can use it.</div></div>
+<div class="page-actions"><button class="btn ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="btn">Import suite&#8230;</button><button class="btn primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New suite <span class="kbd">Ctrl N</span></button></div></div>
+<div class="tabs"><span class="on">Suites <span class="n">9</span></span><span class="">Releases <span class="n">3</span></span><span class="">Test Library <span class="n">42</span></span></div>
+<div class="filterbar"><div class="input" style="min-width:260px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> Search suites <span class="kbd" style="margin-left:auto">Ctrl F</span></div><span class="chip on">CT <span class="x">&#215;</span></span><span class="chip">X-Ray</span><span class="chip">Fluoroscopy</span><span class="chip">Mammography</span><span class="chip">MRI</span><span class="chip">More <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span><span class="chip on">Has a draft <span class="x">&#215;</span></span><button class="btn sm ghost">Clear all</button><span class="small muted" style="margin-left:auto">9 suites</span><span class="select">Sort: Name</span></div>
+<div class="row grow" style="min-height:0"><div class="panel grow"><table class="t"><thead><tr><th>Suite</th><th>Modality</th><th>State</th><th>Problems</th><th class="num">Tests</th><th>Used by</th><th></th></tr></thead><tbody><tr class="sel"><td><b style="font-weight:550">CT annual (ACR 2017)</b></td><td>CT</td><td><span class="pill info">Draft v4 &#183; saved 10:42</span></td><td><span class="pill warn">3 warnings</span></td><td class="num">38</td><td>Release 2026-Q4</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr><tr class=""><td><b style="font-weight:550">CT acceptance</b></td><td>CT</td><td><span class="pill ok">Published v2</span></td><td><span class="pill ok">No problems</span></td><td class="num">44</td><td>Release 2026-Q4</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr><tr class=""><td><b style="font-weight:550">X-Ray (Room) annual</b></td><td>X-Ray</td><td><span class="pill ok">Published v6</span></td><td><span class="pill ok">No problems</span></td><td class="num">29</td><td>Release 2026-Q4</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr><tr class=""><td><b style="font-weight:550">Fluoroscopy annual</b></td><td>Fluoroscopy</td><td><span class="pill info">Draft v3 &#183; saved Mon</span></td><td><span class="pill bad">1 error</span></td><td class="num">24</td><td>Release 2026-Q3</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr><tr class=""><td><b style="font-weight:550">Mammography MQSA annual</b></td><td>Mammography</td><td><span class="pill ok">Published v5</span></td><td><span class="pill ok">No problems</span></td><td class="num">33</td><td>Release 2026-Q4</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr><tr class=""><td><b style="font-weight:550">MRI ACR large phantom</b></td><td>MRI</td><td><span class="pill ok">Published v2</span></td><td><span class="pill ok">No problems</span></td><td class="num">21</td><td>Release 2026-Q4</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr><tr class=""><td><b style="font-weight:550">Ultrasound annual</b></td><td>Ultrasound</td><td><span class="pill ok">Published v1</span></td><td><span class="pill ok">No problems</span></td><td class="num">14</td><td>Imported protocols</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr><tr class=""><td><b style="font-weight:550">Nuclear medicine gamma camera</b></td><td>Nuclear Medicine</td><td><span class="pill neutral">Retired v1</span></td><td><span class="pill neutral">&#8212;</span></td><td class="num">18</td><td>none</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr><tr class=""><td><b style="font-weight:550">Dental CBCT annual</b></td><td>X-Ray</td><td><span class="pill info">Draft v1 &#183; new</span></td><td><span class="pill warn">5 warnings</span></td><td class="num">12</td><td>none</td><td class="rowact" style="text-align:right"><button class="btn sm">Open <span class="kbd">Enter</span></button> <button class="btn sm ghost"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></td></tr></tbody></table></div><div class="panel" style="width:400px;flex:none"><div class="panel-head"><div><div class="panel-title">CT annual (ACR 2017)</div><div class="small muted">CT &#183; draft v4 from v3</div></div><div class="right"><button class="btn sm primary">Open <span class="kbd">Enter</span></button></div></div>
+<div class="panel-body col" style="gap:10px"><div class="row" style="gap:6px"><span class="pill info">Draft v4</span><span class="pill warn">3 warnings</span></div>
+<div style="display:grid;grid-template-columns:110px 1fr;gap:5px 10px;font-size:11.5px"><span class="muted">Tests</span><span>38 in 4 groups</span><span class="muted">Input pages</span><span>3 (2 shared)</span><span class="muted">Scope</span><span>Base, 2 make layers (Siemens, GE), 1 model layer</span><span class="muted">Used by</span><span>Release 2026-Q4 (practice default), 6 physicists</span></div>
+<div class="cap">Outline</div><div class="inset small" style="display:flex;flex-direction:column;gap:4px"><b>Image quality</b><span class="muted">CT number accuracy, uniformity, noise, low and high contrast, slice thickness</span><b>Dosimetry</b><span class="muted">CTDIvol head and body, displayed CTDIvol, DLP</span><b>Mechanical</b><span class="muted">Laser alignment, table travel, gantry tilt, table index</span></div></div></div></div>
+    </div>
+  </main>
+
+<span class="annot" style="left:1400px;top:62px">07</span>
+<span class="annot" style="left:214px;top:174px">07</span>
+<span class="annot" style="left:958px;top:214px">07</span>
+<span class="annot" style="left:214px;top:126px">07</span>
+<span class="annot" style="left:602px;top:214px">06</span>
+<span class="annot" style="left:1200px;top:200px">06</span>
+</div>
+<div class="annot-legend">
+<div><span class="annot">07</span><span><b>TST-07</b> S1 header with New suite (Ctrl N) as the primary and Import in the overflow; S2 bar with modality chips and Clear all; rows open with Enter, row actions at the end; S6 page tabs with counts.</span></div>
+<div><span class="annot">06</span><span><b>TST-06</b> State (Draft v4, Published v2, Retired v1) and problems (3 warnings, 1 error) are S5 pills with words, the same pills as in the open draft and in Report Templates.</span></div>
+</div>
+</body></html>
