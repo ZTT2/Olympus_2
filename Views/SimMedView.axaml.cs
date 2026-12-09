@@ -97,7 +97,7 @@ public partial class SimMedView : UserControl
 
     /// <summary>
     /// Runs the patient on while the monitor window is closed (the window runs it once per frame while it is open), so a
-    /// transition still completes, and brings the console up to date with the patient (<see cref="SimMedViewModel.Tick"/>).
+    /// transition still completes, and brings the console up to date with the patient (<see cref="SimMedViewModel.TickOnScreen"/>).
     /// </summary>
     private void OnClockTick(object? sender, EventArgs e)
     {
@@ -105,7 +105,7 @@ public partial class SimMedView : UserControl
         _stopwatch.Restart();
         if (Vm is not { IsDisposed: false } vm) return;
         if (MonitorWindow is null) vm.Monitor.Advance(elapsed);
-        vm.Tick();
+        vm.TickOnScreen();   // rows of hidden workspaces wait until they show (SMD-04)
     }
 
     private void OnMonitorWindowRequested(object? sender, EventArgs e)

@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
              x:DataType="vm:SimMedViewModel"
+             xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
              x:Class="Olympus_2.Views.SimMed.SimMedRail">
 
     <!-- The ABCDE rail: the key findings per letter with Assessed (the team examined it), and a team decision logger.
@@ -56,8 +57,7 @@
                     </ItemsControl>
                     <StackPanel Classes="StackSm">
                         <TextBlock Classes="FieldLabel" Text="Team decision" />
-                        <ComboBox AutomationProperties.Name="Team decision" ItemsSource="{Binding DecisionChoices}" SelectedItem="{Binding SelectedDecision}" HorizontalAlignment="Stretch" />
-                        <Button Classes="Secondary" Content="Log Decision" HorizontalAlignment="Left" Command="{Binding RecordSelectedDecisionCommand}" />
+                        <views:SimMedDecisionChips />
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding TeamLog}">
                         <ItemsControl.ItemTemplate>

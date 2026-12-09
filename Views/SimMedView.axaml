@@ -126,13 +126,14 @@
 
         <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
             <simMed:SimMedRail Grid.Column="0" IsVisible="{Binding ShowRailHere}" />
+            <!-- Each workspace is built the first time it shows and kept (SMD-04) -->
             <Panel Grid.Column="1">
-                <simMed:SimMedPrepareView IsVisible="{Binding IsPrepare}" />
-                <simMed:SimMedRunView IsVisible="{Binding ShowRunHere}" />
-                <simMed:SimMedTreatView IsVisible="{Binding ShowTreatHere}" />
-                <simMed:SimMedImagingView IsVisible="{Binding ShowImagingHere}" />
-                <simMed:SimMedAssessView IsVisible="{Binding ShowAssessHere}" />
-                <simMed:SimMedPlanView IsVisible="{Binding ShowPlanHere}" />
+                <simMed:SimMedWorkspaceHost Workspace="Prepare" IsVisible="{Binding IsPrepare}" />
+                <simMed:SimMedWorkspaceHost Workspace="Run" IsVisible="{Binding ShowRunHere}" />
+                <simMed:SimMedWorkspaceHost Workspace="Treat" IsVisible="{Binding ShowTreatHere}" />
+                <simMed:SimMedWorkspaceHost Workspace="Imaging" IsVisible="{Binding ShowImagingHere}" />
+                <simMed:SimMedWorkspaceHost Workspace="Assess" IsVisible="{Binding ShowAssessHere}" />
+                <simMed:SimMedWorkspaceHost Workspace="Plan" IsVisible="{Binding ShowPlanHere}" />
                 <!-- The workspace on screen is in its own window (D153) -->
                 <Border Classes="Panel" IsVisible="{Binding IsWorkspaceOut}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="{DynamicResource SectionPadding}">
                     <StackPanel Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Center">

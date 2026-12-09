@@ -426,15 +426,12 @@
                 <!-- Page view: the page's blocks in order. Sections are rows that open their page; editors drag a block by its handle.
                      A content block shows its addenda under it, each a row that opens in place (option 2E). A row's actions show at
                      its end while it is selected or pointed at (CBT-07). -->
-                <ItemsControl x:Name="BlockList" ItemsSource="{Binding Items}" IsVisible="{Binding ShowPage}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Spacing="{DynamicResource SpaceSm}" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
+                <!-- Virtualised (CBT-05): only the blocks near view are built; a block not drawn yet keeps a page-high skeleton, so the
+                     list's height estimate holds. The gap between blocks is each block's top margin. -->
+                <controls:VirtualItemsControl x:Name="BlockList" ItemsSource="{Binding Items}" IsVisible="{Binding ShowPage}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:CbtItemViewModel">
-                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}">
                                 <Border Classes="CbtDropLine" IsVisible="{Binding DropAbove}" />
 
                                 <!-- A section: one row that opens its page. -->
@@ -598,7 +595,7 @@
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                </controls:VirtualItemsControl>
 
                 <!-- CBT-06: while Add's side sheet is open, a dashed line at the end of the page shows where the new item lands. -->
                 <Panel Height="{DynamicResource RowHeight}" IsVisible="{Binding ShowLandsHere}">

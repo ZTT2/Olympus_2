@@ -223,10 +223,17 @@ public sealed partial class SimMedViewModel
         Tick();
     }
 
-    private void RefreshTreat()
+    /// <summary>The pump rows (Treat and the bay's IV pole).</summary>
+    private void RefreshPumps()
     {
         var p = Physiology;
         for (var i = 0; i < Pumps.Count; i++) Pumps[i].Refresh(p.Pumps[i], p.Patient.WeightKg);
+    }
+
+    private void RefreshTreat(bool pumps = true)
+    {
+        var p = Physiology;
+        if (pumps) RefreshPumps();
         foreach (var r in _interventionRows) r.IsRunning = p.RunningInterventions.ContainsKey(r.Info.Kind);
 
         if (Bleeds.Count != p.Bleeds.Count)

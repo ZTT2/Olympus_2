@@ -5,6 +5,7 @@
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:DataType="vm:SimMedViewModel"
+             xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
              x:Class="Olympus_2.Views.SimMed.SimMedRunView">
 
     <UserControl.KeyBindings>
@@ -214,18 +215,7 @@
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="Team decision" />
-                        <ItemsControl ItemsSource="{Binding DecisionChoices}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <Button Classes="Secondary" Content="{Binding}"
-                                            Command="{Binding $parent[ItemsControl].((vm:SimMedViewModel)DataContext).RecordDecisionCommand}"
-                                            CommandParameter="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <views:SimMedDecisionChips />
                     </StackPanel>
                 </Border>
             </StackPanel>

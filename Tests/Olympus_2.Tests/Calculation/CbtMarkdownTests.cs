@@ -60,4 +60,24 @@ public class CbtMarkdownTests
         editor.InsertLinkCommand.Execute(null);
         Assert.Equal("[link text](https://)", editor.Body);
     }
+
+    [Fact]
+    public void Source_and_Preview_are_tabs_and_opening_the_source_keeps_the_preview()
+    {
+        var editor = new CbtItemEditorViewModel(new ShadUI.DialogManager(), CbtLibraries.Physics, null, CbtKinds.Text);
+        Assert.Equal(CbtItemEditorViewModel.SideBySideTab, editor.TextTab);            // a new text: source beside the preview
+        Assert.True(editor.IsSourceOpen && editor.IsPreviewOpen);
+
+        editor.TextTab = CbtItemEditorViewModel.SourceTab;
+        Assert.True(editor.IsSourceOpen);
+        Assert.False(editor.IsPreviewOpen);
+
+        editor.TextTab = CbtItemEditorViewModel.PreviewTab;
+        Assert.False(editor.IsSourceOpen);
+        Assert.True(editor.IsPreviewOpen);
+
+        editor.IsSourceOpen = true;                                                    // as Typst errors do
+        Assert.Equal(CbtItemEditorViewModel.SideBySideTab, editor.TextTab);
+        Assert.False(editor.IsDirty);
+    }
 }

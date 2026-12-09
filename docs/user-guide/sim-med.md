@@ -94,11 +94,20 @@ reading** to remove it. **Close** closes the summary; the run is already saved.
 * Everything that changes the patient uses **Send to Patient** (vitals, rhythm, a dose, the patient
   in Assess); everything that only records uses **Log** (**Log Decision**). Imaging orders open
   with **Open Images** wherever they show.
+* Team decisions, imaging orders and pumps look and work the same wherever they show: a chip per
+  decision with a box for the team's own words and **Log Decision** (Run, Assess and the rail), the
+  study list with **Send to imaging** and each order's status (Treat, Imaging and the bay's door to
+  CT), and the full pump row with drug, rate, slower, faster and Start or Stop (Treat and the bay's
+  IV pole).
+* A workspace is built the first time you open it and kept while you are elsewhere, so it comes
+  back with its scroll position; its lists catch up with the patient as soon as it shows.
 
 ## Scenarios (Prepare)
 
 The scenario list fills the left column. Above it, type in **Search scenarios** to find a scenario by
-its name or brief; **Built-in** and **Mine** keep only those. Each row has its own actions at its
+its name or brief; **Built-in** and **Mine** keep only those; **System** keeps Trauma, Cardiac or Airway
+scenarios, read from what their phases do (a bleed or injury is Trauma, a STEMI, massive PE or a rhythm
+on arrival is Cardiac, laryngospasm or anaphylaxis is Airway). Each row has its own actions at its
 end: **Start** (the play button), **Edit** (the pencil: your own scenario, or a copy of a built-in
 one or someone else's) and **⋯** with **Edit a Copy**, **Export…** and **Delete** (your own).
 **New Scenario** is under the list. Edit opens the scenario in a side sheet beside the

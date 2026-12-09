@@ -41,6 +41,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         _parentId = parentId;
         Kind = kind;
         _isSourceOpen = true;   // nothing to preview yet
+        _textTab = SideBySideTab;
         if (IsExercise) LoadExerciseChoices();
     }
 

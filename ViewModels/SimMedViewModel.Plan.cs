@@ -89,16 +89,25 @@ public sealed partial class SimMedViewModel
     private double _lastTrend = double.NegativeInfinity;
 
     /// <summary>
-    /// Brings the console up to date with the engine (the page's view calls it ten times a second, and every command
-    /// does after acting): values in place, lists when the event log has grown.
+    /// Brings the console up to date with the engine (every command does after acting): values in place, lists when the
+    /// event log has grown. Everything is refreshed, shown or not.
     /// </summary>
-    public void Tick()
+    public void Tick() => Tick(onScreenOnly: false);
+
+    /// <summary>
+    /// The page's clock, ten times a second (SMD-04): as <see cref="Tick()"/>, but the rows only a hidden workspace shows
+    /// (the pumps, Assess's complications and comorbidities, Plan's scheduled steps) wait until it is on screen again
+    /// (<see cref="RefreshShownLists"/>). What is on screen is refreshed exactly as by <see cref="Tick()"/>.
+    /// </summary>
+    public void TickOnScreen() => Tick(onScreenOnly: true);
+
+    private void Tick(bool onScreenOnly)
     {
         var p = Physiology;
         RunClock = SimMedText.Clock(p.Seconds);
         RecordRun();
-        RefreshTreat();
-        RefreshAssess();
+        RefreshTreat(pumps: !onScreenOnly || ArePumpsOnScreen);
+        RefreshAssess(lists: !onScreenOnly || IsAssessOnScreen);
         if (IsDevicesMode) RefreshRigs();
         RefreshRemote();
 
@@ -136,9 +145,15 @@ public sealed partial class SimMedViewModel
 
         var scheduled = p.Scheduled.OrderBy(s => s.At).ToList();
         NextStepText = scheduled.Count == 0 ? "Nothing scheduled" : $"Next: {scheduled[0].Label} in {SimMedText.Clock(scheduled[0].At - p.Seconds)}";
-        var rows = scheduled.Select(s => $"{s.Label} · at {SimMedText.Clock(s.At)}").ToList();
-        if (!rows.SequenceEqual(ScheduledRows)) ScheduledRows.ReplaceAll(rows);
+        if (!onScreenOnly || IsPlanOnScreen) RefreshScheduledRows(scheduled);
         DrawVersion++;
+    }
+
+    /// <summary>Plan's list of scheduled steps.</summary>
+    private void RefreshScheduledRows(IEnumerable<ScheduledStep>? scheduled = null)
+    {
+        var rows = (scheduled ?? Physiology.Scheduled.OrderBy(s => s.At)).Select(s => $"{s.Label} · at {SimMedText.Clock(s.At)}").ToList();
+        if (!rows.SequenceEqual(ScheduledRows)) ScheduledRows.ReplaceAll(rows);
     }
 
     private bool _reviewStale = true;

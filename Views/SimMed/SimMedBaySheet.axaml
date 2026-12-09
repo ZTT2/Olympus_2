@@ -52,23 +52,7 @@
                             <CheckBox Content="Show lead V1 on the monitor" IsChecked="{Binding ShowV1}" />
                             <Button Classes="Secondary" HorizontalAlignment="Left" Content="Show Monitor" Command="{Binding ShowMonitorCommand}" />
                         </StackPanel>
-                        <ItemsControl IsVisible="{Binding IsBayIvPole}" ItemsSource="{Binding Pumps}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="simMed:PumpRow">
-                                    <Grid ColumnDefinitions="28,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,6">
-                                        <TextBlock Classes="SimLetter" Text="{Binding ChannelText}" />
-                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Drug.Name, FallbackValue=''}" />
-                                        <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding Status}" />
-                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <Button Classes="Secondary IconButton" Command="{Binding SlowerCommand}" AutomationProperties.Name="Slower"><LucideIcon Kind="Minus" /></Button>
-                                            <Button Classes="Secondary IconButton" Command="{Binding FasterCommand}" AutomationProperties.Name="Faster"><LucideIcon Kind="Plus" /></Button>
-                                            <Button Classes="Primary" Content="Start" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}" />
-                                            <Button Classes="Secondary" Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" />
-                                        </StackPanel>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <views:SimMedPumpRows IsVisible="{Binding IsBayIvPole}" />
                         <StackPanel IsVisible="{Binding IsBayBloodValves}" Spacing="{DynamicResource SpaceSm}">
                             <TextBlock><Run Text="Blood loss " /><Run FontWeight="SemiBold" Text="{Binding BloodLossText}" /><Run Text="  " /><Run Text="{Binding BloodLossClassText}" /></TextBlock>
                             <ItemsControl ItemsSource="{Binding Bleeds}">
@@ -105,26 +89,7 @@
                             <TextBlock><Run Text="Temperature " /><Run FontWeight="SemiBold" Text="{Binding Monitor.TemperatureText}" /><Run Text=" °C" /></TextBlock>
                         </StackPanel>
                         <StackPanel IsVisible="{Binding IsBayCtDoor}" Spacing="{DynamicResource SpaceSm}">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <ComboBox AutomationProperties.Name="Imaging study" ItemsSource="{Binding Studies}" SelectedItem="{Binding SelectedStudy}" HorizontalAlignment="Stretch">
-                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="model:ImagingStudy"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <Button Grid.Column="1" Classes="Secondary" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding ImagingOrderRows}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="simMed:ImagingOrderRow">
-                                        <StackPanel Margin="0,2" Spacing="2">
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                                <TextBlock Text="{Binding Study}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Status}" VerticalAlignment="Center" />
-                                                <Button Grid.Column="2" Classes="Secondary" Content="Open Images" IsVisible="{Binding CanOpen}" Command="{Binding OpenImages}" />
-                                            </Grid>
-                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Findings}" IsVisible="{Binding HasFindings}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <views:SimMedImagingOrders />
                         </StackPanel>
                     </Panel>
                 </ScrollViewer>

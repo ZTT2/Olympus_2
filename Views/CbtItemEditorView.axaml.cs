@@ -69,15 +69,17 @@ public partial class CbtItemEditorView : UserControl
 
     private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CbtItemEditorViewModel.IsSourceOpen)) ShowSourcePane();
+        if (e.PropertyName is nameof(CbtItemEditorViewModel.IsSourceOpen) or nameof(CbtItemEditorViewModel.TextTab)) ShowSourcePane();
     }
 
-    /// <summary>Edit Source (option 4F): with the source closed, the preview takes the whole width.</summary>
+    /// <summary>The text's tabs (CBT-06): Preview or Source takes the whole width alone; Side by Side splits it.</summary>
     private void ShowSourcePane()
     {
-        var open = _vm?.IsSourceOpen ?? true;
-        TextArea.ColumnDefinitions[0].Width = open ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        TextArea.ColumnSpacing = open && this.TryFindResource("SpaceLg", ActualThemeVariant, out var space) && space is double gap ? gap : 0;
+        var source = _vm?.IsSourceOpen ?? true;
+        var preview = _vm?.IsPreviewOpen ?? true;
+        TextArea.ColumnDefinitions[0].Width = source ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        TextArea.ColumnDefinitions[1].Width = preview ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        TextArea.ColumnSpacing = source && preview && this.TryFindResource("SpaceLg", ActualThemeVariant, out var space) && space is double gap ? gap : 0;
     }
 
     private void OnRoomSizeChanged(object? sender, SizeChangedEventArgs e) => FitToWindow();
