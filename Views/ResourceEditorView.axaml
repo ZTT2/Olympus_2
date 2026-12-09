@@ -10,7 +10,7 @@
              x:DataType="vm:ResourceEditorViewModel"
              controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <shadUi:Card x:Name="Frame" Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
             <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"

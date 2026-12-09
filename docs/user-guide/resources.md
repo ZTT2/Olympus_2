@@ -29,6 +29,8 @@ Olympus comes with about 800 makes and models from the major manufacturers (CT, 
 
 ## Create or edit a reference model
 
+Reference models, documents and catalogue entries open in a side sheet at the right of the page, not a window over it, so the list and the selected entry stay in view while you copy specifications across. The reference model sheet is wider, for its two columns of fields. Only one sheet is open at a time: save or cancel it before adding or editing another entry. **Save** (or Ctrl+S) saves; Esc, Close or **Cancel** closes, and asks first if you changed something. Leaving the page with unsaved changes asks too.
+
 1. With the models list showing, click **Add Reference Model** in the header (or **Edit** / **Fill Missing Fields**, F2, for the selected one).
 2. Enter the **Make** and **Model** (both required), optionally the **Unit type**, and any **Notes**.
 3. Fill in the reference fields for that modality. These are the specifications shared by every unit of that make and model. The **Unit type** decides the list: a mammography monitor or a PET scanner gets its own fields, and fields that apply only to another unit type (for example **Power source** on portables) are hidden. Hover over a field to see why a physicist needs it.

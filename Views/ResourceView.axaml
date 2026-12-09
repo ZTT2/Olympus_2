@@ -122,7 +122,9 @@
 
         <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
 
-        <Grid Grid.Row="2" Classes="ScreenBody" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+        <!-- The page body, and a side sheet at its right while a record is created or edited (RES-03) -->
+        <Grid Grid.Row="2" Classes="ScreenBody" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
             <!-- What the selected tab holds; the View switch at the right end (the detail-pane rule) -->
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                 <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -443,6 +445,35 @@
                     </DataTemplate>
                 </TabControl.ContentTemplate>
             </TabControl>
+        </Grid>
+
+            <!-- Side sheets (S4, RES-03): a reference model (wide: its fields sit in two columns), a document, a catalogue entry -->
+            <controls:SideSheet x:Name="ModelSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidthWide}"
+                                IsOpen="{Binding ModelSheet.IsOpen}" Title="{Binding ModelSheet.Editor.Title}"
+                                Lead="{Binding ModelSheet.Editor.Subtitle}"
+                                Message="{Binding ModelSheet.Editor.ValidationMessage}" IsDirty="{Binding ModelSheet.Editor.IsDirty}"
+                                CancelCommand="{Binding ModelSheet.Editor.CancelCommand}"
+                                PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding ModelSheet.Editor.SaveCommand}">
+                <views:ReferenceModelEditorView DataContext="{Binding ModelSheet.Editor}" />
+            </controls:SideSheet>
+
+            <controls:SideSheet x:Name="DocumentSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding DocumentSheet.IsOpen}" Title="{Binding DocumentSheet.Editor.DialogTitle}"
+                                Lead="{Binding DocumentSheet.Editor.Subtitle}"
+                                Message="{Binding DocumentSheet.Editor.ValidationMessage}" IsDirty="{Binding DocumentSheet.Editor.IsDirty}"
+                                CancelCommand="{Binding DocumentSheet.Editor.CancelCommand}"
+                                PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding DocumentSheet.Editor.SaveCommand}">
+                <views:ResourceEditorView DataContext="{Binding DocumentSheet.Editor}" />
+            </controls:SideSheet>
+
+            <controls:SideSheet x:Name="ComponentSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding ComponentSheet.IsOpen}" Title="{Binding ComponentSheet.Editor.Title}"
+                                Lead="{Binding ComponentSheet.Editor.Subtitle}"
+                                Message="{Binding ComponentSheet.Editor.ValidationMessage}" IsDirty="{Binding ComponentSheet.Editor.IsDirty}"
+                                CancelCommand="{Binding ComponentSheet.Editor.CancelCommand}"
+                                PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding ComponentSheet.Editor.SaveCommand}">
+                <views:ReferenceComponentEditorView DataContext="{Binding ComponentSheet.Editor}" />
+            </controls:SideSheet>
         </Grid>
 
         <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />

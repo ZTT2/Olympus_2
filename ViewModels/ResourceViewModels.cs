@@ -629,35 +629,30 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     private void OpenModelEditor(ReferenceModel? existing)
     {
         var editor = new ReferenceModelEditorViewModel(_page.Dialog, Name, existing);
-        _page.Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
+        // RES-03: in the page's wide side sheet, so the list and the article stay in view
+        _page.OpenSheet(editor, ok =>
             {
-                if (editor.Result is not { } saved) return;
+                if (!ok || editor.Result is not { } saved) return;
                 ReplaceOrAdd(Models, existing, saved);
                 ModelCount = Models.Count;
                 SelectItem(saved);
                 UpdateSelectedModel();
                 NotifyUser("Resources", existing is null ? "Reference model created" : "Reference model saved");
-            })
-            .Show();
+            });
     }
 
     private void OpenResourceEditor(ResourceItem? existing)
     {
         var editor = new ResourceEditorViewModel(_page.Dialog, Name, existing);
-        _page.Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
+        _page.OpenSheet(editor, ok =>
             {
-                if (editor.Result is not { } saved) return;
+                if (!ok || editor.Result is not { } saved) return;
                 ReplaceOrAdd(Resources, existing, saved);
                 ResourceCount = Resources.Count;
                 SelectItem(saved);
                 UpdateSelectedResource();
                 NotifyUser("Resources", existing is null ? "Document added" : "Document saved");
-            })
-            .Show();
+            });
     }
 
     /// <summary>Puts a saved item in the list: replaces the edited one (so its row refreshes) or appends a new one.</summary>

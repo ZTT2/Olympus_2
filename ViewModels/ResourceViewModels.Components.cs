@@ -93,18 +93,15 @@ public partial class ModalityResourcesViewModel
     {
         if (ComponentKind is not { } kind) return;
         var editor = new ReferenceComponentEditorViewModel(_page.Dialog, kind, existing);
-        _page.Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
+        _page.OpenSheet(editor, ok =>
             {
-                if (editor.Result is not { } saved) return;
+                if (!ok || editor.Result is not { } saved) return;
                 ReplaceOrAdd(Components, existing, saved);
                 ComponentCount = Components.Count;
                 SelectItem(saved);
                 UpdateSelectedComponent();
                 NotifyUser("Resources", existing is null ? "Catalogue entry created" : "Catalogue entry saved");
-            })
-            .Show();
+            });
     }
 
     private void DeleteComponent(ReferenceComponent component) =>
