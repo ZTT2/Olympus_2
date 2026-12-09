@@ -37,7 +37,9 @@ public sealed class PublishDismissTests
 
         page.PublishCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(SuiteScreen.Publish, page.Screen);
+        // TST-08: Publish opens a side sheet beside the draft; the screen stays.
+        Assert.True(page.IsPublishSheetOpen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
         var publishing = page.Publishing!;
         publishing.ChangeNote = "Dismiss test";
         foreach (var w in publishing.Warnings) w.IsAcknowledged = true;
@@ -53,7 +55,7 @@ public sealed class PublishDismissTests
         var (db, page, window, _) = await OpenAndPublishAsync();
         using (db)
         {
-            Assert.NotNull(page.Draft);   // not refreshed yet: the Publish screen is still open
+            Assert.NotNull(page.Draft);   // not refreshed yet: the publish sheet is still open
 
             await page.BackToSuiteCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();

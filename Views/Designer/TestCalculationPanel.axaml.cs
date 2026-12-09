@@ -23,9 +23,29 @@ public partial class TestCalculationPanel : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
+        Hook(DataContext as TestEditorViewModel);
+    }
+
+    /// <summary>A panel taken off screen (TST-03 hosts one screen at a time) stops listening to its form.</summary>
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Hook(null);
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Hook(DataContext as TestEditorViewModel);
+    }
+
+    private void Hook(TestEditorViewModel? form)
+    {
+        if (ReferenceEquals(form, _form)) return;
         if (_picker is not null) _picker.ReferencePicked -= OnReferencePicked;
         if (_form is not null) _form.PropertyChanged -= OnFormChanged;
-        _form = DataContext as TestEditorViewModel;
+        _form = form;
         if (_form is not null) _form.PropertyChanged += OnFormChanged;
         _picker = _form?.PagePicker;
         if (_picker is null) return;

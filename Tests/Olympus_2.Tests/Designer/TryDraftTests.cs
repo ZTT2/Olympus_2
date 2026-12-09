@@ -234,30 +234,65 @@ public sealed class TryDraftTests : IDisposable
     // ------------------------------------------------------------------ Renders
 
     [AvaloniaFact]
-    public void The_try_draft_dialog_draws_its_unit_list_and_start_button()
+    public void The_try_draft_sheet_body_draws_its_unit_list_with_the_scope_line()
     {
         AddCt("Siemens", "Somatom", "CT-S");
         AddCt("GE", "Revolution", "CT-G");
-        var vm = new TryDraftViewModel(new DialogManager(), new SuiteDefinition(), "CT");
+        var vm = new TryDraftViewModel(_ => { }, new SuiteDefinition(), "CT");
         var view = new TryDraftView { DataContext = vm };
-        var window = TestWindows.Show(view, 800, 700);
+        var window = TestWindows.Show(view, 480, 700);
 
         Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"view bounds {view.Bounds}");
         var list = view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "UnitList");
         Assert.Equal(2, list.GetVisualDescendants().OfType<ListBoxItem>().Count());
         var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-        Assert.Contains("Siemens", texts);
-        Assert.Contains("CT-G", texts);
-        var footer = view.GetVisualDescendants().OfType<DialogFooter>().Single();
-        Assert.Equal("Start Trial Run", footer.PrimaryText);
-        var start = footer.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_PrimaryButton");
-        Assert.Equal("Start Trial Run", start.GetVisualDescendants().OfType<TextBlock>().First().Text);
-        Assert.True(start.Bounds.Width > 0);
-        Assert.False(start.IsEffectivelyEnabled);
-        list.SelectedIndex = 0;
-        Dispatcher.UIThread.RunJobs();
-        Assert.True(start.IsEffectivelyEnabled);
+        Assert.Contains("Siemens Somatom · CT-S", texts);
+        Assert.Contains(texts, t => t is not null && t.StartsWith("Showing units at: All sites."));
+        Assert.Single(view.GetVisualDescendants().OfType<FilterBar>());
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_picker_lists_recently_tested_units_first_and_the_site_chip_scopes_it()
+    {
+        var never = AddCt("Siemens", "Somatom", "CT-S");
+        EquipmentManager.AddUnit(new Units { SiteID = _site.SiteID, Modality = Modalities.CT, Make = "GE", Model = "Revolution", SerialNumber = "CT-G",
+            LastTested = DateTime.Today.AddDays(-3) });
+        var north = _db.AddSiteAndUnit("North Clinic", "XR-N").Site;
+        EquipmentManager.AddUnit(new Units { SiteID = north.SiteID, Modality = Modalities.CT, Make = "Canon", Model = "Aquilion", SerialNumber = "CT-N" });
+
+        var picker = new TryDraftViewModel(_ => { }, new SuiteDefinition(), "CT");
+        Assert.Equal("CT-G", picker.Rows[0].Unit.SerialNumber);   // tested three days ago
+        Assert.Equal("Never tested", picker.Rows.Single(r => r.Unit.SerialNumber == never.SerialNumber).LastTested);
+        Assert.Equal(3, picker.Rows.Count);
+        Assert.Equal("All sites", picker.ScopeText);
+
+        picker.Filters.Chip(TryDraftViewModel.SiteKey)!.Choose("North Clinic");
+        Assert.Equal("North Clinic", picker.ScopeText);
+        Assert.Equal("CT-N", Assert.Single(picker.Rows).Unit.SerialNumber);
+        picker.Filters.ClearAll();
+        Assert.Equal(3, picker.Rows.Count);
+    }
+
+    [AvaloniaFact]
+    public void Try_on_unit_opens_the_picker_as_a_side_sheet_and_Cancel_or_Start_closes_it()
+    {
+        var unit = AddCt("Siemens", "Somatom", "CT-S");
+        var vm = OpenDraft(NewCtDraft());
+        var dialog = new DialogManager();
+        vm.DialogProvider = () => dialog;
+
+        vm.TryOnUnitCommand.Execute(null);
+        Assert.True(vm.IsTrySheetOpen);
+        vm.Trying!.CancelCommand.Execute(null);
+        Assert.False(vm.IsTrySheetOpen);
+
+        vm.TryOnUnitCommand.Execute(null);
+        var picker = vm.Trying!;
+        picker.SelectedRow = picker.Rows.Single(r => r.Unit.SerialNumber == unit.SerialNumber);
+        picker.StartCommand.Execute(null);
+        Assert.False(vm.IsTrySheetOpen);
+        Assert.Null(vm.Trying);
     }
 
     [AvaloniaFact]
@@ -285,8 +320,9 @@ public sealed class TryDraftTests : IDisposable
         var add = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AddToReleaseButton");
         Assert.Contains("Add To Release", add.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Assert.True(add.IsEffectivelyVisible && add.IsEffectivelyEnabled);
-        Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CloseButton").IsEffectivelyVisible);
-        Assert.False(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PublishButton").IsEffectivelyVisible);
+        // The sheet around the body (TST-08) shows Close and no Publish once published.
+        Assert.Equal("Close", vm.CancelText);
+        Assert.Null(vm.SheetPrimaryCommand);
         window.Close();
     }
 }

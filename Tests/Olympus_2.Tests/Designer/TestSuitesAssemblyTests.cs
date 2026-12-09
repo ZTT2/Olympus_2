@@ -61,11 +61,12 @@ public sealed class TestSuitesAssemblyTests
         /// <summary>Opens the flyout of the suite toolbar's button <paramref name="button"/> and returns its item <paramref name="item"/>; the flyout stays open, so the item keeps its bindings.</summary>
         public MenuItem ToolbarItem(string button, string item)
         {
-            var owner = View.GetVisualDescendants().OfType<Button>().Single(b => b.Name == button);
+            // The draft's ⋯ menu is the designer frame's (TST-01).
+            var owner = View.GetVisualDescendants().OfType<Button>().Single(b => b.Name == (button == "MoreButton" ? "PART_MenuButton" : button));
             var flyout = (MenuFlyout)owner.Flyout!;
             flyout.ShowAt(owner);
             Dispatcher.UIThread.RunJobs();
-            return flyout.Items.OfType<MenuItem>().Single(i => i.Name == item);
+            return (flyout.ItemsSource ?? flyout.Items).OfType<MenuItem>().Single(i => i.Name == item);
         }
 
         public void Dispose()
@@ -82,8 +83,11 @@ public sealed class TestSuitesAssemblyTests
     {
         using var f = new Fixture(openDraft: false);
 
-        var headers = f.PageTabs.Items.OfType<TabItem>().Select(t => t.Header as string).ToList();
+        // Each tab names itself and carries its count (TST-07, S6).
+        var headers = f.PageTabs.Items.OfType<TabItem>()
+            .Select(t => ((Panel)t.Header!).Children.OfType<TextBlock>().First().Text).ToList();
         Assert.Equal(new[] { "Suites", "Releases", "Test Library" }, headers);
+        Assert.All(f.PageTabs.Items.OfType<TabItem>(), t => Assert.Single(((Panel)t.Header!).Children.OfType<Border>(), b => b.Classes.Contains("TabCount")));
 
         f.PageTabs.SelectedIndex = 2;
         Dispatcher.UIThread.RunJobs();

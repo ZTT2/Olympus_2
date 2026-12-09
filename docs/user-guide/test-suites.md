@@ -23,42 +23,51 @@ has changed nothing yet. Fix the cause in the message, then click **Try Again**.
 The Suites tab shows one full-page screen at a time. The breadcrumb trail at the top shows where you
 are, and each crumb returns to that screen.
 
-- **Suite list.** The list shows each suite with its **Modality**, **Version** and **Status**. Above it
-  are modality buttons and a filter box ("Filter by name or modality"), **Import Suite…** and
-  **New Suite**. **New Suite** opens a small form: choose the **Modality**, type a **Name**, and click
-  **Create Suite**. Choose a suite in the list to see its **preview** on the right: its tests, input
-  pages, scope, who uses it, a warning with **Go To Problems** if the draft has problems, and an
-  **Outline** of its groups and tests. Then click **Open Suite** (or double-click the suite): it
-  always opens the suite's draft on the **Tests and Outline** screen. A suite with no draft gets one
-  first, copied from its latest version, so you can edit straight away. **Versions** opens the list
-  of the suite's versions.
+- **Page header.** Above the tabs: the page title, **New suite** (Ctrl+N) and **⋯** with **Reload**
+  (F5) and **Import suite…**. Each tab shows how many it holds (Suites 9, Releases 3, Test Library 42).
+- **Suite list.** The list shows each suite with its **Modality**, **Version** and a **State** pill
+  (**Draft**, or **Published v3**). Above it is the filter bar: a search box (Ctrl+F), the **Has a
+  draft** chip and the **Modality** chip, and **Clear all**. **New suite** opens a small form above the
+  list: choose the **Modality**, type a **Name**, and click **Create suite** (or **Cancel**). Choose a
+  suite in the list to see its **preview** on the right: its tests, input pages, scope, who uses it, a
+  warning with **Go To Problems** if the draft has problems, and an **Outline** of its groups and
+  tests. Then click **Open** at the end of its row, **Open Suite** in the preview, press **Enter** or
+  double-click the suite: it always opens the suite's draft on the **Tests and Outline** screen. A
+  suite with no draft gets one first, copied from its latest version, so you can edit straight away.
+  The row's **⋯ › Versions** (or **Versions** in the preview) opens the list of the suite's versions.
 - **Versions.** Each version is listed as Draft, Published or Retired. **Back To Suites** returns to
   the list.
-- **Suite toolbar.** Every screen of an open draft has the same toolbar at the top: **Suites** (back
-  to the list), the suite's name and the draft chip, for example "Draft v3 · from v2 · saved 10:42"
-  (v3 is the number the draft gets when you publish it; "unsaved changes" shows until it is saved).
-  On the right: **Undo**, **Redo**, the problems chip (click it to open the **Problems** screen),
-  **Save Draft**, **Publish…**, **Add Test** (Blank test, From a pattern…, Duplicate selected test)
-  and **More** (⋯): Undo, Redo, Tests and outline, Input pages, Scope, Preview and try, Versions, Suite header,
-  Save selected test to library and Try draft on unit…. See [Input Pages](#input-pages).
+- **Designer frame.** Every screen of an open draft sits in the same frame, the one large editors use
+  (the Report Templates designer has the same). On the left: **Test Suites** (back to the list), the
+  suite's name with its state pill (**Draft v3**: v3 is the number the draft gets when you publish it)
+  and the save state ("Saved 10:42", or "Unsaved changes, last saved 10:42" until the draft saves
+  itself). On the right: **Undo**, **Redo**, **Save draft** (Ctrl+S), the **Preview** switch (on Tests
+  and Outline), the problems pill ("2 errors" in red, "3 warnings" in amber, "No problems" in green;
+  click it to open the **Problems** screen), **Preview** (F5, opens Preview and try), the View switch,
+  **⋯** (Tests and outline, Input pages, Scope, Preview and try, Versions, Suite header, Save selected
+  test to library and Try draft on unit…) and **Publish…** (Ctrl+P), the one main button. While a draft
+  is open the page tabs are hidden; **Test Suites** brings them back. See [Input Pages](#input-pages).
 
 1. **New draft.** **Open Suite** makes one from the latest version when the suite has none. To start
    from another version, on the Versions screen select it and click **New Draft From…**. A suite has at
    most one draft. If one exists, the message says so; delete it with **Delete Draft** first (this
    cannot be undone).
 2. **Edit tests.** Open Suite lands on **Tests and Outline** (see [Tests and Outline](#tests-and-outline)
-   below). Set the equipment and general notes in the suite header (**More › Suite header**). The problems chip in the suite
-   toolbar shows how many errors and warnings the draft has. Errors stop publishing; warnings are worth checking. The
-   full list is on the **Publish** screen.
+   below). Set the equipment and general notes in the suite header (**⋯ › Suite header**). The problems pill in the
+   designer frame shows how many errors and warnings the draft has. Errors stop publishing; warnings are worth checking. The
+   full list is on the **Problems** screen (click the pill).
 3. **Override layers.** A layer changes the tests for one make, or one make and model, without
    copying the suite. It can add, replace, remove or patch a test. The base tests stay as they are.
-4. **Publish.** Click **Publish…** in the suite toolbar to open the **Publish** screen. It lists the draft's
+4. **Publish.** Click **Publish…** (Ctrl+P) in the designer frame. Olympus saves the draft and opens the **Publish**
+   side sheet on the right, with the draft still in view beside it. It lists the draft's
    problems.
    - **Errors** (under "fix these before publishing") block publishing. Fix them in the draft.
    - **Warnings** must each be acknowledged before publishing.
    - Enter a **Change note**. The dialog lists the changes since the last published version.
    - A published version can no longer be changed. Publishing gives it the next version number.
-   - After publishing, the screen stays open. Click **Add To Release…** to add the new version to a release, or **Close** to finish.
+   - Click **Publish vN** at the foot of the sheet. **Cancel** closes the sheet and keeps the draft as it is.
+   - After publishing, the sheet stays open and a message confirms the new version. Click **Add To Release** to add it
+     to a draft release, or **Close** to finish; Olympus then returns to the suite list.
 5. **Retire.** Select a published version and click **Retire**, then confirm. The version stays
    readable for test sessions already on it, is never offered for new releases, and cannot be
    un-retired. It is refused while a published release includes it.
@@ -87,7 +96,7 @@ The **Tests and Outline** screen has the outline of the draft on the left and th
   (what each test reads, and what reads it; click a test or a page value to see its links) or **Code**
   (the suite as text; the selected test's formula and limits can be edited there, with completions).
   The selected test stays the same in all three.
-- **Preview:** turn on **Preview** in the suite toolbar to see the selected test as the physicist sees it
+- **Preview:** turn on the **Preview** switch in the designer frame to see the selected test as the physicist sees it
   in the testing dialog, beside the editor.
 
 ### Groups
@@ -101,7 +110,8 @@ The **Tests and Outline** screen has the outline of the draft on the left and th
 ### Outline
 
 - Click a test to edit it beside the outline. Groups and their tests are listed in order.
-- **Add Test** in the suite toolbar adds a test to the group you are in; its **Duplicate selected test** copies the selected test.
+- **Add test** in the outline's head (Ctrl+N) adds a test to the group you are in: a **Blank test**, tests **From a pattern…**, or
+  **Duplicate selected test** (Ctrl+D), which copies the selected test.
   **Remove**, under the selected test, deletes it. **New group** and **Rename group** are the two icon buttons above the outline.
 - To move a test, drag it onto a new place, inside its section or into another one; a line shows
   where it will land. Or select it and press **Alt+Up** or **Alt+Down** to move it one place.
@@ -170,20 +180,23 @@ stops with an error that names the step and the file, so fix or replace the pict
 
 ### Saving
 
-You do not need to click anything to keep your work. Autosaved changes are not "unsaved" (see the
-leave check below). The draft is saved:
+You do not need to click anything to keep your work. Autosaved changes are not "unsaved" (see
+leaving a screen below). The draft is saved:
 
 - when you leave the Test Suites page;
 - when you select another suite or version;
 - every 2 minutes while there are unsaved changes;
 - when you exit Olympus.
 
-If you leave an editing screen (Edit Test, or a library test) with unsaved edits, Olympus asks what to
-do. **Save** saves the edits and leaves. **Discard** throws the edits away and leaves. **Stay** keeps
-you on the screen. **Ctrl+S** saves at once if you want to be sure. If a save is refused when you leave the page (for example you were signed out), Olympus shows
+If you leave an editing screen (Edit Test, Tests and Outline, Scope, Input Pages, or a library test) with
+unsaved edits, Olympus saves them as you leave and says so, for example "Saved Tube output linearity",
+with **Undo** for 10 seconds. **Undo** takes the draft back to how it was when you opened the screen
+(once you edit the draft again, Undo no longer applies). A library test has no Undo. Only if the save
+fails does Olympus ask what to do: **Save** tries again, **Discard** throws the edits away and leaves,
+and **Stay** keeps you on the screen. **Ctrl+S** saves at once if you want to be sure. If a save is refused when you leave the page (for example you were signed out), Olympus shows
 a message and keeps a copy of the draft in the `Recovery` folder of its data folder; leaving is not blocked.
 A saved draft is not live: tests use a suite only after it is published (**Ctrl+P** opens the
-**Publish** screen).
+**Publish** side sheet).
 
 ### Shortcuts
 
@@ -194,7 +207,8 @@ A saved draft is not live: tests use a suite only after it is published (**Ctrl+
 | Ctrl+Shift+I | Add a new input |
 | F2 | Rename the selected test |
 | Ctrl+D | Duplicate the selected test |
-| Ctrl+P | Publish (opens the Publish screen) |
+| Ctrl+P | Publish (opens the Publish side sheet beside the draft) |
+| F5 | Preview and try the draft |
 | Ctrl+Z | Undo |
 | Ctrl+Y | Redo |
 | Ctrl+Space | Complete a word in a formula box |
@@ -202,7 +216,7 @@ A saved draft is not live: tests use a suite only after it is published (**Ctrl+
 
 ## Editing in a make or model layer
 
-A layer changes the tests for one make, or one make and model. Open it from **More › Scope** in the suite toolbar and
+A layer changes the tests for one make, or one make and model. Open it from **⋯ › Scope** in the designer frame and
 the test designer shows the layer: the tests the layer adds or changes are tinted in the Scope tab's list by where they come from (base, make layer or model layer).
 
 - The **layer test** is shown side by side with the **base test** it changes, so you can see
@@ -232,12 +246,12 @@ formula and limits. You can then change them as for any test.
 ## Input Pages
 
 An input page holds the tables and page cells that a test reads. The physicist types the values
-on the input page during a test. Open **More › Input pages** in the suite toolbar. The screen lists
+on the input page during a test. Open **⋯ › Input pages** in the designer frame. The screen lists
 each page, its owner or **Shared**, the tests that read it, and a count of its tables and page cells.
 
 ### Add a page
 
-1. Open **More › Input pages**.
+1. Open **⋯ › Input pages**.
 2. Click **Add Input Page**. The new page is shared.
 3. Click **Edit Page** to edit the page. Type the page name in **Page name**. **Back To Tests and Outline** returns to the outline.
 
@@ -320,9 +334,11 @@ is the **Test Library** tab of the Test Suites page.
 ## Try Draft On Unit…
 
 Use this to run a draft on a real unit before you publish it. With a draft open, click
-**Try Draft On Unit…** (on the Preview screen, or **More › Try draft on unit…** in the suite
-toolbar), choose the unit, and the testing dialog opens on the draft as a
-**Trial run**. Its title reads "Trial run: nothing is saved".
+**Try Draft On Unit…** (on the Preview screen, or **⋯ › Try draft on unit…** in the designer
+frame). A side sheet opens beside the draft with the units of the suite's modality, recently tested
+units first. Search by site, make, model or serial number, or pick one site with the **Site** chip
+(the line under the search says which sites are shown). Choose the unit and click **Start trial run**:
+the testing dialog opens on the draft as a **Trial run**. Its title reads "Trial run: nothing is saved".
 
 A trial run writes nothing. No test session is saved and nothing is exported. Close the dialog
 when you are done and the draft is as it was.

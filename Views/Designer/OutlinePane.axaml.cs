@@ -204,6 +204,20 @@ public partial class OutlinePane : UserControl
     public static int GroupMoveIndex(int sourceIndex, OutlineGroupDropTarget target) =>
         sourceIndex < target.Index ? target.Index - 1 : target.Index;
 
+    /// <summary>Hosted one screen at a time (TST-03): a pane taken off screen lets go of its outline, and takes it again when shown.</summary>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Attach(null);
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Attach(DataContext as OutlineViewModel);
+    }
+
     private void Attach(OutlineViewModel? vm)
     {
         if (ReferenceEquals(vm, _vm)) return;

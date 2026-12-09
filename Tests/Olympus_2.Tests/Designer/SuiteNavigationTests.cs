@@ -143,16 +143,17 @@ public sealed class SuiteNavigationTests : IDisposable
         Assert.Equal("Preview and Try", page.Breadcrumbs[^1].Text);
         AssertCrumbsAreWellFormed(page);
 
+        // TST-08: Publish opens the side sheet over the screen on view; Cancel just closes it.
         await page.PublishCommand.ExecuteAsync(null);
-        Assert.Equal(SuiteScreen.Publish, page.Screen);
-        Assert.True(page.IsPublishScreen);
+        Assert.Equal(SuiteScreen.Preview, page.Screen);
+        Assert.True(page.IsPublishSheetOpen);
         Assert.NotNull(page.Publishing);
-        Assert.Equal("Publish", page.Breadcrumbs[^1].Text);
         AssertCrumbsAreWellFormed(page);
 
         page.Publishing!.CancelCommand.Execute(null);
-        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.Equal(SuiteScreen.Preview, page.Screen);
         Assert.Null(page.Publishing);
+        Assert.False(page.IsPublishSheetOpen);
 
         await page.BackToListCommand.ExecuteAsync(null);
         Assert.Equal(SuiteScreen.SuiteList, page.Screen);

@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -49,6 +50,69 @@ public sealed class SuiteListScreensTests : AdminDatabaseTests
         var drafts = vm.FilteredSuites.Count(r => r.IsDraft);
 
         Assert.Equal($"{vm.Suites.Count} {(vm.Suites.Count == 1 ? "suite" : "suites")} · {drafts} {(drafts == 1 ? "draft" : "drafts")}", vm.SummaryText);
+    }
+
+    [Fact]
+    public void The_filter_bar_searches_and_its_chips_filter_by_modality_and_draft()
+    {
+        var vm = new SuiteListViewModel();
+        var all = vm.FilteredSuites.Count;
+
+        vm.Filters.SearchText = "CT";   // no debounce timer in tests: applies at once
+        Assert.NotEmpty(vm.FilteredSuites);
+        Assert.All(vm.FilteredSuites, r => Assert.Contains("CT", r.SearchText, StringComparison.OrdinalIgnoreCase));
+
+        vm.Filters.ClearAll();
+        Assert.Equal(all, vm.FilteredSuites.Count);
+
+        vm.Filters.Chip("Modality")!.Choose(ModalityGroup.CT);
+        Assert.Equal(ModalityGroup.CT, vm.SelectedGroup);
+        Assert.All(vm.FilteredSuites, r => Assert.Equal(ModalityGroup.CT, r.GroupName));
+
+        vm.Filters.ClearAll();
+        var drafts = vm.Filters.Chip("Drafts")!;
+        Assert.Equal(vm.FilteredSuites.Count(r => r.IsDraft), drafts.Count);
+        drafts.IsActive = true;
+        Assert.True(vm.DraftsOnly);
+        Assert.All(vm.FilteredSuites, r => Assert.True(r.IsDraft));
+
+        vm.ClearFilterCommand.Execute(null);
+        Assert.False(drafts.IsActive);
+        Assert.Equal(all, vm.FilteredSuites.Count);
+    }
+
+    [Fact]
+    public void A_row_shows_its_state_as_a_pill_with_a_word()
+    {
+        var vm = new SuiteListViewModel();
+
+        foreach (var row in vm.FilteredSuites)
+        {
+            Assert.Equal(row.IsDraft ? "Info" : "Ok", row.StatePillTone);
+            Assert.StartsWith(row.IsDraft ? "Draft" : "Published", row.StatePillText);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_page_header_opens_the_New_suite_form_and_a_row_opens_its_suite()
+    {
+        using var page = new TestSuitesViewModel();
+        Assert.True(page.ShowsPageHeader);
+        Assert.False(page.List.IsNewSuiteOpen);
+
+        await page.NewSuiteCommand.ExecuteAsync(null);
+        Assert.True(page.List.IsNewSuiteOpen);
+        page.List.CancelNewSuiteCommand.Execute(null);
+        Assert.False(page.List.IsNewSuiteOpen);
+
+        var row = page.List.FilteredSuites.First(r => r.Modality == "CT");
+        page.List.OpenRowCommand.Execute(row);
+        await Task.Delay(1);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(row.Suite.Id, page.List.SelectedSuite!.Id);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.False(page.ShowsPageHeader);
     }
 
     [Fact]

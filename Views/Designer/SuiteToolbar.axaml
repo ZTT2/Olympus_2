@@ -1,135 +1,57 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:designer="clr-namespace:Olympus_2.Views.Designer"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.Designer.SuiteToolbar"
              x:DataType="vm:TestSuitesViewModel">
-    <!-- The suite toolbar (redesign C1, stage 0): one band over every screen of the open draft, in the breadcrumb's place.
-         Left: the way back to the suite list, the suite and the draft chip. Right: the Preview switch, the problems chip, Save Draft,
-         Publish…, the one Primary (Add Test, a menu) and the other draft actions under More. -->
-    <Border Classes="ScreenHeader">
-        <Grid Classes="ToolbarBand" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-            <Button Grid.Column="0" x:Name="BackToSuitesButton" Classes="Ghost IconButton" ToolTip.Tip="Back to the suite list"
-                    AutomationProperties.Name="Back to the suite list" Command="{Binding BackToListCommand}">
-                <LucideIcon Kind="ArrowLeft" />
-            </Button>
-            <!-- The suite and the draft chip share the stretching column: on a narrow window the name trims first -->
-            <DockPanel Grid.Column="1" LastChildFill="False" VerticalAlignment="Center" ClipToBounds="True" HorizontalSpacing="{DynamicResource SpaceMd}">
-                <TextBlock DockPanel.Dock="Left" x:Name="SuiteName" Classes="PanelTitle" VerticalAlignment="Center"
-                           Text="{Binding List.SelectedSuite.Name}" TextTrimming="CharacterEllipsis" />
-                <!-- The draft chip: quiet, with where the draft came from in its tooltip -->
-                <Border DockPanel.Dock="Left" x:Name="DraftChip" Classes="StatusBadge Neutral" VerticalAlignment="Center"
-                        ToolTip.Tip="{Binding Draft.DraftChipTip}">
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <LucideIcon Kind="Pencil" Size="12" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Draft.DraftChipText}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
-            </DockPanel>
-
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                <!-- Preview: pushes the physicist's view of the selected test in beside the editor (Tests and Outline only) -->
+    <!-- The designer frame (TST-01, standards S11): the shared editor frame around every screen of the open draft. Left: Back to the
+         suite list, the suite's name, the state pill (Draft v3) and the save-state line. Right: Undo and Redo, Save draft, the Preview
+         switch, the problems pill (opens Problems), Preview (F5), the View switch, the ⋯ menu with the draft's other screens and rare
+         actions, and Publish… (Ctrl+P) as the one primary. Add test is the outline's own add, in the outline panel's head (Ctrl+N).
+         The draft saves itself (every two minutes and on leaving), so Back never asks to discard: the frame is never dirty and the
+         save-state line comes from the draft. Esc stays with the editor's own boxes and lists. -->
+    <controls:EditorFrame x:Name="Frame" Padding="{DynamicResource CardPadding}" BackOnEscape="False"
+                          BackText="Test Suites" BackCommand="{Binding BackToListCommand}"
+                          Title="{Binding List.SelectedSuite.Name}" StateText="{Binding Draft.StateText}" StateTone="Info"
+                          CleanText="{Binding Draft.SaveStateText}" Message="{Binding Draft.SaveError}"
+                          PrimaryText="Publish&#8230;" PrimaryIcon="Send" PrimaryKeys="Ctrl+P" PrimaryCommand="{Binding PublishCommand}"
+                          SaveCommand="{Binding ActiveSaveCommand}">
+        <controls:EditorFrame.Secondary>
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <Button x:Name="UndoButton" Classes="Ghost IconButton" Command="{Binding Draft.UndoCommand}"
+                        ToolTip.Tip="Undo (Ctrl+Z)" AutomationProperties.Name="Undo">
+                    <LucideIcon Kind="Undo2" />
+                </Button>
+                <Button x:Name="RedoButton" Classes="Ghost IconButton" Command="{Binding Draft.RedoCommand}"
+                        ToolTip.Tip="Redo (Ctrl+Y)" AutomationProperties.Name="Redo">
+                    <LucideIcon Kind="Redo2" />
+                </Button>
+                <Button x:Name="SaveDraftButton" Classes="Ghost IconButton" Command="{Binding Draft.SaveCommand}"
+                        ToolTip.Tip="Save draft now (Ctrl+S); edits also save every two minutes and on leaving" AutomationProperties.Name="Save draft">
+                    <LucideIcon Kind="Save" />
+                </Button>
+                <!-- Preview pane: pushes the physicist's view of the selected test in beside the editor (Tests and Outline only) -->
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowsPreviewSwitch}"
                             ToolTip.Tip="Show the selected test as the physicist sees it in the testing dialog">
-                    <LucideIcon Kind="Eye" VerticalAlignment="Center" />
+                    <LucideIcon Kind="PanelRight" VerticalAlignment="Center" />
                     <ToggleSwitch x:Name="PreviewSwitch" IsChecked="{Binding IsPreviewPaneOpen}" OnContent="" OffContent=""
-                                  VerticalAlignment="Center" AutomationProperties.Name="Preview" />
+                                  VerticalAlignment="Center" AutomationProperties.Name="Preview pane" />
                 </StackPanel>
-                <!-- Problems chip: opens the Problems screen (errors block Publish, warnings are acknowledged there) -->
-                <Button x:Name="ProblemsChip" Classes="Ghost" ToolTip.Tip="Open the problems of this draft"
+                <!-- The problems pill (S5): bad "2 errors", warn "3 warnings", ok "No problems"; opens Problems -->
+                <Button x:Name="ProblemsChip" Classes="Ghost" ToolTip.Tip="Open the problems of this draft (errors block Publish)"
                         Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Problems}">
-                    <Panel>
-                        <Border Classes="StatusBadge Pass" IsVisible="{Binding !Draft.HasProblemsToShow}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <LucideIcon Kind="CircleCheck" />
-                                <TextBlock Text="{Binding Draft.ProblemsChipText}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Classes="StatusBadge Warning" IsVisible="{Binding Draft.HasProblemsToShow}"
-                                Classes.Fail="{Binding Draft.HasErrors}">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                <LucideIcon Kind="CircleAlert" />
-                                <TextBlock Text="{Binding Draft.ProblemsChipText}" />
-                            </StackPanel>
-                        </Border>
-                    </Panel>
+                    <controls:StatusPill Text="{Binding Draft.ProblemsChipText}" Tone="{Binding Draft.ProblemsTone}" />
                 </Button>
-                <Button x:Name="SaveDraftButton" Classes="Outline" Command="{Binding Draft.SaveCommand}" ToolTip.Tip="Save the draft (Ctrl+S)">
+                <Button x:Name="PreviewButton" Classes="Secondary" ToolTip.Tip="Preview and try the draft (F5)"
+                        Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Preview}">
                     <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Save" />
-                        <TextBlock Text="Save Draft" />
+                        <LucideIcon Kind="Eye" />
+                        <TextBlock Text="Preview" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="PublishButton" Classes="Outline" ToolTip.Tip="Review the problems and changes, then publish the draft as the next version (Ctrl+P)"
-                        Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Publish}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Send" />
-                        <TextBlock Text="Publish&#8230;" />
-                    </StackPanel>
-                </Button>
-                <!-- The one Primary: Add Test, a menu of the ways to add one (each runs on Tests and Outline, through the leave check) -->
-                <Button x:Name="AddTestButton" Classes="Primary" ToolTip.Tip="Add a test to the draft">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Plus" />
-                        <TextBlock Text="Add Test" />
-                        <LucideIcon Kind="ChevronDown" />
-                    </StackPanel>
-                    <Button.Flyout>
-                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuItem x:Name="AddBlankTestItem" Header="Blank test" InputGesture="Ctrl+N" Command="{Binding AddBlankTestCommand}">
-                                <MenuItem.Icon><LucideIcon Kind="Plus" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="AddFromPatternItem" Header="From a pattern&#8230;" Command="{Binding AddFromPatternCommand}">
-                                <MenuItem.Icon><LucideIcon Kind="Sparkles" /></MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem x:Name="DuplicateTestItem" Header="Duplicate selected test" InputGesture="Ctrl+D" Command="{Binding DuplicateSelectedTestCommand}">
-                                <MenuItem.Icon><LucideIcon Kind="Copy" /></MenuItem.Icon>
-                            </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
-                <!-- More: the draft's other screens, Versions, then the suite header and the test actions (Remove is on Tests and Outline) -->
-                <Button x:Name="MoreButton" Classes="Outline IconButton" ToolTip.Tip="More draft actions" AutomationProperties.Name="More draft actions">
-                    <LucideIcon Kind="Ellipsis" />
-                    <Button.Flyout>
-                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuItem x:Name="UndoItem" Header="Undo" InputGesture="Ctrl+Z" Command="{Binding Draft.UndoCommand}">
-                                <MenuItem.Icon><LucideIcon Kind="Undo2" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="RedoItem" Header="Redo" InputGesture="Ctrl+Y" Command="{Binding Draft.RedoCommand}">
-                                <MenuItem.Icon><LucideIcon Kind="Redo2" /></MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem Header="Tests and outline" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Outline}">
-                                <MenuItem.Icon><LucideIcon Kind="ListChecks" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Input pages" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.InputPages}">
-                                <MenuItem.Icon><LucideIcon Kind="Table" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Scope" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Scope}">
-                                <MenuItem.Icon><LucideIcon Kind="Layers" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Preview and try" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Preview}">
-                                <MenuItem.Icon><LucideIcon Kind="Eye" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Versions" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Versions}">
-                                <MenuItem.Icon><LucideIcon Kind="GitBranch" /></MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem x:Name="SuiteHeaderItem" Header="Suite header" Command="{Binding ShowSuiteHeaderCommand}">
-                                <MenuItem.Icon><LucideIcon Kind="FileText" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="SaveToLibraryItem" Header="Save selected test to library" Command="{Binding SaveSelectedToLibraryCommand}"
-                                      IsEnabled="{Binding CanSaveSelectedToLibrary}">
-                                <MenuItem.Icon><LucideIcon Kind="Library" /></MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem x:Name="TryOnUnitItem" Header="Try draft on unit&#8230;" Command="{Binding Draft.TryOnUnitCommand}">
-                                <MenuItem.Icon><LucideIcon Kind="Play" /></MenuItem.Icon>
-                            </MenuItem>
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
-                <!-- The View switch (the one-View-switch rule): at the right end of the header, after the actions; Tests and Outline only -->
+                <!-- The View switch (the one-View-switch rule): Tests and Outline only -->
                 <Border x:Name="DesignerViewSwitch" Classes="Segmented ViewSwitch" AutomationProperties.Name="View" IsVisible="{Binding ShowsViewSwitch}">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Classes="Segment" GroupName="DesignerView" IsChecked="{Binding IsEditorView}" Content="Editor" ToolTip.Tip="Edit the selected test" />
@@ -138,6 +60,59 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
+        </controls:EditorFrame.Secondary>
+        <!-- ⋯: the draft's other screens, Versions, then the suite header and the test actions (Remove is on Tests and Outline) -->
+        <controls:EditorFrame.MenuItems>
+            <MenuItem x:Name="OutlineItem" Header="Tests and outline" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Outline}">
+                <MenuItem.Icon><LucideIcon Kind="ListChecks" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="InputPagesItem" Header="Input pages" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.InputPages}">
+                <MenuItem.Icon><LucideIcon Kind="Table" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="ScopeItem" Header="Scope" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Scope}">
+                <MenuItem.Icon><LucideIcon Kind="Layers" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="PreviewItem" Header="Preview and try" InputGesture="F5" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Preview}">
+                <MenuItem.Icon><LucideIcon Kind="Eye" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="VersionsItem" Header="Versions" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Versions}">
+                <MenuItem.Icon><LucideIcon Kind="GitBranch" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem x:Name="SuiteHeaderItem" Header="Suite header" Command="{Binding ShowSuiteHeaderCommand}">
+                <MenuItem.Icon><LucideIcon Kind="FileText" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="SaveToLibraryItem" Header="Save selected test to library" Command="{Binding SaveSelectedToLibraryCommand}"
+                      IsEnabled="{Binding CanSaveSelectedToLibrary}">
+                <MenuItem.Icon><LucideIcon Kind="Library" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="TryOnUnitItem" Header="Try draft on unit&#8230;" Command="{Binding Draft.TryOnUnitCommand}">
+                <MenuItem.Icon><LucideIcon Kind="Play" /></MenuItem.Icon>
+            </MenuItem>
+        </controls:EditorFrame.MenuItems>
+        <!-- Only the screen on view is built (TST-03): one host, one template per screen -->
+        <!-- Publish opens as a side sheet beside the screen (TST-08), so the draft stays in view -->
+        <Grid ColumnDefinitions="*,Auto">
+            <ContentControl x:Name="ScreenHost" Content="{Binding DesignerScreen}">
+                <ContentControl.ContentTemplate>
+                    <designer:SuiteScreenTemplate />
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+            <controls:SideSheet x:Name="PublishSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding IsPublishSheetOpen}" Title="{Binding Publishing.SheetTitle}"
+                                Lead="The draft stays in view while you publish." Message="{Binding Publishing.ErrorMessage}"
+                                CancelText="{Binding Publishing.CancelText}" CancelCommand="{Binding Publishing.CancelCommand}"
+                                PrimaryText="{Binding Publishing.PrimaryText}" PrimaryIcon="Send"
+                                PrimaryCommand="{Binding Publishing.SheetPrimaryCommand}">
+                <views:PublishSuiteView DataContext="{Binding Publishing}" />
+            </controls:SideSheet>
+            <!-- Try draft on unit (TST-09): the unit picker beside the draft; Start trial run opens the testing dialog -->
+            <controls:SideSheet x:Name="TrySheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding Draft.IsTrySheetOpen, FallbackValue=False}" Title="{Binding Draft.Trying.SheetTitle}"
+                                CancelCommand="{Binding Draft.Trying.CancelCommand}"
+                                PrimaryText="Start trial run" PrimaryIcon="FlaskConical" PrimaryCommand="{Binding Draft.Trying.StartCommand}">
+                <views:TryDraftView DataContext="{Binding Draft.Trying}" />
+            </controls:SideSheet>
         </Grid>
-    </Border>
+    </controls:EditorFrame>
 </UserControl>

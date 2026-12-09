@@ -82,7 +82,15 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
         Assert.Equal(page.Draft.Definition.Pages.Count, page.PreviewPageCount);
         Assert.StartsWith($"{page.PreviewTestCount} in ", page.PreviewTestsText);
         var problems = page.Draft.ErrorCount + page.Draft.WarningCount;
-        Assert.Equal(problems == 0 ? "No problems" : problems == 1 ? "1 problem" : $"{problems} problems", page.Draft.ProblemsChipText);
+        var (errors, warnings) = (page.Draft.ErrorsText, page.Draft.WarningsText);
+        var expected = (page.Draft.ErrorCount, page.Draft.WarningCount) switch
+        {
+            (0, 0) => "No problems",
+            (> 0, 0) => errors,
+            (0, _) => warnings,
+            _ => $"{errors}, {warnings}"
+        };
+        Assert.Equal(expected, page.Draft.ProblemsChipText);
         Assert.Equal(problems > 0, page.PreviewHasProblems);
         Assert.Equal(page.PreviewTestCount + page.PreviewGroupCount, page.PreviewOutline.Count);
         Assert.Equal(page.PreviewGroupCount, page.PreviewOutline.Count(r => r.IsGroup));
@@ -146,7 +154,7 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
     }
 
     [AvaloniaFact]
-    public void The_list_has_no_title_block_or_row_Open_button_and_every_action_is_bound()
+    public void The_list_has_the_page_header_row_Open_buttons_and_every_action_is_bound()
     {
         var ct = PrepareSuite("CT", withDraft: true);
         using var page = new TestSuitesViewModel();
@@ -155,7 +163,10 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
         Dispatcher.UIThread.RunJobs();
 
         var texts = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
-        Assert.DoesNotContain("Open", texts);
+        // TST-07: the page header (New suite is the primary) and an Open button at each row's end.
+        Assert.Contains("Test Suites", texts);
+        Assert.Contains("New suite", texts);
+        Assert.Contains("Open", texts);
         Assert.DoesNotContain("Action", texts);
         Assert.False(page.ShowsBreadcrumbBar);
         Assert.Contains("Versions", texts);
@@ -165,11 +176,11 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
 
         Button Named(string text) => view.GetVisualDescendants().OfType<Button>()
             .First(b => b.IsEffectivelyVisible && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text));
-        Assert.Same(page.List.ImportCommand, Named("Import Suite…").Command);
+        Assert.NotNull(view.FindControl<MenuItem>("ImportSuiteItem"));
         Assert.Same(page.ShowScreenCommand, Named("Versions").Command);
         Assert.Equal(SuiteScreen.Versions, Named("Versions").CommandParameter);
         Assert.Same(page.OpenSuiteCommand, Named("Open Suite").Command);
-        Assert.NotNull(Named("New Suite").Flyout);
+        Assert.Same(page.NewSuiteCommand, Named("New suite").Command);
         var goToProblems = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "GoToProblemsButton");
         Assert.Same(page.ShowScreenCommand, goToProblems.Command);
         Assert.Equal(SuiteScreen.Problems, goToProblems.CommandParameter);

@@ -131,6 +131,21 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     /// <summary>The screen title, "Publish Version N".</summary>
     public string Title => $"Publish Version {NextVersionNumber}";
 
+    /// <summary>The publish side sheet's title (TST-08): "Publish CT annual as v4", then "CT annual: published as v4".</summary>
+    public string SheetTitle => HasPublished ? $"{_suiteName}: published as v{PublishedVersionNumber}" : $"Publish {_suiteName} as v{NextVersionNumber}";
+
+    /// <summary>The sheet's Primary text: "Publish v4".</summary>
+    public string PrimaryText => $"Publish v{NextVersionNumber}";
+
+    /// <summary>The sheet's Primary command: Publish until it has run, then none (the release step and Close remain).</summary>
+    public System.Windows.Input.ICommand? SheetPrimaryCommand => HasPublished ? null : PublishCommand;
+
+    /// <summary>The sheet's Cancel button: "Cancel" before publishing, "Close" after.</summary>
+    public string CancelText => HasPublished ? "Close" : "Cancel";
+
+    /// <summary>The suite's name, for the success toast.</summary>
+    public string SuiteName => _suiteName;
+
     /// <summary>"1 error blocks publishing" or "3 errors block publishing".</summary>
     public string ErrorCountText => Errors.Count.Plural("error blocks publishing", "errors block publishing");
 
@@ -190,6 +205,7 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(HasBlockedHint))]
     [NotifyCanExecuteChangedFor(nameof(PublishCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddToReleaseCommand))]
+    [NotifyPropertyChangedFor(nameof(SheetTitle), nameof(SheetPrimaryCommand), nameof(CancelText))]
     private bool _hasPublished;
 
     private void Refresh()

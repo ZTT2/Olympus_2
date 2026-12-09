@@ -4,30 +4,14 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.PublishSuiteView"
              x:DataType="vm:PublishSuiteViewModel">
-    <!-- The Publish screen: header, a two-column body (checks and note on the left, what changes on the right) and a footer bar with the one main action. -->
-    <Grid RowDefinitions="Auto,*,Auto">
-        <Border Grid.Row="0" Classes="ScreenHeader Large">
-            <!-- Back To Tests and Outline first, then the title and lead; the one Primary (Publish) is in the footer bar. -->
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                <Button Grid.Column="0" Classes="Outline" VerticalAlignment="Center"
-                        Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).BackToSuiteCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ArrowLeft" />
-                        <TextBlock Text="Back To Tests and Outline" />
-                    </StackPanel>
-                </Button>
-                <StackPanel Grid.Column="1" Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="{Binding Title}" />
-                    <TextBlock Classes="ScreenLead"
-                               Text="Publishing makes this draft the next published version of the suite. Units get it when a release includes it." />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <ScrollViewer Grid.Row="1">
-            <Grid Classes="ScreenBody Sections" ColumnDefinitions="*,*">
+    <!-- The body of the publish side sheet (TST-08): what must be settled before Publish works (errors, warnings to acknowledge, the
+         change note), what changes since the last version, and after publishing Add To Release. The sheet around it (in the
+         designer frame, Views/Designer/SuiteToolbar) holds the title, the refusal text, Cancel (Close after publishing) and the
+         one Primary, Publish vN; the draft stays in view beside it. -->
+    <StackPanel Classes="Sections">
+        <TextBlock Classes="Caption" Text="{Binding BlockedHint}" TextWrapping="Wrap" IsVisible="{Binding HasBlockedHint}" />
                 <!-- Left: what must be settled before Publish works -->
-                <StackPanel Grid.Column="0" Classes="Sections">
+                <StackPanel Classes="Sections">
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="SectionHeader">
@@ -122,7 +106,7 @@
                 </StackPanel>
 
                 <!-- Right: what changes, then (after publishing) Add To Release -->
-                <StackPanel Grid.Column="1" Classes="Sections">
+                <StackPanel Classes="Sections">
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="SectionHeader">
@@ -163,38 +147,5 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-            </Grid>
-        </ScrollViewer>
-
-        <!-- Footer bar: refusal text, what is still missing, Cancel (Close after publishing) and the one main action -->
-        <Border Grid.Row="2" Classes="SectionFooter">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                <StackPanel Grid.Column="0" Classes="StackXs" VerticalAlignment="Center">
-                    <TextBlock Classes="Body" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
-                               IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <TextBlock Classes="Hint" Text="{Binding BlockedHint}" TextWrapping="Wrap" IsVisible="{Binding HasBlockedHint}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
-                    <Button Classes="Outline" Command="{Binding CancelCommand}" IsVisible="{Binding !HasPublished}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="X" />
-                            <TextBlock Text="Cancel" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="Outline" x:Name="CloseButton" Command="{Binding CancelCommand}" IsVisible="{Binding HasPublished}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="X" />
-                            <TextBlock Text="Close" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="Primary" x:Name="PublishButton" Command="{Binding PublishCommand}" IsEnabled="{Binding CanPublish}" IsVisible="{Binding !HasPublished}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Send" />
-                            <TextBlock Text="Publish" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
-    </Grid>
+    </StackPanel>
 </UserControl>

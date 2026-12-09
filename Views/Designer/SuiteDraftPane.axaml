@@ -12,8 +12,8 @@
             <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
         </Style>
     </UserControl.Styles>
-    <!-- Tests and Outline: the suite toolbar above (Views/Designer/SuiteToolbar) holds Save Draft, Publish, Add Test and the other
-         draft actions; the screen keeps the outline with its group actions and the selected test. -->
+    <!-- Tests and Outline: the designer frame around it (Views/Designer/SuiteToolbar) holds Save draft, Publish and the other
+         draft actions; the screen keeps the outline with its own add and group actions, and the selected test. -->
     <Grid Classes="ScreenBody" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
         <TextBlock Grid.Row="0" Classes="ErrorText" Text="{Binding SaveError}"
                    IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -33,6 +33,31 @@
                                         <TextBlock x:Name="OutlineCount" Classes="Hint" Text="{Binding Outline.CountText}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackXs" VerticalAlignment="Center">
+                                        <!-- The outline's own add (TST-01): a menu of the ways to add a test (Ctrl+N adds a blank one) -->
+                                        <Button x:Name="AddTestButton" Classes="Secondary" ToolTip.Tip="Add a test to the draft (Ctrl+N)">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Plus" />
+                                                <TextBlock Text="Add test" />
+                                                <LucideIcon Kind="ChevronDown" />
+                                            </StackPanel>
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                    <MenuItem x:Name="AddBlankTestItem" Header="Blank test" InputGesture="Ctrl+N"
+                                                              Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).AddBlankTestCommand}">
+                                                        <MenuItem.Icon><LucideIcon Kind="Plus" /></MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem x:Name="AddFromPatternItem" Header="From a pattern&#8230;"
+                                                              Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).AddFromPatternCommand}">
+                                                        <MenuItem.Icon><LucideIcon Kind="Sparkles" /></MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <Separator />
+                                                    <MenuItem x:Name="DuplicateTestItem" Header="Duplicate selected test" InputGesture="Ctrl+D"
+                                                              Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).DuplicateSelectedTestCommand}">
+                                                        <MenuItem.Icon><LucideIcon Kind="Copy" /></MenuItem.Icon>
+                                                    </MenuItem>
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
                                         <Button x:Name="NewGroupButton" Classes="Ghost IconButton" Command="{Binding Outline.AddGroupCommand}"
                                                 ToolTip.Tip="New group: add a test in a new group" AutomationProperties.Name="New Group">
                                             <LucideIcon Kind="FolderPlus" />
@@ -56,7 +81,7 @@
                             <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding Outline.HasNoTests}">
                                 <LucideIcon Kind="ListChecks" />
                                 <TextBlock Classes="PanelTitle" Text="No tests yet" />
-                                <TextBlock Text="Add Test in the toolbar creates the first one, or adds several from a pattern." />
+                                <TextBlock Text="Add test in the outline's head creates the first one (Ctrl+N), or adds several from a pattern." />
                             </StackPanel>
                             <views:OutlinePane Grid.Row="3" DataContext="{Binding Outline}" />
                         </Grid>
@@ -70,7 +95,7 @@
                             <Grid RowDefinitions="*,Auto">
                                 <views:TestEditorScroll Grid.Row="0" DataContext="{Binding Editor}" />
                                 <Border Grid.Row="1" Classes="SectionFooter">
-                                    <!-- The screen's one Primary is Add Test in the suite toolbar. -->
+                                    <!-- The screen's one Primary is Publish in the designer frame. -->
                                     <StackPanel Orientation="Horizontal" Classes="StackSm" HorizontalAlignment="Right">
                                         <Button x:Name="RemoveTestButton" Classes="Outline" Command="{Binding RemoveTestCommand}" ToolTip.Tip="Remove the selected test">
                                             <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>

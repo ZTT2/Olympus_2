@@ -12,7 +12,7 @@ namespace Olympus_2.Views;
 
 /// <summary>
 /// The Test Suites page: a Suites tab and a Releases tab. Supplies the file pickers the suite list needs and the test designer's
-/// shortcuts (Ctrl+S, Ctrl+N, Ctrl+Shift+I, F2, Ctrl+D, Ctrl+P, Ctrl+Z, Ctrl+Y), which are active while the Suites tab shows a draft.
+/// shortcuts (Ctrl+S, Ctrl+N, Ctrl+Shift+I, F2, Ctrl+D, Ctrl+P, F5, Ctrl+Z, Ctrl+Y), which are active while the Suites tab shows a draft.
 /// </summary>
 public partial class TestSuitesView : UserControl
 {
@@ -59,11 +59,25 @@ public partial class TestSuitesView : UserControl
             if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) e.Handled = page.ActiveSaveCommand.TryRun();
             return;
         }
+        if (page.ShowsPageHeader)
+        {
+            // The page header's keys (TST-07): Ctrl+N New suite on the Suites tab, F5 Reload.
+            if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.N && page.IsSuitesTab) e.Handled = page.NewSuiteCommand.TryRun();
+            else if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.F5) e.Handled = page.ReloadAllCommand.TryRun();
+            if (e.Handled) return;
+        }
         if (page.Draft is not { } draft) return;
         if (PageTabs.SelectedIndex != 0 && !page.IsEditTestScreen) return;
         var onDesigner = page.Screen is SuiteScreen.Outline or SuiteScreen.EditTest;
         if (PageViewHelpers.HandleDesignerShortcut(e, page.ActiveSaveCommand, page.PublishCommand, draft.UndoCommand, draft.RedoCommand)) return;
         var modifiers = e.KeyModifiers;
+        if (modifiers == KeyModifiers.None && e.Key == Key.F5 && page.ShowsSuiteToolbar)
+        {
+            // F5 on the designer: Preview and try (TST-02, the designers' one key map).
+            if (page.ShowScreenCommand.CanExecute(SuiteScreen.Preview)) page.ShowScreenCommand.Execute(SuiteScreen.Preview);
+            e.Handled = true;
+            return;
+        }
 
         if (modifiers == KeyModifiers.Control)
         {

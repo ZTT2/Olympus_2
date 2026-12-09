@@ -68,11 +68,12 @@ public sealed class DesignerShortcutTests
         /// <summary>Opens the flyout of the suite toolbar's button <paramref name="button"/> and returns its item <paramref name="item"/>; the flyout stays open, so the item keeps its bindings.</summary>
         public MenuItem ToolbarItem(string button, string item)
         {
-            var owner = View.GetVisualDescendants().OfType<Button>().Single(b => b.Name == button);
+            // The draft's ⋯ menu is the designer frame's (TST-01).
+            var owner = View.GetVisualDescendants().OfType<Button>().Single(b => b.Name == (button == "MoreButton" ? "PART_MenuButton" : button));
             var flyout = (MenuFlyout)owner.Flyout!;
             flyout.ShowAt(owner);
             Dispatcher.UIThread.RunJobs();
-            return flyout.Items.OfType<MenuItem>().Single(i => i.Name == item);
+            return (flyout.ItemsSource ?? flyout.Items).OfType<MenuItem>().Single(i => i.Name == item);
         }
 
         public void Dispose()
@@ -167,13 +168,18 @@ public sealed class DesignerShortcutTests
         // The suite list's filter box takes focus and handles Ctrl+Z itself, so the keys go to the page.
         foreach (var (key, modifiers) in new[]
                  {
-                     (Key.S, KeyModifiers.Control), (Key.N, KeyModifiers.Control), (Key.D, KeyModifiers.Control),
+                     (Key.S, KeyModifiers.Control), (Key.D, KeyModifiers.Control),
                      (Key.Z, KeyModifiers.Control), (Key.Y, KeyModifiers.Control), (Key.P, KeyModifiers.Control),
                      (Key.I, KeyModifiers.Control | KeyModifiers.Shift), (Key.F2, KeyModifiers.None)
                  })
             Assert.False(f.Press(key, modifiers, onPage: true).Handled, $"{modifiers}+{key} was handled without a draft");
 
         Assert.Null(f.Page.Draft);
+        Assert.Equal(versions, SuiteManager.GetSuites().SelectMany(s => SuiteManager.GetVersions(s.Id)).Count());
+
+        // On the suite list Ctrl+N is the page header's New suite (TST-07): it opens the form and makes nothing yet.
+        Assert.True(f.Press(Key.N, KeyModifiers.Control, onPage: true).Handled);
+        Assert.True(f.Page.List.IsNewSuiteOpen);
         Assert.Equal(versions, SuiteManager.GetSuites().SelectMany(s => SuiteManager.GetVersions(s.Id)).Count());
     }
 
@@ -242,16 +248,31 @@ public sealed class DesignerShortcutTests
         Dispatcher.UIThread.RunJobs();
         var editor = f.Window.GetVisualDescendants().OfType<TestEditorPane>().First(e => e.IsEffectivelyVisible);
         Assert.True(editor.Bounds.Width > 0 && editor.Bounds.Height > 0, $"test editor bounds {editor.Bounds}");
+        // Only the screen on view is built (TST-03): Tests and Outline is gone while Edit Test shows.
+        Assert.Empty(f.Window.GetVisualDescendants().OfType<SuiteDraftPane>());
 
         await f.Page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Outline);
         f.Draft.SelectedTest = null;
         Dispatcher.UIThread.RunJobs();
+        pane = f.Window.GetVisualDescendants().OfType<SuiteDraftPane>().Single();
 
         var header = pane.FindControl<Control>("SuiteHeaderEditor")!;
         Assert.True(header.IsEffectivelyVisible && header.Bounds.Width > 0 && header.Bounds.Height > 0, $"header editor bounds {header.Bounds}");
         var equipment = pane.FindControl<TextBox>("EquipmentBox")!;
         Assert.True(equipment.IsEffectivelyVisible && equipment.Bounds.Width > 0 && equipment.Bounds.Height > 0, $"equipment box bounds {equipment.Bounds}");
         Assert.DoesNotContain(f.Window.GetVisualDescendants().OfType<TestEditorPane>(), e => e.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task F5_on_the_designer_opens_Preview_and_try()
+    {
+        using var f = new Fixture(openDraft: true);
+        await f.ShowOutlineAsync();
+
+        Assert.True(f.Press(Key.F5).Handled);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(SuiteScreen.Preview, f.Page.Screen);
     }
 
     [AvaloniaFact]

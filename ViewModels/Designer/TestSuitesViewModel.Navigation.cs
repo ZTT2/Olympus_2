@@ -103,7 +103,9 @@ public partial class TestSuitesViewModel
 
     private Task<LeaveChoice> AskLeaveAsync()
     {
-        var prompt = $"Save your changes on the {ScreenTitle(Screen)} screen before leaving?";
+        var reason = EditSource == SuiteEditSource.Library ? Library.Notice : Draft?.SaveError;
+        var prompt = $"Your changes on the {ScreenTitle(Screen)} screen could not be saved" +
+                     (string.IsNullOrWhiteSpace(reason) ? "." : $": {reason}") + " Try saving again, discard them, or stay?";
         if (LeaveChooser is { } chooser) return chooser(prompt);
         var done = new TaskCompletionSource<LeaveChoice>();
         LeaveScreenViewModel? dialog = null;
@@ -144,7 +146,42 @@ public partial class TestSuitesViewModel
     }
 
     /// <summary>
-    /// The leave check, then the move: with edits pending on an editing screen it asks Save, Discard or Stay (no edits, no prompt).
+    /// Leaving an editing screen with edits (TST-10): saves them without asking and shows "Saved Tube output linearity" with Undo, which takes
+    /// the draft back to how the screen found it through the undo stack (a library test has no undo stack: its toast has no Undo). Only when
+    /// the save fails does the old question come back (Save again, Discard or Stay). True when the page may leave.
+    /// </summary>
+    private async Task<bool> SaveOnLeaveAsync()
+    {
+        var name = ActiveEditor?.Name is { Length: > 0 } n ? n : ScreenTitle(Screen);
+        var draft = EditSource == SuiteEditSource.Library ? null : Draft;
+        var before = draft?.EditBaseline;
+        if (SaveActive())
+        {
+            if (draft is not null && before is not null) OfferUndoOfLeaveSave(draft, before, name);
+            else NotifyUser("Test Suites", $"Saved {name}");
+            return true;
+        }
+        var choice = await AskLeaveAsync();
+        if (choice == LeaveChoice.Stay) return false;
+        return choice == LeaveChoice.Save ? SaveActive() : DiscardActive();
+    }
+
+    /// <summary>The Undo toast of a save on leaving: refused once the draft changed again or another draft is open.</summary>
+    private void OfferUndoOfLeaveSave(SuiteDraftViewModel draft, string before, string name)
+    {
+        var edits = draft.EditCount;
+        UndoOffers.Offer(new ReversibleAction($"Saved {name}", () =>
+        {
+            if (!ReferenceEquals(Draft, draft) || draft.EditCount != edits)
+                NotifyUser("Test Suites", "Not undone: the draft has changed since it was saved.", success: false);
+            else if (!draft.RevertTo(before))
+                NotifyUser("Test Suites", "Could not undo the save. " + draft.SaveError, success: false);
+            RefreshPending();
+        }));
+    }
+
+    /// <summary>
+    /// The leave check, then the move: with edits pending on an editing screen it saves them first (<see cref="SaveOnLeaveAsync"/>; no edits, nothing to do).
     /// <paramref name="enter"/> prepares the target (selects the test or the draft row, sets the edit source) after the check and may refuse by returning false;
     /// it runs even while no draft is open (it may be what opens it), and the draft is checked again after it.
     /// Returns true when the screen changed.
@@ -152,13 +189,14 @@ public partial class TestSuitesViewModel
     private async Task<bool> RequestScreenAsync(SuiteScreen target, Func<bool>? enter = null, int? pageTab = null, bool library = false)
     {
         Draft?.EnsureValidated();
-        if (ComputePending(exact: true))
+        if (ComputePending(exact: true) && !await SaveOnLeaveAsync()) return false;
+        if (Draft is { Trying: not null } open) open.Trying = null;   // the Try draft on unit sheet closes when the page moves on
+        if (Publishing is { PublishedVersionNumber: null } && target != SuiteScreen.Publish)
         {
-            var choice = await AskLeaveAsync();
-            if (choice == LeaveChoice.Stay) return false;
-            if (choice == LeaveChoice.Save ? !SaveActive() : !DiscardActive()) return false;
+            // The publish sheet closes when the page moves on without publishing.
+            Publishing = null;
         }
-        if (Screen == SuiteScreen.Publish && target != SuiteScreen.Publish && Publishing?.PublishedVersionNumber is not null)
+        if (target != SuiteScreen.Publish && Publishing?.PublishedVersionNumber is not null)
         {
             // Published while the screen was open: the draft is gone, so only the lists remain.
             FinishPublish();
@@ -435,42 +473,46 @@ public partial class TestSuitesViewModel
     [RelayCommand]
     private Task BackToLibraryAsync() => RequestScreenAsync(SuiteScreen.SuiteList, pageTab: 2);
 
-    /// <summary>Publish: saves the open draft and shows the Publish screen (through the leave check); afterwards both tabs reload.</summary>
+    /// <summary>
+    /// Publish… (Ctrl+P): saves the open draft and opens the publish side sheet beside it (TST-08), so the draft stays in view; the sheet
+    /// checks the problems the same way publishing does. From a screen outside the designer frame the page goes to Tests and Outline first.
+    /// Afterwards both tabs reload.
+    /// </summary>
     [RelayCommand]
     private async Task PublishAsync()
     {
         if (Draft is null) return;
-        await RequestScreenAsync(SuiteScreen.Publish, () =>
+        if (!ShowsSuiteToolbar && !await RequestScreenAsync(SuiteScreen.Outline)) return;
+        if (Draft is not { } draft) return;
+        if (!draft.Flush()) return;   // the frame's save-state line says why
+        draft.Trying = null;   // one side sheet at a time
+        draft.EnsureValidated();   // publishing never runs on problems an edit has not been checked for
+        try
         {
-            if (Draft is not { } draft || !draft.Flush()) return false;
-            draft.EnsureValidated();   // publishing never runs on problems an edit has not been checked for
-            try
-            {
-                Publishing = new PublishSuiteViewModel(OnPublishClosed, draft.VersionId);
-            }
-            catch (SuiteLifecycleException e)
-            {
-                List.Message = e.Message;
-                return false;
-            }
-            return true;
-        });
+            Publishing = new PublishSuiteViewModel(OnPublishClosed, draft.VersionId);
+        }
+        catch (SuiteLifecycleException e)
+        {
+            List.Message = e.Message;
+        }
     }
 
-    /// <summary>Cancel or Close on the Publish screen: after a publish both tabs reload, else the screen goes back to Tests and Outline.</summary>
+    /// <summary>True while the publish side sheet is open.</summary>
+    public bool IsPublishSheetOpen => Publishing is not null;
+
+    partial void OnPublishingChanged(PublishSuiteViewModel? value) => OnPropertyChanged(nameof(IsPublishSheetOpen));
+
+    /// <summary>Cancel or Close on the publish sheet: after a publish both tabs reload and the list shows, else the sheet just closes.</summary>
     private void OnPublishClosed(bool published)
     {
         if (published) FinishPublish();
-        else
-        {
-            Publishing = null;
-            ApplyScreen(Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Outline);
-        }
+        else Publishing = null;
     }
 
     private void FinishPublish()
     {
         if (Publishing?.PublishedVersionNumber is not { } number) return;
+        NotifyUser("Test Suites", $"Published {Publishing.SuiteName} v{number}");
         List.Message = $"Published as version {number}.";
         Publishing = null;
         CloseDraft();

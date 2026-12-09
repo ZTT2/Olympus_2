@@ -66,6 +66,20 @@ public partial class WalkthroughStepsPanel : UserControl
         Attach(DataContext as WalkthroughEditorViewModel);
     }
 
+    /// <summary>A panel taken off screen (TST-03 hosts one screen at a time) stops listening to its walkthrough.</summary>
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Attach(null);
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Attach(DataContext as WalkthroughEditorViewModel);
+    }
+
     private void Attach(WalkthroughEditorViewModel? editor)
     {
         if (ReferenceEquals(editor, _editor)) return;

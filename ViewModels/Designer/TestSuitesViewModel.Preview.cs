@@ -33,6 +33,9 @@ public partial class TestSuitesViewModel
     /// <summary>The columns the page tabs span: 1 beside the preview, else 2 (the whole width).</summary>
     public int TabsColumnSpan => ShowsPreview ? 1 : 2;
 
+    /// <summary>True when the page header shows (TST-07): on the suite list and over the Releases and Test Library tabs.</summary>
+    public bool ShowsPageHeader => ShowsPageTabs && (IsSuiteListScreen || !IsSuitesTab);
+
     /// <summary>True when the breadcrumb bar shows: on the suite screens past the list and on the Edit Test screen (the list itself has none).</summary>
     public bool ShowsBreadcrumbBar => !ShowsSuiteToolbar && ((IsSuitesTab && !IsSuiteListScreen) || IsEditTestScreen);
 

@@ -44,6 +44,20 @@ public class OutlinePaneTests
     }
 
     [AvaloniaFact]
+    public void A_long_outline_builds_only_the_rows_in_view()
+    {
+        var d = new SuiteDefinition();
+        for (var i = 0; i < 300; i++) d.Tests.Add(new SuiteTest { Id = $"t{i}", Name = $"Test {i}", Section = $"Group {i / 30}" });
+        var (window, pane) = Show(new OutlineViewModel(d, () => { }));
+
+        var list = pane.FindControl<ListBox>("RowList")!;
+        Assert.IsType<VirtualizingStackPanel>(list.ItemsPanelRoot);
+        var built = list.GetRealizedContainers().Count();
+        Assert.InRange(built, 1, 150);   // 310 rows, only a screenful built (TST-04)
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void The_pane_draws_a_row_for_every_test_the_filter_box_and_the_no_row_buttons()
     {
         var vm = new OutlineViewModel(Definition(), () => { });

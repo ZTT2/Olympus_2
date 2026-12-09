@@ -79,10 +79,13 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
         var draft = page.Draft!;
 
         Assert.Matches($@"^Draft v{latest + 1} · from v{latest} · saved \d\d:\d\d$", draft.DraftChipText);
+        Assert.Equal($"Draft v{latest + 1}", draft.StateText);
+        Assert.Matches(@"^Saved \d\d:\d\d$", draft.SaveStateText);
 
         draft.Definition.Tests[0].Name += " (edited)";
         draft.MarkEdited(null);
         Assert.Equal($"Draft v{latest + 1} · from v{latest} · unsaved changes", draft.DraftChipText);
+        Assert.Matches(@"^Unsaved changes, last saved \d\d:\d\d$", draft.SaveStateText);
 
         draft.SaveCommand.Execute(null);
         Assert.False(draft.IsDirty);
@@ -102,15 +105,57 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Scope);
         Assert.True(page.ShowsSuiteToolbar);
 
+        // TST-08: Publish is a side sheet inside the frame, so the frame stays.
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Publish);
-        Assert.False(page.ShowsSuiteToolbar);
-        Assert.True(page.ShowsBreadcrumbBar);
+        Assert.True(page.ShowsSuiteToolbar);
+        Assert.True(page.IsPublishSheetOpen);
         page.Publishing!.CancelCommand.Execute(null);
-        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.Equal(SuiteScreen.Scope, page.Screen);
 
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Versions);
         Assert.False(page.ShowsSuiteToolbar);
         Assert.True(page.ShowsBreadcrumbBar);
+    }
+
+    [AvaloniaFact]
+    public async Task The_designer_frame_hosts_one_screen_at_a_time_and_keeps_it_while_the_screen_stays()
+    {
+        using var page = PageOn(Suite("CT", withDraft: true));
+        Assert.Null(page.DesignerScreen);
+        Assert.True(page.ShowsPageTabs);
+
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+        var outline = page.DesignerScreen;
+        Assert.Equal(SuiteScreen.Outline, outline!.Screen);
+        Assert.Same(outline, page.DesignerScreen);   // the same slot: the view is not built again
+        Assert.False(page.ShowsPageTabs);
+
+        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Scope);
+        Assert.Equal(SuiteScreen.Scope, page.DesignerScreen!.Screen);
+        Assert.Null(page.LibraryEditScreen);
+
+        await page.BackToListCommand.ExecuteAsync(null);
+        Assert.Null(page.DesignerScreen);
+        Assert.True(page.ShowsPageTabs);
+    }
+
+    [AvaloniaFact]
+    public async Task The_problems_pill_names_errors_and_warnings_in_their_tone()
+    {
+        using var page = PageOn(Suite("CT", withDraft: true));
+        await page.OpenSuiteCommand.ExecuteAsync(null);
+        var draft = page.Draft!;
+        draft.Revalidate();
+        var expectedTone = draft.HasErrors ? "Bad" : draft.HasWarnings ? "Warn" : "Ok";
+        Assert.Equal(expectedTone, draft.ProblemsTone);
+
+        // A test id used twice is an error: the pill turns bad and leads with the errors.
+        draft.Definition.Tests[1].Id = draft.Definition.Tests[0].Id;
+        draft.MarkEdited(null);
+        draft.Revalidate();
+        Assert.True(draft.HasErrors);
+        Assert.Equal("Bad", draft.ProblemsTone);
+        Assert.StartsWith(draft.ErrorsText, draft.ProblemsChipText);
     }
 
     [AvaloniaFact]
@@ -123,16 +168,17 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
         page.Draft.Definition.Tests[0].Name += " (edited)";
         page.Draft.MarkEdited(null);
         var count = page.Draft.Definition.Tests.Count;
-        page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Stay);
+        var asked = 0;
+        page.LeaveChooser = _ =>
+        {
+            asked++;
+            return Task.FromResult(LeaveChoice.Stay);
+        };
 
+        // The edit is saved on leaving (TST-10): no question, then the test is added on Tests and Outline.
         await page.AddBlankTestCommand.ExecuteAsync(null);
 
-        Assert.Equal(SuiteScreen.EditTest, page.Screen);
-        Assert.Equal(count, page.Draft.Definition.Tests.Count);
-        Assert.Same(first, page.Draft.SelectedTest);
-
-        page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Save);
-        await page.AddBlankTestCommand.ExecuteAsync(null);
+        Assert.Equal(0, asked);
 
         Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Equal(count + 1, page.Draft!.Definition.Tests.Count);
@@ -154,6 +200,35 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
     }
 
     [AvaloniaFact]
+    public void Publish_opens_a_side_sheet_beside_the_draft_and_Cancel_closes_it()
+    {
+        using var page = PageOn(Suite("CT", withDraft: true));
+        page.OpenSuiteCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        var window = new Window { Width = 1600, Height = 900, Content = page };
+        window.DataTemplates.Add(new ViewLocator());
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var sheet = window.GetVisualDescendants().OfType<Olympus_2.Controls.SideSheet>().Single(s => s.Name == "PublishSheet");
+        Assert.False(sheet.IsOpen);
+
+        page.PublishCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(sheet.IsOpen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.NotNull(window.GetVisualDescendants().OfType<SuiteDraftPane>().SingleOrDefault());   // the draft stays in view
+        Assert.Equal($"Publish v{page.Publishing!.NextVersionNumber}", sheet.PrimaryText);
+        Assert.Same(page.Publishing.PublishCommand, sheet.PrimaryCommand);
+        Assert.Same(page.Publishing.CancelCommand, sheet.CancelCommand);
+        Assert.NotNull(sheet.GetVisualDescendants().OfType<PublishSuiteView>().SingleOrDefault());
+
+        page.Publishing.CancelCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sheet.IsOpen);
+        Assert.Null(page.Publishing);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void The_suite_toolbar_binds_its_actions_to_the_page_and_the_draft()
     {
         using var page = PageOn(Suite("CT", withDraft: true));
@@ -165,24 +240,35 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
         var toolbar = window.GetVisualDescendants().OfType<SuiteToolbar>().Single();
         Assert.True(toolbar.IsEffectivelyVisible);
 
-        Button Named(string name) => toolbar.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
-        Assert.Same(page.BackToListCommand, Named("BackToSuitesButton").Command);
-        Assert.Same(page.Draft!.SaveCommand, Named("SaveDraftButton").Command);
-        Assert.Same(page.ShowScreenCommand, Named("PublishButton").Command);
-        Assert.Equal(SuiteScreen.Publish, Named("PublishButton").CommandParameter);
+        Button Named(string name) => window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
+        // The designer frame (TST-01): Back to the list, the suite and its state pill, Publish… as the one primary (Ctrl+P).
+        var frame = toolbar.GetVisualDescendants().OfType<Olympus_2.Controls.EditorFrame>().Single();
+        Assert.Same(page.BackToListCommand, frame.BackCommand);
+        Assert.Same(page.PublishCommand, frame.PrimaryCommand);
+        Assert.Equal("Ctrl+P", frame.PrimaryKeys);
+        Assert.Same(page.ActiveSaveCommand, frame.SaveCommand);
+        Assert.Equal(page.List.SelectedSuite!.Name, frame.Title);
+        Assert.Equal($"Draft v{page.Draft!.DraftNumber}", frame.StateText);
+        Assert.Equal(page.Draft.SaveStateText, frame.SaveStateText);
+        Assert.Same(page.Draft.SaveCommand, Named("SaveDraftButton").Command);
+        Assert.Same(page.Draft.UndoCommand, Named("UndoButton").Command);
         Assert.Same(page.ShowScreenCommand, Named("ProblemsChip").Command);
         Assert.Equal(SuiteScreen.Problems, Named("ProblemsChip").CommandParameter);
-        var addMenu = Assert.IsType<MenuFlyout>(Named("AddTestButton").Flyout);
-        addMenu.ShowAt(Named("AddTestButton"));
+        Assert.Equal(SuiteScreen.Preview, Named("PreviewButton").CommandParameter);
+        var primaries = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("Primary")).ToList();
+        Assert.Single(primaries);
+        // Add test is the outline's own add, in the outline panel's head.
+        var add = Named("AddTestButton");
+        Assert.NotNull(add.FindAncestorOfType<SuiteDraftPane>());
+        var addMenu = Assert.IsType<MenuFlyout>(add.Flyout);
+        addMenu.ShowAt(add);
         Dispatcher.UIThread.RunJobs();
         var items = addMenu.Items.OfType<MenuItem>().ToList();
         Assert.Same(page.AddBlankTestCommand, items.Single(i => i.Name == "AddBlankTestItem").Command);
         Assert.Same(page.AddFromPatternCommand, items.Single(i => i.Name == "AddFromPatternItem").Command);
         Assert.Same(page.DuplicateSelectedTestCommand, items.Single(i => i.Name == "DuplicateTestItem").Command);
         addMenu.Hide();
-        Assert.NotNull(Named("MoreButton").Flyout);
-        var chip = toolbar.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && t.Text?.StartsWith("Draft v") == true);
-        Assert.Equal(page.Draft.DraftChipText, chip.Text);
+        Assert.Contains(frame.MenuItems.OfType<MenuItem>(), i => i.Name == "TryOnUnitItem");
         // No suite home and no ribbon on the screen any more.
         var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
         Assert.DoesNotContain("Back To Suite Home", texts);

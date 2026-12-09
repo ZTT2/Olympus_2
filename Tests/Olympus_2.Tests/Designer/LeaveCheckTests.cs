@@ -8,7 +8,7 @@ using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
-/// <summary>The leave check: no prompt without edits, Save, Discard (also after an autosave) and Stay, saving on dispose, and the library variants.</summary>
+/// <summary>The leave check (TST-10): nothing without edits; with edits a save on leaving with Undo (also after an autosave), the question only after a refused save, saving on dispose, and the library variant.</summary>
 public sealed class LeaveCheckTests : IDisposable
 {
     private readonly TestDatabase _db;
@@ -93,70 +93,9 @@ public sealed class LeaveCheckTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Save_keeps_the_edits_and_takes_a_new_baseline()
+    public async Task Leaving_with_edits_saves_without_asking_and_offers_Undo()
     {
-        var page = await OnOutlineAsync();
-        var asked = 0;
-        page.LeaveChooser = _ =>
-        {
-            asked++;
-            return Choice(LeaveChoice.Save);
-        };
-        Edit(page);
-        Assert.True(page.PendingEdits);
-
-        await page.BackToSuiteCommand.ExecuteAsync(null);
-
-        Assert.Equal(1, asked);
-        Assert.Equal(SuiteScreen.Outline, page.Screen);
-        Assert.Equal("Edited", page.Draft!.Definition.Find("leaveT")!.Name);
-        Assert.Equal("Edited", SavedName());
-        Assert.False(page.Draft.HasPendingEdits);
-        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Outline);
-        await page.BackToSuiteCommand.ExecuteAsync(null);
-        Assert.Equal(1, asked);
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task Discard_restores_the_state_the_screen_had_and_the_draft_row()
-    {
-        var page = await OnOutlineAsync();
-        page.LeaveChooser = _ => Choice(LeaveChoice.Discard);
-        Edit(page);
-        Assert.Equal("Edited", page.Draft!.Definition.Find("leaveT")!.Name);
-
-        await page.BackToSuiteCommand.ExecuteAsync(null);
-
-        Assert.Equal(SuiteScreen.Outline, page.Screen);
-        Assert.Equal("Original", page.Draft!.Definition.Find("leaveT")!.Name);
-        Assert.Equal("Original", SavedName());
-        Assert.False(page.Draft.IsDirty);
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task Discard_also_undoes_what_an_autosave_wrote_after_the_screen_was_entered()
-    {
-        UseFakeTimers();
-        var page = await OnOutlineAsync();
-        page.LeaveChooser = _ => Choice(LeaveChoice.Discard);
-        Edit(page);
-        FireRunningTimers();
-        Assert.Equal("Edited", SavedName());
-        Assert.False(page.Draft!.IsDirty);
-        Assert.True(page.PendingEdits);
-
-        await page.BackToSuiteCommand.ExecuteAsync(null);
-
-        Assert.Equal("Original", SavedName());
-        Assert.Equal("Original", page.Draft!.Definition.Find("leaveT")!.Name);
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task Stay_keeps_the_screen_and_the_edits()
-    {
+        using var undo = new PendingDeletesScope();
         var page = await OnOutlineAsync();
         var asked = 0;
         page.LeaveChooser = _ =>
@@ -165,13 +104,93 @@ public sealed class LeaveCheckTests : IDisposable
             return Choice(LeaveChoice.Stay);
         };
         Edit(page);
+        Assert.True(page.PendingEdits);
 
         await page.BackToSuiteCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, asked);
+        Assert.Equal(0, asked);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.Equal("Edited", SavedName());
+        Assert.False(page.Draft!.HasPendingEdits);
+        var toast = Assert.Single(undo.Toasts);
+        Assert.Equal("Saved Edited", toast.Name);
+        page.Dispose();
+    }
+
+    [AvaloniaFact]
+    public async Task Undo_of_the_leave_save_restores_the_state_the_screen_had_and_the_draft_row()
+    {
+        using var undo = new PendingDeletesScope();
+        var page = await OnOutlineAsync();
+        Edit(page);
+        await page.BackToSuiteCommand.ExecuteAsync(null);
+        Assert.Equal("Edited", SavedName());
+
+        Assert.True(Assert.Single(undo.Toasts).Undo());
+
+        Assert.Equal("Original", page.Draft!.Definition.Find("leaveT")!.Name);
+        Assert.Equal("Original", SavedName());
+        Assert.False(page.Draft.IsDirty);
+        page.Dispose();
+    }
+
+    [AvaloniaFact]
+    public async Task Undo_of_the_leave_save_also_undoes_what_an_autosave_wrote()
+    {
+        UseFakeTimers();
+        using var undo = new PendingDeletesScope();
+        var page = await OnOutlineAsync();
+        Edit(page);
+        FireRunningTimers();
+        Assert.Equal("Edited", SavedName());
+        Assert.True(page.PendingEdits);
+
+        await page.BackToSuiteCommand.ExecuteAsync(null);
+        Assert.Single(undo.Toasts).Undo();
+
+        Assert.Equal("Original", SavedName());
+        Assert.Equal("Original", page.Draft!.Definition.Find("leaveT")!.Name);
+        page.Dispose();
+    }
+
+    [AvaloniaFact]
+    public async Task Undo_of_the_leave_save_changes_nothing_once_the_draft_changed_again()
+    {
+        using var undo = new PendingDeletesScope();
+        var page = await OnOutlineAsync();
+        Edit(page);
+        await page.BackToSuiteCommand.ExecuteAsync(null);
+        page.Draft!.Editor!.Name = "Edited again";
+
+        Assert.Single(undo.Toasts).Undo();
+
+        Assert.Equal("Edited again", page.Draft.Definition.Find("leaveT")!.Name);
+        page.Dispose();
+    }
+
+    [AvaloniaFact]
+    public async Task A_refused_save_asks_and_Stay_keeps_the_screen_and_the_edits()
+    {
+        using var undo = new PendingDeletesScope();
+        var page = await OnOutlineAsync();
+        string? prompt = null;
+        page.LeaveChooser = p =>
+        {
+            prompt = p;
+            return Choice(LeaveChoice.Stay);
+        };
+        Edit(page);
+        GlobalConfig.currentUser = new User { Username = "tech", AccessLevel = AccessLevels.Administrator + 1 };
+
+        await page.BackToSuiteCommand.ExecuteAsync(null);
+
+        Assert.NotNull(prompt);
+        Assert.Contains("could not be saved", prompt);
+        Assert.Empty(undo.Toasts);
         Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Equal("Edited", page.Draft!.Definition.Find("leaveT")!.Name);
         Assert.True(page.Draft.HasPendingEdits);
+        GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         page.Dispose();
     }
 
@@ -212,70 +231,23 @@ public sealed class LeaveCheckTests : IDisposable
     private static string StoredLibraryName() => TestLibrary.List().First().Test.Name;
 
     [AvaloniaFact]
-    public async Task A_library_discard_reloads_the_entry()
-    {
-        var page = await OnLibraryTestAsync();
-        page.LeaveChooser = _ => Choice(LeaveChoice.Discard);
-        page.ActiveEditor!.Name = "Edited";
-        Assert.True(page.PendingEdits);
-
-        await page.BackToLibraryCommand.ExecuteAsync(null);
-
-        Assert.Equal(SuiteScreen.SuiteList, page.Screen);
-        Assert.Equal("Original", StoredLibraryName());
-        Assert.Equal("Original", page.Library.Editor!.Name);
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task A_library_discard_also_undoes_the_delayed_save()
-    {
-        UseFakeTimers();
-        var page = await OnOutlineLibraryWithTimersAsync();
-        page.LeaveChooser = _ => Choice(LeaveChoice.Discard);
-        page.ActiveEditor!.Name = "Edited";
-        FireRunningTimers();
-        Assert.Equal("Edited", StoredLibraryName());
-
-        await page.BackToLibraryCommand.ExecuteAsync(null);
-
-        Assert.Equal("Original", StoredLibraryName());
-        page.Dispose();
-    }
-
-    private Task<TestSuitesViewModel> OnOutlineLibraryWithTimersAsync() => OnLibraryTestAsync();
-
-    [AvaloniaFact]
-    public async Task A_library_save_keeps_the_edit_and_rebaselines()
+    public async Task Leaving_a_library_test_with_an_edit_saves_it_without_asking()
     {
         var page = await OnLibraryTestAsync();
         var asked = 0;
         page.LeaveChooser = _ =>
         {
             asked++;
-            return Choice(LeaveChoice.Save);
+            return Choice(LeaveChoice.Stay);
         };
         page.ActiveEditor!.Name = "Edited";
 
         await page.BackToLibraryCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, asked);
+        Assert.Equal(0, asked);
+        Assert.Equal(SuiteScreen.SuiteList, page.Screen);
         Assert.Equal("Edited", StoredLibraryName());
         Assert.False(page.Library.HasPendingEdits);
-        page.Dispose();
-    }
-
-    [AvaloniaFact]
-    public async Task A_library_stay_keeps_the_screen_and_the_edit()
-    {
-        var page = await OnLibraryTestAsync();
-        page.LeaveChooser = _ => Choice(LeaveChoice.Stay);
-        page.ActiveEditor!.Name = "Edited";
-
-        await page.BackToLibraryCommand.ExecuteAsync(null);
-
-        Assert.Equal(SuiteScreen.EditTest, page.Screen);
-        Assert.True(page.Library.HasPendingEdits);
         page.Dispose();
     }
 
