@@ -97,6 +97,7 @@ internal sealed class SignatureBlock : IBlockRenderer
                 if (session.Version > 1)
                     col.Item().Text($"Amended after signing: version {session.Version}. The audit trail records each change and its reason.")
                         .FontSize(8).FontColor(ReportStyle.Muted);
+                if (SupervisedLine(context) is { } supervised) col.Item().Text(supervised).FontSize(8).FontColor(ReportStyle.Muted);
             });
             return;
         }
@@ -120,6 +121,12 @@ internal sealed class SignatureBlock : IBlockRenderer
         });
     }
 
+    /// <summary>"Tested by Sam Lee · Supervised and signed by Dr Jane Smith" for a signed supervised trainee's test (D306), else null.</summary>
+    internal static string? SupervisedLine(ReportContext context) =>
+        context.Session.IsSigned && context.Review?.TestedBy is { Length: > 0 } trainee
+            ? $"Tested by {trainee} · Supervised and signed by {context.Session.SignedBy}"
+            : null;
+
     /// <summary>The signature picture width in points.</summary>
     internal const float PictureWidth = 140;
 
@@ -142,6 +149,7 @@ internal sealed class SignatureBlock : IBlockRenderer
                 if (i == 0) text.Bold();
                 else text.Italic();
             }
+            if (SupervisedLine(context) is { } supervised) col.Item().Text(supervised).FontSize(8).Italic().FontColor(accent);
         });
     }
 }

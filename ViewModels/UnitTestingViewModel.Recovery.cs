@@ -55,6 +55,11 @@ public partial class UnitTestingViewModel
         OpenedEditor = editor;
         EditorShown?.Invoke(editor);
         editor.Replaced += Present;   // an amendment reopened on the test list of the newest formula rules (WP-69)
+        editor.Reviewed += message =>   // Approve or Return with Comments (D306)
+        {
+            Refresh();
+            _notify("Testing", message, true);
+        };
         _dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>
             {

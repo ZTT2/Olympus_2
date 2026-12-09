@@ -187,7 +187,7 @@ public sealed record TableDef(
 public static class SyncSchema
 {
     /// <summary>Catalogue version. Change it when a table or column is added, removed or reclassified.</summary>
-    public const int Version = 26;  // 26: InstrumentKits and InstrumentKitItems (equipment kits), InstrumentBookings, CheckSourceReadings; client writes (D305): TestIssues.ClientResponse, ClientResponseDate, ClientResponseNote and ClientResponseBy, ClientRequests, Users.CanEnterDailyQc, QcRecords.ReviewState and EnteredByUserID, QcRecordReviews, and client row filters on QcChecks, QcRecords and QcRecordReviews; 25: TestIssues.ServiceCallID, and Units.RetiredDate, RetiredReason and ReplacedByUnitID (Retire Unit) (the service call that fixes a follow-up; hidden from clients); 24: SiteDocuments.ExpiryDate, and StandardFindings (the practice's standard findings and recommendations) and its seed marker StandardFindingsSeedCompleted; 23: client row filters on CalendarTasks (planned visits) and TestIssues (follow-ups the site was told about), client-hidden columns and CalendarTaskAttachments, the client-dashboard decision; 22: CbtNodes.Icon, Color and Format (a CBT section's icon and colour, a text's format, D288); 21: CbtNodes (the CBT library: Medical and Physics sections and content blocks, their files in Cbt/); 20: the built-in component seed marker (ReferenceComponentSeedVersion) syncs, D282; 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
+    public const int Version = 29;  // 29: TestReviews (peer review of a test session, D306), Users.SupervisorID (a trainee's supervisor) and the synced setting PeerReviewRequired; 26: InstrumentKits and InstrumentKitItems (equipment kits), InstrumentBookings, CheckSourceReadings; client writes (D305): TestIssues.ClientResponse, ClientResponseDate, ClientResponseNote and ClientResponseBy, ClientRequests, Users.CanEnterDailyQc, QcRecords.ReviewState and EnteredByUserID, QcRecordReviews, and client row filters on QcChecks, QcRecords and QcRecordReviews; 25: TestIssues.ServiceCallID, and Units.RetiredDate, RetiredReason and ReplacedByUnitID (Retire Unit) (the service call that fixes a follow-up; hidden from clients); 24: SiteDocuments.ExpiryDate, and StandardFindings (the practice's standard findings and recommendations) and its seed marker StandardFindingsSeedCompleted; 23: client row filters on CalendarTasks (planned visits) and TestIssues (follow-ups the site was told about), client-hidden columns and CalendarTaskAttachments, the client-dashboard decision; 22: CbtNodes.Icon, Color and Format (a CBT section's icon and colour, a text's format, D288); 21: CbtNodes (the CBT library: Medical and Physics sections and content blocks, their files in Cbt/); 20: the built-in component seed marker (ReferenceComponentSeedVersion) syncs, D282; 19: ClinicalProtocols (CT and MR clinical protocols, site libraries and unit copies); 18: Units service status, install and acceptance dates, software version, location, service contact and contract; 17: SimRadScanScores, local only (scanner scan scores, D270); 16: SiteDocuments (documents of a whole site, D245); 15: DoseNotificationLevels (the notification-levels decision); 14: a child row's own Uid travels in its record (series files, series test links), D200; 2: WindowLevelPresets (DICOM Viewer custom window/level presets); 3: TaskBoards, TaskBoardColumns and the board columns of CalendarTasks; 4: phantom simulation (Phantoms, SimulatedUnits, UserSimulationSettings; SimulatedStudies and SimulationReconstructions local only, D90); 5: ImageSeriesFiles.FrameCount (D115); 6: component catalogues (ReferenceComponents, UnitComponents; D117); 7: QcChecks.WorkingDays, D128; 8: TestSessions.FormulaRules, D139; 9: ReleaseItemTemplates (make templates of release items), D141; Users.Password and PasswordResetFlag local only, D137; 10: ShieldingDesigns group A (lock on Approved, Version column), JSON paths of FloorplanData and FloorplanSnapshot, photo rules with the 8-hex suffix, D145; 11: client row filters (ClientRows, Owner), RefuseLockedDelete (signed sessions and verifications, not Approved designs), lock predicates of the draftable group C tables, D147; 12: Sim Med storage (SimMedScenarios, SimMedDrugs, SimMedComorbidities, SimMedRuns, SimMedRunTrainees), D152; 13: the seed markers of AppSettings sync, D166
 
     /// <summary>Tables whose names start with this are the installation's own sync bookkeeping (§4.3): all local.</summary>
     public const string LocalTablePrefix = "Sync";
@@ -522,6 +522,12 @@ public static class SyncSchema
             Root("QcRecordReviews", C, "ID# RecordID>QcRecords Decision Note ReviewedBy ReviewedDate",
                 site: "RecordID>QcRecords.UnitID>Units.SiteID", clientRows: "1 = 1",
                 note: "A physicist's review of a technologist's QC record (D305): Decision Reviewed or Rejected, with a note. The newest review of a record counts."),
+            Root("TestReviews", C,
+                "ID# SessionID>TestSessions SessionVersion State Comment RequestedByUserID>?Users RequestedToUserID>?Users RequestedDate DecidedDate Supervised",
+                site: "SessionID>TestSessions.UnitID>Units.SiteID",
+                note: "Peer review of a completed test session (D306): one row per request (State Requested) and per decision (Approved or Returned, with " +
+                      "a comment); the newest row of a session counts. SessionVersion is the session's ModifiedDate the row was made for, so an edit " +
+                      "clears an approval. Supervised marks a trainee's test. Hidden from clients; a trainee pushes only its own requests."),
             Root("Releases", C,
                 "ID# Name State Notes ReportTemplate CreatedDate CreatedBy PublishedDate PublishedBy RetiredDate RetiredBy",
                 natural: new[] { "Name" }, lockPredicate: "State <> 'Draft'", clientRows: "State <> 'Draft'",
@@ -556,10 +562,11 @@ public static class SyncSchema
             // set on this installation.
             Root("Users", D,
                 "ID# FirstName LastName Username$admin Password!=" + PasswordHasher.Unusable + " PasswordResetFlag!=0 AccessLevel$admin Title Role " +
-                "Photopath@Users/{file} AddressLine1 AddressLine2 City State ZIP OfficeNumber Email Phone LastLoggedIn! CanEnterDailyQc$admin",
+                "Photopath@Users/{file} AddressLine1 AddressLine2 City State ZIP OfficeNumber Email Phone LastLoggedIn! CanEnterDailyQc$admin SupervisorID>?Users$admin",
                 natural: new[] { "Username" }, clientPush: true, owner: "Uid",
                 note: "Password (hash, salt and work factor in one value) and PasswordResetFlag are local only (Q20): the sync service keeps its own account hashes and its own password-change flag. " +
-                      "CanEnterDailyQc marks a client account as a site technologist (D305); only an administrator sets it."),
+                      "CanEnterDailyQc marks a client account as a site technologist (D305); only an administrator sets it. " +
+                      "SupervisorID is a trainee's supervisor (D306), the physicist who reviews and signs its tests; only an administrator sets it."),
             Child("ClientSites", "Users", "UserID", "UserID>Users SiteID>Sites", sortKey: "SiteID"),
             Child("UserReleasePins", "Users", "UserID", "UserID>Users ReleaseID>Releases PinnedDate PinnedBy", sortKey: "UserID"),
             Child("UserReleaseNotices", "Users", "UserID", "UserID>Users ReleaseID>Releases SeenDate", sortKey: "UserID"),
@@ -570,7 +577,7 @@ public static class SyncSchema
                 {
                     "DefaultReleaseID", "SuiteSeedCompleted", "PracticeDefaultsCompleted", "PracticeMakeTemplatesCompleted", "PracticeShotTableCompleted",
                     "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion",
-                    "StandardFindingsSeedCompleted"
+                    "StandardFindingsSeedCompleted", "PeerReviewRequired"
                 },
                 clientRows: "1 = 1",
                 note: "Only the listed keys sync: the default release and the seed markers, which say what the shared data already holds, so a " +
@@ -636,7 +643,12 @@ public static class SyncSchema
             case '#': return new ColumnDef(name, ColumnKind.LocalKey);
             case '>':
                 var optional = rest.StartsWith('?');
-                return new ColumnDef(name, ColumnKind.Link, Target: optional ? rest[1..] : rest, Optional: optional);
+                var target = optional ? rest[1..] : rest;
+                // "SupervisorID>?Users$admin": a link only an administrator pushes (D306).
+                var adminOnly = target.EndsWith("$admin", StringComparison.Ordinal);
+                if (adminOnly) target = target[..^"$admin".Length];
+                return new ColumnDef(name, ColumnKind.Link, Target: target, Optional: optional,
+                    Push: adminOnly ? PushLevel.AdministratorOnly : PushLevel.Everyone);
             case '*': return new ColumnDef(name, ColumnKind.EmbeddedLink, Rule: rest);
             case '@': return new ColumnDef(name, ColumnKind.Path, Rule: rest);
             case '&': return new ColumnDef(name, ColumnKind.JsonPaths, Rule: rest);

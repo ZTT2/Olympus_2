@@ -520,5 +520,6 @@ public partial class DashboardViewModel : PageViewModel
         LoadExpiringDocuments();
         LoadClientRequests();
         LoadMyOpenDrafts();
+        LoadReviewsForMe();
     }
 }

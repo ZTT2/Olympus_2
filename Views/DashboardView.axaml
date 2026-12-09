@@ -663,6 +663,40 @@
                     </Grid>
                 </Border>
 
+                <!-- Reviews for me (D306): tests waiting for your peer review, oldest first; Review opens one read-only. Hidden when there are none. -->
+                <Border Classes="Panel" IsVisible="{Binding HasReviewsForMe}">
+                    <Grid RowDefinitions="Auto,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Reviews for me" />
+                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding ReviewsForMeText}" />
+                            </Grid>
+                        </Border>
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding ReviewsForMe}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="testing:ReviewRequest">
+                                    <Border Classes="WorkRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding UnitLabel}"
+                                                           ToolTip.Tip="{Binding UnitLabel}" />
+                                                <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
+                                                           ToolTip.Tip="{Binding Detail}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="Outline WorkAction" VerticalAlignment="Center"
+                                                    Content="Review" ToolTip.Tip="Open the test read-only to approve it or return it with comments"
+                                                    AutomationProperties.Name="Review test"
+                                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenReviewCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+
                 <!-- My open drafts: your Draft test sessions, newest first; Resume opens one in the testing dialog. Hidden when there are none. -->
                 <Border Classes="Panel" IsVisible="{Binding HasMyOpenDrafts}">
                     <Grid RowDefinitions="Auto,Auto">

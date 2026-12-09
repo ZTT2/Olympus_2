@@ -188,6 +188,8 @@ public static class SampleReportContext
             UnitAttributes = UnitAttributeReader.FromSnapshot(session.UnitAttributes, unitType),
             Letterhead = letterhead is { Name: not null } ? letterhead : SampleLetterhead,
             SignedEmail = scenario == SampleScenario.NothingRecorded ? null : "dana.whitfield@example.org",
+            // A peer review for {review.by} and {review.date} in the designer's preview (D306); no trainee, so no supervised line.
+            Review = scenario == SampleScenario.NothingRecorded ? null : new ReportReview("Morgan Reyes", SampleDate.AddDays(1), null, null),
             PhysicistEmail = "dana.whitfield@example.org",
             UserName = "Dana Whitfield",
             UserCredentials = "PhD, DABR",

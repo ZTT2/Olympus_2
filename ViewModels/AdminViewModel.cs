@@ -176,6 +176,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         LoadIntervals();
         LoadNotificationLevels();
         LoadIdleLock();
+        LoadPeerReview();
     }
 
     private void LoadAccounts()

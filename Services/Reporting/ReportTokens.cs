@@ -162,6 +162,10 @@ public static class ReportTokens
             ["session.recordedCount"] = c => Count(c, r => r.Status == TestStatus.Recorded),
             ["session.notDoneCount"] = c => Count(c, r => r.Status == TestStatus.Incomplete || r.Status == TestStatus.NotPerformed),
 
+            // Peer review (D306): empty without an approved review
+            ["review.by"] = c => c.Review?.ReviewedBy,
+            ["review.date"] = c => c.Review?.ReviewedDate.ToString("d", CultureInfo.CurrentCulture),
+
             // Suite
             ["suite.name"] = c => c.Session.ProtocolName,
             ["suite.version"] = c => c.Session.ProtocolVersion.ToString(CultureInfo.CurrentCulture),

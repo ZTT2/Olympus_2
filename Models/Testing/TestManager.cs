@@ -233,11 +233,15 @@ public static class TestManager
     /// Saves a session and replaces its results, updates the unit's last-tested date and status and, for a completed
     /// test, opens its follow-ups, all in one transaction that also reads the stored row (WP-68). Sets the session's id
     /// when it is new. Changes are written to the audit trail. A signed session can only be changed with
-    /// <see cref="TestSession.AmendmentReason"/>; the save then increases its version.
+    /// <see cref="TestSession.AmendmentReason"/>; the save then increases its version. A supervised trainee may save too (D306),
+    /// never a signed test; its completed test is asked of its supervisor for review in the same transaction.
     /// </summary>
     public static void SaveSession(TestSession session)
     {
-        ClientAccess.EnsureCanEdit();
+        ClientAccess.EnsureCanTest();
+        var trainee = GlobalConfig.currentUser is { IsTrainee: true } t ? t : null;
+        if (trainee is not null && !string.IsNullOrWhiteSpace(session.AmendmentReason))
+            throw new UnauthorizedAccessException(ClientAccess.TraineeSignedMessage);
         // A completed test must not rely on equipment whose calibration had run out (drafts may, to be fixed later).
         if (session.IsComplete && InstrumentManager.CalibrationProblem(session.Instruments, session.TestDate) is { } problem)
             throw new InvalidOperationException(problem);
@@ -262,6 +266,7 @@ public static class TestManager
         // WP-69: a newer Olympus saved it with rules this build does not have; saving here would evaluate and stamp it with older ones.
         if (stored is not null && stored.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
         AfterStoredRead.Value?.Invoke(transaction);
+        if (trainee is not null && stored is { IsLocked: true }) throw new UnauthorizedAccessException(ClientAccess.TraineeSignedMessage);
         if (stored is not null && stored.IsLocked)
         {
             if (string.IsNullOrWhiteSpace(session.AmendmentReason))
@@ -377,6 +382,8 @@ public static class TestManager
         WriteAudit(transaction, session, stored, now);
         // Every failed result of a completed test is followed up until it is resolved: opened with the save or not at all.
         if (session.IsComplete) TestIssues.OpenForFailures(transaction, session, now);
+        // A supervised trainee's completed test goes to its supervisor for review (D306).
+        if (trainee is not null && session.IsComplete) TestReviews.RequestForTrainee(transaction, session.Id!.Value, trainee, now.ToLocalTime());
         transaction.Commit();
     }
 
@@ -479,6 +486,8 @@ public static class TestManager
         if (session.IsSigned) throw new InvalidOperationException("This test is already signed.");
         // WP-69: a newer Olympus evaluated it with rules this build does not have; a signature here would sign what this build cannot show.
         if (session.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
+        // D306: a test that needs a peer review is signed only with an approval of the version stored now.
+        if (TestReviews.SignBlocker(transaction, session) is { } review) throw new InvalidOperationException(review);
         AfterStoredRead.Value?.Invoke(transaction);
 
         var when = at ?? DateTime.UtcNow;
@@ -546,6 +555,7 @@ public static class TestManager
         Db.Execute(transaction, "DELETE FROM TestSessionInstruments WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM TestIssues WHERE SessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "DELETE FROM ReportDeliveries WHERE SessionID = $id", ("$id", sessionId));
+        TestReviews.ForgetSession(transaction, sessionId);
         Db.Execute(transaction, "UPDATE TestIssues SET RetestSessionID = NULL WHERE RetestSessionID = $id", ("$id", sessionId));
         Db.Execute(transaction, "UPDATE TestSessions SET RetestOfSessionID = NULL WHERE RetestOfSessionID = $id", ("$id", sessionId));
         Imaging.ImageSeriesManager.UnlinkSession(transaction, sessionId);

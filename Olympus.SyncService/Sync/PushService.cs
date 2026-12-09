@@ -148,8 +148,9 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 return (new ChangeResult(uid, ChangeStatus.Accepted, stored!.Seq), true);
 
             // An edit beats a delete (§8.4): the record's delete group and every deleted ancestor come back first. Never for a
-            // client account (D305): its write is refused instead (ClientWriteCheck already refuses one that names a deleted record).
-            if ((resolution.Restores || deletedParents.Count > 0) && auth.Account.AccessLevel == AccessLevel.Client)
+            // client account (D305) or a trainee (D306): its write is refused instead (ClientWriteCheck already refuses one that names a
+            // deleted record).
+            if ((resolution.Restores || deletedParents.Count > 0) && auth.Account.AccessLevel is AccessLevel.Client or AccessLevel.Trainee)
                 return (Rejected(uid, ChangeReason.Forbidden), false);
             if (resolution.Restores || deletedParents.Count > 0)
             {

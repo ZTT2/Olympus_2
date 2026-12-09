@@ -41,7 +41,13 @@ public enum AttentionKind
     /// Visits and retests client accounts asked for (#41, D305), still open. No tile of its own: its rows are the worklist's
     /// "Client requests" group, each with Schedule and Decline.
     /// </summary>
-    ClientRequest
+    ClientRequest,
+
+    /// <summary>
+    /// Completed test sessions waiting for the signed-in physicist's peer review (D306). No tile of its own: its rows are the
+    /// worklist's "Reviews for me" group, each with Review (the test opens read-only with Approve and Return with Comments).
+    /// </summary>
+    PeerReview
 }
 
 /// <summary>What a worklist row's one labelled button does.</summary>
@@ -160,7 +166,7 @@ public sealed partial class AttentionTile : ObservableObject
 /// </summary>
 public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, string StateText, bool IsFail, string? DueText,
     DueItem? Unit = null, CalibrationDueItem? Calibration = null, TestIssue? FollowUp = null, ExpiringSiteDocument? Document = null, FollowUpEscalation? Escalation = null,
-    ClientRequest? Request = null)
+    ClientRequest? Request = null, ReviewRequest? Review = null)
 {
     /// <summary>A client request row also has Decline (with a note the site sees).</summary>
     public bool CanDecline => Request is not null;
@@ -189,7 +195,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     {
         WorkAction.StartTest => "Start test",
         WorkAction.Schedule or WorkAction.ScheduleRequest => "Schedule",
-        _ => "Open"
+        _ => Kind == AttentionKind.PeerReview ? "Review" : "Open"
     };
 
     /// <summary>Tooltip and screen-reader name of the action button, e.g. "Start test: GE AMX Navigate".</summary>
@@ -202,6 +208,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         {
             AttentionKind.FollowUp => "Open the Follow-ups page",
             AttentionKind.DocumentExpiry => "Open the site's Documents in the Site Workspace",
+            AttentionKind.PeerReview => "Open the test read-only to approve it or return it with comments",
             _ => "Open the Test Equipment page"
         }
     };
@@ -211,6 +218,7 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
     {
         WorkAction.StartTest when Unit is not null => DashboardDestination.NewTest(Unit.Unit.SiteID, Unit.Unit.id),
         WorkAction.Open when Document is not null => DashboardDestination.SiteDocument(Document.Document),
+        WorkAction.Open when Review is not null => DashboardDestination.ExistingTest(Review.SiteId, Review.UnitId, Review.SessionId),
         WorkAction.Open => new DashboardDestination(Kind == AttentionKind.FollowUp
             ? ApplicationPageNames.FollowUps
             : ApplicationPageNames.TestEquipment),
@@ -263,6 +271,11 @@ public sealed record WorkItem(AttentionKind Kind, string Title, string Detail, s
         new(AttentionKind.ClientRequest, request.Title, $"{subject} · {request.PreferredText}",
             $"Asked {request.CreatedDate.ToIsoDay()}", false,
             string.IsNullOrWhiteSpace(request.Note) ? $"By {request.CreatedByName}" : $"By {request.CreatedByName}: {request.Note}", Request: request);
+
+    /// <summary>A test waiting for the signed-in physicist's peer review (D306): the unit, then the site, date and who asked.</summary>
+    public static WorkItem For(ReviewRequest review) =>
+        new(AttentionKind.PeerReview, review.UnitLabel, review.Detail, review.Supervised ? "Trainee test" : "Review requested", false,
+            $"Asked {review.RequestedDate.ToIsoDay()}", Review: review);
 
     /// <summary>An open follow-up escalated for its site not told or for being Critical and open too long.</summary>
     public bool IsEscalated => Escalation is not null;

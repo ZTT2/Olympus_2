@@ -50,7 +50,12 @@ public partial class DashboardViewModel
     public AttentionTile ClientRequestTile { get; } = new(AttentionKind.ClientRequest, "Client requests",
         "Visits and retests sites asked for", "Client requests");
 
-    private IEnumerable<AttentionTile> AllTiles => Tiles.Append(CalibrationDueTile).Append(DocumentExpiryTile).Append(ClientRequestTile);
+    /// <summary>Tests waiting for your peer review (D306): no tile on the page, its rows are the worklist's "Reviews for me" group.</summary>
+    public AttentionTile PeerReviewTile { get; } = new(AttentionKind.PeerReview, "Reviews for me",
+        "Tests other physicists asked you to review", "Reviews for me");
+
+    private IEnumerable<AttentionTile> AllTiles =>
+        Tiles.Append(CalibrationDueTile).Append(DocumentExpiryTile).Append(ClientRequestTile).Append(PeerReviewTile);
 
     /// <summary>The worklist rows of the site documents expired or expiring soon (soonest expiry first).</summary>
     private IReadOnlyList<WorkItem> _documentItems = Array.Empty<WorkItem>();
@@ -145,7 +150,7 @@ public partial class DashboardViewModel
         kind == AttentionKind.CalibrationDue ? AttentionKind.CalibrationExpired : kind;
 
     private static readonly AttentionKind[] GroupOrder =
-        { AttentionKind.Overdue, AttentionKind.DueSoon, AttentionKind.CalibrationExpired, AttentionKind.FollowUp, AttentionKind.ClientRequest, AttentionKind.DocumentExpiry };
+        { AttentionKind.PeerReview, AttentionKind.Overdue, AttentionKind.DueSoon, AttentionKind.CalibrationExpired, AttentionKind.FollowUp, AttentionKind.ClientRequest, AttentionKind.DocumentExpiry };
 
     /// <summary>
     /// Rebuilds the tiles' counts and the worklist from <see cref="DueUnits"/>, <see cref="DueCalibrations"/>, the
@@ -161,6 +166,7 @@ public partial class DashboardViewModel
         CalibrationDueTile.Count = CalibrationDueCount;
         DocumentExpiryTile.Count = _documentItems.Count;
         ClientRequestTile.Count = _requestItems.Count;
+        PeerReviewTile.Count = _reviewItems.Count;
         foreach (var tile in AllTiles) tile.IsActive = tile.Kind == ActiveFilter;
 
         var items = DueUnits.Select(d => WorkItem.For(d))
@@ -168,6 +174,7 @@ public partial class DashboardViewModel
             .Concat(_followUpItems)
             .Concat(_requestItems)
             .Concat(_documentItems)
+            .Concat(_reviewItems)
             .ToList();
         var titles = AllTiles.GroupBy(t => GroupOf(t.Kind)).ToDictionary(g => g.Key, g => g.First().GroupTitle);
         WorklistGroups.ReplaceAll(GroupOrder

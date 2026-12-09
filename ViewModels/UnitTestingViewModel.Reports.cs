@@ -87,7 +87,7 @@ public partial class UnitTestingViewModel
     private const string TestGone = "The test no longer exists.";
 
     /// <summary>Some signed test of the unit has a report not marked as sent.</summary>
-    public bool CanMarkAllSent => CanEdit && Sessions.Any(s => s is { IsSigned: true, Delivery: null });
+    public bool CanMarkAllSent => CanManage && Sessions.Any(s => s is { IsSigned: true, Delivery: null });
 
     /// <summary>Records today as the sent date of every signed test of the unit whose report is not marked sent.</summary>
     [RelayCommand]

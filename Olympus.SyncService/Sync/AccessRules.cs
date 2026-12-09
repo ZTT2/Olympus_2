@@ -11,7 +11,9 @@ namespace Olympus.SyncService.Sync;
 /// release pins); client accounts only their own <c>Users</c> record (as a physicist) and the rows they own of a table client
 /// accounts may push. The password never travels (Q20). The practice settings in <see cref="AdministratorTables"/>, and taking
 /// a locked record back to an unlocked state, are administrators' only (D297), as they are on the desktop. A client account
-/// may also write what <see cref="ClientWrites"/> allows (D305), within its own sites (<see cref="ClientWriteCheck"/>).
+/// may also write what <see cref="ClientWrites"/> allows (D305), within its own sites (<see cref="ClientWriteCheck"/>). A trainee
+/// account with a supervisor may also write test sessions and its own review requests (<see cref="TraineeWrites"/>, D306), never a
+/// signature and never a delete (<see cref="TraineeWriteCheck"/>).
 /// </summary>
 public static class AccessRules
 {
@@ -30,6 +32,9 @@ public static class AccessRules
             return stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload);
         if (AdministratorTables.Unlocks(table, merged, storedPayload)) return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
+        // A supervised trainee's testing (D306): test sessions without a signature, and its own review requests.
+        if (TraineeWrites.Covers(table.Name))
+            return account.AccessLevel == AccessLevel.Trainee && rows is not null && TraineeWriteCheck.Allows(account, table, merged, storedPayload, rows);
         // The client writes of D305: only under a rule, within the account's own sites; never anything else of these tables.
         if (ClientWrites.Covers(table.Name))
             return account.AccessLevel == AccessLevel.Client && rows is not null
@@ -48,6 +53,7 @@ public static class AccessRules
             return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         if (ClientWrites.Covers(table.Name)) return false;   // a client account never deletes what it may write (D305)
+        if (TraineeWrites.Covers(table.Name)) return false;  // nor a trainee what it may write (D306)
         return OwnsRow(account, table, stored?.OwnerUid ?? account.UserUid, stored);
     }
 

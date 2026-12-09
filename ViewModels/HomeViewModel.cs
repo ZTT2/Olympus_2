@@ -127,6 +127,13 @@ public partial class HomeViewModel : PageViewModel
     public static bool CanOpenEducationApplications =>
         GlobalConfig.currentUser?.CanUseEducationApplications == true;
 
+    /// <summary>
+    /// The Equipment Manager: physicist applications, and a supervised trainee, which tests units there under its supervisor
+    /// (D306; the rest of the page is read-only for it).
+    /// </summary>
+    public static bool CanOpenEquipmentManager =>
+        CanOpenPhysicistApplications || GlobalConfig.currentUser is { IsSupervisedTrainee: true };
+
     /// <summary>Where each sign-in starts: the Dashboard, Sim Med for trainees, or for clients the Client Dashboard.</summary>
     public void ShowStartPage()
     {
@@ -293,7 +300,7 @@ public partial class HomeViewModel : PageViewModel
     /// <summary>Opens Equipment Manager, then runs <paramref name="opened"/> on it (reveal a site or unit).</summary>
     private void OpenEquipmentManager(Action<EquipmentManagerViewModel> opened)
     {
-        if (!CanOpenPhysicistApplications) return;
+        if (!CanOpenEquipmentManager) return;
         Open(ApplicationPageNames.EquipmentManager, "Equipment Manager", opened);
     }
     [RelayCommand]

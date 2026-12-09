@@ -113,7 +113,8 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<CopyProtocolsView, CopyProtocolsViewModel>();
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
         Toast = new ToastManager();
-        Testing = new UnitTestingViewModel(Dialog, IsReadOnly, NotifyUser);
+        // A supervised trainee tests (D306): the rest of the page is read-only for it, its Testing tab is not.
+        Testing = new UnitTestingViewModel(Dialog, IsReadOnly && !(IsTraineePage && ClientAccess.CanTest(GlobalConfig.currentUser)), NotifyUser);
         Testing.Changed += RefreshSelectedUnitStatus;
         Testing.Changed += ContinueVisit;
         Images = new UnitImagesViewModel(Dialog, IsReadOnly, NotifyUser);
@@ -134,9 +135,12 @@ public partial class EquipmentManagerViewModel : PageViewModel
 
     /// <summary>
     /// True on the Client Report Viewer: nothing can be added, changed or deleted. (The data classes
-    /// also refuse changes from client accounts.)
+    /// also refuse changes from client accounts.) Also for a trainee (D306), which may only test units on the Testing tab.
     /// </summary>
-    public virtual bool IsReadOnly => false;
+    public virtual bool IsReadOnly => IsTraineePage;
+
+    /// <summary>The Equipment Manager opened by a trainee account (a supervised trainee's testing, D306).</summary>
+    private bool IsTraineePage => GetType() == typeof(EquipmentManagerViewModel) && GlobalConfig.currentUser is { IsTrainee: true };
 
     public bool CanEdit => !IsReadOnly;
 

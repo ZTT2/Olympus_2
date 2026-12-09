@@ -43,12 +43,21 @@
                             <TextBlock Text="{Binding OpenText}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanSign}"
-                            ToolTip.Tip="Sign the selected completed test. It is then locked: later changes need a reason and are recorded as amendments."
+                    <Button Classes="Outline" IsVisible="{Binding ShowSign}" IsEnabled="{Binding CanSign}"
+                            ToolTip.Tip="{Binding SignTip}" ToolTip.ShowOnDisabled="True"
                             Command="{Binding SignCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Signature" />
                             <TextBlock Text="Sign" />
+                        </StackPanel>
+                    </Button>
+                    <!-- Peer review before signing (D306): in Sign's place while the selected test needs a review -->
+                    <Button Classes="Outline" IsVisible="{Binding CanRequestReview}"
+                            ToolTip.Tip="This test needs a peer review before it is signed: ask another physicist to review it"
+                            Command="{Binding RequestReviewCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="UserCheck" />
+                            <TextBlock Text="Request Review…" />
                         </StackPanel>
                     </Button>
                     <!-- A client account acknowledges its site's sent report (D305) -->
@@ -66,28 +75,28 @@
                         <LucideIcon Kind="Ellipsis" />
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                <MenuItem Header="Retest failed tests" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanRetest}"
+                                <MenuItem Header="Retest failed tests" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanRetest}"
                                           ToolTip.Tip="{Binding RetestTip}" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding RetestCommand}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="RotateCcw" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Header="Mark report sent" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkSent}"
+                                <MenuItem Header="Mark report sent" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanMarkSent}"
                                           ToolTip.Tip="Record today as the date the selected signed test's report was sent to the site." ToolTip.ShowOnDisabled="True"
                                           Command="{Binding MarkSentCommand}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="Send" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Header="Mark all signed as sent" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkAllSent}"
+                                <MenuItem Header="Mark all signed as sent" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanMarkAllSent}"
                                           ToolTip.Tip="Record today as the sent date of every signed test of this unit whose report is not marked sent." ToolTip.ShowOnDisabled="True"
                                           Command="{Binding MarkAllSentCommand}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="Send" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Header="Mark acknowledged" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkAcknowledged}"
+                                <MenuItem Header="Mark acknowledged" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanMarkAcknowledged}"
                                           ToolTip.Tip="Record today as the date the site acknowledged the selected test's sent report." ToolTip.ShowOnDisabled="True"
                                           Command="{Binding MarkAcknowledgedCommand}">
                                     <MenuItem.Icon>
@@ -108,7 +117,7 @@
                                         <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Header="Email Report…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanEmailReport}"
+                                <MenuItem Header="Email Report…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanEmailReport}"
                                           ToolTip.Tip="Email the selected test's report to the site contact from your mail app (an unsigned completed test is signed first)" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding EmailReportCommand}" CommandParameter="{Binding #TestMoreButton}">
                                     <MenuItem.Icon>
@@ -129,8 +138,8 @@
                                         <LucideIcon Kind="ListChecks" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <Separator IsVisible="{Binding CanEdit}" />
-                                <MenuItem Header="Delete test…" Classes="Destructive" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDeleteSession}"
+                                <Separator IsVisible="{Binding CanManage}" />
+                                <MenuItem Header="Delete test…" Classes="Destructive" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanDeleteSession}"
                                           ToolTip.Tip="Delete the selected test (signed tests can't be deleted)" ToolTip.ShowOnDisabled="True"
                                           Command="{Binding DeleteSessionCommand}">
                                     <MenuItem.Icon>
@@ -152,6 +161,9 @@
             </Grid>
             <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNotice}"
                        Text="{Binding NoticeText}" />
+            <!-- The selected test's peer review (D306): who it waits for, the returned comments, or the approval -->
+            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasReviewText}"
+                       Text="{Binding ReviewText}" />
         </StackPanel>
         <!-- The same actions on a right click on a test (the row is selected first) -->
         <TreeDataGrid Grid.Row="1" Source="{Binding SessionSource}" SelectionMode="Row" IsVisible="{Binding HasUnit}"
@@ -163,23 +175,28 @@
                             <LucideIcon Kind="ClipboardList" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Sign" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanSign}" Command="{Binding SignCommand}">
+                    <MenuItem Header="Sign" IsVisible="{Binding ShowSign}" IsEnabled="{Binding CanSign}" Command="{Binding SignCommand}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="Signature" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem Header="Request Review…" IsVisible="{Binding CanRequestReview}" Command="{Binding RequestReviewCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="UserCheck" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Header="Retest failed tests" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanRetest}" Command="{Binding RetestCommand}">
+                    <MenuItem Header="Retest failed tests" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanRetest}" Command="{Binding RetestCommand}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="RotateCcw" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Mark report sent" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkSent}" Command="{Binding MarkSentCommand}">
+                    <MenuItem Header="Mark report sent" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanMarkSent}" Command="{Binding MarkSentCommand}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="Send" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Mark acknowledged" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanMarkAcknowledged}" Command="{Binding MarkAcknowledgedCommand}">
+                    <MenuItem Header="Mark acknowledged" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanMarkAcknowledged}" Command="{Binding MarkAcknowledgedCommand}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="MailCheck" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
@@ -194,7 +211,7 @@
                             <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Email Report…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanEmailReport}" Command="{Binding EmailReportCommand}" CommandParameter="{Binding #TestMoreButton}">
+                    <MenuItem Header="Email Report…" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanEmailReport}" Command="{Binding EmailReportCommand}" CommandParameter="{Binding #TestMoreButton}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="Mail" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
@@ -209,8 +226,8 @@
                             <LucideIcon Kind="ListChecks" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <Separator IsVisible="{Binding CanEdit}" />
-                    <MenuItem Header="Delete test…" Classes="Destructive" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanDeleteSession}" Command="{Binding DeleteSessionCommand}">
+                    <Separator IsVisible="{Binding CanManage}" />
+                    <MenuItem Header="Delete test…" Classes="Destructive" IsVisible="{Binding CanManage}" IsEnabled="{Binding CanDeleteSession}" Command="{Binding DeleteSessionCommand}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>

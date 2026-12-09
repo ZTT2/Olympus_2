@@ -48,7 +48,7 @@ public class AuditCoverageTests
             {
                 ["Username"] = "Username", ["AccessLevel"] = "AccessLevel", ["FirstName"] = "FirstName", ["LastName"] = "LastName",
                 ["Title"] = "Title", ["Role"] = "Role", ["OfficeNumber"] = "OfficeNumber", ["Email"] = "Email", ["Phone"] = "Phone",
-                ["CanEnterDailyQc"] = "CanEnterDailyQc"
+                ["CanEnterDailyQc"] = "CanEnterDailyQc", ["SupervisorID"] = "SupervisorID"
             },
             new Dictionary<string, string>()),
         new("QcCheck", "Models/Qc/QualityControl.cs", "UpdateCheck", "QcChecks",

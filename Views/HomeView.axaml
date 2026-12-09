@@ -138,6 +138,16 @@
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
                                Text="PHYSICS TOOLS" />
+                    <!-- A supervised trainee tests units under its supervisor (D306); physicists have it under Physics testing -->
+                    <shadUi:SidebarItem Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
+                                        IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsSupervisedTrainee}"
+                                        ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="Factory" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem Content="DICOM Viewer" Route="DicomViewer" Command="{Binding GoToDicomViewerCommand}"
                                         ToolTip.Tip="DICOM Viewer" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
