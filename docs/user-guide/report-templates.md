@@ -62,9 +62,11 @@ The **Design** tab has three columns:
   Width**. Click a block on the page to
   select it: it is outlined, and its properties show at the right.
 - **Properties** (right): **Duplicate** and **Remove** for the selected block, then its
-  properties. With nothing selected it shows the page settings (size, orientation, margins, font,
-  base size) and the style settings (accent colour, striped tables). Every block uses the same
-  form.
+  properties under small headings: **Content** (what the block prints), **Style** (how it looks:
+  size, alignment, colour and so on), **Show when** (its condition) and **Copies** (the Internal
+  tick). With nothing selected it shows the page settings under **Page** (size, orientation,
+  margins, font, base size) and **Style** (accent colour, striped tables). Every block uses the
+  same form.
 
 The **Preview** tab draws the real PDF for a test session you pick.
 
@@ -81,7 +83,8 @@ The **Preview** tab draws the real PDF for a test session you pick.
    selected block one place, **Ctrl+D** duplicates it and **Delete** removes it.
 4. Edit the properties of the selected block. Text fields accept **tokens** such as
    `{unit.serial}`; an unknown token is reported when you publish, with a suggestion. A value that
-   is out of range, or the wrong kind, is refused with a message and the old value stays.
+   is out of range, or the wrong kind, is refused: the reason shows in red under that field and the
+   old value stays. The next accepted change clears it.
 5. **Condition.** The *When* box shows a block only when a condition about the test session holds.
 6. **Internal.** The **Internal** tick leaves the block out of the client copy (see below). It
    stays in the internal copy.

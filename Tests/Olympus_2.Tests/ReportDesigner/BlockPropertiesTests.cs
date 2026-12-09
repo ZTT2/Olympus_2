@@ -606,11 +606,23 @@ public sealed class BlockPropertiesTests : IDisposable
             Assert.False(Named<TextBlock>(pane, "MessageText").IsEffectivelyVisible);
             Assert.False(Named<TextBlock>(pane, "WhenProblemText").IsEffectivelyVisible);
 
-            // A refused change shows its message in the pane.
+            // The fields sit under Content and Style headings, then Show when and Copies (RPT-08).
+            foreach (var heading in new[] { "Content", "Show when", "Copies" })
+                Assert.Contains(heading, labels);
+            Assert.Equal(new[] { "Content", "Style" }, vm.Fields.Where(f => f.ShowsGroupHeading).Select(f => f.Group));
+
+            // A refused change shows its message under its field, not above the form (RPT-08).
             Field(vm, "size").Number = 99;
             Dispatcher.UIThread.RunJobs();
-            Assert.True(Named<TextBlock>(pane, "MessageText").IsEffectivelyVisible);
-            Assert.Equal("Size must be between 6 and 36.", Named<TextBlock>(pane, "MessageText").Text);
+            Assert.False(Named<TextBlock>(pane, "MessageText").IsEffectivelyVisible);
+            Assert.Equal("Size must be between 6 and 36.", Field(vm, "size").Error);
+            Assert.Contains(pane.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.Name == "FieldError" && t.IsEffectivelyVisible && t.Text == "Size must be between 6 and 36.");
+
+            // The next accepted change clears it.
+            Field(vm, "size").Number = 12;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(Field(vm, "size").HasError);
         }
         finally
         {

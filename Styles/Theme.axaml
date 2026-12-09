@@ -547,6 +547,8 @@
     <!-- Redesigned screens: padding around a screen's body and its header, the gap between sections, the icon tile on a
          card, the widest form card and a row of a list (problems, versions) -->
     <Thickness x:Key="ScreenPadding">32,24</Thickness>
+    <!-- The room above a small heading inside a form (the report designer's property groups: Content, Style, Show when, Copies) -->
+    <Thickness x:Key="GroupHeadingMargin">0,8,0,0</Thickness>
     <!-- The width of a PDF page at 100 % zoom in a document or report preview -->
     <x:Double x:Key="DocumentPageWidth">880</x:Double>
     <!-- CBT Cards view: a section card and the Recently viewed tiles, and a picture area (the sizes of a QC room tile and a style preview) -->

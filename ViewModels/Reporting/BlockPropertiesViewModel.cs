@@ -87,12 +87,34 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
         get => _message;
         private set
         {
-            if (SetProperty(ref _message, value)) OnPropertyChanged(nameof(HasMessage));
+            if (!SetProperty(ref _message, value)) return;
+            OnPropertyChanged(nameof(HasMessage));
+            if (value.Length == 0) SetMessageField(null);
+            OnPropertyChanged(nameof(ShowsMessageAtTop));
         }
     }
 
     /// <summary>True when <see cref="Message"/> has text.</summary>
     public bool HasMessage => _message.Length > 0;
+
+    private PropertyFieldViewModel? _messageField;
+
+    /// <summary>
+    /// True when the message belongs to no one field (a read-only version, a refusal from the canvas), so the pane shows it above the
+    /// form. A value refused in a field shows under that field instead (RPT-08, <see cref="PropertyFieldViewModel.Error"/>).
+    /// </summary>
+    public bool ShowsMessageAtTop => HasMessage && _messageField is null;
+
+    /// <summary>The field the message is about (it shows under that field); null for a message about none.</summary>
+    internal PropertyFieldViewModel? MessageField => _messageField;
+
+    private void SetMessageField(PropertyFieldViewModel? field)
+    {
+        if (_messageField is not null && !ReferenceEquals(_messageField, field)) _messageField.Error = string.Empty;
+        _messageField = field is not null && Fields.Contains(field) ? field : null;
+        if (_messageField is not null) _messageField.Error = Message;
+        OnPropertyChanged(nameof(ShowsMessageAtTop));
+    }
 
     /// <summary>The block's condition on the test session (a formula over <c>{session.…}</c> variables); empty means always. Changing it edits the block.</summary>
     public string When
@@ -189,14 +211,21 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
         {
             _identity = identity;
             Message = string.Empty;
+            SetMessageField(null);
             Fields.Clear();
             IReadOnlyList<(PropertyDescription Description, PropertyScope Scope)> specs = block is null
                 ? PageAndStyle
                 : (BlockCatalogue.Find(block.Type)?.Properties ?? Array.Empty<PropertyDescription>())
                     .Select(p => (p, PropertyScope.Block)).ToList();
-            foreach (var (description, scope) in specs)
+            // RPT-08: the fields under small headings, Content (or Page) first, then Style; the catalogue's order inside each group.
+            var fields = specs.Select(s => new PropertyFieldViewModel(this, s.Description, s.Scope))
+                .OrderBy(f => f.Group == "Style" ? 1 : 0)
+                .ToList();
+            string? group = null;
+            foreach (var field in fields)
             {
-                var field = new PropertyFieldViewModel(this, description, scope);
+                field.ShowsGroupHeading = field.Group != group;
+                group = field.Group;
                 field.Refresh(source);
                 Fields.Add(field);
             }
@@ -289,7 +318,11 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
             PropertyScope.Page => Commit(layout => LayoutEditor.SetPage(layout, field.Name, value)),
             _ => Commit(layout => LayoutEditor.SetStyle(layout, field.Name, value))
         };
-        if (!ok) Reload();
+        if (!ok)
+        {
+            Reload();
+            if (HasMessage) SetMessageField(field);
+        }
         return ok;
     }
 
@@ -320,7 +353,18 @@ public sealed class BlockPropertiesViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Shows a reason a change was refused.</summary>
-    internal void Report(string message) => Message = message;
+    internal void Report(string message)
+    {
+        Message = message;
+        SetMessageField(null);
+    }
+
+    /// <summary>Shows a reason a value typed into <paramref name="field"/> was refused, under that field.</summary>
+    internal void Report(string message, PropertyFieldViewModel field)
+    {
+        Message = message;
+        SetMessageField(field);
+    }
 
     /// <summary>Reads a picture file; null when it is missing, too large or cannot be read.</summary>
     internal async Task<byte[]?> ReadPictureFileAsync(string path)

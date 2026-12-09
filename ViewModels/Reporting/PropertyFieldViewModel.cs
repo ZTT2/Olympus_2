@@ -217,6 +217,39 @@ public sealed class PropertyFieldViewModel : ObservableObject
     /// <summary>Whether this field edits a block property, a page setting or a style setting.</summary>
     public PropertyScope Scope { get; }
 
+    /// <summary>The block properties that set how a block looks rather than what it prints; they go under the Style heading (RPT-08).</summary>
+    private static readonly HashSet<string> StyleNames = new(StringComparer.Ordinal)
+    {
+        "align", "bandColor", "color", "compact", "height", "italic", "letterSpacing", "semibold", "shadeBlanks", "size",
+        "statusColor", "style", "testColor", "thickness", "width", "widths"
+    };
+
+    /// <summary>The heading the field sits under in the properties pane (RPT-08): Content or Style for a block, Page or Style for the page settings.</summary>
+    public string Group => Scope switch
+    {
+        PropertyScope.Page => "Page",
+        PropertyScope.Style => "Style",
+        _ => StyleNames.Contains(Name) ? "Style" : "Content"
+    };
+
+    /// <summary>True for the first field of its group: the pane shows the group's heading above it.</summary>
+    public bool ShowsGroupHeading { get; internal set; }
+
+    private string _error = string.Empty;
+
+    /// <summary>Why the last value typed into this field was refused, shown under the field; empty when it was not.</summary>
+    public string Error
+    {
+        get => _error;
+        internal set
+        {
+            if (SetProperty(ref _error, value)) OnPropertyChanged(nameof(HasError));
+        }
+    }
+
+    /// <summary>True when <see cref="Error"/> has text.</summary>
+    public bool HasError => _error.Length > 0;
+
     /// <summary>The fixed list a choice field picks from.</summary>
     public IReadOnlyList<string> Choices { get; }
 
@@ -351,7 +384,7 @@ public sealed class PropertyFieldViewModel : ObservableObject
             if (!double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out var n)
                 && !double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out n))
             {
-                _owner.Report($"{Label} must be a number.");
+                _owner.Report($"{Label} must be a number.", this);
                 OnPropertyChanged();
                 return;
             }
@@ -599,7 +632,7 @@ public sealed class PropertyFieldViewModel : ObservableObject
     /// <summary>Reports a refused value and puts the stored value back into the field.</summary>
     private void Refuse(string message)
     {
-        _owner.Report(message);
+        _owner.Report(message, this);
         _owner.Reload();
     }
 
@@ -667,7 +700,7 @@ public sealed class PropertyFieldViewModel : ObservableObject
         var stored = bytes is null ? null : await _owner.ImageStore.AddAsync(bytes, CancellationToken.None);
         if (stored is null)
         {
-            _owner.Report(BlockPropertiesViewModel.PictureRejectedMessage);
+            _owner.Report(BlockPropertiesViewModel.PictureRejectedMessage, this);
             return;
         }
 
