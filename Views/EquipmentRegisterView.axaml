@@ -1,0 +1,183 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
+             x:DataType="vm:EquipmentRegisterViewModel"
+             x:Class="Olympus_2.Views.EquipmentRegisterView">
+
+    <!-- The Equipment Manager's unit register (EQM-01): page header, the standard filter bar (bulk-action bar while 2+ units are
+         selected), then every unit at every site. Enter or double-click opens the unit in the Site Workspace (EQM-03). -->
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
+          controls:ListShortcuts.AddCommand="{Binding AddUnitCommand}"
+          controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Equipment Manager" Lead="{x:Static vm:EquipmentRegisterViewModel.Lead}"
+                             ScopeText="{Binding ScopeText}"
+                             PrimaryText="{Binding AddUnitText}"
+                             PrimaryIcon="Plus" PrimaryKey="Create"
+                             PrimaryTip="Add a unit at the site the Site filter picks, or at the selected unit's site"
+                             PrimaryCommand="{Binding AddUnitCommand}"
+                             RefreshCommand="{Binding ReloadCommand}">
+            <controls:PageHeader.Secondary>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Button x:Name="ImportButton" Classes="Secondary" IsVisible="{Binding CanEdit}"
+                            ToolTip.Tip="Add or update sites and units from a spreadsheet (CSV)"
+                            Command="{Binding ImportCommand}" CommandParameter="{Binding $self}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Upload" />
+                            <TextBlock Text="Import Sites and Units" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ExportButton" Classes="Secondary"
+                            ToolTip.Tip="Save the units shown (or the selected units) as a spreadsheet (CSV)"
+                            Command="{Binding ExportCommand}" CommandParameter="{Binding $self}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Sheet" />
+                            <TextBlock Text="Export" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </controls:PageHeader.Secondary>
+            <controls:PageHeader.MenuItems>
+                <MenuItem Header="Add Site…" IsVisible="{Binding CanEdit}" Command="{Binding AddSiteCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Hospital" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </controls:PageHeader.MenuItems>
+        </controls:PageHeader>
+
+        <controls:FilterBar x:Name="Filters" Grid.Row="1" State="{Binding Filters}"
+                            Watermark="Filter by site, unit, room or serial"
+                            SearchTip="Filter by site, make, model, modality, room or serial (Ctrl+F)">
+            <controls:FilterBar.BulkActions>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsEnabled="{Binding CanEdit}">
+                    <Button x:Name="BulkPhysicist" Classes="Secondary" Content="Set Primary Physicist"
+                            ToolTip.Tip="Set the Primary physicist of every selected unit">
+                        <Button.Flyout>
+                            <MenuFlyout ItemsSource="{Binding PhysicistChoices}">
+                                <MenuFlyout.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:RegisterChoice">
+                                        <Setter Property="Header" Value="{Binding Label}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                    </ControlTheme>
+                                </MenuFlyout.ItemContainerTheme>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="BulkInterval" Classes="Secondary" Content="Set Test Interval"
+                            ToolTip.Tip="Give every selected unit its own test interval, or the modality's standard one">
+                        <Button.Flyout>
+                            <MenuFlyout ItemsSource="{Binding IntervalChoices}">
+                                <MenuFlyout.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:RegisterChoice">
+                                        <Setter Property="Header" Value="{Binding Label}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                    </ControlTheme>
+                                </MenuFlyout.ItemContainerTheme>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="BulkService" Classes="Secondary" Content="Set Service Status"
+                            ToolTip.Tip="Put the selected units in or out of service (retired units are left alone; retire with Retire Unit…)">
+                        <Button.Flyout>
+                            <MenuFlyout ItemsSource="{Binding ServiceChoices}">
+                                <MenuFlyout.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:RegisterChoice">
+                                        <Setter Property="Header" Value="{Binding Label}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                    </ControlTheme>
+                                </MenuFlyout.ItemContainerTheme>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Classes="Secondary" Content="Export Selected"
+                            ToolTip.Tip="Save the selected units as a spreadsheet (CSV)"
+                            Command="{Binding ExportCommand}" CommandParameter="{Binding $self}" />
+                </StackPanel>
+            </controls:FilterBar.BulkActions>
+        </controls:FilterBar>
+
+        <Border Grid.Row="2" Classes="Panel"
+                controls:ListShortcuts.EditCommand="{Binding EditCommand}"
+                controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
+                controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
+                controls:ListShortcuts.FilterBox="{Binding #Filters}">
+            <Grid>
+                <controls:Skeleton IsActive="{Binding ShowsSkeleton}" Rows="10">
+                    <TreeDataGrid x:Name="UnitsGrid" Source="{Binding Source}"
+                                  controls:ListContextMenu.SelectsRow="True"
+                                  DoubleTapped="OnGridDoubleTapped">
+                        <TreeDataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Open in Site Workspace" InputGesture="Enter" IsEnabled="{Binding HasSelection}" Command="{Binding OpenCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Open Site in Site Workspace" IsEnabled="{Binding HasSelection}" Command="{Binding OpenSiteCommand}" />
+                                <MenuItem Header="Show Unit Tabs" IsEnabled="{Binding HasSelection}" Command="{Binding ShowInUnitTabsCommand}"
+                                          ToolTip.Tip="The unit's tabs on this page (tests, reports, service log, components), until the Site Workspace has them all" />
+                                <Separator />
+                                <MenuItem Header="Edit Unit" InputGesture="F2" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelection}" Command="{Binding EditCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Add Unit" InputGesture="Ctrl+N" IsVisible="{Binding CanEdit}" Command="{Binding AddUnitCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Duplicate Unit" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelection}" Command="{Binding DuplicateCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Copy" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Retire Unit…" IsEnabled="{Binding HasSelection}" Command="{Binding RetireCommand}">
+                                    <MenuItem.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="CanEdit" />
+                                            <Binding Path="!SelectedIsRetired" />
+                                        </MultiBinding>
+                                    </MenuItem.IsVisible>
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Return to Service" Command="{Binding ReturnToServiceCommand}">
+                                    <MenuItem.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="CanEdit" />
+                                            <Binding Path="SelectedIsRetired" />
+                                        </MultiBinding>
+                                    </MenuItem.IsVisible>
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="ArchiveRestore" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <Separator IsVisible="{Binding CanEdit}" />
+                                <MenuItem Header="Delete Unit" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanEdit}"
+                                          IsEnabled="{Binding HasSelection}" Command="{Binding DeleteCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </ContextMenu>
+                        </TreeDataGrid.ContextMenu>
+                    </TreeDataGrid>
+                </controls:Skeleton>
+
+                <controls:EmptyState IsVisible="{Binding HasNoUnits}" Icon="Monitor" Title="No units yet"
+                                     Hint="Add a site from the ⋯ menu, then its units, or import sites and units from a spreadsheet."
+                                     ActionText="Import Sites and Units" ActionCommand="{Binding ImportCommand}"
+                                     ActionCommandParameter="{Binding #ImportButton}" />
+                <controls:EmptyState IsVisible="{Binding NoUnitsMatch}" Icon="Search" Title="No units match the filters"
+                                     Hint="Retired units show when Service status or Status is set to Retired."
+                                     ActionText="Clear all" ActionCommand="{Binding ClearFiltersCommand}" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

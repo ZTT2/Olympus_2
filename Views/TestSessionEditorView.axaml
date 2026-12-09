@@ -714,8 +714,9 @@
             </Panel>
         </Grid>
 
-        <!-- Footer, always in view below the scrolling tabs: the session's result and progress, the keys, Export PDF, the
-             message, Close (the DialogFooter's button), Save Draft, then the one Primary button. The Primary is
+        <!-- Footer, always in view below the scrolling tabs, in the one footer order (S4, EQM-08): on the left the session's
+             result, progress and keys; on the right the message and Close (the DialogFooter's button), then the secondary
+             actions (Export PDF, Save Draft), then the one Primary button, so Close never sits between two saves. The Primary is
              Complete (Save Amendment on a signed test) whenever the session can be edited; a read-only view or a
              trial run has none. It is a plain button, not the footer's PrimaryCommand: Enter must never complete a
              test (Ctrl+Enter does). -->
@@ -724,9 +725,9 @@
                      shadUi:ControlAssist.Label="Reason for amendment *"
                      PlaceholderText="Why the signed results are changing (recorded in the audit trail and the report's version)"
                      Text="{Binding AmendmentReason}" />
-            <!-- As in the sample: Overall result and "N of M tests done", the progress bar, the keys, then (Export PDF,)
-                 Close, Save Draft and the Primary Complete. -->
-            <Grid Name="FooterRow" ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <!-- Overall result and "N of M tests done", the progress bar, the keys, then Close, (Export PDF,) Save Draft and
+                 the Primary Complete. -->
+            <Grid Name="FooterRow" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                 <StackPanel Grid.Column="0" Name="SessionResult" Classes="StackXxs" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Overall result" />
@@ -775,16 +776,16 @@
                         <TextBlock Classes="Hint" VerticalAlignment="Center" Text="close" />
                     </StackPanel>
                 </StackPanel>
-                <Button Grid.Column="3" Classes="Outline" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowExportPdf}"
+                <Button Grid.Column="4" Classes="Secondary" ToolTip.Tip="Save the report as a PDF file" IsVisible="{Binding ShowExportPdf}"
                         Command="{Binding ExportPdfCommand}" CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="FileDown" />
                         <TextBlock Text="Export PDF" />
                     </StackPanel>
                 </Button>
-                <controls:DialogFooter Grid.Column="4" Name="Footer" Message="{Binding ValidationMessage}"
+                <controls:DialogFooter Grid.Column="3" Name="Footer" Message="{Binding ValidationMessage}"
                                        CancelText="Close" CancelCommand="{Binding CancelCommand}" />
-                <Button Grid.Column="5" Classes="Outline" IsVisible="{Binding ShowSaveDraft}"
+                <Button Grid.Column="5" Classes="Secondary" IsVisible="{Binding ShowSaveDraft}"
                         ToolTip.Tip="Save and come back to it later (Ctrl+S)" Command="{Binding SaveDraftCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Save" />

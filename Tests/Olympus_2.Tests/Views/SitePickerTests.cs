@@ -86,8 +86,9 @@ public class SitePickerTests
         Assert.False(page.IsFiltering);
     }
 
+    /// <summary>The Equipment Manager opens on its unit register (EQM-01); the site picker is the Client Report Viewer's.</summary>
     [AvaloniaFact]
-    public void Choosing_a_state_in_the_picker_filters_the_page_and_a_card_click_opens_its_site()
+    public void The_equipment_manager_shows_the_unit_register_in_place_of_the_site_picker()
     {
         using var db = TestDatabase.Create();
         var page = PageWithTwoStates();
@@ -95,22 +96,9 @@ public class SitePickerTests
         var window = Show(view);
         try
         {
-            var picker = view.GetVisualDescendants().OfType<SitePicker>().Single();
-            var states = picker.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "StateBox");
-            Assert.Equal(new[] { SitePicker.AllStates, "Alaska", "Texas" }, states.Items.OfType<string>());
-
-            states.SelectedItem = "Texas";
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal("Texas", page.SelectedSiteState);
-            Assert.Equal(new[] { "Gamma Clinic" }, page.SiteCards.Select(c => c.Name));
-
-            var card = picker.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter is SiteCard);
-            card.Command!.Execute(card.CommandParameter);
-            Dispatcher.UIThread.RunJobs();
-
-            Assert.False(page.IsSitePickerOpen);
-            Assert.Equal("Gamma Clinic", page.SiteName);
-            Assert.True(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
+            Assert.True(page.IsSitePickerOpen);
+            Assert.False(view.GetVisualDescendants().OfType<SitePicker>().Single().IsEffectivelyVisible);
+            Assert.True(view.GetVisualDescendants().OfType<EquipmentRegisterView>().Single().IsEffectivelyVisible);
         }
         finally
         {

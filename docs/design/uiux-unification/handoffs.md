@@ -22,3 +22,9 @@ Stopped at a green commit (f8e1742b) to keep context. State per item is in items
 **For the Equipment Manager page (EQM, later):** once SWS-02 hosts the unit tabs in the hub, EQM can drop its own unit page tabs and Plan Visit (the hub's Start Visit replaces it), and its "Open in Site Workspace" should use `SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Unit(...))`.
 
 **Traps:** tests that write per-account settings need the AppSettings table made first (see `SiteWorkspaceHubTests.The_tree_folds_...`). `SiteWorkspaceNavigator.OpenHandler` is now `Action<SiteWorkspaceRequest>`. Row keys live in `SiteWorkspaceRequest` (`UnitKey`, `IssueKey`, ...): build hub rows with them so hand-offs find their row. The Follow-ups tab lists open follow-ups only, so a hand-off to a resolved one lands on the tab without a selection.
+## Equipment Manager (uix-equipment-manager)
+- Done: EQM-01/02/03/05/06/08/09/10 (unit register, filter bar, bulk changes, status words, footer order, Ctrl+N). Left: EQM-07 (testing screen virtualisation), EQM-04 blocked on the hub.
+- Hand-off: register rows call the existing `SiteWorkspaceNavigator.Open(siteId, unitId)` (no stub). The lead rewires it to the hub's "Open in Site Workspace" API (tab/row/sheet + return chip) in one place: `IEquipmentRegisterHost.OpenInSiteWorkspace` in `ViewModels/EquipmentManagerViewModel.Register.cs`.
+- Older site view (site band, units pane, unit tabs, testing dialog) is untouched and reachable via the row menu "Show Unit Tabs" / All Sites returns to the register. Delete it (and the guide's site-view sections) once the hub has SWS-02..04 (EQM-04).
+- F2 opens the old unit editor dialog; swap to the hub's unit side sheet when it exists. Ctrl+Enter (open site in hub) not bound: `KeyMap.OpenInHubOrConfirm` is still reserved.
+- `UnitStatusWord` (Models/Testing) is meant to be shared by the hub and Dashboard lists (S5 words).

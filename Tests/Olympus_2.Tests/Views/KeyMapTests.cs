@@ -21,7 +21,6 @@ public sealed class KeyMapTests
     /// </summary>
     private static readonly string[] KnownPageClashes =
     [
-        "EquipmentManagerView.axaml Ctrl+N", // EQM-10 (wave 2): Add Unit, Add Report, Add Service Call and Add Component by focus.
     ];
 
     [Fact]
