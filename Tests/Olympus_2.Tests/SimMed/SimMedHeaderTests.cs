@@ -188,6 +188,15 @@ public class SimMedHeaderTests
     }
 
     [Fact]
+    public void The_scenario_sheet_knows_when_the_scenario_was_changed()
+    {
+        var editor = new ScenarioEditor(BuiltInScenarios.MotorcycleCrash, 0, true);
+        Assert.False(editor.IsDirty);   // building the editor is no change
+        editor.Name = "Motorcycle crash, night shift";
+        Assert.True(editor.IsDirty);
+    }
+
+    [Fact]
     public void The_monitor_pill_says_whether_the_students_see_it()
     {
         using var vm = Console();
