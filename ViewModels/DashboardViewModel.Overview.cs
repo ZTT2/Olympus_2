@@ -287,7 +287,7 @@ public partial class DashboardViewModel
         {
             // A read that failed says so on its own tile (DSH-30); the other tiles stay live.
             var failed = key == "Calibration" ? CalibrationsFailed : OverviewFailed;
-            var error = failed ? $"Couldn't load {label.ToLowerInvariant()}" : null;
+            var error = !failed ? null : key == "Calibration" ? "Couldn't load test equipment" : $"Couldn't load {label.ToLowerInvariant()}";
             return SelectedScope.IsAll && count is { } n
                 ? new(key, label, count, word, tone, hint, DashboardTrend.Weekly(_state.History, key, today), DashboardTrend.Delta(_state.History, key, n, today), error)
                 : new(key, label, count, word, tone, hint, Error: error);
