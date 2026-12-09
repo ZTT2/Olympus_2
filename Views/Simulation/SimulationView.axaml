@@ -6,6 +6,7 @@
              xmlns:simulation="clr-namespace:Olympus_2.Views.Simulation"
              xmlns:scanner="clr-namespace:Olympus_2.Views.Scanner"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:SimulationViewModel"
              x:Class="Olympus_2.Views.Simulation.SimulationView">
@@ -25,27 +26,54 @@
 
     <Grid>
         <Grid x:Name="ListScreen" RowDefinitions="Auto,*" IsVisible="{Binding !IsStudyOpen}">
-            <Border Grid.Row="0" Classes="ScreenHeader">
-                <StackPanel Classes="StackSm">
-                    <TextBlock Classes="PageTitle" Text="Sim Rad" />
-                    <TextBlock x:Name="PageLead" Classes="ScreenLead" Text="{x:Static vm:SimulationViewModel.Lead}" />
-                </StackPanel>
-            </Border>
+            <!-- SRD-01: one page header; its one Primary follows the tab (Ctrl+N runs it) -->
+            <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Sim Rad" Lead="{x:Static vm:SimulationViewModel.Lead}"
+                                 PrimaryText="{Binding HeaderPrimaryText}" PrimaryIcon="{Binding HeaderPrimaryIcon}"
+                                 PrimaryTip="{Binding HeaderPrimaryTip}" PrimaryKey="Create"
+                                 PrimaryCommand="{Binding HeaderPrimaryCommand}" RefreshCommand="{Binding RefreshCommand}">
+                <controls:PageHeader.MenuItems>
+                    <MenuItem Header="Open Cache Folder" Command="{Binding OpenCacheFolderCommand}" CommandParameter="{Binding #PageHeader}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="FolderOpen" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </controls:PageHeader.MenuItems>
+            </controls:PageHeader>
 
-            <TabControl x:Name="Tabs" Grid.Row="1" Classes="SubTabs" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
+            <!-- SRD-03: tabs with counts; a running acquisition shows as an Info pill on Studies -->
+            <TabControl x:Name="Tabs" Grid.Row="1" Classes="Tabs" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
 
                 <!-- Studies: the worklist, its preview pane and storage footer (StudiesTabView) -->
-                <TabItem Header="Studies">
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="Studies" VerticalAlignment="Center" />
+                            <Border Classes="TabCount"><TextBlock Text="{Binding Studies.TotalCount}" /></Border>
+                            <controls:StatusPill x:Name="RunningPill" Tone="Info" Text="{Binding Studies.RunningText}" IsVisible="{Binding Studies.HasRunning}" />
+                        </StackPanel>
+                    </TabItem.Header>
                     <simulation:StudiesTabView x:Name="StudiesTab" DataContext="{Binding Studies}" />
                 </TabItem>
 
                 <!-- Phantoms: built-in and your own synthetic phantoms (PhantomsTabView) -->
-                <TabItem Header="Phantoms">
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="Phantoms" VerticalAlignment="Center" />
+                            <Border Classes="TabCount"><TextBlock Text="{Binding Phantoms.TotalCount}" /></Border>
+                        </StackPanel>
+                    </TabItem.Header>
                     <simulation:PhantomsTabView x:Name="PhantomsTab" DataContext="{Binding Phantoms}" />
                 </TabItem>
 
                 <!-- Simulated Units: built-in and your own simulated units (SimulatedUnitsTabView) -->
-                <TabItem Header="Simulated Units">
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="Simulated Units" VerticalAlignment="Center" />
+                            <Border Classes="TabCount"><TextBlock Text="{Binding Units.TotalCount}" /></Border>
+                        </StackPanel>
+                    </TabItem.Header>
                     <simulation:SimulatedUnitsTabView x:Name="UnitsTab" DataContext="{Binding Units}" />
                 </TabItem>
 

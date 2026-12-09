@@ -131,8 +131,32 @@ public sealed partial class EditSimulatedUnitViewModel : ViewModelBase
         _boneCorrection = physics.BoneCorrection;
         _noise = physics.Noise;
         _name = saved?.Name ?? (isNew ? "New simulated unit" : $"{start.Name} (copy)");
-        foreach (var field in Groups.SelectMany(group => group.Fields)) field.PropertyChanged += (_, _) => ValidationMessage = null;
+        foreach (var field in Groups.SelectMany(group => group.Fields))
+        {
+            field.PropertyChanged += (_, _) =>
+            {
+                ValidationMessage = null;
+                IsDirty = true;
+            };
+        }
+        // Any change of a choice or the name marks the side sheet dirty (SRD-05: Esc asks before it drops the change).
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is not (nameof(IsDirty) or nameof(ValidationMessage) or nameof(HasValidationMessage))) IsDirty = true;
+        };
     }
+
+    /// <summary>A field changed since the form opened (the side sheet's unsaved-changes guard).</summary>
+    [ObservableProperty] private bool _isDirty;
+
+    /// <summary>
+    /// Closes the side sheet the form is shown in (SRD-05: true when it saved); null when it is a dialog, which the page's
+    /// <see cref="DialogManager"/> closes.
+    /// </summary>
+    public Action<bool>? CloseSheet { get; set; }
+
+    /// <summary>The side sheet's Primary: Save for your own unit, Save as Mine for a copy of a built-in.</summary>
+    public string SaveText => _saved is not null ? "Save" : "Save as Mine";
 
     public bool IsNew { get; }
 
@@ -265,9 +289,15 @@ public sealed partial class EditSimulatedUnitViewModel : ViewModelBase
             });
         }, "Could not save the simulated unit.");
         if (ValidationMessage is not null) return;
-        _dialog?.Close(this, new CloseDialogOptions { Success = true });
+        IsDirty = false;
+        if (CloseSheet is { } close) close(true);
+        else _dialog?.Close(this, new CloseDialogOptions { Success = true });
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog?.Close(this);
+    private void Cancel()
+    {
+        if (CloseSheet is { } close) close(false);
+        else _dialog?.Close(this);
+    }
 }

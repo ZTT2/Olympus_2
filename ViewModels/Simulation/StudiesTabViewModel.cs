@@ -49,6 +49,7 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
         _notify = notify;
         _dialog = dialog;
         InitRowActions(openAndRun);
+        InitFilters();
         Pane = new ViewerPaneViewModel { IsActive = true };
         Loading.PropertyChanged += (_, _) => RaiseListState();
         Reload();
@@ -63,13 +64,6 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
     private StudyRow? _selectedStudy;
 
     public bool HasSelectedStudy => SelectedStudy is not null;
-
-    /// <summary>Filters by name, phantom, simulated unit or state.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFiltering))]
-    private string? _filterText;
-
-    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText);
 
     /// <summary>First run: no simulated study exists (and the list read did not fail).</summary>
     public bool HasNoStudies => _all.Count == 0 && !Loading.IsLoading && !Loading.HasError;
@@ -189,33 +183,23 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
         if (_all.Count == 0 && HeroImage is null) _ = DrawHeroAsync();
     }
 
-    partial void OnFilterTextChanged(string? value) => ApplyFilter(SelectedStudy?.Id);
-
-    private void ApplyFilter(int? keepSelected)
-    {
-        var filter = FilterText?.Trim();
-        var rows = string.IsNullOrEmpty(filter) ? _all : _all.Where(r => r.Matches(filter)).ToList();
-        Studies.ReplaceAll(rows);
-        SelectedStudy = Studies.FirstOrDefault(r => r.Id == keepSelected);
-        RaiseListState();
-    }
-
     private void RaiseListState()
     {
         OnPropertyChanged(nameof(HasNoStudies));
         OnPropertyChanged(nameof(NoMatches));
         OnPropertyChanged(nameof(StudySummary));
+        OnPropertyChanged(nameof(TotalCount));
+        OnPropertyChanged(nameof(RunningCount));
+        OnPropertyChanged(nameof(HasRunning));
+        OnPropertyChanged(nameof(RunningText));
     }
 
     /// <summary>Selects the study <paramref name="studyId"/> (clearing the filter if it hides it).</summary>
     public void Select(int studyId)
     {
-        if (Studies.All(r => r.Id != studyId) && _all.Any(r => r.Id == studyId)) FilterText = null;
+        if (Studies.All(r => r.Id != studyId) && _all.Any(r => r.Id == studyId)) Filters.ClearAll();
         SelectedStudy = Studies.FirstOrDefault(r => r.Id == studyId) ?? SelectedStudy;
     }
-
-    [RelayCommand]
-    private void ClearFilter() => FilterText = null;
 
     /// <summary>Opens a study full width (Enter, the preview pane's Open, a double-click).</summary>
     [RelayCommand(CanExecute = nameof(HasSelectedStudy))]
@@ -295,11 +279,28 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
     private async Task DrawThumbnailsAsync(IReadOnlyList<StudyRow> rows)
     {
         var store = SimulationStore.Default;
-        foreach (var row in rows.Where(r => r.ReconstructionFolder is not null && !string.IsNullOrEmpty(r.Uid)).ToList())
+        // The list is newest first, so the rows in view are drawn first; each picture is decoded small, off the UI thread (SRD-04).
+        var pending = rows.Where(r => r.ReconstructionFolder is not null && !string.IsNullOrEmpty(r.Uid)).ToList();
+        foreach (var row in pending) row.IsThumbnailPending = true;
+        try
         {
-            var path = await SimulationThumbnails.StudyThumbnailAsync(store, row.Uid, row.ReconstructionFolder);
-            if (_disposed || path is null || !ReferenceEquals(_all, rows)) return;
-            row.Thumbnail = LoadBitmap(path);
+            foreach (var row in pending)
+            {
+                var path = await SimulationThumbnails.StudyThumbnailAsync(store, row.Uid, row.ReconstructionFolder);
+                if (_disposed || !ReferenceEquals(_all, rows)) return;
+                var bitmap = path is null ? null : await LoadBitmapAsync(path, ThumbnailDecodeWidth);
+                if (_disposed || !ReferenceEquals(_all, rows))
+                {
+                    bitmap?.Dispose();
+                    return;
+                }
+                row.Thumbnail = bitmap;
+                row.IsThumbnailPending = false;
+            }
+        }
+        finally
+        {
+            foreach (var row in pending) row.IsThumbnailPending = false;
         }
     }
 
@@ -310,12 +311,20 @@ public sealed partial class StudiesTabViewModel : ViewModelBase, IDisposable
         if (!_disposed && path is not null && HeroImage is null) HeroImage = LoadBitmap(path);
     }
 
-    /// <summary>A cached PNG as a bitmap; null when the file went or is not a picture (logged).</summary>
-    internal static Bitmap? LoadBitmap(string path)
+    /// <summary>The width a row thumbnail is decoded at: twice the tile, so it stays sharp at 200 % scaling (SRD-04).</summary>
+    public const int ThumbnailDecodeWidth = 96;
+
+    /// <summary>A cached PNG decoded at <paramref name="width"/> pixels wide on the thread pool; null when it can't be read (logged).</summary>
+    internal static Task<Bitmap?> LoadBitmapAsync(string path, int width) => Task.Run(() => LoadBitmap(path, width));
+
+    /// <summary>A cached PNG as a bitmap (decoded at <paramref name="width"/> when given); null when the file went or is not a picture (logged).</summary>
+    internal static Bitmap? LoadBitmap(string path, int? width = null)
     {
         try
         {
-            return new Bitmap(path);
+            if (width is not { } w) return new Bitmap(path);
+            using var stream = File.OpenRead(path);
+            return Bitmap.DecodeToWidth(stream, w, BitmapInterpolationMode.MediumQuality);
         }
         catch (IOException e)
         {

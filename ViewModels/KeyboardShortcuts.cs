@@ -109,6 +109,8 @@ public static class KeyboardShortcuts
             S(TestDesigner, "Move the selected test up or down", "Alt+Up", "Alt+Down"),
 
             S(Simulation, "The page's tabs, in order (Studies, Phantoms, Simulated Units …)", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4"),
+            S(Simulation, "New for the tab: study, phantom from selected, simulated unit", "Ctrl+N"),
+            S(Simulation, "Duplicate the selected study, phantom or simulated unit", "Ctrl+D"),
             S(Simulation, "Acquire", "Ctrl+Enter"),
             S(Simulation, "Preview Image", "Ctrl+P"),
             S(Simulation, "Reconstruct…", "Ctrl+R"),

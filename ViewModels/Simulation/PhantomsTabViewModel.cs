@@ -40,6 +40,7 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
     {
         _notify = notify;
         _dialog = dialog;
+        InitFilters();
         Reload();
     }
 
@@ -47,7 +48,7 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
     public BulkObservableCollection<PhantomRow> Phantoms { get; } = new();
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(PrimaryCommand), nameof(DeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PrimaryCommand), nameof(DeleteCommand), nameof(NewFromSelectedCommand))]
     [NotifyPropertyChangedFor(nameof(HasSelectedPhantom), nameof(PrimaryLabel), nameof(PrimaryTip), nameof(IsBuiltInSelected), nameof(ReadOnlyHint))]
     private PhantomRow? _selectedPhantom;
 
@@ -121,18 +122,24 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
             return;
         }
         var keep = SelectedPhantom is { } s ? (s.Saved?.Id, s.Definition.KeyAtVersion) : ((int?)null, (string?)null);
-        var old = Phantoms.ToList();
-        Phantoms.ReplaceAll(rows);
+        var old = _all;
+        _all = rows;
+        ApplyFilter();
         // The phantom selected before, or the first one (like the Simulated Units tab, A24-14), so the preview pane is never empty when phantoms exist.
-        SelectedPhantom = rows.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2))
-                          ?? rows.FirstOrDefault();
+        SelectedPhantom = Phantoms.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2))
+                          ?? Phantoms.FirstOrDefault();
         OnPropertyChanged(nameof(PhantomSummary));
+        OnPropertyChanged(nameof(TotalCount));
         foreach (var row in old) row.Dispose();
         ThumbnailsTask = DrawThumbnailsAsync(rows);
     }
 
     /// <summary>Selects the saved phantom <paramref name="phantomId"/>.</summary>
-    public void Select(int phantomId) => SelectedPhantom = Phantoms.FirstOrDefault(r => r.Saved?.Id == phantomId) ?? SelectedPhantom;
+    public void Select(int phantomId)
+    {
+        if (Phantoms.All(r => r.Saved?.Id != phantomId) && _all.Any(r => r.Saved?.Id == phantomId)) Filters.ClearAll();
+        SelectedPhantom = Phantoms.FirstOrDefault(r => r.Saved?.Id == phantomId) ?? SelectedPhantom;
+    }
 
     private bool CanRunPrimary() => SelectedPhantom?.Parametric is not null;
 
@@ -140,18 +147,34 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(CanRunPrimary))]
     private void Primary()
     {
-        if (SelectedPhantom is not { Parametric: { } model } row || _dialog is null) return;
-        var form = new GeneratorParametersViewModel(_dialog, model, row.Definition, row.Saved);
-        _dialog.CreateDialog(form)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                if (form.SavedPhantomId is not { } id) return;
-                Reload();
-                Select(id);
-                PhantomSaved?.Invoke(this, id);
-            })
-            .Show();
+        if (SelectedPhantom is not { Parametric: { } model } row) return;
+        ShowForm(new GeneratorParametersViewModel(_dialog, model, row.Definition, row.Saved));
+    }
+
+    /// <summary>The side sheet beside the list (SRD-05): the generator parameters form opens here, in place of the preview pane.</summary>
+    public SideSheetState<GeneratorParametersViewModel> Sheet { get; } = new();
+
+    private void ShowForm(GeneratorParametersViewModel form)
+    {
+        form.CloseSheet = saved => Sheet.Close(saved);
+        Sheet.Open(form, (closed, saved) =>
+        {
+            if (!saved || closed.SavedPhantomId is not { } id) return;
+            Reload();
+            Select(id);
+            PhantomSaved?.Invoke(this, id);
+        });
+    }
+
+    /// <summary>
+    /// New Phantom from Selected (the page header's Primary on this tab, Ctrl+N, Ctrl+D): the generator parameters form, starting
+    /// from the selected phantom's values, saved as a new phantom of yours (SRD-01). Built-in or yours alike.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanRunPrimary))]
+    private void NewFromSelected()
+    {
+        if (SelectedPhantom is not { Parametric: { } model } row) return;
+        ShowForm(new GeneratorParametersViewModel(_dialog, model, row.Definition, saved: null));
     }
 
     private bool CanDelete() => SelectedPhantom is { IsBuiltIn: false };
@@ -224,8 +247,15 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         foreach (var row in rows)
         {
             var path = row.IsReal ? await SliceAsync(store, row, PhantomSliceOrientation.Axial) : await SimulationThumbnails.PhantomThumbnailAsync(store, row.Json);
-            if (_disposed || !Phantoms.Contains(row)) return;
-            if (path is not null) row.Thumbnail = StudiesTabViewModel.LoadBitmap(path);
+            if (_disposed || !_all.Contains(row)) return;
+            if (path is null) continue;
+            var bitmap = await StudiesTabViewModel.LoadBitmapAsync(path, StudiesTabViewModel.ThumbnailDecodeWidth);   // small, off the UI thread (SRD-04)
+            if (_disposed || !_all.Contains(row))
+            {
+                bitmap?.Dispose();
+                return;
+            }
+            row.Thumbnail = bitmap;
         }
     }
 
@@ -240,7 +270,7 @@ public sealed partial class PhantomsTabViewModel : ViewModelBase, IDisposable
         if (_disposed) return;
         _disposed = true;
         _previewVersion++;
-        foreach (var row in Phantoms) row.Dispose();
+        foreach (var row in _all) row.Dispose();
         SetPreview(null, null, null);
     }
 }

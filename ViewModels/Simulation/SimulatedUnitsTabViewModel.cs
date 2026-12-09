@@ -31,6 +31,7 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
         _newStudy = newStudy;
         _notify = notify;
         _dialog = dialog;
+        InitFilters();
         Reload();
     }
 
@@ -84,21 +85,27 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
     private void ApplyUnits(List<SimulatedUnitRow> rows)
     {
         var keep = SelectedUnit is { } s ? (s.Saved?.Id, s.Definition.KeyAtVersion) : ((int?)null, (string?)null);
-        Units.ReplaceAll(rows);
+        _all = rows;
+        ApplyFilter();
         // The unit selected before, or the first one (as the Phantoms tab does, A24-14), so the preview pane is never empty when units exist.
-        SelectedUnit = rows.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2))
-                       ?? rows.FirstOrDefault();
+        SelectedUnit = Units.FirstOrDefault(r => r.Saved?.Id == keep.Item1 && (keep.Item1 is not null || r.Definition.KeyAtVersion == keep.Item2))
+                       ?? Units.FirstOrDefault();
         OnPropertyChanged(nameof(UnitSummary));
+        OnPropertyChanged(nameof(TotalCount));
     }
 
     /// <summary>Selects the saved simulated unit <paramref name="unitId"/>.</summary>
-    public void Select(int unitId) => SelectedUnit = Units.FirstOrDefault(r => r.Saved?.Id == unitId) ?? SelectedUnit;
+    public void Select(int unitId)
+    {
+        if (Units.All(r => r.Saved?.Id != unitId) && _all.Any(r => r.Saved?.Id == unitId)) Filters.ClearAll();
+        SelectedUnit = Units.FirstOrDefault(r => r.Saved?.Id == unitId) ?? SelectedUnit;
+    }
 
     /// <summary>New Simulated Unit: the dialog, starting from the selected unit (or the generic CT), saved as a new unit of yours.</summary>
     [RelayCommand]
     private void NewUnit()
     {
-        var start = SelectedUnit ?? Units.FirstOrDefault(u => u.Definition.Key == StarterUnitKey) ?? Units.FirstOrDefault();
+        var start = SelectedUnit ?? _all.FirstOrDefault(u => u.Definition.Key == StarterUnitKey) ?? _all.FirstOrDefault();
         if (start is null) return;
         Show(new EditSimulatedUnitViewModel(_dialog, start.Definition, start.Physics, saved: null, isNew: true));
     }
@@ -111,19 +118,20 @@ public sealed partial class SimulatedUnitsTabViewModel : ViewModelBase
         Show(new EditSimulatedUnitViewModel(_dialog, row.Definition, row.Physics, row.Saved, isNew: false));
     }
 
+    /// <summary>The side sheet beside the list (SRD-05): New Simulated Unit, Edit and Edit a Copy open their form here.</summary>
+    public SideSheetState<EditSimulatedUnitViewModel> Sheet { get; } = new();
+
+    /// <summary>Shows the form in the side sheet, in place of the preview pane; the list stays in view with its selection.</summary>
     private void Show(EditSimulatedUnitViewModel form)
     {
-        if (_dialog is null) return;
-        _dialog.CreateDialog(form)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                if (form.SavedUnitId is not { } id) return;
-                Reload();
-                Select(id);
-                UnitSaved?.Invoke(this, id);
-            })
-            .Show();
+        form.CloseSheet = saved => Sheet.Close(saved);
+        Sheet.Open(form, (closed, saved) =>
+        {
+            if (!saved || closed.SavedUnitId is not { } id) return;
+            Reload();
+            Select(id);
+            UnitSaved?.Invoke(this, id);
+        });
     }
 
     private bool CanDelete() => SelectedUnit is { IsBuiltIn: false };

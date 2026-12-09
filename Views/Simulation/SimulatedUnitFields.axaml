@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="900"
+             x:Class="Olympus_2.Views.Simulation.SimulatedUnitFields"
+             x:DataType="vm:EditSimulatedUnitViewModel">
+
+    <!-- A simulated unit's fields (SRD-05): name; CT parameters in groups as typed fields with units, hints and problems; detector
+         offset, bowtie and grid; physics defaults. Shown in the Simulated Units tab's side sheet and in the Edit Simulated Unit dialog. -->
+    <StackPanel Spacing="{DynamicResource SpaceXl}">
+        <TextBox x:Name="UnitNameBox" shadUi:ControlAssist.Label="Name" AutomationProperties.Name="Name" Text="{Binding Name}" />
+
+        <ItemsControl x:Name="UnitFieldGroups" ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:UnitFieldGroup">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="SectionLabel" Text="{Binding Name}" />
+                        <Rectangle Classes="HDivider" />
+                        <ItemsControl ItemsSource="{Binding Fields}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceMd}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:UnitNumberField">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBox shadUi:ControlAssist.Label="{Binding LabelWithUnit}" AutomationProperties.Name="{Binding LabelWithUnit}"
+                                                 Text="{Binding Text}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Hint}" />
+                                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Detector offset, bowtie and grid -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="BEAM AND DETECTOR" />
+            <Rectangle Classes="HDivider" />
+            <CheckBox x:Name="QuarterOffsetBox" Content="Quarter-detector offset" IsChecked="{Binding QuarterDetectorOffset}"
+                      ToolTip.Tip="Shifts the detector a quarter channel, which doubles the sampling across the fan" />
+            <ComboBox x:Name="BowtieBox" HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
+                      shadUi:ControlAssist.Label="Bowtie filter" AutomationProperties.Name="Bowtie filter"
+                      ItemsSource="{Binding Bowties}" SelectedItem="{Binding DefaultBowtie}" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="The bowtie a new study uses: body for adult bodies, head for heads and small phantoms." />
+            <CheckBox x:Name="GridBox" Content="Anti-scatter grid" IsChecked="{Binding AntiScatterGrid}"
+                      ToolTip.Tip="{x:Static vm:StudySetupViewModel.GridHint}" />
+        </StackPanel>
+
+        <!-- Physics defaults -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="PHYSICS DEFAULTS" />
+            <Rectangle Classes="HDivider" />
+            <ComboBox x:Name="ScatterModelBox" HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
+                      shadUi:ControlAssist.Label="Scatter" AutomationProperties.Name="Scatter"
+                      ItemsSource="{Binding ScatterChoices}" SelectedItem="{Binding Scatter}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ScatterChoice">
+                        <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{x:Static vm:StudySetupViewModel.ScatterHint}" />
+            <CheckBox x:Name="ScatterCorrectionBox" Content="Scatter correction" IsChecked="{Binding ScatterCorrection}"
+                      ToolTip.Tip="{x:Static vm:StudySetupViewModel.ScatterCorrectionHint}" />
+            <CheckBox x:Name="BoneCorrectionBox" Content="Bone beam-hardening correction" IsChecked="{Binding BoneCorrection}"
+                      ToolTip.Tip="{x:Static vm:StudySetupViewModel.BoneCorrectionHint}" />
+            <CheckBox x:Name="NoiseBox" Content="Noise (quantum and electronic)" IsChecked="{Binding Noise}"
+                      ToolTip.Tip="{x:Static vm:StudySetupViewModel.NoiseHint}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

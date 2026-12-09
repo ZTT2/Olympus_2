@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Olympus.Simulation.Phantoms;
+using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Simulation;
@@ -176,7 +177,7 @@ public class StudiesTabTests
         try
         {
             Assert.NotNull(window.CaptureRenderedFrame());
-            Assert.True(view.FindControl<Button>("NewStudyButton")!.IsEffectivelyVisible);
+            Assert.True(view.FindControl<FilterBar>("Filters")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<Button>("PreviewOpenButton")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<TextBlock>("StorageLine")!.IsEffectivelyVisible);
             Assert.False(view.FindControl<StackPanel>("FirstRun")!.IsVisible);

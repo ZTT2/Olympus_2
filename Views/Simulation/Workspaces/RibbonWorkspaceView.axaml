@@ -264,18 +264,31 @@
 
             <Panel x:Name="SidePanelColumn" Grid.Column="3" IsVisible="{Binding Study.ShowsSideColumns}">
                 <Border Classes="Panel">
-                    <TabControl x:Name="SidePanelTabs" Classes="SubTabs Strip" SelectedIndex="{Binding Study.SelectedSidePanelTab, Mode=TwoWay}">
+                    <TabControl x:Name="SidePanelTabs" Classes="Tabs Dense" SelectedIndex="{Binding Study.SelectedSidePanelTab, Mode=TwoWay}">
                         <TabItem Header="Set-up">
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                 <panels:SetupPanel x:Name="SetupPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
                             </ScrollViewer>
                         </TabItem>
-                        <TabItem Header="Reconstructions">
+                        <TabItem>
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Text="Reconstructions" VerticalAlignment="Center" />
+                                    <Border Classes="TabCount"><TextBlock Text="{Binding Study.Reconstructions.Count}" /></Border>
+                                </StackPanel>
+                            </TabItem.Header>
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                 <panels:ReconstructionsPanel x:Name="ReconstructionsPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
                             </ScrollViewer>
                         </TabItem>
-                        <TabItem Header="Ground truth">
+                        <TabItem>
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Text="Ground truth" VerticalAlignment="Center" />
+                                    <Border Classes="TabCount"><TextBlock Text="{Binding Study.GroundTruth.CheckCount}" /></Border>
+                                    <controls:StatusPill Tone="Bad" Text="{Binding Study.GroundTruth.FailedText}" IsVisible="{Binding Study.GroundTruth.HasFailures}" />
+                                </StackPanel>
+                            </TabItem.Header>
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                 <panels:GroundTruthPanel x:Name="GroundTruthPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study.GroundTruth}" />
                             </ScrollViewer>

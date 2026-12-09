@@ -124,12 +124,12 @@ public sealed partial class SimulationViewModel : PageViewModel, IDisposable
         SelectedTab = tab;
     }
 
-    /// <summary>Ctrl+N: the New Study dialog, from any tab (not while a study is on screen).</summary>
+    /// <summary>Ctrl+N: the header's Primary for the tab shown (SRD-01; not while a study is on screen).</summary>
     [RelayCommand]
-    private void NewStudyFromKeys()
+    private void NewFromKeys()
     {
-        if (IsStudyOpen) return;
-        NewStudy();
+        if (IsStudyOpen || HeaderPrimaryCommand is not { } command || !command.CanExecute(null)) return;
+        command.Execute(null);
     }
 
     /// <summary>F5: reads the study on screen again, or the tab shown.</summary>

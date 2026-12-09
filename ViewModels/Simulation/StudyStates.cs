@@ -87,6 +87,14 @@ public static class StudyStates
         _ => string.Empty,
     };
 
+    /// <summary>The key shown on the Primary (SRD-06): the study screen's own key for that action, or null when it has none.</summary>
+    public static string? KeyFor(StudyPrimary primary) => primary switch
+    {
+        StudyPrimary.Acquire => "Ctrl+Enter",
+        StudyPrimary.Reconstruct => "Ctrl+R",
+        _ => null,
+    };
+
     /// <summary>
     /// The recipe line of a study (plan §3.2): phantom · simulated unit · kV · mAs · quality, each opening its Set-up section. The
     /// technique parts come from the stored set-up (the unit's defaults where it stores none); they are left out when the study's

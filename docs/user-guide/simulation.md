@@ -10,19 +10,30 @@ Simulation is in the PHYSICS TOOLS group of the sidebar, for Administrator and P
 
 ## The page
 
-The page has three tabs (Ctrl+1, Ctrl+2, Ctrl+3; Cmd on a Mac):
+The header carries one main button that follows the tab: **New Study** on Studies, **New Phantom from Selected** on Phantoms
+and **New Simulated Unit** on Simulated Units (Ctrl+N runs it). Its **⋯** menu holds **Reload** (F5) and **Open Cache Folder**.
+The tabs (Ctrl+1 to Ctrl+4; Cmd on a Mac) show how many items each holds; while a study is acquiring, Studies also shows
+"Running 1".
 
-- **Studies:** every simulated study, with its thumbnail, state and date. Type in the filter box to filter by name, phantom,
-  simulated unit or state. Select a study to see its images, key facts and reconstructions in the preview pane. **New Study**
-  (Ctrl+N) makes a study, **Open** (Enter) opens the selected one, **Delete Study** (Delete) deletes it. The **⋯** button
-  (tooltip "More actions") holds **Reconstruct…**, **Export DICOM…**, **Open in DICOM Viewer**, **Duplicate** and **Delete**.
-  F5 reads the list again.
-- **Phantoms:** the built-in synthetic phantoms (read-only) and the ones you saved, each with axial, coronal and sagittal
-  slices. **Edit a Copy** saves your own phantom from a built-in one and its generator parameters; **Open** changes one of
-  yours.
-- **Simulated Units:** the built-in simulated units and your own, with their key parameters and physics defaults. **New
-  Simulated Unit** makes one; **Edit a Copy** (a built-in) or **Edit** (yours) opens its CT parameters and physics defaults. A
-  built-in unit is never changed.
+Every tab has the same filter bar: type to search (Ctrl+F), or click a chip to show only those rows. The numbers on the chips
+count every row. **Clear all** turns the filters off.
+
+- **Studies:** every simulated study, with its thumbnail, state and date. Chips: **Draft**, **Running**, **Complete**,
+  **Failed** and **Raw data not here**. Select a study to see its images, key facts and reconstructions in the preview pane.
+  **Open** (Enter) and **⋯** appear at the end of the selected row and at the foot of the preview pane; **⋯** holds
+  **Reconstruct…**, **Export DICOM…**, **Open in DICOM Viewer**, **Duplicate** (Ctrl+D) and **Delete** (Delete). A thumbnail
+  that is still being drawn shows a grey placeholder.
+- **Phantoms:** the built-in synthetic phantoms (read-only, marked **Built-in**) and the ones you saved, each with axial,
+  coronal and sagittal slices. Chips: **Built-in** and **Mine**. **Edit a Copy** (a built-in) or **Open** (yours; Enter or F2)
+  opens the phantom's generator parameters in a panel beside the list. **New Phantom from Selected** (Ctrl+N or Ctrl+D) saves a
+  new phantom of yours starting from the selected one. Delete your own from the row's **⋯** or with Delete.
+- **Simulated Units:** the built-in simulated units and your own, with their key parameters and physics defaults. Chips:
+  **Built-in**, **Mine** and **Modality**. **Edit a Copy** (a built-in) or **Edit** (yours; Enter or F2) opens its CT
+  parameters and physics defaults in a panel beside the list; **New Simulated Unit** starts from the selected one. A built-in
+  unit is never changed: saving a copy (**Save as Mine**) makes your own.
+
+The edit panel keeps the list in view. **Save** (Ctrl+S) saves and closes it; **Cancel** or Esc closes it and asks first if
+you changed something.
 
 ## Make a study
 
@@ -32,13 +43,18 @@ The page has three tabs (Ctrl+1, Ctrl+2, Ctrl+3; Cmd on a Mac):
 
 ## The study screen
 
-The header is the same in every workspace: **Back to Studies**, the study's name, its state (Draft, Running, Complete,
-Failed or Interrupted), the SIMULATED chip and the recipe line (phantom, simulated unit, kV, mAs, quality; click a part to
-open that part of the set-up). On the right are the Primary button, **Focus Image** (Ctrl+Shift+F; Esc gives the space
-back), the Workspace menu (Ctrl+Shift+L) and **⋯** (Reconstruct…, Open in DICOM Viewer, Rename, Duplicate, Delete).
+The header is the same in every workspace. Top left, **Sim Rad / Studies /** shows where you are: click **Studies** to go
+back to the list. Then the study's name, its state (Draft, Running, Complete, Failed or Interrupted), the SIMULATED chip and
+the recipe line (phantom, simulated unit, kV, mAs, quality; click a part to open that part of the set-up). On the right, in
+order: **⋯** (Reconstruct…, Open in DICOM Viewer, Rename, Duplicate, Delete), the Workspace menu (Ctrl+Shift+L),
+**Focus Image** (Ctrl+Shift+F; Esc gives the space back) and the main button.
 
-The Primary button follows the state: **Acquire** in Draft, none while Running, **Export DICOM…** when Complete, **Retry**
-after a failure and **Acquire Again** after an interruption.
+The main button follows the state and shows its key: **Acquire** (Ctrl+Enter) in Draft, none while Running, **Export
+DICOM…** when Complete, **Retry** after a failure, **Acquire Again** after an interruption and **Reconstruct…** (Ctrl+R) when
+the reconstruction's files are missing but the raw data is here.
+
+The side panel (and the Pipeline workspace's drawer) shows how many reconstructions and ground-truth checks the study has.
+When a ground-truth check fails, the **Ground truth** tab shows "1 failed" in red before you open it.
 
 **Notes** opens a box for what to look for in the study; it is saved as you type.
 
@@ -197,8 +213,11 @@ stage always reads CPU. A stage taken from the stage cache says "from the stage 
 
 | Where | Key | Does |
 |---|---|---|
-| Page | Ctrl+1, Ctrl+2, Ctrl+3 | Studies, Phantoms, Simulated Units |
-| Studies tab | Ctrl+N · Enter · Delete · F5 | New Study · Open · Delete Study · read the list again |
+| Page | Ctrl+1, Ctrl+2, Ctrl+3, Ctrl+4 | Studies, Phantoms, Simulated Units, Scanner |
+| Page | Ctrl+N · Ctrl+D · Ctrl+F · F5 | The header's main button · Duplicate (or New from Selected) · search · read the tab again |
+| Studies tab | Enter · Delete | Open · Delete |
+| Phantoms and Simulated Units | Enter or F2 · Delete | Open or edit · Delete your own |
+| Edit panel | Ctrl+S · Esc | Save · Cancel |
 | Study screen | Ctrl+Enter | Acquire |
 | Study screen | Ctrl+P | Preview Image |
 | Study screen | Ctrl+R | Reconstruct… |

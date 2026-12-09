@@ -215,16 +215,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SMD-08 | 6 | Sim Med | Staged vitals that show what will change | S | todo | |  |
 | SMD-09 | 6 | Sim Med | End-of-run summary with CBT follow-up | M | todo | |  |
 | SMD-10 | 6 | Sim Med | Live view of the Patient Monitor on the console | M | todo | |  |
-| SRD-01 | 6 | Sim Rad | One page header with one Primary per tab | S | todo | |  |
-| SRD-02 | 6 | Sim Rad | One row-action model on all four tabs | S | todo | |  |
-| SRD-03 | 6 | Sim Rad | Filter bar with state chips and tab counts | S | todo | |  |
-| SRD-04 | 6 | Sim Rad | Thumbnails decoded small, visible rows first, with skeletons | S | todo | |  |
-| SRD-05 | 6 | Sim Rad | Edit simulated units and phantoms in a side sheet | M | todo | |  |
-| SRD-06 | 6 | Sim Rad | Study header in the shared order, with the shortcut on the Primary | S | todo | |  |
-| SRD-07 | 6 | Sim Rad | One tab style inside the console | S | todo | |  |
-| SRD-08 | 6 | Sim Rad | GPU-aware estimate and a visible job queue | M | todo | |  |
-| SRD-09 | 6 | Sim Rad | Acquire a series: one parameter swept over several studies | L | todo | |  |
-| SRD-10 | 6 | Sim Rad | Add to CBT from a study | M | todo | |  |
+| SRD-01 | 6 | Sim Rad | One page header with one Primary per tab | S | done | 56f251e5 | PageHeader; Primary follows the tab (New Study, New Phantom from Selected, New Simulated Unit; none on Scanner, its console has Start Exam); ⋯ Open Cache Folder (no Settings link: the header has no route to a Settings section). Preview buttons are Secondary |
+| SRD-02 | 6 | Sim Rad | One row-action model on all four tabs | S | done | 56f251e5 | Toolbar Deletes gone; Open/Edit and ⋯ at the end of the selected row (selection only, not hover); Built-in neutral pill; F2 Edit, Ctrl+D Duplicate / New from Selected on every tab |
+| SRD-03 | 6 | Sim Rad | Filter bar with state chips and tab counts | S | done | 56f251e5 | FilterBar on Studies (state chips + Raw data not here), Phantoms and Units (Built-in, Mine; Units Modality) with counts; tabs show counts and a Running pill. No sort or List/Grid switch (lists are short) |
+| SRD-04 | 6 | Sim Rad | Thumbnails decoded small, visible rows first, with skeletons | S | done | 56f251e5 | Bitmap.DecodeToWidth(96) on the thread pool, newest (top) rows first, skeleton tile while pending |
+| SRD-05 | 6 | Sim Rad | Edit simulated units and phantoms in a side sheet | M | done | 1bc68771 | SideSheetState in place of the preview pane on Phantoms and Units; the dialogs host the same *Fields controls. Not done: "Used by n studies" (no unit/phantom key on studies to count by) and a read-only sheet for built-ins (Edit a Copy opens the copy form, as before) |
+| SRD-06 | 6 | Sim Rad | Study header in the shared order, with the shortcut on the Primary | S | done | 73ca11ac | Order ⋯ · Workspace · Focus Image · Primary; Primary shows its KeyChip (Ctrl+Enter Acquire, Ctrl+R Reconstruct…; Export DICOM has no key); crumbs Sim Rad / Studies / name replace Back to Studies. Workspace stays a menu (not a segmented switch): it carries a description per workspace |
+| SRD-07 | 6 | Sim Rad | One tab style inside the console | S | done | 73ca11ac | Side panel (Ribbon) and drawer (Pipeline) use Tabs.Dense with counts; Ground truth shows a Bad "n failed" pill; verdicts use Pill Ok/Bad/Neutral. Ribbon keeps its Strip tabs as the toolbar |
+| SRD-08 | 6 | Sim Rad | GPU-aware estimate and a visible job queue | M | todo |  | Left: see handoffs.md (uix-sim-rad) |
+| SRD-09 | 6 | Sim Rad | Acquire a series: one parameter swept over several studies | L | todo |  | Left: see handoffs.md (uix-sim-rad) |
+| SRD-10 | 6 | Sim Rad | Add to CBT from a study | M | blocked |  | Needs CBT-10 (Exercise items that open Sim Rad) and CBT side sheets; see handoffs.md (uix-sim-rad) |
 | SWS-01 | 2 | Site Workspace | Edit in place with side sheets | L | todo |  | Not started: needs SideSheet editors for site, unit, contact, document, follow-up, service call (see handoffs.md) |
 | SWS-02 | 2 | Site Workspace | A complete unit page | L | todo |  | Not started: host the EQM unit tabs by reference (see handoffs.md) |
 | SWS-03 | 2 | Site Workspace | Tests run inside the hub | M | doing | 809173da | Part: Start Test on Ctrl+T in the hub header; the testing dialog still opens over EQM (in-hub host and draft strip left) |

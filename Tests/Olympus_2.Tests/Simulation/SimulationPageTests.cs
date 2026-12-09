@@ -197,7 +197,7 @@ public class SimulationPageTests
             Assert.Contains("Fail", view.FindControl<Border>("StateChip")!.Classes);
             Assert.Contains("Info", view.FindControl<Border>("SimulatedChip")!.Classes);
             Assert.Equal(5, view.FindControl<ItemsControl>("RecipeLine")!.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("RecipePart")));
-            Assert.Equal("Retry", view.FindControl<Button>("PrimaryButton")!.Content);
+            Assert.Equal("Retry", view.FindControl<TextBlock>("PrimaryText")!.Text);
             Assert.True(view.FindControl<Border>("StateMessage")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<ToggleButton>("FocusImageButton")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible);
@@ -220,9 +220,9 @@ public class SimulationPageTests
         var window = Show(view);
         try
         {
-            Assert.Equal(SimulationViewModel.Lead, view.FindControl<TextBlock>("PageLead")!.Text);
+            Assert.Equal(SimulationViewModel.Lead, view.FindControl<PageHeader>("PageHeader")!.Lead);
             var tabs = view.FindControl<TabControl>("Tabs")!;
-            Assert.Equal(["Studies", "Phantoms", "Simulated Units", "Scanner"], tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
+            Assert.Equal(4, tabs.Items.OfType<TabItem>().Count());
             Assert.True(view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "StudyList").IsEffectivelyVisible);
 
             page.Studies.SelectedStudy = page.Studies.Studies.Single();

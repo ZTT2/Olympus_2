@@ -116,13 +116,26 @@
 
                 <!-- The drawer under the image: the study's other panels, the same tab as the side panel of the other workspaces -->
                 <Border x:Name="Drawer" Grid.Row="2" Classes="Panel" IsVisible="{Binding Study.ShowsSideColumns}">
-                    <TabControl x:Name="DrawerTabs" Classes="SubTabs Strip" SelectedIndex="{Binding DrawerTab, Mode=TwoWay}">
-                        <TabItem Header="Reconstructions">
+                    <TabControl x:Name="DrawerTabs" Classes="Tabs Dense" SelectedIndex="{Binding DrawerTab, Mode=TwoWay}">
+                        <TabItem>
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Text="Reconstructions" VerticalAlignment="Center" />
+                                    <Border Classes="TabCount"><TextBlock Text="{Binding Study.Reconstructions.Count}" /></Border>
+                                </StackPanel>
+                            </TabItem.Header>
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                 <panels:ReconstructionsPanel x:Name="ReconstructionsPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study}" />
                             </ScrollViewer>
                         </TabItem>
-                        <TabItem Header="Ground truth">
+                        <TabItem>
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Text="Ground truth" VerticalAlignment="Center" />
+                                    <Border Classes="TabCount"><TextBlock Text="{Binding Study.GroundTruth.CheckCount}" /></Border>
+                                    <controls:StatusPill Tone="Bad" Text="{Binding Study.GroundTruth.FailedText}" IsVisible="{Binding Study.GroundTruth.HasFailures}" />
+                                </StackPanel>
+                            </TabItem.Header>
                             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                                 <panels:GroundTruthPanel x:Name="GroundTruthPanel" Margin="{DynamicResource ScrollGutterMargin}" DataContext="{Binding Study.GroundTruth}" />
                             </ScrollViewer>
