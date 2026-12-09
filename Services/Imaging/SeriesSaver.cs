@@ -29,7 +29,14 @@ public sealed record SaveSeriesRequest(
     string? Description,
     string? Notes,
     BlackoutPlan? Blackout,
-    string? AmendmentReason);
+    string? AmendmentReason)
+{
+    /// <summary>
+    /// Olympus made the image itself from a camera picture (a phone photo, <see cref="PhonePhoto"/>): it has no burned-in
+    /// annotation from a modality, so the black-out check that DICOM secondary captures get does not apply.
+    /// </summary>
+    public bool MadeByOlympus { get; init; }
+}
 
 /// <summary>A saved series: its id, file count, bytes written and the fields the leftover check removed.</summary>
 public sealed record SaveSeriesResult(int SeriesId, int Files, long Bytes, IReadOnlyList<string> LeftoverHits);
@@ -136,7 +143,7 @@ public static class SeriesSaver
         if (!SeriesKinds.IsKnown(r.Kind)) throw new ArgumentException($"Unknown series kind: {r.Kind}", nameof(r));
         if (string.IsNullOrWhiteSpace(r.ScanSetting)) throw new ArgumentException("Enter a scan setting.", nameof(r));
         if (r.Series.Slices.Count == 0) throw new ArgumentException("The series has no images.", nameof(r));
-        if (r.Blackout is null && r.Series.Slices.Any(DicomBlackout.RequiresBlackout)) throw new InvalidOperationException(BlackoutMissing);
+        if (r.Blackout is null && !r.MadeByOlympus && r.Series.Slices.Any(DicomBlackout.RequiresBlackout)) throw new InvalidOperationException(BlackoutMissing);
         var hash = DicomAnonymiser.SourceUidHash(r.Series.SeriesUid);
         if (ImageSeriesManager.FindBySourceHash(r.UnitId, hash) is { } existing)
             throw new InvalidOperationException($"Already saved to {UnitText(r.UnitId)} on {existing.CreatedAt.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture)}.");

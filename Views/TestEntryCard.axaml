@@ -320,7 +320,7 @@
                 </Border>
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AppliesNotice}"
                            IsVisible="{Binding AppliesNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBox PlaceholderText="Notes for this test (shown on the report)" AcceptsReturn="True" IsVisible="{Binding ShowNotes}"
+                <TextBox Classes="VoiceNotes" PlaceholderText="Notes for this test (shown on the report)" AcceptsReturn="True" IsVisible="{Binding ShowNotes}"
                          TextWrapping="Wrap" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
             </StackPanel>
         </Border>

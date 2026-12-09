@@ -89,6 +89,8 @@ public partial class TestSessionEditorViewModel
         CrashHandler.UnregisterDraftSaver(this);
         IsClosed = true;
         FocusedReadings.Clear(this);
+        ClosePhone();
+        CloseVoice();
         ReleaseWalkthroughImages();
         CloseReportPreview();
     }

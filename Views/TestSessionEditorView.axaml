@@ -56,9 +56,52 @@
             <!-- This test changed on another computer while open (3b W6) -->
             <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
             <!-- The protocol line; on an amended signed test, Compare with Signed Version at its right -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <!-- At its right: voice entry (hold the microphone, or Ctrl+Space, for the box last clicked) and Phone (the phone companion) -->
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                 <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ProtocolText}"
                            ToolTip.Tip="{Binding ProtocolFile}" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center"
+                            IsVisible="{Binding HasVoiceStatus}">
+                    <ProgressBar Classes="SessionProgress" Maximum="1" Value="{Binding VoiceDownloadProgress}" IsVisible="{Binding IsDownloadingVoiceModel}" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="{DynamicResource DialogWidthMd}"
+                               Text="{Binding VoiceStatus}" ToolTip.Tip="{Binding VoiceStatus}" />
+                    <Button Classes="Ghost" Content="Stop download" IsVisible="{Binding IsDownloadingVoiceModel}" Command="{Binding CancelVoiceDownloadCommand}" />
+                </StackPanel>
+                <Button Grid.Column="3" Name="VoiceButton" Classes="Ghost IconButton" Classes.Active="{Binding IsListening}" Focusable="False"
+                        IsVisible="{Binding CanUseVoice}" ToolTip.Tip="{Binding VoiceTipText}" AutomationProperties.Name="Voice entry">
+                    <LucideIcon Kind="Mic" />
+                </Button>
+                <Button Grid.Column="4" Name="PhoneButton" Classes="Ghost" IsVisible="{Binding CanUsePhone}"
+                        ToolTip.Tip="Enter readings and take photos from a phone on the same network">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Smartphone" />
+                        <TextBlock Text="Phone" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                            <Border Classes="DropdownSurface" Width="{DynamicResource InspectorWidth}">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="PanelTitle" Text="Phone companion" />
+                                    <TextBlock Classes="Secondary" TextWrapping="Wrap" IsVisible="{Binding !IsPhoneOn}"
+                                               Text="A page on this network for a phone beside the unit: type readings into this test and take photos for its Images tab. Stops when this dialog closes." />
+                                    <StackPanel Classes="StackSm" IsVisible="{Binding IsPhoneOn}">
+                                        <Image Source="{Binding PhoneQr}" Width="{DynamicResource PhotoSize}" Height="{DynamicResource PhotoSize}"
+                                               HorizontalAlignment="Center" IsVisible="{Binding PhoneQr, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <TextBlock Classes="FieldLabel" Text="Address" />
+                                        <SelectableTextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding PhoneAddress}" />
+                                        <TextBlock Classes="FieldLabel" Text="Code (good for one phone)" />
+                                        <TextBlock FontSize="32" FontWeight="SemiBold" LetterSpacing="6" Text="{Binding PhoneCode}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PhoneStatus}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
+                                        <Button Classes="Primary" Content="Start" Command="{Binding StartPhoneCommand}" IsVisible="{Binding !IsPhoneOn}" />
+                                        <Button Classes="Outline" Content="Stop" Command="{Binding StopPhoneCommand}" IsVisible="{Binding IsPhoneOn}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
                 <Button Grid.Column="1" Classes="Ghost" IsVisible="{Binding CanCompareVersions}" Command="{Binding CompareVersionsCommand}"
                         ToolTip.Tip="What the amendments changed since this test was signed: each reading, result and note, before and after">
                     <StackPanel Classes="ButtonContent">
@@ -490,7 +533,7 @@
                                 </ItemsControl>
                             </StackPanel>
 
-                            <TextBox shadUi:ControlAssist.Label="Session notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                            <TextBox Classes="VoiceNotes" shadUi:ControlAssist.Label="Session notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                                      PlaceholderText="Findings, recommendations or anything the client should know"
                                      IsReadOnly="{Binding IsReadOnly}" Text="{Binding SessionNotes}" />
                             <Panel HorizontalAlignment="Left" IsVisible="{Binding ShowSessionFindingPicker}">
