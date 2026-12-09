@@ -15,7 +15,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>A unit in the QC list, with how many of its checks are due or missed today.</summary>
-public sealed class QcUnitRow
+public sealed class QcUnitRow : ObservableObject
 {
     public QcUnitRow(Units unit, int due, int missed, int failed)
     {
@@ -26,9 +26,18 @@ public sealed class QcUnitRow
     }
 
     public Units Unit { get; }
-    public int Due { get; }
-    public int Missed { get; }
-    public int Failed { get; }
+    public int Due { get; private set; }
+    public int Missed { get; private set; }
+    public int Failed { get; private set; }
+
+    /// <summary>The unit's counts after a write to one of its checks (QC-08): the row is kept, so the selection and the details bar stay.</summary>
+    internal void SetCounts(int due, int missed, int failed)
+    {
+        Due = due;
+        Missed = missed;
+        Failed = failed;
+        OnPropertyChanged(string.Empty);
+    }
     public string Label => $"{ExportService.UnitLabel(Unit)} · {Unit.Modality}";
     public string Detail => string.Join(" · ", new[] { Unit.Room is { Length: > 0 } r ? $"Room {r}" : null, Unit.SerialNumber is { Length: > 0 } s ? $"S/N {s}" : null }.Where(x => x is not null));
     public string StatusText => (Due, Missed, Failed) switch
@@ -55,7 +64,19 @@ public partial class QcCheckRow : ObservableObject
         Item = item;
     }
 
-    public QcDueItem Item { get; }
+    public QcDueItem Item { get; private set; }
+
+    /// <summary>
+    /// The check's standing after a write to its unit (QC-08): the row is kept, so the value box keeps the focus and the
+    /// detail pane its scroll. Every binding of the row is told (an empty property name).
+    /// </summary>
+    internal void Update(QcDueItem item, bool outOfLimit)
+    {
+        Item = item;
+        IsOutOfLimit = outOfLimit;
+        OnPropertyChanged(string.Empty);
+    }
+
     public QcCheck Check => Item.Check;
     public string Name => Check.Name;
     public string FrequencyText => Check.Frequency;
@@ -100,8 +121,21 @@ public partial class QcCheckRow : ObservableObject
     public string LastRecordedText => Item.LastPerformed is { } d ? d.ToIsoDay() : "Never recorded";
 
     /// <summary>The value to record (blank records the check as performed without a number).</summary>
-    [ObservableProperty] private string? _value;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(LiveResult), nameof(LiveTone), nameof(HasLiveResult))]
+    private string? _value;
 
+    /// <summary>
+    /// What the value typed so far would record as (QC-04's live pill): "Pass" or "Outside range" for a judged check,
+    /// "Logged" for one with no range; null while the box is empty or not a number.
+    /// </summary>
+    public string? LiveResult => QcWords.LiveResult(Check, Value);
+
+    /// <summary>The live pill's tone (S5): Ok, Bad or Neutral.</summary>
+    public string LiveTone => QcWords.LiveTone(Check, Value);
+
+    public bool HasLiveResult => LiveResult is not null;
+
+    /// <summary>Records the typed value (Enter in the value box).</summary>
     [RelayCommand]
     private void Record() => _owner.RecordCheck(this);
 }
@@ -236,7 +270,7 @@ public partial class QualityControlViewModel : PageViewModel
             {
                 TakeSiteRead(loaded);   // first: a selection the row reset triggers must not see the previous read
                 Units.ReplaceAll(loaded.Units.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
-                SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit";
+                ApplySiteTotals();
                 ApplyGridData(loaded);
                 SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
                 OpenPendingUnit();
@@ -273,13 +307,7 @@ public partial class QualityControlViewModel : PageViewModel
 
         // Out of limit (Q18): the unit's active checks done in their current period whose latest record of it failed.
         var byCheck = standing.Records.ToLookup(r => r.CheckId);
-        var rows = units.Select(unit =>
-        {
-            var id = unit.id!.Value;
-            var items = standing.Items[id];
-            return new QcUnitData(unit, items, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed),
-                items.Count(i => QcStanding.IsOutOfLimit(i, byCheck[i.Check.Id ?? 0], day)));
-        }).ToList();
+        var rows = units.Select(unit => UnitData(unit, standing.Items[unit.id!.Value], byCheck, day)).ToList();
 
         // The grid's records: the site's units' records in its four weeks.
         var site = ids.ToHashSet();
@@ -360,40 +388,6 @@ public partial class QualityControlViewModel : PageViewModel
         {
             IsHighlighted = SelectedDay is { } day && r.Performed.Date == day.Date
         })));
-    }
-
-    /// <summary>Records a check for today with the value typed in its row.</summary>
-    internal void RecordCheck(QcCheckRow row)
-    {
-        if (!CanRecord || row.Check.Id is not { } id) return;
-        double? value = null;
-        if (!string.IsNullOrWhiteSpace(row.Value))
-        {
-            if (!Olympus_2.Models.Dosimetry.DoseWorksheet.TryNumber(row.Value.Trim(), out var v))
-            {
-                NotifyUser("QC", $"'{row.Value}' is not a number.", false);
-                return;
-            }
-
-            value = v;
-        }
-        else if (row.Check.HasLimits)
-        {
-            NotifyUser("QC", $"Enter the value for {row.Name} ({row.LimitText}).", false);
-            return;
-        }
-
-        QcRecord? record = null;
-        if (!Try("QC", () => record = QualityControl.Record(id, DateTime.Today, value, GlobalConfig.currentUser?.DisplayName),
-                failure: "Could not record the check.")) return;
-
-        LinkWaterScan(id, record!.Id);
-        var outOfLimit = record.Status == QualityControl.Fail;
-        var review = record.IsAwaitingReview ? " It waits for your medical physicist's review." : string.Empty;
-        NotifyUser("QC", outOfLimit
-            ? $"{row.Name}: {value} is outside {row.LimitText}. Recorded as out of limit.{review}"
-            : $"{row.Name} recorded.{review}", !outOfLimit);
-        LoadUnits();
     }
 
     /// <summary>Adds the starting checklist for the unit's modality (limits from the ACR QC manuals where set).</summary>

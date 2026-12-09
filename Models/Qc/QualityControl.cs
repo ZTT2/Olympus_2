@@ -453,12 +453,17 @@ public static class QualityControl
             $"SELECT {CheckColumns} FROM QcChecks WHERE UnitID IN ({units}) AND Active = 1 ORDER BY UnitID, Frequency DESC, Name COLLATE NOCASE",
             ReadCheck);
         // A record counts for its check (the due rules) and for its unit (the grid, out of limit): both are read when asked.
-        var unitArm = withUnitRecords ? $"UnitID IN ({units}) OR " : "";
+        // The QC page's read (with the units' records) also takes each technologist record's review state, as History
+        // does, so the day grid can mark the values waiting for review (DQC-06).
+        var unitArm = withUnitRecords ? $"q.UnitID IN ({units}) OR " : "";
+        var review = withUnitRecords
+            ? ", COALESCE(r.Decision, q.ReviewState), r.Note FROM QcRecords q LEFT JOIN QcRecordReviews r ON r.ID = (SELECT MAX(x.ID) FROM QcRecordReviews x WHERE x.RecordID = q.ID)"
+            : " FROM QcRecords q";
         var records = Db.Query(connection, $"""
-                                            SELECT {RecordColumns} FROM QcRecords
-                                            WHERE PerformedDate >= $from
-                                              AND ({unitArm}CheckID IN (SELECT ID FROM QcChecks WHERE UnitID IN ({units})))
-                                            ORDER BY PerformedDate, ID
+                                            SELECT q.ID, q.CheckID, q.UnitID, q.PerformedDate, q.PerformedBy, q.ResultValue, q.Status, q.Notes{review}
+                                            WHERE q.PerformedDate >= $from
+                                              AND ({unitArm}q.CheckID IN (SELECT ID FROM QcChecks WHERE UnitID IN ({units})))
+                                            ORDER BY q.PerformedDate, q.ID
                                             """,
             ReadRecord, ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         var last = Db.Query(connection, $"""

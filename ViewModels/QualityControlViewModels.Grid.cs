@@ -161,10 +161,6 @@ public partial class QualityControlViewModel
     private void ApplyGridData(QcSiteData loaded)
     {
         GridToday = loaded.Today;
-        SiteDue = Units.Sum(u => u.Due);
-        SiteMissed = Units.Sum(u => u.Missed);
-        SiteFailed = Units.Sum(u => u.Failed);
-
         var keep = SelectedUnitChoice?.Unit?.Unit.id;   // read here: Retry runs the load again later
         _replacingChoices = true;
         try

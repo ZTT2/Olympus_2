@@ -54,10 +54,10 @@ public partial class QualityControlViewModel
     internal void ReviewRecord(QcHistoryRow row, string decision)
     {
         if (!row.CanReview) return;
+        var unitId = row.Record.UnitId;
         if (decision == QualityControl.Reviewed)
         {
-            if (Try("QC", () => QualityControl.Review(row.Record.Id, decision, null, System.DateTime.Now), "Record reviewed", "Could not review the record."))
-                LoadUnits();
+            _ = MarkReviewedAsync(row.Record.Id, unitId);
             return;
         }
 
@@ -69,12 +69,26 @@ public partial class QualityControlViewModel
         Dialog.CreateDialog(new DecisionNoteViewModel(Dialog, "Reject QC Record", "The technologist's value stays in the history, marked Rejected.",
                 $"{row.Record.Performed.ToIsoDay()} · {row.Record.Value?.ToString() ?? "no value"} · {row.Record.PerformedBy}", "Reject",
                 "Could not reject the record.", note => QualityControl.Review(row.Record.Id, decision, note, System.DateTime.Now)))
-            .WithSuccessCallback(_ =>
+            .WithSuccessCallback(closed =>
             {
                 NotifyUser("QC", "Record rejected");
-                LoadUnits();
+                _ = RefreshUnitAsync(unitId);
             })
             .Dismissible()
             .Show();
     }
+
+    /// <summary>Mark Reviewed: the review is written off the UI thread, then only the record's unit is read again (QC-08).</summary>
+    private async System.Threading.Tasks.Task MarkReviewedAsync(int recordId, int unitId)
+    {
+        if (await TryAsync("QC", () => Loader.Heavy(() =>
+            {
+                QualityControl.Review(recordId, QualityControl.Reviewed, null, System.DateTime.Now);
+                return true;
+            }), "Record reviewed", "Could not review the record."))
+            await RefreshUnitAsync(unitId);
+    }
+
+    /// <summary>The page's words: the physicist's terms, or the Daily QC page's plain words for a site technologist (DQC-05).</summary>
+    public QcWords Words => QcWords.For(IsTechnologist);
 }
