@@ -152,20 +152,20 @@ public class LeaveGuardTests
     }
 
     [AvaloniaFact]
-    public void Boards_opened_after_the_answer_can_still_open_a_unit_in_Equipment_Manager()
+    public void A_week_asked_for_from_another_page_opens_on_Boards_after_the_answer()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
         var (_, home, page) = SignedInOnAGuardedPage(name => name == ApplicationPageNames.Boards ? new BoardsViewModel() : null);
 
-        home.GoToBoardsCommand.Execute(null);
+        Olympus_2.Services.BoardsNavigator.OpenWeek(new DateTime(2027, 3, 10));   // a Wednesday
         Assert.Same(page, home.CurrentView);
         page.Settle();
 
         var boards = Assert.IsType<BoardsViewModel>(home.CurrentView);
-        Assert.NotNull(boards.OpenUnit);
-        boards.OpenUnit(new Units());
-        Assert.Equal(ApplicationPageNames.EquipmentManager, home.CurrentPageName);
+        Assert.Equal(ApplicationPageNames.Boards, home.CurrentPageName);
+        Assert.Equal(new DateTime(2027, 3, 8), boards.WeekStart);
+        Assert.True(boards.IsWeekStripOpen);
         home.Jobs.Dispose();
         GlobalConfig.currentUser = null;
     }

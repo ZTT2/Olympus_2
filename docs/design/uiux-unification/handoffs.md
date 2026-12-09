@@ -105,3 +105,13 @@ Traps: tests were not run on this branch (lead runs tools/Run-Tests.ps1); `Follo
 - Left: DSH-15, DSH-19 (keyboard parity across tiles and chart cards).
 - Boards side (DSH-13/14/15, not in this worktree): add **Plan Week** and **Workload** to Boards; accept "open week N" from the Dashboard's 12-week horizon; open the task side sheet when a task is clicked in the Dashboard's This week strip; move the schedule/billing exports to their home. Then delete the leftover task-editing code in the Dashboard VM (`DashboardViewModel.Planning.cs`, `.Worklist.cs`, `.Exports.cs`, and add/edit/approve task commands) once Boards owns it.
 - Trap: the WIP save d6bdddbe was made after a D: drive dropout; 3324872d is the first build-verified commit.
+
+## uix-boards (Boards, BRD-01..10)
+
+Stopped at a green commit to save tokens (tests not run this pass, by Zack's instruction; they compile). State per item is in items.md.
+
+**Entry points for other pages (the Dashboard calls these; `Services/BoardsNavigator.cs`):** `BoardsNavigator.OpenWeek(DateTime day)` (Boards on that week, week strip opened), `BoardsNavigator.PlanWeek(DateTime? day = null)` (Plan Week dialog on that week, else next week), `BoardsNavigator.OpenTask(int taskId)` (the task in the Boards side sheet, on its board), or `BoardsNavigator.Open(BoardsRequest)`. Hide the link while `BoardsNavigator.IsAvailable` is false. The shell wires it in `HomeViewModel` (`OpenBoards` -> `BoardsViewModel.Show(request)`).
+
+**Done:** BRD-01 header (PageHeader: board picker, Plan Week, More menu, New task; view tabs only), BRD-05 task editor in a side sheet (`BoardsViewModel.Sheet.cs`, `Views/TaskEditorFields.axaml` shared with the `TaskEditorView` dialog other pages still use), BRD-04 part (sheet's Open in Site Workspace; pipeline cards open the hub), BRD-07 part (200 ms filter debounce in `BoardsViewModel.Filter.cs`; archive in a virtualising ListBox).
+
+**Not started / next:** BRD-02 task kinds (needs a `Kind` column on CalendarTasks + sync schema; L), then BRD-03 tray, BRD-04 kind actions and the hub's "From Boards" band, BRD-06 swimlanes (`Controls/BoardView`), BRD-08 optimistic moves (`MoveCard` writes on the UI thread then `TasksChanged` reloads everything), BRD-09 card anatomy/skeletons (column type is already hidden when it equals the name), BRD-10 two-week lane (extend `WeekDays`/`LoadWeek`). Tab count badges for BRD-01. Run the BoardsPage/BoardsPlanning/LeaveGuard tests before merging.
