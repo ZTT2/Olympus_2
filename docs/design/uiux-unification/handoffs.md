@@ -72,3 +72,14 @@ Stopped at a green commit (6bfdb987) to keep context. State per item is in items
 - QC-10 rest: the lens's chips on the hub's floor plan; QC-03 rest: the Awaiting review count in the sidebar (shell file, coordinate) and Undo (needs an inverse of `ReviewAll`).
 
 **Traps:** the hosted view's window-level Escape handler (`QualityControlView.axaml.cs`) is why the hub binds `QcContent` (null on other tabs): keep the view out of the tree when hidden. The site cards (`SiteCards`, `OpenSiteCommand`) still exist in the view model (tests use them) but are no longer drawn; their tallies now come from the lens read. `ListContextMenuPageTests.Units_and_test_results_menus...` fails on this branch already (EQM register replaced its site cards in wave 2), not from QC.
+
+## uix-follow-ups (Follow-ups, FUP-01..10)
+
+Done in 1a9b7bde plus the build fix commit: header, one filter bar, sortable table, one side sheet with one Save, Site Workspace hand-off, bulk actions, Open Failed Test, row patching, debounced search and virtualised timeline, insights strip.
+
+Left:
+- **FUP-07 rest:** start the retest from the follow-up itself (today Open Failed Test lands on the hub Tests tab, where Retest Failed runs) and offer the retest on the Boards plan. Next step: `FollowUpViewModels.Sheet.cs` hand-off section (~line 285).
+- **FUP-08 rest:** rows are patched in place, but the saves and bulk writes still run on the UI thread. Move them to `Task.Run`/`AttemptAsync` and patch the row back on the UI thread.
+- **Group by site:** the old grouping did not come across to the new table; add it as a FilterBar view option.
+- **Export list:** the old export of the visible list is not on the new page yet; put it in the page header overflow.
+Traps: tests were not run on this branch (lead runs tools/Run-Tests.ps1); `FollowUpsRedesignTests.cs` was rewritten in the WIP commit and may need fixes.

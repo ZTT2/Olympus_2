@@ -40,7 +40,7 @@ public partial class FollowUpsViewModel
     /// *Log Service Call*: opens the service call editor for the follow-up's unit with this follow-up ticked under "Follow-ups
     /// this call fixes". A call saved closed offers Book retest.
     /// </summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanLogServiceCall))]
     private void LogServiceCall()
     {
         if (!CanLogServiceCall || Selected is not { Unit: { } unit } row) return;

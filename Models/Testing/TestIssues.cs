@@ -316,6 +316,68 @@ public static class TestIssues
         transaction.Commit();
     }
 
+    /// <summary>The issues with these ids (open or resolved), for patching rows after a write (FUP-08).</summary>
+    public static List<TestIssue> GetByIds(IEnumerable<int> issueIds)
+    {
+        var ids = issueIds.Distinct().ToList();
+        if (ids.Count == 0) return new List<TestIssue>();
+        var list = string.Join(",", ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
+        return Db.Query($"""
+                         SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID), i.ServiceCallID, {ResponseColumns}
+                         FROM TestIssues i
+                         LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
+                         LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
+                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL) AND i.ID IN ({list})
+                         ORDER BY i.OpenedDate, i.ID
+                         """, Read);
+    }
+
+    /// <summary>
+    /// <see cref="Update"/> for several issues in one write (the Follow-ups bulk actions, FUP-06): each gets its own severity,
+    /// responsible and date told, with its audit rows. Refused as a whole when one issue no longer exists.
+    /// </summary>
+    public static void UpdateMany(IReadOnlyList<(int Id, string Severity, string? Responsible, DateTime? NotifiedDate)> changes)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (changes.FirstOrDefault(c => !Severities.Contains(c.Severity)) is { Severity: not null } bad)
+            throw new ArgumentException($"Unknown severity '{bad.Severity}'.", nameof(changes));
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        foreach (var (id, severity, responsible, notifiedDate) in changes)
+        {
+            var before = Db.Query(transaction, $"SELECT {Columns} FROM TestIssues WHERE ID = $id", Read, ("$id", id));
+            if (before.Count == 0) throw new InvalidOperationException("One of those follow-ups no longer exists.");
+            var old = before[0];
+            var who = responsible.NullIfBlank();
+            Db.Execute(transaction, "UPDATE TestIssues SET Severity = $sev, Responsible = $who, NotifiedDate = $notified WHERE ID = $id",
+                ("$sev", severity), ("$who", who), ("$notified", notifiedDate), ("$id", id));
+            AuditTrail.RecordChanges(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
+            {
+                ("Severity", old.Severity, severity),
+                ("Responsible", old.Responsible, who),
+                ("NotifiedDate", old.NotifiedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    notifiedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            });
+        }
+
+        transaction.Commit();
+    }
+
+    /// <summary>Opens a resolved issue again (the Undo of Resolve, FUP-05): clears the resolution date and text, audited.</summary>
+    public static void Reopen(int issueId)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var resolved = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestIssues WHERE ID = $id AND ResolvedDate IS NOT NULL", ("$id", issueId));
+        if (resolved == 0) throw new InvalidOperationException("That follow-up is already open or no longer exists.");
+        Db.Execute(transaction, "UPDATE TestIssues SET ResolvedDate = NULL, Resolution = NULL WHERE ID = $id", ("$id", issueId));
+        AuditTrail.Record(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed,
+            "ResolvedDate", "resolved", null, DateTime.UtcNow);
+        transaction.Commit();
+    }
+
     /// <summary>
     /// Links the issues of a failed session that have no retest yet (resolved ones too) to the retest that re-measured them, with one audit row per issue. Refused
     /// when the retest is of another unit. Returns how many issues were linked.

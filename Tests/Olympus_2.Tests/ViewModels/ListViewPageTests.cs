@@ -88,9 +88,9 @@ public class ListViewPageTests : IDisposable
         TestUsers.SignInAsAdmin(db);
         RoundTrip(() => new FollowUpsViewModel(), page =>
         {
-            page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Escalated));
+            page.Filters.Chip(FollowUpsViewModel.EscalatedChip)!.IsActive = true;
             page.FilterText = "CT";
-            page.IsTimeline = true;
+            page.Filters.ViewMode = FollowUpsViewModel.TimelineMode;
             page.ShowResolved = false;
         }, new ListViewState().With("Folder", "site:999").With("View", "Gallery"));
     }
@@ -222,17 +222,17 @@ public class ListViewPageTests : IDisposable
         Assert.False(home.ListViews.HasViews);
         Assert.False(home.ListViews.SaveViewCommand.CanExecute(null));
 
-        page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Escalated));
+        page.Filters.Chip(FollowUpsViewModel.EscalatedChip)!.IsActive = true;
         page.FilterText = "CT";
         home.ListViews.NewName = "Escalated CT";
         home.ListViews.SaveViewCommand.Execute(null);
         Assert.Equal("Escalated CT", Assert.Single(home.ListViews.Views).Name);
         Assert.Equal(string.Empty, home.ListViews.NewName);
 
-        page.SelectFolderCommand.Execute(page.Folders[0]);
+        page.Filters.ClearAll();
         page.FilterText = string.Empty;
         home.ListViews.Views[0].Apply.Execute("Escalated CT");
-        Assert.Equal(FollowUpFolder.Escalated, page.Folder.Key);
+        Assert.True(page.Filters.IsOn(FollowUpsViewModel.EscalatedChip));
         Assert.Equal("CT", page.FilterText);
 
         home.ListViews.Views[0].Delete.Execute("Escalated CT");

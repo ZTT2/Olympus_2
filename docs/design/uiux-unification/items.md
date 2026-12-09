@@ -145,16 +145,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | EQM-08 | 2 | Equipment Manager | One footer order for the testing screen | S | done | 2092749a | Footer: status, keys, message + Close, Export PDF, Save Draft, Complete (Export PDF not moved to a header overflow) |
 | EQM-09 | 2 | Equipment Manager | Status as one pill with a word | S | done | 2092749a | UnitStatusWord: one pill word + tone in the register's Status column; the older unit header shows one StatusPill instead of four badges |
 | EQM-10 | 2 | Equipment Manager | Ctrl+N means one thing per page | S | done | 2092749a | Ctrl+N only Add Unit; Reports/Service Log/Components tabs lost Ctrl+N; KnownPageClashes line removed |
-| FUP-01 | 3 | Follow-ups | Page header with scope chip and one primary | S | todo | |  |
-| FUP-02 | 3 | Follow-ups | One filter bar instead of three filter systems | M | todo | |  |
-| FUP-03 | 3 | Follow-ups | A sortable table in the shared list style | M | todo | |  |
-| FUP-04 | 3 | Follow-ups | Rows open in the Site Workspace, with the same sheet | M | todo | |  |
-| FUP-05 | 3 | Follow-ups | One side sheet with one Save | M | todo | |  |
-| FUP-06 | 3 | Follow-ups | Select several and act once | M | todo | |  |
-| FUP-07 | 3 | Follow-ups | Start the retest from the follow-up | S | todo | |  |
-| FUP-08 | 3 | Follow-ups | Patch the row instead of reloading everything | M | todo | |  |
-| FUP-09 | 3 | Follow-ups | Debounced search and virtualised timeline | S | todo | |  |
-| FUP-10 | 3 | Follow-ups | Insights as a one-line strip, charts left to the Dashboard | S | todo | |  |
+| FUP-01 | 3 | Follow-ups | Page header with scope chip and one primary | S | done | 1a9b7bde |  |
+| FUP-02 | 3 | Follow-ups | One filter bar instead of three filter systems | M | done | 1a9b7bde | Group by site and Export list not carried over to the filter bar yet, see handoffs.md |
+| FUP-03 | 3 | Follow-ups | A sortable table in the shared list style | M | done | 1a9b7bde |  |
+| FUP-04 | 3 | Follow-ups | Rows open in the Site Workspace, with the same sheet | M | done | 1a9b7bde |  |
+| FUP-05 | 3 | Follow-ups | One side sheet with one Save | M | done | 1a9b7bde |  |
+| FUP-06 | 3 | Follow-ups | Select several and act once | M | done | 1a9b7bde |  |
+| FUP-07 | 3 | Follow-ups | Start the retest from the follow-up | S | done | 1a9b7bde | Open Failed Test hands off to the hub Tests tab (Retest Failed there); retest from the row and Boards plan left, see handoffs.md |
+| FUP-08 | 3 | Follow-ups | Patch the row instead of reloading everything | M | done | 1a9b7bde | Rows patched in place after edits; the writes still run on the UI thread, see handoffs.md |
+| FUP-09 | 3 | Follow-ups | Debounced search and virtualised timeline | S | done | 1a9b7bde |  |
+| FUP-10 | 3 | Follow-ups | Insights as a one-line strip, charts left to the Dashboard | S | done | 1a9b7bde |  |
 | QC-01 | 3 | QC | A cross-site QC list as the page | L | done | 6bfdb987 | Lens replaces the site cards (QcLensView); Enter/double-click hands off to the hub QC tab, row menu Show Floor Plan Here; without the hub (technologist, tests) a row opens the site here; page is IKeptPage |
 | QC-02 | 3 | QC | A QC tab in the Site Workspace | L | done | 6bfdb987 | Hub QC tab (site and unit) hosts QualityControlViewModel.ForSite: band, overview, floor plan, details bar, Record and checklist set-up; hub edits: enum value, two tab entries, ShowTab case, a ContentControl (SiteWorkspaceViewModel.Qc.cs); no count on the tab yet |
 | QC-03 | 3 | QC | An Awaiting review queue across sites | M | done | 6bfdb987 | Awaiting review tab with tab count, tick + Mark Reviewed / Reject… (one note) via QualityControl.ReviewAll; no undo (needs an inverse review op); sidebar badge not added |

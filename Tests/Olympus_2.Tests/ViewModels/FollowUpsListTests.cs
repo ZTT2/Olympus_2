@@ -7,7 +7,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.ViewModels;
 
-/// <summary>The Follow-ups list: the filter, its "no match" state and the status badge class.</summary>
+/// <summary>The Follow-ups list: the filter, its "no match" state and the status tone.</summary>
 public class FollowUpsListTests
 {
     /// <summary>Opens one Major follow-up (one failed result) at a new site.</summary>
@@ -20,6 +20,13 @@ public class FollowUpsListTests
         return TestIssues.Get(includeResolved: true).First(i => i.SessionId == session.Id);
     }
 
+    /// <summary>Types into the filter bar's search and applies it at once (no 200 ms pause in a test).</summary>
+    private static void Type(FollowUpsViewModel page, string text)
+    {
+        page.Filters.SearchText = text;
+        page.Filters.CommitSearch();
+    }
+
     [AvaloniaFact]
     public void Filter_narrows_the_list_ignores_case_and_clears_back_to_the_full_list()
     {
@@ -29,17 +36,17 @@ public class FollowUpsListTests
         var page = new FollowUpsViewModel();
         Assert.Equal(2, page.Items.Count);
 
-        page.FilterText = "aLPHA";
+        Type(page, "aLPHA");
 
         Assert.Equal(alpha.Id, page.Items.Single().Issue.Id);
-        Assert.True(page.IsFiltering);
+        Assert.True(page.Filters.HasActiveFilters);
         Assert.False(page.HasNoItems);
         Assert.False(page.NoMatches);
 
         page.ClearFilterCommand.Execute(null);
 
-        Assert.Equal(string.Empty, page.FilterText);
-        Assert.False(page.IsFiltering);
+        Assert.Equal(string.Empty, page.Filters.SearchText);
+        Assert.False(page.Filters.HasActiveFilters);
         Assert.Equal(2, page.Items.Count);
     }
 
@@ -54,7 +61,7 @@ public class FollowUpsListTests
         page.Resolution = "Collimator recalibrated";
         page.Severity = TestIssues.Critical;
 
-        page.FilterText = "alpha";
+        Type(page, "alpha");
 
         Assert.Equal(alpha.Id, page.Selected?.Issue.Id);
         Assert.Equal("Collimator recalibrated", page.Resolution);
@@ -69,7 +76,7 @@ public class FollowUpsListTests
         var page = new FollowUpsViewModel();
         Assert.False(page.NoMatches);
 
-        page.FilterText = "zzz-nothing";
+        Type(page, "zzz-nothing");
 
         Assert.Empty(page.Items);
         Assert.True(page.NoMatches);
@@ -88,25 +95,25 @@ public class FollowUpsListTests
         Assert.True(page.HasNoItems);
         Assert.False(page.NoMatches);
 
-        page.FilterText = "anything";
+        Type(page, "anything");
         Assert.True(page.HasNoItems);
         Assert.False(page.NoMatches);
     }
 
     [AvaloniaFact]
-    public void Status_badge_class_is_neutral_when_open_and_pass_when_resolved()
+    public void Status_tone_is_info_when_open_and_ok_when_resolved()
     {
         using var db = TestDatabase.Create();
         var issue = OpenIssueAt(db, "Alpha Hospital", "SN-A");
         var open = new FollowUpsViewModel().Items.Single();
-        Assert.Equal(StatusBadgeCell.Neutral, open.StatusBadgeClass);
+        Assert.Equal(StatusBadgeCell.Info, open.StatusTone);
 
         TestIssues.Resolve(issue.Id, "Fixed by service", DateTime.UtcNow);
         var page = new FollowUpsViewModel();
-        page.SelectFolderCommand.Execute(page.Folders.Single(f => f.Key == FollowUpFolder.Resolved));
+        page.Filters.Chip(FollowUpsViewModel.ResolvedChip)!.IsActive = true;
         var resolved = page.Items.Single(i => i.Issue.Id == issue.Id);
 
         Assert.Equal("Resolved", resolved.Status);
-        Assert.Equal(StatusBadgeCell.Pass, resolved.StatusBadgeClass);
+        Assert.Equal(StatusBadgeCell.Ok, resolved.StatusTone);
     }
 }

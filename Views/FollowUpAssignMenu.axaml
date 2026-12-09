@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:FollowUpsViewModel"
+             x:Class="Olympus_2.Views.FollowUpAssignMenu">
+    <!-- The bulk bar's Assign flyout (FUP-06): a recent name, or a typed one, made responsible for every selected follow-up -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource ComboMinWidth}">
+        <TextBlock Classes="SectionLabel" Text="RESPONSIBLE" />
+        <ItemsControl ItemsSource="{Binding KnownResponsibles}" IsVisible="{Binding HasKnownResponsibles}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding}"
+                            Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).AssignCommand}"
+                            CommandParameter="{Binding}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBox x:Name="AssignName" PlaceholderText="e.g. service engineer, site contact" Text="{Binding Responsible}" />
+        <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AssignCommand}">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="UserPlus" />
+                <TextBlock Text="Assign" />
+            </StackPanel>
+        </Button>
+    </StackPanel>
+</UserControl>
