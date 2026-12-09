@@ -129,5 +129,24 @@ public sealed partial class SimMedViewModel
                      nameof(ShowScoreHere), nameof(ShowBayHere), nameof(WorkspaceOut), nameof(IsWorkspaceOut), nameof(WorkspaceOutText)
                  })
             OnPropertyChanged(name);
+        RefreshShownLists();
+    }
+
+    /// <summary>Treat or the Resus bay is on screen (here or in a window): the pump rows follow the clock (SMD-04).</summary>
+    private bool ArePumpsOnScreen => Workspace == SimMedWorkspace.Treat || IsTreatOut || IsBayOpen || IsBayOut;
+
+    /// <summary>Assess is on screen (here or in a window): its complication and comorbidity rows follow the clock (SMD-04).</summary>
+    private bool IsAssessOnScreen => Workspace == SimMedWorkspace.Assess || IsAssessOut;
+
+    /// <summary>
+    /// Brings the rows that <see cref="TickOnScreen"/> leaves while hidden up to date as soon as their workspace shows, so
+    /// a workspace never appears with old rows (SMD-04).
+    /// </summary>
+    private void RefreshShownLists()
+    {
+        if (IsDisposed) return;
+        if (ArePumpsOnScreen) RefreshPumps();
+        if (IsAssessOnScreen) RefreshAssessLists();
+        if (IsPlanOnScreen) RefreshScheduledRows();
     }
 }

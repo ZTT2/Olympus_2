@@ -132,12 +132,19 @@ public sealed partial class SimMedViewModel
         PatientComplaint = p.PresentingComplaint;
     }
 
-    private void RefreshAssess()
+    /// <summary>Assess's complication and comorbidity rows (the findings also feed the rail, so they always follow).</summary>
+    private void RefreshAssessLists()
+    {
+        var p = Physiology;
+        foreach (var r in ComplicationRows) r.IsActive = p.ComplicationsUnderWay.Any(c => c.Kind == r.Info.Kind && c.IsActive);
+        foreach (var c in _comorbidityChips) c.Refresh(p.Patient);
+    }
+
+    private void RefreshAssess(bool lists = true)
     {
         var p = Physiology;
         foreach (var r in _findingRows) r.Refresh(p.Findings);
-        foreach (var r in ComplicationRows) r.IsActive = p.ComplicationsUnderWay.Any(c => c.Kind == r.Info.Kind && c.IsActive);
-        foreach (var c in _comorbidityChips) c.Refresh(p.Patient);
+        if (lists) RefreshAssessLists();
         var pt = p.Patient;
         var names = pt.Comorbidities.Select(c => Comorbidities.Info(c).ShortName).Concat(pt.CustomComorbidities.Select(c => c.ShortName)).ToList();
         var comorbid = names.Count == 0 ? "no comorbidities" : string.Join(", ", names);
