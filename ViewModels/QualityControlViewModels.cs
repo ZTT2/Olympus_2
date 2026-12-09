@@ -167,7 +167,6 @@ public partial class QualityControlViewModel : PageViewModel
         };
         Units.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SiteHasNoUnits));
         Dialog = new DialogManager();
-        Dialog.Register<QcCheckEditorView, QcCheckEditorViewModel>();
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         Toast = new ToastManager();
         SiteCards.CollectionChanged += (_, _) => OnPropertyChanged(nameof(BandPhoto));
@@ -422,21 +421,36 @@ public partial class QualityControlViewModel : PageViewModel
         if (CanEdit && SelectedCheck is { } row) OpenEditor(row.Check);
     }
 
+    /// <summary>The check editor's side sheet (QC-06): Add check and Edit check (F2) open beside the page instead of a dialog.</summary>
+    public SideSheetState<QcCheckEditorViewModel> CheckSheet { get; } = new();
+
+    /// <summary>A side sheet is open (the page's Escape leaves it to the sheet).</summary>
+    public bool IsSheetOpen => CheckSheet.IsOpen;
+
     private void OpenEditor(QcCheck check)
     {
-        var editor = new QcCheckEditorViewModel(Dialog, check);
-        Dialog.CreateDialog(editor).WithSuccessCallback(_ => LoadUnits()).Show();
+        CheckSheet.Close(saved: false);
+        CheckSheet.Open(new QcCheckEditorViewModel(check) { Sheet = CheckSheet }, (_, saved) =>
+        {
+            if (saved) LoadUnits();
+        });
     }
 
+    /// <summary>
+    /// Retire (the check sheet's ⋯ menu): takes the check being edited, or else the selected one, off the checklist after
+    /// asking. Its records are kept.
+    /// </summary>
     [RelayCommand]
     private void RetireCheck()
     {
-        if (!CanEdit || SelectedCheck?.Check is not { Id: { } id } check) return;
+        var check = CheckSheet.Editor is { Existing: { } edited } ? edited : SelectedCheck?.Check;
+        if (!CanEdit || check is not { Id: { } id }) return;
         Dialog.CreateDialog($"Take \"{check.Name}\" off the checklist?", "Its records are kept and still shown in its history.")
             .WithPrimaryButton("Retire", () =>
                 {
                     Dialog.Close(true);
                     if (!Try("QC", () => QualityControl.Retire(id), failure: "Could not retire the check.")) return;
+                    if (CheckSheet.Editor?.Existing?.Id == id) CheckSheet.Close(saved: false);
                     LoadUnits();
                 },
                 DialogButtonStyle.Destructive)
@@ -444,97 +458,4 @@ public partial class QualityControlViewModel : PageViewModel
             .Dismissible()
             .Show();
     }
-}
-
-/// <summary>Adds or edits a QC check: its name, how often (with a daily check's working days), and the acceptable range.</summary>
-public partial class QcCheckEditorViewModel : ViewModelBase
-{
-    private readonly DialogManager _dialog;
-    private readonly QcCheck _check;
-
-    public QcCheckEditorViewModel(DialogManager dialog, QcCheck check)
-    {
-        _dialog = dialog;
-        _check = check.Copy();   // edited here, so a refused save leaves the check the page shows as it was (A18-15)
-        _name = check.Name;
-        _frequency = check.Frequency;
-        _lowText = check.LowLimit?.ToString(CultureInfo.CurrentCulture);
-        _highText = check.HighLimit?.ToString(CultureInfo.CurrentCulture);
-        _units = check.Units;
-    }
-
-    public string DialogTitle => _check.Id is null ? "Add QC Check" : "Edit QC Check";
-    public IReadOnlyList<string> Frequencies => QcCheck.Frequencies;
-
-    [ObservableProperty] private string? _name;
-    [ObservableProperty] private string _frequency;
-    [ObservableProperty] private string? _lowText;
-    [ObservableProperty] private string? _highText;
-    [ObservableProperty] private string? _units;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    private string? _validationMessage;
-
-    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
-
-    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
-    [ObservableProperty] private string? _nameError;
-    [ObservableProperty] private string? _lowLimitError;
-    [ObservableProperty] private string? _highLimitError;
-
-    partial void OnNameChanged(string? value) => NameError = null;
-    partial void OnLowTextChanged(string? value) => LowLimitError = null;
-    partial void OnHighTextChanged(string? value) => HighLimitError = null;
-
-    [RelayCommand]
-    private void Save()
-    {
-        ValidationMessage = NameError = LowLimitError = HighLimitError = WorkingDaysError = null;
-        var lowIsNumber = Limit(LowText, out var low);
-        var highIsNumber = Limit(HighText, out var high);
-        if (!lowIsNumber || !highIsNumber)
-        {
-            ValidationMessage = "Limits must be numbers (or left empty).";
-            if (!lowIsNumber) LowLimitError = ValidationMessage;
-            if (!highIsNumber) HighLimitError = ValidationMessage;
-            return;
-        }
-
-        _check.Name = Name?.Trim() ?? string.Empty;
-        _check.Frequency = Frequency;
-        _check.LowLimit = low;
-        _check.HighLimit = high;
-        _check.Units = Units;
-        _check.WorkingDays = SelectedWorkingDays;
-        if (QualityControl.Problem(_check) is { } problem)
-        {
-            ValidationMessage = problem;
-            // The field the problem is about, in QualityControl.Problem's order (name, frequency, limits).
-            if (string.IsNullOrWhiteSpace(_check.Name)) NameError = problem;
-            else if (QcCheck.Frequencies.Contains(_check.Frequency) && low > high) LowLimitError = problem;
-            else if (problem == QualityControl.NoWorkingDays) WorkingDaysError = problem;
-            return;
-        }
-
-        ValidationMessage = Attempt(() =>
-        {
-            if (_check.Id is null) QualityControl.AddCheck(_check);
-            else QualityControl.UpdateCheck(_check);
-        }, "Could not save the check.");
-        if (ValidationMessage is not null) return;
-
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
-    }
-
-    private static bool Limit(string? text, out double? value)
-    {
-        value = null;
-        if (string.IsNullOrWhiteSpace(text)) return true;
-        if (!Olympus_2.Models.Dosimetry.DoseWorksheet.TryNumber(text.Trim(), out var v)) return false;
-        value = v;
-        return true;
-    }
-
-    [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
 }

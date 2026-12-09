@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.QcCheckEditorFields"
+             x:DataType="vm:QcCheckEditorViewModel">
+    <!-- The check editor's fields in the QC page's side sheet (QC-06): one column, the sheet's width. Save, Cancel and the
+         ⋯ menu (Retire) are the sheet's. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                   Text="Leave both limits empty for a check that is recorded but not judged. Changing a limit doesn't change past results." />
+        <StackPanel Spacing="{DynamicResource SpaceXs}">
+            <TextBox x:Name="CheckName" shadUi:ControlAssist.Label="Check *" PlaceholderText="e.g. Water phantom: mean CT number" Text="{Binding Name}"
+                     Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="ErrorText" Text="{Binding NameError}"
+                       IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Frequency"
+                  ItemsSource="{Binding Frequencies}" SelectedItem="{Binding Frequency}" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                <TextBox shadUi:ControlAssist.Label="Lower limit" Text="{Binding LowText}"
+                         Classes.Error="{Binding LowLimitError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding LowLimitError}"
+                           IsVisible="{Binding LowLimitError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                <TextBox shadUi:ControlAssist.Label="Upper limit" Text="{Binding HighText}"
+                         Classes.Error="{Binding HighLimitError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding HighLimitError}"
+                           IsVisible="{Binding HighLimitError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Grid>
+        <TextBox shadUi:ControlAssist.Label="Units" PlaceholderText="e.g. HU" Text="{Binding Units}" />
+        <!-- A daily check's working days (N5): one toggle chip per day; other days are never due or missed -->
+        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsDaily}">
+            <TextBlock Classes="FieldLabel Stacked" Text="Working days" />
+            <ItemsControl x:Name="WorkingDays" ItemsSource="{Binding WorkingDayChips}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ListChoiceChip">
+                        <ToggleButton Classes="DayChip" Content="{Binding Text}" IsChecked="{Binding IsOn}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="The check is due on these days only. Other days are never due or missed." />
+            <TextBlock Classes="ErrorText" Text="{Binding WorkingDaysError}"
+                       IsVisible="{Binding WorkingDaysError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

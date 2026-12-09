@@ -251,7 +251,7 @@ public class QcDetailPaneTests
 
                 Assert.True(Bound(page.AddCheckCommand), "Add check");
                 Assert.True(Bound(page.EditCheckCommand), "Edit check");
-                Assert.True(Bound(page.RetireCheckCommand), "Retire check");
+                // Retire moved into the check side sheet's ⋯ menu (QC-06): QcSheetTests covers it.
                 Assert.True(Bound(page.LoadUnitsCommand), "Reload");
                 Assert.True(Bound(page.AddStandardChecksCommand), "Add Standard Checks");
                 Assert.True(Bound(page.SelectedCheck!.RecordCommand), "Record");

@@ -176,13 +176,15 @@
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
         <!-- ================= The cross-site list (QC-01; it took the site cards' place) ================= -->
-        <Panel x:Name="LensArea" Grid.Row="1" IsVisible="{Binding IsLensOpen}">
+        <!-- The page beside its side sheets (S4): the check editor (QC-06) and Record due checks (QC-04) -->
+        <Grid x:Name="PageBody" Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+        <Panel x:Name="LensArea" IsVisible="{Binding IsLensOpen}">
             <views:QcLensView x:Name="LensView" DataContext="{Binding Lens}" />
         </Panel>
 
         <!-- ================= The open site ================= -->
         <!-- One scroll for the whole site (band, overview, rooms), so a short window still shows the rooms and the open bar -->
-        <ScrollViewer x:Name="PlanScroll" Grid.Row="1" IsVisible="{Binding IsSiteOpen}"
+        <ScrollViewer x:Name="PlanScroll" IsVisible="{Binding IsSiteOpen}"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="SiteArea" Spacing="{DynamicResource SpaceLg}" controls:ListShortcuts.ReloadCommand="{Binding LoadUnitsCommand}">
 
@@ -573,6 +575,26 @@
             </Panel>
         </StackPanel>
         </ScrollViewer>
+
+        <!-- Add check / Edit check (QC-06): Save and Cancel in the footer, Retire in the ⋯ menu -->
+        <controls:SideSheet x:Name="CheckSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                            IsOpen="{Binding CheckSheet.IsOpen}" Title="{Binding CheckSheet.Editor.DialogTitle}"
+                            Lead="{Binding SelectedUnit.Label}"
+                            Message="{Binding CheckSheet.Editor.ValidationMessage}" IsDirty="{Binding CheckSheet.Editor.IsDirty}"
+                            CancelCommand="{Binding CheckSheet.Editor.CancelCommand}"
+                            PrimaryText="{Binding CheckSheet.Editor.SaveText}" PrimaryIcon="Save"
+                            PrimaryCommand="{Binding CheckSheet.Editor.SaveCommand}">
+            <controls:SideSheet.MenuItems>
+                <MenuItem Header="Retire check…" Classes="Destructive"
+                          IsEnabled="{Binding !CheckSheet.Editor.IsNew, FallbackValue=False}" Command="{Binding RetireCheckCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </controls:SideSheet.MenuItems>
+            <views:QcCheckEditorFields DataContext="{Binding CheckSheet.Editor}" />
+        </controls:SideSheet>
+        </Grid>
 
         <shadUi:DialogHost x:Name="DialogLayer" Grid.RowSpan="2" Manager="{Binding Dialog}" />
         <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />

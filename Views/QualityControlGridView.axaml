@@ -78,7 +78,7 @@
                         </Panel>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <Button x:Name="AddCheckButton" Classes="Outline" IsEnabled="{Binding HasUnit}"
+                        <Button x:Name="AddCheckButton" Classes="Secondary" IsEnabled="{Binding HasUnit}"
                                 ToolTip.Tip="Add a check to this unit's checklist (Ctrl+N)" Command="{Binding AddCheckCommand}">
                             <Button.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -88,7 +88,7 @@
                             </Button.IsVisible>
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="Plus" />
-                                <TextBlock Text="Add Check" />
+                                <TextBlock Text="Add check" />
                             </StackPanel>
                         </Button>
                         <Button Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding LoadUnitsCommand}">
@@ -138,7 +138,7 @@
                                                 ToolTip.Tip="Add a check to this unit's checklist" Command="{Binding AddCheckCommand}">
                                             <StackPanel Classes="ButtonContent">
                                                 <LucideIcon Kind="Plus" />
-                                                <TextBlock Text="Add Check" />
+                                                <TextBlock Text="Add check" />
                                             </StackPanel>
                                         </Button>
                                         <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Open This Unit"
@@ -149,17 +149,9 @@
                                 </Border>
                                 <!-- A unit with no checklist yet -->
                                 <Border Classes="QcNoChecklist" IsVisible="{Binding ShowsNoChecklistLine}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="This unit has no QC checklist yet." />
-                                        <Button Classes="Outline" IsVisible="{Binding CanAddStandard}"
-                                                ToolTip.Tip="Start from the standard checks for this unit's modality"
-                                                Command="{Binding AddStandardChecksCommand}">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="ListChecks" />
-                                                <TextBlock Text="Add Standard Checks" />
-                                            </StackPanel>
-                                        </Button>
-                                    </StackPanel>
+                                    <!-- One Add standard checks, in the open unit's empty state (QC-06) -->
+                                    <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap"
+                                               Text="No checks set up yet. Open the unit to set up its checks." />
                                 </Border>
                                 <ItemsControl ItemsSource="{Binding Rows}">
                                     <ItemsControl.ItemTemplate>
@@ -219,11 +211,11 @@
                 <LucideIcon Kind="ListChecks" />
                 <TextBlock Text="This unit has no QC checklist yet" />
                 <TextBlock Classes="Hint" Text="Add checks one by one, or start from the standard checks for its modality." />
-                <Button x:Name="AddStandardChecksButton" Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanAddStandard}"
+                <Button x:Name="AddStandardChecksButton" Classes="Secondary" HorizontalAlignment="Center" IsVisible="{Binding CanAddStandard}"
                         Command="{Binding AddStandardChecksCommand}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="ListChecks" />
-                        <TextBlock Text="Add Standard Checks" />
+                        <TextBlock Text="Add standard checks" />
                     </StackPanel>
                 </Button>
             </StackPanel>

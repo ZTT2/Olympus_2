@@ -16,7 +16,11 @@ public partial class QcCheckEditorViewModel
     /// so a daily → weekly → daily round trip in one edit keeps the days the user ticked.
     /// </summary>
     public IReadOnlyList<ListChoiceChip> WorkingDayChips => _workingDayChips ??= QcWorkingDays.Week
-        .Select(day => new ListChoiceChip(QcWorkingDays.ShortName(day), QcWorkingDays.Includes(InitialWorkingDays, day), () => WorkingDaysError = null))
+        .Select(day => new ListChoiceChip(QcWorkingDays.ShortName(day), QcWorkingDays.Includes(InitialWorkingDays, day), () =>
+        {
+            WorkingDaysError = null;
+            IsDirty = true;
+        }))
         .ToList();
 
     private int InitialWorkingDays => _check.Frequency == QcCheck.Daily ? _check.WorkingDays : QcWorkingDays.MondayToFriday;
