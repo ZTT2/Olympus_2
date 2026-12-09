@@ -40,6 +40,7 @@ Test reports, Trends and Images are read when you open them, so the count on **T
 Acknowledging tells your physicist that the report reached your site.
 1. Open the unit's **Test reports** tab (or use **Acknowledge** in **What this means** on **Overview**).
 2. Click **Acknowledge** at the end of the report's row. Its **Received** column changes to "Received" and today's date.
+3. Changed your mind? Click **Undo** in the message at the bottom within 10 seconds. After that, or once you leave the page, the acknowledgement is saved and can't be taken back.
 
 ## Ask for a visit or a retest
 1. Click **Request a visit** (Ctrl+N) at the top right to ask for a visit to the site. To ask for a retest of one unit, select the unit and click **Request a retest of** *the unit*.

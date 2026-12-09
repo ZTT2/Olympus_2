@@ -112,8 +112,7 @@ public partial class UnitTestingViewModel
         if (session is null) return;
         SelectedSession = session;
         if (!CanClientAcknowledge) return;
-        ClientAcknowledgeCommand.Execute(null);
-        ReportAcknowledged?.Invoke();
+        ClientAcknowledgeCommand.Execute(null);   // tells the page itself (ReportAcknowledged)
     }
 
     /// <summary>The banner's Acknowledge: the oldest report that waits.</summary>
