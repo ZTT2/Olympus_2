@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
              x:DataType="vm:SimMedViewModel"
+             xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
              x:Class="Olympus_2.Views.SimMed.SimMedAssessView">
 
     <!-- Assess: the ABCDE findings (the instructor sets them; Assessed logs that the team examined one), team decisions,
@@ -49,24 +50,7 @@
                 <Border Classes="Panel" VerticalAlignment="Top">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="Team decisions" />
-                        <ItemsControl ItemsSource="{Binding DecisionChoices}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <Button Classes="Secondary" Content="{Binding}"
-                                            Command="{Binding $parent[ItemsControl].((vm:SimMedViewModel)DataContext).RecordDecisionCommand}"
-                                            CommandParameter="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <TextBox AutomationProperties.Name="New team decision" Text="{Binding DecisionText}" PlaceholderText="Another decision, in the team's words">
-                                <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding RecordDecisionTextCommand}" /></TextBox.KeyBindings>
-                            </TextBox>
-                            <Button Grid.Column="1" Classes="Secondary" Content="Log Decision" Command="{Binding RecordDecisionTextCommand}" />
-                        </Grid>
+                        <views:SimMedDecisionChips />
                         <ItemsControl ItemsSource="{Binding TeamLog}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:EventRow">

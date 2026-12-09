@@ -5,6 +5,7 @@
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
              xmlns:panels="clr-namespace:Olympus_2.Views.Simulation.Panels"
              x:DataType="vm:SimMedViewModel"
+             xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
              x:Class="Olympus_2.Views.SimMed.SimMedImagingView">
 
     <!-- Imaging (D184): the orders on the left (send a study, see where each one is, Show its images), the embedded read-only
@@ -15,31 +16,7 @@
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="Imaging orders" />
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <ComboBox AutomationProperties.Name="Imaging study" ItemsSource="{Binding Studies}" SelectedItem="{Binding SelectedStudy}" HorizontalAlignment="Stretch">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="model:ImagingStudy"><TextBlock Text="{Binding Name}" /></DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Grid.Column="1" Classes="Secondary" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
-                        </Grid>
-                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="No studies ordered yet."
-                                   IsVisible="{Binding !HasImagingOrders}" />
-                        <ItemsControl ItemsSource="{Binding ImagingOrderRows}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="simMed:ImagingOrderRow">
-                                    <StackPanel Margin="0,4" Spacing="2">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                            <TextBlock Text="{Binding Study}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Status}" VerticalAlignment="Center" />
-                                            <Button Grid.Column="2" Classes="Secondary" Content="Open Images" IsVisible="{Binding CanOpen}" Command="{Binding OpenImages}"
-                                                    AutomationProperties.Name="{Binding Study, StringFormat='Show {0}'}" />
-                                        </Grid>
-                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Findings}" IsVisible="{Binding HasFindings}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <views:SimMedImagingOrders />
                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="CT images come from Sim Rad's baseline phantom, not yet this patient's injuries. X-ray, MRI and ultrasound have no simulated images yet." />
                     </StackPanel>
                 </Border>

@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedDecisionChips">
+
+    <!-- Team decisions, the same in Run, Assess and the rail (SMD-03): a chip per decision logs it, or the team's own words with Log Decision. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <ItemsControl ItemsSource="{Binding DecisionChoices}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                    <Button Classes="Secondary" Content="{Binding}"
+                            Command="{Binding $parent[ItemsControl].((vm:SimMedViewModel)DataContext).RecordDecisionCommand}"
+                            CommandParameter="{Binding}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <TextBox AutomationProperties.Name="New team decision" Text="{Binding DecisionText}" PlaceholderText="Another decision, in the team's words">
+                <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding RecordDecisionTextCommand}" /></TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Classes="Secondary" Content="Log Decision" Command="{Binding RecordDecisionTextCommand}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

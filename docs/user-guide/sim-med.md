@@ -94,6 +94,13 @@ reading** to remove it. **Close** closes the summary; the run is already saved.
 * Everything that changes the patient uses **Send to Patient** (vitals, rhythm, a dose, the patient
   in Assess); everything that only records uses **Log** (**Log Decision**). Imaging orders open
   with **Open Images** wherever they show.
+* Team decisions, imaging orders and pumps look and work the same wherever they show: a chip per
+  decision with a box for the team's own words and **Log Decision** (Run, Assess and the rail), the
+  study list with **Send to imaging** and each order's status (Treat, Imaging and the bay's door to
+  CT), and the full pump row with drug, rate, slower, faster and Start or Stop (Treat and the bay's
+  IV pole).
+* A workspace is built the first time you open it and kept while you are elsewhere, so it comes
+  back with its scroll position; its lists catch up with the patient as soon as it shows.
 
 ## Scenarios (Prepare)
 

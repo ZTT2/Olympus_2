@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedPumpRows">
+
+    <!-- The pumps, the same in Treat and on the bay's IV pole (SMD-03): drug, rate, slower and faster, Start or Stop. -->
+    <ItemsControl ItemsSource="{Binding Pumps}">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="simMed:PumpRow">
+                <Border Classes="SimPumpRow" Classes.Running="{Binding IsRunning}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceXs}">
+                        <TextBlock Grid.RowSpan="2" Classes="SimLetter" VerticalAlignment="Center" Text="{Binding ChannelText}" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding Drugs}" SelectedItem="{Binding Drug}" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="Pump drug">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="model:SimDrug"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding Status}" />
+                        <WrapPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                            <NumericUpDown Value="{Binding Rate}" Minimum="0" Increment="0.01" FormatString="0.###" Width="150"
+                                           AutomationProperties.Name="Pump rate" />
+                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding UnitText}" />
+                            <Button Classes="Secondary IconButton" Command="{Binding SlowerCommand}" AutomationProperties.Name="Slower"><LucideIcon Kind="Minus" /></Button>
+                            <Button Classes="Secondary IconButton" Command="{Binding FasterCommand}" AutomationProperties.Name="Faster"><LucideIcon Kind="Plus" /></Button>
+                            <Button Classes="Primary" Content="Start" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}" />
+                            <Button Classes="Secondary" Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" />
+                        </WrapPanel>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             x:DataType="vm:SimMedViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedImagingOrders">
+
+    <!-- Imaging orders, the same in Treat, Imaging and the bay's door to CT (SMD-03): order a study, then each order with its status and Open Images. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <ComboBox AutomationProperties.Name="Imaging study" ItemsSource="{Binding Studies}" SelectedItem="{Binding SelectedStudy}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="model:ImagingStudy"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="1" Classes="Secondary" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
+        </Grid>
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="No studies ordered yet."
+                   IsVisible="{Binding !HasImagingOrders}" />
+        <ItemsControl ItemsSource="{Binding ImagingOrderRows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="simMed:ImagingOrderRow">
+                    <StackPanel Margin="0,2" Spacing="2">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="{Binding Study}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Status}" VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Classes="Secondary" Content="Open Images" IsVisible="{Binding CanOpen}" Command="{Binding OpenImages}"
+                                    AutomationProperties.Name="{Binding Study, StringFormat='Open Images: {0}'}" />
+                        </Grid>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Findings}" IsVisible="{Binding HasFindings}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>
