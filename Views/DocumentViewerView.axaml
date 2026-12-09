@@ -46,8 +46,26 @@
                 </Button>
             </Grid>
 
-            <!-- Document: as tall as the window allows (set in the code-behind). Ctrl and the mouse wheel zoom. -->
-            <Border x:Name="DocumentArea" Grid.Row="1" Background="{DynamicResource SurfaceInsetColor}"
+            <!-- Document: as tall as the window allows (set in the code-behind). Ctrl and the mouse wheel zoom. A PDF of more than one
+                 page has the page strip at its left (RES-07): small pictures of the pages, each made only when the strip shows it;
+                 choosing one goes to that page. -->
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+            <ListBox x:Name="PageStrip" Grid.Column="0" Width="{DynamicResource ViewerStripWidth}" IsVisible="{Binding ShowsPageStrip}"
+                     ItemsSource="{Binding Thumbnails}" SelectedIndex="{Binding StripIndex, Mode=TwoWay}"
+                     AutomationProperties.Name="Pages" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     MaxHeight="{Binding #DocumentArea.Bounds.Height}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PageThumbnail">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center">
+                            <Border Classes="Page" Margin="0" Width="{DynamicResource ViewerThumbnailWidth}" Height="{DynamicResource ViewerThumbnailHeight}">
+                                <Image Source="{Binding Picture}" Stretch="Uniform" />
+                            </Border>
+                            <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding Label}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Border x:Name="DocumentArea" Grid.Column="1" Background="{DynamicResource SurfaceInsetColor}"
                     CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True">
                 <Panel>
                     <ScrollViewer x:Name="DocumentScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
@@ -115,6 +133,7 @@
                     </StackPanel>
                 </Panel>
             </Border>
+            </Grid>
         </Grid>
 
         <shadUi:Card.Footer>

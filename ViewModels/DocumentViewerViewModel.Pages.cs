@@ -49,7 +49,11 @@ public partial class DocumentViewerViewModel
     /// <summary>"of 48" after the page box.</summary>
     public string PageCountText => $"of {PageCount}";
 
-    partial void OnPageCountChanged(int value) => OnPropertyChanged(nameof(PageCountText));
+    partial void OnPageCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(PageCountText));
+        FillThumbnails(value);
+    }
 
     /// <summary>Jumps to the page typed in the box; a number out of range or no number puts the shown page back.</summary>
     [RelayCommand]

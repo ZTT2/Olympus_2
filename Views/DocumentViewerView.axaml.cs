@@ -47,6 +47,8 @@ public partial class DocumentViewerView : UserControl
         // Holding the middle mouse button and dragging moves a zoomed page about.
         Controls.MiddleDragPan.Attach(DocumentScroll);
         DocumentScroll.SizeChanged += OnDocumentAreaSizeChanged;
+        // The page strip makes a page's picture only when the strip shows its entry (RES-07); the list virtualises its entries.
+        PageStrip.ContainerPrepared += (_, e) => _viewModel?.RequestThumbnail(e.Index);
     }
 
     private async void OnDocumentWheel(object? sender, PointerWheelEventArgs e)
