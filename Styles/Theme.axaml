@@ -662,6 +662,8 @@
     <x:Double x:Key="UnitsPaneMinWidth">720</x:Double>
     <!-- Narrowest the Follow-ups detail pane may get (wider than DetailPaneMinWidth: its pane holds a form) -->
     <x:Double x:Key="FollowUpPaneMinWidth">560</x:Double>
+    <!-- Width of a side sheet (Controls/SideSheet.cs) in an Auto column; in a star column the column decides -->
+    <x:Double x:Key="SideSheetWidth">640</x:Double>
     <!-- Body margin of a details sub-tab (SpaceLg above, a scrollbar gutter right, SpaceXl below) and the margin of a label / value row -->
     <Thickness x:Key="SubTabBodyMargin">0,16,12,24</Thickness>
     <Thickness x:Key="DetailRowMargin">0,3</Thickness>

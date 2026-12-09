@@ -18,17 +18,17 @@ Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md)
 
 ## Add an instrument
 
-1. Click **Add Instrument** (tooltip "Add an instrument (Ctrl+N)").
+1. Click **Add Instrument** (tooltip "Add an instrument (Ctrl+N)"). The form opens in a side sheet on the right, in place of the instrument's details, so the list stays in view.
 2. Enter **Name** (required) and choose **Type**.
 3. Enter **Manufacturer**, **Model** and **Serial Number**.
 4. Pick **Calibration Date** and **Calibration Due** from the calendar (or type them as yyyy-mm-dd), enter **Calibrated By** (laboratory) and **Calibration Certificate** number. If you leave the due date empty it is filled in one year after the calibration date.
 5. For meters, ion chambers, electrometers, survey meters, solid-state dosimeters and Other, you can enter **Maximum Reading** (full scale on the highest range) and its **Unit**.
 6. Add **Notes** (correction factors, accessories).
-7. Click **Add Instrument**.
+7. Click **Add Instrument** (or press Ctrl+S or Ctrl+Enter). To leave without saving, click **Cancel** or the close button, or press Esc; if you changed anything, Olympus asks **Discard your unsaved changes?** first (**Keep Editing** or **Discard**).
 
 ## Add a check source
 
-1. Add an instrument and set **Type** to **Check source**. (From a shielding verification the dialog opens as **Add Check Source** with the type fixed.)
+1. Add an instrument and set **Type** to **Check source**. (From a shielding verification the form opens in a dialog as **Add Check Source** with the type fixed.)
 2. Choose the **Nuclide**, enter the **Activity** from the source certificate with its **Unit**, and the **Reference Date** from the certificate.
 3. Olympus shows **Activity today**, corrected for decay, for example "Activity today: 9.62 µCi (0.356 MBq)". The list shows the same in **Source / range**.
 4. Use **Calibration Due** for the next certificate or leak-test date.
@@ -38,12 +38,12 @@ Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md)
 
 1. Select the instrument and click **Edit** (tooltip "Edit the selected instrument (or record a new calibration) (F2)").
 2. Enter the new calibration and due dates, laboratory and certificate number.
-3. Click **Save Changes**.
+3. Click **Save Changes**. The side sheet closes and the details show the instrument again.
 
 ## Retire or delete an instrument
 
 1. Select it and click **Retire**. A retired instrument is no longer offered for new tests; past tests keep it. Click **Return to Use** to bring it back.
-2. To delete, click the trash button (tooltip "Delete the selected instrument (only if it was never used) (Delete)") and confirm. Only an instrument that was never used in a recorded test or shielding verification can be deleted; otherwise retire it.
+2. To delete, click the trash button (tooltip "Delete the selected instrument (only if it was never used) (Delete)") and confirm. While editing an instrument, **Delete** is also in the side sheet's **More actions** (⋯) menu. Only an instrument that was never used in a recorded test or shielding verification can be deleted; otherwise retire it.
 
 ## Calibration and completing tests
 
