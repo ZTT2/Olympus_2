@@ -36,7 +36,8 @@ public partial class EquipmentManagerViewModel
 
     partial void OnSelectedUnitTabIndexChanged(int value)
     {
-        Testing.ActiveTab = value;
+        LoadOpenedUnitTab();
+        Testing.ActiveTab = TestingTabFor(value);
         if (value == ReportsTabIndex) ReportsTab.EnsureLoaded();
         if (DesignsTabIndex >= 0 && value == DesignsTabIndex) DesignsTab.EnsureLoaded();   // -1: this page has no Designs tab
         if (ServiceLogTabIndex >= 0 && value == ServiceLogTabIndex) ServiceLogTab.EnsureLoaded();
@@ -182,8 +183,58 @@ public partial class EquipmentManagerViewModel
         _ = ShowUnitPhotoAsync(unit?.PhotoPath);
         var shown = unit is not null && IsVisible(unit.SiteID) ? unit : null;
         ShowReportsAndDesigns(shown);
-        Testing.Load(shown, SelectedSite);
-        Images.Load(shown, SelectedSite);
+        if (!LoadsUnitTabsWhenOpened)
+        {
+            Testing.Load(shown, SelectedSite);
+            Images.Load(shown, SelectedSite);
+            return;
+        }
+
+        // CRV-06: the tests and images are read when their tab is opened, not with every unit selection.
+        _testingRead = _imagesRead = false;
+        _lazyUnit = shown;
+        LoadOpenedUnitTab();
+        OnUnitSelected(shown);
+    }
+
+    /// <summary>Called after the selected unit changes on a lazy page (the Client Report Viewer's summary and tab counts).</summary>
+    protected virtual void OnUnitSelected(Units? unit)
+    {
+    }
+
+    /// <summary>The page reads the Test Results and Images tabs only when they are opened (the Client Report Viewer).</summary>
+    protected virtual bool LoadsUnitTabsWhenOpened => false;
+
+    /// <summary>Whether the unit tab at this index shows the testing view model (Test Results, Performance, Comparisons).</summary>
+    protected virtual bool IsTestingTab(int unitTab) => unitTab is UnitTestingViewModel.TestingTab or UnitTestingViewModel.PerformanceTab
+        or UnitTestingViewModel.ComparisonTab;
+
+    /// <summary>The index of the Images tab (lazy pages only).</summary>
+    protected virtual int ImagesTabIndex => -1;
+
+    /// <summary>The testing view model's tab for a unit tab (the same number on the Equipment Manager).</summary>
+    protected virtual int TestingTabFor(int unitTab) => unitTab;
+
+    private Units? _lazyUnit;
+    private bool _testingRead;
+    private bool _imagesRead;
+
+    /// <summary>On a lazy page: reads the open tab's tests or images for the selected unit, once per selection.</summary>
+    private void LoadOpenedUnitTab()
+    {
+        if (!LoadsUnitTabsWhenOpened) return;
+        var tab = SelectedUnitTabIndex;
+        if (IsTestingTab(tab) && !_testingRead)
+        {
+            _testingRead = true;
+            Testing.Load(_lazyUnit, SelectedSite);
+        }
+
+        if (tab == ImagesTabIndex && !_imagesRead)
+        {
+            _imagesRead = true;
+            Images.Load(_lazyUnit, SelectedSite);
+        }
     }
 
     /// <summary>Width the unit and site photos are decoded to (they are shown much smaller).</summary>

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -9,8 +8,6 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
-using Olympus_2.Views;
-using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -18,6 +15,9 @@ namespace Olympus_2.ViewModels;
 /// The Client Report Viewer: the Equipment Manager's layout, read-only. Clients see only the sites
 /// assigned to them on the Admin page, and only those sites' units, shielding designs and reports.
 /// Administrators and physicists see every site (for checking what clients see).
+/// <para>Wave 7 (CRV-01..10): the client page header (site scope chip, Request a visit Ctrl+N, Request a retest of the unit), the
+/// only or last site opened straight away, site tabs (Units, Dose reports, Requests, Contacts), the units' filter bar, the client
+/// unit tabs (Overview, Test reports, Documents, Images, Trends) read when opened, and requests in a side sheet.</para>
 /// </summary>
 public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewModel
 {
@@ -25,21 +25,29 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
 
     public ClientReportViewerViewModel()
     {
-        Dialog.Register<ClientRequestView, ClientRequestViewModel>();
+        SetUpUnitFilters();
+        Contacts.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ContactCount));
+        Testing.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UnitTestingViewModel.SessionCount)) OnPropertyChanged(nameof(TestReportCount));
+        };
+        Testing.ReportAcknowledged += () => LoadSiteData(_doseReportsSiteId);   // the summary changes
+        PropertyChanged += (_, e) =>
+        {
+            // The site opened from the picker is the one to come back to (CRV-02).
+            if (e.PropertyName != nameof(IsSiteOpen)) return;
+            OnPropertyChanged(nameof(HeaderVisitCommand));
+            if (IsSiteOpen && _doseReportsSiteId is { } id) ClientReportViewerStore.SaveLastSite(id);
+        };
     }
 
     protected override IReadOnlySet<int>? VisibleSiteIds() => ClientAccess.VisibleSiteIds(GlobalConfig.currentUser);
 
-    // The unit tabs here: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images, Protocols.
-    protected override int ProtocolsTabIndex => 7;
-    protected override int DesignsTabIndex => 4;
-    protected override int ReportsTabIndex => 5;
-    protected override int ServiceLogTabIndex => -1;
-    protected override int ComponentsTabIndex => -1;
-    protected override int TasksTabIndex => -1;
-
     /// <summary>True for client accounts (whose sites are limited); false for physicists and administrators.</summary>
     public bool IsClient => GlobalConfig.currentUser is { CanUsePhysicistApplications: false };
+
+    /// <summary>The page header's lead (CRV-01, the same words as the Client Dashboard's).</summary>
+    public const string Lead = "Reports and results for your units, from your medical physicist.";
 
     /// <summary>What this page shows, at the top of the sites list.</summary>
     public string ScopeText => (IsClient, SiteList.Count) switch
@@ -50,18 +58,45 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
         _ => "You're seeing every site. Client accounts see only the sites assigned to them on the Admin page."
     };
 
-    // ------------------------------------------------------------- units or dose reports
+    /// <summary>"All my sites" in the header menu: only when there is more than one site to pick from.</summary>
+    public bool HasSeveralSites => SiteList.Count > 1;
+
+    // ------------------------------------------------------------- site tabs (CRV-03)
+
+    public const int UnitsSiteTab = 0;
+    public const int DoseReportsSiteTab = 1;
+    public const int RequestsSiteTab = 2;
+    public const int ContactsSiteTab = 3;
+
+    /// <summary>The open site's tab: Units, Dose reports, Requests or Contacts.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowUnits), nameof(ShowDosimetry), nameof(ViewMode))]
+    private int _siteTabIndex;
+
+    partial void OnSiteTabIndexChanged(int value)
+    {
+        if (value == DoseReportsSiteTab) LoadDoseReports();
+    }
 
     public const string UnitsMode = "Units";
     public const string DosimetryMode = "Dose reports";
-    public IReadOnlyList<string> ViewModes { get; } = new[] { UnitsMode, DosimetryMode };
 
-    /// <summary>What the page shows for the selected site: its units, or its patients' dose reports.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowUnits), nameof(ShowDosimetry))]
-    private string _viewMode = UnitsMode;
+    /// <summary>The older name of the Units and Dose reports tabs (kept for callers that set it).</summary>
+    public string ViewMode
+    {
+        get => SiteTabIndex == DoseReportsSiteTab ? DosimetryMode : UnitsMode;
+        set => SiteTabIndex = value == DosimetryMode ? DoseReportsSiteTab : UnitsSiteTab;
+    }
 
-    public bool ShowUnits => ViewMode != DosimetryMode;
-    public bool ShowDosimetry => ViewMode == DosimetryMode;
+    public bool ShowUnits => SiteTabIndex == UnitsSiteTab;
+    public bool ShowDosimetry => SiteTabIndex == DoseReportsSiteTab;
+
+    public int ContactCount => Contacts.Count;
+
+    /// <summary>The header menu's Contacts: the site's Contacts tab.</summary>
+    [RelayCommand]
+    private void ShowContactsTab() => SiteTabIndex = ContactsSiteTab;
+
+    // ------------------------------------------------------------- dose reports, read when their tab opens (CRV-06)
 
     public BulkObservableCollection<DoseReportDisplay> DoseReports { get; } = new();
 
@@ -69,7 +104,18 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     private DoseReportDisplay? _selectedDoseReport;
 
     public bool HasSelectedDoseReport => SelectedDoseReport is not null;
-    public bool HasNoDoseReports => FacilitySelected && DoseReports.Count == 0;
+
+    /// <summary>The site's dose reports have been read (the tab's count and empty state wait for it).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasNoDoseReports), nameof(DoseReportsLoading), nameof(DoseReportCount))]
+    private bool _doseReportsRead;
+
+    public bool HasNoDoseReports => FacilitySelected && DoseReportsRead && DoseReports.Count == 0;
+
+    /// <summary>Skeleton rows while the dose reports are read.</summary>
+    public bool DoseReportsLoading => FacilitySelected && !DoseReportsRead;
+
+    /// <summary>The Dose reports tab's count; null (no number) until they are read.</summary>
+    public int? DoseReportCount => DoseReportsRead ? DoseReports.Count : null;
 
     private int? _doseReportsSiteId;
 
@@ -82,23 +128,32 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
             _doseReportsSiteId = siteId;
             DoseReports.Clear();   // the reports of another site must never stay on screen
             SelectedDoseReport = null;
-            OnPropertyChanged(nameof(HasNoDoseReports));
+            DoseReportsRead = false;
         }
 
         if (siteId is not { } id)
         {
             Loading.Forget("the dose reports");
+            LoadSiteData(null);
             return;
         }
 
+        if (IsSiteOpen) ClientReportViewerStore.SaveLastSite(id);
+        if (SiteTabIndex == DoseReportsSiteTab) LoadDoseReports();
+        LoadSiteData(id);
+    }
+
+    private void LoadDoseReports()
+    {
+        if (_doseReportsSiteId is not { } id || DoseReportsRead) return;
         _ = Loading.Run("the dose reports", () => Olympus_2.Models.Dosimetry.DoseReports.ForSites(new[] { id }), reports =>
         {
-            if (Source.RowSelection?.SelectedItem?.Item is not { } current || current.SiteID != id) return;
+            if (_doseReportsSiteId != id || SwitcherSite is not { } current) return;
             var units = UnitList.Where(u => u.SiteID == id && u.id is not null).ToDictionary(u => u.id!.Value);
             DoseReports.ReplaceAll(reports.Select(r =>
                 new DoseReportDisplay(r, current.Name, r.UnitIds.Where(units.ContainsKey).Select(unitId => units[unitId]).ToList())));
             SelectedDoseReport = DoseReports.FirstOrDefault();
-            OnPropertyChanged(nameof(HasNoDoseReports));
+            DoseReportsRead = true;
         });
     }
 
@@ -112,32 +167,27 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
         }, failure: "Could not export the report.");
     }
 
-    // ------------------------------------------------------------- requests (#41, D305)
+    // ------------------------------------------------------------- opening a site (CRV-02)
 
-    /// <summary>Request a Visit: a client account asks for a visit to the open site.</summary>
+    /// <summary>Reloads (the header's Refresh, F5) and updates the scope text.</summary>
     [RelayCommand]
-    private void RequestVisit() => OpenRequest(null);
-
-    /// <summary>Request a Retest: a client account asks for a retest of the selected unit.</summary>
-    [RelayCommand]
-    private void RequestRetest()
+    private void Reload()
     {
-        if (SourceUnit?.RowSelection?.SelectedItem?.Item is { } unit) OpenRequest(unit);
+        DoseReportsRead = false;
+        LoadSource();
     }
 
-    private void OpenRequest(Units? unit)
+    /// <summary>
+    /// After every load: the scope text, and the site opened straight away when none is open yet: the only site, or the site this
+    /// account opened last (the picker stays for an account with several sites and none kept).
+    /// </summary>
+    protected override void OnLoaded()
     {
-        if (!IsClient || SwitcherSite is not { SiteID: { } siteId } site) return;
-        Dialog.CreateDialog(new ClientRequestViewModel(Dialog, siteId, site.Name ?? string.Empty, unit))
-            .WithSuccessCallback(_ => NotifyUser("Requests", "Request sent. Your medical physicist will schedule it or tell you why not."))
-            .Dismissible()
-            .Show();
+        OnPropertyChanged(nameof(ScopeText));
+        OnPropertyChanged(nameof(HasSeveralSites));
+        UpdateModalityChoices();
+        if (!IsSitePickerOpen || SiteList.Count == 0) return;
+        var siteId = SiteList.Count == 1 ? SiteList[0].SiteID : ClientReportViewerStore.LoadLastSite();
+        if (siteId is { } id && SiteList.Any(s => s.SiteID == id)) Reveal(id);
     }
-
-    /// <summary>Reloads (the toolbar's refresh button) and updates the scope text.</summary>
-    [RelayCommand]
-    private void Reload() => LoadSource();
-
-    /// <summary>The scope text depends on the sites shown, so it is raised after every load, Retry included.</summary>
-    protected override void OnLoaded() => OnPropertyChanged(nameof(ScopeText));
 }

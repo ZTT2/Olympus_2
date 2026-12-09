@@ -71,7 +71,7 @@ public partial class EquipmentManagerViewModel
 
     // ------------------------------------------------------------- units
 
-    private Units? SelectedUnitItem => SourceUnit?.RowSelection?.SelectedItem?.Item;
+    protected Units? SelectedUnitItem => SourceUnit?.RowSelection?.SelectedItem?.Item;
 
     [RelayCommand]
     private void AddNewUnit()

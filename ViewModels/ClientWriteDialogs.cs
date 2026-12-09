@@ -10,52 +10,6 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>
-/// Request a Visit / Request a Retest (#41, D305), from the Client Report Viewer: the site (and, for a retest, the unit), the
-/// preferred dates and a note. Only a client account of the site can send it (<see cref="ClientRequests.Add"/>).
-/// </summary>
-public partial class ClientRequestViewModel : ViewModelBase
-{
-    private readonly DialogManager _dialog;
-    private readonly int _siteId;
-    private readonly int? _unitId;
-
-    public ClientRequestViewModel(DialogManager dialog, int siteId, string siteName, Units? unit)
-    {
-        _dialog = dialog;
-        _siteId = siteId;
-        _unitId = unit?.id;
-        Kind = unit is null ? ClientRequests.Visit : ClientRequests.Retest;
-        Subtitle = unit is null ? siteName : $"{Units.MakeModelLabel(unit)} · {siteName}";
-    }
-
-    public string Kind { get; }
-    public string DialogTitle => Kind == ClientRequests.Retest ? "Request a Retest" : "Request a Visit";
-    public string Subtitle { get; }
-
-    [ObservableProperty] private DateTime? _preferredFrom;
-    [ObservableProperty] private DateTime? _preferredTo;
-    [ObservableProperty] private string? _note;
-    [ObservableProperty] private string? _validationMessage;
-
-    [RelayCommand]
-    private void Send()
-    {
-        ValidationMessage = null;
-        if (Attempt(() => ClientRequests.Add(_siteId, _unitId, Kind, PreferredFrom, PreferredTo, Note, DateTime.Now),
-                "Could not send the request.") is { } problem)
-        {
-            ValidationMessage = problem;
-            return;
-        }
-
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
-    }
-
-    [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
-}
-
-/// <summary>
 /// Respond to a follow-up (#40, D305), from the Client Dashboard: Service booked or Fixed, the date and a note. The follow-up
 /// stays open; the physicist sees the answer and resolves it (<see cref="TestIssues.RespondAsClient"/>).
 /// </summary>

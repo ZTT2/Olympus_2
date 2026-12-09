@@ -196,10 +196,20 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /// <summary>A site filter or state is set, sites exist, and none match (the "no match" state; never with HasNoSites).</summary>
     public bool NoSitesMatch => IsFiltering && SiteList.Count > 0 && !SiteList.Any(SiteIsShown);
 
-    /// <summary>A unit filter is active, the selected site has units, and none match it.</summary>
-    public bool NoUnitsMatch => IsUnitFiltering && SelectedSiteId is { } siteId &&
-                                UnitList.Any(u => u.SiteID == siteId) &&
-                                !UnitList.Any(u => u.SiteID == siteId && UnitMatchesFilter(u, _unitFilterString));
+    /// <summary>
+    /// A unit filter is active, the selected site has units, and none match it. Worked out once per filter change (CRV-05), not on
+    /// every read.
+    /// </summary>
+    public bool NoUnitsMatch { get; private set; }
+
+    /// <summary>A page's own unit filter (the Client Report Viewer's chips): a unit it shows. Every unit by default.</summary>
+    protected virtual bool UnitPassesPageFilter(Units unit) => true;
+
+    /// <summary>The page's own unit filter is set (it counts as filtering, for the no-match state).</summary>
+    protected virtual bool HasPageUnitFilter => false;
+
+    /// <summary>Shows the units again after the page's own unit filter changed.</summary>
+    protected void ReapplyUnitFilter() => ApplyUnitFilter();
 
     /* Unit Subinfo */
     public BulkObservableCollection<Units> UnitList { get; set; } = new();
@@ -259,11 +269,13 @@ public partial class EquipmentManagerViewModel : PageViewModel
         var siteId = SelectedSiteId;
         var filter = _unitFilterString;
 
-        IsUnitFiltering = siteId is not null && !string.IsNullOrWhiteSpace(filter);
-        var filtering = IsUnitFiltering;
+        var hasText = !string.IsNullOrWhiteSpace(filter);
+        IsUnitFiltering = siteId is not null && (hasText || HasPageUnitFilter);
+        bool Matches(Units x) => (!hasText || UnitMatchesFilter(x, filter)) && UnitPassesPageFilter(x);
         var shown = siteId is null
             ? new List<Units>()
-            : UnitList.Where(x => x.SiteID == siteId && (ShowRetired || !x.IsRetired) && (!filtering || UnitMatchesFilter(x, filter))).ToList();
+            : UnitList.Where(x => x.SiteID == siteId && (ShowRetired || !x.IsRetired) && Matches(x)).ToList();
+        NoUnitsMatch = IsUnitFiltering && UnitList.Any(u => u.SiteID == siteId) && !UnitList.Any(u => u.SiteID == siteId && Matches(u));
 
         var keep = SelectedUnitItem?.id;
         _rebuilding = true;
@@ -445,6 +457,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
             .WithItemText<Units, string>("Serial", u => u.SerialNumber)
             .WithItemText<Units, string>("Room", u => u.Room)
             .WithItemTemplate<Units>("Status", UnitStatusCell, UnitStatusText);
+        AddUnitColumns(SourceUnit);
 
         Source.RowSelection?.Clear();
         SourceUnit.RowSelection?.Clear();
@@ -489,6 +502,9 @@ public partial class EquipmentManagerViewModel : PageViewModel
             Columns = { new HierarchicalExpanderColumn<GroupRow<T>>(first, row => row.Children) }
         };
     }
+
+    /// <summary>A page's own columns after Status in the units list (the Client Report Viewer's Next due).</summary>
+    protected virtual void AddUnitColumns(HierarchicalTreeDataGridSource<GroupRow<Units>> source) { }
 
     /// <summary>Called whenever freshly read sites have been shown (first load, reload, Retry).</summary>
     protected virtual void OnLoaded() { }

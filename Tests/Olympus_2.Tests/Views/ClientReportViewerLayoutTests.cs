@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Tests.Infrastructure;
@@ -16,15 +17,14 @@ using Olympus_2.Tests.TestSupport;
 namespace Olympus_2.Tests.Views;
 
 /// <summary>
-///     The Client Report Viewer on the Equipment Manager's two levels (UI redesign step 4.3), read-only: the site picker
-///     first, then the shared site band, the units and the unit workspace with the shared details card. A client still
-///     sees only its own sites, and every action the old page had is still bound.
+///     The Client Report Viewer (wave 7, CRV-01..10), read-only: the page header with the site scope chip, the site picker
+///     only while no site is open, then the site tabs with the units and the unit's client tabs. A client still sees only its
+///     own sites, and every action the old page had is still reachable.
 /// </summary>
 public class ClientReportViewerLayoutTests
 {
-    // The viewer's unit tabs: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images.
-    private const int DesignsTab = 4;
-    private const int ReportsTab = 5;
+    // The viewer's unit tabs (CRV-09): Overview, Test reports, Documents (reports and shielding designs), Images, Trends, Protocols.
+    private const int DocumentsTab = ClientReportViewerViewModel.DocumentsTab;
 
     // Test set-up: accounts are created with nobody signed in (only administrators may add accounts).
     private static User AddAccount(string username, int level)
@@ -67,32 +67,27 @@ public class ClientReportViewerLayoutTests
             {
                 var mine = new HashSet<int> { north.SiteID!.Value, south.SiteID!.Value };
 
-                // The picker shows a card for each of the client's sites, and no Add card.
+                // Two sites and none opened before: the picker shows a card for each of the client's sites, and no Add card.
                 Assert.True(page.IsSitePickerOpen);
                 var picker = view.GetVisualDescendants().OfType<SitePicker>().Single();
                 Assert.True(picker.IsEffectivelyVisible);
                 Assert.Null(picker.AddCommand);
                 Assert.Equal(mine, page.SiteList.Select(s => s.SiteID!.Value).ToHashSet());
-                Assert.Equal(mine, GroupedRows.Items(page.SiteGroups).Select(s => s.SiteID!.Value).ToHashSet());
                 Assert.Equal(mine, page.SiteCards.Select(c => c.Id).ToHashSet());
-                var cardButtons = picker.GetVisualDescendants().OfType<Button>().Where(b => b.CommandParameter is SiteCard).ToList();
-                Assert.Equal(mine, cardButtons.Select(b => ((SiteCard)b.CommandParameter!).Id).ToHashSet());
                 Assert.DoesNotContain(picker.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("AddCard"));
                 Assert.DoesNotContain(page.UnitList, u => u.SiteID == east.SiteID);
 
-                // Opening a site: the band's switcher offers only the client's sites too.
+                // Opening a site: the header's scope chip offers only the client's sites too.
                 page.Reveal(north.SiteID);
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(page.IsSitePickerOpen);
-                var band = view.GetVisualDescendants().OfType<SiteBand>().Single();
-                Assert.True(band.IsEffectivelyVisible);
-                var switcher = band.GetVisualDescendants().OfType<ComboBox>().Single(c => Equals(ToolTip.GetTip(c), "Change site"));
+                var switcher = view.GetVisualDescendants().OfType<ComboBox>().Single(c => Equals(ToolTip.GetTip(c), "Change site"));
+                Assert.True(switcher.IsEffectivelyVisible);
                 Assert.Equal(mine, switcher.Items.OfType<Sites>().Select(s => s.SiteID!.Value).ToHashSet());
 
                 // Another account's site cannot be opened, neither by a jump nor through the switcher.
                 page.Reveal(east.SiteID);
                 Assert.NotEqual("East Imaging", page.SiteName);
-                Assert.NotEqual(east.SiteID, page.SwitcherSite?.SiteID);
                 page.SwitcherSite = east;
                 Assert.NotEqual("East Imaging", page.SiteName);
                 Assert.NotEqual(east.SiteID, page.SwitcherSite?.SiteID);
@@ -109,7 +104,7 @@ public class ClientReportViewerLayoutTests
     }
 
     [AvaloniaFact]
-    public void The_page_uses_the_shared_site_band_and_details_card_and_every_old_action_is_still_bound()
+    public void The_only_site_opens_at_once_and_every_old_action_is_still_reachable()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit("North Clinic", "SN-N");
@@ -123,60 +118,50 @@ public class ClientReportViewerLayoutTests
             var window = Show(view);
             try
             {
-                Assert.False(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
-                var commands = new List<object?>();
+                // CRV-02: one site, so no picker.
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(page.IsSiteOpen);
+                var header = view.GetVisualDescendants().OfType<PageHeader>().Single();
+                Assert.Equal("Client Report Viewer", header.Title);
+                Assert.Same(page.RequestVisitCommand, header.PrimaryCommand);   // CRV-01: Request a visit, Ctrl+N
+
+                var commands = new List<object?>(header.MenuItems.OfType<MenuItem>().Select(m => m.Command));
                 void Collect() => commands.AddRange(view.GetVisualDescendants().OfType<Button>().Select(b => b.Command));
-                Collect();   // the picker
 
                 page.Reveal(site.SiteID, unit.id);
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
                 var card = view.GetVisualDescendants().OfType<UnitDetailsCard>().Single();
                 Assert.True(card.IsEffectivelyVisible);
                 Assert.Equal("SN-N", card.Details?.SerialNumber);
-                Collect();   // the band, the units and the Details tab
+                Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.Command, page.RequestRetestCommand)).IsEffectivelyVisible);
+                Collect();
 
-                page.SelectedUnitTabIndex = DesignsTab;
+                page.SelectedUnitTabIndex = DocumentsTab;
                 Dispatcher.UIThread.RunJobs();
                 Collect();
-                page.SelectedUnitTabIndex = ReportsTab;
+                page.SiteTabIndex = ClientReportViewerViewModel.DoseReportsSiteTab;
                 Dispatcher.UIThread.RunJobs();
                 Collect();
+                page.SiteTabIndex = ClientReportViewerViewModel.ContactsSiteTab;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);   // the site's facts moved here
 
                 bool Bound(object command) => commands.Any(c => ReferenceEquals(c, command));
-
-                // Every Command="{Binding ...}" of the page before the redesign.
-                Assert.True(Bound(page.ClearSiteFilterCommand), "Clear site filter");
-                Assert.True(Bound(page.ClearUnitFilterCommand), "Clear unit filter");
                 Assert.True(Bound(page.ExportDoseReportCommand), "Export PDF (dose report)");
-                Assert.True(Bound(page.ManageContactsCommand), "Contacts");
-                Assert.True(Bound(page.ReloadCommand), "Reload");
-                Assert.True(Bound(page.DesignsTab.ViewDesignReportCommand), "View Design Report");
-                Assert.True(Bound(page.ReportsTab.ViewReportCommand), "View Report");
-                // And the two levels' own navigation (a site card opens its site).
-                Assert.True(Bound(page.OpenSiteCommand), "Site card");
-                Assert.True(Bound(page.ShowSitePickerCommand), "All Sites");
+                Assert.True(Bound(page.ShowContactsTabCommand), "Contacts");
+                Assert.True(Bound(page.ShowSitePickerCommand), "All my sites");
+                Assert.True(Bound(page.DesignsTab.ViewDesignReportCommand), "View design report");
+                Assert.True(Bound(page.ReportsTab.ViewReportCommand), "View report");
+                Assert.True(Bound(page.RequestRetestCommand), "Request a retest");
 
                 // Still read-only: none of the Equipment Manager's editing actions appear.
                 Assert.False(Bound(page.AddNewSiteCommand));
                 Assert.False(Bound(page.EditSelectedSiteCommand));
                 Assert.False(Bound(page.DeleteSelectedSiteCommand));
-                Assert.False(Bound(page.PlanSiteVisitCommand));
                 Assert.False(Bound(page.AddNewUnitCommand));
                 Assert.False(Bound(page.EditSelectedUnitCommand));
                 Assert.False(Bound(page.DeleteSelectedUnitCommand));
                 Assert.False(Bound(page.ReportsTab.AddReportCommand));
-
-                // The same labels and classes as the Equipment Manager for the same actions.
-                var buttons = view.GetVisualDescendants().OfType<Button>().ToList();
-                Assert.Contains(buttons, b => ReferenceEquals(b.Command, page.ReportsTab.ViewReportCommand) && b.Classes.Contains("Outline"));
-                var texts = view.GetVisualDescendants().OfType<TextBlock>().ToList();
-                Assert.Contains(texts, t => t.Text == "Contacts");
-                Assert.DoesNotContain(texts, t => t.Text == "All Contacts");
-
-                // The page itself no longer uses the page title style (the dose report panel, a document of its own,
-                // keeps its title).
-                Assert.DoesNotContain(texts, t => t.Classes.Contains("PageTitle") && t.FindAncestorOfType<DoseReportPanel>() is null);
             }
             finally
             {

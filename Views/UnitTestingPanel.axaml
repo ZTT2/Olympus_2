@@ -12,7 +12,17 @@
          "..." menu (retest, report delivery, report, suite, then Delete last), then the suite line as a muted hint and the
          Internal Copy tick at the right end (it changes what View report and Export PDF produce, so it stays visible). -->
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
-        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasUnit}">
+        <!-- A client account (CRV-07) sees no toolbar: each report row has View report and Acknowledge at its end, and this banner
+             names the oldest report it has not acknowledged yet -->
+        <controls:Banner Grid.Row="0" Tone="Warn" Text="{Binding AcknowledgeNotice}" ActionText="Acknowledge"
+                         ActionCommand="{Binding AcknowledgeOldestCommand}" />
+        <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceSm}">
+            <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="HasUnit" />
+                    <Binding Path="!IsClientView" />
+                </MultiBinding>
+            </StackPanel.IsVisible>
             <Grid x:Name="TestToolbar" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}">
                 <WrapPanel Grid.Column="0" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
 
@@ -167,7 +177,8 @@
         </StackPanel>
         <!-- The same actions on a right click on a test (the row is selected first) -->
         <TreeDataGrid Grid.Row="1" Source="{Binding SessionSource}" SelectionMode="Row" IsVisible="{Binding HasUnit}"
-                      DoubleTapped="OnSessionDoubleTapped" controls:ListContextMenu.SelectsRow="True">
+                      DoubleTapped="OnSessionDoubleTapped" controls:ListContextMenu.SelectsRow="True"
+                      controls:ListShortcuts.OpenCommand="{Binding OpenRowCommand}">
             <TreeDataGrid.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="{Binding OpenText}" IsEnabled="{Binding HasSelectedSession}" Command="{Binding OpenTestCommand}">
