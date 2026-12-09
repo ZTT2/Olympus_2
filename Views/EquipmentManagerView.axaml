@@ -18,7 +18,13 @@
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
         <!-- ================= Site picker: site cards, then the Add Site card ================= -->
-        <views:SitePicker Grid.Row="1" IsVisible="{Binding IsSitePickerOpen}"
+        <!-- ================= Unit register (EQM-01): the Equipment Manager opens on every unit at every site ================= -->
+        <Panel Grid.Row="1" IsVisible="{Binding IsRegisterOpen}">
+            <views:EquipmentRegisterView x:Name="Register" DataContext="{Binding Register}" />
+        </Panel>
+
+        <!-- The Client Report Viewer keeps the site picker -->
+        <views:SitePicker Grid.Row="1" IsVisible="{Binding IsSitePickerShown}"
                           Cards="{Binding SiteCards}"
                           OpenCommand="{Binding OpenSiteCommand}"
                           EditCommand="{Binding EditSiteCardCommand}"
@@ -295,10 +301,8 @@
                                                Text="{Binding SelectedUnitContext}" />
                                 </StackPanel>
                                 <Panel Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding UnitSelected}">
-                                    <controls:StatusBadge Kind="Pass" IsVisible="{Binding IsSelectedUnitPass}" Text="{Binding SelectedUnitStatusText}" />
-                                    <controls:StatusBadge Kind="Warning" IsVisible="{Binding IsSelectedUnitWarning}" Text="{Binding SelectedUnitStatusText}" />
-                                    <controls:StatusBadge Kind="Fail" IsVisible="{Binding IsSelectedUnitFail}" Text="{Binding SelectedUnitStatusText}" />
-                                    <controls:StatusBadge Kind="Neutral" IsVisible="{Binding IsSelectedUnitNeutral}" Text="{Binding SelectedUnitStatusText}" />
+                                    <controls:StatusPill Tone="{Binding SelectedUnitStatusClass}" Text="{Binding SelectedUnitStatusText}"
+                                                         IsVisible="{Binding SelectedUnitStatusText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                 </Panel>
                                 <Button Grid.Column="3" Classes="Outline" VerticalAlignment="Center"
                                         ToolTip.Tip="Edit the selected unit (F2 in the units list)"
@@ -366,7 +370,7 @@
                                             <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
                                                        Text="Reports added here can be viewed by client accounts assigned to this site." />
                                             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                <Button Classes="Primary" ToolTip.Tip="Attach a report file to this unit (Ctrl+N)"
+                                                <Button Classes="Primary" ToolTip.Tip="Attach a report file to this unit"
                                                         Command="{Binding AddReportCommand}">
                                                     <StackPanel Classes="ButtonContent">
                                                         <LucideIcon Kind="Plus" />
@@ -390,8 +394,7 @@
                                             </StackPanel>
                                         </Grid>
                                         <TreeDataGrid Grid.Row="1" Source="{Binding ReportSource}" SelectionMode="Row"
-                                                      controls:ListShortcuts.AddCommand="{Binding AddReportCommand}"
-                                                      controls:ListShortcuts.DeleteCommand="{Binding DeleteReportCommand}"
+                                                                            controls:ListShortcuts.DeleteCommand="{Binding DeleteReportCommand}"
                                                       controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}"
                                                       controls:ListContextMenu.SelectsRow="True"
                                                       IsVisible="{Binding UnitSelected}">
@@ -402,7 +405,7 @@
                                                             <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
                                                         </MenuItem.Icon>
                                                     </MenuItem>
-                                                    <MenuItem Header="Add Report" InputGesture="Ctrl+N" Command="{Binding AddReportCommand}">
+                                                    <MenuItem Header="Add Report" Command="{Binding AddReportCommand}">
                                                         <MenuItem.Icon>
                                                             <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
                                                         </MenuItem.Icon>
@@ -458,7 +461,7 @@
                                                        Text="While a service call has no closed date, the unit's work state is Awaiting service." />
                                             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
                                                         IsVisible="{Binding CanEdit}">
-                                                <Button Classes="Primary" ToolTip.Tip="Add a service call to this unit (Ctrl+N)"
+                                                <Button Classes="Primary" ToolTip.Tip="Add a service call to this unit"
                                                         Command="{Binding AddCallCommand}">
                                                     <StackPanel Classes="ButtonContent">
                                                         <LucideIcon Kind="Plus" />
@@ -482,8 +485,7 @@
                                             </StackPanel>
                                         </Grid>
                                         <TreeDataGrid Grid.Row="1" Source="{Binding CallSource}" SelectionMode="Row"
-                                                      controls:ListShortcuts.AddCommand="{Binding AddCallCommand}"
-                                                      controls:ListShortcuts.DeleteCommand="{Binding DeleteCallCommand}"
+                                                                            controls:ListShortcuts.DeleteCommand="{Binding DeleteCallCommand}"
                                                       controls:ListShortcuts.OpenCommand="{Binding EditCallCommand}"
                                                       controls:ListContextMenu.SelectsRow="True"
                                                       IsVisible="{Binding UnitSelected}">
@@ -494,7 +496,7 @@
                                                             <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
                                                         </MenuItem.Icon>
                                                     </MenuItem>
-                                                    <MenuItem Header="Add Service Call" InputGesture="Ctrl+N" IsVisible="{Binding CanEdit}" Command="{Binding AddCallCommand}">
+                                                    <MenuItem Header="Add Service Call" IsVisible="{Binding CanEdit}" Command="{Binding AddCallCommand}">
                                                         <MenuItem.Icon>
                                                             <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
                                                         </MenuItem.Icon>
@@ -543,7 +545,7 @@
                                             <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
                                                        Text="{Binding ToolbarHint}" />
                                             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                <Button Classes="Primary" ToolTip.Tip="Fit a component from the catalogue to this unit (Ctrl+N)"
+                                                <Button Classes="Primary" ToolTip.Tip="Fit a component from the catalogue to this unit"
                                                         IsEnabled="{Binding CanAddComponent}"
                                                         Command="{Binding AddComponentCommand}">
                                                     <StackPanel Classes="ButtonContent">
@@ -571,8 +573,7 @@
                                             </StackPanel>
                                         </Grid>
                                         <TreeDataGrid Grid.Row="1" Source="{Binding ComponentSource}" SelectionMode="Row"
-                                                      controls:ListShortcuts.AddCommand="{Binding AddComponentCommand}"
-                                                      controls:ListShortcuts.DeleteCommand="{Binding RemoveComponentCommand}"
+                                                                            controls:ListShortcuts.DeleteCommand="{Binding RemoveComponentCommand}"
                                                       controls:ListShortcuts.OpenCommand="{Binding EditComponentCommand}"
                                                       controls:ListContextMenu.SelectsRow="True"
                                                       IsVisible="{Binding UnitSelected}">
@@ -583,7 +584,7 @@
                                                             <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
                                                         </MenuItem.Icon>
                                                     </MenuItem>
-                                                    <MenuItem Header="Add Component" InputGesture="Ctrl+N" IsEnabled="{Binding CanAddComponent}" Command="{Binding AddComponentCommand}">
+                                                    <MenuItem Header="Add Component" IsEnabled="{Binding CanAddComponent}" Command="{Binding AddComponentCommand}">
                                                         <MenuItem.Icon>
                                                             <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
                                                         </MenuItem.Icon>

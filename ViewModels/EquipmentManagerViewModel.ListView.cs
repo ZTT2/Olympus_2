@@ -3,13 +3,15 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>Remembered filters and saved views (<see cref="ListViewMemory"/>): the site filter and state, the unit filter and Show retired units.</summary>
+/// <summary>Remembered filters and saved views (<see cref="ListViewMemory"/>): the unit register's filter bar, or (Client Report Viewer) the site filter and state, the unit filter and Show retired units.</summary>
 public partial class EquipmentManagerViewModel : IListViewPage
 {
     /// <summary>The Client Report Viewer keeps its own filters.</summary>
     public string ListViewKey => IsReadOnly ? "ClientReportViewer" : "EquipmentManager";
 
-    public ListViewState CaptureListView() => new ListViewState()
+    public ListViewState CaptureListView() => Register is { } register
+        ? register.Filters.CaptureInto(new ListViewState())   // the unit register's filter bar (EQM-02)
+        : new ListViewState()
         .With("SiteFilter", SiteFilterString)
         .With("SiteState", SelectedSiteState)
         .With("UnitFilter", UnitFilterString)
@@ -17,6 +19,12 @@ public partial class EquipmentManagerViewModel : IListViewPage
 
     public void ApplyListView(ListViewState state)
     {
+        if (Register is { } register)
+        {
+            register.Filters.ApplyFrom(state);
+            return;
+        }
+
         if (state.Text("SiteState") is { } siteState && SiteStates.Contains(siteState)) SelectedSiteState = siteState;
         else if (state.ContainsKey("SiteState") || state.ContainsKey("SiteFilter")) SelectedSiteState = null;
         if (state.Text("SiteFilter") is { } siteFilter) SiteFilterString = siteFilter;

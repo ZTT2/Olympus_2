@@ -141,6 +141,7 @@ public partial class EquipmentManagerViewModel
             SiteList.ReplaceAll(PendingDeletes.Current.Visible(sites.Where(s => IsVisible(s.SiteID)), "Sites", s => s.SiteID));
             RebuildSiteGroups();   // the site picker's cards show the edited name, address and photo
             UpdateSelectedSite();
+            ShowRegister();
         });
     }
 
@@ -152,6 +153,7 @@ public partial class EquipmentManagerViewModel
             UnitList.ReplaceAll(PendingDeletes.Current.Visible(units.Where(u => IsVisible(u.SiteID)), "Units", u => u.id));
             RebuildSiteGroups();   // the site picker's unit counts
             UpdateSelectedSite();
+            ShowRegister();
         });
     }
 }

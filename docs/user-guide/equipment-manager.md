@@ -1,19 +1,34 @@
 # Equipment Manager
 
-The Equipment Manager is where you keep your sites and their units, record tests, sign them, attach reports and images, and plan a day's visit.
+The Equipment Manager is the register of every unit at every site: one list to find, compare and change many units at once. Open a unit to work on it in the [Site Workspace](site-workspace.md). The page's older site view (site band, units and unit tabs) is still there while the Site Workspace takes over its tabs.
+
+## The unit register
+1. When you open the page, you see **Equipment Manager** with the lead "Every unit at every site in one list. Open a unit to work on it in the Site Workspace." and the scope chip **All sites** (or the site the Site filter picks).
+2. The list has the columns **Unit**, **Site**, **Modality**, **Serial**, **Room**, **Last tested**, **Next due**, **Status**, **Follow-ups** (open follow-ups) and **Primary physicist**. Click a column heading to sort by it.
+3. **Status** is one pill with a word: **Overdue**, **Never tested**, **Due in 30 days**, **Current**, **Not scheduled**, **Out of service** or **Retired**. Point at it for the exact text, such as "12 days overdue".
+4. The filter bar under the header: type in "Filter by site, unit, room or serial" (Ctrl+F), or use the chips **Overdue** and **Open follow-ups** (each with its count) and **Site**, **Modality**, **Status**, **Service status** and **Primary physicist**. Active filters show as chips with an x; **Clear all** removes them. Retired units are hidden unless **Service status** or **Status** is set to **Retired**. On the right: "N of M units", the view switch **List** / **By site** (a heading per site with its count) and the sort (**Site**, **Next due**, **Unit**). Your filters are kept when you come back, and can be saved as a view.
+5. **Enter** or a double-click opens the unit in the Site Workspace. Right-click a unit for **Open in Site Workspace**, **Open Site in Site Workspace**, **Show Unit Tabs** (the unit's tabs on this page), **Edit Unit** (F2), **Add Unit** (Ctrl+N), **Duplicate Unit**, **Retire Unit…** or **Return to Service**, and **Delete Unit** (Delete).
+6. **Add Unit** (Ctrl+N) adds a unit at the site the Site filter picks, or at the selected unit's site. With neither, Olympus asks you to choose the site first.
+7. Beside it are **Import Sites and Units** and **Export** (the units shown, or the selected units). **Add Site…** and **Refresh** (F5) are in the **...** menu.
+8. While the list loads you see grey placeholder rows. With no units yet, the page offers **Import Sites and Units**; when the filters hide every unit, **Clear all**.
+
+## Change many units at once
+1. Select units with Ctrl+click or Shift+click. With two or more selected, the filter bar becomes "N selected" with **Set Primary Physicist**, **Set Test Interval**, **Set Service Status**, **Export Selected** and **Clear selection**.
+2. Pick a value from the button's menu. Each unit is changed once and written to the audit trail; Olympus shows how many units changed. Units that already have the value are left alone.
+3. **Set Service Status** offers **In service** and **Out of service**; retired units are left alone. Retire a unit with **Retire Unit…** (it asks for the date and reason).
 
 ## Who can see it
 - Administrators and physicists. Clients use the read-only [Client Report Viewer](client-report-viewer.md) instead.
 - Everything on this page can be changed by those who can see it.
 
-## Find a site or unit
-1. When you open the page, you see a card for each site, with its photo, name, address and number of units. A chip on the card says "N overdue" or "All up to date". When the cards come from more than one facility, each card also shows its facility.
-2. To narrow the cards, type in the filter box ("Filter sites by name, shortcode or state") or pick a state in the drop-down beside it (tooltip "Show the sites of one state"; the first choice is "All states"). A summary beside them reads, for example, "NY · 3 sites". The reload button (F5) reloads the lists. If nothing matches, click **Clear Filter**.
-3. Click a site card to open the site.
-4. At the top of the open site, the site band shows its photo, a **SITE** drop-down (tooltip "Change site") to jump to another site, and its **Address**, **Contact**, **Facility** and **Phone**. Click **Site details** (tooltip "Site details: shortcode, test status, primary physicist") to see **Shortcode**, **Site test status**, **Primary physicist** and the **UNITS AT SITE** count, split by type (X-RAY, FLUOROSCOPY, CT · MRI · ULTRASOUND, MAMMOGRAPHY, NUCLEAR MEDICINE). Click **All Sites** (tooltip "Back to the list of sites") to return to the cards.
+## Find a site or unit (the older site view)
+1. Right-click a unit in the register and choose **Show Unit Tabs** to open its site here.
+2. (The site cards are gone from this page: a site opens in the Site Workspace.)
+3. The search box finds a site or unit too (see below).
+4. At the top of the open site, the site band shows its photo, a **SITE** drop-down (tooltip "Change site") to jump to another site, and its **Address**, **Contact**, **Facility** and **Phone**. Click **Site details** (tooltip "Site details: shortcode, test status, primary physicist") to see **Shortcode**, **Site test status**, **Primary physicist** and the **UNITS AT SITE** count, split by type (X-RAY, FLUOROSCOPY, CT · MRI · ULTRASOUND, MAMMOGRAPHY, NUCLEAR MEDICINE). Click **All Sites** (tooltip "Back to the list of sites") to return to the register.
 5. Beside the band are **Edit Site**, **Plan Visit** and a **...** button (tooltip "More site actions") with **Manage contacts…** and **Delete site…**.
 6. The **Units** pane lists the units at the site, grouped by modality, with the columns Unit, Serial, Room and Status. Filter it with "Filter by modality, make, model or serial", then click a unit.
-7. The unit pane on the right is called **Unit Details** until you pick a unit, with the note "Its details, tests and reports open here." Once you pick one, it shows the unit's name, a status chip and **Edit Unit**, and has the tabs **Details**, **Test Results**, **Performance**, **Reference Comparisons**, **Reports**, **Images**, **Service Log** and, for X-ray, ultrasound and gamma camera units, **Components**.
+7. The unit pane on the right is called **Unit Details** until you pick a unit, with the note "Its details, tests and reports open here." Once you pick one, it shows the unit's name, a status chip and **Edit Unit**, and has the tabs **Details**, **Test Results**, **Performance**, **Reference Comparisons**, **Reports**, **Images**, **Service Log** and, for X-ray, ultrasound and gamma camera units, **Components**. Ctrl+N always adds a unit here; on the Reports, Service Log and Components tabs use their own Add button.
 
 You can also use the search box in the header ("Search sites, units, tests, actions…  (Ctrl+K)"): a test opens here on the unit's Test Results tab, and a site or unit opens in the [Site Workspace](site-workspace.md). The open site's band has **Open in Site Workspace**, which opens the selected unit (or the site) there.
 
@@ -60,7 +75,7 @@ On the **Details** tab you see the make, model, modality, **Serial no.**, **Mode
 8. Choose how to save:
    - **Save Draft** (Ctrl+S) keeps your work to finish later. Drafts do not count for statistics, due dates or clients.
    - **Complete** (Ctrl+Enter) saves the test as final. Failed items are added to [Follow-ups](follow-ups.md).
-9. **Export PDF** saves the report; **Close** (Esc) leaves without saving.
+9. **Export PDF** saves the report; **Close** (Esc) leaves without saving. The footer reads, from the right: **Complete**, **Save Draft**, **Export PDF**, then **Close**, so Close never sits between the two saves.
 
 On a laptop, switch on **Focus mode** (beside **Report preview**, or press F11): Olympus goes full screen and the testing
 dialog takes the whole screen. Esc or F11 puts the window back as it was (Esc then closes the dialog as usual); closing the
@@ -105,7 +120,7 @@ When your tests change, Olympus shows a window titled **What changed in your tes
 
 ## Attach and view reports
 1. Open the **Reports** tab. These are files such as service reports, not test reports.
-2. Click **Add Report** (tooltip "Attach a report file to this unit (Ctrl+N)"). Click **Choose File**, then enter **Title \***, pick the **Type \*** (Annual survey, Acceptance test, Shielding verification, Corrective action, Service report or Other), and set the **Report date** (calendar, or typed as yyyy-mm-dd) and **Notes**.
+2. Click **Add Report** (tooltip "Attach a report file to this unit"). Click **Choose File**, then enter **Title \***, pick the **Type \*** (Annual survey, Acceptance test, Shielding verification, Corrective action, Service report or Other), and set the **Report date** (calendar, or typed as yyyy-mm-dd) and **Notes**.
 3. Click **Add Report**. Olympus shows "Report added". Client accounts assigned to this site can view it.
 4. To read one, select it and click **View Report** (tooltip "Open the report in the viewer"). To remove one, select it and click the red trash button, then confirm. The message reads "The report and its file in Olympus will be permanently removed."
 

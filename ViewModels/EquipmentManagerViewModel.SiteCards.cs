@@ -152,6 +152,7 @@ public partial class EquipmentManagerViewModel
             RebuildSiteGroups();
             ApplyUnitFilter();
             UpdateSelectedUnitStatus(SelectedUnitItem);
+            ShowRegister();
         });
     }
 

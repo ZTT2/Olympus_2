@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Lucide.Avalonia;
+using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
@@ -137,14 +138,25 @@ public class EquipmentManagerLayoutTests
             try
             {
                 Dispatcher.UIThread.RunJobs();
-                var picker = view.GetVisualDescendants().OfType<SitePicker>().Single();
-                Assert.True(picker.IsEffectivelyVisible);
+                // The page opens on the unit register (EQM-01): its header holds Add Unit, Import, Export, Reload and Add Site.
+                var register = view.GetVisualDescendants().OfType<EquipmentRegisterView>().Single();
+                Assert.True(register.IsEffectivelyVisible);
                 Assert.False(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
-                var pickerButtons = picker.GetVisualDescendants().OfType<Button>().ToList();
+                var header = register.GetVisualDescendants().OfType<PageHeader>().Single();
+                var registerCommands = register.GetVisualDescendants().OfType<Button>().Select(b => (object?)b.Command)
+                    .Concat(header.MenuItems.OfType<MenuItem>().Select(m => (object?)m.Command))
+                    .Append(header.PrimaryCommand).Append(header.RefreshCommand).ToList();
+                var r = page.Register!;
+                foreach (var (command, name) in new (object, string)[]
+                         {
+                             (r.AddUnitCommand, "Add Unit"), (r.ImportCommand, "Import"), (r.ExportCommand, "Export"), (r.ReloadCommand, "Reload")
+                         })
+                    Assert.True(registerCommands.Any(c => ReferenceEquals(c, command)), name);
+                Assert.Contains(header.MenuItems.OfType<MenuItem>(), m => Equals(m.Header, "Add Site…"));   // its command binds when the menu opens
 
                 page.Reveal(site.SiteID, unit.id);
                 Dispatcher.UIThread.RunJobs();
-                Assert.False(picker.IsEffectivelyVisible);
+                Assert.False(register.IsEffectivelyVisible);
                 Assert.True(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
 
                 var buttons = view.GetVisualDescendants().OfType<Button>().ToList();
@@ -173,18 +185,14 @@ public class EquipmentManagerLayoutTests
                     Assert.IsType<Separator>(entries[^2]);
                     Assert.All(entries.OfType<MenuItem>(), m => Assert.NotNull(m.Icon));
                 });
-                var commands = buttons.Concat(pickerButtons).Select(b => (object?)b.Command)
+                var commands = buttons.Select(b => (object?)b.Command)
                     .Concat(exportCommands).Concat(moreCommands).ToList();
                 bool Bound(object command) => commands.Any(c => ReferenceEquals(c, command));
 
                 // The site tools (picker and band), the units tools and the band's contact and switcher actions.
-                Assert.True(Bound(page.AddNewSiteCommand), "Add Site");
                 Assert.True(Bound(page.EditSelectedSiteCommand), "Edit Site");
                 Assert.True(Bound(page.DeleteSelectedSiteCommand), "Delete site");
                 Assert.True(Bound(page.PlanSiteVisitCommand), "Plan Visit");
-                Assert.True(Bound(page.LoadSourceCommand), "Reload");
-                Assert.True(Bound(page.ClearSiteFilterCommand), "Clear site filter");
-                Assert.True(Bound(page.OpenSiteCommand), "Site card");
                 Assert.True(Bound(page.ShowSitePickerCommand), "All Sites");
                 Assert.True(Bound(page.ManageContactsCommand), "Manage contacts");
                 Assert.True(Bound(page.AddNewUnitCommand), "Add Unit");

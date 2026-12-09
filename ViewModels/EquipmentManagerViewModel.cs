@@ -408,7 +408,9 @@ public partial class EquipmentManagerViewModel : PageViewModel
             // A record whose delete waits for its Undo time stays hidden (Services/PendingDeletes).
             ShowLoaded(loaded.Visible, PendingDeletes.Current.Visible(loaded.Sites, "Sites", s => s.SiteID).ToList(),
                 PendingDeletes.Current.Visible(loaded.Units, "Units", u => u.id).ToList());
+            ShowRegister();
             LoadDueIntervals();
+            LoadRegisterExtras();
         });
     }
 
@@ -470,7 +472,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /// A grouped grid like <see cref="GridColumns.Grouped{T}"/>, but its first column (group headers, then each item's
     /// own text) takes <paramref name="width"/> instead of sizing to its content.
     /// </summary>
-    private static HierarchicalTreeDataGridSource<GroupRow<T>> StretchedGrouped<T>(IEnumerable<GroupRow<T>> rows, string header,
+    internal static HierarchicalTreeDataGridSource<GroupRow<T>> StretchedGrouped<T>(IEnumerable<GroupRow<T>> rows, string header,
         GridLength width) where T : class
     {
         var first = new TemplateColumn<GroupRow<T>>(header,
