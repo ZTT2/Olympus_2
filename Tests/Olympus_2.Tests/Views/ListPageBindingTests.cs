@@ -223,8 +223,11 @@ public class ListPageBindingTests
             var window = Host(view);
             try
             {
-                var texts = view.GetVisualDescendants().OfType<TextBlock>().ToList();
-                Assert.DoesNotContain(texts, t => t.Classes.Contains("PageTitle") && t.IsEffectivelyVisible);
+                // The S1 page header (RES-01): the title, Reload in its ⋯ menu, one primary Add for both views.
+                var header = view.GetVisualDescendants().OfType<Olympus_2.Controls.PageHeader>().Single();
+                Assert.Equal("Resources", header.Title);
+                Assert.Same(page.ReloadCommand, header.RefreshCommand);
+                Assert.Same(page.AddCommand, header.PrimaryCommand);
                 Assert.Single(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("ViewSwitch"));
 
                 // The detail pane is pushed in only with a selection (the detail-pane rule).
@@ -239,10 +242,11 @@ public class ListPageBindingTests
                 tab.SelectedView = ResourceViewModel.ResourcesView;
                 Dispatcher.UIThread.RunJobs();
                 AssertBound(BoundCommands(view),
-                    ("Add", tab.CreateCommand), ("Edit", tab.EditCommand), ("Delete", tab.DeleteCommand),
-                    ("Reload", page.ReloadCommand), ("Clear Filter", tab.ClearFilterCommand),
-                    ("View", tab.ViewCommand), ("Open", tab.OpenFileCommand),
-                    ("Show in folder", tab.OpenFolderCommand), ("Open web address", tab.OpenUrlCommand));
+                    ("Add", page.AddCommand), ("Edit", tab.EditCommand), ("Delete", tab.DeleteCommand),
+                    ("Clear Filter", tab.ClearFilterCommand),
+                    ("Read", tab.ViewCommand), ("Open in Default App", tab.OpenFileCommand),
+                    ("Show in Folder", tab.OpenFolderCommand), ("Open Web Page", tab.OpenUrlCommand));
+                Assert.Equal("Add Document", page.AddText);
             }
             finally { window.Close(); }
         }

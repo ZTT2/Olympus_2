@@ -159,7 +159,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
 
         if (Kind == DocumentKind.Unsupported)
         {
-            Message = DocumentTypes.UnsupportedReason(FilePath) + " Use \"Open in app\" to open it in its default application.";
+            Message = DocumentTypes.UnsupportedReason(FilePath) + " Use \"Open in Default App\" to open it in the application your computer uses for it.";
             return;
         }
 

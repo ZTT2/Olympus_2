@@ -65,57 +65,74 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <Grid RowDefinitions="Auto,*">
-        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
-
-        <Grid Grid.Row="1" Classes="ScreenBody" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
-            <!-- Page header: what the selected tab holds; Reload; the View switch at the right end (the detail-pane rule).
-                 No title: the shell's top bar names the page. -->
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                <TextBlock Grid.Column="0" Classes="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           Text="{Binding HeaderSummary}" ToolTip.Tip="{Binding HeaderSummary}" />
+    <!-- F5 anywhere on the page; Ctrl+N is bound by each view's list (the Simple table, the Library) -->
+    <Grid RowDefinitions="Auto,Auto,*" controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
+        <!-- S1 page header (RES-01): ⋯ (Reload, Standard findings, Fleet Export), the Add menu, one primary Add for both views -->
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Resources" Lead="{x:Static vm:ResourceViewModel.Lead}"
+                             PrimaryText="{Binding AddText}" PrimaryTip="{Binding AddTip}" PrimaryIcon="Plus" PrimaryKey="Create"
+                             PrimaryCommand="{Binding HeaderAddCommand}" RefreshCommand="{Binding ReloadCommand}">
+            <controls:PageHeader.MenuItems>
                 <!-- The practice's standard findings (finding and recommendation text for failed tests): physicists and administrators -->
-                <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding CanEditStandardFindings}"
-                        ToolTip.Tip="Finding and recommendation text the testing dialog offers for failed tests"
-                        Command="{Binding OpenStandardFindingsCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ClipboardList" />
-                        <TextBlock Text="Standard Findings" />
-                    </StackPanel>
-                </Button>
+                <MenuItem Header="Standard Findings…" IsVisible="{Binding CanEditStandardFindings}"
+                          ToolTip.Tip="Finding and recommendation text the testing dialog offers for failed tests"
+                          Command="{Binding OpenStandardFindingsCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="ClipboardList" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <!-- Anonymised results by make and model for research or benchmarking: physicists and administrators -->
-                <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding CanExportFleet}"
-                        ToolTip.Tip="Save the results of signed test sessions by make and model, anonymised, as a CSV file"
-                        Command="{Binding ExportFleetCommand}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="FileDown" />
-                        <TextBlock Text="Fleet Export…" />
+                <MenuItem Header="Fleet Export…" IsVisible="{Binding CanExportFleet}"
+                          ToolTip.Tip="Save the results of signed test sessions by make and model, anonymised, as a CSV file"
+                          Command="{Binding ExportFleetCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </controls:PageHeader.MenuItems>
+            <controls:PageHeader.Secondary>
+                <!-- The tab's other categories to add to (the primary adds to the current one) -->
+                <Button x:Name="AddMenuButton" Classes="Secondary IconButton" IsVisible="{Binding HasAddChoices}"
+                        ToolTip.Tip="Add to another category of this tab">
+                    <LucideIcon Kind="ChevronDown" />
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding AddChoices}">
+                            <MenuFlyout.ItemContainerTheme>
+                                <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:ResourceAddChoice">
+                                    <Setter Property="Header" Value="{Binding Label}" />
+                                    <Setter Property="Command" Value="{Binding Add}" />
+                                </ControlTheme>
+                            </MenuFlyout.ItemContainerTheme>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </controls:PageHeader.Secondary>
+        </controls:PageHeader>
+
+        <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
+
+        <Grid Grid.Row="2" Classes="ScreenBody" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+            <!-- What the selected tab holds; the View switch at the right end (the detail-pane rule) -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="{Binding HeaderSummary}" ToolTip.Tip="{Binding HeaderSummary}" />
+                <Border Grid.Column="1" Classes="Segmented ViewSwitch">
+                    <StackPanel>
+                        <RadioButton Classes="Segment" GroupName="ResourcesViewSwitch" IsChecked="{Binding IsLibraryView}"
+                                     ToolTip.Tip="Search and read the reference data">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="BookOpen" />
+                                <TextBlock Text="Library" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Classes="Segment" GroupName="ResourcesViewSwitch" IsChecked="{Binding IsSimpleView}"
+                                     ToolTip.Tip="One table per modality and category">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Rows3" />
+                                <TextBlock Text="Simple" />
+                            </StackPanel>
+                        </RadioButton>
                     </StackPanel>
-                </Button>
-                <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding ReloadCommand}">
-                    <LucideIcon Kind="RefreshCw" />
-                </Button>
-                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="View" />
-                    <Border Classes="Segmented ViewSwitch">
-                        <StackPanel>
-                            <RadioButton Classes="Segment" GroupName="ResourcesViewSwitch" IsChecked="{Binding IsLibraryView}"
-                                         ToolTip.Tip="Search and read the reference data">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="BookOpen" />
-                                    <TextBlock Text="Library" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton Classes="Segment" GroupName="ResourcesViewSwitch" IsChecked="{Binding IsSimpleView}"
-                                         ToolTip.Tip="One table per modality and category">
-                                <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="Rows3" />
-                                    <TextBlock Text="Simple" />
-                                </StackPanel>
-                            </RadioButton>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                </Border>
             </Grid>
 
             <!-- ================= Library ================= -->
@@ -162,13 +179,6 @@
                                           ToolTip.Tip="Show one type of document"
                                           ItemsSource="{Binding SubTypeFilterOptions}"
                                           SelectedItem="{Binding SubTypeFilter}" />
-                                <Button Grid.Column="4" Classes="Primary" ToolTip.Tip="{Binding CreateTip}" Command="{Binding CreateCommand}"
-                                        IsVisible="{Binding CanChange}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="Plus" />
-                                        <TextBlock Text="{Binding CreateText}" />
-                                    </StackPanel>
-                                </Button>
                             </Grid>
                                 <!-- The Library's reference model filters, shared with its rail (the same choice in both views) -->
                                 <Panel IsVisible="{Binding IsModelsView}" HorizontalAlignment="Left">
@@ -208,7 +218,6 @@
 
                             <!-- The table, and the detail pane pushed in beside it while a row is selected (the detail-pane rule) -->
                             <Grid Grid.Row="1" ColumnDefinitions="*,Auto"
-                                  controls:ListShortcuts.ReloadCommand="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).ReloadCommand}"
                                   controls:ListShortcuts.AddCommand="{Binding CreateCommand}"
                                   controls:ListShortcuts.EditCommand="{Binding EditCommand}"
                                   controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
@@ -267,17 +276,17 @@
                                         </TreeDataGrid>
                                         <TreeDataGrid x:Name="DocumentGrid" Source="{Binding ResourceSource}" SelectionMode="Row"
                                                       IsVisible="{Binding IsResourcesView}"
-                                                      ToolTip.Tip="Double-click a document to view it"
+                                                      ToolTip.Tip="Double-click a document, or press Enter, to read it"
                                                       controls:ListShortcuts.OpenCommand="{Binding ViewCommand}"
                                                       controls:ListContextMenu.SelectsRow="True">
                                                 <TreeDataGrid.ContextMenu>
                                                     <ContextMenu>
-                                                        <MenuItem Header="View" InputGesture="Enter" IsEnabled="{Binding CanView}" Command="{Binding ViewCommand}">
+                                                        <MenuItem Header="Read" InputGesture="Enter" IsEnabled="{Binding CanView}" Command="{Binding ViewCommand}">
                                                             <MenuItem.Icon>
-                                                                <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
+                                                                <LucideIcon Kind="BookOpen" Size="{DynamicResource IconSizeSm}" />
                                                             </MenuItem.Icon>
                                                         </MenuItem>
-                                                        <MenuItem Header="Open" IsEnabled="{Binding CanOpenFile}" Command="{Binding OpenFileCommand}" CommandParameter="{Binding #DocumentGrid}">
+                                                        <MenuItem Header="Open in Default App" IsEnabled="{Binding CanOpenFile}" Command="{Binding OpenFileCommand}" CommandParameter="{Binding #DocumentGrid}">
                                                             <MenuItem.Icon>
                                                                 <LucideIcon Kind="FileText" Size="{DynamicResource IconSizeSm}" />
                                                             </MenuItem.Icon>
@@ -287,7 +296,7 @@
                                                                 <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
                                                             </MenuItem.Icon>
                                                         </MenuItem>
-                                                        <MenuItem Header="Open Web Address" IsEnabled="{Binding CanOpenUrl}" Command="{Binding OpenUrlCommand}" CommandParameter="{Binding #DocumentGrid}">
+                                                        <MenuItem Header="Open Web Page" IsEnabled="{Binding CanOpenUrl}" Command="{Binding OpenUrlCommand}" CommandParameter="{Binding #DocumentGrid}">
                                                             <MenuItem.Icon>
                                                                 <LucideIcon Kind="ExternalLink" Size="{DynamicResource IconSizeSm}" />
                                                             </MenuItem.Icon>
@@ -466,7 +475,7 @@
             </TabControl>
         </Grid>
 
-        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

@@ -5,7 +5,8 @@
              x:Class="Olympus_2.Views.ResourceEntryActions">
 
     <!-- The selected entry's actions, the same in the Library's reading view and the Simple view's detail pane.
-         Main action first: Fill Missing Fields / Edit for a model or catalogue entry, View for a document; Delete last.
+         Main action first: Fill Missing Fields / Edit for a model or catalogue entry, Read for a document; Delete last.
+         One set of names for reading a document everywhere (RES-08): Read (Enter), Open in Default App, Show in Folder, Open Web Page.
          Edit and Delete are hidden from a trainee (D163). -->
     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
         <!-- Reference model or catalogue entry -->
@@ -25,30 +26,30 @@
         <!-- Document -->
         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsResourcesView}">
             <Button Classes="Primary" IsEnabled="{Binding CanView}"
-                    ToolTip.Tip="View the document here (PDF, Word, images and text)"
+                    ToolTip.Tip="Read the document inside Olympus: PDF, Word, images and text (Enter)"
                     Command="{Binding ViewCommand}">
                 <StackPanel Classes="ButtonContent">
-                    <LucideIcon Kind="Eye" />
-                    <TextBlock Text="View" />
+                    <LucideIcon Kind="BookOpen" />
+                    <TextBlock Text="Read" />
                 </StackPanel>
             </Button>
-            <Button Classes="Outline" IsEnabled="{Binding CanOpenFile}"
-                    ToolTip.Tip="Open the file in its default application"
+            <Button Classes="Secondary" IsEnabled="{Binding CanOpenFile}"
+                    ToolTip.Tip="Open the file in the application your computer uses for it"
                     Command="{Binding OpenFileCommand}" CommandParameter="{Binding $self}">
                 <StackPanel Classes="ButtonContent">
                     <LucideIcon Kind="FileText" />
-                    <TextBlock Text="Open" />
+                    <TextBlock Text="Open in Default App" />
                 </StackPanel>
             </Button>
-            <Button Classes="Outline IconButton" IsEnabled="{Binding CanOpenFile}" ToolTip.Tip="Show the file in its folder"
+            <Button Classes="Secondary IconButton" IsEnabled="{Binding CanOpenFile}" ToolTip.Tip="Show in Folder"
                     Command="{Binding OpenFolderCommand}" CommandParameter="{Binding $self}">
                 <LucideIcon Kind="FolderOpen" />
             </Button>
-            <Button Classes="Outline IconButton" IsEnabled="{Binding CanOpenUrl}" ToolTip.Tip="Open the web address"
+            <Button Classes="Secondary IconButton" IsEnabled="{Binding CanOpenUrl}" ToolTip.Tip="Open Web Page"
                     Command="{Binding OpenUrlCommand}" CommandParameter="{Binding $self}">
                 <LucideIcon Kind="ExternalLink" />
             </Button>
-            <Button Classes="Outline IconButton" ToolTip.Tip="{Binding EditTip}" Command="{Binding EditCommand}"
+            <Button Classes="Secondary IconButton" ToolTip.Tip="{Binding EditTip}" Command="{Binding EditCommand}"
                     IsVisible="{Binding CanChange}">
                 <LucideIcon Kind="Pencil" />
             </Button>

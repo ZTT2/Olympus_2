@@ -175,16 +175,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | RPT-08 | 5 | Report Templates | Group block properties and put errors at the field | M | todo | |  |
 | RPT-09 | 5 | Report Templates | Hand the previewed test off to the hub, and show where a version is used | S | todo | |  |
 | RPT-10 | 5 | Report Templates | One New template flow, shared with New suite | M | todo | |  |
-| RES-01 | 5 | Resources | An S1 header with one Add action in both views | S | todo | |  |
-| RES-02 | 5 | Resources | One S2 filter bar shared by both views | M | todo | |  |
-| RES-03 | 5 | Resources | Edit records in a side sheet, keep the list and article visible | M | todo | |  |
-| RES-04 | 5 | Resources | Debounce search and filtering | S | todo | |  |
-| RES-05 | 5 | Resources | Virtualise the Library tree and search results | M | todo | |  |
-| RES-06 | 5 | Resources | Show model completeness as status pills and a "Needs specs" filter | S | todo | |  |
-| RES-07 | 5 | Resources | One document viewer toolbar, with page prefetch and a page strip | M | todo | |  |
-| RES-08 | 5 | Resources | Clear, consistent names for reading a document | S | todo | |  |
-| RES-09 | 5 | Resources | Site scope chip and linked units grouped by site | S | todo | |  |
-| RES-10 | 5 | Resources | Same detail sections in both views, as S6 tabs | S | todo | |  |
+| RES-01 | 5 | Resources | An S1 header with one Add action in both views | S | doing | |  |
+| RES-02 | 5 | Resources | One S2 filter bar shared by both views | M | doing | |  |
+| RES-03 | 5 | Resources | Edit records in a side sheet, keep the list and article visible | M | doing | |  |
+| RES-04 | 5 | Resources | Debounce search and filtering | S | doing | |  |
+| RES-05 | 5 | Resources | Virtualise the Library tree and search results | M | doing | |  |
+| RES-06 | 5 | Resources | Show model completeness as status pills and a "Needs specs" filter | S | doing | |  |
+| RES-07 | 5 | Resources | One document viewer toolbar, with page prefetch and a page strip | M | doing | |  |
+| RES-08 | 5 | Resources | Clear, consistent names for reading a document | S | doing | |  |
+| RES-09 | 5 | Resources | Site scope chip and linked units grouped by site | S | doing | |  |
+| RES-10 | 5 | Resources | Same detail sections in both views, as S6 tabs | S | doing | |  |
 | SET-01 | 8 | Settings | Section list on the left and a settings filter | M | todo | |  |
 | SET-02 | 8 | Settings | Say who each setting belongs to | S | todo | |  |
 | SET-03 | 8 | Settings | One way to save | M | todo | |  |

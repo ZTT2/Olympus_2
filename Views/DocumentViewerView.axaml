@@ -67,7 +67,7 @@
                 </StackPanel>
 
                 <Button Grid.Row="2" Classes="Outline IconButton" HorizontalAlignment="Center"
-                        ToolTip.Tip="Open in app"
+                        ToolTip.Tip="Open in Default App"
                         Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
                     <LucideIcon Kind="ExternalLink" />
                 </Button>
@@ -129,7 +129,7 @@
                                 Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="ExternalLink" />
-                                <TextBlock Text="Open in app" />
+                                <TextBlock Text="Open in Default App" />
                             </StackPanel>
                         </Button>
                         <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanShowInFolder}"

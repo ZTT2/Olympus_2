@@ -88,7 +88,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     }.Where(s => s is not null));
 
     public string ListTitle => IsModelsView ? $"{Name} reference models" : IsComponentsView ? ComponentPlural : $"{Name} documents";
-    public string CreateTip => (IsModelsView ? "Create a reference model" : IsComponentsView ? "Create a catalogue entry" : "Add a document") + " (Ctrl+N)";
+    public string CreateTip => (IsModelsView ? "Add a reference model" : IsComponentsView ? "Add a catalogue entry" : "Add a document") + " (Ctrl+N)";
     public string EditTip => (IsModelsView ? "Edit the selected reference model" : IsComponentsView ? "Edit the selected catalogue entry" : "Edit the selected document") + " (F2)";
     public string DeleteTip => (IsModelsView ? "Delete the selected reference model" : IsComponentsView ? "Delete the selected catalogue entry" : "Delete the selected document") + " (Delete)";
 
@@ -120,7 +120,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         : IsComponentsView
             ? "Filter by make, model or specification"
             : "Filter by title, publisher, year or type";
-    public string CreateText => IsModelsView ? "Create Reference Model" : IsComponentsView ? $"Add {ComponentTitle}" : "Add Document";
+    public string CreateText => IsModelsView ? "Add Reference Model" : IsComponentsView ? $"Add {ComponentTitle}" : "Add Document";
 
     // ------------------------------------------------------------- lists
 

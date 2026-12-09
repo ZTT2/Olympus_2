@@ -236,7 +236,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
 
     public string OverviewCreateText => CreateView switch
     {
-        ResourceViewModel.ModelsView => "Create Reference Model",
+        ResourceViewModel.ModelsView => "Add Reference Model",
         ResourceViewModel.ResourcesView => "Add Document",
         null => string.Empty,
         _ => "Add Component"
