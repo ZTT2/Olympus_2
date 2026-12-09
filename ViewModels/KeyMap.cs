@@ -1,0 +1,135 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// The kind of key a shortcut is (glossary: Key map), which decides where its key may be used again (<see cref="KeyMap.Conflicts"/>).
+/// </summary>
+public enum KeyScope
+{
+    /// <summary>An area's own key (the testing dialog, the DICOM Viewer, a designer): one meaning in its area.</summary>
+    Local,
+
+    /// <summary>Works on every page; the shell handles it, so no other shortcut and no page may use the key.</summary>
+    App,
+
+    /// <summary>One meaning per page (Ctrl+N, Ctrl+Shift+N, F5, Ctrl+F, Ctrl+P, Ctrl+1 to 9): a page binds it to one command only.</summary>
+    Page,
+
+    /// <summary>Acts on the selected row of the list that has the focus (F2, Delete, Enter): each list of a page binds its own.</summary>
+    Row,
+
+    /// <summary>A key a focused box takes for itself (rename box, formula box); it may share a key with its area.</summary>
+    Field,
+}
+
+/// <summary>
+/// The app-wide key map (S10, glossary: Key map): one named entry per standard shortcut, which the keyboard shortcuts list (Ctrl+/,
+/// <see cref="KeyboardShortcuts"/>), the list keys (<c>ListShortcuts</c>), the shell (HomeView) and tooltips (<c>KeyTip</c>) read, so a
+/// key is written once. Reserved entries name keys that a later page wave takes (the Site Workspace's Start Visit and Start Test):
+/// they are not in the list yet, but no other shortcut may take their key. <see cref="Conflicts"/> finds two meanings for one key.
+/// On a Mac, Cmd stands for Ctrl.
+/// </summary>
+public static class KeyMap
+{
+    public const string SiteWorkspace = "Site Workspace";
+    public const string EveryPage = "Every page";
+
+    private static KeyboardShortcut K(string area, KeyScope scope, string action, params string[] keys) =>
+        new(area, keys, action) { Scope = scope };
+
+    private static KeyboardShortcut Reserved(string area, KeyScope scope, string forItem, string action, params string[] keys) =>
+        new(area, keys, action) { Scope = scope, ReservedFor = forItem };
+
+    // Everywhere: the shell's keys (HomeView), never bound by a page.
+    public static readonly KeyboardShortcut UserGuide =
+        K(KeyboardShortcuts.Everywhere, KeyScope.App, "Open the user guide for this page (or for the testing dialog)", "F1");
+    public static readonly KeyboardShortcut ShowShortcuts = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Show these keyboard shortcuts", "Ctrl+/");
+    public static readonly KeyboardShortcut Search = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Go to the search box", "Ctrl+K");
+    public static readonly KeyboardShortcut PopOut =
+        K(KeyboardShortcuts.Everywhere, KeyScope.App, "Pop out this page into a window of its own (not on every page)", "Ctrl+Shift+O");
+    public static readonly KeyboardShortcut CloseWindow = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Close a popped-out page window", "Ctrl+W");
+    public static readonly KeyboardShortcut SignOut = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Sign out", "Ctrl+Shift+Q");
+    public static readonly KeyboardShortcut Exit = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Exit Olympus (asks first)", "Alt+F4");
+
+    /// <summary>Open Site Workspace (the Dashboard's primary, DSH items): reserved everywhere so no page takes the key first.</summary>
+    public static readonly KeyboardShortcut OpenSiteWorkspace =
+        Reserved(KeyboardShortcuts.Everywhere, KeyScope.App, "Wave 4 (Dashboard)", "Open the Site Workspace", "Ctrl+Shift+W");
+
+    // Dialogs.
+    public static readonly KeyboardShortcut DialogSave = K(KeyboardShortcuts.Dialogs, KeyScope.Local, "Save (the dialog's main button)", "Ctrl+S");
+    public static readonly KeyboardShortcut DialogPrimary =
+        K(KeyboardShortcuts.Dialogs, KeyScope.Local, "Press the dialog's main button (not in a box that takes several lines)", "Enter");
+    public static readonly KeyboardShortcut DialogClose = K(KeyboardShortcuts.Dialogs, KeyScope.Local, "Close or cancel; unsaved changes are asked about first", "Esc");
+
+    // Lists and pages (ListShortcuts): one meaning per page for the page keys, one per list for the row keys.
+    /// <summary>Ctrl+N: the page primary's create (on a list, Add).</summary>
+    public static readonly KeyboardShortcut Create = K(KeyboardShortcuts.Lists, KeyScope.Page, "Add (the page's main create)", "Ctrl+N");
+    /// <summary>Ctrl+Shift+N: the page's second create (Start Verification on Shielding).</summary>
+    public static readonly KeyboardShortcut CreateSecondary =
+        K(KeyboardShortcuts.Lists, KeyScope.Page, "The second add, where a page has one (such as Start Verification)", "Ctrl+Shift+N");
+    public static readonly KeyboardShortcut Edit = K(KeyboardShortcuts.Lists, KeyScope.Row, "Edit the selected row", "F2");
+    public static readonly KeyboardShortcut Delete = K(KeyboardShortcuts.Lists, KeyScope.Row, "Delete the selected row (asks first)", "Delete");
+    public static readonly KeyboardShortcut Refresh = K(KeyboardShortcuts.Lists, KeyScope.Page, "Reload the list", "F5");
+    public static readonly KeyboardShortcut Open = K(KeyboardShortcuts.Lists, KeyScope.Row, "Open the selected row", "Enter", "Double-click");
+    public static readonly KeyboardShortcut Filter = K(KeyboardShortcuts.Lists, KeyScope.Page, "Go to the list's filter box", "Ctrl+F");
+
+    // Standard page keys the page waves adopt (S10); listed once a page uses them.
+    public static readonly KeyboardShortcut Publish = Reserved(EveryPage, KeyScope.Page, "Page waves (S10)", "Publish", "Ctrl+P");
+    public static readonly KeyboardShortcut Save = Reserved(EveryPage, KeyScope.Page, "Page waves (S10, S4 side sheet)", "Save", "Ctrl+S");
+    public static readonly KeyboardShortcut OpenInHubOrConfirm =
+        Reserved(EveryPage, KeyScope.Page, "Page waves (S9 hand-off, S4 side sheet)", "Open in the Site Workspace, or confirm the side sheet", "Ctrl+Enter");
+    public static readonly KeyboardShortcut Tabs =
+        Reserved(EveryPage, KeyScope.Page, "Page waves (S6 tabs)", "The page's tabs, in order", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6",
+            "Ctrl+7", "Ctrl+8", "Ctrl+9");
+
+    // The Site Workspace hub (standards: The Site Workspace hub), built in wave 2.
+    public static readonly KeyboardShortcut StartVisit = Reserved(SiteWorkspace, KeyScope.Page, "Wave 2 (SWS)", "Start Visit (on a site)", "Ctrl+Shift+V");
+    public static readonly KeyboardShortcut StartTest = Reserved(SiteWorkspace, KeyScope.Page, "Wave 2 (SWS)", "Start or Continue Test (on a unit)", "Ctrl+T");
+    public static readonly KeyboardShortcut ToggleSitesTree =
+        Reserved(SiteWorkspace, KeyScope.Page, "Wave 2 (SWS)", "Collapse or expand the Sites and units tree", "Ctrl+B");
+
+    /// <summary>Every named entry of the map, in declaration order.</summary>
+    public static IReadOnlyList<KeyboardShortcut> Entries { get; } =
+        typeof(KeyMap).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.FieldType == typeof(KeyboardShortcut))
+            .OrderBy(f => f.MetadataToken)
+            .Select(f => (KeyboardShortcut)f.GetValue(null)!)
+            .ToList();
+
+    /// <summary>The named entry called <paramref name="name"/> (a field of this class, such as "Create"); throws for an unknown name.</summary>
+    public static KeyboardShortcut Named(string name) =>
+        typeof(KeyMap).GetField(name, BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as KeyboardShortcut
+        ?? throw new ArgumentException($"KeyMap has no shortcut called '{name}'.", nameof(name));
+
+    /// <summary>A tooltip that names its key: "Add a unit (Ctrl+N)".</summary>
+    public static string Tip(string text, KeyboardShortcut shortcut) => $"{text} ({shortcut.Keys[0]})";
+
+    /// <summary>
+    /// Every key in <paramref name="shortcuts"/> that means two things: an Everywhere key used again anywhere, or one key for two
+    /// shortcuts in one area (keys a focused box takes are left out). Each conflict as one line naming the key, area and actions.
+    /// </summary>
+    public static IReadOnlyList<string> Conflicts(IEnumerable<KeyboardShortcut> shortcuts)
+    {
+        var uses = shortcuts
+            .SelectMany(s => s.Keys.Select(KeyboardShortcuts.Parse).OfType<Avalonia.Input.KeyGesture>().Distinct().Select(g => (Gesture: g, Shortcut: s)))
+            .ToList();
+        var conflicts = new List<string>();
+        foreach (var byKey in uses.GroupBy(u => u.Gesture))
+        {
+            var all = byKey.Select(u => u.Shortcut).Distinct().ToList();
+            var app = all.Where(s => s.Scope == KeyScope.App).ToList();
+            if (app.Count > 0 && all.Count > 1)
+                conflicts.Add($"{byKey.Key}: works everywhere ({app[0].Action}) but is also {string.Join("; ", all.Except([app[0]]).Select(Describe))}");
+            foreach (var inArea in all.Where(s => s.Scope != KeyScope.Field).GroupBy(s => s.Area).Where(g => g.Count() > 1))
+                conflicts.Add($"{byKey.Key} in {inArea.Key}: {string.Join("; ", inArea.Select(s => s.Action))}");
+        }
+
+        return conflicts.Distinct().ToList();
+    }
+
+    private static string Describe(KeyboardShortcut s) => $"{s.Action} ({s.Area})";
+}

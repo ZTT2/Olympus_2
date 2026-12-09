@@ -5,8 +5,33 @@ using Avalonia.Input;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One line of the keyboard shortcuts list: where it works, the key or keys (as shown, such as "Ctrl+N"), and what it does.</summary>
-public sealed record KeyboardShortcut(string Area, IReadOnlyList<string> Keys, string Action);
+/// <summary>
+/// One line of the keyboard shortcuts list: where it works, the key or keys (as shown, such as "Ctrl+N"), and what it does; its
+/// <see cref="KeyScope"/> says where the key may be used again, and a reserved one (<see cref="ReservedFor"/>) is kept for a later wave.
+/// </summary>
+public sealed record KeyboardShortcut(string Area, IReadOnlyList<string> Keys, string Action)
+{
+    private IReadOnlyList<KeyGesture>? _gestures;
+
+    /// <summary>Where the key may be used again (<see cref="KeyMap.Conflicts"/>).</summary>
+    public KeyScope Scope { get; init; } = KeyScope.Local;
+
+    /// <summary>The item or wave that will use this key; while set, the key is kept free but not shown in the list.</summary>
+    public string? ReservedFor { get; init; }
+
+    /// <summary>The key gestures of <see cref="Keys"/> (texts such as "Double-click" left out).</summary>
+    public IReadOnlyList<KeyGesture> Gestures => _gestures ??= Keys.Select(KeyboardShortcuts.Parse).OfType<KeyGesture>().ToList();
+
+    /// <summary>True when <paramref name="key"/> with exactly <paramref name="modifiers"/> is one of this shortcut's keys (Cmd read as Ctrl).</summary>
+    public bool Matches(Key key, KeyModifiers modifiers)
+    {
+        var pressed = KeyboardShortcuts.Normal(new KeyGesture(key, modifiers));
+        return Gestures.Any(g => g.Equals(pressed));
+    }
+
+    /// <summary>The first key as text, for a tooltip or a menu: "Ctrl+N".</summary>
+    public string KeyText => Keys[0];
+}
 
 /// <summary>The shortcuts of one area, in the order the list shows them.</summary>
 public sealed record KeyboardShortcutGroup(string Area, IReadOnlyList<KeyboardShortcut> Items)
@@ -16,9 +41,11 @@ public sealed record KeyboardShortcutGroup(string Area, IReadOnlyList<KeyboardSh
 }
 
 /// <summary>
-/// The one catalogue of Olympus's keyboard shortcuts (glossary: Keyboard shortcuts), shown by Ctrl+/ grouped by area. Every key
-/// gesture a view declares in its markup (KeyBinding Gesture, HotKey, InputGesture) must be listed here (<c>KeyboardShortcutsTests</c>);
-/// the DICOM Viewer's tool keys come from <see cref="ViewerShortcuts"/>, so the two cannot drift. On a Mac, Cmd stands for Ctrl.
+/// The one catalogue of Olympus's keyboard shortcuts (glossary: Keyboard shortcuts), shown by Ctrl+/ grouped by area. The shell,
+/// dialog and list keys are the named entries of <see cref="KeyMap"/> (the key map, S10); the areas' own keys are listed here. Every
+/// key gesture a view declares in its markup (KeyBinding Gesture, HotKey, InputGesture) must be listed (<c>HelpAndShortcutsTests</c>)
+/// and no key may mean two things (<c>KeyMapTests</c>); the DICOM Viewer's tool keys come from <see cref="ViewerShortcuts"/>, so the
+/// two cannot drift. On a Mac, Cmd stands for Ctrl.
 /// </summary>
 public static class KeyboardShortcuts
 {
@@ -34,31 +61,17 @@ public static class KeyboardShortcuts
 
     private static KeyboardShortcut S(string area, string action, params string[] keys) => new(area, keys, action);
 
-    /// <summary>Every shortcut, grouped by area in this order.</summary>
-    public static readonly IReadOnlyList<KeyboardShortcut> All = Build();
+    /// <summary>The whole key map: every shortcut of the list (<see cref="All"/>) and the reserved keys of later waves.</summary>
+    public static readonly IReadOnlyList<KeyboardShortcut> Map = Build();
+
+    /// <summary>Every shortcut that works today, grouped by area in this order (reserved keys left out).</summary>
+    public static readonly IReadOnlyList<KeyboardShortcut> All = Map.Where(s => s.ReservedFor is null).ToList();
 
     private static List<KeyboardShortcut> Build()
     {
-        var all = new List<KeyboardShortcut>
+        // The key map's named entries first (Everywhere, Dialogs, Lists, then the reserved page and hub keys), then each area's own.
+        var all = new List<KeyboardShortcut>(KeyMap.Entries)
         {
-            S(Everywhere, "Open the user guide for this page (or for the testing dialog)", "F1"),
-            S(Everywhere, "Show these keyboard shortcuts", "Ctrl+/"),
-            S(Everywhere, "Go to the search box", "Ctrl+K"),
-            S(Everywhere, "Pop out this page into a window of its own (not on every page)", "Ctrl+Shift+O"),
-            S(Everywhere, "Sign out", "Ctrl+Shift+Q"),
-            S(Everywhere, "Exit Olympus (asks first)", "Alt+F4"),
-
-            S(Dialogs, "Save (the dialog's main button)", "Ctrl+S"),
-            S(Dialogs, "Press the dialog's main button (not in a box that takes several lines)", "Enter"),
-            S(Dialogs, "Close or cancel; unsaved changes are asked about first", "Esc"),
-
-            S(Lists, "Add", "Ctrl+N"),
-            S(Lists, "Edit the selected row", "F2"),
-            S(Lists, "Delete the selected row (asks first)", "Delete"),
-            S(Lists, "Reload the list", "F5"),
-            S(Lists, "Open the selected row", "Enter", "Double-click"),
-            S(Lists, "Go to the list's filter box", "Ctrl+F"),
-
             S(TestingDialog, "Next reading", "Enter"),
             S(TestingDialog, "Save draft", "Ctrl+S"),
             S(TestingDialog, "Complete the test", "Ctrl+Enter"),
@@ -89,7 +102,7 @@ public static class KeyboardShortcuts
             S(TestDesigner, "Duplicate the selected test", "Ctrl+D"),
             S(TestDesigner, "Publish", "Ctrl+P"),
             S(TestDesigner, "Undo · redo", "Ctrl+Z", "Ctrl+Y"),
-            S(TestDesigner, "Complete a word in a formula box", "Ctrl+Space"),
+            new(TestDesigner, ["Ctrl+Space"], "Complete a word in a formula box") { Scope = KeyScope.Field },
             S(TestDesigner, "Move the selected test up or down", "Alt+Up", "Alt+Down"),
 
             S(Simulation, "The page's tabs, in order (Studies, Phantoms, Simulated Units …)", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4"),
@@ -98,7 +111,7 @@ public static class KeyboardShortcuts
             S(Simulation, "Reconstruct…", "Ctrl+R"),
             S(Simulation, "Focus Image on · off", "Ctrl+Shift+F", "Esc"),
             S(Simulation, "Workspace menu", "Ctrl+Shift+L"),
-            S(Simulation, "Rename a study: keep · cancel", "Enter", "Esc"),
+            new(Simulation, ["Enter", "Esc"], "Rename a study: keep · cancel") { Scope = KeyScope.Field },
 
             S(Cbt, "One step up the breadcrumb", "Alt+Up"),
             S(Cbt, "Reload the library", "F5"),

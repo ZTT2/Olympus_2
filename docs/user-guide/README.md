@@ -40,6 +40,10 @@ Press **F1** on any page to open that page's guide inside Olympus (in the testin
 testing). Press **Ctrl+/** for the list of every keyboard shortcut, grouped by where it works. Both are also in the
 account menu: **User Guide** and **Keyboard Shortcuts**.
 
+The keys mean the same on every page: **Ctrl+N** adds (the page's main create), **Ctrl+Shift+N** is the page's second
+add where it has one, **F2** edits, **Delete** deletes, **Enter** opens, **F5** reloads and **Ctrl+F** goes to the
+filter box. On one page a key has one meaning only. **Ctrl+W** closes a page you popped out into its own window.
+
 | Message | What to do |
 |---|---|
 | The new passwords don't match. | Type the same new password in both boxes. |
