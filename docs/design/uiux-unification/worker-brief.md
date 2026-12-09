@@ -12,6 +12,7 @@ You build ONE page (or one foundation item) of the UI/UX unification plan in the
 - This is a **design task** (AGENTS.md A5, Zack asked for the redesign): new colours, fonts or spacing are allowed only as tokens in `Styles/Theme.axaml` (both theme dictionaries and every `Themes/*.json`) and classes in `Styles/Controls.axaml`, never as literals in a view. Use the foundation parts (PageHeader, SideSheet, FilterBar, feedback kit, EditorFrame, page lifetime helpers) once they are on master; do not build page-local copies of them.
 
 ## What to build
+- Read `docs/design/uiux-unification/foundation-usage.md` (whole): how to use the wave 1 parts (styles, PageHeader, FilterBar, SideSheet, feedback kit, page lifetime, KeyMap, EditorFrame) and the follow-ups left for page waves.
 - Read, by section: `docs/design/uiux-unification/plan.md` (whole, it is short), `standards.md`, your page's `findings/<page>.md`, and look at your page's mockups in `docs/design/uiux-unification/mockups/<page>/` (read the HTML; the red `.annot` numbers map to item ids in the legend under each frame).
 - The findings were written against master 7150cab0 (2.60.0). For each item, first check current code: if it is already done, mark it `skipped` with the reason. If an item turns out to need a product decision the plan doesn't settle, choose the simplest behaviour that matches the mockup and list it in your report.
 - Mockups show intent, not pixels: follow the app's own theme and spacing, not the mockup kit's.
