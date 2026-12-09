@@ -69,6 +69,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         if (existing is not null)
             foreach (var (k, v) in existing.Inputs) _values[k] = v;
         _unitPicker = new DoseUnitPicker(siteUnits.Select(u => new DoseUnitChoice(u, existing?.UnitIds.Contains(u.id ?? -1) == true)));
+        _unitPicker.Selected.CollectionChanged += (_, _) => LoadProtocols();
         _examType = existing?.ExamType ?? DoseReport.Radiography;
         _method = existing?.Method ?? DoseWorksheet.MethodsFor(_examType).FirstOrDefault();
         BuildFields();
@@ -110,8 +111,13 @@ public partial class DoseReportEditorViewModel : ViewModelBase
 
     partial void OnUnitPickerChanged(DoseUnitPicker value)
     {
-        value.Selected.CollectionChanged += (_, _) => MarkChanged();
+        value.Selected.CollectionChanged += (_, _) =>
+        {
+            MarkChanged();
+            LoadProtocols();
+        };
         MarkChanged();
+        LoadProtocols();
     }
 
     public ObservableCollection<DoseUnitChoice> Units => UnitPicker.Choices;
@@ -197,6 +203,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         Steps = Calculation.Steps;
         ResultLines = DoseWorksheet.ResultLines(Calculation.Results, Calculation);
         Problem = Calculation.Problem;
+        UpdateProtocolCheck();
     }
 
     [RelayCommand]

@@ -24,7 +24,7 @@ The page is in the sidebar group RADIATION SAFETY and is shown to Administrator 
 2. Under PATIENT enter **MRN** (required), and optionally **Date of birth** (pick it from the calendar, or type it as yyyy-mm-dd) and **Name**.
 3. Under EXAM choose **Exam type**: Radiography, Fluoroscopy, CT or Fetal dose. Pick **Exam date** from the calendar (or type it as yyyy-mm-dd), choose the **Method** and check **Physicist** (filled with your name).
 4. Under UNITS USED tick the units at the site that were used.
-5. Add **Notes** if useful (clinical question, assumptions, recommendations).
+5. Add **Notes** if useful (clinical question, assumptions, recommendations). For a report above a notification level, write what happens next for the patient in **Follow-up plan**; it shows in the panel and prints on the PDF.
 6. Fill in the WORKSHEET. Fields marked * are required. The RESULT section updates as you type and shows the step-by-step working.
 7. Click **Save Report** (top right, or press Ctrl+S).
 
@@ -34,14 +34,14 @@ Worksheets by exam type:
 
 - Radiography: tube output x mAs, corrected for distance and backscatter (entrance surface dose, with an option for several exposures).
 - Fluoroscopy: air kerma rate x screening time, or from the unit's reference air kerma (Ka,r). Gives an estimated skin dose.
-- CT: CTDIvol x scan length gives dose-length product. Body region adds effective dose and CTDI phantom with AP and lateral size adds the size-specific dose estimate.
+- CT: CTDIvol x scan length gives dose-length product. Body region adds effective dose and CTDI phantom with AP and lateral size adds the size-specific dose estimate. When a ticked unit has CT clinical protocols, choose one under **Protocol** to compare the CTDIvol with its reference (the ACR value when the protocol is mapped, else its practice level): a pill says **Within reference**, **Above reference** or **Over pass/fail**. The protocol is not saved with the report.
 - Fetal dose: CT with the fetus in the scanned range, entrance dose x depth-dose fraction, or a value you enter from another method.
 
 Changing the exam type or method keeps any value that is still on the new worksheet.
 
 ## Edit, export or delete a report
 
-The panel on the right has one row of actions at the top:
+The panel on the right has one row of actions at the top. A report above a notification level with no follow-up plan shows **Add Follow-up Plan** first; it opens the editor.
 
 1. **Export PDF…** saves the report as a PDF; choose where to save it.
 2. **Edit** (F2) opens the report in the editor. Click **Save Report**.

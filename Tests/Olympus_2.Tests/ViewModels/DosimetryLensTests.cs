@@ -113,4 +113,27 @@ public class DosimetryLensTests
         Assert.False(page.SelectedNeedsFollowUpPlan);
         Assert.True(page.Selected!.HasFollowUpPlan);
     }
+
+    [AvaloniaFact]
+    public void The_CT_worksheet_compares_the_CTDIvol_with_a_ticked_units_protocol()
+    {
+        var unit = new Units { id = 5, SiteID = 1, Modality = "CT" };
+        var site = new Sites { SiteID = 1, Name = "North Clinic" };
+        var report = new DoseReport { Id = 1, SiteId = 1, PatientMrn = "MRN-1", ExamType = DoseReport.Ct, Method = DoseWorksheet.CtDlp, UnitIds = new() { 5 } };
+        var head = new ClinicalProtocol(7, 1, 5, null, ClinicalProtocolKind.Ct, "Routine Head", "Head", "Adult", ClinicalProtocolStatus.Active, null,
+            new Dictionary<string, string?> { ["level"] = "20" }, Array.Empty<IReadOnlyDictionary<string, string?>>(), null, null, null, DateTime.Today);
+        var editor = new DoseReportEditorViewModel(new ShadUI.DialogManager(), site, new[] { unit }, report)
+        {
+            ProtocolsOf = id => id == 5 ? new[] { head } : Array.Empty<ClinicalProtocol>()
+        };
+        Assert.True(editor.HasProtocolBox);
+        Assert.Single(editor.ProtocolChoices);
+
+        editor.SelectedProtocol = head;
+        editor.Fields.First(f => f.Field.Key == "ctdi").Value = "25";
+        Assert.Equal("Above reference", editor.ProtocolPill);
+        Assert.Contains("Practice level", editor.ProtocolReference);
+        editor.Fields.First(f => f.Field.Key == "ctdi").Value = "12";
+        Assert.Equal("Within reference", editor.ProtocolPill);
+    }
 }

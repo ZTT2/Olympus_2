@@ -426,7 +426,7 @@ use the **canonical term**.
 
 | Term | Definition | On screen | Code / database |
 |---|---|---|---|
-| Dose report | A patient dose estimate filed by site, listing the units used, the working and the results. The Dosimetry page lists every site's (scope box: All sites or one site); a report opens in the Site Workspace's Dosimetry tab (Open in Site Workspace). *Avoid:* dosimetry report. | Dosimetry page; Client Report Viewer (Dose Report) | `DoseReports`; tables `DoseReports`, `DoseReportUnits` |
+| Dose report | A patient dose estimate filed by site, listing the units used, the working and the results. The Dosimetry page lists every site's (scope box: All sites or one site); a report opens in the Site Workspace's Dosimetry tab (Open in Site Workspace). An above-level report gets a **follow-up plan** (what happens next for the patient; local only, printed on the PDF). *Avoid:* dosimetry report. | Dosimetry page; Client Report Viewer (Dose Report); Follow-up plan, Add Follow-up Plan; Protocol (CT worksheet: Within reference, Above reference, Over pass/fail) | `DoseReports` (`FollowUpPlan`); tables `DoseReports`, `DoseReportUnits` |
 | Exam type | The kind of dose report: Radiography, Fluoroscopy, CT or Fetal dose. | | `DoseReports.ExamTypes` |
 | Worksheet | The fields and calculation for one exam type, showing the working. | Worksheet | `DoseWorksheet`, `DoseCalculator` |
 | Units used | The site's units a dose report lists, ticked in the dose report editor's dropdown (grouped by modality group, with a search box; the ticked units show as removable chips under it). | Units used | `DoseUnitPicker`, `DoseUnitChoice`, `DoseUnitGroup`; table `DoseReportUnits` |

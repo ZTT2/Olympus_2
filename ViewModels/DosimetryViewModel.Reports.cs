@@ -252,7 +252,8 @@ public partial class DosimetryViewModel
         var editor = new DoseReportEditorViewModel(Dialog, site, UnitsOf(site?.SiteID), existing, copy)
         {
             SiteChoices = Sites.ToList(),
-            UnitsOf = UnitsOf
+            UnitsOf = UnitsOf,
+            ProtocolsOf = id => ClinicalProtocols.GetForUnit(id)
         };
         Dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>

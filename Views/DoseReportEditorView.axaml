@@ -188,6 +188,23 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- Protocol (DOS-10): the ticked units' CT protocols; the chosen one's reference CTDIvol and a pill -->
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasProtocolBox}">
+                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Protocol"
+                                  PlaceholderText="Compare the CTDIvol with a clinical protocol"
+                                  ItemsSource="{Binding ProtocolChoices}" SelectedItem="{Binding SelectedProtocol}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:ClinicalProtocol">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasProtocolCheck}">
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding ProtocolReference}" />
+                            <controls:StatusPill Text="{Binding ProtocolPill}" Tone="{Binding ProtocolTone}"
+                                                 IsVisible="{Binding ProtocolPill, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Result: its own column, so it stays in view beside the worksheet as values are typed -->
