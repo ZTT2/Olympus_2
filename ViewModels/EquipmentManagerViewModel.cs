@@ -595,13 +595,15 @@ public partial class EquipmentManagerViewModel : PageViewModel
         if (SelectedSiteState is not null) SelectedSiteState = null;
         if (!string.IsNullOrEmpty(_siteFilterString)) SiteFilterString = string.Empty;
         SelectSite(siteId);
-        if (SelectedSiteId == siteId) IsSitePickerOpen = false;
+        // The Equipment Manager shows a unit's tests only (EQM-04): a site alone stays on the register.
+        if (SelectedSiteId == siteId && !(UsesRegister && unitId is null)) IsSitePickerOpen = false;
 
         if (unitId is null) return;
         if (!string.IsNullOrEmpty(_unitFilterString)) UnitFilterString = string.Empty;
         if (!ShowRetired && UnitList.Any(u => u.id == unitId && u.IsRetired)) ShowRetired = true;   // a retired unit is shown to be selected
         SelectUnit(unitId);
 
-        if (unitTab is { } tab) SelectedUnitTabIndex = tab;
+        if (UsesRegister) SelectedUnitTabIndex = UnitTestingViewModel.TestingTab;   // the unit testing view shows Test Results
+        else if (unitTab is { } tab) SelectedUnitTabIndex = tab;
     }
 }

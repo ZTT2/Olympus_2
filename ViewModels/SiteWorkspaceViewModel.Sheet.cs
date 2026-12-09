@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using ShadUI;
 
@@ -268,7 +269,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (SelectedRow is { IsGroupHeader: false } row) OpenRowSheet(row.Key);
     }
 
-    /// <summary>Ctrl+N on a list tab: Add on the tab (Units: Add Unit, Documents: Add Document, Contacts: Add Contact).</summary>
+    /// <summary>Ctrl+N on a list tab: Add on the tab (Units: Add Unit, Documents: Add Document or Add Report, Contacts: Add Contact).</summary>
     [RelayCommand]
     private void AddOnTab()
     {
@@ -280,6 +281,9 @@ public sealed partial class SiteWorkspaceViewModel
                 break;
             case WorkspaceTabKind.Documents:
                 OpenDocumentEditor(r.Site, null);
+                break;
+            case WorkspaceTabKind.Reports when r.Unit is { } unit && ClientAccess.CanEdit(GlobalConfig.currentUser):
+                AddUnitReport(unit);
                 break;
             case WorkspaceTabKind.Contacts:
                 OpenContact(r.Site, null);

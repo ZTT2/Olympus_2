@@ -76,7 +76,7 @@ public sealed record SiteWorkspaceRequest(int SiteId, int? UnitId = null, Worksp
         {
             1 => WorkspaceTabKind.Tests,
             2 => WorkspaceTabKind.Performance,
-            3 => WorkspaceTabKind.ReferenceModel,
+            3 => WorkspaceTabKind.Comparisons,
             4 => WorkspaceTabKind.Reports,
             5 => WorkspaceTabKind.Images,
             6 => WorkspaceTabKind.ServiceLog,

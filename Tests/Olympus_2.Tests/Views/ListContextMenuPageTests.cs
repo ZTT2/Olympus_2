@@ -38,7 +38,7 @@ public class ListContextMenuPageTests
         root.GetVisualDescendants().OfType<TreeDataGrid>().Single(g => ReferenceEquals(g.Source, source));
 
     [AvaloniaFact]
-    public void Units_and_test_results_menus_run_the_toolbar_commands_with_the_same_rules()
+    public void Register_and_test_results_menus_run_the_toolbar_commands_with_the_same_rules()
     {
         using var db = TestDatabase.Create(includeSuites: true);
         db.SkipAdminPasswordChange();
@@ -65,12 +65,11 @@ public class ListContextMenuPageTests
             var registerMenu = OpenMenu(registerGrid);
             Assert.Same(register.OpenCommand, Item(registerMenu, "Open in Site Workspace").Command);
             Assert.False(Item(registerMenu, "Open in Site Workspace").IsEnabled);
-            Assert.False(Item(registerMenu, "Show Unit Tabs").IsEnabled);
             Assert.False(Item(registerMenu, "Edit Unit").IsEnabled);
             Assert.Same(register.AddUnitCommand, Item(registerMenu, "Add Unit").Command);
             registerMenu.Close();
 
-            // A right click on the unit's row selects it; "Show Unit Tabs" opens the page's own site view on that unit.
+            // A right click on the unit's row selects it (EQM-04: the row opens in the Site Workspace; no Show Unit Tabs).
             var registerRow = registerGrid.GetVisualDescendants().OfType<TreeDataGridRow>()
                 .First(r => r.DataContext is GroupRow<EquipmentRegisterRow> { IsHeader: false });
             Assert.True(ListContextMenu.SelectRowAt(registerGrid, registerRow));
@@ -82,48 +81,19 @@ public class ListContextMenuPageTests
             Assert.Same(register.EditCommand, registerEdit.Command);
             Assert.Equal(new KeyGesture(Key.F2), registerEdit.InputGesture);
             Assert.True(registerEdit.IsEnabled);
-            var showTabs = Item(registerMenu, "Show Unit Tabs");
-            Assert.Same(register.ShowInUnitTabsCommand, showTabs.Command);
-            Assert.True(showTabs.IsEnabled);
+            Assert.DoesNotContain(registerMenu.Items.OfType<MenuItem>(), m => Equals(m.Header, "Show Unit Tabs"));
             registerMenu.Close();
-            showTabs.Command!.Execute(null);
+
+            // Without a shell (or for a supervised trainee) a unit opens on the page's unit testing view.
+            manager.Reveal(unit.SiteID, unit.id);
             Dispatcher.UIThread.RunJobs();
             Assert.False(manager.IsRegisterOpen);
             Assert.True(manager.UnitSelected);
-            manager.SourceUnit.RowSelection!.Clear();
-            Dispatcher.UIThread.RunJobs();
-            Assert.False(manager.UnitSelected);
-
-            // Units: Edit and Delete need a unit, Add only the open site.
-            var units = GridOf(window, manager.SourceUnit);
-            Assert.True(ListContextMenu.GetSelectsRow(units));
-            var menu = OpenMenu(units);
-            var edit = Item(menu, "Edit Unit");
-            Assert.Same(manager.EditSelectedUnitCommand, edit.Command);
-            Assert.Equal(new KeyGesture(Key.F2), edit.InputGesture);
-            Assert.False(edit.IsEnabled);
-            Assert.False(Item(menu, "Delete Unit").IsEnabled);
-            Assert.Same(manager.AddNewUnitCommand, Item(menu, "Add Unit").Command);
-            Assert.True(Item(menu, "Add Unit").IsEnabled);
-            menu.Close();
-
-            // A right click on the unit's row selects it, and the menu's unit actions follow.
-            var row = units.GetVisualDescendants().OfType<TreeDataGridRow>().First(r => r.DataContext is GroupRow<Units> { IsHeader: false });
-            Assert.True(ListContextMenu.SelectRowAt(units, row));
-            Dispatcher.UIThread.RunJobs();
-            Assert.True(manager.UnitSelected);
-            menu = OpenMenu(units);
-            Assert.True(Item(menu, "Edit Unit").IsEnabled);
-            Assert.Same(manager.DeleteSelectedUnitCommand, Item(menu, "Delete Unit").Command);
-            Assert.True(Item(menu, "Delete Unit").IsEnabled);
-            menu.Close();
 
             // Test Results: the selected test's actions, as in the toolbar and its "..." menu.
-            manager.SelectedUnitTabIndex = 1;
-            Dispatcher.UIThread.RunJobs();
             var testing = manager.Testing;
             var sessions = GridOf(window, testing.SessionSource);
-            menu = OpenMenu(sessions);
+            var menu = OpenMenu(sessions);
             Assert.False(Item(menu, testing.OpenText).IsEnabled);
             menu.Close();
 

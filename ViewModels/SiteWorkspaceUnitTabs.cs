@@ -39,10 +39,11 @@ public sealed partial class SiteWorkspaceUnitTabs : ObservableObject
 
     /// <summary>The hosted tab on screen; null while the hub shows one of its own tabs.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPerformance), nameof(IsImages), nameof(IsServiceLog), nameof(IsComponents), nameof(IsTasks), nameof(IsProtocols))]
+    [NotifyPropertyChangedFor(nameof(IsPerformance), nameof(IsComparisons), nameof(IsImages), nameof(IsServiceLog), nameof(IsComponents), nameof(IsTasks), nameof(IsProtocols))]
     private WorkspaceTabKind? _shown;
 
     public bool IsPerformance => Shown == WorkspaceTabKind.Performance;
+    public bool IsComparisons => Shown == WorkspaceTabKind.Comparisons;
     public bool IsImages => Shown == WorkspaceTabKind.Images;
     public bool IsServiceLog => Shown == WorkspaceTabKind.ServiceLog;
     public bool IsComponents => Shown == WorkspaceTabKind.Components;
@@ -53,7 +54,7 @@ public sealed partial class SiteWorkspaceUnitTabs : ObservableObject
     public Units? Unit => _unit;
 
     /// <summary>Whether <paramref name="kind"/> is one of these hosted tabs.</summary>
-    public static bool IsHosted(WorkspaceTabKind kind) => kind is WorkspaceTabKind.Performance or WorkspaceTabKind.Images or WorkspaceTabKind.ServiceLog
+    public static bool IsHosted(WorkspaceTabKind kind) => kind is WorkspaceTabKind.Performance or WorkspaceTabKind.Comparisons or WorkspaceTabKind.Images or WorkspaceTabKind.ServiceLog
         or WorkspaceTabKind.Components or WorkspaceTabKind.Tasks or WorkspaceTabKind.Protocols;
 
     /// <summary>
@@ -81,6 +82,10 @@ public sealed partial class SiteWorkspaceUnitTabs : ObservableObject
             case WorkspaceTabKind.Performance:
                 EnsureTesting();
                 Testing.ActiveTab = UnitTestingViewModel.PerformanceTab;
+                break;
+            case WorkspaceTabKind.Comparisons:
+                EnsureTesting();
+                Testing.ActiveTab = UnitTestingViewModel.ComparisonTab;
                 break;
             case WorkspaceTabKind.Images:
                 if (!_imagesRead)

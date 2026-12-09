@@ -12,6 +12,10 @@
             <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
             <views:UnitPerformancePanel Grid.Row="1" DataContext="{Binding Testing}" />
         </Grid>
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsComparisons}">
+            <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
+            <views:UnitComparisonPanel Grid.Row="1" DataContext="{Binding Testing}" />
+        </Grid>
         <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsImages}">
             <controls:LoadErrorBanner DataContext="{Binding Images.Loading}" />
             <views:UnitImagesPanel Grid.Row="1" DataContext="{Binding Images}" />

@@ -12,8 +12,8 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// The unit register (EQM-01): the Equipment Manager opens on every unit at every site instead of the site picker. A row opens in
-/// the Site Workspace; the page's own site view (site band, units, unit tabs) stays reachable from the row menu ("Show Unit Tabs")
-/// until the hub has every unit tab. The Client Report Viewer keeps its site picker.
+/// the Site Workspace (EQM-04: the page's own site view, its band, units pane and unit tabs, is gone). A supervised trainee, who has
+/// no Site Workspace, opens the unit's tests on the page instead (D306). The Client Report Viewer keeps its site picker.
 /// </summary>
 public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
 {
@@ -25,7 +25,7 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
     /// <summary>The unit register; null on pages that keep the site picker.</summary>
     public EquipmentRegisterViewModel? Register => UsesRegister ? _register ??= new EquipmentRegisterViewModel(this) : null;
 
-    /// <summary>The register is on screen (no site opened in the page's own site view).</summary>
+    /// <summary>The register is on screen (no unit open on the trainee's unit testing view).</summary>
     public bool IsRegisterOpen => UsesRegister && IsSitePickerOpen;
 
     /// <summary>The site picker is on screen (pages without the register).</summary>
@@ -70,22 +70,22 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
 
     bool IEquipmentRegisterHost.CanEdit => CanEdit;
 
+    bool IEquipmentRegisterHost.OpensInSiteWorkspace => !IsTraineePage;
+
     /// <summary>
-    /// The hand-off (S9): the unit, or its site, in the Site Workspace. Without a shell (or for a trainee, whose page is read-only) the
-    /// unit opens in this page's own site view instead.
+    /// The hand-off (S9): the unit, or its site, in the Site Workspace. Without a shell (tests) or for a supervised trainee the unit
+    /// opens on this page's unit testing view instead.
     /// </summary>
     void IEquipmentRegisterHost.OpenInSiteWorkspace(EquipmentRegisterRow row, bool siteOnly)
     {
         if (!CanOpenSiteWorkspace)
         {
-            Reveal(row.SiteId, siteOnly ? null : row.UnitId);
+            if (!siteOnly) Reveal(row.SiteId, row.UnitId);
             return;
         }
 
-        SiteWorkspaceNavigator.Open(row.SiteId, siteOnly ? null : row.UnitId);
+        SiteWorkspaceNavigator.Open(siteOnly ? SiteWorkspaceRequest.Site(row.SiteId) : SiteWorkspaceRequest.Unit(row.SiteId, row.UnitId));
     }
-
-    void IEquipmentRegisterHost.ShowInUnitTabs(EquipmentRegisterRow row) => Reveal(row.SiteId, row.UnitId);
 
     void IEquipmentRegisterHost.AddUnit(int? siteId)
     {
@@ -145,8 +145,8 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
     void IEquipmentRegisterHost.Reload() => LoadSource();
 
     /// <summary>
-    /// Selects the row's site and unit in the page's own site view without leaving the register, so the unit actions written for
-    /// that view (Duplicate, Retire, Delete) run on it. False when the unit cannot be selected.
+    /// Selects the row's site and unit in the page's (hidden) site and unit lists without leaving the register, so the unit actions
+    /// written for them (Duplicate, Retire, Delete) run on it. False when the unit cannot be selected.
     /// </summary>
     private bool SelectQuietly(EquipmentRegisterRow row)
     {

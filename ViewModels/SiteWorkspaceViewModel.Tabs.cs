@@ -82,6 +82,7 @@ public sealed partial class SiteWorkspaceViewModel
                 new(WorkspaceTabKind.Qc, "QC"),
                 new(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
                 new(WorkspaceTabKind.Performance, "Performance"),
+                new(WorkspaceTabKind.Comparisons, "Comparisons"),
                 new(WorkspaceTabKind.Images, "Images"),
                 new(WorkspaceTabKind.ServiceLog, "Service Log")
             };
@@ -220,7 +221,7 @@ public sealed partial class SiteWorkspaceViewModel
         UnitTabs.Show(kind);
         switch (kind)
         {
-            case WorkspaceTabKind.Performance or WorkspaceTabKind.Images or WorkspaceTabKind.ServiceLog or WorkspaceTabKind.Components
+            case WorkspaceTabKind.Performance or WorkspaceTabKind.Comparisons or WorkspaceTabKind.Images or WorkspaceTabKind.ServiceLog or WorkspaceTabKind.Components
                 or WorkspaceTabKind.Tasks or WorkspaceTabKind.Protocols:
                 break;
             case WorkspaceTabKind.Overview:
@@ -354,8 +355,10 @@ public sealed partial class SiteWorkspaceViewModel
                             new WorkspaceCell((x.Report.ReportDate ?? x.Report.AddedDate)?.ToIsoDay() ?? "—")
                         })),
                     key => ReportDetail(r, key), "No attached reports",
-                    $"Reports attached to {(isUnit ? "this unit" : "this site's units")} on the Equipment Manager appear here.",
-                    isUnit ? "Attach reports on the unit's Reports tab in the Equipment Manager." : "These are the units' attached reports. Documents of the whole site are on Documents.");
+                    isUnit ? "Attach survey, acceptance and service reports with Add Report." : "Reports attached to this site's units appear here.",
+                    isUnit ? "The unit's attached reports." : "These are the units' attached reports. Documents of the whole site are on Documents.",
+                    isUnit && r.Unit is { } reportUnit && ClientAccess.CanEdit(GlobalConfig.currentUser)
+                        ? WorkspaceAction.Of("Add Report…", () => AddUnitReport(reportUnit), primary: true) : null);
                 break;
 
             case WorkspaceTabKind.Documents:
@@ -381,7 +384,7 @@ public sealed partial class SiteWorkspaceViewModel
                     }))),
                     key => DocumentDetail(r, key) ?? ReportDetail(r, key), "No documents",
                     "Add the site's certificates, summaries and letters. Reports attached to a unit appear here too.",
-                    "The site's documents, then the reports attached to its units (attach those on the unit's Reports tab in the Equipment Manager).",
+                    "The site's documents, then the reports attached to its units (attach those with Add Report on the unit's Documents tab).",
                     WorkspaceAction.Of("Add Document…", () => OpenDocumentEditor(r.Site, null), primary: true));
                 break;
 

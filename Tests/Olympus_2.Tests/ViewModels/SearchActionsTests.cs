@@ -175,7 +175,7 @@ public class SearchActionsTests
     }
 
     [AvaloniaFact]
-    public void New_Test_opens_the_unit_on_its_Test_Results_tab()
+    public void New_Test_opens_the_units_testing_screen_in_the_site_workspace()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit("New Test Clinic", "SN-NT1");
@@ -183,16 +183,17 @@ public class SearchActionsTests
         GlobalConfig.currentUser = Account("physicist");
         try
         {
-            var home = new HomeViewModel(new PageFactory(name => name == ApplicationPageNames.EquipmentManager
-                ? new EquipmentManagerViewModel()
+            var home = new HomeViewModel(new PageFactory(name => name == ApplicationPageNames.SiteWorkspace
+                ? new SiteWorkspaceViewModel()
                 : new PageViewModel { PageName = name }));
             home.RunSearchAction(new SearchAction(SearchActionKind.NewTest, SiteId: site.SiteID, UnitId: unitId));
             Dispatcher.UIThread.RunJobs();
 
-            var page = Assert.IsType<EquipmentManagerViewModel>(home.CurrentView);
-            Assert.True(page.UnitSelected);
-            Assert.True(page.Testing.HasUnit);
-            Assert.Equal(UnitTestingViewModel.TestingTab, page.SelectedUnitTabIndex);
+            // EQM-04: New Test runs in the hub's testing screen, on the unit's record.
+            var page = Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView);
+            Assert.True(page.IsUnitRecord);
+            Assert.True(page.UnitTabs.Testing.HasUnit);
+            Assert.True(Assert.IsType<TestSessionEditorViewModel>(page.HostedEditor).IsNew);
         }
         finally
         {

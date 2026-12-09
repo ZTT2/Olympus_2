@@ -99,7 +99,7 @@ public class RedesignScreenshotTests
         });
         yield return ("01 Dashboard", () => new DashboardView { DataContext = new DashboardViewModel() });
         yield return ("02 Equipment Manager - sites", () => new EquipmentManagerView { DataContext = new EquipmentManagerViewModel() });
-        yield return ("03 Equipment Manager - site open", () =>
+        yield return ("03 Equipment Manager - a unit's tests", () =>
         {
             var manager = new EquipmentManagerViewModel();
             manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
@@ -154,11 +154,13 @@ public class RedesignScreenshotTests
         });
         yield return ("23 Boards - a unit's Tasks tab", () =>
         {
-            var manager = new EquipmentManagerViewModel();
+            // EQM-04: a unit's Tasks tab is the Site Workspace's (the hosted unit tabs).
             var linked = CalendarTaskRepository.GetOpenUnitTasks().First();
             var unit = EquipmentManager.GetUnit(linked.UnitId!.Value)!;
-            manager.Reveal(unit.SiteID, unit.id, 7);
-            return new EquipmentManagerView { DataContext = manager };
+            var tabs = new SiteWorkspaceUnitTabs(new ShadUI.DialogManager(), (_, _, _) => { });
+            tabs.SetUnit(unit, EquipmentManager.GetSite(unit.SiteID ?? 0));
+            tabs.Show(WorkspaceTabKind.Tasks);
+            return new SiteWorkspaceUnitTabsView { DataContext = tabs };
         });
     }
 

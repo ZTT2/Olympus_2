@@ -36,7 +36,10 @@ public enum WorkspaceTabKind
     ServiceLog,
     Components,
     Tasks,
-    Protocols
+    Protocols,
+
+    /// <summary>A unit's comparison with the reference values and other units (the Equipment Manager's Reference Comparisons, EQM-04).</summary>
+    Comparisons
 }
 
 /// <summary>A status chip (StatusBadge kind and text), optionally a button that opens a tab or a row.</summary>

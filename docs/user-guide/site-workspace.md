@@ -43,10 +43,11 @@ such as "2 overdue", "1 due in 30 days", "1 open follow-up" or "All tests curren
 
 - A site's main button is **Start Visit** (**Ctrl+Shift+V**). It opens the survey of the site's visit inside the
   workspace (see [Visit a site](#visit-a-site)); **Back to …** above
-  it returns to the site. Beside it, **Add Unit…** opens the unit panel. The **...** menu has **Edit Site…** and
-  **Add Contact…**.
+  it returns to the site. Beside it, **Add Unit…** opens the unit panel. The **...** menu has **Edit Site…**,
+  **Add Contact…**, **Site Summary…** (compare the units' results by modality), **QR Labels…**, **Export Test
+  Results…** (CSV) and, if you can edit, **Delete Site…** (it asks first, and **Undo** brings the site back).
 - A unit's main button is **Start Test** (**Ctrl+T**). The testing screen opens in place of the tabs, with
-  **Back to …** above it; when you save or cancel, you are back on the unit. The **...** menu has **Edit Unit…**.
+  **Back to …** above it; when you save or cancel, you are back on the unit. The **...** menu has **Edit Unit…**, **Site Summary…**, **QR Label…** and **Export Test Results…**.
 
 While a test or survey is open, the sites and units list is greyed out: finish or go back first.
 
@@ -85,9 +86,9 @@ opens inside the workspace, under **Back to <site>**.
 
 The tabs sit in one row, always in the same order; in a narrow window the row scrolls sideways. A site has
 **Overview**, **Units**, **Visits**, **Tests**, **Follow-ups**, **Shielding**, **Dosimetry**, **Documents** and **Contacts**.
-A unit has **Overview**, **Tests**, **QC**, **Follow-ups**, **Performance**, **Images**, **Service Log**, **Components**
-(units that have them), **Documents**, **Tasks**, **Protocols** (CT units) and **Reference Model**: the same tabs as the
-unit page of the Equipment Manager. The number after a tab's name
+A unit has **Overview**, **Tests**, **QC**, **Follow-ups**, **Performance**, **Comparisons**, **Images**, **Service Log**, **Components**
+(units that have them), **Documents**, **Tasks**, **Protocols** (CT units) and **Reference Model**. **Comparisons** compares the unit with every unit of
+the same make and model (it was **Reference Comparisons** in the Equipment Manager). The number after a tab's name
 counts its rows; the Follow-ups count is red while follow-ups are open.
 
 - **Overview** shows cards: the next due tests, recent dose reports, open follow-ups, shielding, the primary contact and
@@ -105,7 +106,7 @@ counts its rows; the Follow-ups count is red while follow-ups are open.
 - **Shielding**, **Dosimetry** (the site's dose reports) and **Contacts** list the site's records.
 - **Documents** on a site lists the documents of the whole site (certificates, summaries, shielding reports and letters,
   see below) and then the reports attached to its units; the **Unit** column says which. On a unit, **Documents** lists
-  the reports attached to it (attach them on the unit's Reports tab in the Equipment Manager).
+  the reports attached to it (attach them with **Add Report** on the unit's Documents tab).
 - **Reference Model** shows the unit's reference model, its core fields and the other units that use it.
 
 Select a row (or press **Enter**) to open its details beside the list. The list gets narrower, so every column stays

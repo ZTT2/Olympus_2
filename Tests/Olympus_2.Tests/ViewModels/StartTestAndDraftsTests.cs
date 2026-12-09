@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
@@ -33,19 +34,20 @@ public class StartTestAndDraftsTests
         return session;
     }
 
-    /// <summary>A shell whose Equipment Manager reports each testing dialog it shows.</summary>
-    private static (HomeViewModel Home, List<TestSessionEditorViewModel> Shown, Func<EquipmentManagerViewModel?> Page) Shell()
+    /// <summary>A shell whose Site Workspace hosts the testing screen (EQM-04: tests no longer open on the Equipment Manager).</summary>
+    private static (HomeViewModel Home, Func<SiteWorkspaceViewModel?> Page) Shell()
     {
-        var shown = new List<TestSessionEditorViewModel>();
-        EquipmentManagerViewModel? page = null;
-        var home = new HomeViewModel(new PageFactory(name =>
-        {
-            if (name != ApplicationPageNames.EquipmentManager) return new PageViewModel { PageName = name };
-            page = new EquipmentManagerViewModel();
-            page.Testing.EditorShown += shown.Add;
-            return page;
-        }));
-        return (home, shown, () => page);
+        SiteWorkspaceViewModel? page = null;
+        var home = new HomeViewModel(new PageFactory(name => name == ApplicationPageNames.SiteWorkspace
+            ? page = new SiteWorkspaceViewModel()
+            : new PageViewModel { PageName = name }));
+        return (home, () => page);
+    }
+
+    private static TestSessionEditorViewModel Hosted(SiteWorkspaceViewModel? page)
+    {
+        Dispatcher.UIThread.RunJobs();
+        return Assert.IsType<TestSessionEditorViewModel>(page?.HostedEditor);
     }
 
     [Fact]
@@ -112,59 +114,54 @@ public class StartTestAndDraftsTests
     }
 
     [AvaloniaFact]
-    public void Start_test_opens_the_testing_dialog_on_a_new_test_over_the_units_test_results_tab()
+    public void Start_test_opens_the_testing_screen_on_a_new_test_in_the_site_workspace()
     {
         var (db, site, unit) = Setup();
         using (db)
         {
-            var (home, shown, page) = Shell();
+            var (home, page) = Shell();
 
             home.StartNewTest(site.SiteID!.Value, unit.id!.Value);
 
-            Assert.Equal(ApplicationPageNames.EquipmentManager, home.CurrentPageName);
-            Assert.Equal(DashboardDestination.TestResultsTab, page()!.SelectedUnitTabIndex);
-            var editor = Assert.Single(shown);
+            Assert.Equal(ApplicationPageNames.SiteWorkspace, home.CurrentPageName);
+            var editor = Hosted(page());
             Assert.True(editor.IsNew);
             Assert.Equal(unit.id, editor.Unit.id);
         }
     }
 
     [AvaloniaFact]
-    public void Start_test_from_a_dashboard_row_or_the_site_workspace_asks_for_a_new_test()
+    public void Start_test_from_the_site_workspace_or_a_dashboard_row_opens_a_new_test_in_place()
     {
         var (db, site, unit) = Setup();
         using (db)
         {
             var workspace = new SiteWorkspaceViewModel();
-            DashboardDestination? asked = null;
-            workspace.OpenElsewhere = d => asked = d;
             workspace.Show(site.SiteID!.Value, unit.id);
             workspace.PrimaryAction!.Command.Execute(null);   // Start Test
+            Assert.True(Hosted(workspace).IsNew);
 
-            Assert.Equal(DashboardDestination.NewTest(site.SiteID, unit.id), asked);
-            Assert.True(asked!.StartsNewTest);
-
-            // The shell carries the request out: the dialog opens on a new test of the unit.
-            var (home, shown, _) = Shell();
-            home.OpenDashboardDestination(asked);
-            Assert.True(Assert.Single(shown).IsNew);
+            // A dashboard row's Start test: the shell opens the hub with the testing screen on a new test.
+            var (home, page) = Shell();
+            home.OpenDashboardDestination(DashboardDestination.NewTest(site.SiteID, unit.id));
+            Assert.True(Hosted(page()).IsNew);
         }
     }
 
     [AvaloniaFact]
-    public void An_existing_test_session_opens_in_the_testing_dialog()
+    public void An_existing_test_session_opens_in_the_testing_screen()
     {
         var (db, site, unit) = Setup();
         using (db)
         {
             var draft = SaveSession(unit, GlobalConfig.currentUser!.DisplayName, DateTime.Today);
-            var (home, shown, page) = Shell();
+            var (home, page) = Shell();
 
             home.OpenTestSession(site.SiteID!.Value, unit.id!.Value, draft.Id!.Value);
 
-            var editor = Assert.Single(shown);
+            var editor = Hosted(page());
             Assert.False(editor.IsNew);
-            Assert.Equal(draft.Id, page()!.Testing.SelectedSession?.Id);
+            Assert.Equal(draft.Id, page()!.UnitTabs.Testing.SelectedSession?.Id);
         }
     }
 }

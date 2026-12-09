@@ -70,7 +70,7 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal("Start Visit", page.PrimaryAction?.Label);
             Assert.Equal("Add Unit…", page.SecondaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
-            Assert.Equal(new[] { "Edit Site…", "Add Contact…", "Annual Summary…", "Regulatory Pack…", "Open in Equipment Manager" },
+            Assert.Equal(new[] { "Edit Site…", "Add Contact…", "Annual Summary…", "Regulatory Pack…", "Site Summary…", "QR Labels…", "Export Test Results…", "Delete Site…" },
                 page.MoreActions.Select(x => x.Label));
 
             // Units sit under unit-type group lines (not records) with each group's unit count, in name order.
@@ -154,7 +154,7 @@ public class SiteWorkspaceViewModelTests
             Assert.True(page.IsUnitRecord);
             Assert.Equal("Cedar Ridge", page.CrumbSiteName);
             // Every unit tab of the Equipment Manager, in one row (SWS-02); Components only when the modality has them.
-            Assert.Equal(new[] { "Overview", "Tests", "QC", "Follow-ups", "Performance", "Images", "Service Log" }, page.Tabs.Take(7).Select(t => t.Label));
+            Assert.Equal(new[] { "Overview", "Tests", "QC", "Follow-ups", "Performance", "Comparisons", "Images", "Service Log" }, page.Tabs.Take(8).Select(t => t.Label));
             Assert.Equal(new[] { "Documents", "Tasks", "Reference Model" }, page.Tabs.Select(t => t.Label).Where(l => l is "Documents" or "Tasks" or "Reference Model"));
             Assert.Equal("Reference Model", page.Tabs[^1].Label);
 

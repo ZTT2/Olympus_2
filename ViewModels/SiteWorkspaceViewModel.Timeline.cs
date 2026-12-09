@@ -64,8 +64,8 @@ public sealed partial class SiteWorkspaceViewModel
                     ? Go(WorkspaceTabKind.FollowUps, IssueKey(issue))
                     : Go(WorkspaceTabKind.FollowUps);
             case TimelineTarget.ServiceCall:
-                return new RelayCommand(() => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.EquipmentManager,
-                    unit.SiteID, unit.id, DashboardDestination.ServiceLogTab)));
+                // The unit's own Service Log tab, in the hub (EQM-04).
+                return r.Unit?.id == unit.id ? Go(WorkspaceTabKind.ServiceLog) : new RelayCommand(() => OpenUnit(unit, WorkspaceTabKind.ServiceLog));
             case TimelineTarget.Unit when r.AllSiteUnits.FirstOrDefault(u => u.id == e.TargetId) is { } other:
                 return new RelayCommand(() => OpenUnit(other));
             default:

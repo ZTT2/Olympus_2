@@ -219,7 +219,7 @@ public class UnitTabsLoadFailureTests
         var window = new Window { Width = 2200, Height = 1300, Content = new EquipmentManagerView { DataContext = page } };
         window.Show();
         page.SelectSite(GroupedRows.Items(page.SiteGroups).First().SiteID);
-        page.OpenSelectedSiteCommand.Execute(null);   // leave the site picker for the unit tabs
+        page.OpenSelectedSiteCommand.Execute(null);   // leave the register for the unit's tests (EQM-04)
         page.SelectUnit(GroupedRows.Items(page.UnitGroups).First().id);
         return (window, page, unit, site);
     }
@@ -257,22 +257,28 @@ public class UnitTabsLoadFailureTests
     }
 
     [AvaloniaFact]
-    public void Equipment_Manager_shows_the_Images_tab_error_banner_only_after_a_failed_load()
+    public void Site_Workspace_shows_the_Images_tab_error_banner_only_after_a_failed_load()
     {
         using var db = TestDatabase.Create();
         try
         {
-            var (window, page, unit, site) = OpenManager(db);
-            page.SelectedUnitTabIndex = 5;
-            var callout = Callout(window, page.Images.Loading);
+            // EQM-04: a unit's Images tab lives in the Site Workspace (the hosted unit tabs).
+            var (site, unit) = db.AddSiteAndUnit();
+            SignInAsAdmin(db);
+            var tabs = new SiteWorkspaceUnitTabs(new ShadUI.DialogManager(), (_, _, _) => { });
+            tabs.SetUnit(unit, site);
+            tabs.Show(WorkspaceTabKind.Images);
+            var window = new Window { Width = 1600, Height = 1000, Content = new SiteWorkspaceUnitTabsView { DataContext = tabs } };
+            window.Show();
+            var callout = Callout(window, tabs.Images.Loading);
             Assert.False(callout.IsVisible);
 
             db.RenameTable("ImageSeries", "ImageSeries_x");
-            page.Images.Load(unit, site);
+            tabs.Images.Load(unit, site);
             Dispatcher.UIThread.RunJobs();
 
             Assert.True(callout.IsVisible);
-            Assert.Contains(callout.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == page.Images.Loading.Error);
+            Assert.Contains(callout.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == tabs.Images.Loading.Error);
             window.Close();
         }
         finally

@@ -215,6 +215,7 @@ public sealed partial class SiteWorkspaceViewModel
         var actions = new List<WorkspaceAction>();
         if (!report.FileMissing) actions.Add(WorkspaceAction.Of("Open Report", () => OpenDocument(report), primary: true));
         if (r.Unit is null) actions.Add(OpenUnitRecordAction(x.Unit));
+        if (ClientAccess.CanEdit(GlobalConfig.currentUser)) actions.Add(WorkspaceAction.Of("Delete…", () => ConfirmDeleteUnitReport(report)));
         return new WorkspaceDetail(report.Title ?? "Report", Units.MakeModelLabel(x.Unit),
             new[] { WorkspaceBadge.Of(StatusBadgeCell.Neutral, report.FileType) },
             new[]

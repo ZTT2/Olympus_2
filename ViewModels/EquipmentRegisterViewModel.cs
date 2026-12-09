@@ -257,12 +257,11 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         if (SelectedRow is { } row) _host.OpenInSiteWorkspace(row, siteOnly: true);
     }
 
-    /// <summary>Shows the unit in the Equipment Manager's site view with its unit tabs (until the hub has them).</summary>
-    [RelayCommand]
-    private void ShowInUnitTabs()
-    {
-        if (SelectedRow is { } row) _host.ShowInUnitTabs(row);
-    }
+    /// <summary>The row menu's Open (Enter): "Open in Site Workspace", or "Open Unit Tests" for a supervised trainee.</summary>
+    public string OpenText => _host.OpensInSiteWorkspace ? "Open in Site Workspace" : "Open Unit Tests";
+
+    /// <summary>Open Site in Site Workspace is shown only where the hub is open to the user.</summary>
+    public bool OpensInSiteWorkspace => _host.OpensInSiteWorkspace;
 
     /// <summary>Add Unit (Ctrl+N): at the Site chip's site, else the selected unit's site.</summary>
     [RelayCommand]

@@ -175,4 +175,24 @@ public class SiteDocumentTests
             Directory.Delete(Path.GetDirectoryName(source)!, recursive: true);
         }
     }
+
+    [AvaloniaFact]
+    public void A_units_Documents_tab_attaches_reports_with_Add_Report()
+    {
+        // EQM-04: the Equipment Manager's unit Reports tab moved here.
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, unit) = db.AddSiteAndUnit();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site.SiteID!.Value, unit.id, WorkspaceTabKind.Reports);
+            Assert.Equal("Add Report…", page.ListAction?.Label);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

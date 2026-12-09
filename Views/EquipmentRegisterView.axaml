@@ -112,14 +112,13 @@
                                   DoubleTapped="OnGridDoubleTapped">
                         <TreeDataGrid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="Open in Site Workspace" InputGesture="Enter" IsEnabled="{Binding HasSelection}" Command="{Binding OpenCommand}">
+                                <MenuItem Header="{Binding OpenText}" InputGesture="Enter" IsEnabled="{Binding HasSelection}" Command="{Binding OpenCommand}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Header="Open Site in Site Workspace" IsEnabled="{Binding HasSelection}" Command="{Binding OpenSiteCommand}" />
-                                <MenuItem Header="Show Unit Tabs" IsEnabled="{Binding HasSelection}" Command="{Binding ShowInUnitTabsCommand}"
-                                          ToolTip.Tip="The unit's tabs on this page (tests, reports, service log, components), until the Site Workspace has them all" />
+                                <MenuItem Header="Open Site in Site Workspace" IsVisible="{Binding OpensInSiteWorkspace}" IsEnabled="{Binding HasSelection}"
+                                          Command="{Binding OpenSiteCommand}" />
                                 <Separator />
                                 <MenuItem Header="Edit Unit" InputGesture="F2" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelection}" Command="{Binding EditCommand}">
                                     <MenuItem.Icon>

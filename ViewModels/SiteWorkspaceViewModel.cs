@@ -45,6 +45,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<SiteDocumentEditorView, SiteDocumentEditorViewModel>();
         Dialog.Register<SpecSheetView, SpecSheetViewModel>();
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
+        Dialog.Register<SiteSummaryView, SiteSummaryViewModel>();
         Dialog.Register<UnitTimelineView, UnitTimelineViewModel>();
         Toast = new ToastManager();
         _pendingSync = new PendingSyncWatcher(ShowPendingSync, PendingTables);
@@ -540,6 +541,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             };
             if (!unit.IsRetired)
                 actions.Add(WorkspaceAction.Of("Retire Unit…", () => UnitLifecycleFlow.Retire(Dialog, site, unit, record.AllSiteUnits, NotifyUser, ReloadRecord)));
+            actions.AddRange(UnitTools(record, unit));
             MoreActions = actions;
             return;
         }
@@ -556,7 +558,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         };
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
             siteActions.Add(WorkspaceAction.Of("Regulatory Pack…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Pack, (t, m) => NotifyUser(t, m))));
-        siteActions.Add(WorkspaceAction.Of("Open in Equipment Manager", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.EquipmentManager, site.SiteID))));
+        siteActions.AddRange(SiteTools(record));
         MoreActions = siteActions;
     }
 

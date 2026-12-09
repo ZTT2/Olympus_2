@@ -74,11 +74,13 @@ public interface IEquipmentRegisterHost
     /// <summary>False for a read-only page (a trainee): nothing can be added, changed or deleted.</summary>
     bool CanEdit { get; }
 
-    /// <summary>Opens the unit (or, with <paramref name="siteOnly"/>, its site) in the Site Workspace.</summary>
-    void OpenInSiteWorkspace(EquipmentRegisterRow row, bool siteOnly);
+    /// <summary>
+    /// False for a supervised trainee, who has no Site Workspace: a row opens the unit's tests on the page instead (EQM-04).
+    /// </summary>
+    bool OpensInSiteWorkspace { get; }
 
-    /// <summary>Shows the unit in the Equipment Manager's own site view (its unit tabs) until the hub has them.</summary>
-    void ShowInUnitTabs(EquipmentRegisterRow row);
+    /// <summary>Opens the unit (or, with <paramref name="siteOnly"/>, its site) in the Site Workspace (a trainee: the unit's tests).</summary>
+    void OpenInSiteWorkspace(EquipmentRegisterRow row, bool siteOnly);
 
     /// <summary>Add Unit at the site (null: the page says which site to choose).</summary>
     void AddUnit(int? siteId);

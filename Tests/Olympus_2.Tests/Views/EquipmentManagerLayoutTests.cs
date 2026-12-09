@@ -20,12 +20,15 @@ using Window = Avalonia.Controls.Window;
 namespace Olympus_2.Tests.Views;
 
 /// <summary>
-///     The Equipment Manager's two levels (UI redesign step 4.2): the site picker first, then the site band, the units
-///     and the unit workspace. A search result lands on its unit with the picker closed, going back to the picker keeps
-///     the selection, and every action of the old page and of the Test Results toolbar is still bound somewhere.
+///     The Equipment Manager's levels: the shared base view model's site picker and open site (still used by the Client Report
+///     Viewer, tested through <see cref="SitePickerPage"/>), the unit register, and since EQM-04 a unit's tests in place of the old
+///     site view (band, units pane, unit tabs). A search result opens the hub; every action of the Test Results toolbar is bound.
 /// </summary>
 public class EquipmentManagerLayoutTests
 {
+    /// <summary>The base view model without the register (as the Client Report Viewer uses it): site picker, then an open site.</summary>
+    private sealed class SitePickerPage : EquipmentManagerViewModel;
+
     private static User Physicist() => new()
     {
         Username = "layout.test", FirstName = "Layout", LastName = "Test", AccessLevel = AccessLevels.Physicist, Role = "Test"
@@ -36,7 +39,7 @@ public class EquipmentManagerLayoutTests
     {
         using var db = TestDatabase.Create();
         var (site, _) = db.AddSiteAndUnit("Alpha Clinic", "SN-A");
-        var page = new EquipmentManagerViewModel();
+        var page = new SitePickerPage();
 
         Assert.True(page.IsSitePickerOpen);
         page.OpenSelectedSiteCommand.Execute(null);   // nothing selected: stays on the picker
@@ -51,7 +54,7 @@ public class EquipmentManagerLayoutTests
     }
 
     [AvaloniaFact]
-    public void A_search_result_opens_the_site_and_lands_on_the_unit_with_the_picker_closed()
+    public void A_test_search_result_opens_the_unit_on_its_Tests_tab_in_the_Site_Workspace()
     {
         using var db = TestDatabase.Create();
         db.AddSiteAndUnit("Alpha Clinic", "SN-A");
@@ -59,18 +62,17 @@ public class EquipmentManagerLayoutTests
         GlobalConfig.currentUser = Physicist();
         try
         {
-            var home = new HomeViewModel(new PageFactory(name => name == ApplicationPageNames.EquipmentManager
-                ? new EquipmentManagerViewModel()
+            var home = new HomeViewModel(new PageFactory(name => name == ApplicationPageNames.SiteWorkspace
+                ? new SiteWorkspaceViewModel()
                 : new PageViewModel { PageName = name }));
 
             home.OpenSearchHit(new SearchHit(SearchHit.Test, "Test", "", 1, site.SiteID, unit.id));
+            Dispatcher.UIThread.RunJobs();
 
-            var page = Assert.IsType<EquipmentManagerViewModel>(home.CurrentView);
-            Assert.False(page.IsSitePickerOpen);
-            Assert.Equal("Beta Clinic", page.SiteName);
-            Assert.True(page.UnitSelected);
-            Assert.Equal("SN-B", page.SelectedUnit?.SerialNumber);
-            Assert.Equal(1, page.SelectedUnitTabIndex);   // a test result opens the Test Results tab
+            // EQM-04: the Equipment Manager has no unit tabs; a test result opens the unit's Tests tab in the hub.
+            var page = Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView);
+            Assert.True(page.IsUnitRecord);
+            Assert.Equal(WorkspaceTabKind.Tests, page.SelectedTab?.Kind);
         }
         finally
         {
@@ -84,7 +86,7 @@ public class EquipmentManagerLayoutTests
         using var db = TestDatabase.Create();
         db.AddSiteAndUnit("Alpha Clinic", "SN-A");
         var (site, unit) = db.AddSiteAndUnit("Beta Clinic", "SN-B");
-        var page = new EquipmentManagerViewModel();
+        var page = new SitePickerPage();
         page.Reveal(site.SiteID, unit.id, 2);
 
         page.ShowSitePickerCommand.Execute(null);
@@ -108,7 +110,7 @@ public class EquipmentManagerLayoutTests
         using var db = TestDatabase.Create();
         var (alpha, _) = db.AddSiteAndUnit("Alpha Clinic", "SN-A");
         db.AddSiteAndUnit("Beta Clinic", "SN-B");
-        var page = new EquipmentManagerViewModel();
+        var page = new SitePickerPage();
         page.Reveal(alpha.SiteID);
         Assert.Same(page.SiteList.Single(s => s.SiteID == alpha.SiteID), page.SwitcherSite);
 
@@ -124,7 +126,7 @@ public class EquipmentManagerLayoutTests
     }
 
     [AvaloniaFact]
-    public void Every_action_the_page_had_is_still_bound_to_a_button_or_menu_item()
+    public void The_register_holds_the_page_actions_and_a_unit_opens_on_its_tests()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit("Alpha Clinic", "SN-A");
@@ -154,61 +156,17 @@ public class EquipmentManagerLayoutTests
                     Assert.True(registerCommands.Any(c => ReferenceEquals(c, command)), name);
                 Assert.Contains(header.MenuItems.OfType<MenuItem>(), m => Equals(m.Header, "Add Site…"));   // its command binds when the menu opens
 
+                // EQM-04: no site band, units pane or unit tabs; a unit opened without the hub shows its tests and All Units.
+                Assert.Empty(view.GetVisualDescendants().OfType<SiteBand>());
                 page.Reveal(site.SiteID, unit.id);
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(register.IsEffectivelyVisible);
-                Assert.True(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
-
-                var buttons = view.GetVisualDescendants().OfType<Button>().ToList();
-                // A menu is read while it is open: its items take the page's DataContext (and so their commands) only then.
-                List<object?> OpenMenu(Button button, System.Action<IReadOnlyList<object>>? check = null)
-                {
-                    var flyout = (MenuFlyout)button.Flyout!;
-                    flyout.ShowAt(button);
-                    Dispatcher.UIThread.RunJobs();
-                    var entries = flyout.Items.Cast<object>().ToList();
-                    var menuCommands = entries.OfType<MenuItem>().Select(m => (object?)m.Command).ToList();
-                    check?.Invoke(entries);
-                    flyout.Hide();
-                    Dispatcher.UIThread.RunJobs();
-                    return menuCommands;
-                }
-
-                var exportCommands = OpenMenu(buttons.Single(b => b.Flyout is MenuFlyout && Equals(ToolTip.GetTip(b), "Export to a spreadsheet (CSV)")));
-                var more = buttons.Single(b => b.Flyout is MenuFlyout && Equals(ToolTip.GetTip(b), "More site actions"));
-                // The band's "More site actions" menu: Delete last, after a separator, destructive, with an icon on every item.
-                var moreCommands = OpenMenu(more, entries =>
-                {
-                    var delete = Assert.IsType<MenuItem>(entries[^1]);
-                    Assert.Same(page.DeleteSelectedSiteCommand, delete.Command);
-                    Assert.Contains("Destructive", delete.Classes);
-                    Assert.IsType<Separator>(entries[^2]);
-                    Assert.All(entries.OfType<MenuItem>(), m => Assert.NotNull(m.Icon));
-                });
-                var commands = buttons.Select(b => (object?)b.Command)
-                    .Concat(exportCommands).Concat(moreCommands).ToList();
-                bool Bound(object command) => commands.Any(c => ReferenceEquals(c, command));
-
-                // The site tools (picker and band), the units tools and the band's contact and switcher actions.
-                Assert.True(Bound(page.EditSelectedSiteCommand), "Edit Site");
-                Assert.True(Bound(page.DeleteSelectedSiteCommand), "Delete site");
-                Assert.True(Bound(page.ShowSitePickerCommand), "All Sites");
-                Assert.True(Bound(page.ManageContactsCommand), "Manage contacts");
-                Assert.True(Bound(page.AddNewUnitCommand), "Add Unit");
-                Assert.True(Bound(page.EditSelectedUnitCommand), "Edit unit");
-                Assert.True(Bound(page.DeleteSelectedUnitCommand), "Delete unit");
-                Assert.True(Bound(page.ShowSiteSummaryCommand), "Site summary");
-                Assert.True(Bound(page.ClearUnitFilterCommand), "Clear unit filter");
-                Assert.True(Bound(page.ExportUnitsCsvCommand), "Export units");
-                Assert.True(Bound(page.ExportResultsCsvCommand), "Export results");
-
-                // Add buttons are labelled, never a bare "+".
-                Assert.DoesNotContain(buttons, b => b.Content is LucideIcon && ReferenceEquals(b.Command, page.AddNewUnitCommand));
-                Assert.DoesNotContain(buttons, b => b.Content is LucideIcon && ReferenceEquals(b.Command, page.AddNewSiteCommand));
-
-                // Edit Unit is a labelled button in the unit workspace's header, as in the approved sample.
-                Assert.Contains(buttons, b => ReferenceEquals(b.Command, page.EditSelectedUnitCommand) && b.Classes.Contains("Outline")
-                                              && b.Content is StackPanel);
+                Assert.True(view.GetVisualDescendants().OfType<UnitTestingPanel>().Single().IsEffectivelyVisible);
+                Assert.DoesNotContain(view.GetVisualDescendants().OfType<TabControl>(), t => t.IsEffectivelyVisible && t.Classes.Contains("Strip"));
+                var back = view.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.Command, page.ShowSitePickerCommand));
+                back.Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(register.IsEffectivelyVisible);
             }
             finally
             {
