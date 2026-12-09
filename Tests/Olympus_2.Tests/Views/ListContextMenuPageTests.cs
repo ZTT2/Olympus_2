@@ -50,21 +50,49 @@ public class ListContextMenuPageTests
         window.Show();
         try
         {
-            // Site cards: Open, and the open site's actions for the card's site.
-            Dispatcher.UIThread.RunJobs();
-            var card = window.GetVisualDescendants().OfType<Button>().First(b => b.DataContext is SiteCard);
-            var cardMenu = OpenMenu(card);
-            Assert.Same(manager.OpenSiteCommand, Item(cardMenu, "Open").Command);
-            Assert.Same(manager.EditSiteCardCommand, Item(cardMenu, "Edit Site").Command);
-            Assert.Same(card.DataContext, Item(cardMenu, "Edit Site").CommandParameter);
-            Assert.Same(manager.AddUnitToSiteCardCommand, Item(cardMenu, "Add Unit").Command);
-            Assert.Same(manager.DeleteSiteCardCommand, Item(cardMenu, "Delete site…").Command);
-            Assert.Same(manager.AddNewSiteCommand, Item(cardMenu, "Add Site").Command);
-            cardMenu.Close();
+            // The unit register (EQM-01): the row menu runs the register's commands; the unit actions need a row.
+            var register = manager.Register!;
+            for (var i = 0; i < 200 && !register.ShownRows.Any(); i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                System.Threading.Thread.Sleep(10);
+            }
 
-            manager.SelectSite(GroupedRows.Items(manager.SiteGroups).First().SiteID);
-            manager.OpenSelectedSiteCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
+            Assert.True(manager.IsRegisterOpen);
+            var registerGrid = GridOf(window, register.Source);
+            Assert.True(ListContextMenu.GetSelectsRow(registerGrid));
+            var registerMenu = OpenMenu(registerGrid);
+            Assert.Same(register.OpenCommand, Item(registerMenu, "Open in Site Workspace").Command);
+            Assert.False(Item(registerMenu, "Open in Site Workspace").IsEnabled);
+            Assert.False(Item(registerMenu, "Show Unit Tabs").IsEnabled);
+            Assert.False(Item(registerMenu, "Edit Unit").IsEnabled);
+            Assert.Same(register.AddUnitCommand, Item(registerMenu, "Add Unit").Command);
+            registerMenu.Close();
+
+            // A right click on the unit's row selects it; "Show Unit Tabs" opens the page's own site view on that unit.
+            var registerRow = registerGrid.GetVisualDescendants().OfType<TreeDataGridRow>()
+                .First(r => r.DataContext is GroupRow<EquipmentRegisterRow> { IsHeader: false });
+            Assert.True(ListContextMenu.SelectRowAt(registerGrid, registerRow));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(unit.id, register.SelectedRow?.UnitId);
+            registerMenu = OpenMenu(registerGrid);
+            Assert.True(Item(registerMenu, "Open in Site Workspace").IsEnabled);
+            var registerEdit = Item(registerMenu, "Edit Unit");
+            Assert.Same(register.EditCommand, registerEdit.Command);
+            Assert.Equal(new KeyGesture(Key.F2), registerEdit.InputGesture);
+            Assert.True(registerEdit.IsEnabled);
+            var showTabs = Item(registerMenu, "Show Unit Tabs");
+            Assert.Same(register.ShowInUnitTabsCommand, showTabs.Command);
+            Assert.True(showTabs.IsEnabled);
+            registerMenu.Close();
+            showTabs.Command!.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(manager.IsRegisterOpen);
+            Assert.True(manager.UnitSelected);
+            manager.SourceUnit.RowSelection!.Clear();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(manager.UnitSelected);
 
             // Units: Edit and Delete need a unit, Add only the open site.
             var units = GridOf(window, manager.SourceUnit);

@@ -16,12 +16,12 @@ public partial class DialogAnatomyTests
     ///     The designer dialogs that follow the shared anatomy. Not listed, on purpose: FormulaDialogView (it stretches with
     ///     the window instead of using a DialogWidth token), LeaveScreenView and ExistingFilesView (confirm prompts with two
     ///     real choices, so no DialogFooter), PublishSuiteView (a full screen hosted by the Test Suites page, not a dialog
-    ///     card) and InputPageEntryView (a control inside the session editor, not a dialog).
+    ///     card) and InputPageEntryView (a control inside the session editor, not a dialog). TryDraftView left this table when Try
+    ///     draft on unit became a side sheet (TST-09; SuiteToolbarTests and TryDraftTests check the sheet).
     /// </summary>
     private static readonly Dictionary<Type, Func<TestDatabase, object>> BatchDesignerDialogs = new()
     {
         [typeof(NewTestPatternView)] = _ => new NewTestPatternViewModel(new DialogManager(), ["General"], [], test => { }),
-        [typeof(TryDraftView)] = _ => new TryDraftViewModel(new DialogManager(), new SuiteDefinition(), "CT", []),
         [typeof(MeterImportPreviewView)] = _ =>
         {
             var table = MeterImportFixture.Table();

@@ -228,6 +228,39 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
         window.Close();
     }
 
+    /// <summary>Try draft on unit is a side sheet (TST-09), not a dialog card: Start trial run is its one primary, Cancel closes it.</summary>
+    [AvaloniaFact]
+    public void Try_draft_on_unit_opens_a_side_sheet_beside_the_draft_and_Cancel_closes_it()
+    {
+        using var page = PageOn(Suite("CT", withDraft: true));
+        page.OpenSuiteCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        var window = new Window { Width = 1600, Height = 900, Content = page };
+        window.DataTemplates.Add(new ViewLocator());
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var sheet = window.GetVisualDescendants().OfType<Olympus_2.Controls.SideSheet>().Single(s => s.Name == "TrySheet");
+        Assert.False(sheet.IsOpen);
+
+        var draft = page.Draft!;
+        var dialog = new ShadUI.DialogManager();
+        draft.DialogProvider = () => dialog;
+        draft.TryOnUnitCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(sheet.IsOpen);
+        Assert.NotNull(window.GetVisualDescendants().OfType<SuiteDraftPane>().SingleOrDefault());   // the draft stays in view
+        Assert.Equal(draft.Trying!.SheetTitle, sheet.Title);
+        Assert.Equal("Start trial run", sheet.PrimaryText);
+        Assert.Same(draft.Trying.StartCommand, sheet.PrimaryCommand);
+        Assert.Same(draft.Trying.CancelCommand, sheet.CancelCommand);
+        Assert.NotNull(sheet.GetVisualDescendants().OfType<TryDraftView>().SingleOrDefault());
+
+        draft.Trying.CancelCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sheet.IsOpen);
+        Assert.Null(draft.Trying);
+        window.Close();
+    }
+
     [AvaloniaFact]
     public void The_suite_toolbar_binds_its_actions_to_the_page_and_the_draft()
     {

@@ -50,12 +50,30 @@ public class ListViewPageTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Equipment_Manager_keeps_its_site_and_unit_filters_and_show_retired()
+    public void Equipment_Manager_keeps_its_unit_register_filter_bar()
     {
+        // The Equipment Manager opens on its unit register (UI/UX unification EQM-02): its saved view is the register's filter bar.
         using var db = TestDatabase.Create();
         TestUsers.SignInAsAdmin(db);
         db.AddSiteAndUnit();
         RoundTrip(() => new EquipmentManagerViewModel(), page =>
+        {
+            var filters = page.Register!.Filters;
+            filters.SearchText = "CT";
+            filters.Chip(EquipmentRegisterViewModel.OverdueKey)!.IsActive = true;
+            filters.ViewMode = EquipmentRegisterViewModel.BySiteMode;
+            filters.Sort = EquipmentRegisterViewModel.SortUnit;
+        }, new ListViewState().With("Overdue", "maybe").With("View", "Atlantis").With("Sort", "Colour"));
+    }
+
+    [AvaloniaFact]
+    public void Client_Report_Viewer_keeps_its_site_and_unit_filters_and_show_retired()
+    {
+        // The Client Report Viewer has no unit register: it keeps the site filter and state, the unit filter and Show retired units.
+        using var db = TestDatabase.Create();
+        TestUsers.SignInAsAdmin(db);
+        db.AddSiteAndUnit();
+        RoundTrip(() => new ClientReportViewerViewModel(), page =>
         {
             page.SiteFilterString = "Clinic";
             page.UnitFilterString = "CT";
