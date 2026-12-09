@@ -55,16 +55,19 @@ are, and each crumb returns to that screen.
 2. **Edit tests.** Open Suite lands on **Tests and Outline** (see [Tests and Outline](#tests-and-outline)
    below). Set the equipment and general notes in the suite header (**⋯ › Suite header**). The problems pill in the
    designer frame shows how many errors and warnings the draft has. Errors stop publishing; warnings are worth checking. The
-   full list is on the **Publish** screen.
+   full list is on the **Problems** screen (click the pill).
 3. **Override layers.** A layer changes the tests for one make, or one make and model, without
    copying the suite. It can add, replace, remove or patch a test. The base tests stay as they are.
-4. **Publish.** Click **Publish…** (Ctrl+P) in the designer frame to open the **Publish** screen. It lists the draft's
+4. **Publish.** Click **Publish…** (Ctrl+P) in the designer frame. Olympus saves the draft and opens the **Publish**
+   side sheet on the right, with the draft still in view beside it. It lists the draft's
    problems.
    - **Errors** (under "fix these before publishing") block publishing. Fix them in the draft.
    - **Warnings** must each be acknowledged before publishing.
    - Enter a **Change note**. The dialog lists the changes since the last published version.
    - A published version can no longer be changed. Publishing gives it the next version number.
-   - After publishing, the screen stays open. Click **Add To Release…** to add the new version to a release, or **Close** to finish.
+   - Click **Publish vN** at the foot of the sheet. **Cancel** closes the sheet and keeps the draft as it is.
+   - After publishing, the sheet stays open and a message confirms the new version. Click **Add To Release** to add it
+     to a draft release, or **Close** to finish; Olympus then returns to the suite list.
 5. **Retire.** Select a published version and click **Retire**, then confirm. The version stays
    readable for test sessions already on it, is never offered for new releases, and cannot be
    un-retired. It is refused while a published release includes it.
@@ -193,7 +196,7 @@ fails does Olympus ask what to do: **Save** tries again, **Discard** throws the 
 and **Stay** keeps you on the screen. **Ctrl+S** saves at once if you want to be sure. If a save is refused when you leave the page (for example you were signed out), Olympus shows
 a message and keeps a copy of the draft in the `Recovery` folder of its data folder; leaving is not blocked.
 A saved draft is not live: tests use a suite only after it is published (**Ctrl+P** opens the
-**Publish** screen).
+**Publish** side sheet).
 
 ### Shortcuts
 
@@ -204,7 +207,7 @@ A saved draft is not live: tests use a suite only after it is published (**Ctrl+
 | Ctrl+Shift+I | Add a new input |
 | F2 | Rename the selected test |
 | Ctrl+D | Duplicate the selected test |
-| Ctrl+P | Publish (opens the Publish screen) |
+| Ctrl+P | Publish (opens the Publish side sheet beside the draft) |
 | F5 | Preview and try the draft |
 | Ctrl+Z | Undo |
 | Ctrl+Y | Redo |

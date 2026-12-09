@@ -190,7 +190,12 @@ public partial class TestSuitesViewModel
     {
         Draft?.EnsureValidated();
         if (ComputePending(exact: true) && !await SaveOnLeaveAsync()) return false;
-        if (Screen == SuiteScreen.Publish && target != SuiteScreen.Publish && Publishing?.PublishedVersionNumber is not null)
+        if (Publishing is { PublishedVersionNumber: null } && target != SuiteScreen.Publish)
+        {
+            // The publish sheet closes when the page moves on without publishing.
+            Publishing = null;
+        }
+        if (target != SuiteScreen.Publish && Publishing?.PublishedVersionNumber is not null)
         {
             // Published while the screen was open: the draft is gone, so only the lists remain.
             FinishPublish();
@@ -467,42 +472,45 @@ public partial class TestSuitesViewModel
     [RelayCommand]
     private Task BackToLibraryAsync() => RequestScreenAsync(SuiteScreen.SuiteList, pageTab: 2);
 
-    /// <summary>Publish: saves the open draft and shows the Publish screen (through the leave check); afterwards both tabs reload.</summary>
+    /// <summary>
+    /// Publish… (Ctrl+P): saves the open draft and opens the publish side sheet beside it (TST-08), so the draft stays in view; the sheet
+    /// checks the problems the same way publishing does. From a screen outside the designer frame the page goes to Tests and Outline first.
+    /// Afterwards both tabs reload.
+    /// </summary>
     [RelayCommand]
     private async Task PublishAsync()
     {
         if (Draft is null) return;
-        await RequestScreenAsync(SuiteScreen.Publish, () =>
+        if (!ShowsSuiteToolbar && !await RequestScreenAsync(SuiteScreen.Outline)) return;
+        if (Draft is not { } draft) return;
+        if (!draft.Flush()) return;   // the frame's save-state line says why
+        draft.EnsureValidated();   // publishing never runs on problems an edit has not been checked for
+        try
         {
-            if (Draft is not { } draft || !draft.Flush()) return false;
-            draft.EnsureValidated();   // publishing never runs on problems an edit has not been checked for
-            try
-            {
-                Publishing = new PublishSuiteViewModel(OnPublishClosed, draft.VersionId);
-            }
-            catch (SuiteLifecycleException e)
-            {
-                List.Message = e.Message;
-                return false;
-            }
-            return true;
-        });
+            Publishing = new PublishSuiteViewModel(OnPublishClosed, draft.VersionId);
+        }
+        catch (SuiteLifecycleException e)
+        {
+            List.Message = e.Message;
+        }
     }
 
-    /// <summary>Cancel or Close on the Publish screen: after a publish both tabs reload, else the screen goes back to Tests and Outline.</summary>
+    /// <summary>True while the publish side sheet is open.</summary>
+    public bool IsPublishSheetOpen => Publishing is not null;
+
+    partial void OnPublishingChanged(PublishSuiteViewModel? value) => OnPropertyChanged(nameof(IsPublishSheetOpen));
+
+    /// <summary>Cancel or Close on the publish sheet: after a publish both tabs reload and the list shows, else the sheet just closes.</summary>
     private void OnPublishClosed(bool published)
     {
         if (published) FinishPublish();
-        else
-        {
-            Publishing = null;
-            ApplyScreen(Draft is null ? SuiteScreen.SuiteList : SuiteScreen.Outline);
-        }
+        else Publishing = null;
     }
 
     private void FinishPublish()
     {
         if (Publishing?.PublishedVersionNumber is not { } number) return;
+        NotifyUser("Test Suites", $"Published {Publishing.SuiteName} v{number}");
         List.Message = $"Published as version {number}.";
         Publishing = null;
         CloseDraft();

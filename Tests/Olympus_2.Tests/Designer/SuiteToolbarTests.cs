@@ -105,11 +105,12 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Scope);
         Assert.True(page.ShowsSuiteToolbar);
 
+        // TST-08: Publish is a side sheet inside the frame, so the frame stays.
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Publish);
-        Assert.False(page.ShowsSuiteToolbar);
-        Assert.True(page.ShowsBreadcrumbBar);
+        Assert.True(page.ShowsSuiteToolbar);
+        Assert.True(page.IsPublishSheetOpen);
         page.Publishing!.CancelCommand.Execute(null);
-        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.Equal(SuiteScreen.Scope, page.Screen);
 
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Versions);
         Assert.False(page.ShowsSuiteToolbar);
@@ -196,6 +197,35 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
         Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Equal(made.Id, page.Draft!.VersionId);
         Assert.Single(SuiteManager.GetVersions(ct.Id), v => v.State == SuiteStates.Draft);
+    }
+
+    [AvaloniaFact]
+    public void Publish_opens_a_side_sheet_beside_the_draft_and_Cancel_closes_it()
+    {
+        using var page = PageOn(Suite("CT", withDraft: true));
+        page.OpenSuiteCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        var window = new Window { Width = 1600, Height = 900, Content = page };
+        window.DataTemplates.Add(new ViewLocator());
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var sheet = window.GetVisualDescendants().OfType<Olympus_2.Controls.SideSheet>().Single(s => s.Name == "PublishSheet");
+        Assert.False(sheet.IsOpen);
+
+        page.PublishCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(sheet.IsOpen);
+        Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.NotNull(window.GetVisualDescendants().OfType<SuiteDraftPane>().SingleOrDefault());   // the draft stays in view
+        Assert.Equal($"Publish v{page.Publishing!.NextVersionNumber}", sheet.PrimaryText);
+        Assert.Same(page.Publishing.PublishCommand, sheet.PrimaryCommand);
+        Assert.Same(page.Publishing.CancelCommand, sheet.CancelCommand);
+        Assert.NotNull(sheet.GetVisualDescendants().OfType<PublishSuiteView>().SingleOrDefault());
+
+        page.Publishing.CancelCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(sheet.IsOpen);
+        Assert.Null(page.Publishing);
+        window.Close();
     }
 
     [AvaloniaFact]

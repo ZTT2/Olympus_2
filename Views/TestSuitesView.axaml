@@ -93,7 +93,6 @@
                             <Grid Classes="SuiteScreens" Classes.Inset="{Binding !IsSuiteListScreen}">
                                 <Panel IsVisible="{Binding IsSuiteListScreen}"><views:SuiteListPane DataContext="{Binding List}" /></Panel>
                                 <Panel IsVisible="{Binding IsVersionsScreen}"><views:VersionListPane DataContext="{Binding List}" /></Panel>
-                                <Panel IsVisible="{Binding IsPublishScreen}"><views:PublishSuiteView DataContext="{Binding Publishing}" /></Panel>
                             </Grid>
                         </TabItem>
                         <TabItem>

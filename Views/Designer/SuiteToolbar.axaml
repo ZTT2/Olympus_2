@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:designer="clr-namespace:Olympus_2.Views.Designer"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.Designer.SuiteToolbar"
              x:DataType="vm:TestSuitesViewModel">
     <!-- The designer frame (TST-01, standards S11): the shared editor frame around every screen of the open draft. Left: Back to the
@@ -90,10 +91,21 @@
             </MenuItem>
         </controls:EditorFrame.MenuItems>
         <!-- Only the screen on view is built (TST-03): one host, one template per screen -->
-        <ContentControl x:Name="ScreenHost" Content="{Binding DesignerScreen}">
-            <ContentControl.ContentTemplate>
-                <designer:SuiteScreenTemplate />
-            </ContentControl.ContentTemplate>
-        </ContentControl>
+        <!-- Publish opens as a side sheet beside the screen (TST-08), so the draft stays in view -->
+        <Grid ColumnDefinitions="*,Auto">
+            <ContentControl x:Name="ScreenHost" Content="{Binding DesignerScreen}">
+                <ContentControl.ContentTemplate>
+                    <designer:SuiteScreenTemplate />
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+            <controls:SideSheet x:Name="PublishSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding IsPublishSheetOpen}" Title="{Binding Publishing.SheetTitle}"
+                                Lead="The draft stays in view while you publish." Message="{Binding Publishing.ErrorMessage}"
+                                CancelText="{Binding Publishing.CancelText}" CancelCommand="{Binding Publishing.CancelCommand}"
+                                PrimaryText="{Binding Publishing.PrimaryText}" PrimaryIcon="Send"
+                                PrimaryCommand="{Binding Publishing.SheetPrimaryCommand}">
+                <views:PublishSuiteView DataContext="{Binding Publishing}" />
+            </controls:SideSheet>
+        </Grid>
     </controls:EditorFrame>
 </UserControl>

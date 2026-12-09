@@ -285,8 +285,9 @@ public sealed class TryDraftTests : IDisposable
         var add = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AddToReleaseButton");
         Assert.Contains("Add To Release", add.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         Assert.True(add.IsEffectivelyVisible && add.IsEffectivelyEnabled);
-        Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CloseButton").IsEffectivelyVisible);
-        Assert.False(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PublishButton").IsEffectivelyVisible);
+        // The sheet around the body (TST-08) shows Close and no Publish once published.
+        Assert.Equal("Close", vm.CancelText);
+        Assert.Null(vm.SheetPrimaryCommand);
         window.Close();
     }
 }
