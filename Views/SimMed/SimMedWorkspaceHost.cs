@@ -46,6 +46,9 @@ public sealed class SimMedWorkspaceHost : Decorator
     {
         base.OnPropertyChanged(change);
         if (change.Property == IsVisibleProperty || change.Property == DataContextProperty) BuildWhenShown();
+        // The Imaging view takes the page's one viewer back when its host shows again (the Imaging window closed): its own
+        // IsVisible does not change when the host's does.
+        if (change.Property == IsVisibleProperty && IsVisible && Child is SimMedImagingView imaging) imaging.TakeViewer();
     }
 
     /// <summary>Builds the view once the host is on screen with a page's view model; never before, never twice.</summary>

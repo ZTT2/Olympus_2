@@ -125,14 +125,15 @@ public class HomeSidebarTests
         using var db = TestDatabase.Create();
         var home = NewHome(AccessLevels.Physicist);
 
-        // A site or unit opens its Site Workspace (D238); a test opens the Equipment Manager's Test Results tab.
+        // A site, unit or test opens its Site Workspace (D238, EQM-04).
         home.OpenSearchHit(new SearchHit(SearchHit.Site, "Site", "", 1, SiteId: 1));
         Assert.Equal(ApplicationPageNames.SiteWorkspace, home.CurrentPageName);
         Assert.Equal("SiteWorkspace", home.CurrentRoute);
 
+        // EQM-04: the Equipment Manager no longer shows unit tabs, so a test opens on its unit's Tests tab in the hub.
         home.OpenSearchHit(new SearchHit(SearchHit.Test, "Test", "", 1, 1, 1));
-        Assert.Equal(ApplicationPageNames.EquipmentManager, home.CurrentPageName);
-        Assert.Equal("EquipmentManager", home.CurrentRoute);
+        Assert.Equal(ApplicationPageNames.SiteWorkspace, home.CurrentPageName);
+        Assert.Equal("SiteWorkspace", home.CurrentRoute);
 
         home.GoToSettingsCommand.Execute(null);
         Assert.Equal("Settings", home.CurrentRoute);

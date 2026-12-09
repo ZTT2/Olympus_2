@@ -39,9 +39,14 @@ public class ResourceFilterBarTests
         Seed();
         var page = new ResourceViewModel();
 
+        page.IsLibraryView = true;
         page.Filters.SearchText = "ysio";
         Assert.Equal("ysio", page.Library.SearchText);
+        // The Library lists its own results; its tables stay unfiltered so the open entry is not filtered away.
+        Assert.All(page.Tabs, t => Assert.Equal(string.Empty, t.FilterText));
+        page.IsSimpleView = true;   // the Simple view's tables take the same search
         Assert.All(page.Tabs, t => Assert.Equal("ysio", t.FilterText));
+        page.IsLibraryView = true;
 
         page.Library.SearchText = string.Empty;
         Assert.Equal(string.Empty, page.Filters.SearchText);

@@ -337,7 +337,9 @@ public sealed class PreviewTests : IDisposable
 
         using var scoped = new ReportPreviewViewModel(host, Modalities.XRayRoom, seams);
         using var any = new ReportPreviewViewModel(host, "Any", seams);
+        await scoped.SessionsTask;   // the sessions are listed off the UI thread (RPT-04), then the newest is chosen
         await scoped.FactsTask;
+        await any.SessionsTask;   // the sessions are listed off the UI thread (RPT-04), then the newest is chosen
         await any.FactsTask;
 
         Assert.Equal(new[] { newer, older }, scoped.Sessions.Select(s => s.SessionId));
@@ -373,6 +375,7 @@ public sealed class PreviewTests : IDisposable
     {
         var host = HostWith(Block("text", "b1"), Block("text", "b2"));
         using var vm = new ReportPreviewViewModel(host, "Any", Seams(pageTexts: _ => new[] { "@@b1@@ first page", "@@b2@@ second page" }));
+        await vm.SessionsTask;   // the sessions are listed off the UI thread (RPT-04), then the newest is chosen
         await vm.FactsTask;
         Assert.False(vm.MarkersStale);
         Assert.Null(vm.PageMap);
@@ -413,6 +416,7 @@ public sealed class PreviewTests : IDisposable
                 return Task.FromResult(context);
             }));
 
+        await vm.SessionsTask;   // the sessions are listed off the UI thread (RPT-04), then the newest is chosen
         await vm.FactsTask;
 
         var facts = vm.Facts!;
@@ -523,6 +527,7 @@ public sealed class PreviewTests : IDisposable
         layout.Body.Add(new ReportBlock { Type = "summaryTable", Id = "b2" });
         var host = new FakeHost(layout);
         using var vm = new ReportPreviewViewModel(host, unit.Modality!);
+        await vm.SessionsTask;   // the sessions are listed off the UI thread (RPT-04), then the newest is chosen
         await vm.FactsTask;
         Assert.Equal(1, vm.Facts!.TestCount);
         Assert.Equal("Test Hospital", vm.Facts.SiteName);

@@ -146,7 +146,8 @@ public class EquipmentManagerLoadFailureTests
                 : new EquipmentManagerView { DataContext = page };
             var window = TestWindows.Show(content, 2200, 1300);
 
-            var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single();
+            // The page's own banner (the trainee's unit testing view has its own, for the test list).
+            var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single(b => ReferenceEquals(b.DataContext, page.Loading));
             var callout = banner.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_Surface");   // the Banner's surface
             Assert.False(callout.IsVisible);
             Assert.Equal(0, banner.DesiredSize.Height);   // and it takes no room from the page

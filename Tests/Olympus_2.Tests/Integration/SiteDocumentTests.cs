@@ -167,7 +167,7 @@ public class SiteDocumentTests
             Assert.Equal("Accreditation", row.Title);
             Assert.Equal(1, page.Tabs.Single(t => t.Kind == WorkspaceTabKind.Documents).Count);
             page.SelectedRow = row;
-            Assert.Equal(new[] { "Open Document", "Edit…", "Delete…" }, page.Detail!.Actions.Select(a => a.Label));
+            Assert.Equal(new[] { "Open Document", "Edit Document…", "Delete…" }, page.Detail!.Actions.Select(a => a.Label));
         }
         finally
         {

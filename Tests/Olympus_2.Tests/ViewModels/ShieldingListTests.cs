@@ -145,7 +145,7 @@ public class ShieldingListTests
     }
 
     [AvaloniaFact]
-    public void New_verification_opens_the_start_dialog_for_a_design_with_barriers()
+    public void New_verification_opens_the_start_sheet_for_a_design_with_barriers()
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit("Site", "SN-1");
@@ -161,7 +161,9 @@ public class ShieldingListTests
 
         vm.NewVerificationCommand.Execute(null);
 
-        Assert.True(DialogProbe.IsOpen(host));
+        // SHD-08: the start questions open in the page's side sheet, not a dialog.
+        Assert.True(vm.StartSheet.IsOpen);
+        Assert.False(DialogProbe.IsOpen(host));
         window.Close();
     }
 }

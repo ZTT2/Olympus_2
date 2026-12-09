@@ -219,7 +219,7 @@ public class SiteWorkspaceHubTests
     [Fact]
     public void A_hand_off_request_uses_the_hubs_row_keys()
     {
-        Assert.Equal(new SiteWorkspaceRequest(3, 7, WorkspaceTabKind.FollowUps, "f12"), SiteWorkspaceRequest.FollowUp(3, 7, 12));
+        Assert.Equal(new SiteWorkspaceRequest(3, 7, WorkspaceTabKind.FollowUps, "f12") { OpensSheet = true }, SiteWorkspaceRequest.FollowUp(3, 7, 12)); // FUP-04: a follow-up hand-off opens its sheet
         Assert.Equal("u7", SiteWorkspaceRequest.UnitRow(3, 7).Row);
         Assert.Equal("doc5", SiteWorkspaceRequest.Document(3, 5).Row);
         Assert.Equal(WorkspaceTabKind.DoseReports, SiteWorkspaceRequest.DoseReport(3, 1).Tab);

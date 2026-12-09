@@ -15,7 +15,12 @@ public static class SimulatedStamp
     public static byte[] Stamp(byte[] png)
     {
         ArgumentNullException.ThrowIfNull(png);
-        using var bitmap = SKBitmap.Decode(png);
+        if (png.Length == 0) return png;
+        // SKBitmap.Decode(byte[]) throws on bytes it has no codec for; a codec made first returns null instead.
+        using var stream = new SKMemoryStream(png);
+        using var codec = SKCodec.Create(stream);
+        if (codec is null) return png;
+        using var bitmap = SKBitmap.Decode(codec);
         if (bitmap is null) return png;
         using var surface = SKSurface.Create(new SKImageInfo(bitmap.Width, bitmap.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
         var canvas = surface.Canvas;

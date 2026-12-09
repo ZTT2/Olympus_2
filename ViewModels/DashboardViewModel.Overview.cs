@@ -402,9 +402,10 @@ public partial class DashboardViewModel
     /// <summary>Every chart as a small-multiple card (DSH-08) with value labels on each mark (DSH-11).</summary>
     public static IReadOnlyList<ChartCard> Cards(IReadOnlyList<DashboardChart> charts) => charts
         .Where(c => c.Title != DashboardCharts.ByModality)   // shown by due state in its own card (DSH-12)
-        .Select(Card).ToList();
+        .Select(c => Card(c)).ToList();
 
-    public static ChartCard Card(DashboardChart chart)
+    /// <param name="everyValue">A mark for every value even when they are all zero (the detail's table of a month range).</param>
+    public static ChartCard Card(DashboardChart chart, bool everyValue = false)
     {
         var canOpen = PageOf(chart.Title) is not null || chart.Title is DashboardCharts.OverdueBySite or DashboardCharts.BySite
             or DashboardCharts.TurnaroundBySite or DashboardCharts.OverdueByModality;
@@ -417,7 +418,7 @@ public partial class DashboardViewModel
         var max = chart.Values.Select(v => (double)v.Count).DefaultIfEmpty(1).Max();
         var columns = chart.Kind is DashboardChartKind.Columns or DashboardChartKind.Line;
         var tone = chart.Title.Contains("Overdue", StringComparison.Ordinal) || chart.Title.Contains("Failed", StringComparison.Ordinal) ? "Bad" : "ChartSeries1";
-        var list = chart.HasData
+        var list = chart.HasData || everyValue
             ? chart.Values.Select(v => new ChartMark(chart.Title, v.Name, v.Count.ToString(CultureInfo.CurrentCulture),
                 [new BarPart(v.Count, tone)], max, canOpen)).ToList()
             : [];

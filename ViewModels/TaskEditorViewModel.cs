@@ -485,7 +485,9 @@ public partial class TaskEditorViewModel : PageViewModel
         if (string.IsNullOrWhiteSpace(Name) && IsNew && SuggestedName() is { } suggested) Name = suggested;
         if (string.IsNullOrWhiteSpace(Name))
         {
-            ErrorMessage = NameError = "Give the task a name.";
+            // A new visit takes its name from its site (SuggestedName), so the site is what it lacks.
+            if (IsNew && Kind == TaskKind.Visit && SelectedSite?.Id is null) ErrorMessage = "Choose the site to visit.";
+            else ErrorMessage = NameError = "Give the task a name.";
             return;
         }
 

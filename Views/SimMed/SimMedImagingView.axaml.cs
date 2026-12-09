@@ -57,7 +57,7 @@ public partial class SimMedImagingView : UserControl
     }
 
     /// <summary>Puts the page's viewer view in this slot when this view is the Imaging view on screen.</summary>
-    private void TakeViewer()
+    internal void TakeViewer()
     {
         if (!IsVisible || VisualRoot is null || DataContext is not SimMedViewModel { IsDisposed: false } vm) return;
         var viewer = ViewerFor(vm);

@@ -173,7 +173,7 @@ public partial class DashboardViewModel
 
     /// <summary>The chart open full width in place of the grid; null shows the grid (Esc).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDetailOpen), nameof(ShowsChartGrid), nameof(DetailHasRanges))]
+    [NotifyPropertyChangedFor(nameof(IsDetailOpen), nameof(ShowsChartGrid), nameof(DetailHasRanges), nameof(ShownDetailChart))]
     private ChartCard? _detailCard;
 
     partial void OnDetailCardChanged(ChartCard? value) => ShowDetail();
@@ -214,6 +214,9 @@ public partial class DashboardViewModel
     /// <summary>The detail's full chart (LiveCharts only here, DSH-27; the cards draw light bars).</summary>
     public ChartCarousel DetailChart { get; } = new();
 
+    /// <summary>The detail's chart while the detail is open, else null: the view builds its LiveCharts controls only then (DSH-27).</summary>
+    public ChartCarousel? ShownDetailChart => DetailCard is null ? null : DetailChart;
+
     public bool DetailHasRanges => DetailCard is { } c && IsMonthly(c.Title);
 
     /// <summary>Charts of counts per past month, which a time range and a comparison apply to.</summary>
@@ -246,7 +249,8 @@ public partial class DashboardViewModel
         var months = MonthsOf(DetailRange, DateTime.Today);
         var shown = monthly ? InRange(chart, months) : chart;
         DetailChart.Load([shown]);
-        DetailMarks = Card(shown).Marks;
+        // A range of months lists each of its months in the table, a month with none too.
+        DetailMarks = Card(shown, everyValue: monthly).Marks;
         DetailComparison = monthly ? Compare(chart, months) : string.Empty;
     }
 

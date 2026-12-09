@@ -73,13 +73,18 @@ public partial class QualityControlView : UserControl
         else if (closed is { } unit) Dispatcher.UIThread.Post(() => FocusTile(unit), DispatcherPriority.Loaded);
     }
 
+    private QcUnitDetailBar? DetailBar() =>
+        PlanScroll.GetVisualDescendants().OfType<QcUnitDetailBar>().FirstOrDefault(b => b.IsEffectivelyVisible);
+
     private void FocusTile(int unitId) =>
         PlanScroll.GetVisualDescendants().OfType<Button>()
             .FirstOrDefault(b => b.IsEffectivelyVisible && (b.DataContext as QcRoomTile)?.UnitId == unitId)?.Focus();
 
     private void FocusDetailBar()
     {
-        var bar = PlanScroll.GetVisualDescendants().OfType<QcUnitDetailBar>().FirstOrDefault(b => b.IsEffectivelyVisible);
+        var bar = DetailBar();
+        // A virtualised floor plan (QC-09) has not built a group below the fold: bring the open room's group in first.
+        if (bar is null && FloorPlan.ShowDetailGroup()) bar = DetailBar();
         if (bar is null) return;
         // The room's row (its tiles, then the bar) goes to the top of the page, so the room stays in sight over its bar.
         var row = bar.FindAncestorOfType<ContentControl>()?.Parent as Control ?? bar;

@@ -20,7 +20,7 @@ public class QcRecordInPlaceTests
     private static int AddCheck(int unitId, string name, double? low = null, double? high = null) =>
         QualityControl.AddCheck(new QcCheck
         {
-            UnitId = unitId, Name = name, Frequency = QcCheck.Daily, CreatedDate = DateTime.Today.AddDays(-30), LowLimit = low, HighLimit = high,
+            UnitId = unitId, Name = name, Frequency = QcCheck.Daily, CreatedDate = DateTime.Today /* added today: no earlier day is missed (missed wins over due) */, LowLimit = low, HighLimit = high,
             WorkingDays = QcWorkingDays.EveryDay
         });
 
@@ -91,6 +91,8 @@ public class QcRecordInPlaceTests
             var (site, unit) = db.AddSiteAndUnit();
             AddCheck(unit.id!.Value, "Water CT number", -7, 7);
             for (var i = 2; i <= 6; i++) AddCheck(AddUnit(site, $"SN-IP-{i}", $"{i}"), "Water CT number", -7, 7);
+            var (solo, soloUnit) = db.AddSiteAndUnit("Solo Clinic", "SN-SOLO");
+            AddCheck(soloUnit.id!.Value, "Water CT number", -7, 7);
             var page = new QualityControlViewModel();
             page.SelectedSite = page.Sites.Single(s => s.SiteID == site.SiteID);
             page.SelectedUnit = page.Units.Single(u => u.Unit.id == unit.id);
@@ -102,8 +104,16 @@ public class QcRecordInPlaceTests
 
             row.Value = "1";
             var record = Statements(() => row.RecordCommand.Execute(null));
-            Assert.True(record < siteRead + 6, $"Record took {record} statements; a site read is {siteRead}");
             Assert.True(row.IsDone);
+
+            // The same Record at a site with one unit takes as many statements: nothing in it grows with the site's units.
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == solo.SiteID);
+            page.SelectedUnit = page.Units.Single(u => u.Unit.id == soloUnit.id);
+            var soloRow = page.SelectedCheck!;
+            soloRow.Value = "1";
+            var soloRecord = Statements(() => soloRow.RecordCommand.Execute(null));
+            Assert.True(soloRow.IsDone);
+            Assert.True(record == soloRecord, $"Record took {record} statements at a site of six units, {soloRecord} at a site of one");
         }
         finally
         {

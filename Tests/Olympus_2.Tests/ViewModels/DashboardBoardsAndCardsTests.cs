@@ -230,13 +230,13 @@ public class DashboardBoardsAndCardsTests
 
     [Theory]
     [InlineData(0, Key.Right, 1)]
-    [InlineData(3, Key.Right, null)]
+    [InlineData(5, Key.Right, null)]
     [InlineData(0, Key.Left, null)]
     [InlineData(1, Key.Down, 4)]
     [InlineData(4, Key.Up, 1)]
     [InlineData(5, Key.Down, null)]
     public void Arrow_keys_move_across_a_grid_of_cards(int from, Key key, int? to) =>
-        Assert.Equal(to, DashboardView.Target(from, 6, 4, key));
+        Assert.Equal(to, DashboardView.Target(from, 6, 3, key));   // six chart cards, three to a row (the view's ChartGrid)
 
     [Fact]
     public void A_one_column_list_moves_with_up_and_down_only() =>

@@ -56,7 +56,7 @@ public static class UserGuide
     public static readonly IReadOnlyDictionary<string, UserGuideLink> Dialogs = new Dictionary<string, UserGuideLink>(StringComparer.Ordinal)
     {
         ["TestSessionEditorViewModel"] = new("equipment-manager.md", "start-a-test"),
-        ["SiteSurveyViewModel"] = new("equipment-manager.md", "survey-a-site-one-screen-for-the-whole-visit"),
+        ["SiteSurveyViewModel"] = new("site-workspace.md", "visit-a-site"),
     };
 
     /// <summary>

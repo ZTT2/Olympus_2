@@ -72,8 +72,9 @@ public class UnitTimelineViewModelTests
             Assert.Equal(new[] { "Added to Olympus", "Service call opened · Siemens", "Report sent", "Test signed · Annual survey" },
                 activity.Events.Take(4).Select(e => e.What));
 
-            activity.Events[1].Go.Execute(null);   // a service call opens the unit's Service Log on the Equipment Manager
-            Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, unit.id, DashboardDestination.ServiceLogTab), asked);
+            activity.Events[1].Go.Execute(null);   // a service call opens the unit's own Service Log tab in the hub (EQM-04)
+            Assert.Equal(WorkspaceTabKind.ServiceLog, page.SelectedTab?.Kind);
+            Assert.Null(asked);
 
             page.OpenSiteCommand.Execute(null);   // a site's Activity card has no timeline: it spans every unit
             Assert.False(page.OverviewRight.Single(c => c.Title == "Activity").HasViewAll);

@@ -202,7 +202,7 @@ public class SimulationPageTests
             Assert.True(view.FindControl<ToggleButton>("FocusImageButton")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<Button>("MoreButton")!.IsEffectivelyVisible);   // the study actions (6.9b)
-            Assert.Equal(["Reconstruct…", "Open in DICOM Viewer", "Rename", "Duplicate", "Delete"], study.MoreEntries.Select(e => e.Header));
+            Assert.Equal(["Reconstruct…", "Open in DICOM Viewer", "Add to CBT…", "Rename", "Duplicate", "Acquire a Series…", "Delete"], study.MoreEntries.Select(e => e.Header));
 
             var viewer = view.FindControl<Border>("WorkspaceSlot")!.GetVisualDescendants().OfType<DicomViewerView>().Single();
             Assert.Same(study.Viewer, viewer.DataContext);

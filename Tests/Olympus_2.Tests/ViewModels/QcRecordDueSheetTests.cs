@@ -19,7 +19,7 @@ public class QcRecordDueSheetTests
         for (var i = 1; i <= checks; i++)
             QualityControl.AddCheck(new QcCheck
             {
-                UnitId = unit.id!.Value, Name = $"Check {i}", Frequency = QcCheck.Daily, CreatedDate = DateTime.Today.AddDays(-30),
+                UnitId = unit.id!.Value, Name = $"Check {i}", Frequency = QcCheck.Daily, CreatedDate = DateTime.Today /* added today: no earlier day is missed (missed wins over due) */,
                 LowLimit = 0, HighLimit = 10, WorkingDays = QcWorkingDays.EveryDay
             });
         var page = new QualityControlViewModel();

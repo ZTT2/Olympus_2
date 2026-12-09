@@ -81,6 +81,7 @@ public sealed class SimulationCommands
             new("Export DICOM…", study.ExportDicomCommand, Always),
             // The study actions of the ⋯ menu (steps 6.9b, 6.10a); a state that refuses one disables it or says why.
             new("Open in DICOM Viewer", study.OpenInDicomViewerCommand, Always),
+            new("Add to CBT…", study.AddToCbtCommand, Always),   // SRD-10: disabled until the study is complete
             new("Rename", study.StartRenameCommand, Always),
             new("Duplicate", study.DuplicateCommand, Always),
             new("Acquire a Series…", study.AcquireSeriesCommand, Always),

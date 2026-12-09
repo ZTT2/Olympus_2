@@ -37,6 +37,7 @@ public class EditorCopyTests
                 type == typeof(DateTime) ? new DateTime(2026, 5, 6, 7, 8, 9) :
                 type == typeof(TimeSpan) ? TimeSpan.FromHours(3) :
                 type.IsEnum ? Enum.GetValues(type).Cast<object>().Last() :
+                type == typeof(List<int>) ? new List<int> { 11, 12 } :
                 throw new InvalidOperationException($"Teach Fill about {type} ({p.Name}).");
             p.SetValue(target, value);
         }
@@ -45,7 +46,16 @@ public class EditorCopyTests
     private static void AssertSameData(object expected, object actual, params string[] except)
     {
         foreach (var p in DataProperties(expected.GetType(), except))
+        {
+            if (p.GetValue(expected) is List<int> list)
+            {
+                // A list is copied, not shared: the copy's edits must not reach the original.
+                Assert.True(p.GetValue(actual) is List<int> copied && !ReferenceEquals(list, copied) && list.SequenceEqual(copied),
+                    $"{expected.GetType().Name}.{p.Name} was not copied");
+                continue;
+            }
             Assert.True(Equals(p.GetValue(expected), p.GetValue(actual)), $"{expected.GetType().Name}.{p.Name} was not copied");
+        }
     }
 
     [Fact]

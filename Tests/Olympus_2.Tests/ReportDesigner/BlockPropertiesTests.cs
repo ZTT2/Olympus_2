@@ -116,9 +116,11 @@ public sealed class BlockPropertiesTests : IDisposable
         var description = BlockCatalogue.Find("text")!;
         Assert.Equal("Text", vm.Title);
         Assert.True(vm.HasBlock);
-        Assert.Equal(description.Properties.Select(p => p.Name), vm.Fields.Select(f => f.Name));
-        Assert.Equal(description.Properties.Select(p => p.Label), vm.Fields.Select(f => f.Label));
-        Assert.Equal(description.Properties.Select(p => p.Kind), vm.Fields.Select(f => f.Kind));
+        // RPT-08: Content fields first, then Style, each group in the catalogue's order.
+        var ordered = description.Properties.OrderBy(p => vm.Fields.Single(f => f.Name == p.Name).Group == "Style" ? 1 : 0).ToList();
+        Assert.Equal(ordered.Select(p => p.Name), vm.Fields.Select(f => f.Name));
+        Assert.Equal(ordered.Select(p => p.Label), vm.Fields.Select(f => f.Label));
+        Assert.Equal(ordered.Select(p => p.Kind), vm.Fields.Select(f => f.Kind));
         Assert.Equal("Hello", Field(vm, "text").Text);
         Assert.Equal("body", Field(vm, "style").Selected);
         Assert.Equal(new[] { "body", "title", "subtitle", "caption", "small" }, Field(vm, "style").Choices);
@@ -132,8 +134,8 @@ public sealed class BlockPropertiesTests : IDisposable
         var host = HostWith(Block("summaryTable", "b1"));
         var vm = Open(host, "b1");
 
-        Assert.Equal(new[] { "Title", "Columns", "Filter", "Section", "Group by section", "Test name color", "Style", "Column headers", "Color the status",
-            "Not performed prints as", "Indented tests (ids)", "Compact rows (practice style)" }, vm.Fields.Select(f => f.Label));
+        Assert.Equal(new[] { "Title", "Columns", "Filter", "Section", "Group by section", "Column headers", "Not performed prints as", "Indented tests (ids)",
+            "Test name color", "Style", "Color the status", "Compact rows (practice style)" }, vm.Fields.Select(f => f.Label));   // Content, then Style (RPT-08)
         var columns = Field(vm, "columns");
         Assert.Equal(PropertyKind.OrderedChoices, columns.Kind);
         Assert.Equal(9, columns.Options.Count);
@@ -359,7 +361,7 @@ public sealed class BlockPropertiesTests : IDisposable
 
         host.SelectedBlockId = "b1";
         Assert.Equal("Heading", vm.Title);
-        Assert.Equal(new[] { "text", "level", "color", "rule", "skipFirstPage" }, vm.Fields.Select(f => f.Name));
+        Assert.Equal(new[] { "text", "level", "rule", "skipFirstPage", "color" }, vm.Fields.Select(f => f.Name));   // Content, then Style (RPT-08)
 
         host.SelectedBlockId = null;
         Assert.Equal("Page and style", vm.Title);

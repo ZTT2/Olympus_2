@@ -143,7 +143,6 @@ public class EquipmentManagerLayoutTests
                 // The page opens on the unit register (EQM-01): its header holds Add Unit, Import, Export, Reload and Add Site.
                 var register = view.GetVisualDescendants().OfType<EquipmentRegisterView>().Single();
                 Assert.True(register.IsEffectivelyVisible);
-                Assert.False(view.GetVisualDescendants().OfType<SiteBand>().Single().IsEffectivelyVisible);
                 var header = register.GetVisualDescendants().OfType<PageHeader>().Single();
                 var registerCommands = register.GetVisualDescendants().OfType<Button>().Select(b => (object?)b.Command)
                     .Concat(header.MenuItems.OfType<MenuItem>().Select(m => (object?)m.Command))

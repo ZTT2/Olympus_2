@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using System.Linq;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Controls;
 
@@ -89,6 +91,27 @@ public partial class RoomFloorPlan : UserControl
             GroupList.ItemsPanel = on ? VirtualPanel : _stackPanel;
             GroupList.Classes.Set("Virtual", on);
         }
+    }
+
+    /// <summary>
+    /// Builds and scrolls to the group whose row shows a detail (a virtualised plan builds only the groups in view); false
+    /// when no row shows one.
+    /// </summary>
+    public bool ShowDetailGroup()
+    {
+        if (Groups is null) return false;
+        var index = 0;
+        foreach (var group in Groups)
+        {
+            if (group is IFloorPlanGroup g && g.Rows.OfType<IFloorPlanRow>().Any(r => r.HasDetail))
+            {
+                GroupList.ScrollIntoView(index);
+                GroupList.UpdateLayout();
+                return true;
+            }
+            index++;
+        }
+        return false;
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

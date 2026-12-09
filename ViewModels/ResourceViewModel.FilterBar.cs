@@ -52,10 +52,22 @@ public partial class ResourceViewModel
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(SelectedTab)) WatchTab(SelectedTab);
+            if (e.PropertyName is nameof(IsLibraryView)) PushSearchToTables();
             if (e.PropertyName is nameof(SelectedTab) or nameof(IsLibraryView)) SyncBarFromPage();
         };
         WatchTab(SelectedTab);
         SyncBarFromPage();
+    }
+
+    /// <summary>
+    /// The Simple view's tables take the bar's search; in the Library view they are left unfiltered, so a search there (which
+    /// lists its results itself) does not filter away the entry the reading view shows.
+    /// </summary>
+    private void PushSearchToTables()
+    {
+        var text = IsSimpleView ? Filters.SearchText ?? string.Empty : string.Empty;
+        foreach (var tab in Tabs)
+            if (tab.FilterText != text) tab.FilterText = text;
     }
 
     private void WatchTab(ModalityResourcesViewModel? tab)
@@ -73,7 +85,7 @@ public partial class ResourceViewModel
         {
             case nameof(ModalityResourcesViewModel.FilterText):
                 // The table's own Clear Filter (its empty state) empties the one search.
-                if (Filters.SearchText != tab.FilterText) Filters.SearchText = tab.FilterText;
+                if (IsSimpleView && Filters.SearchText != tab.FilterText) Filters.SearchText = tab.FilterText;
                 break;
             case nameof(ModalityResourcesViewModel.SelectedView):
                 // A table picked in Simple while a Kind is chosen: the Kind follows (no Kind chosen: browsing tables narrows nothing).
@@ -94,7 +106,7 @@ public partial class ResourceViewModel
             // Both searches debounce and index for themselves: hand them the text as typed.
             var text = Filters.SearchText ?? string.Empty;
             if (Library.SearchText != text) Library.SearchText = text;
-            foreach (var tab in Tabs) tab.FilterText = text;
+            PushSearchToTables();
             return;
         }
         if (e.PropertyName == nameof(FilterBarState.ViewMode) && !_syncingBar && Filters.ViewMode is { } mode)

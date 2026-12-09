@@ -177,7 +177,7 @@ public class SearchActionsTests
     [AvaloniaFact]
     public void New_Test_opens_the_units_testing_screen_in_the_site_workspace()
     {
-        using var db = TestDatabase.Create();
+        using var db = TestDatabase.Create(includeSuites: true);   // a new test needs a suite for the unit
         var (site, unit) = db.AddSiteAndUnit("New Test Clinic", "SN-NT1");
         var unitId = unit.id;
         GlobalConfig.currentUser = Account("physicist");

@@ -69,7 +69,10 @@ public class ViewerRibbonTests
             var primaries = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("Primary")).ToList();
             Assert.Single(primaries);
 
-            var save = Assert.IsType<Button>(header.Secondary);
+            // The header's secondaries: Save series…, and Open in Site Workspace once a series is saved (DCM-04).
+            var secondaries = Assert.IsType<StackPanel>(header.Secondary);
+            var save = secondaries.Children.OfType<Button>().Single(b => b.Name == "SaveSeriesButton");
+            Assert.False(secondaries.Children.OfType<Button>().Single(b => b.Name == "OpenInSiteWorkspaceButton").IsVisible);
             Assert.True(save.IsEffectivelyVisible);
             Assert.Same(vm.SaveToUnitCommand, save.Command);
             Assert.EndsWith("(Ctrl+S)", ToolTip.GetTip(save) as string);

@@ -58,9 +58,19 @@ public class PageViewModelTests
     [AvaloniaFact]
     public void Login_parameters_follow_the_fields()
     {
-        var vm = new LoginViewModel { UsernameText = "Admin", PasswordText = "pw" };
-        Assert.Equal(new[] { "Admin", "pw" }, vm.LoginParameters);
-        Assert.Equal(string.Empty, new LoginViewModel().UsernameText);
+        // No remembered username: another test of this process may have signed in and saved one (SHL sign-in skeleton).
+        var was = Olympus_2.Services.LastSignIn.FilePath;
+        Olympus_2.Services.LastSignIn.FilePath = () => null;
+        try
+        {
+            var vm = new LoginViewModel { UsernameText = "Admin", PasswordText = "pw" };
+            Assert.Equal(new[] { "Admin", "pw" }, vm.LoginParameters);
+            Assert.Equal(string.Empty, new LoginViewModel().UsernameText);
+        }
+        finally
+        {
+            Olympus_2.Services.LastSignIn.FilePath = was;
+        }
     }
 }
 

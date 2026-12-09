@@ -94,7 +94,8 @@ public sealed class TourViewModelTests : IDisposable
 
         for (var i = 1; i < TourSteps.Physicist.Count; i++) tour.NextCommand.Execute(null);
         Assert.Equal("Finish", tour.NextText);
-        Assert.Contains(ApplicationPageNames.EquipmentManager, _opened);   // Plan Visit's step opens its page
+        // Only a step that names a page opens it (Plan Visit's step left with EQM-04: the hub's Start Visit replaced it).
+        Assert.All(_opened, page => Assert.Contains(TourSteps.Physicist, step => step.Page == page));
         tour.NextCommand.Execute(null);
         Assert.False(tour.IsActive);
         Assert.Null(tour.Current);

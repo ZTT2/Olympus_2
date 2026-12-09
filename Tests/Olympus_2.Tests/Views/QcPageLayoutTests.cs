@@ -98,8 +98,10 @@ public class QcPageLayoutTests
                 Assert.False(Named<Panel>(view, "LensArea").IsVisible, "one site opens straight away");
                 AssertFits(view, window, "Band", "OverviewPanel", "PlanScroll");
                 Assert.True(page.TileColumns >= 2, $"{page.TileColumns} tiles per row at {width}");
+                // The QC page's floor plan is virtualised (QC-09): six rooms, the rows in view built.
+                Assert.Equal(6, page.FloorGroups.SelectMany(g => g.Rows).SelectMany(r => r.Tiles).Count());
                 var tiles = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("RoomTile")).ToList();
-                Assert.Equal(6, tiles.Count);
+                Assert.InRange(tiles.Count, 1, 6);
                 Assert.Empty(view.GetVisualDescendants().OfType<QcUnitDetailBar>());
 
                 Open(page, unitId);
@@ -292,7 +294,8 @@ public class QcPageLayoutTests
                 Named<TabItem>(view, "WeekTab").IsSelected = true;   // QC-07: the overview's tabs are a TabControl
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(Named<Control>(view, "WeekArea").IsEffectivelyVisible);
-                Assert.False(Named<Control>(view, "HealthArea").IsEffectivelyVisible);
+                // A TabControl takes the unselected tab's content out of the tree.
+                Assert.DoesNotContain(view.GetVisualDescendants().OfType<Control>(), c => c.Name == "HealthArea" && c.IsEffectivelyVisible);
                 Assert.Equal(7, Named<Control>(view, "WeekArea").GetVisualDescendants().OfType<QcDayBar>().Count());
 
                 Assert.False(Named<Border>(view, "PastDayBar").IsVisible);
