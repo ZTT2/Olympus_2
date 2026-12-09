@@ -203,7 +203,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         set
         {
             if (!SetProperty(ref _filterText, value ?? string.Empty)) return;
-            ApplyFilters();
+            ApplyFiltersSoon();
         }
     }
 

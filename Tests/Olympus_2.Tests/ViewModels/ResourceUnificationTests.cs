@@ -4,6 +4,7 @@ using Olympus_2.Models;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 
+
 namespace Olympus_2.Tests.ViewModels;
 
 /// <summary>The Resources page after the UI/UX unification (RES-01 to RES-10): header, filters, pills, tabs and linked units.</summary>
@@ -42,5 +43,52 @@ public class ResourceUnificationTests
             Assert.Empty(page.AddChoices);
         }
         finally { GlobalConfig.currentUser = null; }
+    }
+
+    /// <summary>A timer the test ticks by hand.</summary>
+    private sealed class HandTimer : IDraftTimer
+    {
+        public event Action? Tick;
+        public bool Running { get; private set; }
+        public void Start(TimeSpan interval) => Running = true;
+        public void Stop() => Running = false;
+        public void Fire() => Tick?.Invoke();
+    }
+
+    [AvaloniaFact]
+    public async Task The_Library_search_waits_for_typing_to_pause_and_keeps_the_last_results_until_then()
+    {
+        using var db = TestDatabase.Create();
+        var ysio = new ReferenceModel { Modality = ModalityGroup.XRay, Make = "Siemens", Model = "Ysio Max" };
+        ysio["otherNames"] = "Ysio Max Plus";
+        ReferenceDataManager.AddReferenceModel(ysio);
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
+        var page = new ResourceViewModel();
+        var timer = new HandTimer();
+        page.Library.StartSearchTimer(timer);
+
+        page.Library.SearchText = "revo";
+        Assert.True(timer.Running);
+        Assert.Empty(page.Library.Results);   // nothing searched yet: typing has not paused
+
+        await page.Library.RebuildResultsAsync();   // what the timer's tick runs
+        Assert.Equal("GE Revolution", Assert.Single(page.Library.Results).Title);
+
+        page.Library.SearchText = "MAX PLUS";   // case is ignored; specification values are searched
+        Assert.Equal("GE Revolution", Assert.Single(page.Library.Results).Title);   // the last results stay meanwhile
+        await page.Library.RebuildResultsAsync();
+        Assert.Equal("Siemens Ysio Max", Assert.Single(page.Library.Results).Title);
+    }
+
+    [Fact]
+    public void The_search_text_of_a_document_holds_its_title_publisher_report_number_and_description()
+    {
+        var text = ResourceLibraryViewModel.SearchableText(new ResourceItem
+        {
+            Title = "AAPM Report 270", Publisher = "AAPM", Description = "Display quality assurance", Year = "2019", SubType = "AAPM Report"
+        });
+        Assert.Contains("Report 270", text);
+        Assert.Contains("Display quality", text);
+        Assert.DoesNotContain("270AAPM", text);   // fields stay apart
     }
 }

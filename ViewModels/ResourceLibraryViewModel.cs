@@ -151,6 +151,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     public ResourceLibraryViewModel(ResourceViewModel page)
     {
         _page = page;
+        StartSearchTimer();
         Scopes = new[]
         {
             new LibraryScopeOption(this, LibraryScope.All, "All"),
@@ -255,8 +256,6 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     /// <summary>The line under the search box: "X-Ray · 87 reference models · 2 X-ray detectors · 3 documents".</summary>
     public string CountsLine => Tab?.CountsLine ?? string.Empty;
 
-    partial void OnSearchTextChanged(string value) => RebuildResults();
-
     partial void OnScopeChanged(LibraryScope value)
     {
         foreach (var option in Scopes) option.Refresh();
@@ -288,6 +287,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     /// <summary>Builds the tree, the results and the overview again (after a load, a save, a delete or a new scope).</summary>
     public void Refresh()
     {
+        _searchIndex.Clear();   // a load, save or delete replaces entries: index them again when searched
         ForgetStaleFilters();
         RebuildFilterOptions();
         foreach (var category in Categories)
@@ -426,25 +426,6 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         return groups;
     }
 
-    private void RebuildResults()
-    {
-        var text = SearchText.Trim();
-        if (text.Length == 0)
-        {
-            Results = Array.Empty<LibrarySearchResult>();
-            ResultCountText = string.Empty;
-            return;
-        }
-
-        var hits = Categories.SelectMany(c => Entries(c.Tab).Where(e => Matches(e.Item, text)).Select(e => (c.Tab, e.Kind, e.Item))).ToList();
-        Results = hits.Take(MaxResults).Select(h => new LibrarySearchResult(TitleOf(h.Item),
-            $"{h.Tab.Name} › {(h.Kind == ResourceEntryKind.Component ? h.Tab.ComponentsHeading : ResourceArticleViewModel.GroupName(h.Kind))}",
-            SnippetOf(h.Item), h.Kind, new RelayCommand(() => OpenEntry(h.Tab, h.Item)))).ToList();
-        ResultCountText = (hits.Count > MaxResults
-            ? $"The first {MaxResults} of {hits.Count} results for “{text}”"
-            : $"{hits.Count.Plural("result")} for “{text}”") + (InScope(ResourceEntryKind.ReferenceModel) && Categories.Any(c => IsFiltered(c.Tab)) ? " · models filtered" : string.Empty);
-    }
-
     private void RebuildOverview()
     {
         OnPropertyChanged(nameof(OverviewTitle));
@@ -495,16 +476,5 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         ReferenceComponent c => $"{c.KindLabel} · {c.Completeness} filled",
         ResourceItem r => r.Description?.Trim() is { Length: > 0 } d ? d.Length > 160 ? d[..160].TrimEnd() + " …" : d : r.SourceLine,
         _ => string.Empty
-    };
-
-    private static bool Matches(object item, string text) => item switch
-    {
-        ReferenceModel m => m.DisplayName.ContainsText(text) || m.UnitType.ContainsText(text) || m.Notes.ContainsText(text) ||
-                            m.Values.Values.Any(v => v.ContainsText(text)),
-        ReferenceComponent c => c.DisplayName.ContainsText(text) || c.KindLabel.ContainsText(text) || c.Notes.ContainsText(text) ||
-                                c.Values.Values.Any(v => v.ContainsText(text)),
-        ResourceItem r => r.Title.ContainsText(text) || r.Publisher.ContainsText(text) || r.Description.ContainsText(text) ||
-                          r.Year.ContainsText(text) || r.SubType.ContainsText(text),
-        _ => false
     };
 }
