@@ -48,6 +48,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Dialog.Register<UnitTimelineView, UnitTimelineViewModel>();
         Toast = new ToastManager();
         _pendingSync = new PendingSyncWatcher(ShowPendingSync, PendingTables);
+        Sheet.PropertyChanged += OnSheetChanged;
         Reload();
     }
 
@@ -440,6 +441,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             RecordHint = AddressOf(record.Site);
         }
 
+        // Another record: a sheet with nothing unsaved closes (an unsaved one stays, so nothing typed is lost).
+        if (!sameRecord && !SheetIsDirty) CloseSheets();
         HeaderBadges = BuildHeaderBadges(record);
         BuildActions(record);
         if (!sameRecord) RebuildRail();
@@ -524,7 +527,6 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             };
             if (!unit.IsRetired)
                 actions.Add(WorkspaceAction.Of("Retire Unit…", () => UnitLifecycleFlow.Retire(Dialog, site, unit, record.AllSiteUnits, NotifyUser, ReloadRecord)));
-            actions.Add(WorkspaceAction.Of("Open in Equipment Manager", () => OpenInEquipmentManager(unit, null)));
             MoreActions = actions;
             return;
         }
@@ -536,7 +538,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         var siteActions = new List<WorkspaceAction>
         {
             WorkspaceAction.Of("Edit Site…", () => OpenSiteEditor(site)),
-            WorkspaceAction.Of("Contacts…", () => OpenContacts(site)),
+            WorkspaceAction.Of("Add Contact…", () => OpenContact(site, null)),
             WorkspaceAction.Of("Annual Summary…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Summary, (t, m) => NotifyUser(t, m)))
         };
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))
@@ -560,44 +562,6 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         Show(siteId, unitId);
     }
 
-    private void OpenInEquipmentManager(Units unit, int? tab) =>
-        OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.EquipmentManager, unit.SiteID, unit.id, tab));
-
-    private void OpenUnitEditor(Sites site, Units? unit)
-    {
-        var editor = new UnitEditorViewModel(Dialog, site, unit);
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                ReloadRecord();
-                NotifyUser("Unit Manager", unit is null ? "Unit added" : "Unit saved");
-            })
-            .Show();
-    }
-
-    private void OpenSiteEditor(Sites site)
-    {
-        var editor = new SiteEditorViewModel(Dialog, site);
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                ReloadRecord();
-                NotifyUser("Site Manager", "Site edited successfully");
-            })
-            .Show();
-    }
-
-    private void OpenContacts(Sites site)
-    {
-        var contacts = new SiteContactsViewModel(Dialog, site, readOnly: false);
-        Dialog.CreateDialog(contacts)
-            .WithSuccessCallback(_ => ReloadRecord())
-            .Dismissible()
-            .Show();
-    }
-
     private void OpenDocument(UnitReport report)
     {
         if (report.ResolvedFile is not { } file)
@@ -610,20 +574,6 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     }
 
     // ------------------------------------------------------------------ site documents (the site documents decision)
-
-    private void OpenDocumentEditor(Sites site, SiteDocument? document)
-    {
-        var editor = new SiteDocumentEditorViewModel(Dialog, site, document);
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(vm =>
-            {
-                if (vm.Result is { } saved) _pending = ((site.SiteID!.Value, null), WorkspaceTabKind.Documents, DocumentKey(saved));
-                ReloadRecord();
-                NotifyUser("Documents", document is null ? "Document added" : "Document saved");
-            })
-            .Show();
-    }
 
     private void OpenSiteDocument(SiteDocument document)
     {

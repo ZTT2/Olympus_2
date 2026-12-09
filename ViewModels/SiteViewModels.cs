@@ -137,6 +137,12 @@ public partial class SiteContactsViewModel : ViewModelBase
         if (ValidationMessage is not null) return;
 
         Changed = true;
+        if (SheetClose is { } close)
+        {
+            close(true);
+            return;
+        }
+
         Reload();
         Selected = Contacts.FirstOrDefault(c => c.Id == id);
         ValidationMessage = null;
@@ -176,7 +182,17 @@ public partial class SiteContactsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void Close() => _dialog.Close(this, new CloseDialogOptions { Success = Changed });
+    private void Close()
+    {
+        if (SheetClose is { } close) close(Changed);
+        else _dialog.Close(this, new CloseDialogOptions { Success = Changed });
+    }
+
+    /// <summary>
+    /// Set when one contact is shown in the Site Workspace's side sheet (SWS-01) instead of the contacts dialog: Save and Close close
+    /// the sheet (true after a save).
+    /// </summary>
+    public Action<bool>? SheetClose { get; set; }
 }
 
 /// <summary>

@@ -1,0 +1,257 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.SiteWorkspaceSheetBody"
+             x:DataType="vm:WorkspaceSheet">
+    <!-- The Site Workspace side sheet's body (SWS-01): the fields of the record's own editor view model (the one the Equipment
+         Manager's dialogs use), laid out for the sheet's width. The sheet itself (title, Cancel, Save, the ⋯ menu) is
+         controls:SideSheet in SiteWorkspaceView. -->
+    <ContentControl Content="{Binding Editor}">
+        <ContentControl.DataTemplates>
+
+            <!-- ================= Site ================= -->
+            <DataTemplate DataType="vm:SiteEditorViewModel">
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Site Name *" PlaceholderText="Site Name" Text="{Binding Name}"
+                                 Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Parent Facility *" PlaceholderText="Parent Facility" Text="{Binding FacilityName}"
+                                 Classes.Error="{Binding FacilityNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding FacilityNameError}" IsVisible="{Binding FacilityNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Address Line 1 *" PlaceholderText="Address Line 1" Text="{Binding Al1}"
+                                 Classes.Error="{Binding Al1Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding Al1Error}" IsVisible="{Binding Al1Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <TextBox shadUi:ControlAssist.Label="Address Line 2" PlaceholderText="Address Line 2" Text="{Binding Al2}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="City *" PlaceholderText="City" Text="{Binding City}"
+                                     Classes.Error="{Binding CityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding CityError}" IsVisible="{Binding CityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                            <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="State *" PlaceholderText="Select a state"
+                                      ItemsSource="{Binding StateOptions}" SelectedItem="{Binding State}"
+                                      Classes.Error="{Binding StateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding StateError}" IsVisible="{Binding StateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="ZIP *" PlaceholderText="ZIP code" Text="{Binding Zip}"
+                                     Classes.Error="{Binding ZipError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding ZipError}" IsVisible="{Binding ZipError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="Shortcode *" PlaceholderText="Short abbreviation" Text="{Binding Shortcode}"
+                                     Classes.Error="{Binding ShortcodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding ShortcodeError}" IsVisible="{Binding ShortcodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBox shadUi:ControlAssist.Label="Primary Physicist" PlaceholderText="Physicist responsible for this site" Text="{Binding Owner}" />
+                    <controls:SiteLocationFields DataContext="{Binding Location}" />
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="SectionLabel" Text="SITE PHOTO" />
+                        <Border Classes="PhotoFrame" HorizontalAlignment="Left" Width="{DynamicResource PhotoSizeSmall}" Height="{DynamicResource PhotoSizeSmall}">
+                            <Button Classes="PhotoPicker" ToolTip.Tip="Choose a photo" Command="{Binding LoadImageCommand}" CommandParameter="{Binding $self}">
+                                <Panel>
+                                    <Image Source="{Binding Photo}" Stretch="UniformToFill" IsVisible="{Binding isPhoto}" />
+                                    <LucideIcon Kind="ImagePlus" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !isPhoto}"
+                                                Foreground="{DynamicResource MutedColor}" />
+                                </Panel>
+                            </Button>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- ================= Unit ================= -->
+            <DataTemplate DataType="vm:UnitEditorViewModel">
+                <StackPanel Spacing="{DynamicResource SpaceXl}">
+                    <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
+                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="SectionLabel" Text="UNIT" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality *" PlaceholderText="Select a modality"
+                                          ItemsSource="{Binding ModalityOptions}" SelectedItem="{Binding Modality}"
+                                          Classes.Error="{Binding ModalityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Classes="ErrorText" Text="{Binding ModalityError}" IsVisible="{Binding ModalityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Manufacturer *" PlaceholderText="Select a manufacturer"
+                                          IsEnabled="{Binding HasMakes}" ItemsSource="{Binding MakeOptions}" SelectedItem="{Binding Make}"
+                                          Classes.Error="{Binding MakeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Classes="ErrorText" Text="{Binding MakeError}" IsVisible="{Binding MakeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Model *" PlaceholderText="Select a model"
+                                          IsEnabled="{Binding HasMakes}" ItemsSource="{Binding ModelOptions}" SelectedItem="{Binding Model}"
+                                          Classes.Error="{Binding ModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Classes="ErrorText" Text="{Binding ModelError}" IsVisible="{Binding ModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                <TextBox shadUi:ControlAssist.Label="Serial Number *" PlaceholderText="Serial number" Text="{Binding SerialNumber}"
+                                         Classes.Error="{Binding SerialNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Classes="ErrorText" Text="{Binding SerialNumberError}" IsVisible="{Binding SerialNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Model Number" PlaceholderText="Model number" Text="{Binding ModelNumber}" />
+                            <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Software Version" PlaceholderText="As the console shows it" Text="{Binding SoftwareVersion}" />
+                        </Grid>
+                        <Border Classes="Callout" IsVisible="{Binding ShowReferenceHint}">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ReferenceHint}" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="SectionLabel" Text="WHERE IT IS" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                            <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Location" PlaceholderText="Building, floor or wing" Text="{Binding Location}" />
+                            <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Department" PlaceholderText="Department" Text="{Binding Department}" />
+                            <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Room" PlaceholderText="Room" Text="{Binding Room}" />
+                            <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Local ID" PlaceholderText="The site's own label" Text="{Binding LocalID}" />
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="SectionLabel" Text="SERVICE AND TESTING" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                            <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Service Status"
+                                      ToolTip.Tip="{Binding ServiceStatusTip}" ToolTip.ShowOnDisabled="True" IsEnabled="{Binding CanChangeServiceStatus}"
+                                      ItemsSource="{Binding ServiceStatusOptions}" SelectedItem="{Binding ServiceStatus}" />
+                            <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Test Interval"
+                                          ToolTip.Tip="How often this unit is due for testing. The standard interval for each modality is set on the Admin page."
+                                          ItemsSource="{Binding IntervalOptions}" SelectedItem="{Binding SelectedInterval}" />
+                                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsCustomInterval}">
+                                    <TextBox shadUi:ControlAssist.Label="Custom interval (months)" PlaceholderText="Months, for example 14" Text="{Binding CustomIntervalMonths}"
+                                             Classes.Error="{Binding CustomIntervalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Classes="ErrorText" Text="{Binding CustomIntervalError}" IsVisible="{Binding CustomIntervalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Primary Physicist" PlaceholderText="Physicist responsible for this unit" Text="{Binding Owner}" />
+                            <controls:DateField Grid.Row="1" Grid.Column="1" Label="Manufacture Date" SelectedDate="{Binding ManufactureDate}" />
+                            <controls:DateField Grid.Row="2" Grid.Column="0" Label="Install Date" SelectedDate="{Binding InstallDate}" />
+                            <controls:DateField Grid.Row="2" Grid.Column="1" Label="Acceptance Test Date" SelectedDate="{Binding AcceptanceTestDate}" />
+                            <TextBox Grid.Row="3" Grid.Column="0" shadUi:ControlAssist.Label="Service Contact" PlaceholderText="Company, engineer, phone" Text="{Binding ServiceContact}" />
+                            <TextBox Grid.Row="3" Grid.Column="1" shadUi:ControlAssist.Label="Service Contract" PlaceholderText="Contract number" Text="{Binding ServiceContract}" />
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="SectionLabel" Text="NOTES AND PHOTO" />
+                        <TextBox shadUi:ControlAssist.Label="Notes" PlaceholderText="Anything worth knowing about this unit" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Notes}" />
+                        <Border Classes="PhotoFrame" HorizontalAlignment="Left" Width="{DynamicResource PhotoSizeSmall}" Height="{DynamicResource PhotoSizeSmall}">
+                            <Button Classes="PhotoPicker" ToolTip.Tip="Choose a photo" Command="{Binding LoadImageCommand}" CommandParameter="{Binding $self}">
+                                <Panel>
+                                    <Image Source="{Binding Photo}" Stretch="UniformToFill" IsVisible="{Binding HasPhoto}" />
+                                    <LucideIcon Kind="ImagePlus" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasPhoto}"
+                                                Foreground="{DynamicResource MutedColor}" />
+                                </Panel>
+                            </Button>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- ================= Contact ================= -->
+            <DataTemplate DataType="vm:SiteContactsViewModel">
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Name *" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Name}"
+                                 Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <TextBox shadUi:ControlAssist.Label="Role" PlaceholderText="e.g. Imaging manager, RSO" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Role}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="Phone" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Phone}"
+                                     Classes.Error="{Binding PhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding PhoneError}" IsVisible="{Binding PhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="Email" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Email}"
+                                     Classes.Error="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding EmailError}" IsVisible="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </Grid>
+                    <CheckBox IsEnabled="{Binding CanEdit}" Content="Primary contact for this site" IsChecked="{Binding IsPrimary}" />
+                    <TextBox shadUi:ControlAssist.Label="Notes" PlaceholderText="Best times to call, who covers when they're away …" AcceptsReturn="True"
+                             TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- ================= Site document ================= -->
+            <DataTemplate DataType="vm:SiteDocumentEditorViewModel">
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="SectionLabel" Text="FILE" />
+                        <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <LucideIcon Grid.Column="0" Kind="FileText" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding FileDisplay}" />
+                                <Button Grid.Column="2" Classes="Secondary" IsVisible="{Binding IsNew}" Command="{Binding BrowseFileCommand}" CommandParameter="{Binding $self}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FolderOpen" />
+                                        <TextBlock Text="Choose File" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <TextBlock Classes="ErrorText" Text="{Binding FileError}" IsVisible="{Binding FileError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Title *" PlaceholderText="e.g. State registration certificate 2026" Text="{Binding Title}"
+                                 Classes.Error="{Binding TitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding TitleError}" IsVisible="{Binding TitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Type *" ItemsSource="{Binding DocumentTypes}" SelectedItem="{Binding DocumentType}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <controls:DateField Grid.Column="0" Label="Document date" SelectedDate="{Binding DocumentDate}" />
+                        <controls:DateField Grid.Column="1" Label="Expires on" SelectedDate="{Binding ExpiryDate}" />
+                    </Grid>
+                    <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                             PlaceholderText="Anything the reader should know" Text="{Binding Notes}" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- ================= Service call ================= -->
+            <DataTemplate DataType="vm:ServiceCallEditorViewModel">
+                <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Subtitle}" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Vendor *" PlaceholderText="e.g. Siemens Healthineers" Text="{Binding Vendor}"
+                                 Classes.Error="{Binding VendorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding VendorError}" IsVisible="{Binding VendorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <controls:DateField Grid.Column="0" Label="Opened *" SelectedDate="{Binding OpenedDate}" Error="{Binding OpenedDateError}" />
+                        <controls:DateField Grid.Column="1" Label="Closed" SelectedDate="{Binding ClosedDate}" Error="{Binding ClosedDateError}" />
+                    </Grid>
+                    <TextBox shadUi:ControlAssist.Label="Description" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                             PlaceholderText="The fault and what the vendor did" Text="{Binding Description}" />
+                    <TextBlock Classes="SectionLabel" Text="FOLLOW-UPS THIS CALL FIXES" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasFollowUps}" Text="This unit has no open follow-ups." />
+                    <ItemsControl ItemsSource="{Binding FollowUps}" IsVisible="{Binding HasFollowUps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FollowUpChoice">
+                                <CheckBox Margin="{DynamicResource ListRowMarginSm}" IsChecked="{Binding IsChecked}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                        <TextBlock Classes="Caption" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </DataTemplate>
+        </ContentControl.DataTemplates>
+    </ContentControl>
+</UserControl>

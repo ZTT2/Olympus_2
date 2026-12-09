@@ -70,7 +70,7 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal("Start Visit", page.PrimaryAction?.Label);
             Assert.Equal("Add Unit…", page.SecondaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
-            Assert.Equal(new[] { "Edit Site…", "Contacts…", "Annual Summary…", "Regulatory Pack…", "Open in Equipment Manager" },
+            Assert.Equal(new[] { "Edit Site…", "Add Contact…", "Annual Summary…", "Regulatory Pack…", "Open in Equipment Manager" },
                 page.MoreActions.Select(x => x.Label));
 
             // Units sit under unit-type group lines (not records) with each group's unit count, in name order.
@@ -122,7 +122,7 @@ public class SiteWorkspaceViewModelTests
             page.SelectedRow = row;
             Assert.True(page.HasDetail);
             Assert.Equal("The site has not been told about this failed result yet.", page.Detail!.Callout);
-            Assert.Contains(page.Detail.Actions, a => a.Label == "Open in Follow-ups");
+            Assert.Contains(page.Detail.Actions, a => a.Label == "Open Follow-up");
             page.CloseDetailCommand.Execute(null);
             Assert.False(page.HasDetail);
 

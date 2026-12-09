@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:Class="Olympus_2.Views.SiteWorkspaceSheets"
+             x:DataType="vm:SiteWorkspaceViewModel">
+    <!-- The Site Workspace's right-hand side sheet (SWS-01, S4), docked beside the record so the list stays in view: the record
+         editors (site, unit, contact, document, service call) or the Follow-ups page's own follow-up sheet (FUP-04). -->
+    <Panel Width="{DynamicResource SideSheetWidth}" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsSheetOpen}">
+        <controls:SideSheet x:Name="RecordSheet" IsOpen="{Binding Sheet.IsOpen}" Title="{Binding Sheet.Editor.Title, FallbackValue=''}"
+                            Lead="{Binding Sheet.Editor.Lead, FallbackValue=''}" IsDirty="{Binding Sheet.Editor.IsDirty, FallbackValue=False}"
+                            Message="{Binding Sheet.Editor.MessageText, FallbackValue=''}" CancelCommand="{Binding CancelSheetCommand}"
+                            PrimaryText="{Binding Sheet.Editor.PrimaryText, FallbackValue=''}" PrimaryIcon="Save"
+                            PrimaryCommand="{Binding SaveSheetCommand}">
+            <views:SiteWorkspaceSheetBody DataContext="{Binding Sheet.Editor}" />
+        </controls:SideSheet>
+
+        <controls:SideSheet x:Name="FollowUpSheet" DataContext="{Binding FollowUpHost}" x:DataType="vm:FollowUpsViewModel"
+                            IsOpen="{Binding IsSheetOpen, FallbackValue=False}" Title="{Binding SheetTitle}" Lead="{Binding SheetLead}"
+                            IsDirty="{Binding IsDirty}" Message="{Binding ValidationMessage}"
+                            CancelCommand="{Binding CloseDetailsCommand}"
+                            PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" IsPrimaryEnabled="{Binding IsDirty}">
+            <controls:SideSheet.Secondary>
+                <Button Classes="Secondary" IsEnabled="{Binding CanChange}" ToolTip.Tip="Close this follow-up with what was done (Undo for 10 seconds)">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CircleCheck" />
+                        <TextBlock Text="Resolve…" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="TopEdgeAlignedRight">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource SideSheetWidth}">
+                                <TextBlock Classes="PanelTitle" Text="Resolve the follow-up" />
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                                         PlaceholderText="What was done, e.g. collimator recalibrated by service; retest passed"
+                                         Text="{Binding Resolution}" />
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                                <Button Classes="Primary" HorizontalAlignment="Right" Command="{Binding ResolveCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="CircleCheck" />
+                                        <TextBlock Text="Resolve" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </controls:SideSheet.Secondary>
+            <views:FollowUpSheetView />
+        </controls:SideSheet>
+    </Panel>
+</UserControl>

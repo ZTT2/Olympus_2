@@ -26,6 +26,8 @@ public sealed partial class SiteWorkspaceViewModel
     /// <summary>Opens the workspace where a hand-off asks: its site or unit, on its tab, with its row selected.</summary>
     public void Show(SiteWorkspaceRequest request)
     {
+        // A follow-up or a document hand-off opens the row's side sheet once the row is on screen (SWS-01).
+        _sheetRow = request.OpensSheet ? request.Row : null;
         if (request.Tab is { } tab) Show(request.SiteId, request.UnitId, tab, request.Row);
         else Show(request.SiteId, request.UnitId);
     }

@@ -464,7 +464,8 @@ public partial class UnitEditorViewModel : ViewModelBase
 
         Result = _existing ?? unit;
         ChangedBanner.Dispose();
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        if (SheetClose is { } close) close(true);
+        else _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
     /// <summary>Trimmed text, or null when nothing was typed.</summary>
@@ -477,8 +478,15 @@ public partial class UnitEditorViewModel : ViewModelBase
     private void Cancel()
     {
         ChangedBanner.Dispose();
-        _dialog.Close(this);
+        if (SheetClose is { } close) close(false);
+        else _dialog.Close(this);
     }
+
+    /// <summary>
+    /// Set when the editor is shown in the Site Workspace's side sheet (SWS-01) instead of as a dialog: it closes the sheet, true
+    /// after a save.
+    /// </summary>
+    public Action<bool>? SheetClose { get; set; }
 
     [RelayCommand]
     private async Task LoadImage(Control? anchor)

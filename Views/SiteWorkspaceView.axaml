@@ -228,7 +228,7 @@
                           ShowEmptyStates="{Binding !Loading.HasError}" />
         </Grid>
 
-        <Grid Grid.Row="1" Classes="ScreenBody Sections" ColumnDefinitions="Auto,*" IsVisible="{Binding IsWorkspaceOpen}">
+        <Grid Grid.Row="1" Classes="ScreenBody Sections" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsWorkspaceOpen}">
             <!-- ================= Sites and units ================= -->
             <!-- Collapsed (Ctrl+B): a narrow rail of site initials with a status dot; a site's button opens it -->
             <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceRailWidth}" IsVisible="{Binding IsTreeCollapsed}">
@@ -514,7 +514,8 @@
 
                 <!-- A list tab: the list, then the pushed details pane of the selected row (the detail-pane rule) -->
                 <Grid Grid.Row="3" Margin="{DynamicResource StackGap}" ColumnDefinitions="*,Auto" IsVisible="{Binding IsList}">
-                    <Border Grid.Column="0" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding ReloadAllCommand}">
+                    <Border Grid.Column="0" Classes="Panel" controls:ListShortcuts.ReloadCommand="{Binding ReloadAllCommand}"
+                            controls:ListShortcuts.AddCommand="{Binding AddOnTabCommand}" controls:ListShortcuts.EditCommand="{Binding EditRowCommand}">
                         <!-- Shared size scope: the header keeps a column as wide as the rows' buttons, so the columns line up -->
                         <Grid RowDefinitions="Auto,Auto,*,Auto" Grid.IsSharedSizeScope="True">
                             <Border Grid.Row="0" Classes="PanelHeader">
@@ -676,7 +677,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Column="1" Classes="Panel DetailPane" IsVisible="{Binding HasDetail}">
+                    <Border Grid.Column="1" Classes="Panel DetailPane" IsVisible="{Binding ShowsDetail}">
                         <Grid RowDefinitions="Auto,*">
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -777,6 +778,9 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
+            <!-- ================= The side sheet (SWS-01): edit the record beside its list ================= -->
+            <views:SiteWorkspaceSheets Grid.Column="2" />
         </Grid>
 
         <shadUi:DialogHost x:Name="DialogLayer" Grid.RowSpan="2" Manager="{Binding Dialog}" />

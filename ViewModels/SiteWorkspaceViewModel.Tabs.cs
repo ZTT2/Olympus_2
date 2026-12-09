@@ -118,7 +118,11 @@ public sealed partial class SiteWorkspaceViewModel
     public bool HasNoRows => IsList && Rows.Count == 0;
     public bool HasDetail => Detail is not null;
 
-    partial void OnDetailChanged(WorkspaceDetail? value) => OnPropertyChanged(nameof(HasDetail));
+    partial void OnDetailChanged(WorkspaceDetail? value)
+    {
+        OnPropertyChanged(nameof(HasDetail));
+        OnPropertyChanged(nameof(ShowsDetail));
+    }
 
     // A group heading line is not a record: it opens no details pane.
     partial void OnSelectedRowChanged(WorkspaceRow? value)
@@ -209,6 +213,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (kind != WorkspaceTabKind.Units || record.Unit is not null) ClearUnitTiles();
         NotifyRowsShown();
         if (row is not null) SelectedRow = Rows.FirstOrDefault(x => x.Key == row);
+        OpenPendingSheet(row);
     }
 
     private void SetList(string title, string summary, IReadOnlyList<WorkspaceColumn> columns, IEnumerable<WorkspaceRow> rows,
@@ -362,7 +367,8 @@ public sealed partial class SiteWorkspaceViewModel
                     r.Contacts.Select(c => new WorkspaceRow("c" + c.Id, c.Name, (c.Role ?? "") + (c.IsPrimary ? " · primary contact" : ""),
                         new[] { new WorkspaceCell(c.Phone ?? "—"), new WorkspaceCell(c.Email ?? "—") })),
                     key => ContactDetail(r, key), "No contacts", "Add the people to call about this site.",
-                    "The primary contact is the one shown first.");
+                    "The primary contact is the one shown first.",
+                    WorkspaceAction.Of("Add Contact…", () => OpenContact(r.Site, null), primary: true));
                 break;
         }
     }
