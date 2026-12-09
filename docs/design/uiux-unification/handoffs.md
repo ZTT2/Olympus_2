@@ -57,3 +57,13 @@ Next steps:
 - RPT-08: group `BlockPropertiesPane` fields under Content / Show when / Copies / Style and show `BlockPropertiesViewModel.Message` under the refused field; Internal pill on the block is `Controls/BlockCanvas*` work.
 - RPT-09 rest: "Where it is used" in `PublishTemplateView` (use `TemplateListViewModel.ReleaseUse()`), and "Open in Site Workspace" on the preview header (needs the session's site and unit ids from `PreviewSessionChoice`).
 Traps: the page's list is built with `autoSelectFirst: false`; tests that open a version use `page.OpenVersionCommand` or set `List.SelectedTemplate` then `List.SelectedVersion`. `ReportDesignerTests.cs` is over 800 lines already (ratchet allows it); add new tests to `ReportTemplatesListTests.cs`.
+## Sim Med (uix-sim-med)
+
+Done: SMD-01, 02, 05, 06, 08 (68010dd2), SMD-04 part and SMD-10 (b832090c), SMD-07 part (7caffd5f), SMD-03 verbs. Tests in `Tests/Olympus_2.Tests/SimMed/SimMedHeaderTests.cs` (not run in this wave: build gate only).
+
+Next steps:
+- **SMD-09, not started.** End-of-run side sheet: make `EndAndSaveRun` (`ViewModels/SimMedViewModel.Console.cs`) open a `SideSheet` with duration, expectations as pills (`SimRunReview.Expectations`), team, trainees and notes (today in Plan › Runs), then Debrief PDF and Events CSV (`ExportDebriefCommand`, CSV command in `SimMedViewModel.Review.cs`). "Link CBT reading…" needs a stored link from a saved run to a CBT section: a new column or table beside `SimMedRuns` (synced, so SyncSchema bump) — a product and schema decision for the lead.
+- **SMD-03 rest:** one shared control for the decision chips (Run, rail, Assess), the imaging order row (Treat, Imaging, bay) and the pump row; the verbs are already unified.
+- **SMD-04 rest:** all six workspaces are still built and only hidden (`Views/SimMedView.axaml`); build each on first open (one ContentControl driven by `Workspace`) and gate `RefreshTreat`/`RefreshAssess` in `Tick` by what is on screen. Trap: `RefreshTreat` also feeds the rhythm pill, blood loss and the bay's pumps, and the rail uses the Assess finding rows; tests call `Tick()` with Run on screen and read Treat rows.
+- **SMD-07 rest:** a `FilterBar` over the scenario list (search, Built-in, Mine, chips by system) and row-end actions (Start, Edit or Edit a Copy, ⋯ Export / Delete).
+- **SMD-05/10 small:** "N new events" pill when scrolled down; the monitor copy in the bay's Monitor item.
