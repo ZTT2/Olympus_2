@@ -91,6 +91,14 @@ public sealed partial class SiteWorkspaceViewModel
         UnitTabs.UseTestingUnit(s.Unit, r.Site);
     }
 
+    /// <summary>A hand-off's Open Test (SiteWorkspaceRequest.OpenTest): the unit's test session in the hub's testing screen.</summary>
+    private void OpenTestSession(int unitId, int sessionId)
+    {
+        if (IsHostingEditor || _record is not { Unit: { } unit } r || unit.id != unitId) return;
+        UnitTabs.Testing.RevealSession(unitId, sessionId, open: true);
+        UnitTabs.UseTestingUnit(unit, r.Site);
+    }
+
     /// <summary>The unit's newest draft (the Overview's "Draft in progress" strip); null when it has none.</summary>
     public WorkspaceDraft? Draft => _record is { Unit: not null } r ? r.Drafts.FirstOrDefault() : null;
 
@@ -109,8 +117,9 @@ public sealed partial class SiteWorkspaceViewModel
     // ------------------------------------------------------------------ the visit (SWS-04)
 
     /// <summary>
-    /// Ctrl+Shift+V and a site's primary: Start Visit, the survey of the site's due units, in the record area (the units on its
-    /// rail, the unit's test beside them, Finish with Sign All and the visit report). Closing it returns to the site.
+    /// Ctrl+Shift+V and a site's primary: Start Visit, the survey of the site, in the record area: first Choose units (the due
+    /// units ticked), then the units on its rail with the unit's test beside them, then Finish with Sign All, the visit report
+    /// and the visit's travel. Closing it returns to the site.
     /// </summary>
     [RelayCommand]
     private void StartVisit()
@@ -121,7 +130,7 @@ public sealed partial class SiteWorkspaceViewModel
         {
             EndHosting();
             ReloadRecord();
-        });
+        }, chooseUnits: true);
         survey.PageClose = () => { };
         HostInRecord(survey, "Back to " + (record.Site.Name ?? "the site"), () => survey.CloseCommand.Execute(null));
     }

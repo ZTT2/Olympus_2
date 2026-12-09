@@ -196,31 +196,27 @@ public partial class SiteContactsViewModel : ViewModelBase
 }
 
 /// <summary>
-/// Today's site visit: every unit at the site that is overdue, never tested, or due within 30 days, most urgent first.
-/// Start testing a unit from here; when its test is completed the plan comes back with the units still to do. The
-/// visit report puts every test completed at the site that day into one PDF. Sign All and Mark Reports Sent act on the tests
-/// completed that day (<c>SiteVisitViewModel.Signing.cs</c>).
+/// Today's site visit plan, behind the survey (SWS-04; the Site Visit dialog is gone): every unit at the site that is overdue,
+/// never tested, or due within 30 days, most urgent first (Choose units' Export Plan and test equipment warnings). The visit
+/// report puts every test completed at the site that day into one PDF. Sign All, Mark Reports Sent and Email Reports act on the
+/// tests completed that day (<c>SiteVisitViewModel.Signing.cs</c>); the travel is the finish step's (<c>.Travel.cs</c>).
 /// </summary>
 public partial class SiteVisitViewModel : ViewModelBase
 {
     private readonly DialogManager _dialog;
     private readonly Action<Units> _startTest;
     private readonly Action? _changed;
-    private readonly Action? _startSurvey;
 
     /// <param name="dialog">The page's dialog manager, which shows this dialog.</param>
     /// <param name="site">The site visited.</param>
     /// <param name="startTest">Starts a unit's test (after this dialog has closed).</param>
     /// <param name="day">The visit day; null: today.</param>
     /// <param name="changed">Called after Sign All or Mark Reports Sent changed a test session (the page re-reads its tests).</param>
-    /// <param name="startSurvey">Starts the survey of the site (after this dialog has closed); null: no Start Survey.</param>
-    public SiteVisitViewModel(DialogManager dialog, Sites site, Action<Units> startTest, DateTime? day = null, Action? changed = null,
-        Action? startSurvey = null)
+    public SiteVisitViewModel(DialogManager dialog, Sites site, Action<Units> startTest, DateTime? day = null, Action? changed = null)
     {
         _dialog = dialog;
         _startTest = startTest;
         _changed = changed;
-        _startSurvey = startSurvey;
         Site = site;
         Day = (day ?? DateTime.Today).Date;
         _sentDate = Day;
@@ -280,6 +276,7 @@ public partial class SiteVisitViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(HasDoneToday));
         OnPropertyChanged(nameof(HasEquipmentWarnings));
+        OnPropertyChanged(nameof(EquipmentWarningText));
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(CanSignAll));
         OnPropertyChanged(nameof(SignAllTip));
@@ -294,19 +291,6 @@ public partial class SiteVisitViewModel : ViewModelBase
         _dialog.Close(this);
         // The testing dialog opens once this one has closed.
         Dispatcher.UIThread.Post(() => _startTest(item.Unit), DispatcherPriority.Background);
-    }
-
-    /// <summary>Start Survey: physicists and administrators, where the page that opened the plan can show the survey.</summary>
-    public bool CanStartSurvey => CanEdit && _startSurvey is not null;
-
-    /// <summary>Start Survey: the plan closes and the survey of the site opens, on its most urgent unit.</summary>
-    [RelayCommand]
-    private void StartSurvey()
-    {
-        if (!CanStartSurvey) return;
-        _dialog.Close(this);
-        // The survey opens once this dialog has closed.
-        Dispatcher.UIThread.Post(() => _startSurvey!(), DispatcherPriority.Background);
     }
 
     [RelayCommand]

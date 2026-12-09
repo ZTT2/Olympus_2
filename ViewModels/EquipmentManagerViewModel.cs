@@ -107,8 +107,6 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<ReportEmailView, ReportEmailViewModel>();
         Dialog.Register<SiteContactsView, SiteContactsViewModel>();
         Dialog.Register<ImportSitesAndUnitsView, ImportSitesAndUnitsViewModel>();
-        Dialog.Register<SiteVisitView, SiteVisitViewModel>();
-        Dialog.Register<SiteSurveyView, SiteSurveyViewModel>();
         Dialog.Register<ClinicalProtocolEditorView, ClinicalProtocolEditorViewModel>();
         Dialog.Register<CopyProtocolsView, CopyProtocolsViewModel>();
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
@@ -116,7 +114,6 @@ public partial class EquipmentManagerViewModel : PageViewModel
         // A supervised trainee tests (D306): the rest of the page is read-only for it, its Testing tab is not.
         Testing = new UnitTestingViewModel(Dialog, IsReadOnly && !(IsTraineePage && ClientAccess.CanTest(GlobalConfig.currentUser)), NotifyUser);
         Testing.Changed += RefreshSelectedUnitStatus;
-        Testing.Changed += ContinueVisit;
         Images = new UnitImagesViewModel(Dialog, IsReadOnly, NotifyUser);
         Testing.Changed += Images.Refresh;   // series added or unlinked in the testing dialog
         ReportsTab = new UnitReportsViewModel(Dialog, IsReadOnly, NotifyUser);

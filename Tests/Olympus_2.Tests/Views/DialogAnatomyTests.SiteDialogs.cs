@@ -13,7 +13,6 @@ public partial class DialogAnatomyTests
         [typeof(SiteEditorView)] = _ => new SiteEditorViewModel(new DialogManager(), null),
         [typeof(UnitEditorView)] = db => new UnitEditorViewModel(new DialogManager(), db.AddSiteAndUnit().Site),
         [typeof(SiteContactsView)] = db => new SiteContactsViewModel(new DialogManager(), db.AddSiteAndUnit().Site, readOnly: false),
-        [typeof(SiteVisitView)] = db => new SiteVisitViewModel(new DialogManager(), db.AddSiteAndUnit().Site, _ => { }),
         [typeof(SiteSummaryView)] = db =>
         {
             var (site, unit) = db.AddSiteAndUnit();

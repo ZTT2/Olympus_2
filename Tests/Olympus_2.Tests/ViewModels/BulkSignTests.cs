@@ -295,7 +295,7 @@ public class BulkSignTests
     }
 
     [AvaloniaFact]
-    public void The_plan_shows_a_tick_for_a_report_to_send_and_opens_Sign_All_over_itself()
+    public void The_visit_summary_shows_a_tick_for_a_report_to_send_and_opens_Sign_All_over_itself()
     {
         var (db, site, unit) = Setup();
         using (db)
@@ -305,8 +305,11 @@ public class BulkSignTests
                 var signed = Complete(unit, DateTime.Today).Id!.Value;
                 Complete(unit, DateTime.Today);
                 TestManager.Sign(signed, "Dr Test", "MS");
-                var visit = new SiteVisitViewModel(new DialogManager(), site, _ => { });
-                var window = Olympus_2.Tests.TestSupport.TestWindows.Show(new Olympus_2.Views.SiteVisitView { DataContext = visit }, 1400, 1000);
+                // The survey's finish step carries the plan's reports of the day (the Site Visit dialog is gone, SWS-04).
+                var survey = new SiteSurveyViewModel(new DialogManager(), site);
+                survey.FinishCommand.Execute(null);
+                var visit = survey.Visit;
+                var window = Olympus_2.Tests.TestSupport.TestWindows.Show(new Olympus_2.Views.SiteSurveyView { DataContext = survey }, 1400, 1000);
 
                 var ticks = window.GetVisualDescendants().OfType<Avalonia.Controls.CheckBox>().Where(c => c.IsEffectivelyVisible).ToList();
                 Assert.True(Assert.Single(ticks).IsChecked);

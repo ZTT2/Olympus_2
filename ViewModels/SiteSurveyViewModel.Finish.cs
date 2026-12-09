@@ -25,7 +25,7 @@ public sealed partial class SiteSurveyViewModel
     [ObservableProperty] private string? _skipReason;
 
     /// <summary>A unit still to test can be skipped, by physicists and administrators.</summary>
-    public bool CanSkip => CanEdit && !IsFinishing && CurrentRow?.Item.IsOpen == true;
+    public bool CanSkip => CanEdit && !IsFinishing && !IsChoosing && CurrentRow?.Item.IsOpen == true;
 
     [RelayCommand]
     private void StartSkip()
@@ -74,7 +74,7 @@ public sealed partial class SiteSurveyViewModel
     private bool _isFinishing;
 
     /// <summary>The unit footer (Previous, Next, Skip, Images, Finish) shows while a unit is on screen.</summary>
-    public bool ShowsUnitActions => !IsFinishing;
+    public bool ShowsUnitActions => !IsFinishing && !IsChoosing;
 
     /// <summary>
     /// The finish step's actions: the site visit plan of the survey day, with its Sign All (one Sign Test and the combined check
@@ -100,6 +100,7 @@ public sealed partial class SiteSurveyViewModel
         UnitProblem = null;
         IsSkipping = false;
         SetCurrent(null);
+        IsChoosing = false;
         IsFinishing = true;
         Refresh();
         Visit.Reload();

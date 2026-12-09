@@ -65,15 +65,6 @@
                                 <TextBlock Text="Edit Site" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="PlanVisitButton" Classes="Outline"
-                                ToolTip.Tip="Plan today's visit: every unit due at this site, most urgent first"
-                                IsEnabled="{Binding FacilitySelected}"
-                                Command="{Binding PlanSiteVisitCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="CalendarCheck" />
-                                <TextBlock Text="Plan Visit" />
-                            </StackPanel>
-                        </Button>
                         <!-- More site actions: contacts, then Delete (destructive, last, after a separator) -->
                         <Button x:Name="SiteMoreButton" Classes="Outline IconButton" ToolTip.Tip="More site actions"
                                 IsEnabled="{Binding FacilitySelected}">

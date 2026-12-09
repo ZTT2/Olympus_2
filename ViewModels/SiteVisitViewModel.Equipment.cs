@@ -17,6 +17,9 @@ public partial class SiteVisitViewModel
 
     public bool HasEquipmentWarnings => EquipmentWarnings.Count > 0;
 
+    /// <summary>The warnings as one text, one per line, for a Banner (the survey's Choose units step); null when there are none.</summary>
+    public string? EquipmentWarningText => HasEquipmentWarnings ? "Test equipment: " + string.Join("\n", EquipmentWarnings) : null;
+
     /// <summary>The warnings for the plan's units (none when nothing is due); read inside <see cref="Reload"/>'s attempt.</summary>
     private List<string> ReadEquipmentWarnings(IReadOnlyList<VisitItem> plan) =>
         plan.Count == 0

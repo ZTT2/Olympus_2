@@ -44,7 +44,8 @@ public sealed partial class SiteSurveyViewModel : ViewModelBase
     /// <param name="site">The site visited.</param>
     /// <param name="day">The visit day; null: today.</param>
     /// <param name="closed">Called once the survey has closed (the page re-reads its tests).</param>
-    public SiteSurveyViewModel(DialogManager dialog, Sites site, DateTime? day = null, Action? closed = null)
+    /// <param name="chooseUnits">Opens on the Choose units step (Start Visit in the Site Workspace) instead of the first unit.</param>
+    public SiteSurveyViewModel(DialogManager dialog, Sites site, DateTime? day = null, Action? closed = null, bool chooseUnits = false)
     {
         _dialog = dialog;
         _closed = closed;
@@ -52,8 +53,8 @@ public sealed partial class SiteSurveyViewModel : ViewModelBase
         Day = (day ?? DateTime.Today).Date;
         Visit = new SiteVisitViewModel(InnerDialog, site, _ => { }, Day, changed: Refresh);
         Refresh();
-        if (Units.Count == 0) return;
-        GoToNext(-1);
+        if (chooseUnits) ShowChoices();
+        else if (Units.Count > 0) GoToNext(-1);
     }
 
     public Sites Site { get; }
@@ -160,6 +161,7 @@ public sealed partial class SiteSurveyViewModel : ViewModelBase
         }
 
         IsFinishing = false;
+        IsChoosing = false;
         Open(newValue);
     }
 
@@ -175,6 +177,7 @@ public sealed partial class SiteSurveyViewModel : ViewModelBase
     {
         SetCurrent(row);
         IsFinishing = false;
+        IsChoosing = false;
         Open(row);
     }
 

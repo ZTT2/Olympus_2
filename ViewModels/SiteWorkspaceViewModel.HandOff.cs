@@ -31,8 +31,32 @@ public sealed partial class SiteWorkspaceViewModel
         if (request.Tab is { } tab) Show(request.SiteId, request.UnitId, tab, request.Row);
         else Show(request.SiteId, request.UnitId);
         ShowBoardTask(request.BoardTaskId);
-        if (!request.StartWork) return;
-        if (request.UnitId is null) StartVisit();
+        _pendingStart = request.StartWork ? ((request.SiteId, request.UnitId), SiteWorkspaceRequest.SessionIdOf(request.Row)) : null;
+        RunPendingStart();
+    }
+
+    /// <summary>
+    /// The work a hand-off asked to start (Start Visit, Start Test, Open Test) and its record: it starts once that record is on
+    /// screen (the record is read in the background), not on whatever record was shown before.
+    /// </summary>
+    private ((int Site, int? Unit) Key, int? SessionId)? _pendingStart;
+
+    /// <summary>
+    /// Starts the pending work when its record is on screen (called after each hand-off and each record shown). A record shown
+    /// for another choice (<paramref name="dropOther"/>) drops it, so it never starts later on its own.
+    /// </summary>
+    private void RunPendingStart(bool dropOther = false)
+    {
+        if (_pendingStart is not { } start) return;
+        if (RecordKey != start.Key)
+        {
+            if (dropOther) _pendingStart = null;
+            return;
+        }
+
+        _pendingStart = null;
+        if (start.Key.Unit is not { } unitId) StartVisit();
+        else if (start.SessionId is { } sessionId) OpenTestSession(unitId, sessionId);
         else StartTest();
     }
 

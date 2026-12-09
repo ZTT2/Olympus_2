@@ -475,6 +475,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
         ShowTab(_pending?.Row ?? keepRow);
         _pending = null;
+        RunPendingStart(dropOther: true);
     }
 
     internal static string AddressOf(Sites site) => string.Join(", ", new[]

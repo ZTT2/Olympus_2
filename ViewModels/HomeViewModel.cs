@@ -234,13 +234,26 @@ public partial class HomeViewModel : PageViewModel
         switch (destination.Page)
         {
             case ApplicationPageNames.EquipmentManager:
+                // A unit or site (its tests, a new test, the visit) opens in the Site Workspace (EQM-04); the register keeps the lens.
+                if (destination is { LensView: null, SiteId: { } hubSite } && CanOpenPhysicistApplications)
+                {
+                    OpenSiteWorkspace(destination switch
+                    {
+                        { SessionId: { } s, UnitId: { } u } => Services.SiteWorkspaceRequest.OpenTest(hubSite, u, s),
+                        { StartsNewTest: true, UnitId: { } u } => Services.SiteWorkspaceRequest.StartTest(hubSite, u),
+                        { StartsSurvey: true } => Services.SiteWorkspaceRequest.StartVisit(hubSite),
+                        _ => Services.SiteWorkspaceRequest.FromEquipmentTab(hubSite, destination.UnitId, destination.UnitTab)
+                    });
+                    break;
+                }
+
+                // A supervised trainee (no Site Workspace) tests on the Equipment Manager's unit testing view (D306).
                 OpenEquipmentManager(equipment =>
                 {
                     if (destination.LensView is { } lens) equipment.ApplyListView(lens);   // a Dashboard tile or chart mark (DSH-05)
                     else equipment.Reveal(destination.SiteId, destination.UnitId, destination.UnitTab);
                     if (destination is { SessionId: { } session, UnitId: { } unit }) equipment.Testing.RevealSession(unit, session, open: true);
                     else if (destination is { StartsNewTest: true, UnitId: { } newTestUnit }) equipment.Testing.StartNewTest(newTestUnit);
-                    else if (destination.StartsSurvey) WhenShown(() => equipment.StartSurveyCommand.Execute(null));
                 });
                 break;
             case ApplicationPageNames.TestEquipment:
@@ -277,12 +290,12 @@ public partial class HomeViewModel : PageViewModel
     }
 
     /// <summary>
-    /// Start test from anywhere in the shell: the unit on the Equipment Manager's Test Results tab with the testing dialog open
-    /// on a new test session (<see cref="DashboardDestination.NewTest"/>). Cancel leaves the unit's Test Results tab on screen.
+    /// Start test from anywhere in the shell: the unit in the Site Workspace with its testing screen open on a new test session
+    /// (<see cref="DashboardDestination.NewTest"/>; a supervised trainee: the Equipment Manager's unit testing view).
     /// </summary>
     public void StartNewTest(int siteId, int unitId) => OpenDashboardDestination(DashboardDestination.NewTest(siteId, unitId));
 
-    /// <summary>Opens an existing test session (a draft to resume, a completed test) in the testing dialog, over the unit's Test Results tab.</summary>
+    /// <summary>Opens an existing test session (a draft to resume, a completed test) in the Site Workspace's testing screen.</summary>
     public void OpenTestSession(int siteId, int unitId, int sessionId) =>
         OpenDashboardDestination(DashboardDestination.ExistingTest(siteId, unitId, sessionId));
 
@@ -610,9 +623,12 @@ public partial class HomeViewModel : PageViewModel
             RunSearchAction(action);
             return;
         }
-        if (CanOpenPhysicistApplications && hit.Kind != SearchHit.Test && hit.SiteId is { } siteId)
+        if (CanOpenPhysicistApplications && hit.SiteId is { } siteId)
         {
-            OpenSiteWorkspace(siteId, hit.UnitId);
+            // A test opens on its unit's Tests tab (EQM-04: the Equipment Manager no longer shows unit tabs).
+            OpenSiteWorkspace(hit.Kind == SearchHit.Test && hit.UnitId is { } testUnit
+                ? Services.SiteWorkspaceRequest.Unit(siteId, testUnit, WorkspaceTabKind.Tests)
+                : new Services.SiteWorkspaceRequest(siteId, hit.UnitId));
             CloseSearch();
             return;
         }
@@ -642,18 +658,15 @@ public partial class HomeViewModel : PageViewModel
                 OpenSiteWorkspace(siteId, action.UnitId);
                 break;
             case SearchActionKind.OpenUnit:
-                OpenEquipmentManager(page => page.Reveal(action.SiteId, action.UnitId));
+                if (CanOpenPhysicistApplications && action.SiteId is { } unitSite) OpenSiteWorkspace(unitSite, action.UnitId);
+                else OpenEquipmentManager(page => page.Reveal(action.SiteId, action.UnitId));
                 break;
             case SearchActionKind.NewTest when action is { SiteId: { } siteId, UnitId: { } unitId }:
                 if (ClientAccess.CanEdit(GlobalConfig.currentUser)) StartNewTest(siteId, unitId);
                 break;
-            case SearchActionKind.PlanVisit:
-                if (!ClientAccess.CanEdit(GlobalConfig.currentUser)) return;
-                OpenEquipmentManager(page =>
-                {
-                    page.Reveal(action.SiteId);
-                    WhenShown(() => page.PlanSiteVisitCommand.Execute(null));
-                });
+            case SearchActionKind.PlanVisit when action.SiteId is { } visitSite:
+                // Plan Visit is Start Visit's Choose units step in the Site Workspace (SWS-04).
+                if (ClientAccess.CanEdit(GlobalConfig.currentUser)) OpenSiteWorkspace(Services.SiteWorkspaceRequest.StartVisit(visitSite));
                 break;
             case SearchActionKind.StartSurvey when action.SiteId is { } siteId:
                 if (ClientAccess.CanEdit(GlobalConfig.currentUser)) OpenDashboardDestination(DashboardDestination.Survey(siteId));

@@ -141,7 +141,7 @@ public partial class DialogAnatomyTests
     private static readonly string[] ViewerDialogs =
     [
         nameof(DocumentViewerView), nameof(ReleaseNotesView),
-        nameof(SiteSummaryView), nameof(SiteVisitView), nameof(SuiteViewerView), nameof(ShieldingLeadEquivalentReviewView), nameof(WorkloadView), nameof(SiteMapView),
+        nameof(SiteSummaryView), nameof(SuiteViewerView), nameof(ShieldingLeadEquivalentReviewView), nameof(WorkloadView), nameof(SiteMapView),
         nameof(UserGuideView), nameof(KeyboardShortcutsView),
     ];
 

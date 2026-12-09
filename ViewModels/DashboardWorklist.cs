@@ -113,7 +113,7 @@ public sealed record DashboardDestination(ApplicationPageNames Page, int? SiteId
     public static DashboardDestination ExistingTest(int? siteId, int? unitId, int sessionId) =>
         new(ApplicationPageNames.EquipmentManager, siteId, unitId, TestResultsTab, sessionId);
 
-    /// <summary>Start Survey: the site on the Equipment Manager with the survey of its visit open over it (<c>StartSurveyCommand</c>).</summary>
+    /// <summary>Start Survey: Start Visit on the site in the Site Workspace (the survey on its Choose units step, SWS-04).</summary>
     public static DashboardDestination Survey(int? siteId) =>
         new(ApplicationPageNames.EquipmentManager, siteId, StartsSurvey: true);
 }

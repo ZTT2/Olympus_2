@@ -42,7 +42,7 @@ The header names the record (a unit shows its site above the name; click the sit
 such as "2 overdue", "1 due in 30 days", "1 open follow-up" or "All tests current". Click a chip to see what it counts.
 
 - A site's main button is **Start Visit** (**Ctrl+Shift+V**). It opens the survey of the site's visit inside the
-  workspace (see [Survey a site](equipment-manager.md#survey-a-site-one-screen-for-the-whole-visit)); **Back to …** above
+  workspace (see [Visit a site](#visit-a-site)); **Back to …** above
   it returns to the site. Beside it, **Add Unit…** opens the unit panel. The **...** menu has **Edit Site…** and
   **Add Contact…**.
 - A unit's main button is **Start Test** (**Ctrl+T**). The testing screen opens in place of the tabs, with
@@ -52,6 +52,34 @@ While a test or survey is open, the sites and units list is greyed out: finish o
 
 If a unit has a test that was started and not finished, its Overview shows a **Draft in progress** strip with the date,
 the physicist and how many tests are done. Click **Continue** to open it.
+
+## Visit a site
+
+Physicists and administrators only. Click **Start Visit** on a site (**Ctrl+Shift+V**), type "start survey" and the
+site's name in the search box (**Start survey at …**), or click **Start Survey** on a visit card on Boards. The visit
+opens inside the workspace, under **Back to <site>**.
+
+1. **Choose units** comes first. It lists the site's units in service: the units due (overdue, never tested or due
+   within 30 days) come first, marked **Due** and ticked. Untick a unit to leave it out of this visit, or tick another
+   one. A warning above the list names test equipment whose calibration lapses before the visit or that someone else
+   has booked. **Export Plan** saves the due units as a spreadsheet. Click **Start Visit**.
+2. On the left are the visit's units in that order, each with its state: **To do**, **In progress** (a draft),
+   **Completed**, **Signed** or **Skipped**. A due unit you left unticked is listed as skipped ("Not chosen for this
+   visit"). Click a unit to go to it.
+3. On the right is the unit's test. A unit with a draft opens that draft; otherwise a new test starts with the test
+   equipment of the previous unit already ticked (only instruments still calibrated on the test date).
+4. **Complete & Next** completes the test and opens the next unit still to test. **Save Draft** saves and keeps the
+   unit on screen. **Previous Unit** and **Next Unit** move without completing: what you entered is saved as a draft.
+5. **Images** opens the test's Images tab (the unit's image series, **Add from unit library**, open in the DICOM Viewer).
+6. **Skip** leaves a unit untested on this visit: type the reason and click **Skip Unit**. A skipped unit shows its
+   reason; **Undo Skip** brings it back. **Choose Units…** returns to the first step to change the ticks. Skips are kept
+   while the visit is open.
+7. **Finish** (or completing the last unit) shows the **Visit Summary**: each unit with its passed and failed counts or
+   its skip reason, then the tests completed today. Use **Sign All**, **Visit Report** (one PDF of every test completed
+   at the site today), **Mark Reports Sent** and **Email Reports**. Under **TRAVEL** note the odometer readings, miles,
+   travel time and notes, then **Save Travel**. **Back to Units** returns to the units.
+8. **Close** (or Esc, or **Back to <site>**) saves the test on screen as a draft and returns to the site. The site's
+   **Visits** tab lists the visit.
 
 ## Tabs
 

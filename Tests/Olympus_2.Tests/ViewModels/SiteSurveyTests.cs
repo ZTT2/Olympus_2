@@ -367,38 +367,29 @@ public class SiteSurveyTests
     // ------------------------------------------------------------------ the ways in
 
     [AvaloniaFact]
-    public void Start_Survey_on_the_plan_the_site_workspace_and_the_search_box_open_the_survey_of_the_site()
+    public void Start_Visit_in_the_site_workspace_and_the_search_box_open_the_survey_on_Choose_units()
     {
         var (db, site, _) = Setup();
         using (db)
         {
             try
             {
-                // The site visit plan.
-                var started = 0;
-                var plan = new SiteVisitViewModel(new DialogManager(), site, _ => { }, startSurvey: () => started++);
-                Assert.True(plan.CanStartSurvey);
-                plan.StartSurveyCommand.Execute(null);
-                Dispatcher.UIThread.RunJobs();
-                Assert.Equal(1, started);
-                Assert.False(new SiteVisitViewModel(new DialogManager(), site, _ => { }).CanStartSurvey);
-
-                // The Site Workspace's site record.
-                DashboardDestination? asked = null;
-                var workspace = new SiteWorkspaceViewModel { OpenElsewhere = d => asked = d };
+                // The Site Workspace's site record: Start Visit (Ctrl+Shift+V) hosts the survey in the record area (SWS-04).
+                var workspace = new SiteWorkspaceViewModel();
                 workspace.Show(site.SiteID!.Value);
-                Assert.Equal("Start Visit", workspace.PrimaryAction?.Label);   // Start Visit (Ctrl+Shift+V) opens the survey (SWS-04)
+                Assert.Equal("Start Visit", workspace.PrimaryAction?.Label);
                 workspace.PrimaryAction!.Command.Execute(null);
-                Assert.Equal(DashboardDestination.Survey(site.SiteID), asked);
+                var hosted = Assert.IsType<SiteSurveyViewModel>(workspace.HostedEditor);
+                Assert.True(hosted.IsChoosing);
 
-                // The shell carries it out: the Equipment Manager on the site, with the survey open.
-                EquipmentManagerViewModel? page = null;
-                var home = new HomeViewModel(new PageFactory(name => name == ApplicationPageNames.EquipmentManager
-                    ? page = new EquipmentManagerViewModel()
+                // The shell carries a Start Survey destination (Boards, the search box) to the hub's Start Visit.
+                SiteWorkspaceViewModel? page = null;
+                var home = new HomeViewModel(new PageFactory(name => name == ApplicationPageNames.SiteWorkspace
+                    ? page = new SiteWorkspaceViewModel()
                     : new PageViewModel { PageName = name }));
-                home.OpenDashboardDestination(asked!);
+                home.OpenDashboardDestination(DashboardDestination.Survey(site.SiteID));
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal(site.SiteID, page!.Survey?.Site.SiteID);
+                Assert.True(Assert.IsType<SiteSurveyViewModel>(page!.HostedEditor).IsChoosing);
 
                 // The search box: "Start survey at …" for a matching site, none for a client.
                 var index = GlobalSearch.BuildIndex();
@@ -416,6 +407,55 @@ public class SiteSurveyTests
     }
 
     [AvaloniaFact]
+    public void Choose_units_ticks_the_due_units_and_a_unit_left_out_is_skipped()
+    {
+        var (db, site, never) = Setup();
+        using (db)
+        {
+            try
+            {
+                var overdue = AddOverdueUnit(site);
+                var current = AddUnit(site, "SN-3");
+                Completed(current, DateTime.Today.AddDays(-10), failed: false);   // tested recently: not due
+
+                var survey = new SiteSurveyViewModel(new DialogManager(), site, chooseUnits: true);
+                Assert.True(survey.IsChoosing);
+                Assert.False(survey.ShowsUnitActions);
+                Assert.Null(survey.Editor);
+                Assert.Equal(new[] { overdue.id!.Value, never.id!.Value, current.id!.Value }, survey.Choices.Select(c => c.UnitId));   // due first
+                Assert.Equal(new[] { true, true, false }, survey.Choices.Select(c => c.IsChosen));
+                Assert.Equal("2 of 3 units ticked", survey.ChosenText);
+
+                // Nothing ticked: Start Visit asks for a unit.
+                foreach (var choice in survey.Choices) choice.IsChosen = false;
+                survey.BeginVisitCommand.Execute(null);
+                Assert.True(survey.IsChoosing);
+                Assert.True(survey.HasMessage);
+
+                // The never-tested unit and the current one: the overdue unit is left out and listed as skipped.
+                survey.Choices[1].IsChosen = true;
+                survey.Choices[2].IsChosen = true;
+                survey.BeginVisitCommand.Execute(null);
+                Assert.False(survey.IsChoosing);
+                Assert.Equal(new[] { never.id!.Value, current.id!.Value, overdue.id!.Value }, survey.Units.Select(r => r.UnitId));
+                Assert.Equal(never.id, survey.CurrentRow!.UnitId);
+                Assert.Equal(SurveyUnitState.Skipped, survey.Units[2].Item.State);
+                Assert.Equal("Skipped: " + SiteSurveyViewModel.NotChosenReason, survey.Units[2].Outcome);
+
+                // Choose Units… again keeps the ticks the survey has: the overdue unit stays unticked.
+                survey.ChooseUnitsCommand.Execute(null);
+                Assert.True(survey.IsChoosing);
+                Assert.False(survey.Choices.Single(c => c.UnitId == overdue.id).IsChosen);
+                Assert.True(survey.Choices.Single(c => c.UnitId == current.id).IsChosen);
+            }
+            finally
+            {
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
+
+    [AvaloniaFact]
     public void A_client_or_trainee_cannot_start_a_survey_and_sees_no_new_test_in_one()
     {
         var (db, site, _) = Setup();
@@ -424,7 +464,6 @@ public class SiteSurveyTests
             try
             {
                 GlobalConfig.currentUser = new User { Username = "t", FirstName = "T", AccessLevel = AccessLevels.Trainee };
-                Assert.False(new SiteVisitViewModel(new DialogManager(), site, _ => { }, startSurvey: () => { }).CanStartSurvey);
                 var survey = new SiteSurveyViewModel(new DialogManager(), site);
                 Assert.Null(survey.Editor);
                 Assert.True(survey.HasUnitProblem);

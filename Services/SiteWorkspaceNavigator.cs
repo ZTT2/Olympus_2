@@ -51,6 +51,49 @@ public sealed record SiteWorkspaceRequest(int SiteId, int? UnitId = null, Worksp
     /// <summary>A unit's attached report on the unit's Attached Reports tab.</summary>
     public static SiteWorkspaceRequest AttachedReport(int siteId, int unitId, int reportId) => new(siteId, unitId, WorkspaceTabKind.Reports, ReportKey(reportId));
 
+    /// <summary>Start Visit on a site at once: the survey opens on its Choose units step (SWS-04).</summary>
+    public static SiteWorkspaceRequest StartVisit(int siteId) => Site(siteId) with { StartWork = true };
+
+    /// <summary>Start Test on a unit at once: the testing screen opens in the hub on a new test (SWS-03).</summary>
+    public static SiteWorkspaceRequest StartTest(int siteId, int unitId) => Unit(siteId, unitId, WorkspaceTabKind.Tests) with { StartWork = true };
+
+    /// <summary>A test session (a draft to resume, a completed test) open in the hub's testing screen.</summary>
+    public static SiteWorkspaceRequest OpenTest(int siteId, int unitId, int sessionId) => Test(siteId, unitId, sessionId) with { StartWork = true };
+
+    /// <summary>
+    /// A unit image series selected on the unit's Images tab (DCM-04: Open in Site Workspace from the DICOM Viewer, a saved series).
+    /// </summary>
+    public static SiteWorkspaceRequest ImageSeries(int siteId, int unitId, int seriesId) => new(siteId, unitId, WorkspaceTabKind.Images, SeriesKey(seriesId));
+
+    /// <summary>
+    /// Where a link written for the Equipment Manager's old unit tabs lands in the hub (EQM-04): the old tab index (0 Details,
+    /// 1 Test Results, 2 Performance, 3 Reference Comparisons, 4 Reports, 5 Images, 6 Service Log, 7 Components, 8 Tasks,
+    /// 9 Protocols) becomes the hub's tab of the same job. A site alone opens the site.
+    /// </summary>
+    public static SiteWorkspaceRequest FromEquipmentTab(int siteId, int? unitId, int? unitTab) => unitId is not { } unit
+        ? Site(siteId)
+        : Unit(siteId, unit, unitTab switch
+        {
+            1 => WorkspaceTabKind.Tests,
+            2 => WorkspaceTabKind.Performance,
+            3 => WorkspaceTabKind.ReferenceModel,
+            4 => WorkspaceTabKind.Reports,
+            5 => WorkspaceTabKind.Images,
+            6 => WorkspaceTabKind.ServiceLog,
+            7 => WorkspaceTabKind.Components,
+            8 => WorkspaceTabKind.Tasks,
+            9 => WorkspaceTabKind.Protocols,
+            _ => null
+        });
+
+    /// <summary>The test session a row key names ("s12"), or null for another kind of row.</summary>
+    internal static int? SessionIdOf(string? row) =>
+        row is { Length: > 1 } r && r[0] == 's' && char.IsDigit(r[1]) && int.TryParse(r[1..], NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
+
+    /// <summary>The image series a row key names ("i12"), or null for another kind of row.</summary>
+    internal static int? SeriesIdOf(string? row) =>
+        row is { Length: > 1 } r && r[0] == 'i' && char.IsDigit(r[1]) && int.TryParse(r[1..], NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
+
     // The hub's row keys (SiteWorkspaceViewModel builds its rows with these, so a hand-off always finds its row).
     private static string Of(string prefix, int? id) => prefix + id?.ToString(CultureInfo.InvariantCulture);
     internal static string UnitKey(int? id) => Of("u", id);
@@ -60,6 +103,7 @@ public sealed record SiteWorkspaceRequest(int SiteId, int? UnitId = null, Worksp
     internal static string DesignKey(int? id) => Of("sh", id);
     internal static string ReportKey(int? id) => Of("r", id);
     internal static string DocumentKey(int? id) => Of("doc", id);
+    internal static string SeriesKey(int? id) => Of("i", id);
 }
 
 /// <summary>

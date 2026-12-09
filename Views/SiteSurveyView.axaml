@@ -40,10 +40,13 @@
                     <TextBlock Text="Nothing to test at this site" />
                     <TextBlock Classes="Hint" Text="No unit is overdue, never tested or due within 30 days." />
                 </StackPanel>
-                <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                     <Button Grid.Column="0" Classes="Outline" HorizontalAlignment="Left" ToolTip.Tip="Save the test on screen and close the survey (Esc)"
                             Command="{Binding CloseCommand}" Content="Close" />
-                    <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding ShowsUnitActions}"
+                    <Button Grid.Column="1" Classes="Outline" IsVisible="{Binding !IsChoosing}" IsEnabled="{Binding CanEdit}"
+                            ToolTip.Tip="Save the test on screen and change which units this visit tests"
+                            Command="{Binding ChooseUnitsCommand}" Content="Choose Units…" />
+                    <Button Grid.Column="2" Classes="Outline" IsVisible="{Binding ShowsUnitActions}"
                             ToolTip.Tip="Save the test on screen and sum up the visit: Sign All, Visit Report, Mark Reports Sent"
                             Command="{Binding FinishCommand}">
                         <StackPanel Classes="ButtonContent">
@@ -121,6 +124,56 @@
                 </Grid>
             </Grid>
 
+            <!-- ================= Choose units: the site's units in service, due ones first and ticked; Start Visit ================= -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsChoosing}">
+                <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="SectionTitle" Text="Choose units" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="The units due at this site are ticked. Untick a unit to leave it out: the summary lists it as skipped." />
+                </StackPanel>
+                <!-- Test equipment for the visit's modalities: calibration lapsing before the visit, booked by someone else -->
+                <controls:Banner Grid.Row="1" Tone="Warn" Text="{Binding Visit.EquipmentWarningText}" />
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl Name="ChoiceList" ItemsSource="{Binding Choices}" Margin="{DynamicResource ScrollGutterMargin}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SurveyChoiceRow">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,8">
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsChosen}" AutomationProperties.Name="{Binding Label}">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldValue" Text="{Binding Label}" />
+                                                <TextBlock Classes="Hint" Text="{Binding DueText}" />
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="Warn" Text="Due" IsVisible="{Binding IsDue}" />
+                                    </Grid>
+                                    <Rectangle Classes="HDivider Subtle" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Button Grid.Column="0" Classes="Outline" ToolTip.Tip="Save the due units as a spreadsheet (CSV)"
+                            Command="{Binding Visit.ExportPlanCommand}" CommandParameter="{Binding $self}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Sheet" />
+                            <TextBlock Text="Export Plan" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Text="{Binding Message}" IsVisible="{Binding HasMessage}" />
+                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ChosenText}" IsVisible="{Binding !HasMessage}" />
+                    <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="Test the ticked units one after another"
+                            Command="{Binding BeginVisitCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Play" />
+                            <TextBlock Text="Start Visit" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Grid>
+
             <!-- ================= The finish step: the visit summed up, Sign All, Visit Report, Mark Reports Sent ================= -->
             <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsFinishing}">
                 <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
@@ -175,7 +228,43 @@
                                         <TextBlock Text="Mark Reports Sent" />
                                     </StackPanel>
                                 </Button>
+                                <Button Grid.Column="2" Classes="Outline" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsVisible="{Binding CanEdit}"
+                                        IsEnabled="{Binding Visit.CanEmailReports}" ToolTip.ShowOnDisabled="True"
+                                        ToolTip.Tip="Email the ticked signed reports to the site contact from your mail app, one PDF each or as the visit report"
+                                        Command="{Binding Visit.EmailReportsCommand}" CommandParameter="{Binding $self}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Mail" />
+                                        <TextBlock Text="Email Reports" />
+                                    </StackPanel>
+                                </Button>
                             </Grid>
+                        </StackPanel>
+
+                        <!-- The visit's travel (glossary: visit travel): miles fill in from the odometer readings; Mileage Export on the Dashboard -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="GroupLabel" Margin="{DynamicResource StackGapSm}" Text="TRAVEL" />
+                            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Start odometer" IsReadOnly="{Binding !CanEdit}"
+                                         Text="{Binding Visit.StartOdometer}" />
+                                <TextBox Grid.Column="1" shadUi:ControlAssist.Label="End odometer" IsReadOnly="{Binding !CanEdit}"
+                                         Text="{Binding Visit.EndOdometer}" />
+                                <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Miles driven" IsReadOnly="{Binding !CanEdit}"
+                                         ToolTip.Tip="Filled in from the odometer readings; type the miles yourself if you didn't note them"
+                                         Text="{Binding Visit.MilesDriven}" />
+                                <TextBox Grid.Column="3" shadUi:ControlAssist.Label="Travel time" PlaceholderText="1:30 or 90 (minutes)"
+                                         IsReadOnly="{Binding !CanEdit}" Text="{Binding Visit.TravelTime}" />
+                            </Grid>
+                            <TextBox shadUi:ControlAssist.Label="Travel notes" PlaceholderText="Flight, ferry, rental car, lodging…" AcceptsReturn="True"
+                                     TextWrapping="Wrap" IsReadOnly="{Binding !CanEdit}" Text="{Binding Visit.TravelNotes}" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                                <Button Classes="Outline" ToolTip.Tip="Save this visit's travel (empty boxes: remove it)" Command="{Binding Visit.SaveTravelCommand}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Car" />
+                                        <TextBlock Text="Save Travel" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Visit.TravelSavedText}" />
+                            </StackPanel>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

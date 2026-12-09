@@ -192,7 +192,6 @@ public class EquipmentManagerLayoutTests
                 // The site tools (picker and band), the units tools and the band's contact and switcher actions.
                 Assert.True(Bound(page.EditSelectedSiteCommand), "Edit Site");
                 Assert.True(Bound(page.DeleteSelectedSiteCommand), "Delete site");
-                Assert.True(Bound(page.PlanSiteVisitCommand), "Plan Visit");
                 Assert.True(Bound(page.ShowSitePickerCommand), "All Sites");
                 Assert.True(Bound(page.ManageContactsCommand), "Manage contacts");
                 Assert.True(Bound(page.AddNewUnitCommand), "Add Unit");
