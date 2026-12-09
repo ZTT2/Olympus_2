@@ -138,7 +138,7 @@ public class ResourceLibraryFilterViewTests
         var library = page.Library;
         var xray = library.Categories.Single(c => c.Name == ModalityGroup.XRay);
 
-        Assert.Equal(new[] { "All reference models", "In use at my sites (2)", "At Birch Valley Clinic (1)", "At Cedar Ridge Regional (1)" },
+        Assert.Equal(new[] { "All sites", "In use at my sites (2)", "At Birch Valley Clinic (1)", "At Cedar Ridge Regional (1)" },
             library.SiteOptions.Select(o => o.Label));
 
         library.SelectedSite = library.SiteOptions.Single(o => o.AnySite);

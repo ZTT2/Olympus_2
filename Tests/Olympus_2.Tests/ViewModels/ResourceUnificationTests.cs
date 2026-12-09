@@ -80,6 +80,44 @@ public class ResourceUnificationTests
         Assert.Equal("Siemens Ysio Max", Assert.Single(page.Library.Results).Title);
     }
 
+    private static Sites AddSite(string name)
+    {
+        var site = new Sites { Name = name, FacilityName = name, AddressLine1 = "1 Main St", City = "Anchorage", State = "Alaska", ZIP = "99501", Shortcode = name[..3].ToUpperInvariant() };
+        Assert.True(EquipmentManager.AddSite(site));
+        return site;
+    }
+
+    [AvaloniaFact]
+    public void Linked_units_are_grouped_by_site_and_a_model_has_the_same_tabs_in_both_views()
+    {
+        using var db = TestDatabase.Create();
+        var model = new ReferenceModel { Modality = ModalityGroup.CT, Make = "Siemens", Model = "SOMATOM go.Up" };
+        model.Id = ReferenceDataManager.AddReferenceModel(model);
+        var cedar = AddSite("Cedar Ridge Imaging");
+        var birch = AddSite("Birch Valley Clinic");
+        foreach (var (site, serial, status) in new[] { (cedar, "CT-1", (string?)null), (cedar, "CT-2", UnitServiceStatus.Retired), (birch, "CT-3", null) })
+            Assert.True(EquipmentManager.AddUnit(new Units
+            {
+                SiteID = site.SiteID, Modality = Modalities.CT, Make = "Siemens", Model = "SOMATOM go.Up", SerialNumber = serial,
+                ReferenceModelID = model.Id, ServiceStatus = status
+            }));
+        var page = new ResourceViewModel();
+        var ct = page.Tabs.Single(t => t.Name == ModalityGroup.CT);
+        page.Open(ct, ct.Models.Single());
+        var article = ct.Article!;
+
+        Assert.Equal(new[] { "Birch Valley Clinic", "Cedar Ridge Imaging" }, article.LinkedSites.Select(s => s.SiteName));
+        var cedarGroup = article.LinkedSites[1];
+        Assert.Equal("2 units", cedarGroup.CountText);
+        Assert.Single(cedarGroup.Units, u => u.Pill?.Label == "Retired");
+        Assert.Equal(3, article.LinkedUnitCount);
+
+        Assert.Equal(new[] { "Specifications", "Performance averages", "Protocols", "Linked units" }, article.ModelTabs);
+        Assert.Contains("Linked units", article.Outline);
+        Assert.Equal(ModalityResourcesViewModel.LinkedUnitsTab, ResourceArticleViewModel.TabIndexOf("Linked units"));
+        Assert.Equal(1, ct.EntryCount);
+    }
+
     [Fact]
     public void Completeness_reads_as_a_pill_with_a_word()
     {

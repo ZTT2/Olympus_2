@@ -23,7 +23,7 @@ public sealed record LibrarySiteOption(int? SiteId, bool AnySite, string Label)
 /// </summary>
 public sealed partial class ResourceLibraryViewModel
 {
-    public static readonly LibrarySiteOption AllSites = new(null, false, "All reference models");
+    public static readonly LibrarySiteOption AllSites = new(null, false, "All sites");
 
     [ObservableProperty] private IReadOnlyList<LibrarySiteOption> _siteOptions = new[] { AllSites };
 

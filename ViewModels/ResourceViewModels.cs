@@ -326,6 +326,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     public const int BasicDetailsTab = 0;
     public const int PerformanceTab = 1;
+    public const int ProtocolsTab = 2;
+    public const int LinkedUnitsTab = 3;
 
     public bool IsCt => string.Equals(Name, ModalityGroup.CT, StringComparison.OrdinalIgnoreCase);
 

@@ -32,6 +32,18 @@ public sealed record EntryChip(string Label, string Tone)
 public sealed record EntryLink(string Title, string Subtitle, IRelayCommand? Open)
 {
     public bool CanOpen => Open is not null;
+
+    /// <summary>The unit's state as an S5 pill ("Retired"); null when there is nothing to say.</summary>
+    public EntryChip? Pill { get; init; }
+}
+
+/// <summary>
+/// One site of a model's Linked units (RES-09): the site's name and unit count, its units (each opens in the Site Workspace),
+/// and the site itself opens in the Site Workspace (S9).
+/// </summary>
+public sealed record LinkedSiteGroup(string SiteName, string CountText, IRelayCommand? Open, IReadOnlyList<EntryLink> Units)
+{
+    public bool CanOpen => Open is not null;
 }
 
 /// <summary>
@@ -105,6 +117,36 @@ public sealed class ResourceArticleViewModel
     public IReadOnlyList<EntryLink> LinkedUnits { get; private init; } = Array.Empty<EntryLink>();
     public bool HasLinkedUnits => LinkedUnits.Count > 0;
 
+    /// <summary>The linked units grouped by site, sites by name (RES-09).</summary>
+    public IReadOnlyList<LinkedSiteGroup> LinkedSites { get; private init; } = Array.Empty<LinkedSiteGroup>();
+
+    /// <summary>How many units the Linked units tab lists (its count).</summary>
+    public int LinkedUnitCount => LinkedUnits.Count;
+
+    // ------------------------------------------------------------- a model's S6 tabs (RES-10), the same in both views
+
+    public const string SpecificationsTabName = "Specifications";
+    public const string PerformanceTabName = "Performance averages";
+    public const string ProtocolsTabName = "Protocols";
+    public const string LinkedUnitsTabName = "Linked units";
+
+    /// <summary>A model's tabs in order; Protocols only for CT.</summary>
+    public IReadOnlyList<string> ModelTabs => IsModel
+        ? string.Equals(Modality, ModalityGroup.CT, StringComparison.OrdinalIgnoreCase)
+            ? new[] { SpecificationsTabName, PerformanceTabName, ProtocolsTabName, LinkedUnitsTabName }
+            : new[] { SpecificationsTabName, PerformanceTabName, LinkedUnitsTabName }
+        : Array.Empty<string>();
+
+    /// <summary>The tab index (<see cref="ModalityResourcesViewModel.DetailsTabIndex"/>) of a tab name; -1 for another heading.</summary>
+    public static int TabIndexOf(string name) => name switch
+    {
+        SpecificationsTabName => ModalityResourcesViewModel.BasicDetailsTab,
+        PerformanceTabName => ModalityResourcesViewModel.PerformanceTab,
+        ProtocolsTabName => ModalityResourcesViewModel.ProtocolsTab,
+        LinkedUnitsTabName => ModalityResourcesViewModel.LinkedUnitsTab,
+        _ => -1
+    };
+
     /// <summary>Shown under "Linked units" when the list is empty.</summary>
     public string NoLinkedUnitsText => "No unit uses this model yet.";
 
@@ -130,6 +172,7 @@ public sealed class ResourceArticleViewModel
         {
             var outline = new List<string>();
             if (HasCompleteness) outline.Add("Completeness");
+            if (IsModel) return outline.Concat(ModelTabs).ToList();   // a model's sections are its tabs (RES-10)
             outline.AddRange(Sections.Select(s => s.Name));
             if (IsModel) outline.Add("Linked units");
             if (ShowNotesSection) outline.Add(NotesLabel);
@@ -180,6 +223,12 @@ public sealed class ResourceArticleViewModel
             Total = total,
             Sections = ModalityResourcesViewModel.BuildSections(model),
             LinkedUnits = units.Select(LinkOf).ToList(),
+            LinkedSites = units.GroupBy(u => (u.SiteId, u.SiteName))
+                .OrderBy(g => g.Key.SiteName, StringComparer.CurrentCultureIgnoreCase)
+                .Select(g => new LinkedSiteGroup(g.Key.SiteName, g.Count().Plural("unit"),
+                    SiteWorkspaceNavigator.IsAvailable ? new RelayCommand(() => SiteWorkspaceNavigator.Open(g.Key.SiteId)) : null,
+                    g.Select(UnitLinkOf).ToList()))
+                .ToList(),
             Notes = model.Notes?.Trim() ?? string.Empty,
             Record = new[]
             {
@@ -244,6 +293,13 @@ public sealed class ResourceArticleViewModel
 
     private static EntryLink LinkOf(LinkedUnitRef unit) => new(unit.SiteName, unit.UnitLabel,
         SiteWorkspaceNavigator.IsAvailable ? new RelayCommand(() => SiteWorkspaceNavigator.Open(unit.SiteId, unit.UnitId)) : null);
+
+    /// <summary>A unit under its site's heading: its label, a Retired pill when retired, and Open in Site Workspace.</summary>
+    private static EntryLink UnitLinkOf(LinkedUnitRef unit) => new(unit.UnitLabel, string.Empty,
+        SiteWorkspaceNavigator.IsAvailable ? new RelayCommand(() => SiteWorkspaceNavigator.Open(unit.SiteId, unit.UnitId)) : null)
+    {
+        Pill = unit.IsRetired ? new EntryChip("Retired", Controls.StatusBadgeCell.Neutral) : null
+    };
 
     private static DetailRow Fact(string label, string? value) =>
         string.IsNullOrWhiteSpace(value) ? new DetailRow(label, NotFilled, true) : new DetailRow(label, value.Trim());

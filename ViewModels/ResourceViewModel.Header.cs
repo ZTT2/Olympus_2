@@ -50,6 +50,13 @@ public partial class ModalityResourcesViewModel
 {
     private IReadOnlyList<ResourceAddChoice>? _addChoices;
 
+    /// <summary>Every entry of the tab (models, catalogue entries and documents): the count on its modality tab (RES-10).</summary>
+    public int EntryCount => ModelCount + ComponentCount + ResourceCount;
+
+    partial void OnModelCountChanged(int value) => OnPropertyChanged(nameof(EntryCount));
+    partial void OnComponentCountChanged(int value) => OnPropertyChanged(nameof(EntryCount));
+    partial void OnResourceCountChanged(int value) => OnPropertyChanged(nameof(EntryCount));
+
     /// <summary>One Add per category of the tab, in the tab's order: each shows that category and opens its editor.</summary>
     public IReadOnlyList<ResourceAddChoice> AddChoices => _addChoices ??= ViewOptions.Select(view => new ResourceAddChoice(
         view == ResourceViewModel.ModelsView ? "Add Reference Model" : view == ResourceViewModel.ResourcesView ? "Add Document" : $"Add {ComponentTitle}",

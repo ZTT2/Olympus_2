@@ -89,6 +89,18 @@
                     </MenuItem.Icon>
                 </MenuItem>
             </controls:PageHeader.MenuItems>
+            <controls:PageHeader.Scope>
+                <!-- S8 scope chip (RES-09): all sites, the sites you see, or one site; narrows the reference models in both views -->
+                <ComboBox AutomationProperties.Name="Site" MinWidth="{DynamicResource ComboMinWidth}"
+                          ItemsSource="{Binding Library.SiteOptions}" SelectedItem="{Binding Library.SelectedSite, Mode=TwoWay}"
+                          ToolTip.Tip="Show only the reference models of units at your sites, or at one site (retired units don't count)">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LibrarySiteOption">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
                 <!-- The tab's other categories to add to (the primary adds to the current one) -->
                 <Button x:Name="AddMenuButton" Classes="Secondary IconButton" IsVisible="{Binding HasAddChoices}"
@@ -139,12 +151,18 @@
             <views:ResourceLibraryView Grid.Row="1" IsVisible="{Binding IsLibraryView}" />
 
             <!-- ================= Simple: modality tabs, a table per category, a pushed detail pane ================= -->
-            <TabControl Grid.Row="1" Name="ModalityTabs" IsVisible="{Binding IsSimpleView}"
+            <TabControl Grid.Row="1" Name="ModalityTabs" Classes="Tabs" IsVisible="{Binding IsSimpleView}"
                         ItemsSource="{Binding Tabs}"
                         SelectedItem="{Binding SelectedTab}">
                 <TabControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ModalityResourcesViewModel">
-                        <TextBlock Text="{Binding Name}" />
+                        <!-- The modality and how many entries it holds (RES-10) -->
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Name}" />
+                            <Border Classes="TabCount">
+                                <TextBlock Text="{Binding EntryCount}" />
+                            </Border>
+                        </StackPanel>
                     </DataTemplate>
                 </TabControl.ItemTemplate>
 
@@ -199,15 +217,6 @@
                                               ToolTip.Tip="Show the reference models of one product line">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:LibraryFilterOption">
-                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Site"
-                                              ItemsSource="{Binding SiteOptions}" SelectedItem="{Binding SelectedSite, Mode=TwoWay}"
-                                              ToolTip.Tip="Show only the reference models of units at your sites, or at one site (retired units don't count)">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:LibrarySiteOption">
                                                 <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
@@ -395,53 +404,11 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <!-- Reference model: Basic Details, Performance Averages and, for CT, the default protocols -->
-                                        <TabControl Grid.Row="1" Classes="SubTabs" Margin="{DynamicResource StackGapSm}"
-                                                    IsVisible="{Binding IsModelsView}" SelectedIndex="{Binding DetailsTabIndex}">
-                                            <TabItem Header="Basic Details">
-                                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                    <StackPanel Margin="{DynamicResource SubTabBodyMargin}" Spacing="{DynamicResource SpaceXl}">
-                                                        <ItemsControl ItemsSource="{Binding Article.Sections, FallbackValue={x:Null}}">
-                                                            <ItemsControl.ItemsPanel>
-                                                                <ItemsPanelTemplate>
-                                                                    <StackPanel Spacing="{DynamicResource SpaceXl}" />
-                                                                </ItemsPanelTemplate>
-                                                            </ItemsControl.ItemsPanel>
-                                                        </ItemsControl>
-                                                        <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                                            <TextBlock Classes="GroupLabel" Text="LINKED UNITS" />
-                                                            <Rectangle Classes="HDivider" />
-                                                            <ItemsControl ItemsSource="{Binding Article.LinkedUnits, FallbackValue={x:Null}}" />
-                                                            <TextBlock Classes="Caption" Text="No unit uses this model yet."
-                                                                       IsVisible="{Binding !Article.HasLinkedUnits, FallbackValue=False}" />
-                                                        </StackPanel>
-                                                        <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                                            <TextBlock Classes="GroupLabel" Text="NOTES" />
-                                                            <Rectangle Classes="HDivider" />
-                                                            <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
-                                                                <TextBlock Classes="Body" TextWrapping="Wrap"
-                                                                           Text="{Binding Article.NotesOrPlaceholder, FallbackValue=''}" />
-                                                            </Border>
-                                                        </StackPanel>
-                                                    </StackPanel>
-                                                </ScrollViewer>
-                                            </TabItem>
-                                            <TabItem Header="Performance Averages">
-                                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                    <StackPanel>
-                                                        <controls:LoadErrorBanner DataContext="{Binding SelectedModelPerformance.Loading}" />
-                                                        <views:PerformanceAveragesView Margin="{DynamicResource SubTabBodyMargin}"
-                                                                                       DataContext="{Binding SelectedModelPerformance}" />
-                                                    </StackPanel>
-                                                </ScrollViewer>
-                                            </TabItem>
-                                            <TabItem Header="Default Manufacturer Protocols" IsVisible="{Binding IsCt}">
-                                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                                    <views:CtProtocolsView Margin="{DynamicResource SubTabBodyMargin}"
-                                                                           DataContext="{Binding SelectedModelProtocols}" />
-                                                </ScrollViewer>
-                                            </TabItem>
-                                        </TabControl>
+                                        <!-- Reference model: the same S6 tabs as the Library's reading view (RES-10) -->
+                                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsModelsView}"
+                                                      Margin="{DynamicResource StackGapSm}">
+                                            <views:ResourceModelTabs />
+                                        </ScrollViewer>
 
                                         <!-- Catalogue entry or document: its sections and notes / description -->
                                         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !IsModelsView}">

@@ -130,15 +130,6 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Site" ItemsSource="{Binding Library.SiteOptions}"
-                                  SelectedItem="{Binding Library.SelectedSite, Mode=TwoWay}"
-                                  ToolTip.Tip="Show only the reference models of units at your sites, or at one site (retired units don't count)">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:LibrarySiteOption">
-                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
                         <!-- RES-06: the models with an empty core field or an unconfirmed name, with how many there are -->
                         <ToggleButton Classes="ChoiceChip" HorizontalAlignment="Left" IsChecked="{Binding Library.NeedsSpecs, Mode=TwoWay}"
                                       Content="{Binding Library.NeedsSpecsCount, StringFormat='Needs specs {0}'}"
@@ -377,8 +368,8 @@
                             <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding CompletenessNote}" />
                         </StackPanel>
 
-                        <!-- Specifications / details -->
-                        <ItemsControl ItemsSource="{Binding Sections}">
+                        <!-- Details of a catalogue entry or document (a model's are in its tabs below) -->
+                        <ItemsControl ItemsSource="{Binding Sections}" IsVisible="{Binding !IsModel}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Spacing="{DynamicResource SpaceXl}" />
@@ -386,32 +377,14 @@
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
 
-                        <!-- Linked units (reference models) -->
-                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsModel}">
-                            <TextBlock Classes="GroupLabel" Text="LINKED UNITS" />
-                            <Rectangle Classes="HDivider" />
-                            <ItemsControl ItemsSource="{Binding LinkedUnits}" IsVisible="{Binding HasLinkedUnits}" />
-                            <TextBlock Classes="Caption" Text="{Binding NoLinkedUnitsText}" IsVisible="{Binding !HasLinkedUnits}" />
-                        </StackPanel>
-
-                        <!-- Performance averages and, for CT, the default protocols (reference models; worked out when opened) -->
-                        <Expander Header="Performance averages" IsVisible="{Binding IsModel}" HorizontalAlignment="Stretch"
-                                  IsExpanded="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.IsPerformanceShown, FallbackValue=False}">
-                            <StackPanel>
-                                <controls:LoadErrorBanner
-                                    DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.SelectedModelPerformance.Loading, FallbackValue={x:Null}}" />
-                                <views:PerformanceAveragesView
-                                    DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.SelectedModelPerformance, FallbackValue={x:Null}}" />
-                            </StackPanel>
-                        </Expander>
-                        <Expander Header="Default manufacturer protocols" HorizontalAlignment="Stretch"
-                                  IsVisible="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.SelectedModelProtocols, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
-                            <views:CtProtocolsView
-                                DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab.SelectedModelProtocols, FallbackValue={x:Null}}" />
-                        </Expander>
+                        <!-- A reference model's S6 tabs, the same as the Simple view's detail pane (RES-10) -->
+                        <Panel IsVisible="{Binding IsModel}">
+                            <views:ResourceModelTabs x:Name="ModelTabs"
+                                                     DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab}" />
+                        </Panel>
 
                         <!-- Notes (a document's description is its opening paragraph) -->
-                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowNotesSection}">
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsComponent}">
                             <TextBlock Classes="GroupLabel" Text="{Binding NotesHeader}" />
                             <Rectangle Classes="HDivider" />
                             <Border Classes="Callout">
