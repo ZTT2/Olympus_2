@@ -225,16 +225,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SRD-08 | 6 | Sim Rad | GPU-aware estimate and a visible job queue | M | todo | |  |
 | SRD-09 | 6 | Sim Rad | Acquire a series: one parameter swept over several studies | L | todo | |  |
 | SRD-10 | 6 | Sim Rad | Add to CBT from a study | M | todo | |  |
-| SWS-01 | 2 | Site Workspace | Edit in place with side sheets | L | todo | |  |
-| SWS-02 | 2 | Site Workspace | A complete unit page | L | todo | |  |
-| SWS-03 | 2 | Site Workspace | Tests run inside the hub | M | todo | |  |
-| SWS-04 | 2 | Site Workspace | One visit flow on the site | M | todo | |  |
-| SWS-05 | 2 | Site Workspace | Hand-off from every other page | M | todo | |  |
-| SWS-06 | 2 | Site Workspace | One row of tabs with QC and Visits | M | todo | |  |
-| SWS-07 | 2 | Site Workspace | Read only the tab on screen | M | todo | |  |
-| SWS-08 | 2 | Site Workspace | Virtualise the long lists | S | todo | |  |
-| SWS-09 | 2 | Site Workspace | Keep your place while editing | S | todo | |  |
-| SWS-10 | 2 | Site Workspace | A new site sets itself up | S | todo | |  |
+| SWS-01 | 2 | Site Workspace | Edit in place with side sheets | L | todo |  | Not started: needs SideSheet editors for site, unit, contact, document, follow-up, service call (see handoffs.md) |
+| SWS-02 | 2 | Site Workspace | A complete unit page | L | todo |  | Not started: host the EQM unit tabs by reference (see handoffs.md) |
+| SWS-03 | 2 | Site Workspace | Tests run inside the hub | M | doing | 809173da | Part: Start Test on Ctrl+T in the hub header; the testing dialog still opens over EQM (in-hub host and draft strip left) |
+| SWS-04 | 2 | Site Workspace | One visit flow on the site | M | doing | 809173da | Part: Start Visit (Ctrl+Shift+V) is the site primary and opens the survey (still over EQM); Visits tab = completed tests by day. Left: in-hub survey, Choose units step, skipped units |
+| SWS-05 | 2 | Site Workspace | Hand-off from every other page | M | done | 809173da | SiteWorkspaceRequest + SiteWorkspaceNavigator.Open(request), return chip; foundation-usage.md Hub hand-off. The hub details panes keep Open in Follow-ups/Dosimetry/Shielding until SWS-01 sheets replace them |
+| SWS-06 | 2 | Site Workspace | One row of tabs with QC and Visits | M | done | 809173da | One row, fixed order, scrolls sideways instead of a More tab; Attached Reports in Documents with a Unit column (no Site/Unit chip yet); Dose Reports tab named Dosimetry; QC tab left for the QC wave (no site-scoped QC view to host) |
+| SWS-07 | 2 | Site Workspace | Read only the tab on screen | M | doing | 809173da | Part: 150 ms selection pause, newest read wins, P4 sites/units read once and reused during tree moves. Left: per-tab lazy reads (LazyTab) and one query per kind for the whole site |
+| SWS-08 | 2 | Site Workspace | Virtualise the long lists | S | doing | 809173da | Part: 200 ms tree filter pause (tree and row lists are ListBoxes, already virtualising). Left: drop Grid.IsSharedSizeScope for a fixed row-action column; floor plan ItemsRepeater |
+| SWS-09 | 2 | Site Workspace | Keep your place while editing | S | done | 809173da | Tree never hides; Ctrl+B folds it to a rail of site initials with state dots, kept per account. Side sheet floating over the list comes with SWS-01 |
+| SWS-10 | 2 | Site Workspace | A new site sets itself up | S | done | f8e1742b | Setup card on a site with no units; skeleton while the first record loads. Empty tabs keep their one-line hint (no action buttons yet) |
 | TEQ-01 | 3 | Test Equipment | S1 page header with one primary | S | todo | |  |
 | TEQ-02 | 3 | Test Equipment | Calibration status chips replace the summary line and the Show retired box | S | todo | |  |
 | TEQ-03 | 3 | Test Equipment | Enter opens, F2 edits | S | todo | |  |
