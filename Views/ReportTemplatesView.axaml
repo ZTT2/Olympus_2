@@ -116,8 +116,9 @@
 
                             <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
                                 <!-- The canvas bar (RPT-07): the sample data as one select, the view of the paper (Pages, Spread, Client and
-                                     internal), the Redline toggle, Add page, then the zoom at the right end (RPT-06: zoom out, %, zoom in). -->
-                                <Grid x:Name="CanvasToolbar" Grid.Row="0" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                     internal), the Redline toggle, Add page, then the viewer tools at the right end in the order of the
+                                     shared viewer toolbar (RPT-06): the page count, zoom out, %, zoom in, Fit Width. -->
+                                <Grid x:Name="CanvasToolbar" Grid.Row="0" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <ComboBox x:Name="SamplePicker" Grid.Column="0" ItemsSource="{Binding SampleChoices}" SelectedItem="{Binding SelectedSample}"
                                               AutomationProperties.Name="Sample data" MinWidth="220" VerticalAlignment="Center"
                                               ToolTip.Tip="The sample test the page is drawn with: which modality and which scenario">
@@ -144,7 +145,9 @@
                                             ToolTip.Tip="Add a page: a Page Break at the end of the body">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="FilePlus" /><TextBlock Text="Add page" /></StackPanel>
                                     </Button>
-                                    <StackPanel x:Name="CanvasZoomBar" Grid.Column="5" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CanvasPageCount" Grid.Column="5" Classes="Body" VerticalAlignment="Center" Text="{Binding PageCountText}"
+                                               ToolTip.Tip="The sheets of the body; a Page Break starts the next one" />
+                                    <StackPanel x:Name="CanvasZoomBar" Grid.Column="6" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <Button x:Name="CanvasZoomOutButton" Classes="Ghost IconButton" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)"
                                                 AutomationProperties.Name="Zoom out" Command="{Binding ZoomCanvasOutCommand}">
                                             <LucideIcon Kind="ZoomOut" />
@@ -156,6 +159,10 @@
                                         <Button x:Name="CanvasZoomInButton" Classes="Ghost IconButton" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)"
                                                 AutomationProperties.Name="Zoom in" Command="{Binding ZoomCanvasInCommand}">
                                             <LucideIcon Kind="ZoomIn" />
+                                        </Button>
+                                        <Button x:Name="CanvasFitWidthButton" Classes="Ghost" ToolTip.Tip="Zoom so a sheet fills the width of the canvas"
+                                                Command="{Binding FitCanvasWidthCommand}" CommandParameter="{Binding #DesignCanvas.Bounds.Width}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="MoveHorizontal" /><TextBlock Text="Fit Width" /></StackPanel>
                                         </Button>
                                     </StackPanel>
                                 </Grid>
@@ -188,7 +195,15 @@
                     </TabItem>
 
                     <!-- Preview: the rendered report, large -->
-                    <TabItem x:Name="PreviewTab" Header="Preview">
+                    <TabItem x:Name="PreviewTab">
+                        <!-- RPT-05: a Warn pill while the draft has changed since the preview on screen was made; F5 renders it again -->
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Text="Preview" VerticalAlignment="Center" />
+                                <controls:StatusPill x:Name="PreviewOutOfDate" Tone="Warn" Text="Out of date" IsVisible="{Binding Preview.IsOutOfDate}"
+                                                     ToolTip.Tip="The draft has changed since this preview was made. Press F5 to render it again." />
+                            </StackPanel>
+                        </TabItem.Header>
                         <Border Margin="{DynamicResource SectionBodyPadding}">
                             <views:ReportPreviewPane x:Name="PreviewPane" DataContext="{Binding Preview}" />
                         </Border>

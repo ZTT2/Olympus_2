@@ -19,6 +19,11 @@ public partial class ReportPreviewPane : UserControl
         PreviewScroll.AddHandler(PointerWheelChangedEvent, OnPreviewWheel, RoutingStrategies.Tunnel, handledEventsToo: true);
         // Holding the middle mouse button and dragging moves a zoomed page about.
         Controls.MiddleDragPan.Attach(PreviewScroll);
+        // The toolbar's Fit Width fills the page area: the preview is told its width whenever it changes.
+        PreviewScroll.SizeChanged += (_, e) =>
+        {
+            if (DataContext is ReportPreviewViewModel preview) preview.ViewportWidth = e.NewSize.Width;
+        };
     }
 
     private void OnPreviewWheel(object? sender, PointerWheelEventArgs e)

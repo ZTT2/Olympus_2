@@ -58,7 +58,8 @@ The **Design** tab has three columns:
   sample data. The bar above it has the **Sample** select (which modality's sample test and which
   case: Typical, All pass, Nothing recorded or Long text), the view (**Pages**, **Spread** for every
   page side by side, or **Client and internal** for the two copies side by side), **Redline** (the
-  margins and each block's size in points), **Add page** and the zoom. Click a block on the page to
+  margins and each block's size in points), **Add page**, the page count and the zoom with **Fit
+  Width**. Click a block on the page to
   select it: it is outlined, and its properties show at the right.
 - **Properties** (right): **Duplicate** and **Remove** for the selected block, then its
   properties. With nothing selected it shows the page settings (size, orientation, margins, font,
@@ -90,23 +91,44 @@ saves by itself every two minutes and when you leave it.
 
 ## Zoom
 
-On the **Design** tab, the zoom buttons at the right end of the bar above the page make the sheets
-smaller or larger (50 % to 200 %). On the **Preview** tab, the zoom buttons beside the page buttons do the
-same for the page (25 % to 300 %). Holding **Ctrl** and turning the mouse wheel over the canvas or
-the page zooms too. On the **Preview** tab, hold the middle mouse button and drag to pan a zoomed page. The percentage button goes back to 100 %. The zoom stays as you set it while
-you move between template versions.
+The **Design** bar and the **Preview** tab end with the same tools, in the same order: the pages,
+then zoom out, the percentage, zoom in and **Fit Width**.
+
+- On the **Design** tab, the bar shows how many pages the body has (a Page Break starts the next
+  one). The zoom makes the sheets smaller or larger (50 % to 200 %). **Fit Width** zooms so one
+  sheet fills the width of the canvas.
+- On the **Preview** tab, the toolbar is at the top right of the page: **Page** with a box you can
+  type a page number into (press **Enter** to go there), "of N", the up and down page buttons,
+  then the zoom (25 % to 300 %) and **Fit Width**. It is the same toolbar as the Resources document
+  viewer.
+
+Holding **Ctrl** and turning the mouse wheel over the canvas or the page zooms too. On the
+**Preview** tab, hold the middle mouse button and drag to pan a zoomed page. The percentage button
+goes back to 100 %. The zoom stays as you set it while you move between template versions.
 
 ## Preview, page markers and the client copy
 
-Choose a test session in the Preview pane (only Complete test sessions of the template's modality,
-newest first) and click **Refresh Preview**. The PDF is made the way a real report is. The
-**Client Copy** tick, on by default, leaves out the blocks marked Internal; untick it to see the
-internal copy.
+Choose a test session in the Preview pane and click **Refresh Preview** (or press **F5**). The
+picker lists the Complete test sessions of the template's modality, newest first; the chip beside
+**Test session** names that modality (**All modalities** for a template of scope Any). Type in the
+search box beside the picker to narrow the list by site, unit or date, for example "north ct 2026-11".
+The session you previewed last is listed first, and a template version you open next starts on it.
+While the list is read, a grey placeholder row shows in its place.
+
+The PDF is made the way a real report is. The **Client Copy** tick, on by default, leaves out the
+blocks marked Internal; untick it to see the internal copy. The work is done in the background, so
+the designer stays usable on a big test session. While a new preview is made, the last one stays on
+screen, faded.
+
+Above the page, the preview names its test session, for example "North Valley Hospital · CT 1 ·
+2026-11-18". **Open in Site Workspace** opens that test on the site's **Tests** tab; **Back to
+Report Templates** there brings you back.
 
 After a refresh, the canvas shows **Page 2**, **Page 3** and so on above the first block of each
 page, and "continues on page 3" on a block that runs over a page break. These page markers turn
-grey as soon as you change the draft; click **Refresh Preview** again to make them current. A
-block that is hidden by its condition, or left out of a client copy, has no marker.
+grey as soon as you change the draft, and the **Preview** tab shows an **Out of date** pill; press
+**F5** (or click **Refresh Preview**) to make them current. A block that is hidden by its condition,
+or left out of a client copy, has no marker.
 
 If the preview cannot be made, the Preview pane shows the reason. A block that fails to draw
 appears as a visible box in the PDF; it never stops the report.

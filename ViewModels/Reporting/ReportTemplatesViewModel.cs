@@ -160,6 +160,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         {
             created.CanvasZoom = _canvasZoom;
             created.Preview.Zoom = _previewZoom;
+            created.Preview.LastUsedSessionId = _lastPreviewSession;
         }
         Designer = created;
     }
@@ -180,6 +181,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
 
     private double _canvasZoom = SheetZoom.Default;
     private double _previewZoom = 100;
+    private int? _lastPreviewSession;
 
     /// <summary>Stops the open designer's autosave and preview work and clears it.</summary>
     private void CloseDesigner()
@@ -190,6 +192,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
             // The zooms are the reader's choice for the page, not for one template version: the next designer opens with them.
             _canvasZoom = gone.CanvasZoom;
             _previewZoom = gone.Preview.Zoom;
+            _lastPreviewSession = gone.Preview.LastUsedSessionId ?? _lastPreviewSession;
         }
         Designer = null;
         gone?.Stop();

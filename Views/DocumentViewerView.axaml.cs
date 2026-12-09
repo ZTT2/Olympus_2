@@ -46,6 +46,7 @@ public partial class DocumentViewerView : UserControl
         DocumentScroll.AddHandler(PointerWheelChangedEvent, OnDocumentWheel, RoutingStrategies.Tunnel, handledEventsToo: true);
         // Holding the middle mouse button and dragging moves a zoomed page about.
         Controls.MiddleDragPan.Attach(DocumentScroll);
+        DocumentScroll.SizeChanged += OnDocumentAreaSizeChanged;
     }
 
     private async void OnDocumentWheel(object? sender, PointerWheelEventArgs e)
@@ -97,12 +98,10 @@ public partial class DocumentViewerView : UserControl
         DocumentArea.MaxHeight = height;
     }
 
-    /// <summary>The toolbar's Fit Width (RES-07): the zoom at which the page fills the width of the document area.</summary>
-    private void OnFitWidthClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    /// <summary>The toolbar's Fit Width (RES-07) fills the document area: the viewer is told its width whenever it changes.</summary>
+    private void OnDocumentAreaSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        if (_viewModel is not { } viewer || DocumentScroll.Bounds.Width <= 0) return;
-        var fits = (DocumentScroll.Bounds.Width - PageSideMargins) / PageWidth * 100;
-        viewer.Zoom = Math.Clamp(Math.Floor(fits), DocumentViewerViewModel.MinZoom, DocumentViewerViewModel.MaxZoom);
+        if (_viewModel is not null) _viewModel.ViewportWidth = e.NewSize.Width;
     }
 
     /// <summary>Once, when a PDF first shows: the largest zoom step up to 150 % at which the page still fits the width of the document area.</summary>
@@ -139,7 +138,11 @@ public partial class DocumentViewerView : UserControl
         base.OnDataContextChanged(e);
         if (_viewModel is not null) _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _viewModel = DataContext as DocumentViewerViewModel;
-        if (_viewModel is not null) _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.ViewportWidth = DocumentScroll?.Bounds.Width ?? 0;
+        }
         ShowWordDocument();
     }
 

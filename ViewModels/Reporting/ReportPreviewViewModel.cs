@@ -25,7 +25,9 @@ namespace Olympus_2.ViewModels;
 /// <param name="SessionId">The id of the test session.</param>
 /// <param name="Label">The text shown in the picker: site, unit and date, separated by " · ".</param>
 /// <param name="Date">The date of the test session (the picker lists the newest first).</param>
-public sealed record PreviewSessionChoice(int SessionId, string Label, DateTime Date);
+/// <param name="SiteId">The site of the session's unit, for Open in Site Workspace; null when the unit has no site.</param>
+/// <param name="UnitId">The unit of the session, for Open in Site Workspace; null when not known.</param>
+public sealed record PreviewSessionChoice(int SessionId, string Label, DateTime Date, int? SiteId = null, int? UnitId = null);
 
 /// <summary>
 /// The steps of a preview that tests can replace, so a test does not need a database or a real PDF for every case. A null member means
@@ -34,10 +36,16 @@ public sealed record PreviewSessionChoice(int SessionId, string Label, DateTime 
 /// </summary>
 public sealed record ReportPreviewSeams
 {
-    /// <summary>Lists the Complete test sessions of a template scope (a modality, or "Any"), in any order.</summary>
+    /// <summary>
+    /// Lists the Complete test sessions of a template scope (a modality, or "Any"), in any order. A replacement runs where it is
+    /// called (so a test sees the list at once); the real step reads the database on the thread pool (RPT-04).
+    /// </summary>
     public Func<string, IReadOnlyList<PreviewSessionChoice>>? ListSessions { get; init; }
 
-    /// <summary>Builds the report context of a test session for a layout (called on the UI thread).</summary>
+    /// <summary>
+    /// Builds the report context of a test session for a layout (called on the UI thread). The real step does its reads on the
+    /// thread pool and typesets only the formula pictures on the UI thread (<see cref="ReportContextBuilder.CreateInBackgroundAsync"/>).
+    /// </summary>
     public Func<PreviewSessionChoice, ReportLayout, CancellationToken, Task<ReportContext>>? BuildContext { get; init; }
 
     /// <summary>Renders a layout to PDF bytes (called off the UI thread by the view model's default; a replacement may do as it likes).</summary>
@@ -52,19 +60,21 @@ public sealed record ReportPreviewSeams
 
 /// <summary>
 /// The Preview pane of the report designer: Refresh Preview renders the real PDF of the open template draft for the chosen Complete test
-/// session (a client copy by default) and shows it in the document viewer. The report context is built on the UI thread, the render runs
-/// on the thread pool, and a <see cref="LatestOnly{T}"/> makes sure a slow render never replaces a newer one. It also gives the canvas
-/// the page map of the last render (the page-break markers) and the sample facts of the chosen test session (the block summaries).
-/// A preview that fails shows its message in <see cref="Error"/>; nothing here throws to the UI. It holds no Avalonia control type.
+/// session (a client copy by default) and shows it in the document viewer. The test sessions are listed and the report context is built
+/// on the thread pool (RPT-04, RPT-05; only formula pictures are typeset on the UI thread), the render runs there too, and a
+/// <see cref="LatestOnly{T}"/> makes sure a slow render never replaces a newer one. It also gives the canvas the page map of the last
+/// render (the page-break markers) and the sample facts of the chosen test session (the block summaries). A preview that fails shows its
+/// message in <see cref="Error"/>; nothing here throws to the UI. It holds no Avalonia control type. The session picker's search, the last
+/// used session and the hand-off to the Site Workspace are in ReportPreviewViewModel.Sessions.cs.
 /// </summary>
-public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
+public sealed partial class ReportPreviewViewModel : ViewModelBase, IDisposable
 {
     private const int MaxSessions = 200;
     private const string PreviewFolder = "ReportPreview";
 
     private readonly ILayoutHost _host;
     private readonly string _scope;
-    private readonly Func<string, IReadOnlyList<PreviewSessionChoice>> _listSessions;
+    private readonly Func<string, Task<IReadOnlyList<PreviewSessionChoice>>> _listSessions;
     private readonly Func<PreviewSessionChoice, ReportLayout, CancellationToken, Task<ReportContext>> _buildContext;
     private readonly Func<ReportLayout, ReportContext, RenderOptions, CancellationToken, Task<byte[]>> _render;
     private readonly Func<byte[], IReadOnlyList<string>> _pageTexts;
@@ -74,6 +84,7 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     private bool _disposed;
     private DocumentViewerViewModel? _viewer;
     private double _zoom = 100;
+    private double _viewportWidth;
     private PageMap? _pageMap;
     private SampleFacts? _facts;
     private string? _previewPdf;
@@ -94,7 +105,9 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     {
         _host = host;
         _scope = scope.TextOr("Any");
-        _listSessions = seams?.ListSessions ?? ListCompleteSessions;
+        _listSessions = seams?.ListSessions is { } list
+            ? s => Task.FromResult(list(s))
+            : s => Task.Run(() => ListCompleteSessions(s));
         _buildContext = seams?.BuildContext ?? BuildContextFor;
         _render = seams?.Render ?? ((layout, context, options, ct) => Task.Run(() => ReportRenderer.Render(layout, context, options), ct));
         _pageTexts = seams?.PageTexts ?? PdfText.PageTexts;
@@ -114,8 +127,11 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
         get => _selectedSession;
         set
         {
+            // While the search replaces the picker's list, the picker clears its choice for a moment: keep the chosen session.
+            if (value is null && _replacingSessions) return;
             if (!SetProperty(ref _selectedSession, value)) return;
             RefreshPreviewCommand.NotifyCanExecuteChanged();
+            OnSessionChosen();
             FactsTask = LoadFactsAsync(value);
         }
     }
@@ -184,6 +200,17 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>The width of the pane's page area (the pane sets it); the toolbar's Fit Width fills it, in this preview and the next.</summary>
+    public double ViewportWidth
+    {
+        get => _viewportWidth;
+        set
+        {
+            _viewportWidth = value;
+            if (_viewer is not null) _viewer.ViewportWidth = value;
+        }
+    }
+
     /// <summary>Which page each top-level body block starts on in the last preview (the page-break markers); null before the first preview.</summary>
     public PageMap? PageMap
     {
@@ -208,24 +235,30 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     /// <summary>The facts load started by the last choice of a test session (completed when none has started).</summary>
     public Task FactsTask { get; private set; } = Task.CompletedTask;
 
-    /// <summary>Lists the test sessions again, keeping the chosen one when it is still listed, otherwise choosing the newest.</summary>
-    public void ReloadSessions()
+    /// <summary>
+    /// Lists the test sessions again (the database is read on the thread pool; <see cref="SessionsTask"/> completes when the list is in),
+    /// keeping the chosen one when it is still listed, otherwise choosing the last used one, otherwise the newest.
+    /// </summary>
+    public void ReloadSessions() => SessionsTask = ReloadSessionsAsync();
+
+    private async Task ReloadSessionsAsync()
     {
+        IsLoadingSessions = true;
         IReadOnlyList<PreviewSessionChoice> found = Array.Empty<PreviewSessionChoice>();
-        var problem = Attempt(() => found = _listSessions(_scope), "The test sessions could not be listed.");
+        var problem = await AttemptAsync(async () => found = await _listSessions(_scope), "The test sessions could not be listed.");
+        if (_disposed) return;
+        IsLoadingSessions = false;
         if (problem is not null)
         {
             found = Array.Empty<PreviewSessionChoice>();
             Error = problem;
         }
 
-        var keep = SelectedSession?.SessionId;
-        Sessions.ReplaceAll(found.OrderByDescending(s => s.Date).ThenByDescending(s => s.SessionId).Take(MaxSessions));
-        SelectedSession = Sessions.FirstOrDefault(s => s.SessionId == keep) ?? Sessions.FirstOrDefault();
+        TakeSessions(found.OrderByDescending(s => s.Date).ThenByDescending(s => s.SessionId).Take(MaxSessions));
     }
 
     /// <summary>
-    /// Makes the preview: builds the context (UI thread), renders on the thread pool with the client copy choice and the page-break anchors,
+    /// Makes the preview: builds the context (reads on the thread pool), renders on the thread pool with the client copy choice and the page-break anchors,
     /// reads the page map and facts, and shows the PDF. When another refresh starts meanwhile, this one's result is dropped.
     /// </summary>
     public async Task RefreshAsync()
@@ -280,10 +313,16 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
         PageMap = outcome.Map;
         Facts = outcome.Facts ?? Facts;
         MarkersStale = !ReferenceEquals(_host.Layout, outcome.Layout);
+        IsOutOfDate = MarkersStale;
+        LastUsedSessionId = choice.SessionId;
 
         if (oldViewer is not null) _zoom = oldViewer.Zoom;
         var viewer = CreateViewerSafely(outcome.Path);
-        if (viewer is not null) viewer.Zoom = _zoom;
+        if (viewer is not null)
+        {
+            viewer.Zoom = _zoom;
+            viewer.ViewportWidth = _viewportWidth;
+        }
         Viewer = viewer;
         if (viewer is not null) _ = viewer.LoadAsync();
 
@@ -310,7 +349,9 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ILayoutHost.Layout) or null or "" && PageMap is not null) MarkersStale = true;
+        if (e.PropertyName is not (nameof(ILayoutHost.Layout) or null or "")) return;
+        if (PageMap is not null) MarkersStale = true;
+        if (PreviewPdf is not null) IsOutOfDate = true;
     }
 
     private async Task LoadFactsAsync(PreviewSessionChoice? choice)
@@ -429,7 +470,7 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
     {
         var any = string.Equals(scope, "Any", StringComparison.OrdinalIgnoreCase);
         var sql = """
-                  SELECT s.ID, s.TestDate, st.SiteName, u.Make, u.Model, u.Modality
+                  SELECT s.ID, s.TestDate, st.SiteName, u.Make, u.Model, u.Modality, st.ID, u.ID
                   FROM TestSessions s
                   JOIN Units u ON u.ID = s.UnitID
                   LEFT JOIN Sites st ON st.ID = CAST(u.SiteID AS INTEGER)
@@ -447,16 +488,21 @@ public sealed class ReportPreviewViewModel : ViewModelBase, IDisposable
         var unit = new Units { Make = r.Str(3), Model = r.Str(4), Modality = r.Str(5) };
         var site = string.IsNullOrWhiteSpace(r.Str(2)) ? "No site" : r.Str(2)!;
         return new PreviewSessionChoice(r.Int(0) ?? 0,
-            $"{site} · {ExportService.UnitLabel(unit)} · {date.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}", date);
+            $"{site} · {ExportService.UnitLabel(unit)} · {date.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture)}", date,
+            SiteId: r.Int(6), UnitId: r.Int(7));
     }
 
     private static async Task<ReportContext> BuildContextFor(PreviewSessionChoice choice, ReportLayout layout, CancellationToken ct)
     {
-        var session = TestManager.GetSession(choice.SessionId)
-                      ?? throw new InvalidOperationException("The test session could not be found.");
-        var unit = EquipmentManager.GetUnit(session.UnitId)
-                   ?? throw new InvalidOperationException("The unit of the test session could not be found.");
-        var site = unit.SiteID is { } siteId ? EquipmentManager.GetSite(siteId) : null;
-        return await ReportContextBuilder.CreateAsync(site ?? new Sites(), unit, session, layout, ct);
+        var (site, unit, session) = await Task.Run(() =>
+        {
+            var found = TestManager.GetSession(choice.SessionId)
+                        ?? throw new InvalidOperationException("The test session could not be found.");
+            var itsUnit = EquipmentManager.GetUnit(found.UnitId)
+                          ?? throw new InvalidOperationException("The unit of the test session could not be found.");
+            var itsSite = itsUnit.SiteID is { } siteId ? EquipmentManager.GetSite(siteId) : null;
+            return (itsSite, itsUnit, found);
+        }, ct);
+        return await ReportContextBuilder.CreateInBackgroundAsync(site ?? new Sites(), unit, session, layout, ct);
     }
 }

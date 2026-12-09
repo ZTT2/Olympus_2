@@ -38,7 +38,24 @@ public static class ReportContextBuilder
     /// always, and the previous test session, key images, follow-ups, chart history and bitmaps only when a block of
     /// <paramref name="layout"/> needs them. Call it on the UI thread.
     /// </summary>
-    public static async Task<ReportContext> CreateAsync(Sites site, Units unit, TestSession session, ReportLayout layout, CancellationToken ct)
+    public static Task<ReportContext> CreateAsync(Sites site, Units unit, TestSession session, ReportLayout layout, CancellationToken ct) =>
+        BuildAsync(site, unit, session, layout, typesetFormulas: true, ct);
+
+    /// <summary>
+    /// Builds the same context as <see cref="CreateAsync"/>, but does the database reads, charts and key images on the thread pool
+    /// so a big test session does not hold up the window (RPT-05). Only the formula pictures are typeset back on the calling thread,
+    /// which must be the UI thread (they need Avalonia's <c>RenderTargetBitmap</c>).
+    /// </summary>
+    public static async Task<ReportContext> CreateInBackgroundAsync(Sites site, Units unit, TestSession session, ReportLayout layout, CancellationToken ct)
+    {
+        var context = await Task.Run(() => BuildAsync(site, unit, session, layout, typesetFormulas: false, ct), ct);
+        ct.ThrowIfCancellationRequested();
+        if (context.Suite is null || context.Bitmaps is not Dictionary<string, byte[]> bitmaps) return context;
+        PrepareFormulas(AllBlocks(layout), context.Session, context.Suite, bitmaps);
+        return context;
+    }
+
+    private static async Task<ReportContext> BuildAsync(Sites site, Units unit, TestSession session, ReportLayout layout, bool typesetFormulas, CancellationToken ct)
     {
         // Every block, counter and token reads the rows that count: not those kept for tests the session's formula rules leave out (WP-69).
         session = session.Counted();
@@ -80,7 +97,7 @@ public static class ReportContextBuilder
         if (charts.Count > 0)
             PrepareCharts(charts, unit, session, suite, layout, history, bitmaps);
 
-        if (suite is not null)
+        if (suite is not null && typesetFormulas)
             PrepareFormulas(blocks, session, suite, bitmaps);
 
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<ReportPageTable>>> pages =

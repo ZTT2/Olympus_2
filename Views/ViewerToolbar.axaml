@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:DataType="vm:DocumentViewerViewModel"
+             x:Class="Olympus_2.Views.ViewerToolbar">
+
+    <!-- One viewer toolbar (RES-07, RPT-06), shared by the Resources document viewer and the report designer's Preview tab:
+         page n of N (type a number, Enter), then zoom out, %, zoom in and Fit Width. The host sets the viewer's ViewportWidth,
+         which Fit Width fills. -->
+    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}">
+        <StackPanel x:Name="PageTools" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasPages}">
+            <Button x:Name="PreviousPageButton" Classes="Secondary IconButton" ToolTip.Tip="Previous page" AutomationProperties.Name="Previous page"
+                    Command="{Binding PreviousPageCommand}">
+                <LucideIcon Kind="ChevronUp" />
+            </Button>
+            <TextBlock Classes="Body" VerticalAlignment="Center" Text="Page" />
+            <TextBox x:Name="PageBox" MinWidth="{DynamicResource ViewerPageBoxWidth}" HorizontalContentAlignment="Center"
+                     VerticalContentAlignment="Center" AutomationProperties.Name="Page number"
+                     ToolTip.Tip="Type a page number and press Enter" Text="{Binding PageEntry, Mode=TwoWay}">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding GoToEnteredPageCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+            <TextBlock x:Name="PageCountText" Classes="Body" VerticalAlignment="Center" Text="{Binding PageCountText}" />
+            <Button x:Name="NextPageButton" Classes="Secondary IconButton" ToolTip.Tip="Next page" AutomationProperties.Name="Next page"
+                    Command="{Binding NextPageCommand}">
+                <LucideIcon Kind="ChevronDown" />
+            </Button>
+            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding ReadyText}"
+                       ToolTip.Tip="These pages are rendered already and show at once" />
+        </StackPanel>
+
+        <StackPanel x:Name="ZoomTools" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowContent}">
+            <Button x:Name="ZoomOutButton" Classes="Secondary IconButton" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)" AutomationProperties.Name="Zoom out"
+                    Command="{Binding ZoomOutCommand}">
+                <LucideIcon Kind="ZoomOut" />
+            </Button>
+            <Button x:Name="ZoomResetButton" Classes="Ghost" ToolTip.Tip="Reset to 100 %" Command="{Binding ResetZoomCommand}">
+                <TextBlock Text="{Binding ZoomText}" />
+            </Button>
+            <Button x:Name="ZoomInButton" Classes="Secondary IconButton" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)" AutomationProperties.Name="Zoom in"
+                    Command="{Binding ZoomInCommand}">
+                <LucideIcon Kind="ZoomIn" />
+            </Button>
+            <Button x:Name="FitWidthButton" Classes="Secondary" ToolTip.Tip="Zoom so the page fills the width" Command="{Binding FitWidthCommand}"
+                    IsVisible="{Binding IsPdf}">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="MoveHorizontal" />
+                    <TextBlock Text="Fit Width" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
