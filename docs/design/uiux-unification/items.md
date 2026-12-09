@@ -45,16 +45,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | BRD-08 | 4 | Boards | Instant card moves with Undo | M | todo | |  |
 | BRD-09 | 4 | Boards | One card anatomy and loading skeletons | S | todo | |  |
 | BRD-10 | 4 | Boards | Two-week planning lane instead of the week strip | M | todo | |  |
-| CBT-01 | 6 | CBT | Header in the shared order, with a key for Add | S | todo | |  |
-| CBT-02 | 6 | CBT | One filter bar instead of three panels | S | todo | |  |
-| CBT-03 | 6 | CBT | Browse as a rail beside the page | M | todo | |  |
-| CBT-04 | 6 | CBT | Search that waits for typing to stop and keeps an index | S | todo | |  |
-| CBT-05 | 6 | CBT | Draw pictures and Typst pages when they come into view | M | todo | |  |
-| CBT-06 | 6 | CBT | Edit in a side sheet that keeps the page in view | M | todo | |  |
-| CBT-07 | 6 | CBT | Row actions on hover, one selection model, keys | S | todo | |  |
-| CBT-08 | 6 | CBT | Kind and availability as pills with words | S | todo | |  |
-| CBT-09 | 6 | CBT | Done marks and progress for trainees | M | todo | |  |
-| CBT-10 | 6 | CBT | Exercise items that open Sim Rad and Sim Med | M | todo | |  |
+| CBT-01 | 6 | CBT | Header in the shared order, with a key for Add | S | done | 9d81f062 | PageHeader: ⋯ (Edit Section, Delete Section, Reload F5) then Add last; Add opens the menu of kinds (click or Ctrl+N) instead of a split button (PageHeader has no split primary) |
+| CBT-02 | 6 | CBT | One filter bar instead of three panels | S | done | 9d81f062 | FilterBar: search (Ctrl+F), This section toggle chip, Kind choice chip (a kind alone lists that kind), Page/Cards switch; Recently viewed = chips on the start page; the Add to this page bar dropped (header Add covers it) |
+| CBT-03 | 6 | CBT | Browse as a rail beside the page | M | done | 9d81f062 | Browse rail with content counts, closes to a strip with the two library buttons (kept for the session); current page = the tree selection |
+| CBT-04 | 6 | CBT | Search that waits for typing to stop and keeps an index | S | done | 9d81f062 | FilterBarState delay (200 ms, the shared P6 value) + plain-text index built off the UI thread per load/sync; search itself stays in-memory and synchronous (fast with the index), so no Searching… state; no match highlighting |
+| CBT-05 | 6 | CBT | Draw pictures and Typst pages when they come into view | M | done | 4f0f3f43 | Pictures and Typst load within one screen of view (skeleton meanwhile), Typst pages cached for the session; virtualising panel not added (blocks have no measured heights yet) |
+| CBT-06 | 6 | CBT | Edit in a side sheet that keeps the page in view | M | done | 4f0f3f43 | SideSheet (wide for text, 60 % of the page), edited row selected, Save Ctrl+S, Esc asks if dirty; left: Source/Preview as S6 tabs (the Edit Source toggle stays) and the dashed New text lands here line |
+| CBT-07 | 6 | CBT | Row actions on hover, one selection model, keys | S | done | 9d81f062 | Selected in both views; actions (Edit, ⋯ with Add Addendum, Move Up/Down, Delete) on hover or selection; Enter/F2/Delete in the view tunnel handler, Alt+Shift+Up/Down and Ctrl+Shift+A key bindings |
+| CBT-08 | 6 | CBT | Kind and availability as pills with words | S | done | 9d81f062 | Neutral kind pill with icon and word (Text · Typst, File · PDF) + Warn Not on this computer yet on Page rows, Cards rows and addenda; durations/page counts not shown (not stored) |
+| CBT-09 | 6 | CBT | Done marks and progress for trainees | M | todo | | Left: needs a synced per-account table (SyncSchema 30) and a product call on New and video 90 %; see handoffs.md |
+| CBT-10 | 6 | CBT | Exercise items that open Sim Rad and Sim Med | M | todo | | Left: new Exercise kind pairs with SRD-10 and SMD-09 (other pages); see handoffs.md |
 | CDB-01 | 7 | Client Dashboard | "My site" page header with one primary action | S | todo | |  |
 | CDB-02 | 7 | Client Dashboard | "Waiting on you" list at the top | M | todo | |  |
 | CDB-03 | 7 | Client Dashboard | Tiles become S2 filter chips | S | todo | |  |
