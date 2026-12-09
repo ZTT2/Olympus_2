@@ -11,7 +11,7 @@ The page is in the sidebar group RADIATION SAFETY and is shown to Administrator 
 1. Open **Dosimetry** and choose a site in the **Choose a site** drop-down. Reports are filed by site. The information button beside the title explains this.
 2. The line in the header says how many reports are shown ("n shown").
 3. Type in **Filter by MRN, name or exam** to narrow the list. The list is grouped by exam type and exam date, with the columns **Patient**, **Result** and **Physicist**. If nothing matches, click **Clear Filter**. The reload button (F5) reloads the list.
-4. The page keeps your place: go to another page and come back, and the site, filter, tile and selected report are as you left them. The list is read again when you come back, so reports added elsewhere meanwhile are there.
+4. The page keeps your place: go to another page and come back, and the site, filter, tile and selected report are as you left them. The list is read again when you come back, so reports added elsewhere meanwhile are there. Beside the report count, a small note says how fresh the list is: **Updating…** while it is read again, then **Updated just now** (later **Updated 5 min ago**).
 5. Select a row to read it in the panel on the right. It shows the **Patient**, **MRN**, **Date of birth**, **Exam date**, **Result**, **Exam type**, **Method**, **Site**, **Units** and **Physicist**, then **RESULTS**, **VALUES USED**, **CALCULATION** and **NOTES**.
 
 ## Add a report

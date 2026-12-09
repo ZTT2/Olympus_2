@@ -16,8 +16,8 @@ namespace Olympus_2.Services;
 /// </summary>
 public sealed class PendingDeletes
 {
-    /// <summary>How long the Undo toast offers to take a delete back.</summary>
-    public static readonly TimeSpan UndoWindow = TimeSpan.FromSeconds(10);
+    /// <summary>How long the Undo toast offers to take a delete back (the feedback kit's <see cref="UndoOffers.UndoWindow"/>).</summary>
+    public static TimeSpan UndoWindow => UndoOffers.UndoWindow;
 
     private readonly Func<DateTime> _clock;
     private readonly bool _tick;
@@ -35,12 +35,6 @@ public sealed class PendingDeletes
 
     /// <summary>The app's pending deletes.</summary>
     public static PendingDeletes Current { get; set; } = new(() => DateTime.UtcNow, tick: true);
-
-    /// <summary>
-    /// Shows the "Deleted &lt;name&gt; · Undo" toast for a scheduled delete; set by the main window (the newest one), so the
-    /// toast outlives the page. Its second argument is the Undo (false when it came too late). Null (a test, no window): no toast.
-    /// </summary>
-    public static Action<PendingDelete, Func<bool>>? UndoToast { get; set; }
 
     /// <summary>How many deletes are waiting.</summary>
     public int Count
@@ -76,7 +70,7 @@ public sealed class PendingDeletes
             _timer.Start();
         }
 
-        UndoToast?.Invoke(entry, () => Undo(entry));
+        UndoOffers.Offer(new PendingDeleteUndo(this, entry));   // "Deleted <name> · Undo", from the main window
         return entry;
     }
 
@@ -148,3 +142,16 @@ public sealed class PendingDeletes
 
 /// <summary>One delete waiting for its Undo time to pass (<see cref="PendingDeletes"/>).</summary>
 public sealed record PendingDelete(string Table, long Id, string Name, DateTime Due, Action Commit, Action RestoreUi);
+
+/// <summary>The Undo toast's view of a waiting delete (<see cref="UndoOffers"/>): Undo takes it back while it waits.</summary>
+public sealed class PendingDeleteUndo(PendingDeletes owner, PendingDelete entry) : IUndoableAction
+{
+    /// <summary>The waiting delete.</summary>
+    public PendingDelete Entry { get; } = entry;
+
+    public string Message => $"Deleted {Entry.Name}";
+
+    public string TooLateMessage => $"{Entry.Name} was already deleted.";
+
+    public bool Undo() => owner.Undo(Entry);
+}

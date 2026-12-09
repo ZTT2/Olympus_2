@@ -1,0 +1,142 @@
+<!-- Feedback kit (FND-05, standard S7): the control themes of the page banner (Controls/Banner.cs), the skeleton
+     (Controls/Skeleton.cs) and the empty state (Controls/EmptyState.cs). The Undo toast is the main window's
+     (Services/UndoOffers.cs) and the "Updated just now" note is a caption TextBlock (Controls/UpdatedNote.cs). Built
+     from tokens only; the skeleton's sizes are the "Feedback kit" tokens at the end of Styles/Theme.axaml.
+     Control-theme styles lose to the app's Styles, so the template parts here carry no shared classes whose setters
+     they need to override (the banner's surface is not a Border.Callout). -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Olympus_2.Controls">
+
+    <!-- Banner: icon, sentence, one Secondary action; hidden while Text is empty. The gap under it is on the surface,
+         so a page gives up no space while there is nothing to say. -->
+    <ControlTheme x:Key="{x:Type controls:Banner}" TargetType="controls:Banner">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:Banner">
+                <Border Name="PART_Surface"
+                        Margin="{DynamicResource SectionGap}"
+                        Padding="{DynamicResource InsetRowPadding}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource MdCornerRadius}"
+                        IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <LucideIcon Name="PART_Icon" Grid.Column="0" VerticalAlignment="Center" Size="{DynamicResource IconSizeSm}" />
+                        <TextBlock Name="PART_Text" Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="{TemplateBinding Text}" />
+                        <Button Name="PART_Action" Grid.Column="2" Classes="Secondary" VerticalAlignment="Center"
+                                Content="{TemplateBinding ActionText}"
+                                Command="{TemplateBinding ActionCommand}"
+                                CommandParameter="{TemplateBinding ActionCommandParameter}"
+                                IsVisible="{TemplateBinding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:info /template/ Border#PART_Surface">
+            <Setter Property="Background" Value="{DynamicResource InfoColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor60}" />
+        </Style>
+        <Style Selector="^:info /template/ LucideIcon#PART_Icon">
+            <Setter Property="Kind" Value="Info" />
+            <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+        </Style>
+        <Style Selector="^:warn /template/ Border#PART_Surface">
+            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
+        </Style>
+        <Style Selector="^:warn /template/ LucideIcon#PART_Icon">
+            <Setter Property="Kind" Value="TriangleAlert" />
+            <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
+        </Style>
+        <Style Selector="^:bad /template/ Border#PART_Surface">
+            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
+        </Style>
+        <Style Selector="^:bad /template/ LucideIcon#PART_Icon">
+            <Setter Property="Kind" Value="CircleAlert" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+        </Style>
+        <Style Selector="^:ok /template/ Border#PART_Surface">
+            <Setter Property="Background" Value="{DynamicResource SuccessColor10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor60}" />
+        </Style>
+        <Style Selector="^:ok /template/ LucideIcon#PART_Icon">
+            <Setter Property="Kind" Value="CircleCheck" />
+            <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
+        </Style>
+    </ControlTheme>
+
+    <!-- Skeleton: the content, or (while IsActive) pulsing bars in the border colour: one short bar for a value, full-width
+         rows for a list. The bars' looks are set in the item template (the item containers are not template parts). -->
+    <ControlTheme x:Key="{x:Type controls:Skeleton}" TargetType="controls:Skeleton">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:Skeleton">
+                <Panel>
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    <ItemsControl Name="PART_Bars" ItemsSource="{TemplateBinding RowSlots}"
+                                  VerticalAlignment="Center">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="controls:SkeletonRow">
+                                <Border Name="SkeletonBar"
+                                        Height="{DynamicResource SkeletonLineHeight}"
+                                        MinWidth="{DynamicResource SkeletonLineMinWidth}"
+                                        Margin="{DynamicResource RowGapXs}"
+                                        CornerRadius="{DynamicResource SmCornerRadius}"
+                                        Background="{DynamicResource BorderColor}"
+                                        HorizontalAlignment="{Binding Alignment}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <!-- The bars show only while active (set here, not in the template, so the :active style can win) -->
+        <Style Selector="^ /template/ ItemsControl#PART_Bars">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="^:active /template/ ItemsControl#PART_Bars">
+            <Setter Property="IsVisible" Value="True" />
+            <Style.Animations>
+                <Animation Duration="0:0:0.9" IterationCount="Infinite" PlaybackDirection="Alternate">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0.45" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </ControlTheme>
+
+    <!-- Empty state: the StackPanel.EmptyState look (Styles/Controls.axaml) as one control, with one Secondary action. -->
+    <ControlTheme x:Key="{x:Type controls:EmptyState}" TargetType="controls:EmptyState">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:EmptyState">
+                <StackPanel Name="PART_Panel" Classes="EmptyState" MaxWidth="{DynamicResource EmptyStateMaxWidth}">
+                    <LucideIcon Name="PART_Icon" Kind="{TemplateBinding Icon}" />
+                    <TextBlock Name="PART_Title" Text="{TemplateBinding Title}" />
+                    <TextBlock Name="PART_Hint" Text="{TemplateBinding Hint}"
+                               IsVisible="{TemplateBinding Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Button Name="PART_Action" Classes="Secondary" HorizontalAlignment="Center"
+                            Content="{TemplateBinding ActionText}"
+                            Command="{TemplateBinding ActionCommand}"
+                            CommandParameter="{TemplateBinding ActionCommandParameter}"
+                            IsVisible="{TemplateBinding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

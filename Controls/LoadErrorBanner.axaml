@@ -2,25 +2,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d"
              x:DataType="vm:LoadState"
              x:Class="Olympus_2.Controls.LoadErrorBanner">
 
-    <!-- A failed load: what went wrong and Retry. Placed as <controls:LoadErrorBanner DataContext="{Binding Loading}" />;
-         IsVisible is bound here, inside the control, because a binding beside DataContext on the page resolves against LoadState.
-         The gap below the banner is on the Border, not on the control, so a page gives up no space while nothing has failed. -->
-    <Border Classes="Callout Warning" Margin="{DynamicResource SectionGap}" IsVisible="{Binding HasError}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-            <TextBlock Grid.Column="0"
-                       Classes="Body"
-                       VerticalAlignment="Center"
-                       TextWrapping="Wrap"
-                       Text="{Binding Error}" />
-            <Button Grid.Column="1"
-                    Classes="Outline"
-                    VerticalAlignment="Center"
-                    Content="Retry"
-                    Command="{Binding RetryCommand}" />
-        </Grid>
-    </Border>
+    <!-- A failed load: what went wrong and Retry. Placed as <controls:LoadErrorBanner DataContext="{Binding Loading}" />.
+         It is the feedback kit's page banner (Controls/Banner.cs, FND-05) in the Warn tone: the banner hides itself while
+         Error is null and takes no room then. -->
+    <controls:Banner Tone="Warn"
+                     Text="{Binding Error}"
+                     ActionText="Retry"
+                     ActionCommand="{Binding RetryCommand}" />
 </UserControl>

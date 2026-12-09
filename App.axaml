@@ -20,6 +20,8 @@
                 <ResourceInclude Source="avares://Olympus_2/Controls/FormulaEditor.axaml" />
                 <!-- SideSheet control theme (Controls/SideSheet.cs): the docked editing sheet, standards S4 -->
                 <ResourceInclude Source="avares://Olympus_2/Controls/SideSheet.axaml" />
+                <!-- Feedback kit control themes (FND-05, standard S7): Banner, Skeleton, EmptyState -->
+                <ResourceInclude Source="avares://Olympus_2/Controls/Feedback.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

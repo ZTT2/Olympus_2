@@ -228,7 +228,7 @@ public class UnitTabsLoadFailureTests
     {
         Dispatcher.UIThread.RunJobs();
         var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single(b => ReferenceEquals(b.DataContext, state));
-        return banner.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("Callout"));
+        return banner.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_Surface");   // the Banner's surface
     }
 
     [AvaloniaFact]

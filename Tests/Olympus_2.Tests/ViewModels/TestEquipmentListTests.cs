@@ -258,7 +258,7 @@ public class TestEquipmentListTests
             var window = TestWindows.Show(new TestEquipmentView { DataContext = page }, 1600, 900);
 
             var banner = window.GetVisualDescendants().OfType<LoadErrorBanner>().Single();
-            var callout = banner.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("Callout"));
+            var callout = banner.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_Surface");   // the Banner's surface
             Assert.False(callout.IsVisible);
             Assert.Equal(0, banner.DesiredSize.Height);   // and it takes no room from the page (DesiredSize counts a margin)
 
