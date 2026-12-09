@@ -10,14 +10,27 @@
              x:DataType="vm:DicomViewerViewModel"
              x:Class="Olympus_2.Views.ViewerSidePanelView">
 
-    <!-- Series, Measurements, Header, Profile and Phantom analysis tabs (in that order; SelectedSideTabIndex maps them). The page's data context
-         flows in; the selected tab is kept on the view model. -->
+    <!-- Series, Measurements, Header, Profile and Phantom analysis tabs (in that order; SelectedSideTabIndex maps them), in the one
+         underline tab style with counts (S6, DCM-09): Series and Measurements say how many there are. The page's data context flows in;
+         the selected tab is kept on the view model. -->
     <Grid>
-    <TabControl x:Name="SideTabs" Classes="Strip" SelectedIndex="{Binding SelectedSideTabIndex, Mode=TwoWay}">
-        <TabItem Header="Series" IsVisible="{Binding !IsHosted}">
+    <TabControl x:Name="SideTabs" Classes="Tabs Dense" SelectedIndex="{Binding SelectedSideTabIndex, Mode=TwoWay}">
+        <TabItem IsVisible="{Binding !IsHosted}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Text="Series" VerticalAlignment="Center" />
+                    <Border Classes="TabCount"><TextBlock Text="{Binding Series.Count}" /></Border>
+                </StackPanel>
+            </TabItem.Header>
             <views:ViewerSeriesTab />
         </TabItem>
-        <TabItem Header="Measurements">
+        <TabItem>
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Text="Measurements" VerticalAlignment="Center" />
+                    <Border Classes="TabCount"><TextBlock Text="{Binding ActivePane.Annotations.Count}" /></Border>
+                </StackPanel>
+            </TabItem.Header>
             <Grid RowDefinitions="*,Auto">
                 <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
                     <ListBox.ItemTemplate>
@@ -47,9 +60,9 @@
                 <StackPanel Grid.Row="0" Classes="EmptyState" IsVisible="{Binding ActivePane.HasNoAnnotations}">
                     <LucideIcon Kind="Ruler" />
                     <TextBlock Text="No measurements on this slice" />
-                    <TextBlock Classes="Hint" Text="Choose a tool, then draw on the image." />
+                    <TextBlock Classes="Caption" Text="Choose a tool, then draw on the image." />
                 </StackPanel>
-                <TextBlock Grid.Row="1" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
+                <TextBlock Grid.Row="1" Classes="Caption" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
                            Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one. Send enters a value in the reading you clicked in the testing dialog." />
             </Grid>
         </TabItem>

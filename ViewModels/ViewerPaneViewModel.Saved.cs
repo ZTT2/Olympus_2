@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Imaging;
 
@@ -92,4 +94,65 @@ public sealed partial class ViewerPaneViewModel
         SliceMap = null;
         _keyImages.Clear();
     }
+
+    // ------------------------------------------------------------------ opening a saved series (DCM-07)
+
+    private CancellationTokenSource? _openingCts;
+
+    /// <summary>The progress card's title while a saved series opens in this pane ("Opening the baseline").</summary>
+    [ObservableProperty] private string _openingTitle = "Opening the series";
+
+    /// <summary>What is happening while a saved series opens in this pane ("Downloading from the sync service · 42 %"); null otherwise.</summary>
+    [ObservableProperty] private string? _openingText;
+
+    /// <summary>How far the download is (0 to 1).</summary>
+    [ObservableProperty] private double _openingFraction;
+
+    /// <summary>True while the images are read (no fraction to show).</summary>
+    [ObservableProperty] private bool _isOpeningIndeterminate;
+
+    /// <summary>Cancel shows while an opening can still be stopped.</summary>
+    public bool CanCancelOpening => _openingCts is not null;
+
+    /// <summary>Starts the progress card on this pane; the token is cancelled by its Cancel. End it with <see cref="EndOpening"/>.</summary>
+    internal CancellationToken BeginOpening(string title)
+    {
+        _openingCts?.Cancel();
+        _openingCts = new CancellationTokenSource();
+        OpeningTitle = title;
+        OpeningFraction = 0;
+        IsOpeningIndeterminate = true;
+        OpeningText = "Reading the images…";
+        OnPropertyChanged(nameof(CanCancelOpening));
+        return _openingCts.Token;
+    }
+
+    /// <summary>The download moved on: the card shows its percentage.</summary>
+    internal void ReportDownload(double fraction)
+    {
+        OpeningFraction = System.Math.Clamp(fraction, 0, 1);
+        IsOpeningIndeterminate = false;
+        OpeningText = $"Downloading from the sync service · {(int)System.Math.Round(OpeningFraction * 100)} %";
+    }
+
+    /// <summary>The download is done: the card says the images are being read.</summary>
+    internal void ReportReading(bool fromIndex)
+    {
+        IsOpeningIndeterminate = true;
+        OpeningText = fromIndex ? "Reading the images (scan index reused)…" : "Reading the images…";
+    }
+
+    /// <summary>Takes the progress card away (opened, failed or cancelled), unless a newer opening (another <paramref name="token"/>) took over.</summary>
+    internal void EndOpening(CancellationToken token)
+    {
+        if (_openingCts is null || _openingCts.Token != token) return;
+        _openingCts.Dispose();
+        _openingCts = null;
+        OpeningText = null;
+        OnPropertyChanged(nameof(CanCancelOpening));
+    }
+
+    /// <summary>Stops the opening of a saved series (the card's Cancel): the pane keeps what it showed.</summary>
+    [RelayCommand]
+    private void CancelOpening() => _openingCts?.Cancel();
 }

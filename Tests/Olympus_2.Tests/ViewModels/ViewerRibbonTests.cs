@@ -47,7 +47,7 @@ public class ViewerRibbonTests
     }
 
     [AvaloniaFact]
-    public void Import_is_one_primary_button_in_the_series_tab_with_a_menu_and_not_on_the_ribbon()
+    public void Import_is_the_page_headers_one_primary_and_save_series_its_secondary_not_on_the_ribbon()
     {
         using var vm = new DicomViewerViewModel();
         var view = new DicomViewerView { DataContext = vm };
@@ -56,28 +56,27 @@ public class ViewerRibbonTests
         try
         {
             var ribbon = view.FindControl<TabControl>("Ribbon")!;
-            // The ribbon holds no import on any tab (its logical tree has every tab's row, shown or not).
-            Assert.Empty(ribbon.GetLogicalDescendants().OfType<Olympus_2.Controls.ViewerImportButtons>());
-            // What is on screen: exactly one import control, in the side panel's Series tab. (The visual tree is used
-            // because a selected tab's content is a logical child of both its TabItem and the TabControl's presenter,
-            // so a logical walk meets the one control twice.)
-            var import = Assert.Single(view.GetVisualDescendants().OfType<Olympus_2.Controls.ViewerImportButtons>(), c => c.IsEffectivelyVisible);
-            Assert.NotNull(import.FindAncestorOfType<ViewerSeriesTab>());
-            Assert.NotSame(ribbon, import.FindAncestorOfType<TabControl>());
+            var ribbonButtons = ribbon.GetLogicalDescendants().OfType<Button>().ToList();
+            Assert.DoesNotContain(ribbonButtons, b => ReferenceEquals(b.Command, vm.ImportFilesCommand) || ReferenceEquals(b.Command, vm.SaveToUnitCommand));
 
-            var primary = Assert.Single(import.GetLogicalDescendants().OfType<Button>(), b => b.Classes.Contains("Primary"));
-            Assert.Same(vm.ImportFilesCommand, primary.Command);
-            Assert.Equal("Import…", primary.GetLogicalDescendants().OfType<TextBlock>().Single().Text);
+            var header = view.FindControl<Olympus_2.Controls.PageHeader>("PageHeader")!;
+            Assert.True(header.IsEffectivelyVisible);
+            Assert.Equal("DICOM Viewer", header.Title);
+            Assert.Equal(DicomViewerViewModel.PageLead, header.Lead);
+            Assert.Same(vm.ImportFilesCommand, header.PrimaryCommand);
+            Assert.Equal("Import…", header.PrimaryText);
+            Assert.Equal("Import DICOM files, a DICOMDIR or a ZIP (Ctrl+O)", header.PrimaryToolTip);
+            var primaries = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("Primary")).ToList();
+            Assert.Single(primaries);
 
-            var more = import.FindControl<Button>("ImportMoreButton")!;
-            var menu = Assert.IsType<MenuFlyout>(more.Flyout);
-            menu.ShowAt(more);   // the items bind while the menu is open
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            var items = menu.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(new[] { "Import files or a ZIP…", "Import a folder…" }, items.Select(i => i.Header as string));
-            Assert.Same(vm.ImportFilesCommand, items[0].Command);
-            Assert.Same(vm.ImportFolderCommand, items[1].Command);
-            menu.Hide();
+            var save = Assert.IsType<Button>(header.Secondary);
+            Assert.True(save.IsEffectivelyVisible);
+            Assert.Same(vm.SaveToUnitCommand, save.Command);
+            Assert.EndsWith("(Ctrl+S)", ToolTip.GetTip(save) as string);
+
+            // The ⋯ menu: Import a folder, Export PNG (Ctrl+E), Pop out side panel.
+            var headers = header.MenuItems.OfType<MenuItem>().Select(i => i.Header as string).ToList();
+            Assert.Equal(new[] { "Import a folder…", "Export PNG", "Pop out side panel" }, headers);
         }
         finally
         {
@@ -87,7 +86,7 @@ public class ViewerRibbonTests
 
     [AvaloniaTheory]
     [InlineData(1, new[] { "1 × 1", "1 × 2", "2 × 2", "Link scrolling", "Link window/level", "Link zoom" })]
-    [InlineData(2, new[] { "Key image", "Set as baseline", "Save series…", "Invert", "Image text", "Compare with baseline", "Export PNG" })]
+    [InlineData(2, new[] { "Invert", "Image text", "Export PNG" })]
     public void Layout_and_image_tabs_use_the_sample_labels(int tab, string[] labels)
     {
         using var vm = new DicomViewerViewModel { SelectedRibbonTab = tab };

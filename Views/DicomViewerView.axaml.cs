@@ -28,33 +28,6 @@ public partial class DicomViewerView : UserControl
         ViewerFileDrop.Attach(this, () => Vm);
         // The expanded width follows the page's size; the mode change is handled in OnViewModelPropertyChanged.
         PageBody.SizeChanged += (_, _) => UpdateSidePanelWidth();
-        // The status line takes the room right of the ribbon tabs: it follows the ribbon's size and its tabs.
-        RibbonTabs.Ribbon.LayoutUpdated += (_, _) => UpdateStatusLineWidth();
-    }
-
-    private const double StatusLineMinWidth = 60;
-    private const double StatusLineMaxWidth = 480;
-    private const double StatusLineGap = 8;
-
-    /// <summary>
-    /// Limits the status line to the space between the last visible ribbon tab header and the hide-ribbon button, so it
-    /// never covers or blocks a tab header; with less than 60 px left it is hidden. Its tooltip keeps the full text.
-    /// </summary>
-    internal void UpdateStatusLineWidth()
-    {
-        var ribbon = RibbonTabs.Ribbon;
-        double tabsRight = 0;
-        foreach (var tab in ribbon.GetVisualDescendants().OfType<TabItem>())
-        {
-            if (!tab.IsVisible || tab.Bounds.Width <= 0) continue;
-            if (tab.TranslatePoint(new Point(tab.Bounds.Width, 0), ribbon) is { } p) tabsRight = Math.Max(tabsRight, p.X);
-        }
-        // The margin right of the line is the hide-ribbon button.
-        var available = ribbon.Bounds.Width - tabsRight - StatusLine.Margin.Right - StatusLineGap;
-        var visible = available >= StatusLineMinWidth;
-        var maxWidth = visible ? Math.Min(StatusLineMaxWidth, available) : StatusLineMaxWidth;
-        if (StatusLine.IsVisible != visible) StatusLine.IsVisible = visible;
-        if (Math.Abs(StatusLine.MaxWidth - maxWidth) > 0.5) StatusLine.MaxWidth = maxWidth;
     }
 
     internal void FocusActivePane()
@@ -85,9 +58,16 @@ public partial class DicomViewerView : UserControl
             _watchedVm.SidePanelWindowRequested += OnSidePanelWindowRequested;
             _watchedVm.SidePanelWindowCloseRequested += OnSidePanelWindowCloseRequested;
         }
-        SidePanelHost.IsVisible = SidePanelWindow is null && (Vm?.ShowsSidePanel ?? true);
+        UpdateSidePanelVisibility();
         UpdateSidePanelWidth();
     }
+
+    /// <summary>
+    /// The side column shows the side panel when it is docked here and the chrome has one; while the Save series sheet is open the
+    /// sheet takes the column instead (DCM-03).
+    /// </summary>
+    private void UpdateSidePanelVisibility() =>
+        SidePanelHost.IsVisible = SidePanelWindow is null && (Vm?.ShowsSidePanel ?? true) && Vm?.IsSaveSheetOpen != true;
 
     // ------------------------------------------------------------------ side panel window
 
@@ -125,7 +105,7 @@ public partial class DicomViewerView : UserControl
         window.SidePanel = null;
         if (ReferenceEquals(SidePanelWindow, window)) SidePanelWindow = null;
         SidePanelHost.Child = SidePanel;
-        SidePanelHost.IsVisible = Vm?.ShowsSidePanel ?? true;
+        UpdateSidePanelVisibility();
         if (Vm is { SidePanelMode: SidePanelMode.PoppedOut } vm) vm.SidePanelMode = SidePanelMode.Docked;
         UpdateSidePanelWidth();
     }
@@ -168,8 +148,8 @@ public partial class DicomViewerView : UserControl
         if (e.PropertyName is nameof(DicomViewerViewModel.SidePanelMode) or nameof(DicomViewerViewModel.IsSidePanelExpanded))
             UpdateSidePanelWidth();
         // A host that carries the ribbon opens and closes the side panel (the Simulation Ribbon console's View tab).
-        if (e.PropertyName == nameof(DicomViewerViewModel.ShowsSidePanel) && SidePanelWindow is null)
-            SidePanelHost.IsVisible = Vm?.ShowsSidePanel ?? true;
+        if (e.PropertyName is nameof(DicomViewerViewModel.ShowsSidePanel) or nameof(DicomViewerViewModel.IsSaveSheetOpen) && SidePanelWindow is null)
+            UpdateSidePanelVisibility();
     }
 
     /// <summary>
@@ -203,16 +183,23 @@ public partial class DicomViewerView : UserControl
     /// label, a ribbon button's Space, arrows in the series list, on a ribbon or side panel tab, or in a W / L box).
     /// </summary>
     private bool LeavesKeyAlone(object? source) =>
-        PageViewHelpers.IsInsideHostedDialog(source, this) || source is TextBox or Button or ListBoxItem or ComboBox or CheckBox or TabItem or NumericUpDown;
+        PageViewHelpers.IsInsideHostedDialog(source, this) || source is TextBox or Button or ListBoxItem or ListBox or ComboBox or CheckBox or TabItem or NumericUpDown;
 
     /// <summary>
-    /// Keyboard shortcuts for the active pane (the tool keys act on the viewer's tool, which every pane shares). Every
-    /// shortcut is a plain key: with Ctrl, Alt, Shift or Win held the key passes through (Ctrl+1/2/3 to a hosting page's
-    /// tabs, Ctrl+arrows, Ctrl+Space). Ignored as <see cref="LeavesKeyAlone"/> says; clicking a pane focuses it again.
+    /// Keyboard shortcuts for the active pane (the tool keys act on the viewer's tool, which every pane shares). Every pane
+    /// shortcut is a plain key (0 Reset view, K Key image, B Set as baseline among them); with Ctrl, Alt, Shift or Win held only the
+    /// page keys run (<see cref="RunsPageKey"/>) and every other key passes through (Ctrl+1/2/3 to a hosting page's tabs, Ctrl+arrows,
+    /// Ctrl+Space). Ignored as <see cref="LeavesKeyAlone"/> says; clicking a pane focuses it again.
     /// </summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (Vm is not { } vm || e.KeyModifiers != KeyModifiers.None || LeavesKeyAlone(e.Source)) return;
+        if (Vm is not { } vm) return;
+        if (e.KeyModifiers != KeyModifiers.None)
+        {
+            if (RunsPageKey(vm, e)) e.Handled = true;
+            return;
+        }
+        if (LeavesKeyAlone(e.Source)) return;
         var pane = vm.ActivePane;
         switch (e.Key)
         {
@@ -226,6 +213,9 @@ public partial class DicomViewerView : UserControl
             case Key.Delete or Key.Back: pane.DeleteSelected(); break;
             case >= Key.D1 and <= Key.D6: pane.ApplyPreset(e.Key - Key.D0); break;
             case >= Key.NumPad1 and <= Key.NumPad6: pane.ApplyPreset(e.Key - Key.NumPad0); break;
+            case Key.D0 or Key.NumPad0: vm.ResetViewCommand.Execute(null); break;
+            case Key.K when vm.CanEdit && pane.HasSavedSeries: vm.MarkAsKeyImageCommand.Execute(null); break;
+            case Key.B when vm.CanEdit && pane.HasSavedSeries: vm.MarkAsBaselineCommand.Execute(null); break;
             default:
                 // A tool's own key (P, Z, D, A, E, R, F, L, X, N; see ViewerShortcuts.ToolKeys).
                 if (ViewerShortcuts.ToolFor(e.Key, e.KeyModifiers) is not { } tool) return;
@@ -233,5 +223,26 @@ public partial class DicomViewerView : UserControl
                 break;
         }
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// The page's Ctrl keys (KeyMap: Import Ctrl+O, Save series Ctrl+S, Export PNG Ctrl+E). Left alone inside a hosted dialog and while the
+    /// Save series sheet is open (its own Ctrl+S saves the sheet). Import and Save series work only where their buttons are (the page,
+    /// not a viewer window). True when a key ran.
+    /// </summary>
+    private bool RunsPageKey(DicomViewerViewModel vm, KeyEventArgs e)
+    {
+        if (PageViewHelpers.IsInsideHostedDialog(e.Source, this) || vm.IsSaveSheetOpen || !vm.ShowsRibbon) return false;
+        if (KeyMap.ViewerExportPng.Matches(e.Key, e.KeyModifiers)) return Run(vm.ExportPngCommand);
+        if (vm.IsHosted) return false;
+        if (KeyMap.ViewerImport.Matches(e.Key, e.KeyModifiers)) return Run(vm.ImportFilesCommand);
+        if (KeyMap.ViewerSaveSeries.Matches(e.Key, e.KeyModifiers)) return Run(vm.SaveToUnitCommand);
+        return false;
+
+        static bool Run(System.Windows.Input.ICommand command)
+        {
+            if (command.CanExecute(null)) command.Execute(null);
+            return true;
+        }
     }
 }

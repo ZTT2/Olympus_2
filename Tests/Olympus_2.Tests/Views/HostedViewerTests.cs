@@ -86,7 +86,8 @@ public class HostedViewerTests
             Assert.True(view.GetVisualDescendants().OfType<DicomImageCanvas>().Single().IsEffectivelyVisible);
             vm.StatusText = "No simulated images to show.";
             Dispatcher.UIThread.RunJobs();
-            Assert.True(view.FindControl<Border>("CompactStatus")!.IsEffectivelyVisible);
+            Assert.True(view.FindControl<Olympus_2.Controls.Banner>("NoticeBanner")!.IsEffectivelyVisible);
+            Assert.False(view.FindControl<Olympus_2.Controls.PageHeader>("PageHeader")!.IsVisible);
         }
         finally { window.Close(); }
     }

@@ -26,7 +26,7 @@ public sealed record ViewerMenuEntry(string Label, LucideIconKind Icon, Action R
 /// What the viewer context menu (right click on a pane) offers, as data, in the menu standard's order: the common
 /// actions first (the "Choose tool" submenu, built from the same <see cref="DicomViewerViewModel.ToolOptions"/> list as
 /// the ribbon's Tools group so the two cannot drift apart, then the "Choose colour" submenu of colour LUTs), then
-/// "Reset view", then, when the click is on a measurement with a value, "Send to reading" (a submenu of its values
+/// "Reset view", "Key image" and "Set as baseline" (a saved series the viewer may change) and "Export PNG", each with its key, then, when the click is on a measurement with a value, "Send to reading" (a submenu of its values
 /// when it has more than one), and last, after a separator, "Delete measurement" when the click is on a measurement.
 /// <c>DicomImageCanvas</c> turns the entries into a menu.
 /// </summary>
@@ -37,6 +37,9 @@ public static class ViewerContextMenu
     public const string ResetLabel = "Reset view";
     public const string DeleteLabel = "Delete measurement";
     public const string SendLabel = "Send to reading";
+    public const string KeyImageLabel = "Key image";
+    public const string BaselineLabel = "Set as baseline";
+    public const string ExportLabel = "Export PNG";
 
     /// <param name="viewer">The page or window the pane belongs to (its tool is shared by every pane).</param>
     /// <param name="pane">The pane that was clicked.</param>
@@ -64,8 +67,17 @@ public static class ViewerContextMenu
         {
             ViewerMenuEntry.Submenu(ToolsLabel, current?.Icon ?? LucideIconKind.MousePointer2, tools),
             ViewerMenuEntry.Submenu(ColourLabel, LucideIconKind.Palette, colours),
-            new(ResetLabel, LucideIconKind.RotateCcw, pane.ResetView, StartsGroup: true),
+            new(ResetLabel, LucideIconKind.RotateCcw, pane.ResetView, StartsGroup: true, Shortcut: ViewerShortcuts.ResetView),
         };
+        // The image actions with their keys (DCM-10): Key image and Set as baseline on a saved series the viewer may change, then Export PNG.
+        if (pane.HasSavedSeries && viewer.CanEdit)
+        {
+            entries.Add(new ViewerMenuEntry(KeyImageLabel, LucideIconKind.Star, () => viewer.MarkAsKeyImageCommand.Execute(null),
+                IsChecked: pane.IsKeyImage, Shortcut: ViewerShortcuts.KeyImage));
+            entries.Add(new ViewerMenuEntry(BaselineLabel, LucideIconKind.CircleCheck, () => viewer.MarkAsBaselineCommand.Execute(null),
+                Shortcut: ViewerShortcuts.SetBaseline));
+        }
+        entries.Add(new ViewerMenuEntry(ExportLabel, LucideIconKind.ImageDown, () => viewer.ExportPngCommand.Execute(null), Shortcut: ViewerShortcuts.ExportPng));
         if (under is { Values.Count: > 0 }) entries.Add(SendEntry(viewer, pane, under));
         if (under is not null)
             entries.Add(new ViewerMenuEntry(DeleteLabel, LucideIconKind.Trash, () => pane.Remove(under), StartsGroup: true,

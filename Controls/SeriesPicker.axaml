@@ -9,11 +9,11 @@
 
     <!-- Series picker: shows the active pane's series; the dropdown lists every imported series, and the slices of an
          expanded one, in one flat virtualised list (a list per series would create every slice row at once). -->
-    <Button x:Name="PickerButton" Classes="Outline" Width="260" Height="48" Padding="4"
+    <Button x:Name="PickerButton" Classes="Secondary" Width="{DynamicResource SeriesPickerButtonWidth}" Height="{DynamicResource SeriesPickerButtonHeight}" Padding="{DynamicResource RibbonTilePadding}"
             HorizontalContentAlignment="Stretch" ToolTip.Tip="Choose the series, or one of its slices, for the active pane">
         <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
-                <Border Classes="DropdownSurface" Width="380" MaxHeight="480">
+                <Border Classes="DropdownSurface" Width="{DynamicResource SeriesPickerListWidth}" MaxHeight="{DynamicResource SeriesPickerListMaxHeight}">
                     <ListBox x:Name="PickerList" ItemsSource="{Binding PickerRows}" Background="Transparent"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.DataTemplates>
@@ -63,13 +63,13 @@
                 </Border>
             </Flyout>
         </Button.Flyout>
-        <Grid ColumnDefinitions="40,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-            <Border Width="40" Height="40" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <Border Width="{DynamicResource SeriesPickerThumbSize}" Height="{DynamicResource SeriesPickerThumbSize}" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
                 <Image Source="{Binding ActiveSeriesItem.Thumbnail}" Stretch="Uniform" />
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding ActiveSeriesItem, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <TextBlock Classes="ItemTitle" Text="{Binding ActiveSeriesItem.Title}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Classes="Hint" Text="{Binding ActiveSeriesItem.Detail}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="Caption" Text="{Binding ActiveSeriesItem.Detail}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="No series loaded"
                        IsVisible="{Binding ActiveSeriesItem, Converter={x:Static ObjectConverters.IsNull}}" />

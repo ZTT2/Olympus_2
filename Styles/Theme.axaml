@@ -470,6 +470,8 @@
     <Thickness x:Key="TabBodyGap">0,8,0,0</Thickness>
     <Thickness x:Key="TabCountPadding">8,1</Thickness>
     <x:Double x:Key="TabCountMinWidth">28</x:Double>
+    <!-- Dense underline tabs (TabControl.Tabs.Dense) for a narrow panel such as the DICOM Viewer's side panel: less room around each name -->
+    <Thickness x:Key="TabItemPaddingDense">6,8</Thickness>
     <!-- ===== Simulation (design task, steps 6.0a-6.0b) ===== -->
     <!-- Thumbnail of a simulation worklist row (Border.WorklistThumbnail): about 40 px at the laptop size (0.6 scale), the mockup's 40 px -->
     <x:Double x:Key="WorklistThumbnailSize">64</x:Double>
@@ -652,13 +654,19 @@
     <CornerRadius x:Key="DashboardStripeRadius">2</CornerRadius>
 
     <!-- DICOM Viewer -->
-    <!-- DICOM Viewer ribbon (canvas px): the preset and colour drop-down buttons and their lists, the Window and Level boxes, the status line beside the tabs, and the RibbonTile button (same metrics as Border.RibbonTool) -->
+    <!-- DICOM Viewer ribbon (canvas px): the preset and colour drop-down buttons and their lists, the Window and Level boxes, and the RibbonTile button (same metrics as Border.RibbonTool) -->
     <x:Double x:Key="ViewerDropdownButtonWidth">160</x:Double>
     <x:Double x:Key="ViewerDropdownWidth">280</x:Double>
     <x:Double x:Key="ViewerLutListMaxHeight">320</x:Double>
     <x:Double x:Key="ViewerWindowFieldWidth">76</x:Double>
-    <x:Double x:Key="ViewerStatusLineMaxWidth">480</x:Double>
-    <Thickness x:Key="ViewerStatusLineMargin">0,10,44,0</Thickness>
+    <!-- The ribbon's series picker (DCM-09): its button, the drop-down list and the thumbnail in a row -->
+    <x:Double x:Key="SeriesPickerButtonWidth">260</x:Double>
+    <x:Double x:Key="SeriesPickerButtonHeight">48</x:Double>
+    <x:Double x:Key="SeriesPickerListWidth">380</x:Double>
+    <x:Double x:Key="SeriesPickerListMaxHeight">480</x:Double>
+    <x:Double x:Key="SeriesPickerThumbSize">40</x:Double>
+    <!-- The progress card on a pane while a saved series downloads or is read (DCM-07) -->
+    <x:Double x:Key="ViewerOpeningMinWidth">280</x:Double>
     <x:Double x:Key="RibbonTileMinWidth">52</x:Double>
     <Thickness x:Key="RibbonTilePadding">4</Thickness>
     <!-- Gap around each DICOM Viewer pane -->

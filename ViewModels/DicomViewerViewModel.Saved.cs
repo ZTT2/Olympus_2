@@ -151,22 +151,44 @@ public sealed partial class DicomViewerViewModel
             StatusText = NotASeriesFolderMessage;
             return;
         }
-        // A series from the sync service downloads on first open (D201), with its progress on the status line.
+        // A series from the sync service downloads on first open (D201), and the folder is read (or its kept scan index reused,
+        // DCM-07), with the progress on the pane it fills and a Cancel (the pane then keeps what it showed).
+        var ct = pane.BeginOpening(OpeningTitleFor(s, pane));
         string? downloadProblem = null;
-        if (SeriesDownload.Needed(s))
-        {
-            StatusText = DownloadingText(0);
-            downloadProblem = await SeriesDownload.RunAsync(s, new Progress<double>(f => StatusText = DownloadingText(f)));
-            StatusText = downloadProblem;
-        }
-
-        var files = ImageSeriesManager.Files(s.Id);
-        var missing = files.Count(f => ImageSeriesManager.FullPath(f) is var path && (!GlobalConfig.IsUnder(path, folder) || !File.Exists(path)));
         ImportedSeries? series = null;
-        if (Directory.Exists(folder))
+        int missing;
+        IReadOnlyList<ImageSeriesFile> files;
+        try
         {
-            var scan = await DicomSeriesLoader.ScanAsync(new[] { folder }, null, CancellationToken.None);
-            series = scan.Series.OrderByDescending(x => x.FrameCount).FirstOrDefault();
+            if (SeriesDownload.Needed(s))
+            {
+                StatusText = DownloadingText(0);
+                downloadProblem = await SeriesDownload.RunAsync(s, new Progress<double>(f =>
+                {
+                    if (ct.IsCancellationRequested) return;
+                    StatusText = DownloadingText(f);
+                    pane.ReportDownload(f);
+                }), ct);
+                StatusText = downloadProblem;
+            }
+
+            files = ImageSeriesManager.Files(s.Id);
+            missing = files.Count(f => ImageSeriesManager.FullPath(f) is var path && (!GlobalConfig.IsUnder(path, folder) || !File.Exists(path)));
+            if (Directory.Exists(folder))
+            {
+                pane.ReportReading(fromIndex: false);
+                (series, var fromIndex) = await SavedScanIndex.ScanAsync(s.Id, folder, ct);
+                if (fromIndex) pane.ReportReading(fromIndex: true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = OpeningCancelledMessage;
+            return;
+        }
+        finally
+        {
+            pane.EndOpening(ct);
         }
         if (series is null)
         {
@@ -180,6 +202,13 @@ public sealed partial class DicomViewerViewModel
         StatusText = pane.HasShiftedSlices && CanSaveAnnotations ? ShiftedSlicesMessage
             : downloadProblem ?? (missing > 0 ? MissingFilesMessage : null);
     }
+
+    /// <summary>The banner after the progress card's Cancel: the pane keeps what it showed.</summary>
+    public const string OpeningCancelledMessage = "Opening the series was cancelled.";
+
+    /// <summary>The pane's progress card title: "Opening the baseline" for the pane beside a test series, else "Opening the series".</summary>
+    private string OpeningTitleFor(ImageSeries s, ViewerPaneViewModel pane) =>
+        s.IsBaseline && !ReferenceEquals(pane, ActivePane) ? "Opening the baseline" : "Opening the series";
 
     /// <summary>The status line while a series downloads from the sync service: "Downloading this series from the sync service: 40 %".</summary>
     public static string DownloadingText(double fraction) =>

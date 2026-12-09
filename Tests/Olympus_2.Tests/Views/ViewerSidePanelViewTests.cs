@@ -15,7 +15,7 @@ using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Views;
 
-/// <summary>The DICOM Viewer's side panel: its tabs (the Series tab holds the series list), the status line and the page layout around them.</summary>
+/// <summary>The DICOM Viewer's side panel: its tabs (the Series tab holds the series list), the banner and the page layout around them.</summary>
 public class ViewerSidePanelViewTests
 {
     /// <summary>A viewer with two CT series (A, B) imported; A in pane 1, B in pane 2 when <paramref name="two"/>.</summary>
@@ -43,6 +43,10 @@ public class ViewerSidePanelViewTests
     private static TabControl SideTabs(DicomViewerView view)
         => view.SidePanel.GetVisualDescendants().OfType<TabControl>().Single();
 
+    /// <summary>A tab's name: its header text, or the first text of a header with a count (DCM-09).</summary>
+    private static string? TabName(TabItem tab) =>
+        tab.Header as string ?? (tab.Header as Panel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text;
+
     [AvaloniaFact]
     public void The_side_panel_has_its_five_tabs_with_the_series_list_in_the_first_and_nothing_left_of_the_panes()
     {
@@ -50,7 +54,9 @@ public class ViewerSidePanelViewTests
         var (window, view) = Show(vm);
         try
         {
-            var headers = SideTabs(view).Items.OfType<TabItem>().Select(i => i.Header?.ToString()).ToArray();
+            var tabs = SideTabs(view);
+            Assert.Contains("Tabs", tabs.Classes);
+            var headers = tabs.Items.OfType<TabItem>().Select(TabName).ToArray();
             Assert.Equal(new[] { "Series", "Measurements", "Header", "Profile", "QA" }, headers);
 
             var list = view.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "SeriesList");
@@ -70,7 +76,7 @@ public class ViewerSidePanelViewTests
         var (window, view) = Show(vm);
         try
         {
-            var seriesTab = SideTabs(view).Items.OfType<TabItem>().Single(i => i.Header?.ToString() == "Series");
+            var seriesTab = SideTabs(view).Items.OfType<TabItem>().Single(i => TabName(i) == "Series");
             Assert.False(seriesTab.IsVisible);
         }
         finally { window.Close(); }
@@ -88,8 +94,9 @@ public class ViewerSidePanelViewTests
             var panel = view.SidePanel;
             var tabs = SideTabs(view);
 
-            var strip = tabs.GetVisualDescendants().OfType<ScrollViewer>().First(sv => sv.GetVisualDescendants().OfType<TabItem>().Any());
-            Assert.True(strip.Extent.Width <= strip.Viewport.Width + 0.5, $"extent {strip.Extent.Width} > viewport {strip.Viewport.Width}");
+            // One row of tabs (the dense underline style): every tab at the same height.
+            var tops = tabs.Items.OfType<TabItem>().Select(t => t.TranslatePoint(new Point(0, 0), panel)!.Value.Y).Distinct().ToList();
+            Assert.Single(tops);
 
             var header = tabs.Items.OfType<TabItem>().Last();               // the right-most tab (QA, the Phantom analysis)
             var expand = panel.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) as string == "Expand the panel");
@@ -101,15 +108,24 @@ public class ViewerSidePanelViewTests
     }
 
     [AvaloniaFact]
-    public void The_status_line_shows_the_status_text()
+    public void A_problem_shows_as_a_banner_over_the_panes_and_a_success_as_no_banner()
     {
         using var vm = new DicomViewerViewModel();
         var (window, view) = Show(vm);
         try
         {
-            vm.StatusText = "x";
+            var banner = view.FindControl<Olympus_2.Controls.Banner>("NoticeBanner")!;
+            Assert.Same(view.FindControl<Grid>("PanesColumn"), banner.Parent);
+            vm.StatusText = DicomViewerViewModel.MissingFilesMessage;
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal("x", view.FindControl<TextBlock>("StatusLine")!.Text);
+            Assert.Equal(DicomViewerViewModel.MissingFilesMessage, banner.Text);
+            Assert.Equal(Olympus_2.Controls.Banner.Warn, banner.Tone);
+            Assert.Equal("Dismiss", banner.ActionText);
+
+            vm.StatusText = "Saved 2 series to the unit.";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(vm.Notice);
+            Assert.Null(banner.Text);
         }
         finally { window.Close(); }
 
@@ -117,9 +133,11 @@ public class ViewerSidePanelViewTests
         var (hostedWindow, hostedView) = Show(hosted);
         try
         {
-            hosted.StatusText = "y";
+            hosted.StatusText = "Could not save the image: disk full";
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal("y", hostedView.FindControl<TextBlock>("StatusLine")!.Text);
+            var banner = hostedView.FindControl<Olympus_2.Controls.Banner>("NoticeBanner")!;
+            Assert.Equal("Could not save the image: disk full", banner.Text);
+            Assert.Equal(Olympus_2.Controls.Banner.Bad, banner.Tone);
         }
         finally { hostedWindow.Close(); }
     }
@@ -175,9 +193,10 @@ public class ViewerSidePanelViewTests
         try
         {
             var tab = view.GetVisualDescendants().OfType<ViewerSeriesTab>().Single();
-            var state = tab.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("EmptyState"));
+            var state = tab.GetVisualDescendants().OfType<Olympus_2.Controls.EmptyState>().Single();
             Assert.True(empty.HasNoSeries);
             Assert.True(state.IsVisible);
+            Assert.Same(empty.ImportFilesCommand, state.ActionCommand);
         }
         finally { window.Close(); }
 
@@ -187,7 +206,7 @@ public class ViewerSidePanelViewTests
         try
         {
             var tab = view2.GetVisualDescendants().OfType<ViewerSeriesTab>().Single();
-            var state = tab.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("EmptyState"));
+            var state = tab.GetVisualDescendants().OfType<Olympus_2.Controls.EmptyState>().Single();
             Assert.False(state.IsVisible);
         }
         finally { window2.Close(); }

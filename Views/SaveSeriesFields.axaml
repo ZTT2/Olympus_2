@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.SaveSeriesFields"
+             x:DataType="vm:SaveSeriesViewModel">
+    <!-- The fields of Save to unit (UNIT, KIND, SERIES, LINKS, ANONYMISATION PREVIEW): the body of the Save to unit / Add image series
+         dialog (SaveSeriesView) and of the DICOM Viewer page's Save series side sheet (DCM-03). -->
+            <StackPanel Spacing="{DynamicResource SpaceXl}">
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="UNIT" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                        <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Site *"
+                                  IsEnabled="{Binding CanChooseUnit}"
+                                  ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:Sites">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Unit *"
+                                  IsEnabled="{Binding CanChooseUnit}"
+                                  ItemsSource="{Binding Units}" SelectedItem="{Binding SelectedUnit}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:Units">
+                                    <TextBlock>
+                                        <TextBlock.Text>
+                                            <MultiBinding StringFormat="{}{0} · {1} {2} ({3})">
+                                                <Binding Path="Modality" />
+                                                <Binding Path="Make" />
+                                                <Binding Path="Model" />
+                                                <Binding Path="SerialNumber" />
+                                            </MultiBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="KIND" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceLg}" IsEnabled="{Binding CanChooseKind}">
+                        <RadioButton GroupName="SeriesKind" Content="Test series" IsChecked="{Binding IsTestSeries}" />
+                        <RadioButton GroupName="SeriesKind" Content="Artifact record" IsChecked="{Binding IsArtifactRecord}" />
+                    </StackPanel>
+                    <CheckBox IsVisible="{Binding IsTestSeries}" IsChecked="{Binding IsPhantomConfirmed}"
+                              Content="This is a phantom / QA acquisition" />
+                    <StackPanel IsVisible="{Binding IsArtifactRecord}" Spacing="{DynamicResource SpaceXs}">
+                        <TextBox shadUi:ControlAssist.Label="Description *"
+                                 PlaceholderText="e.g. Ring artifact at the isocentre" Text="{Binding Description}"
+                                 Classes.Error="{Binding DescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="ErrorText" Text="{Binding DescriptionError}"
+                                   IsVisible="{Binding DescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"
+                             Text="{Binding Notes}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="SERIES" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SaveSeriesRow">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                    <!-- Stacked so the row fits the side sheet as well as the dialog: the series, its scan setting, then baseline and black-out -->
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+                                        <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding Include}" ToolTip.Tip="Save this series" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                            <TextBlock Classes="Secondary" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                        <AutoCompleteBox Grid.Row="1" Grid.Column="1" FilterMode="Contains" MinimumPrefixLength="0"
+                                                         shadUi:ControlAssist.Label="Scan setting *"
+                                                         Text="{Binding ScanSetting}"
+                                                         ItemsSource="{Binding $parent[UserControl].((vm:SaveSeriesViewModel)DataContext).ScanSettingOptions}" />
+                                        <WrapPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}">
+                                            <CheckBox VerticalAlignment="Center" Content="Mark as baseline" IsChecked="{Binding MarkBaseline}"
+                                                      IsVisible="{Binding !$parent[UserControl].((vm:SaveSeriesViewModel)DataContext).IsArtifactRecord}" />
+                                            <Button Classes="Secondary" Content="Black out…" IsVisible="{Binding NeedsBlackout}"
+                                                    IsEnabled="{Binding $parent[UserControl].((vm:SaveSeriesViewModel)DataContext).CanBlackOut}"
+                                                    Command="{Binding $parent[UserControl].((vm:SaveSeriesViewModel)DataContext).BlackOutCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="{Binding BlackoutText}" />
+                                            <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="{Binding Status}" />
+                                        </WrapPanel>
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Classes="Caption" TextWrapping="Wrap" Text="{Binding ReplacesBaselineText}"
+                                                   IsVisible="{Binding ReplacesBaselineText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="LINKS" />
+                    <StackPanel IsVisible="{Binding IsTestSeries}" Spacing="{DynamicResource SpaceSm}">
+                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Test session"
+                                  IsEnabled="{Binding CanChooseSession}"
+                                  ItemsSource="{Binding Sessions}" SelectedItem="{Binding SelectedSession}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SessionOption">
+                                    <TextBlock Text="{Binding Text}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <ItemsControl ItemsSource="{Binding Tests}" IsVisible="{Binding HasTests}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SelectableTest">
+                                    <CheckBox Margin="0,0,16,4" Content="{Binding Name}" IsChecked="{Binding IsSelected}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel IsVisible="{Binding ShowAmendmentReason}" Spacing="{DynamicResource SpaceXs}">
+                            <TextBox shadUi:ControlAssist.Label="Amendment reason *"
+                                     PlaceholderText="This test is signed: say why its images change" Text="{Binding AmendmentReason}"
+                                     Classes.Error="{Binding AmendmentReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="ErrorText" Text="{Binding AmendmentReasonError}"
+                                       IsVisible="{Binding AmendmentReasonError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <ComboBox IsVisible="{Binding IsArtifactRecord}" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Follow-up"
+                              ItemsSource="{Binding Issues}" SelectedItem="{Binding SelectedIssue}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:IssueOption">
+                                <TextBlock Text="{Binding Text}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="ANONYMISATION PREVIEW" />
+                    <SelectableTextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding PreviewText}" />
+                </StackPanel>
+            </StackPanel>
+</UserControl>

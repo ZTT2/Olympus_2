@@ -27,9 +27,12 @@
              Viewer's series list and the series picker so the two never drift. -->
         <DataTemplate x:Key="ImportedSeriesRowTemplate" x:DataType="vm:ImportedSeriesItem">
             <Grid ColumnDefinitions="64,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
-                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
-                </Border>
+                <!-- A skeleton tile until the thumbnail is drawn (DCM-05); the series text shows at once -->
+                <controls:Skeleton Width="64" Height="64" IsActive="{Binding IsThumbnailPending}">
+                    <Border Width="64" Height="64" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}">
+                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
+                    </Border>
+                </controls:Skeleton>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
                     <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                     <TextBlock Classes="Secondary" Text="{Binding Detail}" />
@@ -576,6 +579,17 @@
     </Style>
     <Style Selector="TabControl:not(.Strip) > TabItem:disabled">
         <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <!-- Dense: the same underline tabs with less room around each name, in one row, for a narrow panel (the DICOM Viewer's side panel) -->
+    <Style Selector="TabControl.Tabs.Dense">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TabControl.Tabs.Dense > TabItem">
+        <Setter Property="Padding" Value="{DynamicResource TabItemPaddingDense}" />
     </Style>
     <!-- TabCount: the count pill after a tab's name (any tab style). The raised surface; the accent tint on the selected tab. -->
     <Style Selector="Border.TabCount">

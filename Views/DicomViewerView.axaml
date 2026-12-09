@@ -11,20 +11,52 @@
              x:Class="Olympus_2.Views.DicomViewerView"
              Focusable="True">
 
-    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
 
-        <!-- Ribbon: three tabs (Home, Layout, Image) across the whole page, with the status line and the hide-ribbon button.
+        <!-- Page header (S1, DCM-01): the page's job, Save series as the secondary and Import as the one primary, the rest in ⋯.
+             A viewer window shows it only for the scope chip of a saved series (DCM-04), with no buttons. -->
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" IsVisible="{Binding ShowsPageHeader}"
+                             Title="DICOM Viewer" Lead="{Binding HeaderLead}" ScopeText="{Binding SavedScope}"
+                             PrimaryText="Import…" PrimaryIcon="Upload" PrimaryKey="ViewerImport" PrimaryTip="Import DICOM files, a DICOMDIR or a ZIP"
+                             PrimaryCommand="{Binding HeaderImportCommand}">
+            <controls:PageHeader.Secondary>
+                <Button x:Name="SaveSeriesButton" Classes="Secondary" IsVisible="{Binding !IsHosted}" Command="{Binding SaveToUnitCommand}"
+                        ToolTip.Tip="{controls:KeyTip 'Save the series in the active pane, anonymised, to the image library of a unit', ViewerSaveSeries}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="Save series…" />
+                    </StackPanel>
+                </Button>
+            </controls:PageHeader.Secondary>
+            <controls:PageHeader.MenuItems>
+                <MenuItem Header="Import a folder…" IsVisible="{Binding !IsHosted}" Command="{Binding ImportFolderCommand}"
+                          ToolTip.Tip="Import a folder (subfolders included)">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="FolderOpen" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Export PNG" InputGesture="Ctrl+E" Command="{Binding ExportPngCommand}"
+                          ToolTip.Tip="Save the active pane's image with its measurements as PNG">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="ImageDown" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Pop out side panel" IsVisible="{Binding ShowsPopOut}" Command="{Binding PopOutSidePanelCommand}"
+                          ToolTip.Tip="Show the side panel in its own window">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="ExternalLink" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </controls:PageHeader.MenuItems>
+        </controls:PageHeader>
+
+        <!-- Ribbon: three tabs of image tools (Home, Layout, Image) across the whole page, with the hide-ribbon button.
              Hidden in the Compact chrome (a workspace of the Simulation page puts its own small toolbar over the panes). -->
-        <Border Grid.Row="0" Classes="Panel" IsVisible="{Binding ShowsRibbon}">
+        <Border Grid.Row="1" Classes="Panel" IsVisible="{Binding ShowsRibbon}">
             <Grid>
                 <!-- The ribbon tabs (Home, Layout, Image): the shared ViewerRibbonTabs control. Its names (Ribbon, ToolList,
                      PresetButton) are found from this view too (ViewerRibbonTabs.ShareNames). -->
                 <views:ViewerRibbonTabs x:Name="RibbonTabs" />
-
-                <!-- Status: what the last action did (import, load, export), at the right of the tab row -->
-                <TextBlock x:Name="StatusLine" Classes="Hint" HorizontalAlignment="Right" VerticalAlignment="Top"
-                           Margin="{DynamicResource ViewerStatusLineMargin}" MaxWidth="{DynamicResource ViewerStatusLineMaxWidth}" TextTrimming="CharacterEllipsis"
-                           Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" IsHitTestVisible="True" />
 
                 <!-- Hide or show the row of ribbon groups (the tabs stay) -->
                 <Button Classes="Ghost IconButton" HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -37,9 +69,9 @@
             </Grid>
         </Border>
 
-        <Grid x:Name="PageBody" Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Grid x:Name="PageBody" Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
 
-            <!-- Panes -->
+            <!-- Panes, with the banner over their top (S7, DCM-02): a problem or notice from the last action -->
             <Grid x:Name="PanesColumn" Grid.Column="0">
                 <ItemsControl ItemsSource="{Binding Panes}">
                     <ItemsControl.ItemsPanel>
@@ -49,26 +81,55 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ViewerPaneViewModel">
-                            <controls:DicomImageCanvas Margin="{DynamicResource ViewerPaneMargin}" Pane="{Binding}"
-                                                       Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}"
-                                                       ShowImageText="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ShowImageText}" />
+                            <Panel>
+                                <controls:DicomImageCanvas Margin="{DynamicResource ViewerPaneMargin}" Pane="{Binding}"
+                                                           Tool="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).Tool}"
+                                                           ShowImageText="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ShowImageText}" />
+                                <!-- Opening a saved series (DCM-07): download and read progress on the pane it fills, with Cancel -->
+                                <Border Classes="Callout" Margin="{DynamicResource OverlayMargin}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        IsVisible="{Binding OpeningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <StackPanel Classes="StackSm" MinWidth="{DynamicResource ViewerOpeningMinWidth}">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding OpeningTitle}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OpeningText}" />
+                                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding OpeningFraction}" IsIndeterminate="{Binding IsOpeningIndeterminate}" />
+                                        <Button Classes="Ghost" HorizontalAlignment="Right" Content="Cancel" Command="{Binding CancelOpeningCommand}"
+                                                IsVisible="{Binding CanCancelOpening}" />
+                                    </StackPanel>
+                                </Border>
+                            </Panel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <!-- Compact chrome: the status line has no ribbon row to sit in, so it sits over the panes' lower left -->
-                <Panel IsVisible="{Binding !ShowsRibbon}" HorizontalAlignment="Left" VerticalAlignment="Bottom">
-                    <Border x:Name="CompactStatus" Classes="Callout" Margin="{DynamicResource OverlayMargin}"
-                            IsVisible="{Binding StatusText, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding StatusText}" />
-                    </Border>
-                </Panel>
+                <controls:Banner x:Name="NoticeBanner" VerticalAlignment="Top" Margin="{DynamicResource OverlayMargin}"
+                                 Tone="{Binding NoticeTone}" Text="{Binding Notice}"
+                                 ActionText="{Binding NoticeActionText}" ActionCommand="{Binding NoticeActionCommand}" />
             </Grid>
 
-            <!-- Side panel: Measurements, Profile, Header (moves to the side panel window when popped out). The panel itself is made in
-                 code (DicomViewerView.SidePanel), so a move can replace it with a fresh one (DicomViewerView.MoveOutOf). -->
+            <!-- Side panel: Series, Measurements, Header, Profile, QA (moves to the side panel window when popped out). The panel itself is
+                 made in code (DicomViewerView.SidePanel), so a move can replace it with a fresh one (DicomViewerView.MoveOutOf). While the
+                 Save series sheet is open it takes the side panel's place (DicomViewerView.UpdateSidePanelVisibility). -->
             <Border x:Name="SidePanelHost" Grid.Column="1" Classes="Panel" />
+
+            <!-- Save series (S4, DCM-03): a side sheet beside the panes, so the series being described stays in view -->
+            <controls:SideSheet x:Name="SaveSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding SaveSheet.IsOpen}" Title="Save series"
+                                Lead="{Binding SaveSheet.Editor.Subtitle}"
+                                Message="{Binding SaveSheet.Editor.ValidationMessage}"
+                                CancelCommand="{Binding SaveSheet.Editor.CancelCommand}"
+                                PrimaryText="Save" PrimaryIcon="Save" PrimaryCommand="{Binding SaveSheet.Editor.SaveCommand}"
+                                IsPrimaryEnabled="{Binding SaveSheet.Editor.CanSave, FallbackValue=False}">
+                <Grid RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                    <views:SaveSeriesFields DataContext="{Binding SaveSheet.Editor}" />
+                    <ProgressBar Grid.Row="1" IsVisible="{Binding SaveSheet.Editor.IsSaving, FallbackValue=False}"
+                                 Maximum="{Binding SaveSheet.Editor.ProgressMaximum, FallbackValue=1}" Value="{Binding SaveSheet.Editor.Progress, FallbackValue=0}" />
+                </Grid>
+            </controls:SideSheet>
         </Grid>
 
-        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <!-- The Save series sheet's black-out editor and its questions: full screen, over the page -->
+        <shadUi:DialogHost x:Name="SaveSheetDialogs" Grid.Row="0" Grid.RowSpan="3" Manager="{Binding SaveSheet.Editor.InnerDialog}"
+                           IsVisible="{Binding IsSaveSheetOpen}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>
