@@ -231,12 +231,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             Action<string> judgeFirst)
         {
             var members = new List<DeleteMember>();
+            var deletedWith = markers.Select(m => m.Change.Uid!).ToHashSet(StringComparer.Ordinal);
             foreach (var (_, change) in markers.OrderBy(m => m.Change.Uid == topUid ? 0 : 1))
             {
                 if (SyncSchema.Find(change.Table ?? "") is not { IsRecord: true } table) return markers.Select(m => (m.Index, Invalid(m.Change))).ToList();
                 var stored = w.Find(change.Uid!);
                 if (stored is not null && stored.Table != table.Name) return markers.Select(m => (m.Index, Invalid(m.Change))).ToList();
-                if (!AccessRules.CanDelete(auth.Account, table, stored))
+                if (!AccessRules.CanDelete(auth.Account, table, stored, deletedWith))
                     return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.Forbidden))).ToList();
                 if (request.CatalogueVersion < SyncSchema.MinimumPushVersion(table.Name))
                     return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.UpgradeRequired))).ToList();

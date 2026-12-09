@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
@@ -7,7 +8,8 @@ namespace Olympus.SyncService.Tests;
 
 /// <summary>
 /// D306: what a supervised trainee may push (<see cref="TraineeWrites"/>): unsigned Draft and Complete test sessions and its own
-/// review request to its supervisor. Never a signature, a change of a signed session, a decision, a delete or a restore.
+/// review request to its supervisor; sessions it started only (it is named as who tested). Never a signature, a change of a signed
+/// session or of another's, a move to another unit, a decision, a delete or a restore.
 /// </summary>
 public sealed class TraineeWritesTests : IDisposable
 {
@@ -45,7 +47,7 @@ public sealed class TraineeWritesTests : IDisposable
 
     private static PushChange Review(string session, string by, string to, string state = TraineeWrites.Requested, int supervised = 1,
         string? decided = null) =>
-        Up("TestReviews", NewUid(), Row(("SessionID", Link(session)), ("SessionVersion", "v1"), ("State", state), ("Comment", null),
+        Up("TestReviews", NewUid(), Row(("SessionID", Link(session)), ("ContentHash", "c1:x"), ("State", state), ("Comment", null),
             ("RequestedByUserID", Link(by)), ("RequestedToUserID", Link(to)), ("RequestedDate", "2026-11-08 10:00:00"),
             ("DecidedDate", decided), ("Supervised", supervised)));
 
@@ -58,9 +60,9 @@ public sealed class TraineeWritesTests : IDisposable
         await SetUpAsync();
         var (trainee, me) = await TraineeAsync("trainee", _physicist);
         var session = NewUid();
-        var draft = await trainee.PushOneAsync(TestSession(session, _unit, "Draft"));
+        var draft = await trainee.PushOneAsync(TestSession(session, _unit, "Draft", createdBy: me));
         Assert.Equal(ChangeStatus.Accepted, draft.Status);
-        var complete = await trainee.PushOneAsync(TestSession(session, _unit, "Complete", baseSeq: draft.Seq, at: Clock.At(1)));
+        var complete = await trainee.PushOneAsync(TestSession(session, _unit, "Complete", baseSeq: draft.Seq, at: Clock.At(1), createdBy: me));
         Assert.Equal(ChangeStatus.Accepted, complete.Status);
         Assert.Equal(ChangeStatus.Accepted, (await trainee.PushOneAsync(Review(session, me, _physicist))).Status);
     }
@@ -69,13 +71,13 @@ public sealed class TraineeWritesTests : IDisposable
     public async Task A_trainee_never_signs_changes_a_signed_session_or_deletes()
     {
         await SetUpAsync();
-        var (trainee, _) = await TraineeAsync("trainee", _physicist);
-        Forbidden(await trainee.PushOneAsync(TestSession(NewUid(), _unit, "Complete", "2026-11-08")));
-        Forbidden(await trainee.PushOneAsync(TestSession(NewUid(), _unit, "Amended")));
-        Forbidden(await trainee.PushOneAsync(TestSession(_signed, _unit, "Complete", "2026-11-01", notes: "changed", baseSeq: _seq[_signed], at: Clock.At(1))));
+        var (trainee, me) = await TraineeAsync("trainee", _physicist);
+        Forbidden(await trainee.PushOneAsync(TestSession(NewUid(), _unit, "Complete", "2026-11-08", createdBy: me)));
+        Forbidden(await trainee.PushOneAsync(TestSession(NewUid(), _unit, "Amended", createdBy: me)));
+        Forbidden(await trainee.PushOneAsync(TestSession(_signed, _unit, "Complete", "2026-11-01", notes: "changed", baseSeq: _seq[_signed], at: Clock.At(1), createdBy: me)));
 
         var session = NewUid();
-        var added = await trainee.PushOneAsync(TestSession(session, _unit, "Draft"));
+        var added = await trainee.PushOneAsync(TestSession(session, _unit, "Draft", createdBy: me));
         Assert.Equal(ChangeStatus.Accepted, added.Status);
         Forbidden(await trainee.PushOneAsync(Del("TestSessions", session, added.Seq, at: Clock.At(1))));
         Assert.False(Store.Find(session)!.Deleted);
@@ -87,7 +89,7 @@ public sealed class TraineeWritesTests : IDisposable
         await SetUpAsync();
         var (trainee, me) = await TraineeAsync("trainee", _physicist);
         var session = NewUid();
-        Assert.Equal(ChangeStatus.Accepted, (await trainee.PushOneAsync(TestSession(session, _unit, "Complete"))).Status);
+        Assert.Equal(ChangeStatus.Accepted, (await trainee.PushOneAsync(TestSession(session, _unit, "Complete", createdBy: me))).Status);
 
         Forbidden(await trainee.PushOneAsync(Review(session, me, _other)));                                        // not its supervisor
         Forbidden(await trainee.PushOneAsync(Review(session, _other, _physicist)));                                // in another's name
@@ -103,7 +105,7 @@ public sealed class TraineeWritesTests : IDisposable
     {
         await SetUpAsync();
         var (trainee, me) = await TraineeAsync("trainee", supervisor: null);
-        Forbidden(await trainee.PushOneAsync(TestSession(NewUid(), _unit, "Draft")));
+        Forbidden(await trainee.PushOneAsync(TestSession(NewUid(), _unit, "Draft", createdBy: me)));
 
         var stored = Store.Find(me)!;
         var promote = User(me, "trainee", AccessLevel.Trainee) with { BaseSeq = stored.Seq, ChangedAt = Clock.At(1) };
@@ -116,20 +118,56 @@ public sealed class TraineeWritesTests : IDisposable
     public async Task A_trainee_never_brings_a_deleted_session_back()
     {
         await SetUpAsync();
-        var (trainee, _) = await TraineeAsync("trainee", _physicist);
+        var (trainee, me) = await TraineeAsync("trainee", _physicist);
         var session = NewUid();
-        var added = await trainee.PushOneAsync(TestSession(session, _unit, "Draft"));
+        var added = await trainee.PushOneAsync(TestSession(session, _unit, "Draft", createdBy: me));
         Assert.Equal(ChangeStatus.Accepted, added.Status);
         Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Del("TestSessions", session, added.Seq, at: Clock.At(1)))).Status);
 
-        var restore = await trainee.PushOneAsync(TestSession(session, _unit, "Complete", baseSeq: added.Seq, at: Clock.At(2)));
+        var restore = await trainee.PushOneAsync(TestSession(session, _unit, "Complete", baseSeq: added.Seq, at: Clock.At(2), createdBy: me));
         Assert.NotEqual(ChangeStatus.Accepted, restore.Status);
         Assert.True(Store.Find(session)!.Deleted);
     }
 
     [Fact]
+    public async Task A_trainee_changes_only_its_own_sessions_on_their_unit_and_is_named_as_who_tested()
+    {
+        await SetUpAsync();
+        var (trainee, me) = await TraineeAsync("trainee", _physicist);
+        var (peer, peerUid) = await TraineeAsync("peer", _physicist);
+        Forbidden(await trainee.PushOneAsync(TestSession(NewUid(), _unit, "Draft")));                       // no creator
+        Forbidden(await trainee.PushOneAsync(TestSession(NewUid(), _unit, "Draft", createdBy: peerUid)));   // in another's name
+
+        var session = NewUid();
+        var mine = TestSession(session, _unit, "Complete", createdBy: me);
+        mine.Row!["Physicist"] = "Dr. Somebody Else";
+        var added = await trainee.PushOneAsync(mine);
+        Assert.Equal(ChangeStatus.Accepted, added.Status);
+        Assert.Equal("trainee", SyncPayload.Row(JsonNode.Parse(Store.Find(session)!.Payload)!.AsObject())["Physicist"]!.GetValue<string>());
+
+        // Another trainee neither changes it nor takes it back to Draft, whatever creator it names.
+        Forbidden(await peer.PushOneAsync(TestSession(session, _unit, "Draft", baseSeq: added.Seq, at: Clock.At(1), createdBy: me)));
+        Forbidden(await peer.PushOneAsync(TestSession(session, _unit, "Draft", baseSeq: added.Seq, at: Clock.At(1), createdBy: peerUid)));
+        // The trainee itself never moves it to another unit, nor hands it to another.
+        var otherUnit = NewUid();
+        Assert.Equal(ChangeStatus.Accepted, (await _admin.PushOneAsync(Unit(otherUnit, _site, "SN-B"))).Status);
+        Forbidden(await trainee.PushOneAsync(TestSession(session, otherUnit, "Complete", baseSeq: added.Seq, at: Clock.At(1), createdBy: me)));
+        Forbidden(await trainee.PushOneAsync(TestSession(session, _unit, "Complete", baseSeq: added.Seq, at: Clock.At(1), createdBy: peerUid)));
+        // A physicist's unsigned Complete session: a trainee never reopens it.
+        var theirs = NewUid();
+        var physicists = await _admin.PushOneAsync(TestSession(theirs, _unit, "Complete", createdBy: _physicist));
+        Assert.Equal(ChangeStatus.Accepted, physicists.Status);
+        Forbidden(await trainee.PushOneAsync(TestSession(theirs, _unit, "Draft", baseSeq: physicists.Seq, at: Clock.At(1), createdBy: me)));
+        // Its own goes back to Draft.
+        Assert.Equal(ChangeStatus.Accepted,
+            (await trainee.PushOneAsync(TestSession(session, _unit, "Draft", baseSeq: added.Seq, at: Clock.At(2), createdBy: me))).Status);
+    }
+
+    [Fact]
     public void The_trainee_rules_name_real_columns()
     {
+        Assert.Equal("Users", SyncSchema.Find("TestSessions")!.Column(TraineeWrites.CreatorColumn)!.Target);
+        Assert.NotNull(SyncSchema.Find("TestSessions")!.Column(TraineeWrites.PhysicistColumn));
         foreach (var column in TraineeWrites.SignatureColumns) Assert.NotNull(SyncSchema.Find("TestSessions")!.Column(column));
         Assert.Equal("Users", SyncSchema.Find("Users")!.Column(TraineeWrites.SupervisorColumn)!.Target);
         Assert.Equal(PushLevel.AdministratorOnly, SyncSchema.Find("Users")!.Column(TraineeWrites.SupervisorColumn)!.Push);

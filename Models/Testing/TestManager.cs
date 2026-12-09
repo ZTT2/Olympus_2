@@ -65,6 +65,8 @@ public static class TestManager
         // Added with signing, versions and retests. Older databases get the columns on first start.
         Db.EnsureColumns(connection, "TestSessions", ("Version", "INTEGER NOT NULL DEFAULT 1"), ("SignedBy", "TEXT"),
             ("SignedCredentials", "TEXT"), ("SignedDate", "TEXT"), ("RetestOfSessionID", "INTEGER"));
+        // D306: the account that started the test (a trainee changes only its own). Synced; set once, when the test is created.
+        Db.EnsureColumns(connection, "TestSessions", (CreatorColumn, "INTEGER"));
 
         Db.Execute(connection, """
                                CREATE INDEX IF NOT EXISTS IX_TestSessions_Unit ON TestSessions(UnitID, TestDate);
@@ -267,6 +269,14 @@ public static class TestManager
         if (stored is not null && stored.HasNewerRules) throw new InvalidOperationException(FormulaRuleSets.NewerRulesText);
         AfterStoredRead.Value?.Invoke(transaction);
         if (trainee is not null && stored is { IsLocked: true }) throw new UnauthorizedAccessException(ClientAccess.TraineeSignedMessage);
+        if (trainee is not null)
+        {
+            // D306 (the sync service checks the same): a trainee changes only the tests it started, never moves one to another
+            // unit, and is always named as who tested.
+            if (stored is not null && (CreatorOf(transaction, stored.Id!.Value) != trainee.UserId || stored.UnitId != session.UnitId))
+                throw new UnauthorizedAccessException(ClientAccess.TraineeOwnTestsMessage);
+            session.Physicist = trainee.DisplayName;
+        }
         if (stored is not null && stored.IsLocked)
         {
             if (string.IsNullOrWhiteSpace(session.AmendmentReason))
@@ -349,6 +359,8 @@ public static class TestManager
                 "VALUES ($unit, $type, $pname, $pver, $date, $ttype, $phys, $status, $result, $notes, $created, $modified, " +
                 "$version, $sby, $scred, $sdate, $retest" + stampParameters + ")",
                 parameters);
+            if (GlobalConfig.currentUser?.UserId is { } creator && Db.HasColumn(connection, "TestSessions", CreatorColumn))
+                Db.Execute(transaction, $"UPDATE TestSessions SET {CreatorColumn} = $u WHERE ID = $id", ("$u", creator), ("$id", session.Id));
         }
         else
         {
@@ -386,6 +398,13 @@ public static class TestManager
         if (trainee is not null && session.IsComplete) TestReviews.RequestForTrainee(transaction, session.Id!.Value, trainee, now.ToLocalTime());
         transaction.Commit();
     }
+
+    /// <summary>The <c>TestSessions</c> column naming the account that started the test (D306).</summary>
+    private const string CreatorColumn = "CreatedByUserID";
+
+    /// <summary>The account that started a stored test (<see cref="CreatorColumn"/>), or null.</summary>
+    internal static int? CreatorOf(SqliteTransaction transaction, int sessionId) =>
+        Db.Query(transaction, $"SELECT {CreatorColumn} FROM TestSessions WHERE ID = $id", r => r.Int(0), ("$id", sessionId)).FirstOrDefault();
 
     /// <summary>
     /// A test date as audit text: yyyy-MM-dd in the invariant culture, like every other audit writer (A09-09, decision D131),

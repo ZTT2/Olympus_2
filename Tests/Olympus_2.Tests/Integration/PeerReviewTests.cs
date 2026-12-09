@@ -1,3 +1,4 @@
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -80,7 +81,11 @@ public class PeerReviewTests
             Assert.Null(TestReviews.SignBlocker(TestManager.GetSession(id)!));
 
             SignIn(author);
-            TestManager.SaveSession(TestManager.GetSession(id)!);   // an edit after the approval clears it
+            TestManager.SaveSession(TestManager.GetSession(id)!);   // saved again unchanged: the approval stands
+            Assert.Null(TestReviews.SignBlocker(TestManager.GetSession(id)!));
+            var edited = TestManager.GetSession(id)!;
+            edited.Notes = "Changed after the review";
+            TestManager.SaveSession(edited);   // an edit after the approval clears it
             Assert.Contains("changed after it was approved", TestReviews.SignBlocker(TestManager.GetSession(id)!));
             Assert.Throws<InvalidOperationException>(() => TestManager.Sign(id, "Author", "PhD"));
             Assert.True(TestReviews.NeedsRequest(PeerReviewRule.AllTests, TestManager.GetSession(id)!, TestReviews.Standing(id)));
@@ -93,6 +98,9 @@ public class PeerReviewTests
             Assert.True(TestManager.GetSession(id)!.IsSigned);
             Assert.Empty(TestReviews.ForReviewer(peer.UserId!.Value));
 
+            var decision = TestReviews.ForSession(id)[0];
+            Assert.Equal(TestReviews.ForSession(id)[1].Id, decision.RequestId);   // a decision names its request
+            Assert.StartsWith(ReviewContent.Prefix, decision.ContentHash);
             var review = ReportContextBuilder.ReviewOf(id)!;
             Assert.Equal(("peer", At.AddHours(5), null), (review.ReviewedBy, review.ReviewedDate, review.TestedBy));
             using var connection = Db.Open();
@@ -231,6 +239,99 @@ public class PeerReviewTests
             TestManager.SaveSession(TestManager.GetSession(id)!);
             Assert.True(TestReviews.Standing(id).Latest!.IsRequested);
             Assert.Equal(3, TestReviews.ForSession(id).Count);
+        }
+    }
+
+    [Fact]
+    public void An_approval_is_of_the_content_so_a_change_that_keeps_the_modified_date_clears_it_too()
+    {
+        var (db, _, unit) = TestUsers.Setup();
+        using (db)
+        {
+            var author = TestUsers.AddAccount("author", AccessLevels.Physicist);
+            var peer = TestUsers.AddAccount("peer", AccessLevels.Physicist);
+            TestReviews.SaveRule(PeerReviewRule.AllTests);
+            SignIn(author);
+            var id = TestingTestData.CompleteSession(unit, Day).Id!.Value;
+            TestReviews.Request(id, peer.UserId!.Value, At);
+            SignIn(peer);
+            TestReviews.Approve(id, null, At.AddHours(1));
+            SignIn(author);
+            Assert.Null(TestReviews.SignBlocker(TestManager.GetSession(id)!));
+
+            // A reading changed behind the app's back (another installation's push, a database edit): ModifiedDate stays.
+            var modified = TestManager.GetSession(id)!.ModifiedDate;
+            using (var connection = Db.Open())
+                Db.Execute(connection, "UPDATE TestResults SET ResultValue = COALESCE(ResultValue, 0) + 1 WHERE ID = (SELECT MIN(ID) FROM TestResults WHERE SessionID = $s)",
+                    ("$s", id));
+            Assert.Equal(modified, TestManager.GetSession(id)!.ModifiedDate);
+            Assert.Contains("changed after it was approved", TestReviews.SignBlocker(TestManager.GetSession(id)!));
+            Assert.Throws<InvalidOperationException>(() => TestManager.Sign(id, "Author", "PhD"));
+        }
+    }
+
+    [Fact]
+    public void Review_dates_are_stored_in_UTC_and_a_row_dated_ahead_never_counts_as_the_newest()
+    {
+        var (db, _, unit) = TestUsers.Setup();
+        using (db)
+        {
+            var author = TestUsers.AddAccount("author", AccessLevels.Physicist);
+            var peer = TestUsers.AddAccount("peer", AccessLevels.Physicist);
+            SignIn(author);
+            var id = TestingTestData.CompleteSession(unit, Day).Id!.Value;
+            TestReviews.Request(id, peer.UserId!.Value, At);
+            using var connection = Db.Open();
+            Assert.Equal(ReviewWrites.Stamp(At), Db.Query(connection, "SELECT RequestedDate FROM TestReviews WHERE SessionID = $s", r => r.Str(0), ("$s", id)).Single());
+            Assert.Equal(At, TestReviews.Standing(id).Latest!.RequestedDate);   // read back as local time
+
+            // A forged approval dated years ahead (it would stay the newest row) is left out.
+            Db.Execute(connection, """
+                                   INSERT INTO TestReviews (SessionID, ContentHash, State, RequestedByUserID, RequestedToUserID, RequestedDate, DecidedDate, Supervised)
+                                   VALUES ($s, NULL, 'Approved', $by, $to, '2099-01-01T00:00:00Z', '2099-01-01T00:00:00Z', 0)
+                                   """, ("$s", id), ("$by", author.UserId), ("$to", peer.UserId));
+            Assert.True(TestReviews.Standing(id).Latest!.IsRequested);
+            Assert.Single(TestReviews.ForReviewer(peer.UserId!.Value));
+        }
+    }
+
+    [Fact]
+    public void A_trainee_changes_only_the_tests_it_started_on_their_unit_and_is_named_as_who_tested()
+    {
+        var (db, _, unit) = TestUsers.Setup();
+        using (db)
+        {
+            var supervisor = TestUsers.AddAccount("super", AccessLevels.Physicist);
+            var trainee = AddTrainee(supervisor);
+            SignInAsAdmin();
+            var peer = TestUsers.AddAccount("peer", AccessLevels.Trainee);
+            peer.SupervisorId = supervisor.UserId;
+            UserManager.UpdateUser(peer);
+
+            SignIn(supervisor);
+            var theirs = TestingTestData.CompleteSession(unit, Day, status: TestSession.Draft).Id!.Value;
+            SignIn(trainee);
+            var mine = TestingTestData.CompleteSession(unit, Day, status: TestSession.Draft).Id!.Value;
+            using (var connection = Db.Open())
+            {
+                Assert.Equal(trainee.UserId, Db.Query(connection, "SELECT CreatedByUserID FROM TestSessions WHERE ID = $id", r => r.Int(0), ("$id", mine)).Single());
+                Assert.Equal(supervisor.UserId, Db.Query(connection, "SELECT CreatedByUserID FROM TestSessions WHERE ID = $id", r => r.Int(0), ("$id", theirs)).Single());
+            }
+            Assert.Equal(GlobalConfig.currentUser!.DisplayName, TestManager.GetSession(mine)!.Physicist);
+
+            var named = TestManager.GetSession(mine)!;
+            named.Physicist = "Dr. Somebody Else";
+            TestManager.SaveSession(named);
+            Assert.Equal(GlobalConfig.currentUser!.DisplayName, TestManager.GetSession(mine)!.Physicist);
+
+            Assert.Equal(ClientAccess.TraineeOwnTestsMessage,
+                Assert.Throws<UnauthorizedAccessException>(() => TestManager.SaveSession(TestManager.GetSession(theirs)!)).Message);
+            var moved = TestManager.GetSession(mine)!;
+            moved.UnitId += 1000;
+            Assert.Throws<UnauthorizedAccessException>(() => TestManager.SaveSession(moved));
+
+            SignIn(UserManager.GetUser(peer.UserId)!);
+            Assert.Throws<UnauthorizedAccessException>(() => TestManager.SaveSession(TestManager.GetSession(mine)!));
         }
     }
 }

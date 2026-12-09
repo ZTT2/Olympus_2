@@ -41,6 +41,35 @@ public sealed class AggregateTests
     }
 
     [Fact]
+    public async Task A_sessions_peer_review_content_hash_is_the_same_on_every_installation_and_the_service()
+    {
+        using var h = new SyncHarness();
+        var a = await h.AddAsync("A");
+        var b = await h.AddAsync("B");
+        var session = h.AddSession(a, h.AddSiteAndUnit(a), "reviewed", TestSession.Complete, "kvp", "mas", "hvl");
+        await h.SyncAllAsync();
+        var uid = Uid(a, "TestSessions", session);
+
+        // D306: an approval made on B (from its own rows) is checked on A (from A's rows); the service computes it from the record.
+        string? HashOn(Installation at) => h.As(at, () =>
+        {
+            using var connection = Db.Open();
+            using var transaction = connection.BeginTransaction();
+            return TestReviews.ContentHash(transaction, (int)Count(at, "SELECT ID FROM TestSessions WHERE Uid = $u", ("$u", uid)));
+        });
+        var onA = HashOn(a);
+        Assert.StartsWith(ReviewContent.Prefix, onA);
+        Assert.Equal(onA, HashOn(b));
+        var stored = h.Service<Olympus.SyncService.Data.IRowStore>().Find(uid)!;
+        Assert.Equal(onA, ReviewContent.Hash(System.Text.Json.Nodes.JsonNode.Parse(stored.Payload)!.AsObject()));
+
+        h.EditSession(b, uid, s => s.Results[1].ResultValue = 7.25);
+        await h.SyncAllAsync();
+        Assert.NotEqual(onA, HashOn(a));
+        Assert.Equal(HashOn(a), HashOn(b));
+    }
+
+    [Fact]
     public async Task A_result_added_on_B_and_notes_edited_later_on_A_the_later_aggregate_wins_whole_and_the_loser_is_kept()
     {
         using var h = new SyncHarness();

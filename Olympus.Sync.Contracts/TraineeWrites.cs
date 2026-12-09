@@ -25,6 +25,12 @@ public static class TraineeWrites
     /// <summary>The <c>Users</c> column naming a trainee's supervisor.</summary>
     public const string SupervisorColumn = "SupervisorID";
 
+    /// <summary>The <c>TestSessions</c> link to the account that started the test: a trainee changes only its own sessions.</summary>
+    public const string CreatorColumn = "CreatedByUserID";
+
+    /// <summary>The <c>TestSessions</c> column naming who tested: on a trainee's write, the trainee's display name.</summary>
+    public const string PhysicistColumn = "Physicist";
+
     private static readonly FrozenSet<string> TableNames = new[] { "TestSessions", "TestReviews" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>True when a supervised trainee may write some records of the table (under <see cref="Problem"/>).</summary>
@@ -33,8 +39,9 @@ public static class TraineeWrites
     /// <summary>
     /// Null when a trainee (<paramref name="traineeUid"/>, supervised by <paramref name="supervisorUid"/>) may write
     /// <paramref name="written"/> over <paramref name="stored"/> (a record's synced columns; null for a new record), else the reason.
-    /// A test session: no signature column set, the stored one not signed, the state Draft or Complete. A review: a new row
-    /// only, State Requested, asked by the trainee of its supervisor, not decided and marked Supervised.
+    /// A test session: no signature column set, the stored one not signed, the state Draft or Complete, started by the trainee
+    /// (<see cref="CreatorColumn"/>: a new one names the trainee; only its own is changed, never moved to another unit). A review:
+    /// a new row only, State Requested, asked by the trainee of its supervisor, not decided and marked Supervised.
     /// </summary>
     public static string? Problem(string table, JsonObject written, JsonObject? stored, string? traineeUid, string? supervisorUid)
     {
@@ -46,6 +53,12 @@ public static class TraineeWrites
             if (SignatureColumns.FirstOrDefault(c => IsSet(written[c])) is { } signed) return $"a trainee may not set {signed}";
             if (Text(written, "Status") is not { } status || !SessionStates.Contains(status, StringComparer.Ordinal))
                 return "a trainee writes only Draft and Complete test sessions";
+            var creator = SyncPayload.LinkUid(written, CreatorColumn);
+            if (stored is null) return creator == traineeUid ? null : "a trainee's new test session names the trainee as its creator";
+            if (SyncPayload.LinkUid(stored, CreatorColumn) != traineeUid) return "a trainee changes only the test sessions it started";
+            if (creator != traineeUid) return "the creator of a test session does not change";
+            if (SyncPayload.Canonical(written["UnitID"]) != SyncPayload.Canonical(stored["UnitID"]))
+                return "a trainee does not move a test session to another unit";
             return null;
         }
 

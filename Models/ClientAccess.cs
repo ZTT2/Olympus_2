@@ -144,6 +144,9 @@ public static class ClientAccess
     /// <summary>The refusal for a trainee with no supervisor (D306).</summary>
     public const string UnsupervisedTraineeMessage = "Trainee accounts test units only under a supervisor. Ask an administrator to set your supervisor.";
 
+    /// <summary>The refusal for a trainee that tries to change a test another account started, or to move one to another unit (D306).</summary>
+    public const string TraineeOwnTestsMessage = "Trainee accounts change only the tests they started, on the unit they started them on.";
+
     /// <summary>The refusal for a trainee that tries to change a signed test (D306).</summary>
     public const string TraineeSignedMessage = "Trainee accounts can't sign tests or change a signed test. Your supervisor reviews and signs it.";
 

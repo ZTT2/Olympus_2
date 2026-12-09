@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
+using Olympus_2.Services.Sync;
 
 namespace Olympus_2.Models.Testing;
 
@@ -23,13 +25,16 @@ public enum PeerReviewRule
 
 /// <summary>
 /// One row of a test session's peer review (D306): a request (State Requested) or a decision (Approved or Returned, with a
-/// comment). The newest row of a session counts. <see cref="SessionVersion"/> is the session's version stamp (its
-/// <c>ModifiedDate</c>) when the row was made, so an approval is of that version only. <see cref="Supervised"/> marks a
-/// trainee's test.
+/// comment, naming its request: <see cref="RequestId"/>). The newest row of a session counts. <see cref="ContentHash"/> is the
+/// session's content hash (<see cref="ReviewContent"/>) when the row was made, so an approval is of that content only.
+/// <see cref="Supervised"/> marks a trainee's test. Dates are stored in UTC and read as local time.
 /// </summary>
-public sealed record TestReview(int Id, int SessionId, string? SessionVersion, string State, string? Comment, int? RequestedById,
+public sealed record TestReview(int Id, int SessionId, string? ContentHash, string State, string? Comment, int? RequestedById,
     int? RequestedToId, DateTime RequestedDate, DateTime? DecidedDate, bool Supervised)
 {
+    /// <summary>The request a decision decides (its row id), or null for a request.</summary>
+    public int? RequestId { get; init; }
+
     /// <summary>The display name of who asked for the review (the test's author).</summary>
     public string RequestedByName { get; init; } = string.Empty;
 
@@ -51,6 +56,9 @@ public sealed record ReviewStanding(TestReview? Latest, bool Supervised)
 
     /// <summary>The trainee who tested a supervised session (who asked for its review), or null.</summary>
     public string? TestedBy { get; init; }
+
+    /// <summary>The session's content hash now (<see cref="ReviewContent"/>): an approval counts only while it is the same.</summary>
+    public string? CurrentHash { get; init; }
 }
 
 /// <summary>A review waiting for the signed-in account (the Dashboard's Reviews for me): the test session, its unit and who asked.</summary>
@@ -91,17 +99,19 @@ public static class TestReviews
                                CREATE TABLE IF NOT EXISTS TestReviews (
                                    ID  INTEGER PRIMARY KEY AUTOINCREMENT,
                                    SessionID  INTEGER NOT NULL,
-                                   SessionVersion  TEXT,
+                                   ContentHash  TEXT,
                                    State  TEXT NOT NULL,
                                    Comment  TEXT,
                                    RequestedByUserID  INTEGER,
                                    RequestedToUserID  INTEGER,
                                    RequestedDate  TEXT NOT NULL,
                                    DecidedDate  TEXT,
-                                   Supervised  INTEGER NOT NULL DEFAULT 0);
+                                   Supervised  INTEGER NOT NULL DEFAULT 0,
+                                   RequestID  INTEGER);
                                CREATE INDEX IF NOT EXISTS IX_TestReviews_Session ON TestReviews(SessionID);
                                CREATE INDEX IF NOT EXISTS IX_TestReviews_Reviewer ON TestReviews(RequestedToUserID, State);
                                """);
+        Db.EnsureColumns(connection, "TestReviews", ("ContentHash", "TEXT"), ("RequestID", "INTEGER"));
     }
 
     // ------------------------------------------------------------------ the practice setting
@@ -161,8 +171,8 @@ public static class TestReviews
     // ------------------------------------------------------------------ reading
 
     private const string Select = """
-                                  SELECT r.ID, r.SessionID, r.SessionVersion, r.State, r.Comment, r.RequestedByUserID, r.RequestedToUserID,
-                                         r.RequestedDate, r.DecidedDate, r.Supervised,
+                                  SELECT r.ID, r.SessionID, r.ContentHash, r.State, r.Comment, r.RequestedByUserID, r.RequestedToUserID,
+                                         r.RequestedDate, r.DecidedDate, r.Supervised, r.RequestID,
                                          COALESCE(NULLIF(TRIM(COALESCE(b.FirstName, '') || ' ' || COALESCE(b.LastName, '')), ''), b.Username),
                                          COALESCE(NULLIF(TRIM(COALESCE(t.FirstName, '') || ' ' || COALESCE(t.LastName, '')), ''), t.Username)
                                   FROM TestReviews r
@@ -173,20 +183,32 @@ public static class TestReviews
     /// <summary>Newest first: the decision or request time, then the row id.</summary>
     private const string Newest = "ORDER BY COALESCE(r.DecidedDate, r.RequestedDate) DESC, r.ID DESC";
 
+    /// <summary>
+    /// Only rows dated no later than <see cref="ReviewWrites.FutureTolerance"/> from now count (the sync service refuses later
+    /// ones): a row dated ahead would otherwise stay the newest of its session.
+    /// </summary>
+    private const string NotAhead = "COALESCE(r.DecidedDate, r.RequestedDate) <= $ahead";
+
+    private static (string, object?) Ahead() => ("$ahead", ReviewWrites.Stamp(DateTime.UtcNow + ReviewWrites.FutureTolerance));
+
     private static TestReview Read(SqliteDataReader r) =>
-        new(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2), r.Str(3) ?? Requested, r.Str(4), r.Int(5), r.Int(6), r.Date(7) ?? DateTime.MinValue,
-            r.Date(8), r.Bool(9) == true)
+        new(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2), r.Str(3) ?? Requested, r.Str(4), r.Int(5), r.Int(6),
+            Local(r.Str(7)) ?? DateTime.MinValue, Local(r.Str(8)), r.Bool(9) == true)
         {
-            RequestedByName = r.Str(10) ?? "(account deleted)",
-            RequestedToName = r.Str(11) ?? "(account deleted)"
+            RequestId = r.Int(10),
+            RequestedByName = r.Str(11) ?? "(account deleted)",
+            RequestedToName = r.Str(12) ?? "(account deleted)"
         };
+
+    /// <summary>A stored review date (UTC) as local time.</summary>
+    private static DateTime? Local(string? stored) => ReviewWrites.ParseUtc(stored)?.ToLocalTime();
 
     /// <summary>Every row of a session's review, newest first.</summary>
     public static List<TestReview> ForSession(int sessionId) =>
-        Db.Query($"{Select} WHERE r.SessionID = $s {Newest}", Read, ("$s", sessionId));
+        Db.Query($"{Select} WHERE r.SessionID = $s AND {NotAhead} {Newest}", Read, ("$s", sessionId), Ahead());
 
     private static List<TestReview> ForSession(SqliteTransaction transaction, int sessionId) =>
-        Db.Query(transaction, $"{Select} WHERE r.SessionID = $s {Newest}", Read, ("$s", sessionId));
+        Db.Query(transaction, $"{Select} WHERE r.SessionID = $s AND {NotAhead} {Newest}", Read, ("$s", sessionId), Ahead());
 
     /// <summary>A session's standing from its rows (newest first).</summary>
     public static ReviewStanding StandingOf(IReadOnlyList<TestReview> rows)
@@ -196,14 +218,44 @@ public static class TestReviews
         return new ReviewStanding(rows[0], supervised is not null) { TestedBy = supervised?.RequestedByName };
     }
 
-    /// <summary>The standing of one session.</summary>
-    public static ReviewStanding Standing(int sessionId) => StandingOf(ForSession(sessionId));
+    /// <summary>The standing of one session, with its content hash now when its newest row is an approval.</summary>
+    public static ReviewStanding Standing(int sessionId)
+    {
+        using var connection = Db.Open();
+        using var transaction = Reading(connection);
+        return StandingIn(transaction, sessionId);
+    }
+
+    /// <summary>A read-only transaction: the review rows and the session they are checked against are read as one.</summary>
+    private static SqliteTransaction Reading(SqliteConnection connection) => connection.BeginTransaction(deferred: true);
+
+    private static ReviewStanding StandingIn(SqliteTransaction transaction, int sessionId) => WithHash(transaction, StandingOf(ForSession(transaction, sessionId)));
 
     /// <summary>The standing of each session of a unit that has a review row (the Test Results tab).</summary>
-    public static Dictionary<int, ReviewStanding> StandingsForUnit(int unitId) =>
-        Db.Query($"{Select} JOIN TestSessions s ON s.ID = r.SessionID WHERE s.UnitID = $u {Newest}", Read, ("$u", unitId))
+    public static Dictionary<int, ReviewStanding> StandingsForUnit(int unitId)
+    {
+        using var connection = Db.Open();
+        using var transaction = Reading(connection);
+        return Db.Query(transaction, $"{Select} JOIN TestSessions s ON s.ID = r.SessionID WHERE s.UnitID = $u AND {NotAhead} {Newest}", Read,
+                ("$u", unitId), Ahead())
             .GroupBy(r => r.SessionId)
-            .ToDictionary(g => g.Key, g => StandingOf(g.ToList()));
+            .ToDictionary(g => g.Key, g => WithHash(transaction, StandingOf(g.ToList())));
+    }
+
+    /// <summary>The standing with the session's content hash now, read only when its newest row is an approval (the sign check needs it).</summary>
+    private static ReviewStanding WithHash(SqliteTransaction transaction, ReviewStanding standing) =>
+        standing.Latest is { IsApproved: true } approved ? standing with { CurrentHash = ContentHash(transaction, approved.SessionId) } : standing;
+
+    /// <summary>
+    /// The session's content hash (<see cref="ReviewContent.Hash"/>) from its sync payload as this installation would send it, so it
+    /// is the hash the sync service and every other installation compute. Null when the session has no row.
+    /// </summary>
+    internal static string? ContentHash(SqliteTransaction transaction, int sessionId)
+    {
+        var uid = Db.Query(transaction, $"SELECT {SyncSchema.UidColumn} FROM TestSessions WHERE ID = $id", r => r.Str(0), ("$id", sessionId)).FirstOrDefault();
+        if (uid is null || SyncSchema.Find("TestSessions") is not { } table) return null;
+        return new SyncTranslator(transaction, GlobalConfig.assetsRoot).Read(table, uid) is { } payload ? ReviewContent.Hash(payload) : null;
+    }
 
     /// <summary>
     /// The reviews waiting for <paramref name="userId"/>: sessions whose newest row is a request to that account, still Complete
@@ -216,26 +268,23 @@ public static class TestReviews
                   JOIN Units u ON u.ID = s.UnitID
                   LEFT JOIN Sites si ON si.ID = u.SiteID
                   WHERE r.RequestedToUserID = $me AND r.State = $requested AND s.Status = $complete AND s.SignedDate IS NULL
-                    AND r.ID = (SELECT x.ID FROM TestReviews x WHERE x.SessionID = r.SessionID
+                    AND r.ID = (SELECT x.ID FROM TestReviews x WHERE x.SessionID = r.SessionID AND COALESCE(x.DecidedDate, x.RequestedDate) <= $ahead
                                 ORDER BY COALESCE(x.DecidedDate, x.RequestedDate) DESC, x.ID DESC LIMIT 1)
                   ORDER BY r.RequestedDate, r.ID
                   """, r =>
             {
                 var review = Read(r);
-                return new ReviewRequest(review.SessionId, r.Int(12) ?? 0, r.Int(13),
-                    Units.MakeModelLabel(new Units { Make = r.Str(14), Model = r.Str(15), Modality = r.Str(16) }), r.Str(17),
-                    r.Date(18) ?? DateTime.Today, review.RequestedByName, review.RequestedDate, review.Supervised);
-            }, ("$me", userId), ("$requested", Requested), ("$complete", TestSession.Complete));
+                return new ReviewRequest(review.SessionId, r.Int(13) ?? 0, r.Int(14),
+                    Units.MakeModelLabel(new Units { Make = r.Str(15), Model = r.Str(16), Modality = r.Str(17) }), r.Str(18),
+                    r.Date(19) ?? DateTime.Today, review.RequestedByName, review.RequestedDate, review.Supervised);
+            }, ("$me", userId), ("$requested", Requested), ("$complete", TestSession.Complete), Ahead());
 
     // ------------------------------------------------------------------ the sign check
 
-    /// <summary>A session's version stamp: its <c>ModifiedDate</c>, written the same way on every installation.</summary>
-    public static string? VersionOf(DateTime? modified) =>
-        modified?.ToString("yyyy-MM-dd HH:mm:ss.fffffff", CultureInfo.InvariantCulture);
-
     /// <summary>
     /// Why the session may not be signed yet because of its peer review, or null. A review is needed when a trainee tested it
-    /// or the practice rule asks for one; it is then signed only with an approval of the version stored now.
+    /// or the practice rule asks for one; it is then signed only with an approval of the content stored now (the approval's
+    /// <see cref="TestReview.ContentHash"/> is the standing's <see cref="ReviewStanding.CurrentHash"/>).
     /// </summary>
     public static string? SignBlocker(PeerReviewRule rule, TestSession session, ReviewStanding standing)
     {
@@ -245,7 +294,7 @@ public static class TestReviews
             null => "This test needs a peer review before it is signed. Use Request Review… to ask another physicist.",
             { IsRequested: true } waiting => $"This test is waiting for review by {waiting.RequestedToName}.",
             { IsReturned: true } returned => $"{returned.RequestedToName} returned this test with comments. Change it and request the review again.",
-            { IsApproved: true } approved when approved.SessionVersion == VersionOf(session.ModifiedDate) => null,
+            { IsApproved: true } approved when approved.ContentHash is not null && approved.ContentHash == standing.CurrentHash => null,
             _ => "This test changed after it was approved. Request the review again."
         };
     }
@@ -256,7 +305,7 @@ public static class TestReviews
 
     /// <summary>The sign check inside a write transaction (<see cref="TestManager.Sign"/>).</summary>
     internal static string? SignBlocker(SqliteTransaction transaction, TestSession session) =>
-        session.Id is { } id ? SignBlocker(RuleIn(transaction), session, StandingOf(ForSession(transaction, id))) : null;
+        session.Id is { } id ? SignBlocker(RuleIn(transaction), session, StandingIn(transaction, id)) : null;
 
     /// <summary>True when a Request Review… would be offered: the session needs a review, and none is waiting or approved for it.</summary>
     public static bool NeedsRequest(PeerReviewRule rule, TestSession session, ReviewStanding standing) =>
@@ -300,13 +349,13 @@ public static class TestReviews
             ("$id", reviewerId)).FirstOrDefault();
         if (reviewer.Name is null || !AccessLevels.CanUsePhysicistApplications(reviewer.Level))
             throw new InvalidOperationException("Choose a physicist to review the test.");
-        var session = SessionIn(transaction, sessionId);
+        SessionIn(transaction, sessionId);
         // Never older than the session's newest review row (clocks of two installations differ): the newest row is this request.
         if (StandingOf(ForSession(transaction, sessionId)).Latest?.When is { } last && last > now) now = last;
         Db.Insert(transaction, """
-                               INSERT INTO TestReviews (SessionID, SessionVersion, State, Comment, RequestedByUserID, RequestedToUserID, RequestedDate, DecidedDate, Supervised)
+                               INSERT INTO TestReviews (SessionID, ContentHash, State, Comment, RequestedByUserID, RequestedToUserID, RequestedDate, DecidedDate, Supervised)
                                VALUES ($s, $v, $state, NULL, $by, $to, $at, NULL, $sup)
-                               """, ("$s", sessionId), ("$v", VersionOf(session.Modified)), ("$state", Requested), ("$by", requester.UserId),
+                               """, ("$s", sessionId), ("$v", ContentHash(transaction, sessionId)), ("$state", Requested), ("$by", requester.UserId),
             ("$to", reviewerId), ("$at", Stamp(now)), ("$sup", requester.IsTrainee ? 1 : 0));
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Review", null,
             $"Review requested from {reviewer.Name}", user: AuditTrail.NameOf(requester));
@@ -332,31 +381,32 @@ public static class TestReviews
             throw new InvalidOperationException(NothingWaitingMessage);
         if (request.RequestedById == me) throw new InvalidOperationException(SelfReviewMessage);
         if (request.RequestedToId != me) throw new UnauthorizedAccessException(NotReviewerMessage);
-        var session = SessionIn(transaction, sessionId);
+        SessionIn(transaction, sessionId);
         // The decision is never older than its request (clocks of two installations differ): the newest row is the decision.
         var decided = now < request.RequestedDate ? request.RequestedDate : now;
         Db.Insert(transaction, """
-                               INSERT INTO TestReviews (SessionID, SessionVersion, State, Comment, RequestedByUserID, RequestedToUserID, RequestedDate, DecidedDate, Supervised)
-                               VALUES ($s, $v, $state, $c, $by, $to, $req, $at, $sup)
-                               """, ("$s", sessionId), ("$v", VersionOf(session.Modified)), ("$state", state), ("$c", comment.NullIfBlank()),
-            ("$by", request.RequestedById), ("$to", me), ("$req", Stamp(request.RequestedDate)), ("$at", Stamp(decided)), ("$sup", request.Supervised ? 1 : 0));
+                               INSERT INTO TestReviews (SessionID, ContentHash, State, Comment, RequestedByUserID, RequestedToUserID, RequestedDate, DecidedDate, Supervised, RequestID)
+                               VALUES ($s, $v, $state, $c, $by, $to, $req, $at, $sup, $rid)
+                               """, ("$s", sessionId), ("$v", ContentHash(transaction, sessionId)), ("$state", state), ("$c", comment.NullIfBlank()),
+            ("$by", request.RequestedById), ("$to", me), ("$req", Stamp(request.RequestedDate)), ("$at", Stamp(decided)), ("$sup", request.Supervised ? 1 : 0),
+            ("$rid", request.Id));
         AuditTrail.Record(transaction, "TestSession", sessionId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Review", null,
             string.IsNullOrWhiteSpace(comment) ? $"{state} by {reviewer.DisplayName}" : $"{state} by {reviewer.DisplayName}: {comment.Trim()}");
         transaction.Commit();
     }
 
-    /// <summary>The session's version stamp, read in the transaction; refuses a session that is missing, not Complete or signed.</summary>
-    private static (DateTime? Modified, string Status) SessionIn(SqliteTransaction transaction, int sessionId)
+    /// <summary>Refuses a session that is missing, not Complete or signed (read in the transaction).</summary>
+    private static void SessionIn(SqliteTransaction transaction, int sessionId)
     {
-        var rows = Db.Query(transaction, "SELECT Status, SignedDate, ModifiedDate FROM TestSessions WHERE ID = $id",
-            r => (Status: r.Str(0), Signed: r.Str(1), Modified: r.Date(2)), ("$id", sessionId));
+        var rows = Db.Query(transaction, "SELECT Status, SignedDate FROM TestSessions WHERE ID = $id",
+            r => (Status: r.Str(0), Signed: r.Str(1)), ("$id", sessionId));
         if (rows is not [var row, ..]) throw new InvalidOperationException("That test no longer exists.");
         if (row.Status != TestSession.Complete) throw new InvalidOperationException("Only a completed test is reviewed. Complete it first.");
         if (!string.IsNullOrEmpty(row.Signed)) throw new InvalidOperationException("This test is already signed.");
-        return (row.Modified, row.Status);
     }
 
-    private static string Stamp(DateTime at) => at.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    /// <summary>A review date as stored: UTC (<see cref="ReviewWrites.Stamp"/>), the same on every installation whatever its time zone.</summary>
+    private static string Stamp(DateTime at) => ReviewWrites.Stamp(at);
 
     /// <summary>Deletes a session's review rows with the session (<see cref="TestManager.DeleteSession(SqliteTransaction, int)"/>).</summary>
     internal static void ForgetSession(SqliteTransaction transaction, int sessionId)
