@@ -163,6 +163,7 @@ public partial class MainViewModel : PageViewModel
         if (home is HomeViewModel h)
         {
             h.ResetSearch();
+            h.ForgetKeptPages();                               // the last account's kept pages (page lifetime)
             h.SignOut ??= () => LogoutCommand.Execute(null);   // the search box's Sign out action
             h.ShowStartPage();
             h.SyncStatus.Refresh();

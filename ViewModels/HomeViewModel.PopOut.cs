@@ -57,6 +57,9 @@ public partial class HomeViewModel
         ListViewMemory.Restore(page);
         WirePoppedOut(page);
         ShowPageWindow(new PageWindowViewModel(page, name, ViewTitleName, ListViewMemory.UserId));
+        // The window has its own copy: the main window's kept copy goes (disposed as the start page replaces it), so one page
+        // is never live twice and the next visit in the main window opens a new one.
+        KeptPages.Forget(name);
         ShowStartPage();
     }
 

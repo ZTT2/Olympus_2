@@ -98,11 +98,14 @@ public partial class HomeViewModel : PageViewModel
         // Deletes waiting for their Undo time run before the page they were made on goes (Services/PendingDeletes).
         Services.PendingDeletes.Current.FlushAll();
         ViewTitleName = title;
+        bool kept;
         using (Services.LogService.Time($"Open page {page}"))
-            CurrentView = _pageFactory.GetPageViewModel(page);
+            CurrentView = PageFor(page, out kept);
         CurrentPageName = page;
-        // The account's last filters first, so a reveal the wiring asks for (which clears a hiding filter) wins.
-        ListViewMemory.Restore(CurrentView);
+        // A kept page still has its own filters and reads again in place; a new one gets the account's last filters first,
+        // so a reveal the wiring asks for (which clears a hiding filter) wins.
+        if (kept) ShowKeptPage(CurrentView);
+        else ListViewMemory.Restore(CurrentView);
         opened?.Invoke(CurrentView);
     }
 
@@ -383,8 +386,10 @@ public partial class HomeViewModel : PageViewModel
 
     /// <summary>
     /// Pages that hold resources (the DICOM Viewer's decoded frames and temporary files) release them when left: the shell disposes
-    /// the page it leaves, once (every visit gets a new page; the app's page factory creates the disposable pages outside the
-    /// service container, so nothing else holds or disposes them). A page the leave guard keeps (Stay) is never left, so never disposed.
+    /// the page it leaves, once (a page that is not kept gets a new copy on every visit; the app's page factory creates the
+    /// disposable pages outside the service container, so nothing else holds or disposes them). A page the leave guard keeps
+    /// (Stay) is never left, so never disposed. A kept page (<see cref="IKeptPage"/>) is disposed when the cache lets it go
+    /// (<see cref="Release"/>), not when it is left.
     /// </summary>
     partial void OnCurrentViewChanged(PageViewModel? oldValue, PageViewModel newValue)
     {
@@ -393,7 +398,7 @@ public partial class HomeViewModel : PageViewModel
         // lets go of them.
         ListViewMemory.Remember(oldValue, _listViewUser);
         _listViewUser = ListViewMemory.UserId;
-        if (!ReferenceEquals(oldValue, newValue) && oldValue is IDisposable disposable) disposable.Dispose();
+        if (!ReferenceEquals(oldValue, newValue) && oldValue is IDisposable disposable && !KeptPages.Contains(oldValue)) disposable.Dispose();
         ListViews?.Attach(newValue);
         // The jobs indicator leaves out the study on screen, so it follows the page and the study it shows.
         if (newValue is Simulation.SimulationViewModel simulation) simulation.PropertyChanged += OnSimulationPageChanged;

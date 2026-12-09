@@ -12,7 +12,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | FND-03 | 1 | Shared | Docked SideSheet host: edit a record beside its list (S4) | M | todo | | |
 | FND-04 | 1 | Shared | FilterBar control: search with 200 ms debounce, chips, Clear all, view switch, bulk-action bar (S2, S3) | M | todo | | |
 | FND-05 | 1 | Shared | Feedback kit: Undo toast for any reversible action, page banner, skeleton, empty state (S7) | M | todo | | |
-| FND-06 | 1 | Shared | Keep pages alive between visits, load tabs on first open, virtualised list helpers (= SHL-02, P1-P3) | M | todo | | |
+| FND-06 | 1 | Shared | Keep pages alive between visits, load tabs on first open, virtualised list helpers (= SHL-02, P1-P3) | M | done | (this commit) | Opt-in `IKeptPage` (Dosimetry is the proof), `LazyTab<T>`/`LazyTabs`, `VirtualItemsControl`; pages adopt in their own wave. Not built: the "Updated just now" note and sign-in skeleton (FND-05 / SHL wave 8). |
 | FND-07 | 1 | Shared | One key map (S10) and one verb per action in glossary.md (S12) | S | todo | | |
 | FND-08 | 1 | Shared | Shared editor frame for large editors: back, title, state pill, save state, stage primary (S11) | M | todo | | |
 | ADM-01 | 8 | Administration | Tabs grouped by job, with a page header | S | todo | |  |
@@ -26,7 +26,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | ADM-09 | 8 | Administration | Load each tab when it is opened | S | todo | |  |
 | ADM-10 | 8 | Administration | Destructive actions look and sit the same | S | todo | |  |
 | SHL-01 | 8 | App shell | WORK group with a site switcher | M | todo | |  |
-| SHL-02 | 1 | App shell | Keep pages alive between visits | M | todo | | built as FND-06 |
+| SHL-02 | 1 | App shell | Keep pages alive between visits | M | done | (this commit) | built as FND-06 |
 | SHL-03 | 8 | App shell | Refresh the bell on a schedule, not on every page | S | todo | |  |
 | SHL-04 | 8 | App shell | Search that waits for you, and remembers | S | todo | |  |
 | SHL-05 | 8 | App shell | Header: where you are, then search, then status | S | todo | |  |
