@@ -53,6 +53,19 @@ public static partial class SimulationManager
     /// <summary>Every study, newest first.</summary>
     public static List<SimulatedStudy> All() => Db.Query($"SELECT {Columns} FROM SimulatedStudies ORDER BY CreatedAt DESC, ID DESC", Read);
 
+    /// <summary>Every study, newest first; none when there is no table to read (a CBT exercise's study list).</summary>
+    public static List<SimulatedStudy> AllIfAny()
+    {
+        try
+        {
+            return All();
+        }
+        catch (SqliteException)
+        {
+            return [];
+        }
+    }
+
     public static SimulatedStudy? Get(int id) => Db.Query($"SELECT {Columns} FROM SimulatedStudies WHERE ID = $id", Read, ("$id", id)).FirstOrDefault();
 
     public static SimulatedStudy? GetByUid(string uid) =>

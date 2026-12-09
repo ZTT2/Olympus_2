@@ -55,6 +55,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
         CbtKinds.Picture => "Show the picture",
         CbtKinds.File => "Open the file",
         CbtKinds.Link => "Open in the browser",
+        CbtKinds.Exercise => "Start Exercise: " + CbtExercise.Where(Url),
         _ => "Read on its page"
     };
 
@@ -72,6 +73,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
     public bool IsPicture => Kind == CbtKinds.Picture;
     public bool IsFile => Kind == CbtKinds.File;
     public bool IsLink => Kind == CbtKinds.Link;
+    public bool IsExercise => Kind == CbtKinds.Exercise;
 
     /// <summary>Not a section: a block of content.</summary>
     public bool IsContent => !IsSection;
@@ -217,6 +219,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
         CbtKinds.File => "Orange",
         CbtKinds.Audio => "Purple",
         CbtKinds.Link => "Teal",
+        CbtKinds.Exercise => "Pink",
         _ => null
     };
 
@@ -289,6 +292,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
         CbtKinds.Picture => $"Picture · {FileName}",
         CbtKinds.File => $"File · {FileName}",
         CbtKinds.Link => HostOf(Url),
+        CbtKinds.Exercise => CbtExercise.Pill(Url),
         _ => IsTypst ? "Text · Typst" : "Text"
     };
 
@@ -300,6 +304,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
     {
         CbtKinds.Text => IsTypst ? "Text · Typst" : "Text",
         CbtKinds.File when Path.GetExtension(Node.FilePath) is { Length: > 1 } ext => $"File · {ext[1..].ToUpperInvariant()}",
+        CbtKinds.Exercise => CbtExercise.Pill(Url),
         _ => KindLabel
     };
 
@@ -309,6 +314,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
         CbtKinds.Section => CountText(SectionCount, ContentCount),
         CbtKinds.Text => AddedText,
         CbtKinds.Link => $"{HostOf(Url)} · {AddedText}",
+        CbtKinds.Exercise => $"{CbtExercise.Where(Url)} · {AddedText}",
         CbtKinds.Video when !HasFile => $"{HostOf(Url)} · {AddedText}",
         _ => $"{FileName} · {AddedText}"
     };
@@ -329,6 +335,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
         CbtKinds.Audio => "Sound",
         CbtKinds.Picture => "Picture",
         CbtKinds.File => "File",
+        CbtKinds.Exercise => "Exercise",
         _ => "Link"
     };
 
@@ -344,6 +351,7 @@ public sealed partial class CbtItemViewModel : ObservableObject
         CbtKinds.Audio => LucideIconKind.Music,
         CbtKinds.Picture => LucideIconKind.Image,
         CbtKinds.File => LucideIconKind.Paperclip,
+        CbtKinds.Exercise => LucideIconKind.Target,
         _ => LucideIconKind.Link
     };
 

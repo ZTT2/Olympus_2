@@ -29,6 +29,7 @@ public partial class HomeViewModel : PageViewModel
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
         Services.BoardsNavigator.OpenHandler = OpenBoards;
+        Services.SimMedNavigator.OpenHandler = OpenSimMedScenario;
         NotificationCentre = CreateNotificationCentre();
         WireShellHeader();
         ShowStartPage();
@@ -418,6 +419,14 @@ public partial class HomeViewModel : PageViewModel
     {
         if (!Models.SimMed.SimMedAccess.CanOpen(GlobalConfig.currentUser)) return;
         Open(ApplicationPageNames.SimMed, "Sim Med");
+    }
+
+    /// <summary>A CBT exercise's Start Exercise: Sim Med on Prepare with the scenario chosen (CBT-10).</summary>
+    internal void OpenSimMedScenario(string name)
+    {
+        if (!Models.SimMed.SimMedAccess.CanOpen(GlobalConfig.currentUser)) return;
+        if (CurrentView is SimMedViewModel shown) shown.ShowScenario(name);
+        else Open<SimMedViewModel>(ApplicationPageNames.SimMed, "Sim Med", page => page.ShowScenario(name));
     }
 
     /// <summary>Sim Physics: simulated machine faults and their image artifacts (administrators, physicists and trainees; a placeholder page for now).</summary>

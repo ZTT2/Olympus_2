@@ -502,6 +502,9 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
             case CbtKinds.Link:
                 await OpenUrlOf(item, anchor);
                 break;
+            case CbtKinds.Exercise:
+                StartExerciseOf(item);
+                break;
             default:
                 // A text reads on its page; an addendum's page is its block's.
                 var page = item.IsAddendum && _all.FirstOrDefault(n => n.Id == item.Node.ParentId) is { } block ? block.ParentId : item.Node.ParentId;

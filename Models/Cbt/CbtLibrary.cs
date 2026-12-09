@@ -411,12 +411,14 @@ public static class CbtLibrary
         {
             case CbtKinds.Link when clean.Url is null:
                 throw new ArgumentException("A link needs a web address.");
+            case CbtKinds.Exercise when !CbtExercise.IsValid(clean.Url):
+                throw new ArgumentException("An exercise needs a Sim Rad study or a Sim Med scenario.");
             case CbtKinds.Video when clean.FilePath is null && clean.Url is null:
                 throw new ArgumentException("A video needs a file or a web address.");
             case CbtKinds.Audio or CbtKinds.Picture or CbtKinds.File or CbtKinds.Attachment when clean.FilePath is null:
                 throw new ArgumentException($"A {clean.Kind.ToLowerInvariant()} needs a file.");
         }
-        if (clean.Url is { } url && !IsWebAddress(url))
+        if (clean.Url is { } url && clean.Kind != CbtKinds.Exercise && !IsWebAddress(url))
             throw new ArgumentException("A web address starts with https:// or http://.");
         return clean;
     }

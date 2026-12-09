@@ -93,7 +93,7 @@ public partial class CbtView : UserControl
         (CbtKinds.Section, "Section", LucideIconKind.FolderPlus), (CbtKinds.Text, "Text", LucideIconKind.FileText),
         (CbtKinds.Video, "Video", LucideIconKind.CirclePlay), (CbtKinds.Audio, "Sound", LucideIconKind.Music),
         (CbtKinds.Picture, "Picture", LucideIconKind.Image), (CbtKinds.File, "File", LucideIconKind.Paperclip),
-        (CbtKinds.Link, "Web Link", LucideIconKind.Link)
+        (CbtKinds.Link, "Web Link", LucideIconKind.Link), (CbtKinds.Exercise, "Exercise", LucideIconKind.Target)
     ];
 
     /// <summary>The header's Add (or Ctrl+N): the menu of kinds under the Add button.</summary>

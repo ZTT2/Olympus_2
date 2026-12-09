@@ -212,6 +212,16 @@
                     </StackPanel>
                 </Button>
 
+                <!-- An exercise (CBT-10): its brief above, then one action that opens the Sim Rad study or the Sim Med scenario. -->
+                <Button Classes="Secondary" IsVisible="{Binding IsExercise}" HorizontalAlignment="Left" ToolTip.Tip="{Binding TileAction}"
+                        Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).StartExerciseCommand}"
+                        CommandParameter="{Binding $self}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Play" />
+                        <TextBlock Text="Start Exercise" />
+                    </StackPanel>
+                </Button>
+
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding FileMissing}">
                     <LucideIcon Kind="CloudDownload" Foreground="{DynamicResource WarningForegroundColor}" />
                     <TextBlock Classes="Caption" VerticalAlignment="Center" Text="The file is not on this computer yet. It comes down with the next sync." />
