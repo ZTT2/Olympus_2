@@ -1,0 +1,219 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="2000" d:DesignHeight="1100"
+             x:DataType="vm:ClientReportViewerViewModel"
+             x:Class="Olympus_2.Views.ClientUnitsTab">
+
+    <!-- The Client Report Viewer's Units tab: the filter bar and the site's units (CRV-04) on the left; the selected unit's client
+         tabs on the right (CRV-09): Overview (what this means, then the details), Test reports, Documents (attached reports and
+         shielding designs), Images, Trends (performance and the same model), and Protocols where they exist. Test reports, Trends
+         and Images are read when opened (CRV-06). The tab order is ClientReportViewerViewModel's tab constants. -->
+    <Grid ColumnDefinitions="*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource UnitTabInset}">
+
+        <!-- ================= Units ================= -->
+        <Border Grid.Column="0" Classes="Panel" controls:ListShortcuts.FilterBox="{Binding #UnitFilters}">
+            <Grid RowDefinitions="Auto,*">
+                <controls:FilterBar x:Name="UnitFilters" Grid.Row="0" State="{Binding Filters}"
+                                    Watermark="Search units, rooms or serials"
+                                    SearchTip="Filter by modality, make, model, room or serial (Ctrl+F)" />
+                <TreeDataGrid Grid.Row="1" Source="{Binding SourceUnit}" SelectionMode="Row" />
+                <controls:EmptyState Grid.Row="1" Icon="Monitor" Title="This site has no units yet">
+                    <controls:EmptyState.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="SiteHasNoUnits" />
+                            <Binding Path="!Loading.HasError" />
+                        </MultiBinding>
+                    </controls:EmptyState.IsVisible>
+                </controls:EmptyState>
+                <controls:EmptyState Grid.Row="1" Icon="Search" Title="No units match the filters"
+                                     ActionText="Clear filters" ActionCommand="{Binding ClearUnitFiltersCommand}">
+                    <controls:EmptyState.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="NoUnitsMatch" />
+                            <Binding Path="!Loading.HasError" />
+                        </MultiBinding>
+                    </controls:EmptyState.IsVisible>
+                </controls:EmptyState>
+            </Grid>
+        </Border>
+
+        <!-- ================= The selected unit ================= -->
+        <Border Grid.Column="1" Classes="Panel">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Classes="PanelBar">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                            <TextBlock Classes="PanelTitle" Text="Unit" IsVisible="{Binding !UnitSelected}" />
+                            <TextBlock Classes="PanelTitle" TextWrapping="Wrap" IsVisible="{Binding UnitSelected}">
+                                <Run Text="{Binding SelectedUnit.Make}" /><Run Text=" " /><Run Text="{Binding SelectedUnit.Model}" />
+                            </TextBlock>
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding UnitSelected}"
+                                       Text="{Binding SelectedUnitContext}" />
+                        </StackPanel>
+                        <controls:StatusPill Grid.Column="1" VerticalAlignment="Center"
+                                             Tone="{Binding SelectedUnitStatusClass}" Text="{Binding SelectedUnitStatusText}"
+                                             IsVisible="{Binding SelectedUnitStatusText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+                </Border>
+
+                <controls:EmptyState Grid.Row="1" IsVisible="{Binding !UnitSelected}" Icon="Monitor" Title="Select a unit"
+                                     Hint="Its status, reports, documents and images open here." />
+
+                <TabControl Grid.Row="1" Classes="Tabs" Margin="{DynamicResource CardPadding}" IsVisible="{Binding UnitSelected}"
+                            SelectedIndex="{Binding SelectedUnitTabIndex}">
+                    <!-- Overview: what this means (CRV-10), then the unit's details -->
+                    <TabItem Header="Overview">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource UnitTabInset}">
+                                <Border Classes="Panel Padded" IsVisible="{Binding HasSummary}">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Classes="SectionLabel" Text="What this means" />
+                                        <ItemsControl ItemsSource="{Binding Summary}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:UnitSummaryLine">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                        <controls:StatusPill Grid.Column="0" VerticalAlignment="Top" Tone="{Binding Tone}" Text="{Binding Label}" />
+                                                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Text}" />
+                                                        <Button Grid.Column="2" Classes="Link" VerticalAlignment="Center" IsVisible="{Binding HasSecondAction}"
+                                                                Content="{Binding SecondText}" Command="{Binding SecondAction}" />
+                                                        <Button Grid.Column="3" Classes="Secondary" VerticalAlignment="Center" IsVisible="{Binding HasAction}"
+                                                                Content="{Binding ActionText}" Command="{Binding Action}" CommandParameter="{Binding Parameter}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                <views:UnitDetailsCard Details="{Binding SelectedUnit}"
+                                                       Photo="{Binding UnitPhoto}"
+                                                       ExpandCommand="{Binding ExpandUnitDetailsCommand}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- Test reports: report rows with Received and View report / Acknowledge at the row end (CRV-07) -->
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Text="Test reports" />
+                                <Border Classes="TabCount" IsVisible="{Binding TestReportCount, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <TextBlock Text="{Binding TestReportCount}" />
+                                </Border>
+                            </StackPanel>
+                        </TabItem.Header>
+                        <Grid RowDefinitions="Auto,*">
+                            <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
+                            <controls:Skeleton Grid.Row="1" IsActive="{Binding Testing.Loading.IsLoading}" Rows="5">
+                                <views:UnitTestingPanel DataContext="{Binding Testing}" />
+                            </controls:Skeleton>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Documents: the unit's attached reports, then its shielding designs -->
+                    <TabItem Header="Documents">
+                        <Grid RowDefinitions="Auto,*,Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+                            <Border Grid.Row="0" Classes="GroupBar">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" DataContext="{Binding ReportsTab}">
+                                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="Reports" />
+                                    <Button Grid.Column="1" Classes="Secondary" IsEnabled="{Binding HasSelectedReport}"
+                                            ToolTip.Tip="Open the report in the viewer" Command="{Binding ViewReportCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Eye" />
+                                            <TextBlock Text="View report" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <Grid Grid.Row="1" RowDefinitions="Auto,*" DataContext="{Binding ReportsTab}">
+                                <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                                <controls:Skeleton Grid.Row="1" IsActive="{Binding Loading.IsLoading}" Rows="3">
+                                    <TreeDataGrid Source="{Binding ReportSource}" SelectionMode="Row"
+                                                  controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}" />
+                                </controls:Skeleton>
+                                <controls:EmptyState Grid.Row="1" Icon="FileText" Title="No reports yet">
+                                    <controls:EmptyState.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="ShowNoReports" />
+                                            <Binding Path="!Loading.HasError" />
+                                        </MultiBinding>
+                                    </controls:EmptyState.IsVisible>
+                                </controls:EmptyState>
+                            </Grid>
+
+                            <Border Grid.Row="2" Classes="GroupBar">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" DataContext="{Binding DesignsTab}">
+                                    <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="Shielding designs" />
+                                    <Button Grid.Column="1" Classes="Secondary" IsEnabled="{Binding HasSelectedDesign}"
+                                            ToolTip.Tip="Show the design's report (barriers, workload and floorplan)"
+                                            Command="{Binding ViewDesignReportCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Eye" />
+                                            <TextBlock Text="View design report" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <Grid Grid.Row="3" RowDefinitions="Auto,*" DataContext="{Binding DesignsTab}">
+                                <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                                <controls:Skeleton Grid.Row="1" IsActive="{Binding Loading.IsLoading}" Rows="2">
+                                    <TreeDataGrid Source="{Binding DesignSource}" SelectionMode="Row"
+                                                  controls:ListShortcuts.OpenCommand="{Binding ViewDesignReportCommand}" />
+                                </controls:Skeleton>
+                                <controls:EmptyState Grid.Row="1" Icon="ShieldHalf" Title="No shielding designs for this unit">
+                                    <controls:EmptyState.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="ShowNoDesigns" />
+                                            <Binding Path="!Loading.HasError" />
+                                        </MultiBinding>
+                                    </controls:EmptyState.IsVisible>
+                                </controls:EmptyState>
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem Header="Images">
+                        <Grid RowDefinitions="Auto,*">
+                            <controls:LoadErrorBanner DataContext="{Binding Images.Loading}" />
+                            <controls:Skeleton Grid.Row="1" IsActive="{Binding Images.Loading.IsLoading}" Rows="4">
+                                <views:UnitImagesPanel DataContext="{Binding Images}" />
+                            </controls:Skeleton>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Trends: the unit's performance over time, and how it compares with units of the same model -->
+                    <TabItem Header="Trends">
+                        <Grid RowDefinitions="Auto,*">
+                            <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
+                            <TabControl Grid.Row="1" Classes="Tabs" SelectedIndex="{Binding TrendsTabIndex}">
+                                <TabItem Header="Performance">
+                                    <views:UnitPerformancePanel DataContext="{Binding Testing}" />
+                                </TabItem>
+                                <TabItem Header="Same model">
+                                    <views:UnitComparisonPanel DataContext="{Binding Testing}" />
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Protocols, read-only, where the unit has them -->
+                    <TabItem Header="Protocols" IsVisible="{Binding Protocols.IsAvailable}">
+                        <Grid RowDefinitions="Auto,*">
+                            <controls:LoadErrorBanner DataContext="{Binding Protocols.Loading}" />
+                            <views:UnitProtocolsPanel Grid.Row="1" DataContext="{Binding Protocols}" />
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

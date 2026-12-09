@@ -12,15 +12,58 @@
              x:Class="Olympus_2.Views.ClientReportViewerView"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI">
 
-    <!-- The Equipment Manager's two levels, read-only (no add, edit or delete controls): the site picker (site cards for
-         only the sites this account may see, no Add card) until a site is opened; then the site band with its switcher on top, and two panes: the
-         site's units or dose reports (left) and the selected unit's tabs or dose report (right).
-         Clients see only the sites assigned to them. -->
-    <Grid RowDefinitions="Auto,*">
-        <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
+    <!-- The Client Report Viewer (wave 7, CRV-01..10). The client page header (site scope chip, Request a visit Ctrl+N, Request a
+         retest of the selected unit, Contacts and All my sites in the overflow); the site picker only until a site is open (the
+         only or last site opens straight away); then the site's tabs: Units (filter bar, units, the unit's client tabs), Dose
+         reports, Requests and Contacts. Requests open in the side sheet on the right. Nothing here edits the site's records. -->
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
+          controls:ListShortcuts.AddCommand="{Binding HeaderVisitCommand}"
+          controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Client Report Viewer"
+                             Lead="{x:Static vm:ClientReportViewerViewModel.Lead}"
+                             PrimaryText="Request a visit" PrimaryIcon="CalendarPlus" PrimaryKey="Create"
+                             PrimaryTip="Ask your medical physicist for a visit to this site"
+                             PrimaryCommand="{Binding HeaderVisitCommand}"
+                             RefreshCommand="{Binding ReloadCommand}">
+            <controls:PageHeader.Scope>
+                <ComboBox x:Name="SiteScope" MinWidth="{DynamicResource ComboMinWidth}" IsVisible="{Binding IsSiteOpen}"
+                          ItemsSource="{Binding SiteList}" SelectedItem="{Binding SwitcherSite, Mode=TwoWay}"
+                          ToolTip.Tip="Change site" AutomationProperties.Name="Site">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:Sites">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </controls:PageHeader.Scope>
+            <controls:PageHeader.Secondary>
+                <Button x:Name="RequestRetestButton" Classes="Secondary" IsVisible="{Binding CanRequestRetest}"
+                        ToolTip.Tip="Ask your medical physicist to retest the selected unit"
+                        Command="{Binding RequestRetestCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="RotateCcw" />
+                        <TextBlock Text="{Binding RequestRetestText}" />
+                    </StackPanel>
+                </Button>
+            </controls:PageHeader.Secondary>
+            <controls:PageHeader.MenuItems>
+                <MenuItem Header="Contacts" IsEnabled="{Binding IsSiteOpen}" Command="{Binding ShowContactsTabCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="Contact" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="All my sites" IsVisible="{Binding HasSeveralSites}" Command="{Binding ShowSitePickerCommand}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="LayoutGrid" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </controls:PageHeader.MenuItems>
+        </controls:PageHeader>
 
-        <!-- ================= Site picker: site cards (only the sites this account may see; no Add card) ================= -->
-        <views:SitePicker Grid.Row="1" IsVisible="{Binding IsSitePickerOpen}"
+        <controls:LoadErrorBanner Grid.Row="1" DataContext="{Binding Loading}" />
+
+        <!-- ================= Site picker: only while no site is open (several sites and none kept) ================= -->
+        <views:SitePicker Grid.Row="2" IsVisible="{Binding IsSitePickerOpen}"
                           Cards="{Binding SiteCards}"
                           OpenCommand="{Binding OpenSiteCommand}"
                           ReloadCommand="{Binding ReloadCommand}"
@@ -33,342 +76,133 @@
                           EmptyHint="{Binding ScopeText}"
                           ShowEmptyStates="{Binding !Loading.HasError}" />
 
-        <!-- ================= Open site: band, units or dose reports, unit workspace or dose report ================= -->
-        <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsSiteOpen}">
-
-            <views:OpenSiteBand Grid.Row="0">
-                <views:OpenSiteBand.Actions>
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <Button Classes="Outline" ToolTip.Tip="See every contact for this site"
-                                IsEnabled="{Binding FacilitySelected}"
-                                Command="{Binding ManageContactsCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Contact" />
-                                <TextBlock Text="Contacts" />
-                            </StackPanel>
-                        </Button>
-                        <!-- A client account asks for a visit or a retest (D305); the physicist schedules or declines it -->
-                        <Button Classes="Outline" IsVisible="{Binding IsClient}" IsEnabled="{Binding FacilitySelected}"
-                                ToolTip.Tip="Ask your medical physicist for a visit to this site"
-                                Command="{Binding RequestVisitCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="CalendarPlus" />
-                                <TextBlock Text="Request a Visit" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="Outline" IsVisible="{Binding IsClient}" IsEnabled="{Binding UnitSelected}"
-                                ToolTip.Tip="Ask your medical physicist to retest the selected unit"
-                                Command="{Binding RequestRetestCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="RotateCcw" />
-                                <TextBlock Text="Request a Retest" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </views:OpenSiteBand.Actions>
-            </views:OpenSiteBand>
-
-            <Grid Grid.Row="1" ColumnDefinitions="*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}">
-
-                <!-- ================= Units, or the site's dose reports (chosen in the drop-down) ================= -->
-                <Grid Grid.Column="0">
-                    <Border Classes="Panel" IsVisible="{Binding ShowUnits}"
-                            controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}"
-                            controls:ListShortcuts.FilterBox="{Binding #UnitFilter}">
-                        <Grid RowDefinitions="Auto,*">
-                            <Border Grid.Row="0" Classes="PanelHeader">
-                                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
-                                    <ComboBox Grid.Row="0" HorizontalAlignment="Left" MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                              ToolTip.Tip="Show the site's units or its dose reports"
-                                              ItemsSource="{Binding ViewModes}" SelectedItem="{Binding ViewMode}" />
-                                    <TextBox Grid.Row="1" x:Name="UnitFilter"
-                                             MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                             VerticalContentAlignment="Center"
-                                             Text="{Binding UnitFilterString, Mode=TwoWay}"
-                                             PlaceholderText="Filter by modality, make, model or serial"
-                                             IsEnabled="{Binding FacilitySelected}">
-                                        <TextBox.InnerRightContent>
-                                            <LucideIcon Kind="Search" Classes="FilterIcon" IsVisible="{Binding !IsUnitFiltering}" />
-                                        </TextBox.InnerRightContent>
-                                    </TextBox>
-                                    <CheckBox Grid.Row="2" Content="Show retired units" IsChecked="{Binding ShowRetired}"
-                                              IsVisible="{Binding SiteHasRetiredUnits}"
-                                              ToolTip.Tip="Retired units are hidden from the list unless this is ticked" />
-                                </Grid>
-                            </Border>
-                            <TreeDataGrid Grid.Row="1"
-                                          Source="{Binding SourceUnit}"
-                                          SelectionMode="Row" />
-                            <StackPanel Grid.Row="1" Classes="EmptyState">
-                                <StackPanel.IsVisible>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="SiteHasNoUnits" />
-                                        <Binding Path="!Loading.HasError" />
-                                    </MultiBinding>
-                                </StackPanel.IsVisible>
-                                <LucideIcon Kind="Monitor" />
-                                <TextBlock Text="This site has no units yet" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="1" Classes="EmptyState">
-                                <StackPanel.IsVisible>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="NoUnitsMatch" />
-                                        <Binding Path="!Loading.HasError" />
-                                    </MultiBinding>
-                                </StackPanel.IsVisible>
-                                <LucideIcon Kind="Search" />
-                                <TextBlock Text="No units match the filter" />
-                                <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding ClearUnitFilterCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="X" />
-                                        <TextBlock Text="Clear Filter" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <Border Classes="Panel" IsVisible="{Binding ShowDosimetry}"
-                            controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
-                        <Grid RowDefinitions="Auto,*">
-                            <Border Grid.Row="0" Classes="PanelHeader">
-                                <ComboBox HorizontalAlignment="Left" MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                          ToolTip.Tip="Show the site's units or its dose reports"
-                                          ItemsSource="{Binding ViewModes}" SelectedItem="{Binding ViewMode}" />
-                            </Border>
-                            <ListBox Grid.Row="1" BorderThickness="0" ItemsSource="{Binding DoseReports}" SelectedItem="{Binding SelectedDoseReport}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="svc:DoseReportDisplay">
-                                        <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
-                                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Title}" />
-                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PatientText}" />
-                                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ResultSummary}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                            <StackPanel Grid.Row="1" Classes="EmptyState">
-                                <StackPanel.IsVisible>
-                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="HasNoDoseReports" />
-                                        <Binding Path="!Loading.HasError" />
-                                    </MultiBinding>
-                                </StackPanel.IsVisible>
-                                <LucideIcon Kind="FileText" />
-                                <TextBlock Text="No dose reports for this site" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </Grid>
-
-                <!-- ================= Selected dose report ================= -->
-                <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding ShowDosimetry}">
-                    <Grid RowDefinitions="Auto,*">
-                        <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Dose Report" />
-                                <Button Grid.Column="1" Classes="Outline" IsEnabled="{Binding HasSelectedDoseReport}"
-                                        Command="{Binding ExportDoseReportCommand}" CommandParameter="{Binding $self}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="FileDown" />
-                                        <TextBlock Text="Export PDF" />
-                                    </StackPanel>
-                                </Button>
-                              </Grid>
-                        </Border>
-                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !HasSelectedDoseReport}">
-                            <LucideIcon Kind="FileText" />
-                            <TextBlock Text="Select a report to see it" />
+        <!-- ================= Open site: its tabs, and the request side sheet ================= -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsSiteOpen}">
+            <TabControl x:Name="SiteTabs" Grid.Column="0" Classes="Tabs" SelectedIndex="{Binding SiteTabIndex}">
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="Units" />
+                            <Border Classes="TabCount"><TextBlock Text="{Binding TotalUnitCount}" /></Border>
                         </StackPanel>
-                        <!-- IsVisible sits on a wrapper: on the panel itself it would bind to the panel's own DataContext. -->
-                        <Panel Grid.Row="1" IsVisible="{Binding HasSelectedDoseReport}">
-                            <views:DoseReportPanel Margin="{DynamicResource PanelPadding}" DataContext="{Binding SelectedDoseReport}" />
-                        </Panel>
-                    </Grid>
-                </Border>
-
-                <!-- ================= Unit workspace: the selected unit's tabs ================= -->
-                <Border Grid.Column="1" Classes="Panel" IsVisible="{Binding ShowUnits}">
-                    <Grid RowDefinitions="Auto,*">
-                        <!-- As the approved sample: the unit's name and "modality · site", its status chip, then Edit Unit -->
-                        <Border Grid.Row="0" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                    <TextBlock Classes="PanelTitle" Text="Unit Details" IsVisible="{Binding !UnitSelected}" />
-                                    <TextBlock Classes="PanelTitle" TextWrapping="Wrap" IsVisible="{Binding UnitSelected}">
-                                        <Run Text="{Binding SelectedUnit.Make}" /><Run Text=" " /><Run Text="{Binding SelectedUnit.Model}" />
-                                    </TextBlock>
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding UnitSelected}"
-                                               Text="{Binding SelectedUnitContext}" />
-                                </StackPanel>
-                                <Panel Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding UnitSelected}">
-                                    <controls:StatusBadge Kind="Pass" IsVisible="{Binding IsSelectedUnitPass}" Text="{Binding SelectedUnitStatusText}" />
-                                    <controls:StatusBadge Kind="Warning" IsVisible="{Binding IsSelectedUnitWarning}" Text="{Binding SelectedUnitStatusText}" />
-                                    <controls:StatusBadge Kind="Fail" IsVisible="{Binding IsSelectedUnitFail}" Text="{Binding SelectedUnitStatusText}" />
-                                    <controls:StatusBadge Kind="Neutral" IsVisible="{Binding IsSelectedUnitNeutral}" Text="{Binding SelectedUnitStatusText}" />
+                    </TabItem.Header>
+                    <views:ClientUnitsTab />
+                </TabItem>
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="Dose reports" />
+                            <Border Classes="TabCount" IsVisible="{Binding DoseReportCount, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Text="{Binding DoseReportCount}" />
+                            </Border>
+                        </StackPanel>
+                    </TabItem.Header>
+                    <Grid ColumnDefinitions="*,1.6*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource UnitTabInset}">
+                        <Border Grid.Column="0" Classes="Panel">
+                            <Panel>
+                                <controls:Skeleton IsActive="{Binding DoseReportsLoading}" Rows="6">
+                                    <ListBox BorderThickness="0" ItemsSource="{Binding DoseReports}" SelectedItem="{Binding SelectedDoseReport}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="svc:DoseReportDisplay">
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding PatientText}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ResultSummary}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </controls:Skeleton>
+                                <controls:EmptyState Icon="FileText" Title="No dose reports for this site">
+                                    <controls:EmptyState.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="HasNoDoseReports" />
+                                            <Binding Path="!Loading.HasError" />
+                                        </MultiBinding>
+                                    </controls:EmptyState.IsVisible>
+                                </controls:EmptyState>
+                            </Panel>
+                        </Border>
+                        <Border Grid.Column="1" Classes="Panel">
+                            <Grid RowDefinitions="Auto,*">
+                                <Border Grid.Row="0" Classes="PanelBar">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Dose report" />
+                                        <Button Grid.Column="1" Classes="Secondary" IsEnabled="{Binding HasSelectedDoseReport}"
+                                                Command="{Binding ExportDoseReportCommand}" CommandParameter="{Binding $self}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="FileDown" />
+                                                <TextBlock Text="Export PDF" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <controls:EmptyState Grid.Row="1" IsVisible="{Binding !HasSelectedDoseReport}" Icon="FileText"
+                                                     Title="Select a report to see it" />
+                                <!-- IsVisible sits on a wrapper: on the panel itself it would bind to the panel's own DataContext. -->
+                                <Panel Grid.Row="1" IsVisible="{Binding HasSelectedDoseReport}">
+                                    <views:DoseReportPanel Margin="{DynamicResource PanelPadding}" DataContext="{Binding SelectedDoseReport}" />
                                 </Panel>
                             </Grid>
                         </Border>
-
-                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
-                            <LucideIcon Kind="Monitor" />
-                            <TextBlock Text="Select a unit" />
-                            <TextBlock Classes="Hint" Text="Its details, tests and reports open here." />
-                        </StackPanel>
-
-                        <!-- Tab order: the Equipment Manager's first four tabs (the testing tabs rely on it), then Shielding
-                             Designs, Reports and Images (ClientReportViewerViewModel's tab indexes rely on it). -->
-                        <TabControl Grid.Row="1" Margin="{DynamicResource CardPadding}" IsVisible="{Binding UnitSelected}"
-                                    SelectedIndex="{Binding SelectedUnitTabIndex}">
-                            <TabItem Header="Details">
-                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                                    <views:UnitDetailsCard Margin="{DynamicResource UnitTabInset}"
-                                                           Details="{Binding SelectedUnit}"
-                                                           Photo="{Binding UnitPhoto}"
-                                                           ExpandCommand="{Binding ExpandUnitDetailsCommand}" />
-                                </ScrollViewer>
-                            </TabItem>
-
-                            <TabItem Header="Test Results">
-                                <Grid RowDefinitions="Auto,*">
-                                    <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
-                                    <views:UnitTestingPanel Grid.Row="1" DataContext="{Binding Testing}" />
-                                </Grid>
-                            </TabItem>
-
-                            <TabItem Header="Performance">
-                                <Grid RowDefinitions="Auto,*">
-                                    <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
-                                    <views:UnitPerformancePanel Grid.Row="1" DataContext="{Binding Testing}" />
-                                </Grid>
-                            </TabItem>
-
-                            <TabItem Header="Reference Comparisons">
-                                <Grid RowDefinitions="Auto,*">
-                                    <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
-                                    <views:UnitComparisonPanel Grid.Row="1" DataContext="{Binding Testing}" />
-                                </Grid>
-                            </TabItem>
-
-                            <TabItem Header="Shielding Designs">
-                                <Grid RowDefinitions="Auto,*">
-                                    <controls:LoadErrorBanner DataContext="{Binding DesignsTab.Loading}" />
-                                    <Grid Grid.Row="1" DataContext="{Binding DesignsTab}" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
-                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
-                                              IsVisible="{Binding UnitSelected}">
-                                            <TextBlock Grid.Column="0" Classes="Secondary" VerticalAlignment="Center"
-                                                       TextWrapping="Wrap" Text="{Binding SelectedDesignSummary}" />
-                                            <Button Grid.Column="1" Classes="Outline" IsEnabled="{Binding HasSelectedDesign}"
-                                                    ToolTip.Tip="Show the design's report (barriers, workload and floorplan)"
-                                                    Command="{Binding ViewDesignReportCommand}">
-                                                <StackPanel Classes="ButtonContent">
-                                                    <LucideIcon Kind="Eye" />
-                                                    <TextBlock Text="View Design Report" />
-                                                </StackPanel>
-                                            </Button>
-                                        </Grid>
-                                        <TreeDataGrid Grid.Row="1" Source="{Binding DesignSource}" SelectionMode="Row"
-                                                      controls:ListShortcuts.OpenCommand="{Binding ViewDesignReportCommand}"
-                                                      controls:ListContextMenu.SelectsRow="True"
-                                                      IsVisible="{Binding UnitSelected}">
-                                                    <TreeDataGrid.ContextMenu>
-                                                        <ContextMenu>
-                                                            <MenuItem Header="View Design Report" InputGesture="Enter" IsEnabled="{Binding HasSelectedDesign}" Command="{Binding ViewDesignReportCommand}">
-                                                                <MenuItem.Icon>
-                                                                    <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
-                                                                </MenuItem.Icon>
-                                                            </MenuItem>
-                                                        </ContextMenu>
-                                                    </TreeDataGrid.ContextMenu>
-                                        </TreeDataGrid>
-                                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
-                                            <LucideIcon Kind="ShieldHalf" />
-                                            <TextBlock Text="Select a unit to see its shielding designs" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Classes="EmptyState">
-                                            <StackPanel.IsVisible>
-                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                    <Binding Path="ShowNoDesigns" />
-                                                    <Binding Path="!Loading.HasError" />
-                                                </MultiBinding>
-                                            </StackPanel.IsVisible>
-                                            <LucideIcon Kind="ShieldHalf" />
-                                            <TextBlock Text="No shielding designs for this unit" />
-                                        </StackPanel>
-                                    </Grid>
-                                </Grid>
-                            </TabItem>
-
-                            <TabItem Header="Reports">
-                                <Grid RowDefinitions="Auto,*">
-                                    <controls:LoadErrorBanner DataContext="{Binding ReportsTab.Loading}" />
-                                    <Grid Grid.Row="1" DataContext="{Binding ReportsTab}" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
-                                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}"
-                                              IsVisible="{Binding UnitSelected}">
-                                            <TextBlock Grid.Column="0" Classes="Secondary" VerticalAlignment="Center"
-                                                       TextWrapping="Wrap" Text="{Binding SelectedReport.Notes}" />
-                                            <Button Grid.Column="1" Classes="Outline" IsEnabled="{Binding HasSelectedReport}"
-                                                    ToolTip.Tip="Open the report in the viewer"
-                                                    Command="{Binding ViewReportCommand}">
-                                                <StackPanel Classes="ButtonContent">
-                                                    <LucideIcon Kind="Eye" />
-                                                    <TextBlock Text="View Report" />
-                                                </StackPanel>
-                                            </Button>
-                                        </Grid>
-                                        <TreeDataGrid Grid.Row="1" Source="{Binding ReportSource}" SelectionMode="Row"
-                                                      controls:ListShortcuts.OpenCommand="{Binding ViewReportCommand}"
-                                                      controls:ListContextMenu.SelectsRow="True"
-                                                      IsVisible="{Binding UnitSelected}">
-                                                    <TreeDataGrid.ContextMenu>
-                                                        <ContextMenu>
-                                                            <MenuItem Header="View Report" InputGesture="Enter" IsEnabled="{Binding HasSelectedReport}" Command="{Binding ViewReportCommand}">
-                                                                <MenuItem.Icon>
-                                                                    <LucideIcon Kind="Eye" Size="{DynamicResource IconSizeSm}" />
-                                                                </MenuItem.Icon>
-                                                            </MenuItem>
-                                                        </ContextMenu>
-                                                    </TreeDataGrid.ContextMenu>
-                                        </TreeDataGrid>
-                                        <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
-                                            <LucideIcon Kind="FileText" />
-                                            <TextBlock Text="Select a unit to see its reports" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Classes="EmptyState">
-                                            <StackPanel.IsVisible>
-                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                    <Binding Path="ShowNoReports" />
-                                                    <Binding Path="!Loading.HasError" />
-                                                </MultiBinding>
-                                            </StackPanel.IsVisible>
-                                            <LucideIcon Kind="FileText" />
-                                            <TextBlock Text="No reports yet" />
-                                        </StackPanel>
-                                    </Grid>
-                                </Grid>
-                            </TabItem>
-
-                            <TabItem Header="Images">
-                                <Grid RowDefinitions="Auto,*">
-                                    <controls:LoadErrorBanner DataContext="{Binding Images.Loading}" />
-                                    <views:UnitImagesPanel Grid.Row="1" DataContext="{Binding Images}" />
-                                </Grid>
-                            </TabItem>
-
-                            <!-- Protocols, read-only -->
-                            <TabItem Header="Protocols" IsVisible="{Binding Protocols.IsAvailable}">
-                                <Grid RowDefinitions="Auto,*">
-                                    <controls:LoadErrorBanner DataContext="{Binding Protocols.Loading}" />
-                                    <views:UnitProtocolsPanel Grid.Row="1" DataContext="{Binding Protocols}" />
-                                </Grid>
-                            </TabItem>
-                        </TabControl>
                     </Grid>
-                </Border>
-            </Grid>
+                </TabItem>
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="Requests" />
+                            <Border Classes="TabCount"><TextBlock Text="{Binding RequestCount}" /></Border>
+                        </StackPanel>
+                    </TabItem.Header>
+                    <Border Classes="Panel" Margin="{DynamicResource UnitTabInset}">
+                        <Panel>
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding Requests}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SiteRequestRow">
+                                            <Border Classes="WorkRow">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                                    </StackPanel>
+                                                    <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="{Binding Tone}"
+                                                                         Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <controls:EmptyState IsVisible="{Binding HasNoRequests}" Icon="CalendarPlus" Title="No requests for this site"
+                                                 Hint="Ask your medical physicist for a visit, or for a retest of a unit."
+                                                 ActionText="Request a visit" ActionCommand="{Binding HeaderVisitCommand}" />
+                        </Panel>
+                    </Border>
+                </TabItem>
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="Contacts" />
+                            <Border Classes="TabCount"><TextBlock Text="{Binding ContactCount}" /></Border>
+                        </StackPanel>
+                    </TabItem.Header>
+                    <views:ClientSiteContactsTab />
+                </TabItem>
+            </TabControl>
+
+            <!-- Request a visit / a retest (CRV-08): beside the page, which stays in view -->
+            <controls:SideSheet x:Name="RequestSheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding RequestSheet.IsOpen}" Title="{Binding RequestSheet.Editor.SheetTitle, FallbackValue=''}"
+                                Message="{Binding RequestSheet.Editor.ValidationMessage, FallbackValue=''}"
+                                CancelCommand="{Binding RequestSheet.Editor.CancelCommand, FallbackValue={x:Null}}"
+                                PrimaryText="Send request" PrimaryIcon="Send"
+                                PrimaryCommand="{Binding RequestSheet.Editor.SendCommand, FallbackValue={x:Null}}">
+                <views:ClientRequestView DataContext="{Binding RequestSheet.Editor}" />
+            </controls:SideSheet>
         </Grid>
 
-        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

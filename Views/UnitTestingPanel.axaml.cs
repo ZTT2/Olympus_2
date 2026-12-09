@@ -24,7 +24,7 @@ public partial class UnitTestingPanel : UserControl
     {
         if (!ListShortcuts.IsOnRow(source, this)) return false;
         if (DataContext is not UnitTestingViewModel { HasSelectedSession: true } vm || !vm.OpenTestCommand.CanExecute(null)) return false;
-        vm.OpenTestCommand.Execute(null);
+        vm.OpenRowCommand.Execute(null);   // a client account views the report (CRV-07); staff open the test
         return true;
     }
 }

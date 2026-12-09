@@ -17,9 +17,9 @@ namespace Olympus_2.Tests.ViewModels;
 
 public class ClientReportViewerTests
 {
-    // Client Report Viewer unit tabs: Details, Test Results, Performance, Reference Comparisons, Shielding Designs, Reports, Images.
-    private const int ViewerDesignsTab = 4;
-    private const int ViewerReportsTab = 5;
+    // Client Report Viewer unit tabs (CRV-09): Overview, Test reports, Documents (reports and designs), Images, Trends, Protocols.
+    private const int ViewerDesignsTab = ClientReportViewerViewModel.DocumentsTab;
+    private const int ViewerReportsTab = ClientReportViewerViewModel.DocumentsTab;
 
     /// <summary>Three sites with one unit each (and a second unit at North), returning the site IDs.</summary>
     private static (int North, int South, int East) SeedSites()

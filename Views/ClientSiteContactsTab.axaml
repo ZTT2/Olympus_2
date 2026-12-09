@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="700"
+             x:DataType="vm:ClientReportViewerViewModel"
+             x:Class="Olympus_2.Views.ClientSiteContactsTab">
+
+    <!-- The Client Report Viewer's Contacts tab (CRV-03): the site's facts (the site band that used to sit above the page: photo,
+         address, contact, facility, test status, physicist, and the unit counts under Site details), then every contact. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource UnitTabInset}">
+        <views:SiteBand Grid.Row="0" Photo="{Binding SitePhoto}"
+                        Address="{Binding BandAddress}"
+                        Contact="{Binding BandContact}"
+                        ContactTip="{Binding BandContactTip}"
+                        Phone="{Binding BandPhone}"
+                        ParentFacility="{Binding ParentFacility}"
+                        Shortcode="{Binding Shortcode}"
+                        TestStatus="{Binding TestStatus}"
+                        PrimaryPhysicist="{Binding SiteOwner}">
+            <views:SiteBand.Details>
+                <views:SiteUnitCounts />
+            </views:SiteBand.Details>
+        </views:SiteBand>
+
+        <Border Grid.Row="1" Classes="Panel">
+            <Panel>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Contacts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:SiteContact">
+                                <Border Classes="WorkRow">
+                                    <Grid ColumnDefinitions="2*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                            <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Role}" />
+                                        </StackPanel>
+                                        <SelectableTextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Phone}" />
+                                        <SelectableTextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Email}" />
+                                        <controls:StatusPill Grid.Column="3" Tone="Info" Text="Primary" VerticalAlignment="Center"
+                                                             IsVisible="{Binding IsPrimary}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <controls:EmptyState IsVisible="{Binding HasNoContact}" Icon="Contact" Title="No contacts for this site"
+                                     Hint="Your medical physicist keeps the site's contacts." />
+            </Panel>
+        </Border>
+    </Grid>
+</UserControl>

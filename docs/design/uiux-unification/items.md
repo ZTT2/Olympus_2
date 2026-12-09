@@ -65,16 +65,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | CDB-08 | 7 | Client Dashboard | Answer a follow-up in a side sheet | M | done | 22a52682 | SideSheet with the follow-up at the top (no recommendation: not part of the client read) |
 | CDB-09 | 7 | Client Dashboard | Undo after Acknowledge and Withdraw | S | blocked |  | Needs an inverse write that the sync allow-list (ClientWrites.Rules) refuses for clients, or a deferred write in shared PendingDeletes (edit denied to this worker); see handoffs.md |
 | CDB-10 | 7 | Client Dashboard | "Preview as" for staff | M | done | d5312f0f | Preview as drop-down of client accounts; buttons disabled, tooltip Preview only; no access change |
-| CRV-01 | 7 | Client Report Viewer | Same "my site" header as the Client Dashboard | S | todo | |  |
-| CRV-02 | 7 | Client Report Viewer | Open "my site" straight away | S | todo | |  |
-| CRV-03 | 7 | Client Report Viewer | Site-level S6 tabs replace the Units / Dose reports drop-down | S | todo | |  |
-| CRV-04 | 7 | Client Report Viewer | S2 filter bar and S3 rows for the units list | M | todo | |  |
-| CRV-05 | 7 | Client Report Viewer | Debounce the unit filter | S | todo | |  |
-| CRV-06 | 7 | Client Report Viewer | Load each tab when it is opened, with skeletons | M | todo | |  |
-| CRV-07 | 7 | Client Report Viewer | Report rows with Acknowledge and View at the row end | S | todo | |  |
-| CRV-08 | 7 | Client Report Viewer | Request a retest in a side sheet that knows the context | M | todo | |  |
-| CRV-09 | 7 | Client Report Viewer | Fewer, plain-language unit tabs | M | todo | |  |
-| CRV-10 | 7 | Client Report Viewer | Plain-language status summary for the selected unit | S | todo | |  |
+| CRV-01 | 7 | Client Report Viewer | Same "my site" header as the Client Dashboard | S | done | ef655ea5 | PageHeader: site switcher as the scope, Request a visit (Ctrl+N) primary and Request a retest of <unit> secondary for client accounts only; Contacts and All my sites in the overflow |
+| CRV-02 | 7 | Client Report Viewer | Open "my site" straight away | S | done | ef655ea5 | The only site, else the last site opened (AppSettings per account), opens at once; the picker stays for several sites with none kept |
+| CRV-03 | 7 | Client Report Viewer | Site-level S6 tabs replace the Units / Dose reports drop-down | S | done | ef655ea5 | Tabs Units, Dose reports, Requests (the site's requests with a state pill), Contacts (the old site band's facts + every contact), each with a count |
+| CRV-04 | 7 | Client Report Viewer | S2 filter bar and S3 rows for the units list | M | done | ef655ea5 | FilterBar: search (Ctrl+F) and Modality, Overdue, Due soon, Open follow-up, Retired chips; Next due column beside the Status pill |
+| CRV-05 | 7 | Client Report Viewer | Debounce the unit filter | S | done | ef655ea5 | The bar's 200 ms pause; NoUnitsMatch worked out once per filter change |
+| CRV-06 | 7 | Client Report Viewer | Load each tab when it is opened, with skeletons | M | done | ef655ea5 | Test reports, Trends and Images read when opened; dose reports when their tab opens; skeletons while reading |
+| CRV-07 | 7 | Client Report Viewer | Report rows with Acknowledge and View at the row end | S | done | ef655ea5 | Client rows Test, Tested, Result, Received pill; row-end View report (Enter) and Acknowledge, Export PDF in the row menu; banner for the oldest unacknowledged report |
+| CRV-08 | 7 | Client Report Viewer | Request a retest in a side sheet that knows the context | M | done | ef655ea5 | SideSheet with the unit's open follow-ups to tick (added to the note: no schema change) and an info banner when the same request is open |
+| CRV-09 | 7 | Client Report Viewer | Fewer, plain-language unit tabs | M | done | ef655ea5 | Overview, Test reports, Documents (reports + shielding designs), Images, Trends (Performance / Same model), Protocols. Counts only once known (Test reports after opening; Documents and Images show none): no greyed empty tabs |
+| CRV-10 | 7 | Client Report Viewer | Plain-language status summary for the selected unit | S | done | ef655ea5 | What this means on Overview: due line, open follow-ups (action Request a retest; Respond stays on the Client Dashboard), unacknowledged reports (View report, Acknowledge) |
 | DQC-01 | 7 | Daily QC | Client header: "Daily QC" with one primary action | S | todo | |  |
 | DQC-02 | 7 | Daily QC | "Today" list: record due checks one after another | M | todo | |  |
 | DQC-03 | 7 | Daily QC | Record without reloading the whole site | S | todo | |  |

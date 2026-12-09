@@ -5,31 +5,39 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="420"
+             mc:Ignorable="d" d:DesignWidth="440" d:DesignHeight="600"
              x:Class="Olympus_2.Views.ClientRequestView"
-             x:DataType="vm:ClientRequestViewModel"
-             controls:DialogKeys.SaveCommand="{Binding SendCommand}"
-             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <!-- Request a Visit / Request a Retest (D305): preferred dates and a note; the practice schedules or declines it -->
-    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <shadUi:Card.Header>
-            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CancelCommand}" />
-        </shadUi:Card.Header>
-        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto"
-                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
-                <controls:DateField Grid.Row="0" Grid.Column="0" Label="Preferred from" SelectedDate="{Binding PreferredFrom}" />
-                <controls:DateField Grid.Row="0" Grid.Column="1" Label="Preferred to" SelectedDate="{Binding PreferredTo}" />
-                <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Note"
-                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
-                         PlaceholderText="What you need, and any days that don't suit" Text="{Binding Note}" />
-                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="Hint" TextWrapping="Wrap"
-                           Text="Your medical physicist sees the request and schedules the visit or tells you why not. You can withdraw it from the Client Dashboard while it is open." />
-            </Grid>
-        </ScrollViewer>
-        <shadUi:Card.Footer>
-            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
-                                   PrimaryText="Send Request" PrimaryIcon="Send" PrimaryCommand="{Binding SendCommand}" />
-        </shadUi:Card.Footer>
-    </shadUi:Card>
+             x:DataType="vm:ClientRequestViewModel">
+    <!-- The body of the Request a visit / Request a retest side sheet (CRV-08, D305): what it is for, a banner when the same
+         request is already waiting, the unit's open follow-ups to tick, preferred dates and a note. The sheet's footer sends it. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Subtitle}" />
+        <controls:Banner Tone="Info" Text="{Binding WaitingNotice}" />
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasFollowUps}">
+            <TextBlock Classes="FieldLabel" Text="What is the retest for?" />
+            <ItemsControl ItemsSource="{Binding FollowUps}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RequestFollowUpChoice">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                            <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}">
+                                <TextBlock TextWrapping="Wrap" Text="{Binding Text}" />
+                            </CheckBox>
+                            <controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding Severity}" VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+            <controls:DateField Grid.Column="0" Label="Preferred from" SelectedDate="{Binding PreferredFrom}" />
+            <controls:DateField Grid.Column="1" Label="Preferred to" SelectedDate="{Binding PreferredTo}" />
+        </Grid>
+        <TextBox shadUi:ControlAssist.Label="Note"
+                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                 PlaceholderText="What you need, and any days that don't suit" Text="{Binding Note}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                   Text="Your medical physicist sees the request and schedules it or tells you why not. You can withdraw it from the Client Dashboard while it is open." />
+    </StackPanel>
 </UserControl>

@@ -12,6 +12,7 @@ public partial class UnitTestingViewModel
 {
     private FlatTreeDataGridSource<TestSession> BuildSessionSource()
     {
+        if (IsClientView) return BuildClientSessionSource();   // CRV-07: report rows for a client account
         var source = new FlatTreeDataGridSource<TestSession>(Sessions)
             .WithTrimmedText("Date", s => s.TestDateDisplay, GridLength.Auto)
             // Type and Physicist share the width left over and trim, so the Result to Report columns stay in view.

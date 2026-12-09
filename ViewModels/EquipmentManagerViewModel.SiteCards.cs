@@ -168,6 +168,10 @@ public partial class EquipmentManagerViewModel
     private string? UnitStatusText(Units unit) =>
         _dueIntervals is { } intervals ? TestSchedule.Evaluate(unit, intervals, DateTime.Today).StateText : null;
 
+    /// <summary>The unit's due state; null until the test intervals are read.</summary>
+    protected DueItem? DueOf(Units unit) =>
+        _dueIntervals is { } intervals ? TestSchedule.Evaluate(unit, intervals, DateTime.Today) : null;
+
     private static string UnitStatusClass(DueItem due) => due.State switch
     {
         DueState.Overdue or DueState.NeverTested => StatusBadgeCell.Fail,
