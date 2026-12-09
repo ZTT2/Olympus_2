@@ -111,6 +111,13 @@ public partial class HomeView : UserControl
             e.Handled = true;
             return;
         }
+        // Ctrl+Shift+O (Cmd+Shift+O on macOS) pops the page out: the same command as the header's Pop out button.
+        if (e.Key == Key.O && (e.KeyModifiers & KeyModifiers.Shift) != 0 && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+        {
+            if (ViewModel is { CanPopOut: true } vm) vm.PopOutCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.K || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0) return;
         SearchBox.Focus();
         SearchBox.SelectAll();

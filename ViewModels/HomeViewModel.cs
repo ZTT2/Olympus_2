@@ -57,7 +57,7 @@ public partial class HomeViewModel : PageViewModel
 
     /// <summary>The page in <see cref="CurrentView"/> (null before the first page opens).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CurrentRoute))]
+    [NotifyPropertyChangedFor(nameof(CurrentRoute), nameof(CanPopOut))]
     private ApplicationPageNames? _currentPageName;
 
     /// <summary>
@@ -99,6 +99,8 @@ public partial class HomeViewModel : PageViewModel
         using (Services.LogService.Time($"Open page {page}"))
             CurrentView = _pageFactory.GetPageViewModel(page);
         CurrentPageName = page;
+        // The account's last filters first, so a reveal the wiring asks for (which clears a hiding filter) wins.
+        ListViewMemory.Restore(CurrentView);
         opened?.Invoke(CurrentView);
     }
 
@@ -375,7 +377,12 @@ public partial class HomeViewModel : PageViewModel
     partial void OnCurrentViewChanged(PageViewModel? oldValue, PageViewModel newValue)
     {
         if (oldValue is Simulation.SimulationViewModel oldSimulation) oldSimulation.PropertyChanged -= OnSimulationPageChanged;
+        // The page's filters are kept for the next visit of the account that opened it (list views), before a disposable page
+        // lets go of them.
+        ListViewMemory.Remember(oldValue, _listViewUser);
+        _listViewUser = ListViewMemory.UserId;
         if (!ReferenceEquals(oldValue, newValue) && oldValue is IDisposable disposable) disposable.Dispose();
+        ListViews?.Attach(newValue);
         // The jobs indicator leaves out the study on screen, so it follows the page and the study it shows.
         if (newValue is Simulation.SimulationViewModel simulation) simulation.PropertyChanged += OnSimulationPageChanged;
         Jobs?.Refresh();

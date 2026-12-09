@@ -220,6 +220,8 @@ public partial class MainViewModel : PageViewModel
         // Viewer windows belong to the account that opened them: close them (saving their measurements) while it is
         // still signed in, so none stays open, or writable, for the next account.
         DicomViewerWindow.CloseAll();
+        // Page windows too: each keeps its filters for the account and disposes its page.
+        PageWindow.CloseAll();
         UserAuthentication.Logout();
         CurrentUser = null;
         GoToLogin();
@@ -237,12 +239,12 @@ public partial class MainViewModel : PageViewModel
         if (!MayLeaveOpenPage(Exit)) return;
         if (SimulationJobs.PromptBeforeLeaving(AppLeaveKind.Exit) == AppLeavePrompt.CancelSimulation)
         {
-            AskToCancelSimulation(SimulationJobs.CancelBeforeExitMessage, () => CloseApplication());
+            AskToCancelSimulation(SimulationJobs.CancelBeforeExitMessage, CloseOlympus);
             return;
         }
 
         Dialog.CreateDialog("Exit Olympus?", "Olympus closes on this computer. Everything you have saved stays in the database.")
-            .WithPrimaryButton("Exit Olympus", () => CloseApplication())
+            .WithPrimaryButton("Exit Olympus", CloseOlympus)
             .WithCancelButton("Cancel")
             .Dismissible()
             .Show();
@@ -290,6 +292,13 @@ public partial class MainViewModel : PageViewModel
     /// about unsaved changes and will run <paramref name="retry"/> itself if the user saves or discards.
     /// </summary>
     private bool MayLeaveOpenPage(Action retry) => CurrentPage is not HomeViewModel home || home.MayLeaveCurrentPage(retry);
+
+    /// <summary>Exit Olympus confirmed: the page on screen keeps its filters for the account (list views), then Olympus closes.</summary>
+    private void CloseOlympus()
+    {
+        (CurrentPage as HomeViewModel)?.RememberListView();
+        CloseApplication();
+    }
 
     /// <summary>What confirming Exit Olympus does. Tests replace it so they can see it run without closing the test host.</summary>
     internal Action CloseApplication { get; set; } = ExitApplication;
