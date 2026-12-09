@@ -238,6 +238,8 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
         }
         else if (e.PropertyName == nameof(SuiteDraftViewModel.CanUndo)) RefreshPending();
         else if (e.PropertyName == nameof(SuiteDraftViewModel.SelectedTest)) RefreshToolbarSelection();
+        // One side sheet at a time (TST-09): opening Try draft on unit closes a publish sheet that has not published.
+        else if (e.PropertyName == nameof(SuiteDraftViewModel.Trying) && Draft?.Trying is not null && Publishing is { HasPublished: false }) Publishing = null;
         OnDraftChangedForViews(e);
     }
 

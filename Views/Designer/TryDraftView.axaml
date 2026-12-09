@@ -1,14 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              x:Class="Olympus_2.Views.TryDraftView"
-             x:DataType="vm:TryDraftViewModel"
-             controls:DialogKeys.SaveCommand="{Binding StartCommand}"
-             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+             x:DataType="vm:TryDraftViewModel">
     <UserControl.Styles>
-        <!-- Rows and the column header share one inset, so each value sits under its heading. -->
         <Style Selector="ListBox#UnitList > ListBoxItem">
             <Setter Property="Padding" Value="{DynamicResource InsetRowPadding}" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -16,59 +12,36 @@
             <Setter Property="BorderThickness" Value="{DynamicResource SelectedRowEdgeThickness}" />
         </Style>
     </UserControl.Styles>
-    <!-- The unit picker of a trial run: what happens (the lead), the draft's problem count, search, the units, then Cancel and
-         Start Trial Run. The body is a list, so it keeps its own scrolling. "Pick a unit to start." is a hint, not an error, so it
-         stays in the body under the list instead of the footer's message line. -->
-    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <shadUi:Card.Header>
-            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Description}" CloseCommand="{Binding CancelCommand}" />
-        </shadUi:Card.Header>
-
-        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceMd}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
-            <Border Grid.Row="0" Classes="Callout" IsVisible="{Binding HasProblemsNote}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <LucideIcon Grid.Column="0" Kind="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top"
-                                Foreground="{DynamicResource InfoForegroundColor}" />
-                    <TextBlock Grid.Column="1" x:Name="ProblemsNoteText" Classes="Body" Text="{Binding ProblemsNote}" TextWrapping="Wrap" />
-                </Grid>
-            </Border>
-            <TextBox Grid.Row="1" x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="Site, make, model or serial number">
-                <TextBox.InnerLeftContent>
-                    <LucideIcon Kind="Search" Size="{DynamicResource IconSizeSm}" Margin="{DynamicResource SearchIconMargin}" VerticalAlignment="Center"
-                                Foreground="{DynamicResource MutedForegroundColor}" />
-                </TextBox.InnerLeftContent>
-            </TextBox>
-            <Border Grid.Row="2" Classes="Panel" MinHeight="{DynamicResource ListHeightSm}">
-                <Grid RowDefinitions="Auto,*">
-                    <Grid ColumnDefinitions="1.4*,*,1.2*,*" Classes="GridSm" Margin="{DynamicResource InsetRowHeaderMargin}">
-                        <TextBlock Grid.Column="0" Classes="GroupLabel" Text="SITE" />
-                        <TextBlock Grid.Column="1" Classes="GroupLabel" Text="MAKE" />
-                        <TextBlock Grid.Column="2" Classes="GroupLabel" Text="MODEL" />
-                        <TextBlock Grid.Column="3" Classes="GroupLabel" Text="SERIAL NUMBER" />
-                    </Grid>
-                    <Rectangle Grid.Row="0" Classes="HDivider" VerticalAlignment="Bottom" />
-                    <ListBox Grid.Row="1" x:Name="UnitList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:TryDraftUnitRow">
-                                <Grid ColumnDefinitions="1.4*,*,1.2*,*" Classes="GridSm">
-                                    <TextBlock Grid.Column="0" Classes="Body" Text="{Binding Site}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Make}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Model}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="3" Classes="Secondary" Text="{Binding Serial}" TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    <TextBlock Grid.Row="1" Classes="Secondary" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="{DynamicResource CardPadding}" />
-                </Grid>
-            </Border>
-            <TextBlock Grid.Row="3" Classes="Hint" Text="Pick a unit to start." IsVisible="{Binding HasNoSelection}" />
-        </Grid>
-
-        <shadUi:Card.Footer>
-            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
-                                   PrimaryText="Start Trial Run" PrimaryIcon="FlaskConical" PrimaryCommand="{Binding StartCommand}" />
-        </shadUi:Card.Footer>
-    </shadUi:Card>
+    <!-- The body of the Try draft on unit side sheet (TST-09; the sheet is in Views/Designer/SuiteToolbar): what happens (the lead),
+         the draft's problem count, the search and the site scope chip (S8), then the units of the suite's modality, recently
+         tested first. The sheet's footer holds Cancel and Start trial run. "Pick a unit to start." is a hint under the list. -->
+    <StackPanel Classes="StackMd">
+        <TextBlock Classes="Secondary" Text="{Binding Description}" TextWrapping="Wrap" />
+        <Border Classes="Callout" IsVisible="{Binding HasProblemsNote}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <LucideIcon Grid.Column="0" Kind="Info" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Top"
+                            Foreground="{DynamicResource InfoForegroundColor}" />
+                <TextBlock Grid.Column="1" x:Name="ProblemsNoteText" Classes="Body" Text="{Binding ProblemsNote}" TextWrapping="Wrap" />
+            </Grid>
+        </Border>
+        <controls:FilterBar x:Name="UnitFilters" State="{Binding Filters}" Watermark="Site, make, model or serial number" />
+        <TextBlock x:Name="ScopeText" Classes="Caption" Text="{Binding ScopeText, StringFormat='Showing units at: {0}. Recently tested first.'}" />
+        <Border Classes="Panel" MinHeight="{DynamicResource ListHeightSm}">
+            <Panel>
+                <ListBox x:Name="UnitList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TryDraftUnitRow">
+                            <StackPanel>
+                                <TextBlock Classes="RowTitle" Text="{Binding Heading}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="Secondary" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Classes="Secondary" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="{DynamicResource CardPadding}" />
+            </Panel>
+        </Border>
+        <TextBlock Classes="Hint" Text="Pick a unit to start." IsVisible="{Binding HasNoSelection}" />
+    </StackPanel>
 </UserControl>

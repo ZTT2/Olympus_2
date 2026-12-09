@@ -106,6 +106,13 @@
                                 PrimaryCommand="{Binding Publishing.SheetPrimaryCommand}">
                 <views:PublishSuiteView DataContext="{Binding Publishing}" />
             </controls:SideSheet>
+            <!-- Try draft on unit (TST-09): the unit picker beside the draft; Start trial run opens the testing dialog -->
+            <controls:SideSheet x:Name="TrySheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding Draft.IsTrySheetOpen, FallbackValue=False}" Title="{Binding Draft.Trying.SheetTitle}"
+                                CancelCommand="{Binding Draft.Trying.CancelCommand}"
+                                PrimaryText="Start trial run" PrimaryIcon="FlaskConical" PrimaryCommand="{Binding Draft.Trying.StartCommand}">
+                <views:TryDraftView DataContext="{Binding Draft.Trying}" />
+            </controls:SideSheet>
         </Grid>
     </controls:EditorFrame>
 </UserControl>

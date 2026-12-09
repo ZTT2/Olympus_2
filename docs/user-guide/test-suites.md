@@ -335,8 +335,10 @@ is the **Test Library** tab of the Test Suites page.
 
 Use this to run a draft on a real unit before you publish it. With a draft open, click
 **Try Draft On Unit…** (on the Preview screen, or **⋯ › Try draft on unit…** in the designer
-frame), choose the unit, and the testing dialog opens on the draft as a
-**Trial run**. Its title reads "Trial run: nothing is saved".
+frame). A side sheet opens beside the draft with the units of the suite's modality, recently tested
+units first. Search by site, make, model or serial number, or pick one site with the **Site** chip
+(the line under the search says which sites are shown). Choose the unit and click **Start trial run**:
+the testing dialog opens on the draft as a **Trial run**. Its title reads "Trial run: nothing is saved".
 
 A trial run writes nothing. No test session is saved and nothing is exported. Close the dialog
 when you are done and the draft is as it was.

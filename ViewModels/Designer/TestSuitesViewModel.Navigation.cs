@@ -190,6 +190,7 @@ public partial class TestSuitesViewModel
     {
         Draft?.EnsureValidated();
         if (ComputePending(exact: true) && !await SaveOnLeaveAsync()) return false;
+        if (Draft is { Trying: not null } open) open.Trying = null;   // the Try draft on unit sheet closes when the page moves on
         if (Publishing is { PublishedVersionNumber: null } && target != SuiteScreen.Publish)
         {
             // The publish sheet closes when the page moves on without publishing.
@@ -484,6 +485,7 @@ public partial class TestSuitesViewModel
         if (!ShowsSuiteToolbar && !await RequestScreenAsync(SuiteScreen.Outline)) return;
         if (Draft is not { } draft) return;
         if (!draft.Flush()) return;   // the frame's save-state line says why
+        draft.Trying = null;   // one side sheet at a time
         draft.EnsureValidated();   // publishing never runs on problems an edit has not been checked for
         try
         {
