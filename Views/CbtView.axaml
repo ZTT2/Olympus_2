@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:imaging="clr-namespace:Avalonia.Media.Imaging;assembly=Avalonia.Base"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:CbtViewModel"
@@ -111,6 +112,12 @@
         <DataTemplate x:Key="CbtContentBody" x:DataType="vm:CbtItemViewModel">
             <StackPanel Spacing="{DynamicResource SpaceMd}">
                 <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasDescription}" Text="{Binding Body}" />
+
+                <!-- A picture or Typst text not drawn yet (it draws when it comes near view, CBT-05): bars of about a page's height. -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsWaiting}">
+                    <controls:Skeleton IsActive="True" Rows="8" />
+                    <TextBlock Classes="Caption" Text="Drawing when it comes into view" />
+                </StackPanel>
 
                 <controls:CbtTextView IsVisible="{Binding IsMarkdown}" Blocks="{Binding TextBlocks}"
                                       LinkCommand="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenTextLinkCommand}" />
@@ -265,7 +272,7 @@
 
         <controls:LoadErrorBanner Grid.Row="2" DataContext="{Binding Loading}" />
 
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*">
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto">
             <!-- The Browse rail (CBT-03): both libraries and every section with its count; choosing a line opens its page. -->
             <Border Grid.Column="0" Classes="Panel CbtRail" IsVisible="{Binding IsRailOpen}" AutomationProperties.Name="Browse">
                 <DockPanel>
@@ -773,6 +780,19 @@
                 </Grid>
             </Grid>
         </ScrollViewer>
+
+            <!-- Add and Edit (CBT-06): a side sheet beside the page, which stays in view with the edited row selected; a text gets the
+                 wide sheet (set in the code-behind). Save (Ctrl+S) and Cancel (Esc, asks if changed) in the footer. -->
+            <controls:SideSheet x:Name="EditorSheet" Grid.Column="2" Width="{DynamicResource SideSheetWidth}"
+                                IsOpen="{Binding Sheet.IsOpen}" Title="{Binding Sheet.Editor.DialogTitle, FallbackValue=''}"
+                                Lead="{Binding Sheet.Editor.Subtitle, FallbackValue=''}"
+                                Message="{Binding Sheet.Editor.ValidationMessage, FallbackValue={x:Null}}"
+                                IsDirty="{Binding Sheet.Editor.IsDirty, FallbackValue=False}"
+                                CancelCommand="{Binding Sheet.Editor.CancelCommand, FallbackValue={x:Null}}"
+                                PrimaryText="Save" PrimaryIcon="Save"
+                                PrimaryCommand="{Binding Sheet.Editor.SaveCommand, FallbackValue={x:Null}}">
+                <views:CbtItemEditorView DataContext="{Binding Sheet.Editor}" />
+            </controls:SideSheet>
         </Grid>
 
         <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Dialog}" />

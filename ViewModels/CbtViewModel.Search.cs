@@ -47,6 +47,7 @@ public sealed partial class CbtViewModel
     {
         CbtViewStore.SaveCards(value);
         Filters.ViewMode = value ? CardsMode : PageMode;
+        if (value) InspectedRow?.LoadWhenSeen();
     }
 
     /// <summary>What is typed in the search box (the bar applies it once typing stops; at once in tests).</summary>

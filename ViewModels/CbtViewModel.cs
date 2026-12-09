@@ -190,6 +190,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
     {
         if (newValue is not null) Selected = newValue;
         InspectedAddendum = null;
+        if (IsCards) newValue?.LoadWhenSeen();   // the side panel shows it
     }
 
     /// <summary>A line of the panel's map of addenda: the panel shows that addendum.</summary>
@@ -295,7 +296,8 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         }));
 
         var inspected = InspectedRow?.Id;
-        var selected = Selected?.Id;
+        var selected = _selectAfterShow ?? Selected?.Id;
+        _selectAfterShow = null;
         var inspectedAddendum = InspectedAddendum?.Id;
         Items.ReplaceAll(Library is null ? [] : ItemsUnder(Library, SectionId));
         SectionCards.ReplaceAll(Items.Where(i => i.IsSection));
@@ -306,11 +308,8 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         InspectedRow = ContentRows.FirstOrDefault(i => i.Id == inspected) ?? ContentRows.FirstOrDefault();
         InspectedAddendum = InspectedRow?.Addenda.FirstOrDefault(a => a.Id == inspectedAddendum);
         Selected = Items.Concat(Items.SelectMany(i => i.Addenda)).FirstOrDefault(i => i.Id == selected) ?? InspectedRow ?? Items.FirstOrDefault();
-        foreach (var item in Items.Concat(Items.SelectMany(i => i.Addenda)))
-        {
-            if (item.IsPicture || (item.IsSection && item.HasFile)) _ = item.LoadPictureAsync();
-            if (item.IsTypst) _ = item.LoadTypstAsync();
-        }
+        // Section badges load at once (small); pictures and Typst pages load when their block comes near view (CBT-05).
+        foreach (var item in Items.Where(i => i.IsSection && i.HasFile)) _ = item.LoadPictureAsync();
         IsEmpty = Library is not null && Items.Count == 0;
         OnPropertyChanged(nameof(EmptyTitle));
         BuildOutline(path);
@@ -646,6 +645,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
     private void EditItem(CbtItemViewModel? item)
     {
         if (!CanEdit || item is null) return;
+        Selected = item;   // the edited row keeps its primary edge beside the sheet
         OpenEditor(new CbtItemEditorViewModel(Dialog, item.Node, item.Attachments.Select(a => a.Node)), added: false);
     }
 
@@ -657,17 +657,25 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         OpenEditor(new CbtItemEditorViewModel(Dialog, section), added: false);
     }
 
+    /// <summary>The Add and Edit side sheet (CBT-06): the page stays in view, the edited row selected.</summary>
+    public SideSheetState<CbtItemEditorViewModel> Sheet { get; } = new();
+
+    /// <summary>The row to select when the page shows next: the one just saved.</summary>
+    private int? _selectAfterShow;
+
     private void OpenEditor(CbtItemEditorViewModel editor, bool added)
     {
-        Dialog.CreateDialog(editor)
-            .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                if (editor.Result is not { } saved) return;
-                Reload();
-                NotifyUser("CBT", editor.IsAddendum && added ? "Addendum added" : $"{CbtItemViewModel.KindLabelOf(saved.Kind)} {(added ? "added" : "saved")}");
-            })
-            .Show();
+        if (Sheet.Editor is { IsDirty: true }) return;   // a changed editor is never thrown away by another Add or Edit
+        if (Sheet.IsOpen) Sheet.Close(saved: false);
+        editor.Closer = saved => Sheet.Close(saved);
+        editor.TrackChanges();
+        Sheet.Open(editor, (e, saved) =>
+        {
+            if (!saved || e.Result is not { } result) return;
+            _selectAfterShow = result.Id;
+            Reload();
+            NotifyUser("CBT", e.IsAddendum && added ? "Addendum added" : $"{CbtItemViewModel.KindLabelOf(result.Kind)} {(added ? "added" : "saved")}");
+        });
     }
 
     [RelayCommand]

@@ -162,6 +162,59 @@ public class CbtUnifiedPageTests
     }
 
     [AvaloniaFact]
+    public async Task Pictures_wait_with_a_skeleton_until_their_block_comes_near_view()
+    {
+        using var db = TestDatabase.Create();
+        CbtViewModel.ResetLastLocation();
+        var ct = Section("CT");
+        CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, ct, CbtKinds.Picture, "Ring artefact", FilePath: "cbt/ring.png"));
+
+        using var page = new CbtViewModel();
+        page.IsCards = false;
+        page.Navigate(CbtLibraries.Physics, ct);
+        var picture = Assert.Single(page.Items);
+        Assert.True(picture.IsWaiting);                                      // opening the page does not load it
+        Assert.False(picture.PictureLoaded);
+
+        await picture.LoadPictureAsync();                                    // what LoadWhenSeen starts when the block is near view
+        Assert.False(picture.IsWaiting);
+        Assert.True(picture.PictureUnavailable);                             // the file is not on this computer
+    }
+
+    [AvaloniaFact]
+    public void Add_and_Edit_open_in_a_side_sheet_that_marks_changes_and_selects_the_saved_row()
+    {
+        using var db = TestDatabase.Create();
+        CbtViewModel.ResetLastLocation();
+        var ct = Section("CT");
+        Text("Existing", ct);
+
+        using var page = new CbtViewModel();
+        page.IsCards = false;
+        page.Navigate(CbtLibraries.Physics, ct);
+        page.AddCommand.Execute(CbtKinds.Link);
+        var editor = Assert.IsType<CbtItemEditorViewModel>(page.Sheet.Editor);
+        Assert.True(page.Sheet.IsOpen);
+        Assert.True(editor.InSheet);
+        Assert.False(editor.IsDirty);
+        editor.Title = "ACR guidance";
+        Assert.True(editor.IsDirty);
+
+        page.AddCommand.Execute(CbtKinds.Text);                              // a changed sheet is not replaced
+        Assert.Same(editor, page.Sheet.Editor);
+
+        editor.Url = "https://example.com/acr";
+        editor.SaveCommand.Execute(null);
+        Assert.False(page.Sheet.IsOpen);
+        Assert.Equal("ACR guidance", page.Selected!.Title);                  // the saved row is selected on the page
+
+        page.EditSelectedCommand.Execute(null);                              // F2
+        Assert.Equal("ACR guidance", page.Sheet.Editor!.Title);
+        page.Sheet.Editor.CancelCommand.Execute(null);
+        Assert.False(page.Sheet.IsOpen);
+    }
+
+    [AvaloniaFact]
     public void Rows_name_their_kind_in_words_and_Recently_viewed_shows_on_the_start_page()
     {
         using var db = TestDatabase.Create();

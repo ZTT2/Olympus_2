@@ -603,11 +603,11 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         }
 
         Result = saved;
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        Close(saved: true);
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel() => Close(saved: false);
 }
 
 /// <summary>One attached file in the text editor's list: a saved attachment, or a file chosen to attach on Save.</summary>

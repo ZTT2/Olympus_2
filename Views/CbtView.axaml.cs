@@ -41,6 +41,24 @@ public partial class CbtView : UserControl
         BlockList.AddHandler(DragDrop.DropEvent, OnDrop);
         BlockList.AddHandler(PointerPressedEvent, OnBlockPressedSelect, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyDownEvent, OnRowKeyDown, RoutingStrategies.Tunnel);
+        PageScroll.ScrollChanged += (_, _) => LoadSeenBlocks();
+        BlockList.LayoutUpdated += (_, _) => LoadSeenBlocks();
+    }
+
+    /// <summary>
+    /// Loads the pictures and draws the Typst pages of the blocks within one screen of the viewport (CBT-05); the others wait with a
+    /// skeleton. Loading is once per block, so this is cheap to call on every scroll and layout pass.
+    /// </summary>
+    private void LoadSeenBlocks()
+    {
+        if (!BlockList.IsEffectivelyVisible) return;
+        var height = PageScroll.Viewport.Height;
+        if (height <= 0) return;
+        foreach (var container in BlockList.GetRealizedContainers())
+        {
+            if (container.DataContext is not CbtItemViewModel item || container.TranslatePoint(default, PageScroll) is not { } top) continue;
+            if (top.Y < height * 2 && top.Y + container.Bounds.Height > -height) item.LoadWhenSeen();
+        }
     }
 
     private CbtViewModel? _subscribed;
@@ -48,9 +66,25 @@ public partial class CbtView : UserControl
     protected override void OnDataContextChanged(System.EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (_subscribed is not null) _subscribed.AddMenuRequested -= OnAddMenuRequested;
+        if (_subscribed is not null)
+        {
+            _subscribed.AddMenuRequested -= OnAddMenuRequested;
+            _subscribed.Sheet.PropertyChanged -= OnSheetChanged;
+        }
         _subscribed = Page;
-        if (_subscribed is not null) _subscribed.AddMenuRequested += OnAddMenuRequested;
+        if (_subscribed is not null)
+        {
+            _subscribed.AddMenuRequested += OnAddMenuRequested;
+            _subscribed.Sheet.PropertyChanged += OnSheetChanged;
+        }
+    }
+
+    /// <summary>A text gets the wide sheet (Source and Preview side by side); other kinds the standard width.</summary>
+    private void OnSheetChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SideSheetState<CbtItemEditorViewModel>.Editor) || Page?.Sheet.Editor is not { } editor) return;
+        var standard = this.TryFindResource("SideSheetWidth", ActualThemeVariant, out var w) && w is double width ? width : 640;
+        EditorSheet.Width = editor.IsText ? System.Math.Max(standard, Bounds.Width * 0.6) : standard;
     }
 
     /// <summary>The kinds Add offers, in order: (kind, menu line, icon).</summary>
