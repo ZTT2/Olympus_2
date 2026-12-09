@@ -97,6 +97,31 @@ public abstract class ViewModelBase : ObservableObject
     }
 
     /// <summary>
+    /// A reversible action with Undo (feedback kit, FND-05 / standard S7), for actions made at once that have an inverse
+    /// (Acknowledge, Withdraw, a status change; a delete uses <see cref="DeleteWithUndo"/>). Runs <paramref name="action"/>
+    /// (its failure shown as a toast titled <paramref name="title"/>); when it worked, runs <paramref name="reload"/> and the
+    /// main window shows "<paramref name="done"/> · Undo" in place of a success toast. Undo runs <paramref name="undo"/> once
+    /// (its failure shown the same way) and then <paramref name="reload"/>. True when the action worked.
+    /// </summary>
+    /// <param name="done">The toast: what was done, in the past tense ("Acknowledged the report").</param>
+    /// <param name="failure">The sentence shown when the action fails without a message of its own.</param>
+    /// <param name="undoFailure">The sentence shown when the undo fails without a message of its own.</param>
+    protected bool DoWithUndo(string title, string done, Action action, Action undo, Action reload, string failure,
+        string undoFailure = "Could not undo that.")
+    {
+        ArgumentNullException.ThrowIfNull(undo);
+        ArgumentNullException.ThrowIfNull(reload);
+        if (!Try(title, action, failure: failure)) return false;
+        reload();
+        UndoOffers.Offer(new ReversibleAction(done, () =>
+        {
+            Try(title, undo, failure: undoFailure);
+            reload();
+        }));
+        return true;
+    }
+
+    /// <summary>
     /// <see cref="Attempt"/> for awaited work (a file picker, a report built on the thread pool). The continuation
     /// runs where the caller awaits it. A cancellation the user asked for is the action's own business: catch
     /// <see cref="OperationCanceledException"/> inside <paramref name="action"/> if it is not an error.

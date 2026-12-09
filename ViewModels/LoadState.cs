@@ -11,7 +11,8 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// A view model's loads: whether one is running, the message of the last one that failed, and Retry. A failed load
 /// keeps the data already shown (apply is not called), logs the error and sets <see cref="Error"/>, so a failure no
-/// longer looks like an empty list. Pages show it with <c>LoadErrorBanner</c>.
+/// longer looks like an empty list. Pages show it with <c>LoadErrorBanner</c>, the first load's skeleton with
+/// <see cref="ShowsSkeleton"/> and the time of the last load with <c>UpdatedNote</c> (feedback kit, FND-05).
 /// </summary>
 public sealed partial class LoadState : ObservableObject
 {
@@ -45,6 +46,46 @@ public sealed partial class LoadState : ObservableObject
     }
 
     public bool HasError => Error is not null;
+
+    private bool _hasLoaded;
+    private DateTime? _lastLoaded;
+
+    /// <summary>
+    /// A load has finished and been shown at least once (feedback kit, FND-05 / S7). Until then the page doesn't know its
+    /// numbers: it shows a skeleton (<see cref="ShowsSkeleton"/>, <c>controls:Skeleton</c>), never 0 or an empty list.
+    /// </summary>
+    public bool HasLoaded
+    {
+        get => _hasLoaded;
+        private set
+        {
+            if (SetProperty(ref _hasLoaded, value)) OnPropertyChanged(nameof(ShowsSkeleton));
+        }
+    }
+
+    /// <summary>Skeletons instead of numbers and rows: nothing has loaded yet (a later load keeps what is shown).</summary>
+    public bool ShowsSkeleton => !HasLoaded;
+
+    /// <summary>When the last load finished (local time); null before the first. <c>controls:UpdatedNote</c> shows it.</summary>
+    public DateTime? LastLoaded
+    {
+        get => _lastLoaded;
+        private set => SetProperty(ref _lastLoaded, value);
+    }
+
+    /// <summary>
+    /// The small note beside a kept page's header (SHL-02): "Updating…" while a load runs after the first, else how long ago
+    /// the last one finished ("Updated just now", "Updated 5 min ago", "Updated at 14:02"); empty before the first load.
+    /// </summary>
+    public static string Freshness(DateTime? lastLoaded, bool loading, DateTime now)
+    {
+        if (lastLoaded is not { } at) return string.Empty;
+        if (loading) return "Updating…";
+        var age = now - at;
+        if (age < TimeSpan.FromMinutes(1)) return "Updated just now";
+        if (age < TimeSpan.FromHours(1)) return $"Updated {(int)age.TotalMinutes} min ago";
+        return at.Date == now.Date ? $"Updated at {at:HH:mm}" : $"Updated {at:d MMM, HH:mm}";
+    }
 
     /// <summary>Re-runs every load whose last attempt failed, with the same read and apply.</summary>
     public IAsyncRelayCommand RetryCommand { get; }
@@ -115,6 +156,8 @@ public sealed partial class LoadState : ObservableObject
             {
                 apply(value);
                 Succeed(what);
+                LastLoaded = DateTime.Now;
+                HasLoaded = true;
             }
             catch (Exception e)
             {

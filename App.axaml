@@ -24,6 +24,8 @@
                 <ResourceInclude Source="avares://Olympus_2/Controls/PageHeader.axaml" />
                 <!-- FilterBar control theme (Controls/FilterBar.cs): search, chips, view switch, sort, bulk bar, standards S2/S3 -->
                 <ResourceInclude Source="avares://Olympus_2/Controls/FilterBar.axaml" />
+                <!-- Feedback kit control themes (FND-05, standard S7): Banner, Skeleton, EmptyState -->
+                <ResourceInclude Source="avares://Olympus_2/Controls/Feedback.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

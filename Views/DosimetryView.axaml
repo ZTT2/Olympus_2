@@ -166,14 +166,18 @@
                             controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                             controls:ListShortcuts.FilterBox="{Binding #DosimetryFilter}">
                         <Grid RowDefinitions="Auto,*">
-                            <!-- Panel header: title + help | count | tile chip (the only part that shrinks) | filter | Add Report | Reload -->
+                            <!-- Panel header: title + help | count and "Updated just now" | tile chip (the only part that shrinks) | filter | Add Report | Reload -->
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                         <TextBlock Classes="PanelTitle" Text="Dose Reports" />
                                         <Border Classes="HelpTip" ToolTip.Tip="Patient dose reports for the chosen site, grouped by exam type. The Level column compares each report with the practice's notification levels (Administration › Practice)."><LucideIcon Kind="Info" /></Border>
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ShownText}" />
+                                    <!-- The count, then how fresh it is (feedback kit, FND-05): a kept page reads again on return -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ShownText}" />
+                                        <controls:UpdatedNote x:Name="DosimetryUpdatedNote" State="{Binding Loading}" />
+                                    </StackPanel>
                                     <Button Grid.Column="2" Classes="Ghost" HorizontalAlignment="Left" VerticalAlignment="Center"
                                             IsVisible="{Binding HasActiveTile}" Command="{Binding ClearTileCommand}"
                                             ToolTip.Tip="Show every report again">
