@@ -721,6 +721,10 @@
                     </Border>
                 </Grid>
 
+                <!-- The QC tab (QC-02): the QC page's view of this site, hosted; only while the tab is shown (QcContent) -->
+                <ContentControl x:Name="QcTabHost" Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsQc}"
+                                Content="{Binding QcContent}" />
+
                 <!-- A unit's Reference Model tab -->
                 <ScrollViewer Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsReferenceModel}"
                               HorizontalScrollBarVisibility="Disabled">

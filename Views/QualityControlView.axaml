@@ -10,7 +10,7 @@
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:QualityControlViewModel"
              x:Class="Olympus_2.Views.QualityControlView">
-    <!-- QC page, the floor plan: the site cards first (the shared SitePicker; one site opens straight away), then the open
+    <!-- QC page: the cross-site list first (QcLensView; one site opens straight away), then the open
          site: the band (All Sites, the site switcher, the totals, the key), the overview (Health rings, Week, Month; it
          folds to one line), the view switcher (Floor Plan | Model Families) and the rooms. A room opens its unit in the
          details bar under its row: the unit's day grid over four weeks (QualityControlGridView) over the selected check
@@ -175,19 +175,10 @@
     <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
 
-        <!-- ================= The site cards ================= -->
-        <views:SitePicker x:Name="SiteCardsPicker" Grid.Row="1" IsVisible="{Binding IsSitePickerOpen}"
-                          Cards="{Binding SiteCards}"
-                          OpenCommand="{Binding OpenSiteCommand}"
-                          ReloadCommand="{Binding LoadSitesCommand}"
-                          FilterText="{Binding SiteFilterText, Mode=TwoWay}"
-                          States="{Binding SiteStates}"
-                          SelectedState="{Binding SelectedSiteState, Mode=TwoWay}"
-                          SummaryText="{Binding SiteSummaryText}"
-                          ClearFilterCommand="{Binding ClearSiteFilterCommand}"
-                          Note="Choose a site to see its rooms and their daily and weekly QC."
-                          EmptyHint="Add sites and units in the Equipment Manager to record their QC."
-                          ShowEmptyStates="{Binding !Loading.HasError}" />
+        <!-- ================= The cross-site list (QC-01; it took the site cards' place) ================= -->
+        <Panel x:Name="LensArea" Grid.Row="1" IsVisible="{Binding IsLensOpen}">
+            <views:QcLensView x:Name="LensView" DataContext="{Binding Lens}" />
+        </Panel>
 
         <!-- ================= The open site ================= -->
         <!-- One scroll for the whole site (band, overview, rooms), so a short window still shows the rooms and the open bar -->
@@ -201,9 +192,9 @@
                             Address="{Binding BandAddress}"
                             ParentFacility="{Binding BandFacility}"
                             Shortcode="{Binding BandShortcode}"
-                            BackCommand="{Binding ShowSitePickerCommand}">
+                            BackCommand="{Binding BandBackCommand}">
                 <views:SiteBand.Switcher>
-                    <ComboBox x:Name="SiteSwitcher" MinWidth="{DynamicResource ComboMinWidth}"
+                    <ComboBox x:Name="SiteSwitcher" IsVisible="{Binding !IsHosted}" MinWidth="{DynamicResource ComboMinWidth}"
                               ItemsSource="{Binding Sites}" SelectedItem="{Binding SwitcherSite, Mode=TwoWay}"
                               ToolTip.Tip="Change site" AutomationProperties.Name="Site">
                         <ComboBox.ItemTemplate>

@@ -117,8 +117,15 @@ public partial class QualityControlViewModel : PageViewModel
 
     protected override ToastManager? Toasts => Toast;
 
-    public QualityControlViewModel()
+    public QualityControlViewModel() : this(null, null)
     {
+    }
+
+    /// <summary>The page (no site), or one site's QC for the Site Workspace's QC tab (see <see cref="ForSite"/>).</summary>
+    private QualityControlViewModel(int? hostedSiteId, int? unitId)
+    {
+        _hostedSiteId = hostedSiteId;
+        _openUnitAfterLoad = unitId;
         History.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasNoHistory));
@@ -232,6 +239,7 @@ public partial class QualityControlViewModel : PageViewModel
                 SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit";
                 ApplyGridData(loaded);
                 SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
+                OpenPendingUnit();
             }
             finally
             {
@@ -256,7 +264,7 @@ public partial class QualityControlViewModel : PageViewModel
     internal static QcSiteData ReadUnits(int siteId, DateTime today)
     {
         var day = today.Date;
-        var units = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId && u.id is not null)
+        var units = EquipmentManager.GetUnitsOfSite(siteId).Where(u => u.id is not null)
             .OrderBy(u => u.Modality).ThenBy(u => u.Room).ToList();
         var ids = units.Select(u => u.id!.Value).ToList();
         var from = QcDayGrid.FirstDay(day, QcDayGrid.FourWeeks);
