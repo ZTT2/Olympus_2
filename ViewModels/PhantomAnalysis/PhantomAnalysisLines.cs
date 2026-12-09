@@ -47,6 +47,9 @@ public static class PhantomAnalysisLines
     public const string NoLimitNoBaseline = "No ACR limit: judged against the unit's baseline once one is marked";
     public const string ConfirmText = "Confirm";
 
+    /// <summary>A manual line with no suggestion from the app (the fluoroscopy mesh, the ultrasound cyst): the user reads the value.</summary>
+    public const string ToReadText = "To read by eye";
+
     /// <summary>The chip of a manual line waiting for the user's value.</summary>
     public static StudyStateChip ConfirmChip { get; } = new("To confirm", LucideIconKind.Eye, StudyStates.Info);
 
@@ -55,10 +58,11 @@ public static class PhantomAnalysisLines
 
     /// <summary>
     /// The groups, in the metrics' order. <paramref name="baseline"/> maps a test to the baseline series' measured value;
-    /// <paramref name="confirmed"/> maps a manual test to the user's value.
+    /// <paramref name="confirmed"/> maps a manual test to the user's value. A null <paramref name="table"/> (no criteria table for the
+    /// phantom) gives lines with no limit and no verdict.
     /// </summary>
     public static IReadOnlyList<PhantomAnalysisGroup> Build(IReadOnlyList<QaMetric> metrics, IReadOnlyDictionary<string, double>? baseline,
-        IReadOnlyDictionary<string, double> confirmed, CriteriaTable table, ProtocolFamily family, BaselineTolerances tolerances)
+        IReadOnlyDictionary<string, double> confirmed, CriteriaTable? table, ProtocolFamily family, BaselineTolerances tolerances)
     {
         ArgumentNullException.ThrowIfNull(metrics);
         var groups = new List<PhantomAnalysisGroup>();
@@ -74,7 +78,7 @@ public static class PhantomAnalysisLines
     public static double JudgedManual(QaMetric m, double value) => m.Test == "slice-width" && m.Expected is { } nominal ? Math.Abs(value - nominal) : value;
 
     private static PhantomAnalysisLine Line(QaMetric m, IReadOnlyDictionary<string, double>? baseline, IReadOnlyDictionary<string, double> confirmed,
-        CriteriaTable table, ProtocolFamily family, BaselineTolerances tolerances)
+        CriteriaTable? table, ProtocolFamily family, BaselineTolerances tolerances)
     {
         if (m.Missing is { } why)
             return new PhantomAnalysisLine(m.Test, m.Label, NotMeasured, string.Empty, string.Empty, why, m.RoiId, m.Window,
@@ -84,12 +88,15 @@ public static class PhantomAnalysisLines
         if (m.Manual)
         {
             if (!confirmed.TryGetValue(m.Test, out double value))
-                return new PhantomAnalysisLine(m.Test, m.Label, "Suggested " + Number(measured, m.Unit), string.Empty, string.Empty, detail, m.RoiId,
-                    m.Window, ConfirmChip) { IsManual = true };
+                return new PhantomAnalysisLine(m.Test, m.Label, measured is null ? ToReadText : "Suggested " + Number(measured, m.Unit), string.Empty,
+                    string.Empty, detail, m.RoiId, m.Window, ConfirmChip) { IsManual = true };
             (measured, judged) = (value, JudgedManual(m, value));
         }
         double? b = baseline is not null && baseline.TryGetValue(m.Test, out double bv) ? bv : null;
         string baselineText = b is { } bb ? Number(bb, m.Unit) + (measured is { } mm ? " (Δ " + Signed(mm - bb, m.Unit) + ")" : string.Empty) : string.Empty;
+        if (table is null)   // no criteria table judges this phantom (fluoroscopy, ultrasound): the test pages do
+            return new PhantomAnalysisLine(m.Test, m.Label, Number(measured, m.Unit), string.Empty, baselineText, detail, m.RoiId, m.Window, null)
+                { IsManual = m.Manual };
         var verdict = table.Evaluate(m.Test, family, judged ?? double.NaN);
         string limit;
         StudyStateChip chip;

@@ -57,10 +57,11 @@ public sealed partial class ManualRow(string test, string label, string unit, do
 
     [ObservableProperty] private decimal? _value = suggested is { } s ? Math.Round((decimal)s, 2) : null;
 
-    /// <summary>The step of the value box: whole spokes, 0.1 mm hole sizes, half-millimetre wire counts.</summary>
-    public decimal Increment => Unit == "spokes" ? 1m : Test == "high-contrast" ? 0.1m : 0.5m;
-    /// <summary>Spokes are counted whole; other confirmed values keep up to two decimals.</summary>
-    public string FormatString => Unit == "spokes" ? "0" : "0.0#";
+    /// <summary>The step of the value box: whole spokes and meshes, 0.1 mm hole sizes, half-millimetre wire counts.</summary>
+    public decimal Increment => IsCount ? 1m : Test == "high-contrast" ? 0.1m : 0.5m;
+    /// <summary>Spokes and meshes are counted whole; other confirmed values keep up to two decimals.</summary>
+    public string FormatString => IsCount ? "0" : "0.0#";
+    private bool IsCount => Unit is "spokes" or "lines/in";
     [ObservableProperty] private bool _isConfirmed;
 
     [RelayCommand]
@@ -80,7 +81,8 @@ public sealed partial class ManualRow(string test, string label, string unit, do
 public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposable
 {
     public const string NoSeriesText = "Open a series of a QA phantom (the ACR CT phantom) to analyse it.";
-    public const string NoAnalyzerText = "There is no phantom analysis for this kind of series yet (CT: the ACR CT phantom or a water phantom; MR: the ACR large or medium phantom).";
+    public const string NoAnalyzerText = "There is no phantom analysis for this kind of series yet (CT: the ACR CT phantom or a water phantom; MR: the ACR large or medium phantom; fluoroscopy: a test pattern image; ultrasound: a general-purpose phantom).";
+    public const string NoCriteriaText = "No criteria table for this phantom: the test pages judge these values.";
     public const string ReadingText = "Reading the images…";
     public const string LocatingText = "Finding the phantom and measuring it…";
     public const string BaselineText = "Analysing the baseline series…";
@@ -204,7 +206,10 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     public bool HasEmptyText => !HasResults && EmptyText.Length > 0;
     public bool HasAnalyzer => _analyzer is not null;
     public bool HasManualRows => ManualRows.Count > 0;
-    public string CriteriaText => $"Criteria: {SelectedTable.Name} · {SelectedFamily.Label}";
+    public string CriteriaText => HasCriteria ? $"Criteria: {SelectedTable.Name} · {SelectedFamily.Label}" : NoCriteriaText;
+
+    /// <summary>A criteria table judges this analyzer's results (CT, MR); fluoroscopy and ultrasound have none, so the pickers hide.</summary>
+    public bool HasCriteria => _analyzer is null || _analyzer.Families.Count > 0;
 
     /// <summary>The current analysis (tests await it).</summary>
     public Task WorkTask { get; private set; } = Task.CompletedTask;
@@ -284,6 +289,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
             _settingAnalyzer = false;
         }
         OnPropertyChanged(nameof(HasAnalyzer));
+        OnPropertyChanged(nameof(HasCriteria));
         AnalyzerName = _analyzer?.Name ?? string.Empty;
         Presets = _analyzer?.RoiPresets ?? [];
         SelectedPreset = Presets.FirstOrDefault();
@@ -292,7 +298,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         try
         {
             Tables = CriteriaTables.ForModality(_analyzer?.Modality ?? "CT");
-            Families = _analyzer is null ? ProtocolFamilyChoice.All : _analyzer.Families.Select(ProtocolFamilyChoice.Of).ToList();
+            Families = _analyzer is null || _analyzer.Families.Count == 0 ? ProtocolFamilyChoice.All : _analyzer.Families.Select(ProtocolFamilyChoice.Of).ToList();
             var savedKey = _analyzer?.Modality == "CT" ? PhantomAnalysisChoicesStore.Load().CriteriaKey : null;
             SelectedTable = Tables.FirstOrDefault(t => t.KeyAtVersion == savedKey) ?? Tables.FirstOrDefault(t => t.KeyAtVersion == CriteriaTables.AcrCt2017)
                             ?? Tables.FirstOrDefault(t => t.KeyAtVersion == CriteriaTables.AcrMri2005) ?? Tables.FirstOrDefault() ?? SelectedTable;
@@ -367,7 +373,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                             var input = await Task.Run(() => ReadSeries(series, token), token);
                             if (token.IsCancellationRequested) return;
                             _input = input;
-                            if (analyzer.Modality != "CT") SelectedFamily = ProtocolFamilyChoice.Of(analyzer.GuessFamily(input));
+                            if (analyzer.Modality != "CT" && analyzer.Families.Count > 0) SelectedFamily = ProtocolFamilyChoice.Of(analyzer.GuessFamily(input));
                         }
                         if (analyzer.CanAnalyse(_input) is { } reason)
                         {
@@ -471,7 +477,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         Groups.Clear();
         Lines.Clear();
         var tolerances = new BaselineTolerances((double)NoiseTolerancePercent, (double)ResolutionToleranceLpPerCm);
-        foreach (var group in PhantomAnalysisLines.Build(_result.Metrics, _baseline, _confirmed, SelectedTable, SelectedFamily.Family, tolerances))
+        foreach (var group in PhantomAnalysisLines.Build(_result.Metrics, _baseline, _confirmed, HasCriteria ? SelectedTable : null, SelectedFamily.Family, tolerances))
         {
             Groups.Add(group);
             foreach (var line in group.Lines) Lines.Add(line);
@@ -591,7 +597,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
     private void Keep()
     {
         if (_pane?.SavedSeries is not { } saved || _result is null || _analyzer is null || !CanStore() || _pane.HasShiftedSlices) return;
-        var stored = Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed) with { Family = SelectedFamily.Family.ToString() };
+        var stored = Stored(_analyzer.Id, SelectedPreset?.Id, _pins, _result, _confirmed) with { Family = HasCriteria ? SelectedFamily.Family.ToString() : null };
         if (stored.Measured.Count == 0) return;
         if (PhantomAnalysisStore.CanKeepWith(saved)) PhantomAnalysisStore.Save(saved, stored);
         else ErrorText = PhantomAnalysisStore.NotASeriesFolderMessage;   // a stored folder from a restored database that isn't the series' own

@@ -19,18 +19,26 @@ public static class PhantomQaSeries
     {
         ("Slice thickness", QaAttributes.SliceThicknessMm), ("Kernel", QaAttributes.Kernel), ("Gantry tilt", QaAttributes.GantryTiltDeg),
         ("TE", QaAttributes.EchoTimeMs), ("Field strength", QaAttributes.MagneticFieldStrengthT), ("kVp", QaAttributes.Kvp),
-        ("Exposure (mAs)", QaAttributes.ExposureMas),
+        ("Exposure (mAs)", QaAttributes.ExposureMas), ("mA", QaAttributes.TubeCurrentMa),
     };
 
     /// <summary>
     /// The projection modalities (radiography, mammography, fluoroscopy, intraoral and panoramic dental): an image without Image Position
-    /// and Orientation (Patient) still has a geometry, its pixel grid from (0, 0, 0) (<see cref="Geometry"/>).
+    /// and Orientation (Patient) still has a geometry, its pixel grid from (0, 0, 0) (<see cref="Geometry"/>). The planar ones among them
+    /// (RF, XA, <see cref="IsPlanar"/>) take the planar frame instead.
     /// </summary>
     public static readonly IReadOnlySet<string> ProjectionModalities = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "DX", "CR", "MG", "RF", "XA", "IO", "PX" };
 
     /// <summary>
+    /// The planar modalities (fluoroscopy RF and XA, ultrasound US): their images have no Image Position (Patient), and ultrasound often
+    /// comes as colour. A frame of these is read as its luminance in a flat frame (<see cref="PlanarGeometry"/>).
+    /// </summary>
+    public static bool IsPlanar(string? modality) => modality is "RF" or "XA" or "US";
+
+    /// <summary>
     /// Builds the analysis input of <paramref name="series"/>. <paramref name="frameAt"/> gives a viewer index's decoded frame (the
-    /// viewer's cache; by default the file is read). Colour frames and frames without position or spacing are left out.
+    /// viewer's cache; by default the file is read). Colour frames and frames without position or spacing are left out, except in a
+    /// planar series (<see cref="IsPlanar"/>), whose frames are read as luminance in a flat frame.
     /// </summary>
     public static QaSeries From(ImportedSeries series, Func<int, ImageFrame>? frameAt = null, CancellationToken cancellationToken = default)
     {
@@ -41,11 +49,15 @@ public static class PhantomQaSeries
             return DicomPixelLoader.Load(header, frame);
         };
         var read = new List<(QaSlice Slice, double? Echo)>(series.FrameCount);
+        // a planar run (a fluoroscopy run, an ultrasound cine) is measured on one frame: decode at most about 16 of them, the middle one included
+        int step = IsPlanar(series.Modality) ? Math.Max(1, (series.FrameCount + 15) / 16) : 1;
         for (int i = 0; i < series.FrameCount; i++)
         {
+            if (i % step != 0 && i != series.FrameCount / 2) continue;
             cancellationToken.ThrowIfCancellationRequested();
             var f = frameAt(i);
-            if (f.IsColour || Geometry(series, i) is not { } g) continue;
+            // a colour frame keeps its luminance in Values: a planar image (ultrasound) is measured on it
+            if (f.IsColour && !IsPlanar(series.Modality) || Geometry(series, i) is not { } g) continue;
             read.Add((new QaSlice(f.Values, f.Height, f.Width, g.RowSpacingMm, g.ColumnSpacingMm, g.Position, g.Orientation, i), g.EchoTimeMs));
         }
         // a multi-echo series (the ACR T2 series, TE 20 and 80) holds every position once per echo: keep the last echo, as the
@@ -64,6 +76,12 @@ public static class PhantomQaSeries
         if (series.Description is { Length: > 0 } description) attributes[QaAttributes.SeriesDescription] = description;
         if (!attributes.ContainsKey(QaAttributes.EchoTimeMs) && echo is { } te)
             attributes[QaAttributes.EchoTimeMs] = te.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (first is not null && IsPlanar(series.Modality))
+        {
+            var region = series.Modality == "US" ? UltrasoundRegions.Of(first) : null;
+            if (region is not null) attributes[QaAttributes.ImageRegion] = $"{region.X0} {region.Y0} {region.X1} {region.Y1}";
+            if (region is null && first.Image is not { RowSpacingMm: > 0, ColumnSpacingMm: > 0 }) attributes[QaAttributes.PixelSpacingKnown] = "false";
+        }
         return new QaSeries(series.Modality, first?.Image is null ? string.Empty : series.Modality == "CT" ? "HU" : string.Empty, slices, attributes);
     }
 
@@ -83,8 +101,24 @@ public static class PhantomQaSeries
         return EnhancedGeometry.Of(header, frame)
             ?? (header.Image is { Position: { Length: >= 3 } fp, Orientation: { Length: >= 6 } fo, RowSpacingMm: { } frs, ColumnSpacingMm: { } fcs }
                 ? new FrameGeometry(fp, fo, frs, fcs, null) : null)
+            ?? (IsPlanar(series.Modality) ? PlanarGeometry(header) : null)
             ?? (ProjectionModalities.Contains(series.Modality) && header.Image is { RowSpacingMm: > 0 and var prs, ColumnSpacingMm: > 0 and var pcs }
                 ? new FrameGeometry([0, 0, 0], [1, 0, 0, 0, 1, 0], prs, pcs, null) : null);
+    }
+
+    /// <summary>
+    /// The flat frame of a planar image (<see cref="IsPlanar"/>): pixel (0, 0) at the origin, rows along +y, and the pixel size from Pixel
+    /// Spacing or Imager Pixel Spacing, else (ultrasound) the calibrated region (<see cref="UltrasoundRegions"/>), else 1 mm (the analysis
+    /// is told, <see cref="QaAttributes.PixelSpacingKnown"/>, and measures no distance).
+    /// </summary>
+    public static FrameGeometry? PlanarGeometry(DicomHeader header)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        if (header.Image is null) return null;
+        var (rs, cs) = header.Image is { RowSpacingMm: > 0 and var r, ColumnSpacingMm: > 0 and var c } ? (r, c)
+            : header.Modality == "US" && UltrasoundRegions.Of(header) is { } region ? (region.DyMm, region.DxMm)
+            : (1.0, 1.0);
+        return new FrameGeometry([0, 0, 0], [1, 0, 0, 0, 1, 0], rs, cs, null);
     }
 
     /// <summary>True when <paramref name="series"/> is a single sagittal image or a few (a localizer): rows along y and columns along z.</summary>

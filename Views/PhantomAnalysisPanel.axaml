@@ -93,7 +93,7 @@
                 </ItemsControl>
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FitText}" />
 
-                <ComboBox x:Name="CriteriaTableBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Criteria table"
+                <ComboBox x:Name="CriteriaTableBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Criteria table" IsVisible="{Binding HasCriteria}"
                           AutomationProperties.Name="Criteria table" ItemsSource="{Binding Tables}" SelectedItem="{Binding SelectedTable}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="criteria:CriteriaTable">
@@ -101,7 +101,7 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <ComboBox x:Name="ProtocolFamilyBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Protocol family"
+                <ComboBox x:Name="ProtocolFamilyBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Protocol family" IsVisible="{Binding HasCriteria}"
                           AutomationProperties.Name="Protocol family" ItemsSource="{Binding Families}" SelectedItem="{Binding SelectedFamily}" />
                 <ComboBox x:Name="RoiSizesBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="ROI sizes"
                           AutomationProperties.Name="ROI sizes" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}">
@@ -210,7 +210,7 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <Expander Header="Baseline tolerances" IsExpanded="False" HorizontalAlignment="Stretch">
+                <Expander Header="Baseline tolerances" IsExpanded="False" HorizontalAlignment="Stretch" IsVisible="{Binding HasCriteria}">
                     <StackPanel Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="Hint" TextWrapping="Wrap"
                                    Text="For the tests with no ACR limit, judged against the unit's baseline for the same scan setting. Remembered for your account." />
