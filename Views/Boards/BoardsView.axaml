@@ -7,6 +7,7 @@
              xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:boardModels="clr-namespace:Olympus_2.Models.Boards"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="boards:BoardsViewModel"
              x:Class="Olympus_2.Views.Boards.BoardsView">
@@ -33,6 +34,36 @@
                 </ComboBox>
             </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <!-- New ▾ (BRD-02): the kinds of planned work; New task (Ctrl+N) stays the primary -->
+                <Button x:Name="NewKindButton" Classes="Secondary" IsVisible="{Binding CanPlanWeek}"
+                        ToolTip.Tip="Add a visit, a retest, a test that is due or another task">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CalendarPlus" />
+                        <TextBlock Text="New" />
+                        <LucideIcon Kind="ChevronDown" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Visit…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.Visit}"
+                                      ToolTip.Tip="A visit to a site, with the units to test there">
+                                <MenuItem.Icon><LucideIcon Kind="MapPin" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Retest…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.Retest}"
+                                      ToolTip.Tip="A retest of a unit that failed, with its follow-up">
+                                <MenuItem.Icon><LucideIcon Kind="RotateCcw" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Test due…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.TestDue}"
+                                      ToolTip.Tip="A unit's routine test">
+                                <MenuItem.Icon><LucideIcon Kind="ClipboardCheck" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Task…" Command="{Binding NewOfKindCommand}" CommandParameter="{x:Static boardModels:TaskKind.Task}"
+                                      ToolTip.Tip="Any other piece of work">
+                                <MenuItem.Icon><LucideIcon Kind="SquareCheck" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
                 <Button x:Name="PlanWeekButton" Classes="Secondary" IsVisible="{Binding CanPlanWeek}" Command="{Binding PlanWeekCommand}"
                         ToolTip.Tip="Suggest site visits for a week from the units that are due, then add them as tasks">
                     <StackPanel Classes="ButtonContent">
@@ -40,6 +71,7 @@
                         <TextBlock Text="Plan Week…" />
                     </StackPanel>
                 </Button>
+                </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
                 <MenuItem Header="Edit columns…" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"

@@ -44,6 +44,8 @@ public static class TaskCards
             OpenCommand = open,
             Tag = task,
             NotSynced = notSynced,
+            KindText = task.Kind == TaskKind.Task ? null : task.KindText,
+            Progress = task.VisitProgressText,
         };
     }
 

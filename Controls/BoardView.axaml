@@ -62,7 +62,9 @@
                                                 </ContextMenu>
                                             </Border.ContextMenu>
                                             <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                <controls:StatusPill Tone="Info" HorizontalAlignment="Left" Text="{Binding KindText}" IsVisible="{Binding HasKindText}" />
                                                 <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                <TextBlock Classes="Caption" Text="{Binding Progress}" IsVisible="{Binding HasProgress}" />
                                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                                     <WrapPanel Grid.Column="0" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">

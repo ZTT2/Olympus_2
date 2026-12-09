@@ -28,6 +28,14 @@ public sealed partial class BoardCardViewModel : ObservableObject
     public string? Detail { get; init; }
     public bool HasDetail => !string.IsNullOrWhiteSpace(Detail);
 
+    /// <summary>The kind pill ("Visit", "Retest", "Test due"); null for a plain task or a unit card (BRD-02).</summary>
+    public string? KindText { get; init; }
+    public bool HasKindText => !string.IsNullOrWhiteSpace(KindText);
+
+    /// <summary>A visit's progress ("3 of 5 units tested"); null otherwise.</summary>
+    public string? Progress { get; init; }
+    public bool HasProgress => !string.IsNullOrWhiteSpace(Progress);
+
     /// <summary>The neutral chip: a date or a state in words.</summary>
     public string? Chip { get; init; }
     public bool HasChip => !string.IsNullOrWhiteSpace(Chip);
@@ -69,7 +77,7 @@ public sealed partial class BoardCardViewModel : ObservableObject
 
     /// <summary>What a screen reader says for the card.</summary>
     public string AccessibleName =>
-        string.Join(", ", new[] { Title, Detail, Chip, Flag, PersonName }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        string.Join(", ", new[] { KindText, Title, Detail, Progress, Chip, Flag, PersonName }.Where(part => !string.IsNullOrWhiteSpace(part)));
 }
 
 /// <summary>The states a card's status chip can take; they map to the <c>StatusBadge</c> classes.</summary>

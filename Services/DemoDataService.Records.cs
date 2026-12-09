@@ -604,6 +604,7 @@ public static partial class DemoDataService
         if (tasks.Count > 0)
         {
             Db.Execute($"DELETE FROM CalendarTaskAttachments WHERE TaskID IN ({string.Join(",", tasks)})");
+            Db.Execute($"DELETE FROM CalendarTaskUnits WHERE TaskID IN ({string.Join(",", tasks)})");
             Db.Execute($"DELETE FROM CalendarTasks WHERE ID IN ({string.Join(",", tasks)})");
         }
     }

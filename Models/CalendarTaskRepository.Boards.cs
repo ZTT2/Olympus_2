@@ -205,6 +205,8 @@ public static partial class CalendarTaskRepository
         Db.Execute(transaction, "UPDATE CalendarTasks SET UnitID = NULL WHERE UnitID IS NOT NULL AND UnitID NOT IN (SELECT ID FROM Units)");
         Db.Execute(transaction, "UPDATE CalendarTasks SET SiteID = NULL WHERE SiteID IS NOT NULL AND SiteID NOT IN (SELECT ID FROM Sites)");
         Db.Execute(transaction, "UPDATE CalendarTasks SET FollowUpID = NULL WHERE FollowUpID IS NOT NULL AND FollowUpID NOT IN (SELECT ID FROM TestIssues)");
+        if (Db.TableExists(transaction.Connection!, "CalendarTaskUnits"))
+            Db.Execute(transaction, "DELETE FROM CalendarTaskUnits WHERE UnitID NOT IN (SELECT ID FROM Units)");
     }
 
     /// <summary>

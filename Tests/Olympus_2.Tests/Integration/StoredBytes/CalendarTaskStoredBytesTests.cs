@@ -39,6 +39,7 @@ public class CalendarTaskStoredBytesTests
         SiteID=null:NULL
         FollowUpID=null:NULL
         AssignedUserName=null:NULL
+        Kind=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- CalendarTaskAttachments
         ID=integer:1
@@ -70,6 +71,7 @@ public class CalendarTaskStoredBytesTests
         SiteID=integer:1
         FollowUpID=null:NULL
         AssignedUserName=null:NULL
+        Kind=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- CalendarTaskAttachments
         ID=integer:2
@@ -101,6 +103,7 @@ public class CalendarTaskStoredBytesTests
         SiteID=integer:1
         FollowUpID=null:NULL
         AssignedUserName=null:NULL
+        Kind=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:4

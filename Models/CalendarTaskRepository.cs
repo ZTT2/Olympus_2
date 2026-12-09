@@ -63,7 +63,15 @@ public static partial class CalendarTaskRepository
         Db.EnsureColumns(connection, "CalendarTasks",
             ("BoardID", "INTEGER"), ("ColumnID", "INTEGER"), ("CardOrder", "INTEGER NOT NULL DEFAULT 0"),
             ("IsScheduled", "INTEGER NOT NULL DEFAULT 1"), ("UnitID", "INTEGER"), ("SiteID", "INTEGER"),
-            ("FollowUpID", "INTEGER"), ("AssignedUserName", "TEXT"));
+            ("FollowUpID", "INTEGER"), ("AssignedUserName", "TEXT"), ("Kind", "TEXT"));
+
+        // A visit's units (BRD-02): synced as a child of its task (SyncSchema 32).
+        Db.Execute(connection, """
+                               CREATE TABLE IF NOT EXISTS CalendarTaskUnits (
+                                   TaskID  INTEGER NOT NULL REFERENCES CalendarTasks(ID),
+                                   UnitID  INTEGER NOT NULL,
+                                   PRIMARY KEY (TaskID, UnitID));
+                               """);
 
         // The board tables, the default board, and a column for every task that has none yet.
         TaskBoardManager.CreateTables();
@@ -223,10 +231,10 @@ public static partial class CalendarTaskRepository
             task.Id = (int)Db.Insert(transaction, """
                                                   INSERT INTO CalendarTasks
                                                       (Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt,
-                                                       IsScheduled, UnitID, SiteID, FollowUpID, BoardID, ColumnID, CardOrder)
+                                                       IsScheduled, UnitID, SiteID, FollowUpID, BoardID, ColumnID, CardOrder, Kind)
                                                   VALUES
                                                       ($name, $description, $startAt, $endAt, $notes, $assignedUserId, $createdBy, $createdAt,
-                                                       $isScheduled, $unitId, $siteId, $followUpId, $boardId, $columnId, $cardOrder)
+                                                       $isScheduled, $unitId, $siteId, $followUpId, $boardId, $columnId, $cardOrder, $kind)
                                                   """,
                 [.. TaskFieldParameters(task), ("$boardId", boardId), ("$columnId", columnId), ("$cardOrder", task.CardOrder),
                  ("$createdBy", actingUserId), ("$createdAt", Iso(DateTime.Now))]);
@@ -243,7 +251,8 @@ public static partial class CalendarTaskRepository
                                             Notes = $notes,
                                             AssignedUserName = CASE WHEN AssignedUserID = $assignedUserId THEN AssignedUserName ELSE NULL END,
                                             AssignedUserID = $assignedUserId,
-                                            IsScheduled = $isScheduled, UnitID = $unitId, SiteID = $siteId, FollowUpID = $followUpId
+                                            IsScheduled = $isScheduled, UnitID = $unitId, SiteID = $siteId, FollowUpID = $followUpId,
+                                            Kind = $kind
                                         WHERE ID = $id
                                         """, [.. TaskFieldParameters(task), ("$id", task.Id)]) == 0)
                 throw new InvalidOperationException("This task no longer exists. Close the dialog and open the calendar again.");
@@ -266,6 +275,8 @@ public static partial class CalendarTaskRepository
                 ("Follow-up", was.FollowUp, now.FollowUp),
             });
         }
+
+        if (task.VisitUnitIds is { } visitUnits) WriteVisitUnits(transaction, task.Id, visitUnits);
 
         foreach (var attachmentId in removedAttachmentIds)
         {
@@ -312,6 +323,7 @@ public static partial class CalendarTaskRepository
         foreach (var sql in new[]
                  {
                      "DELETE FROM CalendarTaskAttachments WHERE TaskID = $id",
+                     "DELETE FROM CalendarTaskUnits WHERE TaskID = $id",
                      "DELETE FROM CalendarTasks WHERE ID = $id",
                  })
             Db.Execute(transaction, sql, ("$id", taskId));
@@ -487,7 +499,7 @@ public static partial class CalendarTaskRepository
                t.IsApproved, t.ApprovedByUserID, t.ApprovedAt,
                t.BoardID, t.ColumnID, t.CardOrder, t.IsScheduled, t.UnitID, t.SiteID, t.FollowUpID,
                b.Name, c.Name, c.ColumnType, b.ArchiveAfterDays,
-               lu.SerialNumber, lu.Modality, COALESCE(ls.SiteName, us.SiteName), fi.TestName, fi.Severity
+               lu.SerialNumber, lu.Modality, COALESCE(ls.SiteName, us.SiteName), fi.TestName, fi.Severity, t.Kind
         FROM CalendarTasks t
         LEFT JOIN Users u ON u.ID = t.AssignedUserID
         LEFT JOIN TaskBoards b ON b.ID = t.BoardID
@@ -530,6 +542,7 @@ public static partial class CalendarTaskRepository
         SiteName = reader.Str(27),
         FollowUpName = reader.Str(28),
         FollowUpSeverity = reader.Str(29),
+        Kind = TaskKinds.Parse(reader.Str(30)),
     };
 
     /// <summary>
@@ -540,7 +553,7 @@ public static partial class CalendarTaskRepository
     [
         ("$name", task.Name), ("$description", task.Description), ("$startAt", Iso(task.StartAt)), ("$endAt", Iso(task.EndAt)),
         ("$notes", task.Notes), ("$assignedUserId", task.AssignedUserId), ("$isScheduled", task.IsScheduled ? 1 : 0),
-        ("$unitId", task.UnitId), ("$siteId", task.SiteId), ("$followUpId", task.FollowUpId)
+        ("$unitId", task.UnitId), ("$siteId", task.SiteId), ("$followUpId", task.FollowUpId), ("$kind", TaskKinds.Store(task.Kind))
     ];
 
     /// <summary>Admins pass NULL, which disables the per-user filter in the SQL.</summary>

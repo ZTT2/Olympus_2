@@ -162,7 +162,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         switch (tab?.Kind)
         {
             case BoardTabKind.Board:
-                _ = Loading.Run("the board", () => (Tasks: CalendarTaskRepository.GetBoardTasks(tab.BoardId, now), Pending: PendingSync.Load()), read =>
+                _ = Loading.Run("the board", () => (Tasks: WithVisitUnits(CalendarTaskRepository.GetBoardTasks(tab.BoardId, now)), Pending: PendingSync.Load()), read =>
                 {
                     if (!ReferenceEquals(tab, SelectedTab)) return;
                     PendingSync.Use(read.Pending);
@@ -171,7 +171,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
                 });
                 break;
             case BoardTabKind.MyTasks:
-                _ = Loading.Run("your tasks", () => (Tasks: CalendarTaskRepository.GetTasksAssignedTo(user.UserId ?? -1, now), Pending: PendingSync.Load()), read =>
+                _ = Loading.Run("your tasks", () => (Tasks: WithVisitUnits(CalendarTaskRepository.GetTasksAssignedTo(user.UserId ?? -1, now)), Pending: PendingSync.Load()), read =>
                 {
                     if (!ReferenceEquals(tab, SelectedTab)) return;
                     PendingSync.Use(read.Pending);
@@ -451,6 +451,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
             AssignedUserId = CurrentUserId,
             AssignedUserName = CurrentUser.DisplayName,
             UnitId = item.Unit.id,
+            Kind = TaskKind.TestDue,
         };
         OpenEditor(null, draft, 0, false, "Task added to the schedule");
     }
