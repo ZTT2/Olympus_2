@@ -447,7 +447,8 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
             };
         }
         var notes = new List<string>();
-        if (result.Fit.Stations.Any(s => s.State != StationState.Missing))
+        // a rotation means something for a phantom in a volume (CT, MRI), not on a projection image
+        if (_analyzer?.Modality is "CT" or "MR" && result.Fit.Stations.Any(s => s.State != StationState.Missing))
             notes.Add(string.Create(CultureInfo.CurrentCulture, $"Rotation {result.Fit.RotationDeg:+0.0;−0.0;0.0}°"));
         notes.AddRange(result.Fit.Notes);
         FitText = string.Join(" · ", notes);

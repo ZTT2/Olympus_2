@@ -110,7 +110,7 @@ public static class PhantomAnalysisLines
         }
         else
         {
-            limit = HasBaselineRule(m.Test) ? NoLimitNoBaseline : GroundTruthLines.NoLimitText + " in " + table.Name;
+            limit = HasBaselineRule(m.Test) ? NoLimitNoBaseline : "No limit in " + table.Name;
             chip = GroundTruthLines.Chip(CriteriaOutcome.NoLimit);
         }
         return new PhantomAnalysisLine(m.Test, m.Label, Number(measured, m.Unit), limit, baselineText, detail, m.RoiId, m.Window, chip) { IsManual = m.Manual };

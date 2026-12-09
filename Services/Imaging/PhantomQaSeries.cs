@@ -19,7 +19,14 @@ public static class PhantomQaSeries
     {
         ("Slice thickness", QaAttributes.SliceThicknessMm), ("Kernel", QaAttributes.Kernel), ("Gantry tilt", QaAttributes.GantryTiltDeg),
         ("TE", QaAttributes.EchoTimeMs), ("Field strength", QaAttributes.MagneticFieldStrengthT), ("kVp", QaAttributes.Kvp),
+        ("Exposure (mAs)", QaAttributes.ExposureMas),
     };
+
+    /// <summary>
+    /// The projection modalities (radiography, mammography, fluoroscopy, intraoral and panoramic dental): an image without Image Position
+    /// and Orientation (Patient) still has a geometry, its pixel grid from (0, 0, 0) (<see cref="Geometry"/>).
+    /// </summary>
+    public static readonly IReadOnlySet<string> ProjectionModalities = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "DX", "CR", "MG", "RF", "XA", "IO", "PX" };
 
     /// <summary>
     /// Builds the analysis input of <paramref name="series"/>. <paramref name="frameAt"/> gives a viewer index's decoded frame (the
@@ -62,7 +69,8 @@ public static class PhantomQaSeries
 
     /// <summary>
     /// The geometry of viewer index <paramref name="index"/>: the file's own position, orientation and spacing, or, for an enhanced
-    /// multi-frame object, that frame's functional groups (<see cref="EnhancedGeometry"/>). Null when the frame has none.
+    /// multi-frame object, that frame's functional groups (<see cref="EnhancedGeometry"/>). A projection image (<see cref="ProjectionModalities"/>)
+    /// with a pixel spacing (or imager pixel spacing) but no position takes its pixel grid from (0, 0, 0). Null when the frame has none.
     /// </summary>
     public static FrameGeometry? Geometry(ImportedSeries series, int index)
     {
@@ -74,7 +82,9 @@ public static class PhantomQaSeries
         // a classic multi-frame object has no functional groups: fall back to its file-level geometry
         return EnhancedGeometry.Of(header, frame)
             ?? (header.Image is { Position: { Length: >= 3 } fp, Orientation: { Length: >= 6 } fo, RowSpacingMm: { } frs, ColumnSpacingMm: { } fcs }
-                ? new FrameGeometry(fp, fo, frs, fcs, null) : null);
+                ? new FrameGeometry(fp, fo, frs, fcs, null) : null)
+            ?? (ProjectionModalities.Contains(series.Modality) && header.Image is { RowSpacingMm: > 0 and var prs, ColumnSpacingMm: > 0 and var pcs }
+                ? new FrameGeometry([0, 0, 0], [1, 0, 0, 0, 1, 0], prs, pcs, null) : null);
     }
 
     /// <summary>True when <paramref name="series"/> is a single sagittal image or a few (a localizer): rows along y and columns along z.</summary>

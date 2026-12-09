@@ -1,0 +1,8 @@
+{
+  "key": "dx-flat-field",
+  "version": 1,
+  "name": "Flat field",
+  "modality": "DX",
+  "source": "No published limit is built in: the test suite's own limits judge the filled readings, and the values are compared with the baseline",
+  "limits": []
+}

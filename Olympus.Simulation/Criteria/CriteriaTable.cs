@@ -16,6 +16,12 @@ public enum ProtocolFamily
     MrBelowThreeTesla,
     /// <summary>MRI at 3 T.</summary>
     MrThreeTesla,
+    /// <summary>A radiography detector in the table bucky (the flat-field analysis fills its row).</summary>
+    RadiographyTable,
+    /// <summary>A radiography detector in the wall bucky.</summary>
+    RadiographyWall,
+    /// <summary>Mammography.</summary>
+    Mammography,
 }
 
 /// <summary>
