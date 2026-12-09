@@ -41,6 +41,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         BuildAssess();
         BuildPlan();
         BuildRuns();
+        SetUpScenarioFilters();
         RefreshScenarios();
         LoadPatientFields(Physiology.Patient);
         Tick();
@@ -294,6 +295,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         CloseRemote();
         CloseVoice();
         CloseImaging();
+        ScenarioFilters.Dispose();
         MonitorWindowCloseRequested?.Invoke(this, EventArgs.Empty);
         MonitorWindowRequested = null;
         MonitorWindowCloseRequested = null;

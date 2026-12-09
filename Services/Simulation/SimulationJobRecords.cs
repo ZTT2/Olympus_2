@@ -54,7 +54,14 @@ public enum SimulationJobState
 /// <param name="Loop">While SAFIRE-style or ADMIRE-style reconstructs: the loop of the current slice (1-based); 0 otherwise.</param>
 /// <param name="Loops">While SAFIRE-style or ADMIRE-style reconstructs: the loops per slice (raw-data + image loops); 0 otherwise.</param>
 public sealed record SimulationJobInfo(long Id, string StudyUid, string StudyName, SimulationJobKind Kind, SimulationJobState State, string? Stage,
-    double Progress, DateTime? StartedUtc, int? QueuePosition, string? ReconstructionName = null, int Loop = 0, int Loops = 0);
+    double Progress, DateTime? StartedUtc, int? QueuePosition, string? ReconstructionName = null, int Loop = 0, int Loops = 0)
+{
+    /// <summary>Where the running job's operators work (the job strip's GPU or CPU pill, SRD-08); null while it waits or has no runner.</summary>
+    public ComputeBackend? Device { get; init; }
+
+    /// <summary>An acquisition's set-up estimate, s (the jobs flyout's time for a queued job); null when not known.</summary>
+    public double? EstimateSeconds { get; init; }
+}
 
 /// <summary>Runs one CT acquisition for a simulation job: the pipeline in the app, a fake in tests.</summary>
 public interface ISimulationRunner

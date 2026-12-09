@@ -52,6 +52,7 @@ public static class CbtLibrary
                                CREATE INDEX IF NOT EXISTS IX_CbtNodes_Parent ON CbtNodes(Library, ParentID, SortOrder);
                                """);
         Db.EnsureColumns(connection, "CbtNodes", ("Icon", "TEXT"), ("Color", "TEXT"), ("Format", "TEXT"));   // 2.49.0: a section's icon and colour, a text's format (D288)
+        CbtProgress.CreateTables(connection);   // CBT-09: Done marks per account (SyncSchema 32)
     }
 
     // ------------------------------------------------------------------ reads
@@ -229,8 +230,13 @@ public static class CbtLibrary
         using (var connection = Db.Open())
         using (var transaction = Db.BeginWrite(connection))
         {
+            var readings = Db.TableExists(connection, "SimMedRunReadings");
+            var progress = Db.TableExists(connection, "CbtProgress");
             foreach (var n in doomed)
             {
+                if (progress) Db.Execute(transaction, "DELETE FROM CbtProgress WHERE NodeID = $id", ("$id", n.Id));
+                // a Sim Med run's reading of this item stays, with no item (SMD-09)
+                if (readings) Db.Execute(transaction, "UPDATE SimMedRunReadings SET NodeID = NULL WHERE NodeID = $id", ("$id", n.Id));
                 Db.Execute(transaction, "DELETE FROM CbtNodes WHERE ID = $id", ("$id", n.Id));
                 AuditTrail.Record(transaction, Entity, n.Id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Title", n.Title, null);
             }
@@ -405,12 +411,14 @@ public static class CbtLibrary
         {
             case CbtKinds.Link when clean.Url is null:
                 throw new ArgumentException("A link needs a web address.");
+            case CbtKinds.Exercise when !CbtExercise.IsValid(clean.Url):
+                throw new ArgumentException("An exercise needs a Sim Rad study or a Sim Med scenario.");
             case CbtKinds.Video when clean.FilePath is null && clean.Url is null:
                 throw new ArgumentException("A video needs a file or a web address.");
             case CbtKinds.Audio or CbtKinds.Picture or CbtKinds.File or CbtKinds.Attachment when clean.FilePath is null:
                 throw new ArgumentException($"A {clean.Kind.ToLowerInvariant()} needs a file.");
         }
-        if (clean.Url is { } url && !IsWebAddress(url))
+        if (clean.Url is { } url && clean.Kind != CbtKinds.Exercise && !IsWebAddress(url))
             throw new ArgumentException("A web address starts with https:// or http://.");
         return clean;
     }

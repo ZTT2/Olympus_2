@@ -44,6 +44,11 @@ public sealed partial class StudyRow : ObservableObject, IDisposable
 
     public StudyStateChip Chip { get; }
 
+    /// <summary>A study of an Acquire a Series sweep (SRD-09): "Series · 80 kV" on its row; null otherwise.</summary>
+    public string? SeriesLabel => Study.GroupKind == StudyGroupKind.Sweep && !string.IsNullOrWhiteSpace(Study.GroupRole) ? "Series · " + Study.GroupRole : null;
+
+    public bool IsInSeries => SeriesLabel is not null;
+
     public string Created { get; }
 
     public IReadOnlyList<SimulationReconstruction> Reconstructions { get; }

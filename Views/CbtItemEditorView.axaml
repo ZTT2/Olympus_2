@@ -314,6 +314,31 @@
                                Text="{Binding FileHint}" />
                 </StackPanel>
 
+                <!-- An exercise (CBT-10): what Start Exercise opens, then the study or scenario. The brief is the description below. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsExercise}">
+                    <TextBlock Classes="SectionLabel" Text="OPENS" />
+                    <Border Classes="Segmented" HorizontalAlignment="Left" AutomationProperties.Name="What the exercise opens">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Classes="Segment" GroupName="CbtExerciseTarget" IsChecked="{Binding ExerciseOpensSimRad}" Content="Sim Rad Study"
+                                         ToolTip.Tip="Start Exercise shows the study on the Sim Rad page" />
+                            <RadioButton Classes="Segment" GroupName="CbtExerciseTarget" IsChecked="{Binding ExerciseOpensSimMed}" Content="Sim Med Scenario"
+                                         ToolTip.Tip="Start Exercise opens Sim Med on Prepare with the scenario chosen" />
+                        </StackPanel>
+                    </Border>
+                    <ComboBox HorizontalAlignment="Stretch" IsVisible="{Binding ExerciseOpensSimRad}" ItemsSource="{Binding StudyChoices}"
+                              SelectedItem="{Binding SelectedStudy}" PlaceholderText="Choose a study" shadUi:ControlAssist.Label="Study"
+                              AutomationProperties.Name="Study" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding ExerciseOpensSimRad}"
+                               Text="Sim Rad studies stay on the computer that made them, so the exercise opens the study only here. Trainees see another account's study read-only." />
+                    <ComboBox HorizontalAlignment="Stretch" IsVisible="{Binding ExerciseOpensSimMed}" ItemsSource="{Binding ScenarioChoices}"
+                              SelectedItem="{Binding SelectedScenario}" PlaceholderText="Choose a scenario" shadUi:ControlAssist.Label="Scenario"
+                              AutomationProperties.Name="Scenario" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" Text="On the page it shows as" VerticalAlignment="Center" />
+                        <controls:StatusPill Tone="Info" Text="{Binding ExercisePreviewPill}" />
+                    </StackPanel>
+                </StackPanel>
+
                 <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding TakesUrl}">
                     <TextBox PlaceholderText="https://…" shadUi:ControlAssist.Label="Web address" Text="{Binding Url}"
                              Classes.Error="{Binding UrlError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

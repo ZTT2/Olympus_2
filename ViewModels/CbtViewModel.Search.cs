@@ -22,7 +22,7 @@ public sealed partial class CbtViewModel
 
     /// <summary>The Kind chip's choices, in the Add menu's order (sections are found by their title in any search).</summary>
     public static readonly IReadOnlyList<string> KindChoices =
-        [CbtKinds.Text, CbtKinds.Video, CbtKinds.Audio, CbtKinds.Picture, CbtKinds.File, CbtKinds.Link];
+        [CbtKinds.Text, CbtKinds.Video, CbtKinds.Audio, CbtKinds.Picture, CbtKinds.File, CbtKinds.Link, CbtKinds.Exercise];
 
     /// <summary>The search, the scope and kind chips and the view switch under the header.</summary>
     public FilterBarState Filters { get; } = new() { SearchKey = "Search" };

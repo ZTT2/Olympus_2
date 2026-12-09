@@ -126,7 +126,10 @@ public static partial class SimulationJobs
             throw;
         }
 
-        var job = new Job(Interlocked.Increment(ref _lastId), SimulationJobKind.Acquisition, study, request, by, store, runner, open) { Before = before };
+        var job = new Job(Interlocked.Increment(ref _lastId), SimulationJobKind.Acquisition, study, request, by, store, runner, open)
+        {
+            Before = before, EstimateSeconds = EstimateFor(request),
+        };
         lock (Gate)
         {
             Active.Add(job);
@@ -302,7 +305,11 @@ public static partial class SimulationJobs
             position = Active.Where(j => (IsBackground(job.Kind) ? IsBackground(j.Kind) : j.Kind == job.Kind) && j.State is SimulationJobState.Queued or SimulationJobState.Paused)
                 .ToList().IndexOf(job) + 1;
         return new SimulationJobInfo(job.Id, job.StudyUid, job.StudyName, job.Kind, job.State, job.Stage, job.Progress, job.StartedUtc,
-            position is > 0 ? position : null, job.Reconstruction?.Name, job.Loop, job.Loops);
+            position is > 0 ? position : null, job.Reconstruction?.Name, job.Loop, job.Loops)
+        {
+            Device = job.State == SimulationJobState.Running && job.Stage is not null ? job.Backend : null,
+            EstimateSeconds = job.EstimateSeconds,
+        };
     }
 
     // ------------------------------------------------------------------ running
@@ -530,6 +537,12 @@ public static partial class SimulationJobs
         public SimulationStore Store { get; } = store;
         public ISimulationRunner Runner => runner ?? throw new InvalidOperationException("A background job has no runner.");
         public Action? Open { get; } = open;
+
+        /// <summary>Where the job's operators run (null for background work, which has no runner).</summary>
+        public ComputeBackend? Backend => runner?.Backend;
+
+        /// <summary>The set-up estimate of an acquisition's run, s (made once, SRD-08); null for the other kinds.</summary>
+        public double? EstimateSeconds { get; set; }
         public TaskCompletionSource<CtAcquisitionResult?> PreviewResult { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>What a background job does (its progress and token); null for the other kinds.</summary>

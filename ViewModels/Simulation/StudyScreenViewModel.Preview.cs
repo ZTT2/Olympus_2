@@ -225,8 +225,10 @@ public sealed partial class StudyScreenViewModel
             var request = SimulationRequestMapper.Request(stored, settings);
             var rate = SimulationEstimates.SecondsPerWork ?? SimulationEstimates.FallbackSecondsPerWork;
             var estimate = SimulationEstimates.Estimate(request, rate);
-            _estimateSeconds = estimate.Seconds;
-            EstimateTimeText = SimulationEstimates.DurationText(estimate.Seconds);
+            // SRD-08: this computer's measured rate on the device the job will use, once a job has run there
+            var (seconds, device, measured) = SimulationEstimates.TimeOnThisComputer(request);
+            _estimateSeconds = seconds;
+            EstimateTimeText = SimulationEstimates.DurationOnDeviceText(seconds, device, measured);
             EstimateRawText = SimulationEstimates.SizeText(estimate.RawBytes);
             EstimateComputeText = estimate.Compute;
         }

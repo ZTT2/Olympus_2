@@ -63,7 +63,7 @@ public sealed partial class VideoPlayerViewModel : ViewModelBase, IDisposable
         _player.Playing += (_, _) => Post(() => { IsPlaying = true; IsEnded = false; });
         _player.Paused += (_, _) => Post(() => IsPlaying = false);
         _player.Stopped += (_, _) => Post(() => IsPlaying = false);
-        _player.EndReached += (_, _) => Post(() => { IsPlaying = false; IsEnded = true; Position = 1; });
+        _player.EndReached += (_, _) => Post(() => { IsPlaying = false; IsEnded = true; Position = 1; ReportWatched(); });
         _player.EncounteredError += (_, _) => Post(() =>
         {
             IsPlaying = false;
@@ -75,12 +75,28 @@ public sealed partial class VideoPlayerViewModel : ViewModelBase, IDisposable
         {
             TimeMs = e.Time;
             if (!_seeking && LengthMs > 0) SetPositionQuietly(Math.Clamp((double)e.Time / LengthMs, 0, 1));
+            if (!_seeking) ReportWatched();
         });
         _volume = 80;
         _player.Volume = 80;
     }
 
     public string Title { get; }
+
+    /// <summary>Runs once when playback reaches <see cref="WatchedFraction"/> of the length or the end (CBT-09: the video marks itself Done).</summary>
+    public Action? Watched { get; set; }
+
+    /// <summary>How far a video plays before it counts as watched: 90 %.</summary>
+    public const double WatchedFraction = 0.9;
+
+    private bool _watchedReported;
+
+    private void ReportWatched()
+    {
+        if (_watchedReported || Position < WatchedFraction || Watched is not { } watched) return;
+        _watchedReported = true;
+        watched();
+    }
 
     /// <summary>A sound recording (glossary: CBT sound recording): no picture comes, so the player shows a music sign, not "Opening".</summary>
     public bool IsAudio { get; }

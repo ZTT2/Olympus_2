@@ -26,18 +26,27 @@ CBT is in the EDUCATION AND TRAINING group of the sidebar. Administrators, physi
 - **Picture** shows on the page.
 - **File:** click **Open File**. A PDF opens in Olympus; other files open in their own program.
 - **Link:** click **Open in Browser**.
+- **Exercise:** read the brief, then click **Start Exercise**. A **Sim Rad exercise** shows its study on the Sim Rad page (a study someone else made opens read-only for trainees). A **Sim Med exercise** opens Sim Med on Prepare with its scenario chosen. Sim Rad studies stay on the computer that made them, so a Sim Rad exercise works only where its study is.
 - **Addenda:** extra material under an item shows as a list headed **ADDENDA**. Click a line to open it in place; click it again to close it.
 
 Every item shows its kind in words (for example **Video**, **Text · Typst**, **File · PDF**) with its file name or web address, who added it and when. A file that has not reached this computer yet shows **Not on this computer yet** on its row; it comes down with the next sync.
 
 Pictures and Typst pages load when you scroll near them; until then grey bars stand in their place with **Drawing when it comes into view**.
 
+## Your progress
+
+- Click **Mark as Done** on an item when you have finished it; it then shows **Done** (click again to take the mark off). A video marks itself Done once you have watched 90 % of it.
+- Each section and each library card shows how far you are, for example **8 of 12 done**, with a bar. Only content items count: not sections, attached files or addenda.
+- An item someone else added since your last visit to CBT on this computer shows **New** until you mark it Done. Nothing shows New on your first visit.
+- Your Done marks belong to your account and follow you to every computer with the next sync.
+
 ## Add content (administrators and physicists)
 
 1. Open the library or section where the content goes.
-2. Click **Add** (Ctrl+N) at the right of the header and choose **Section**, **Text**, **Video**, **Sound**, **Picture**, **File** or **Web Link**. On an empty page you can also click **Add Section**. The form opens in a panel at the right, so the page stays in view; a text gets a wider panel.
+2. Click **Add** (Ctrl+N) at the right of the header and choose **Section**, **Text**, **Video**, **Sound**, **Picture**, **File**, **Web Link** or **Exercise**. On an empty page you can also click **Add Section**. The form opens in a panel at the right, so the page stays in view, and a dashed line at the end of the page shows where the new item lands; a text gets a wider panel.
 3. Enter a **Title** (required) and the fields for that kind:
    - **Section:** an optional **Description**, an **Icon**, a **Colour** and a picture. Icons that fit the title show first under **Suggested for the title**; **Search icons** finds others. The picture shows across the top of the section's card, with the icon over it. A section with no icon and no picture shows its initials. The **Preview** at the right shows the card as it will look.
+   - **Exercise:** under **Opens**, choose **Sim Rad Study** and a study on this computer, or **Sim Med Scenario** and a scenario (built in or saved). Write what to do in **Brief**. The pill shows how the row will read.
    - **Text:** choose **Markdown** (simple formatting) or **Typst** (maths, tables and figures, shown as white pages). The preview shows first; **Edit Source** opens the text box beside it, and **Hide Source** closes it. Write in the text box. The toolbar adds **Bold** (Ctrl+B), **Italic** (Ctrl+I), a **Heading**, a **Bulleted list**, a **Numbered list** and a **Web link** (Ctrl+K). You can also type the marks yourself: `## ` starts a heading, `- ` a bulleted line, `1. ` a numbered line, `**bold**`, `*italic*`, `[text](https://…)`. In Typst the toolbar also adds **Maths**, a **Table** and a **Figure** from an attached picture. Typst errors show under the text box, each with its line; the preview then says **Out of date** and keeps the last version that worked. A Typst text with errors cannot be saved. **Attach Files** adds handouts, pictures or videos under the text (no DICOM files); the **×** on a file removes it when you save.
    - **Video:** **Choose File** (MP4, MOV, AVI, WMV, MKV, WebM, MPEG) or enter a **Web address**, and an optional **Caption**.
    - **Sound:** **Choose File** (MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WMA), and an optional **Caption**.

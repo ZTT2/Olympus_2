@@ -41,6 +41,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         _parentId = parentId;
         Kind = kind;
         _isSourceOpen = true;   // nothing to preview yet
+        if (IsExercise) LoadExerciseChoices();
     }
 
     /// <summary>Edit an existing item (a text block with its attached files).</summary>
@@ -62,6 +63,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         _isSourceOpen = string.IsNullOrWhiteSpace(existing.Body);
         if (_isTypst) QueueTypstPreview(immediately: true);
         LoadPreviewPicture();
+        if (IsExercise) LoadExerciseChoices();
     }
 
     public string Kind { get; }
@@ -103,6 +105,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         CbtKinds.Audio => "Choose a sound recording (MP3, WAV, M4A â€¦). It plays in Olympus.",
         CbtKinds.Video => "Choose a video file (it is copied into Olympus and syncs) or enter a web address (YouTube, Vimeo â€¦).",
         CbtKinds.Picture => "Choose a picture. It shows on the page.",
+        CbtKinds.Exercise => "A brief and one action, Start Exercise, that opens a Sim Rad study or a Sim Med scenario in Prepare.",
         CbtKinds.File => "Choose a document (PDF, Word, PowerPoint â€¦). PDFs open in Olympus.",
         _ => "A web page that opens in the browser."
     };
@@ -115,10 +118,11 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         CbtKinds.Audio => "e.g. Q&A: AEC on portables",
         CbtKinds.Picture => "e.g. Phantom set-up on the table",
         CbtKinds.File => "e.g. Annual survey checklist",
+        CbtKinds.Exercise => "e.g. Find the strength that keeps CNR above 1.0",
         _ => "e.g. ACR Appropriateness Criteria"
     };
 
-    public string DescriptionLabel => IsSection ? "Description" : "Caption";
+    public string DescriptionLabel => IsSection ? "Description" : IsExercise ? "Brief" : "Caption";
 
     [ObservableProperty] private string? _title;
     [ObservableProperty]
@@ -546,6 +550,11 @@ public partial class CbtItemEditorViewModel : ViewModelBase
             ValidationMessage = "Choose a video file or enter a web address.";
             return;
         }
+        if (IsExercise && ExerciseUrl is null)
+        {
+            ValidationMessage = ExerciseOpensSimMed ? "Choose the Sim Med scenario." : "Choose the Sim Rad study.";
+            return;
+        }
         if (Kind is CbtKinds.Picture or CbtKinds.File or CbtKinds.Audio && !HasFile)
         {
             ValidationMessage = $"Choose a {KindLabel.ToLowerInvariant()}.";
@@ -586,7 +595,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
                 Title = Title!.Trim(),
                 Body = Body.NullIfBlank(),
                 FilePath = ShowsFileField ? path : null,
-                Url = TakesUrl ? Url.NullIfBlank() : null,
+                Url = IsExercise ? ExerciseUrl : TakesUrl ? Url.NullIfBlank() : null,
                 Icon = IsSection ? Icon : null,
                 Color = IsSection ? Color : null,
                 Format = IsText && IsTypst ? CbtFormats.Typst : null

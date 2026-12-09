@@ -47,7 +47,7 @@ leaves, **Keep Editing** stays.
 The header is the same in every workspace. Top left, **Sim Rad / Studies /** shows where you are: click **Studies** to go
 back to the list. Then the study's name, its state (Draft, Running, Complete, Failed or Interrupted), the SIMULATED chip and
 the recipe line (phantom, simulated unit, kV, mAs, quality; click a part to open that part of the set-up). On the right, in
-order: **⋯** (Reconstruct…, Open in DICOM Viewer, Rename, Duplicate, Delete), the Workspace menu (Ctrl+Shift+L),
+order: **⋯** (Reconstruct…, Open in DICOM Viewer, Rename, Duplicate, Acquire a Series…, Delete), the Workspace menu (Ctrl+Shift+L),
 **Focus Image** (Ctrl+Shift+F; Esc gives the space back) and the main button.
 
 The main button follows the state and shows its key: **Acquire** (Ctrl+Enter) in Draft, none while Running, **Export
@@ -118,9 +118,18 @@ sub-slices).
 
 Click **Acquire** (Ctrl+Enter). Olympus checks there is room for the raw data first. The job strip under the image shows
 each stage as it runs, with **Cancel**: a cancelled study keeps nothing of the run and goes back to Draft. You can leave the
-study or the page: the jobs indicator in the top bar shows the work in progress and opens a list with Cancel and Open, and a
+study or the page: the jobs indicator in the top bar shows the work in progress and opens the queue in order, each job with
+its place in line, how long it takes, Cancel and Open; **Move to Top** runs a waiting job next (after the one running now). A
 message with **Open** appears when a study is ready. When the study is Complete, its first reconstruction opens in the
 viewer.
+
+### Acquire a series
+
+To show one parameter side by side (80, 100, 120 and 140 kV, or IR strength 1 to 5), open a Draft and choose **⋯ › Acquire a
+Series…**. Pick the parameter (tube voltage, tube current-time, or IR strength, which needs SAFIRE-style or ADMIRE-style in
+Set-up) and type its values separated by commas (2 to 8). **Acquire Series** makes one Draft per value with the rest of the
+set-up and the seed of this study, named by its value ("ACR CT · 80 kV"), and queues them one after another. In the Studies
+list each carries a **Series · 80 kV** pill. The study you started from stays as it was.
 
 ## Reconstruct
 
@@ -181,7 +190,10 @@ Under the choice, Settings shows the GPU's state: "The GPU is checked the first 
 GPU.", the GPU's name once it is ready (for example "GPU: NVIDIA GeForce RTX 5080 (D3D12)"), or why it is not used; the
 line changes by itself while Settings is open (a GPU lost by a running job shows at once). **Try the GPU Again** checks it
 again. The choice belongs to this computer, not to your account. The set-up's estimate names the GPU when the job will use
-it; its time is the CPU's, so with a GPU the job is usually quicker than it says.
+it. Its time comes from this computer's own past runs on that GPU or CPU ("about 2 min on GPU"); until a job has run there
+it comes from a short CPU benchmark, so with a GPU the first job is usually quicker than it says. The job strip shows a
+**GPU** or **CPU** pill while the job runs; "CPU (GPU not used)" in amber means a working GPU was expected but the job ran on
+the CPU.
 
 | Part of the job | Where it runs under Auto |
 |---|---|
@@ -229,12 +241,23 @@ stage always reads CPU. A stage taken from the stage cache says "from the stage 
 
 On a Mac use Cmd for Ctrl.
 
+## Add to CBT
+
+On a Complete study, **⋯ › Add to CBT…** (administrators and physicists) opens a panel at the right:
+
+1. Choose the CBT **Section**.
+2. Under **Add as**, choose **Picture** (the slice on screen with its window, stamped SIMULATED; open the images first) or **Exercise** (a CBT exercise whose **Start Exercise** shows this study in Sim Rad).
+3. Check the **Title** and write a **Caption**, then click **Add to CBT**.
+
+A message confirms it; click **Open** on it to go to that section in CBT. A picture is copied into the CBT library and syncs with it. Sim Rad studies stay on the computer that made them, so an exercise opens its study only on this computer.
+
 ## Simulated images stay marked
 
 - The SIMULATED chip is in the study screen's header and on the preview, and the read-only viewer window's title ends with
   SIMULATED.
 - Every simulated DICOM file says so: Synthetic Data (0008,001C) = YES, SIMULATED in Image Type, the patient name
   SIMULATED^PHANTOM and the manufacturer "Olympus simulation".
+- A picture added to CBT carries a SIMULATED stamp in its top-left corner.
 - **Open in DICOM Viewer** opens simulated images in a read-only viewer window. The DICOM Viewer page does not import
   simulated series, and they can't be saved to a unit or picked for a test.
 

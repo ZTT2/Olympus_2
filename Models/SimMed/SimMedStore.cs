@@ -226,9 +226,13 @@ public static class SimMedStore
         return run.Id;
     }
 
-    /// <summary>Deletes a run and its trainees. An unknown id does nothing.</summary>
+    /// <summary>Deletes a run, its trainees and its CBT readings (SMD-09). An unknown id does nothing.</summary>
     public static void DeleteRun(int id) =>
-        Delete("SimMedRuns", RunEntity, id, tx => Db.Execute(tx, "DELETE FROM SimMedRunTrainees WHERE RunID = $id", ("$id", id)));
+        Delete("SimMedRuns", RunEntity, id, tx =>
+        {
+            Db.Execute(tx, "DELETE FROM SimMedRunTrainees WHERE RunID = $id", ("$id", id));
+            Db.Execute(tx, "DELETE FROM SimMedRunReadings WHERE RunID = $id", ("$id", id));
+        });
 
     /// <summary>Every account by display name, for linking a trainee.</summary>
     public static List<(int Id, string Name)> Accounts() =>

@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views.Simulation"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:StudyScreenViewModel"
              x:Class="Olympus_2.Views.Simulation.StudyScreenView">
@@ -258,5 +259,15 @@
 
         <!-- WorkspaceSlot: the workspace's view (set by the code-behind) -->
         <Border x:Name="WorkspaceSlot" Grid.Row="5" Margin="{DynamicResource UnitTabInset}" />
+
+        <!-- SRD-10: Add to CBT… over the right side of the screen -->
+        <controls:SideSheet Grid.Row="0" Grid.RowSpan="6" HorizontalAlignment="Right" Width="{DynamicResource SideSheetWidth}"
+                            IsOpen="{Binding CbtSheet.IsOpen}" Title="Add to CBT" Lead="{Binding Name}"
+                            Message="{Binding CbtSheet.Editor.Message, FallbackValue={x:Null}}"
+                            CancelCommand="{Binding CbtSheet.Editor.CancelCommand, FallbackValue={x:Null}}"
+                            PrimaryText="Add to CBT" PrimaryIcon="GraduationCap"
+                            PrimaryCommand="{Binding CbtSheet.Editor.SaveCommand, FallbackValue={x:Null}}">
+            <views:AddToCbtView DataContext="{Binding CbtSheet.Editor}" />
+        </controls:SideSheet>
     </Grid>
 </UserControl>

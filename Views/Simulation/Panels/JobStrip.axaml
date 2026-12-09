@@ -30,6 +30,12 @@
                        ToolTip.Tip="{Binding JobStageText}" />
             <TextBlock x:Name="JobTimeText" Grid.Row="2" Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap"
                        Text="{Binding JobTimeText}" ToolTip.Tip="{Binding JobTimeText}" />
+            <!-- SRD-08: where the job runs, GPU (info) or CPU (neutral; warn when a working GPU was not used). The full strip only. -->
+            <Panel x:Name="DevicePillHost" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center">
+                <controls:StatusPill x:Name="DevicePill" Tone="{Binding JobDeviceTone}" Text="{Binding JobDeviceText}"
+                                     IsVisible="{Binding JobDeviceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                     ToolTip.Tip="Where this job's projection and reconstruction run on this computer" />
+            </Panel>
             <Button x:Name="CancelJobButton" Grid.Column="3" Grid.RowSpan="3" Classes="Outline" VerticalAlignment="Center" Command="{Binding CancelJobCommand}"
                     ToolTip.Tip="Stops the simulation; nothing of it is stored and the study goes back to Draft">
                 <StackPanel Classes="ButtonContent">

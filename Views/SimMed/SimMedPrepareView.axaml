@@ -9,32 +9,56 @@
 
     <!-- Prepare: the scenario list (built-in and saved) on the left; on the right the chosen scenario (read it, start it),
          the scenario editor, or the library of saved drugs and comorbidities. Live control stays available while a scenario runs. -->
-    <Grid ColumnDefinitions="320,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardGridMargin}">
+    <Grid x:Name="PrepareRoot" ColumnDefinitions="320,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource CardGridMargin}">
         <Border Classes="Panel" IsVisible="{Binding ShowScenarioList}">
-            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource SectionPadding}">
+            <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource SectionPadding}">
                 <TextBlock Classes="PanelTitle" Text="Scenarios" />
-                <ListBox Grid.Row="1" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding ScenarioItems}"
+                <!-- SMD-07: search over name and brief, Built-in and Mine -->
+                <controls:FilterBar Grid.Row="1" State="{Binding ScenarioFilters}" Watermark="Search scenarios"
+                                    SearchTip="Search scenario names and briefs; Built-in and Mine keep those scenarios" />
+                <ListBox Grid.Row="2" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding ShownScenarios}"
                          SelectedItem="{Binding SelectedScenarioItem}" AutomationProperties.Name="Scenarios">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ScenarioItem">
-                            <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="0,4">
-                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
-                                <TextBlock Classes="Caption" Text="{Binding Source}" />
-                                <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxLines="3" Text="{Binding Brief}" />
-                            </StackPanel>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="0,4">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Source}" />
+                                    <TextBlock Classes="Secondary" TextWrapping="Wrap" MaxLines="3" Text="{Binding Brief}" />
+                                </StackPanel>
+                                <!-- The row's own actions (SMD-07): Start, Edit (or a copy), then Edit a Copy, Export and Delete under ⋯. -->
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Spacing="{DynamicResource SpaceXs}">
+                                    <Button Classes="Ghost IconButton" ToolTip.Tip="Start this scenario"
+                                            Command="{Binding #PrepareRoot.((vm:SimMedViewModel)DataContext).StartScenarioRowCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Play" />
+                                    </Button>
+                                    <Button Classes="Ghost IconButton" ToolTip.Tip="{Binding EditTip}"
+                                            Command="{Binding #PrepareRoot.((vm:SimMedViewModel)DataContext).EditScenarioRowCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Pencil" />
+                                    </Button>
+                                    <Button Classes="Ghost IconButton" ToolTip.Tip="More actions">
+                                        <LucideIcon Kind="Ellipsis" />
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <MenuItem Header="Edit a Copy" Command="{Binding #PrepareRoot.((vm:SimMedViewModel)DataContext).CopyScenarioRowCommand}" CommandParameter="{Binding}" />
+                                                <MenuItem Header="Export…" Command="{Binding #PrepareRoot.((vm:SimMedViewModel)DataContext).ExportScenarioRowCommand}" CommandParameter="{Binding}" />
+                                                <MenuItem Header="Delete" Classes="Destructive" IsEnabled="{Binding CanDelete}"
+                                                          Command="{Binding #PrepareRoot.((vm:SimMedViewModel)DataContext).DeleteScenarioRowCommand}" CommandParameter="{Binding}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <!-- The list's actions (SMD-07). Import, Export, Devices and Drugs and Comorbidities are in the page header's menu. -->
-                <WrapPanel Grid.Row="2" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                <WrapPanel Grid.Row="3" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
                     <Button Classes="Secondary" Command="{Binding NewScenarioCommand}" ToolTip.Tip="Write a new scenario">
                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="New Scenario" /></StackPanel>
                     </Button>
-                    <Button Classes="Ghost" Content="Edit" Command="{Binding EditScenarioCommand}" IsVisible="{Binding CanEditSelected}" />
-                    <Button Classes="Ghost" Content="Edit a Copy" Command="{Binding CopyScenarioCommand}" ToolTip.Tip="Make your own version of this scenario" />
-                    <Button Classes="Ghost" Content="Delete" Command="{Binding DeleteScenarioCommand}" IsVisible="{Binding CanDeleteSelected}" />
                 </WrapPanel>
-                <TextBlock Grid.Row="3" Classes="Caption" TextWrapping="Wrap" Text="{Binding PrepareMessage}" />
+                <TextBlock Grid.Row="4" Classes="Caption" TextWrapping="Wrap" Text="{Binding PrepareMessage}" />
             </Grid>
         </Border>
 

@@ -75,5 +75,15 @@ public static class SimMedSchema
                       """);
         Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_SimMedRunTrainees_Run ON SimMedRunTrainees (RunID)");
         Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_SimMedRunTrainees_User ON SimMedRunTrainees (UserID)");
+        // SMD-09: a CBT item to read before the next session, per missed or late expectation of a saved run (SyncSchema 32).
+        Db.Execute(c, """
+                      CREATE TABLE IF NOT EXISTS SimMedRunReadings (
+                          ID  INTEGER PRIMARY KEY AUTOINCREMENT,
+                          RunID  INTEGER NOT NULL,
+                          ActionKey  TEXT NOT NULL,
+                          NodeID  INTEGER,
+                          SortOrder  INTEGER NOT NULL);
+                      """);
+        Db.Execute(c, "CREATE INDEX IF NOT EXISTS IX_SimMedRunReadings_Run ON SimMedRunReadings (RunID)");
     }
 }

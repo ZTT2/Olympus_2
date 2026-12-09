@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="simMed:RunSummaryViewModel"
+             x:Class="Olympus_2.Views.SimMed.SimMedRunSummaryView">
+
+    <!-- The end-of-run summary (SMD-09): expectations met, late and missed as pills; each missed or late one can link a CBT section to
+         read before the next session (saved when chosen); then the team, trainees and notes. Debrief PDF and Events CSV are the sheet's buttons. -->
+    <StackPanel Spacing="{DynamicResource SpaceMd}">
+        <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+            <controls:StatusPill Tone="Ok" Text="{Binding MetText}" />
+            <controls:StatusPill Tone="Warn" Text="{Binding LateText}" />
+            <controls:StatusPill Tone="Bad" Text="{Binding MissedText}" />
+        </WrapPanel>
+
+        <TextBlock Classes="SectionLabel" Text="EXPECTED ACTIONS" />
+        <TextBlock Classes="Caption" Text="The scenario had no expected actions." IsVisible="{Binding !HasExpectations}" />
+        <ItemsControl x:Name="SummaryRows" ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="simMed:SummaryExpectationRow">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <StackPanel>
+                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Action}" />
+                                <TextBlock Classes="Caption" Text="{Binding Phase}" />
+                            </StackPanel>
+                            <controls:StatusPill Grid.Column="1" VerticalAlignment="Top" Tone="{Binding Tone}" Text="{Binding StateText}" />
+                        </Grid>
+                        <ComboBox HorizontalAlignment="Stretch" IsVisible="{Binding CanLink}" ItemsSource="{Binding Choices}" SelectedItem="{Binding Reading}"
+                                  PlaceholderText="Link CBT Reading…" AutomationProperties.Name="{Binding Action, StringFormat='CBT reading for {0}'}"
+                                  ToolTip.Tip="A CBT section the trainees read before the next session; shown with the run in Plan, Review" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Classes="SectionLabel" Text="TEAM" />
+        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding TeamText}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding TraineesText}" />
+        <TextBlock Classes="SectionLabel" Text="NOTES" />
+        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotesText}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Change the team label and notes in Plan, Review." />
+    </StackPanel>
+</UserControl>

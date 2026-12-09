@@ -73,6 +73,12 @@ public sealed partial class StudyScreenViewModel
     /// <summary>"2 min 41 s elapsed · about 4 min left".</summary>
     [ObservableProperty] private string _jobTimeText = string.Empty;
 
+    /// <summary>The job strip's device pill (SRD-08): "GPU", "CPU" or "CPU (GPU not used)"; empty while the job waits.</summary>
+    [ObservableProperty] private string _jobDeviceText = string.Empty;
+
+    /// <summary>The device pill's tone: Info (GPU), Neutral (CPU by choice or no GPU), Warn (a fallback to the CPU).</summary>
+    [ObservableProperty] private string _jobDeviceTone = "Neutral";
+
     /// <summary>The acquisition that Acquire started (tests await it).</summary>
     public Task AcquireTask { get; private set; } = Task.CompletedTask;
 
@@ -234,6 +240,9 @@ public sealed partial class StudyScreenViewModel
         JobPercent = Math.Round(job.Progress * 100);
         JobStageText = StageText(job);
         JobTimeText = TimeText(job, _estimateSeconds, DateTime.UtcNow);
+        (JobDeviceText, JobDeviceTone) = job.Device is { } device
+            ? SimulationRates.DevicePill(device, ComputeSetup.Policy, ComputeSetup.State)
+            : (string.Empty, "Neutral");
         OnPropertyChanged(nameof(Chip));
     }
 

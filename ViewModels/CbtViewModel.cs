@@ -70,10 +70,12 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         _recent = CbtViewStore.LoadRecent();
         _syncHandler = (tables, _) =>
         {
-            if (tables.Contains("CbtNodes", StringComparer.OrdinalIgnoreCase)) Dispatcher.UIThread.Post(ReloadAfterSync);
+            if (tables.Contains("CbtNodes", StringComparer.OrdinalIgnoreCase) || tables.Contains("CbtProgress", StringComparer.OrdinalIgnoreCase)) Dispatcher.UIThread.Post(ReloadAfterSync);
         };
         AppSyncNotifier.Changed += _syncHandler;
         SetUpFilters();
+        StartVisit();
+        Sheet.PropertyChanged += (_, _) => NotifyLandsHere();
         Reload();
     }
 
@@ -246,11 +248,12 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         _ = Loading.Run("the CBT library", () =>
         {
             var all = CbtLibrary.GetAll();
-            return (All: all, Index: BuildIndex(all));
+            return (All: all, Index: BuildIndex(all), Done: CbtProgress.DoneByCurrentUserIfAny());
         }, read =>
         {
             _all = read.All;
             _index = read.Index;
+            _done = read.Done;
             Show();
             RunSearch();
         });
@@ -314,6 +317,7 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
         OnPropertyChanged(nameof(EmptyTitle));
         BuildOutline(path);
         RememberRecent();
+        ApplyProgress();
     }
 
     /// <summary>The blocks of a page, in order, each text block with its attachments and each content block with its addenda.</summary>
@@ -499,6 +503,9 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
             case CbtKinds.Link:
                 await OpenUrlOf(item, anchor);
                 break;
+            case CbtKinds.Exercise:
+                StartExerciseOf(item);
+                break;
             default:
                 // A text reads on its page; an addendum's page is its block's.
                 var page = item.IsAddendum && _all.FirstOrDefault(n => n.Id == item.Node.ParentId) is { } block ? block.ParentId : item.Node.ParentId;
@@ -525,17 +532,17 @@ public sealed partial class CbtViewModel : PageViewModel, IDisposable
             await OpenUrlOf(item, anchor);
             return;
         }
-        if (ExistingFile(item.Node, item.FileMissing) is { } file) await PlayFile(item.Title, file, anchor, item.IsAudio);
+        if (ExistingFile(item.Node, item.FileMissing) is { } file) await PlayFile(item.Title, file, anchor, item.IsAudio, () => MarkWatched(item));
     }
 
     /// <summary>
     /// Plays a video or sound file in the player; when the player cannot start on this computer, in the computer's own player.
     /// </summary>
-    private async Task PlayFile(string title, string file, Control? anchor, bool isAudio = false)
+    private async Task PlayFile(string title, string file, Control? anchor, bool isAudio = false, Action? watched = null)
     {
         if (VideoEngine.TryGet() is { } engine)
         {
-            Dialog.CreateDialog(new VideoPlayerViewModel(Dialog, engine, title, file, isAudio)).Dismissible().Show();
+            Dialog.CreateDialog(new VideoPlayerViewModel(Dialog, engine, title, file, isAudio) { Watched = watched }).Dismissible().Show();
             return;
         }
         await OpenInProgram(file, anchor);

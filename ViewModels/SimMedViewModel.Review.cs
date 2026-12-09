@@ -58,6 +58,7 @@ public sealed partial class SimMedViewModel
         ReviewMessage = string.Empty;
         ReviewExpectations.ReplaceAll(SimRunReview.Expectations(run).Select(ExpectationRow.Of));
         ReviewTeamEvents.ReplaceAll(SimRunReview.TeamEvents(run).Select(EventRow.Of));
+        LoadReviewReadings(run.Id);
         PlanView = SimMedPlanView.Review;
     }
 
@@ -67,6 +68,7 @@ public sealed partial class SimMedViewModel
         ReviewedRun = null;
         _seenEvents = -1;
         ReviewExpectations.ReplaceAll([]);
+        LoadReviewReadings(null);
         Tick();
         RefreshLiveReview();
     }

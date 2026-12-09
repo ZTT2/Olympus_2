@@ -30,16 +30,22 @@ public static class CbtKinds
     public const string File = "File";
     public const string Link = "Link";
 
+    /// <summary>
+    /// A brief and one action, Start Exercise, that opens a Sim Rad study or a Sim Med scenario in Prepare (CBT-10; glossary: CBT
+    /// exercise). The target is in <see cref="CbtNode.Url"/> (<see cref="CbtExercise"/>), the brief in <see cref="CbtNode.Body"/>.
+    /// </summary>
+    public const string Exercise = "Exercise";
+
     /// <summary>A file attached to a text block (glossary: CBT attachment): its parent is the text, not a section.</summary>
     public const string Attachment = "Attachment";
 
     /// <summary>The kinds a page shows as blocks (the Add menu); attachments show under their text.</summary>
-    public static IReadOnlyList<string> All { get; } = [Section, Text, Video, Audio, Picture, File, Link];
+    public static IReadOnlyList<string> All { get; } = [Section, Text, Video, Audio, Picture, File, Link, Exercise];
 
-    public static bool IsKnown(string? kind) => kind is Section or Text or Video or Audio or Picture or File or Link or Attachment;
+    public static bool IsKnown(string? kind) => kind is Section or Text or Video or Audio or Picture or File or Link or Exercise or Attachment;
 
-    /// <summary>A content block: text, a video, a sound recording, a picture, a file or a link (not a section, not an attached file).</summary>
-    public static bool IsBlock(string? kind) => kind is Text or Video or Audio or Picture or File or Link;
+    /// <summary>A content block: text, a video, a sound recording, a picture, a file, a link or an exercise (not a section, not an attached file).</summary>
+    public static bool IsBlock(string? kind) => kind is Text or Video or Audio or Picture or File or Link or Exercise;
 
     /// <summary>True for the kinds that keep a file in the CBT folder (or link one elsewhere).</summary>
     public static bool HasFile(string kind) => kind is Video or Audio or Picture or File or Attachment;

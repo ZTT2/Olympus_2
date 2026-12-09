@@ -53,7 +53,8 @@ The header names the scenario and its phase while one runs. On the right:
 * **Show Monitor** and **Cycle NIBP**;
 * the main button, which follows the run (**Ctrl+Shift+Enter**):
   * **Start Scenario** starts the scenario chosen in Prepare;
-  * **End and Save Run** saves the run with its team, trainees and notes and ends it;
+  * **End and Save Run** saves the run with its team, trainees and notes, ends it and opens the
+    run's summary (below);
   * **Debrief** opens the saved run in Plan › Review, with the **Debrief PDF** and the events CSV.
 * the **⋯** menu: **Pop Out** (a panel in its own window), **Devices**, **Drugs and Comorbidities**,
   **Import Scenario…**, **Export Scenario…** and **Dark Console While a Run Is Live**.
@@ -64,6 +65,15 @@ Under it are the workspaces, the **Resus bay**, the rhythm, the run clock and th
 is not the brightest thing in a dimmed room. The rest of Olympus keeps your theme, and the page
 goes back when you click **End and Save Run**. Turn it off in the **⋯** menu (it is remembered on
 this computer).
+
+## End of a run
+
+**End and Save Run** opens the run's summary in a side sheet on the right: how long it took, the
+expected actions as **Met**, **Late** and **Missed** pills, the team, trainees and notes, and
+**Debrief PDF** and **Events CSV**. Under each late or missed action, **Link CBT Reading…** picks a
+CBT section for the trainees to read before the next session; it is saved as soon as you choose
+it, and shows with the run in Plan › Review under "Read before the next session". Choose **No
+reading** to remove it. **Close** closes the summary; the run is already saved.
 
 ## Keys
 
@@ -87,8 +97,11 @@ this computer).
 
 ## Scenarios (Prepare)
 
-The scenario list fills the left column. Under it: **New Scenario**, **Edit** (your own),
-**Edit a Copy** and **Delete** (your own). Edit opens the scenario in a side sheet beside the
+The scenario list fills the left column. Above it, type in **Search scenarios** to find a scenario by
+its name or brief; **Built-in** and **Mine** keep only those. Each row has its own actions at its
+end: **Start** (the play button), **Edit** (the pencil: your own scenario, or a copy of a built-in
+one or someone else's) and **⋯** with **Edit a Copy**, **Export…** and **Delete** (your own).
+**New Scenario** is under the list. Edit opens the scenario in a side sheet beside the
 list: **Save Scenario** (Ctrl+S) or **Cancel** (Esc; it asks first if you changed something).
 Import and export of scenario files, the devices and your drugs and comorbidities are in the
 header's **⋯** menu.
