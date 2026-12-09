@@ -13,7 +13,7 @@ namespace Olympus_2.Tests.ViewModels;
 public class HomeDashboardNavigationTests
 {
     [AvaloniaFact]
-    public void A_worklist_row_opens_its_page_through_the_shell_without_a_view()
+    public void A_tile_opens_its_page_through_the_shell_without_a_view()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -28,12 +28,12 @@ public class HomeDashboardNavigationTests
             home.GoToDashboardCommand.Execute(null);
             var dashboard = Assert.IsType<DashboardViewModel>(home.CurrentView);
 
-            dashboard.RunWorkActionCommand.Execute(new WorkItem(AttentionKind.FollowUp, "Follow-up", "", "", false, null));
+            dashboard.OpenTileCommand.Execute(dashboard.TileRow.Single(t => t.Key == "FollowUps"));
             Assert.Equal(ApplicationPageNames.FollowUps, home.CurrentPageName);
 
             home.GoToDashboardCommand.Execute(null);
             dashboard = Assert.IsType<DashboardViewModel>(home.CurrentView);
-            dashboard.RunWorkActionCommand.Execute(new WorkItem(AttentionKind.CalibrationExpired, "Meter", "", "", true, null));
+            dashboard.OpenTileCommand.Execute(dashboard.TileRow.Single(t => t.Key == "Calibration"));
             Assert.Equal(ApplicationPageNames.TestEquipment, home.CurrentPageName);
         }
         finally

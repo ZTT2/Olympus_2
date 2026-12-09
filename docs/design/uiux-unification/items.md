@@ -88,33 +88,33 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | DSH-01 | 4 | Dashboard | Give the page a real header (S1) with Reload in it | S | done | d6bdddbe |  |
 | DSH-02 | 4 | Dashboard | Scope chip: All sites, My units, or one physicist | M | done | d6bdddbe |  |
 | DSH-03 | 4 | Dashboard | Lead with one compliance headline | S | done | d6bdddbe |  |
-| DSH-04 | 4 | Dashboard | Tiles say their status in words and show a trend | S | done | d6bdddbe |  |
+| DSH-04 | 4 | Dashboard | Tiles say their status in words and show a trend | S | done | d6bdddbe, 96b35b9a | trend: tile sparkline and month delta drawn (All sites only; history kept per account on this computer) |
 | DSH-05 | 4 | Dashboard | Tiles drill into the cross-site list, not an in-page filter | S | done | d6bdddbe |  |
 | DSH-06 | 4 | Dashboard | Replace the Needs attention workbench with "Sites needing attention" | M | done | d6bdddbe |  |
 | DSH-07 | 4 | Dashboard | One hand-off verb on every row: Open in Site Workspace | M | done | d6bdddbe |  |
 | DSH-08 | 4 | Dashboard | Charts on the page as a grid, not a one-at-a-time flyout | M | done | d6bdddbe |  |
 | DSH-09 | 4 | Dashboard | Click a bar, slice or point to drill in | M | done | d6bdddbe |  |
-| DSH-10 | 4 | Dashboard | Chart detail with time range and filters | M | doing | 3324872d | VM/model side only, view not wired (see handoffs.md) |
-| DSH-11 | 4 | Dashboard | A Table view and text labels for every chart | S | doing | 3324872d | VM/model side only, view not wired (see handoffs.md) |
+| DSH-10 | 4 | Dashboard | Chart detail with time range and filters | M | done | 96b35b9a | detail full width with range, comparison and Chart/Table; filter chips not added: the page scope chip is the filter |
+| DSH-11 | 4 | Dashboard | A Table view and text labels for every chart | S | done | 96b35b9a | Chart / Table switch in the detail; cards keep value labels |
 | DSH-12 | 4 | Dashboard | Units by modality shows due state, not just size | S | done | d6bdddbe |  |
 | DSH-13 | 4 | Dashboard | A 12-week due horizon that hands off to Boards | M | done | d6bdddbe |  |
 | DSH-14 | 4 | Dashboard | The Schedule becomes a read-only "This week" strip; task editing moves to Boards | M | done | d6bdddbe |  |
-| DSH-15 | 4 | Dashboard | Plan Week, Workload and the exports move to their homes | S | todo | | Boards side pending (handoffs.md) |
+| DSH-15 | 4 | Dashboard | Plan Week, Workload and the exports move to their homes | S | done | 96b35b9a | Plan Week and Open Boards go to Boards (BoardsNavigator); exports stay in the header overflow (their home per the finding); Physicist Workload dialog kept until Reassign has a hub home |
 | DSH-16 | 4 | Dashboard | Physicist workload as a chart on the page | S | done | d6bdddbe |  |
 | DSH-17 | 4 | Dashboard | My open drafts as progress bars that open in the hub | S | done | d6bdddbe |  |
 | DSH-18 | 4 | Dashboard | Notification centre rows use the same hand-off and pills | S | done | 3324872d |  |
-| DSH-19 | 4 | Dashboard | Keyboard parity across tiles and charts | S | todo | |  |
+| DSH-19 | 4 | Dashboard | Keyboard parity across tiles and charts | S | done | 96b35b9a | arrows move across tiles, site rows and cards; Space opens a card; Esc back; F5; Dashboard rows in the shortcut list |
 | DSH-20 | 4 | Dashboard | Charts follow the theme without rebuilding | S | done | d6bdddbe |  |
 | DSH-21 | 4 | Dashboard | Read sites and units once per refresh | S | done | d6bdddbe |  |
 | DSH-22 | 4 | Dashboard | Stage loading: tiles first, then charts, then the rest | M | done | d6bdddbe |  |
-| DSH-23 | 4 | Dashboard | Compute only the charts on screen | S | doing | 3324872d | VM/model side only, view not wired (see handoffs.md) |
-| DSH-24 | 4 | Dashboard | Let each person choose and order the cards | M | doing | 3324872d | VM/model side only, view not wired (see handoffs.md) |
+| DSH-23 | 4 | Dashboard | Compute only the charts on screen | S | done | 96b35b9a | hidden cards are never computed; all shown cards load in one background read |
+| DSH-24 | 4 | Dashboard | Let each person choose and order the cards | M | done | 96b35b9a | Customise in the header overflow: move up/down, hide, show, reset; per account on this computer |
 | DSH-25 | 4 | Dashboard | Rebuild the worklist once, not five times | S | done | d6bdddbe |  |
 | DSH-26 | 4 | Dashboard | Virtualise and cap the long lists | S | done | d6bdddbe |  |
-| DSH-27 | 4 | Dashboard | Lightweight sparklines; full chart controls only in detail | M | doing | 3324872d | VM/model side only, view not wired (see handoffs.md) |
-| DSH-28 | 4 | Dashboard | Open instantly from the last snapshot, refresh in the background | M | doing | 3324872d | VM/model side only, view not wired (see handoffs.md) |
+| DSH-27 | 4 | Dashboard | Lightweight sparklines; full chart controls only in detail | M | done | 96b35b9a |  |
+| DSH-28 | 4 | Dashboard | Open instantly from the last snapshot, refresh in the background | M | done | 96b35b9a | snapshot note in the header; the view reads again every 10 minutes while shown |
 | DSH-29 | 4 | Dashboard | Skeletons, never false zeros, while loading | S | done | d6bdddbe |  |
-| DSH-30 | 4 | Dashboard | Per-card errors and honest empty states | S | doing | d6bdddbe | per-card errors partly done |
+| DSH-30 | 4 | Dashboard | Per-card errors and honest empty states | S | done | d6bdddbe, 96b35b9a | per-card errors with Retry (LoadState.HasFailed) |
 | DCM-01 | 5 | DICOM Viewer | Give the viewer the S1 page header and move Import into it | M | done | ea7969e5 | Import is the header primary (Ctrl+O); Save series in Secondary; Import folder/Export PNG/Pop out in the menu |
 | DCM-02 | 5 | DICOM Viewer | Replace the one-line status text with S7 feedback | S | done | ea7969e5 | Success to toasts, problems to a Banner; the toast's Open in Site Workspace action waits for the SWS hand-off (handoffs.md) |
 | DCM-03 | 5 | DICOM Viewer | Save to unit in a side sheet, not an XL modal | M | done | ea7969e5 | SideSheet takes the side panel's place; fields shared with the dialog via SaveSeriesFields |

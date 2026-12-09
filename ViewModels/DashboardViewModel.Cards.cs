@@ -29,7 +29,7 @@ public partial class DashboardViewModel
         ? $"Updated {s.Taken.ToString("g", CultureInfo.CurrentCulture)}, refreshing…"
         : null;
 
-    private void LoadState()
+    private void ReadKeptState()
     {
         if (CurrentUser.UserId is not { } id) return;
         _state = DashboardStateStore.Default.Load(id);
@@ -78,6 +78,26 @@ public partial class DashboardViewModel
 
     [RelayCommand]
     private void Customise() => IsCustomising = !IsCustomising;
+
+    /// <summary>The overflow item's words: Customise, or Done Customising while it is on.</summary>
+    public string CustomiseText => IsCustomising ? "Done Customising" : "Customise Cards…";
+
+    partial void OnIsCustomisingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CustomiseText));
+        if (value) DetailCard = null;   // Customise works on the grid
+    }
+
+    /// <summary>
+    /// Esc on the page (DSH-19): closes the chart detail, else leaves Customise; false when there was nothing to close.
+    /// </summary>
+    public bool Back()
+    {
+        if (DetailCard is not null) DetailCard = null;
+        else if (IsCustomising) IsCustomising = false;
+        else return false;
+        return true;
+    }
 
     [RelayCommand]
     private void MoveCardUp(ChartCard? card) => MoveCard(card, -1);
@@ -162,7 +182,15 @@ public partial class DashboardViewModel
 
     public bool ShowsChartGrid => DetailCard is null && !IsFirstRun;
 
-    [ObservableProperty] private string _detailRange = LastTwelveMonths;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsThreeMonths), nameof(IsSixMonths), nameof(IsTwelveMonths), nameof(IsYearToDate))]
+    private string _detailRange = LastTwelveMonths;
+
+    // The detail's range as a segmented choice (one RadioButton per range).
+    public bool IsThreeMonths { get => DetailRange == LastThreeMonths; set { if (value) DetailRange = LastThreeMonths; } }
+    public bool IsSixMonths { get => DetailRange == LastSixMonths; set { if (value) DetailRange = LastSixMonths; } }
+    public bool IsTwelveMonths { get => DetailRange == LastTwelveMonths; set { if (value) DetailRange = LastTwelveMonths; } }
+    public bool IsYearToDate { get => DetailRange == YearToDate; set { if (value) DetailRange = YearToDate; } }
 
     partial void OnDetailRangeChanged(string value) => ShowDetail();
 

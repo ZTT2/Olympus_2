@@ -140,12 +140,12 @@ public class ListViewPageTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Dashboard_keeps_its_worklist_tile()
+    public void Dashboard_keeps_its_scope()
     {
         using var db = TestDatabase.Create();
         TestUsers.SignInAsAdmin(db);
         CalendarTaskRepository.EnsureTables();
-        RoundTrip(() => new DashboardViewModel(), page => page.ActiveFilter = AttentionKind.Overdue,
+        RoundTrip(() => new DashboardViewModel(), page => page.SelectedScope = page.Scopes.First(s => !s.IsAll),
             new ListViewState().With("Worklist", "Asteroids").With("Board", 999));
     }
 

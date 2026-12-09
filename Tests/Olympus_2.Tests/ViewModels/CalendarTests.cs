@@ -44,74 +44,6 @@ public class CalendarTests
     }
 
     [AvaloniaFact]
-    public void Add_task_opens_the_editor_dialog_without_crashing()
-    {
-        // Regression: the dashboard never registered TaskEditorViewModel, so opening it threw
-        // "Custom dialog with ... TaskEditorViewModel is not registered".
-        using var db = NewDatabase();
-        var admin = AddAccount("cal-admin", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-
-        var dashboard = new DashboardViewModel();
-        var (window, host) = ShowDialogs(dashboard);
-
-        dashboard.AddTaskCommand.Execute(null);
-
-        var editor = OpenEditor(host);
-        Assert.NotNull(editor);
-        Assert.Equal(DateTime.Today, editor.StartDate?.Date);
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void Edit_task_opens_the_editor_dialog_for_admins()
-    {
-        using var db = NewDatabase();
-        var admin = AddAccount("cal-admin2", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-        var day = DateTime.Today;
-        CalendarTaskRepository.SaveTask(NewTask(admin, day.AddHours(9), day.AddHours(10)), [], [], admin);
-
-        var dashboard = new DashboardViewModel { SelectedDate = day };
-        dashboard.SelectedTask = dashboard.TasksForSelectedDate.Single();
-        var (window, host) = ShowDialogs(dashboard);
-
-        dashboard.EditSelectedTaskCommand.Execute(null);
-
-        var editor = OpenEditor(host);
-        Assert.NotNull(editor);
-        Assert.Equal("Check linac output", editor.Name);
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void Saving_a_task_from_the_editor_puts_it_on_the_calendar()
-    {
-        using var db = NewDatabase();
-        var admin = AddAccount("cal-admin3", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-        var day = DateTime.Today.AddDays(2);
-
-        var dashboard = new DashboardViewModel { SelectedDate = day };
-        var editor = new TaskEditorViewModel(null, day, dashboard.Dialog)
-        {
-            Name = "Annual survey",
-            StartDate = day,
-            StartTime = TimeSpan.FromHours(13),
-            EndDate = day,
-            EndTime = TimeSpan.FromHours(15),
-        };
-        editor.SaveCommand.Execute(null);
-
-        Assert.Null(editor.ErrorMessage);
-        Assert.Equal(day.AddHours(13), editor.SavedStartAt);
-
-        var saved = CalendarTaskRepository.GetTasksForDay(day, admin);
-        Assert.Equal("Annual survey", Assert.Single(saved).Name);
-        Assert.Contains(day, CalendarTaskRepository.GetTaskCountsByDay(day, day, admin).Keys);
-    }
-
-    [AvaloniaFact]
     public void Editor_rejects_a_task_that_ends_before_it_starts()
     {
         using var db = NewDatabase();
@@ -218,73 +150,6 @@ public class CalendarTests
     }
 
     [AvaloniaFact]
-    public void Dashboard_opens_on_today_with_its_tasks_loaded_and_selected()
-    {
-        using var db = NewDatabase();
-        var admin = AddAccount("cal-admin9", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-        var today = DateTime.Today;
-        CalendarTaskRepository.SaveTask(NewTask(admin, today.AddHours(9), today.AddHours(10), "Morning QC"), [], [], admin);
-
-        var dashboard = new DashboardViewModel();
-
-        Assert.Equal("Morning QC", Assert.Single(dashboard.TasksForSelectedDate).Name);
-        Assert.Equal("Morning QC", dashboard.SelectedTask?.Name);
-        Assert.True(dashboard.HasTasksForSelectedDate);
-    }
-
-    [AvaloniaFact]
-    public void Month_grid_has_six_weeks_starting_sunday_and_counts_tasks_per_day()
-    {
-        using var db = NewDatabase();
-        var admin = AddAccount("cal-admin10", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-        var day = new DateTime(2026, 11, 18);
-        CalendarTaskRepository.SaveTask(NewTask(admin, day.AddHours(9), day.AddHours(10), "A"), [], [], admin);
-        CalendarTaskRepository.SaveTask(NewTask(admin, day.AddHours(13), day.AddDays(1).AddHours(12), "B"), [], [], admin);
-
-        var dashboard = new DashboardViewModel { SelectedDate = day };
-
-        Assert.Equal(42, dashboard.CalendarDays.Count);
-        Assert.Equal(DayOfWeek.Sunday, dashboard.CalendarDays[0].Date.DayOfWeek);
-        Assert.Equal(new DateTime(2026, 11, 1), dashboard.CalendarDays[0].Date);   // 1 Nov 2026 is a Sunday
-        Assert.Equal(new DateTime(2026, 12, 12), dashboard.CalendarDays[41].Date);
-        Assert.Equal("November 2026", dashboard.MonthTitle);
-        Assert.Equal(2, dashboard.CalendarDays.Single(c => c.Date == day).TaskCount);
-        Assert.Equal(1, dashboard.CalendarDays.Single(c => c.Date == day.AddDays(1)).TaskCount);
-        Assert.True(dashboard.CalendarDays.Single(c => c.Date == day).IsSelected);
-        Assert.Equal(1, dashboard.CalendarDays.Count(c => c.IsSelected));
-        Assert.True(dashboard.CalendarDays[0].IsCurrentMonth);
-        Assert.False(dashboard.CalendarDays[41].IsCurrentMonth);
-    }
-
-    [AvaloniaFact]
-    public void Month_navigation_and_day_selection_keep_grid_and_agenda_in_step()
-    {
-        using var db = NewDatabase();
-        var admin = AddAccount("cal-admin11", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-        var dashboard = new DashboardViewModel { SelectedDate = new DateTime(2026, 11, 6) };
-
-        dashboard.NextMonthCommand.Execute(null);
-        Assert.Equal("December 2026", dashboard.MonthTitle);
-        Assert.Equal(new DateTime(2026, 11, 6), dashboard.SelectedDate);   // browsing doesn't change the day
-
-        var dec24 = dashboard.CalendarDays.Single(c => c.Date == new DateTime(2026, 12, 24));
-        dashboard.SelectDayCommand.Execute(dec24);
-        Assert.Equal(dec24.Date, dashboard.SelectedDate);
-        Assert.True(dashboard.CalendarDays.Single(c => c.Date == dec24.Date).IsSelected);
-
-        // Picking a grey day from the next month moves the grid to that month.
-        var jan2 = dashboard.CalendarDays.Single(c => c.Date == new DateTime(2027, 1, 2));
-        dashboard.SelectDayCommand.Execute(jan2);
-        Assert.Equal("January 2027", dashboard.MonthTitle);
-
-        dashboard.GoToTodayCommand.Execute(null);
-        Assert.Equal(DateTime.Today, dashboard.SelectedDate);
-    }
-
-    [AvaloniaFact]
     public void All_day_tasks_cover_whole_days_and_reopen_as_all_day()
     {
         using var db = NewDatabase();
@@ -352,27 +217,4 @@ public class CalendarTests
         Assert.DoesNotContain("cal-client", names);
     }
 
-    [AvaloniaFact]
-    public void Selecting_a_task_whose_images_cannot_be_read_shows_the_load_error_instead_of_throwing()
-    {
-        using var db = NewDatabase();
-        var admin = AddAccount("cal-admin-att", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-        var day = DateTime.Today;
-        CalendarTaskRepository.SaveTask(NewTask(admin, day.AddHours(9), day.AddHours(10)), [], [], admin);
-        var dashboard = new DashboardViewModel { SelectedDate = day };
-        var task = dashboard.TasksForSelectedDate.Single();
-        Assert.False(dashboard.Loading.HasError);
-
-        db.RenameTable("CalendarTaskAttachments", "CalendarTaskAttachments_x");
-        dashboard.SelectedTask = null;
-        dashboard.SelectedTask = task;
-
-        Assert.True(dashboard.Loading.HasError);
-        Assert.Empty(dashboard.SelectedTaskAttachments);
-
-        db.RenameTable("CalendarTaskAttachments_x", "CalendarTaskAttachments");
-        dashboard.Loading.RetryCommand.Execute(null);
-        Assert.False(dashboard.Loading.HasError);
-    }
 }

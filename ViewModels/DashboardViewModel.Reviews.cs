@@ -24,9 +24,6 @@ public partial class DashboardViewModel
     /// <summary>The card's header hint: "2 tests".</summary>
     public string ReviewsForMeText => ReviewsForMe.Count.Plural("test");
 
-    /// <summary>The worklist rows of <see cref="ReviewsForMe"/>.</summary>
-    private IReadOnlyList<WorkItem> _reviewItems = Array.Empty<WorkItem>();
-
     private void LoadReviewsForMe()
     {
         var user = CurrentUser;
@@ -35,10 +32,8 @@ public partial class DashboardViewModel
             reviews =>
             {
                 ReviewsForMe.ReplaceAll(reviews);
-                _reviewItems = reviews.Select(r => WorkItem.For(r)).ToList();
                 OnPropertyChanged(nameof(HasReviewsForMe));
                 OnPropertyChanged(nameof(ReviewsForMeText));
-                RebuildWorklist();
             });
     }
 

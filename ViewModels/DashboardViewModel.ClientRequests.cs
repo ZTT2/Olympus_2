@@ -37,7 +37,6 @@ public partial class DashboardViewModel
         }, items =>
         {
             _requestItems = items;
-            RebuildWorklist();
             ShowSiteRows();
             OnPropertyChanged(nameof(ClientRequestRows));
             OnPropertyChanged(nameof(HasClientRequests));
@@ -57,14 +56,15 @@ public partial class DashboardViewModel
     }
 
     /// <summary>Schedule: an all-day calendar task on the first preferred day (today when that has passed), assigned to you.</summary>
-    private void ScheduleClientRequest(ClientRequest? request)
+    [RelayCommand]
+    private void ScheduleClientRequest(WorkItem? item)
     {
-        if (request is null || GlobalConfig.currentUser is not { } actor) return;
+        if (item?.Request is not { } request || GlobalConfig.currentUser is not { } actor) return;
         if (Try("Client requests", () => ClientRequests.Schedule(request.Id, actor, DateTime.Today),
                 $"{request.Title}: added to the calendar", "Could not schedule the request."))
         {
             LoadClientRequests();
-            RefreshSchedule();
+            LoadAgenda();
         }
     }
 

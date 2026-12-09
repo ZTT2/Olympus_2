@@ -7,12 +7,14 @@ The Dashboard is the first page administrators and physicists see after signing 
 - Client accounts do not see it; they start on the [Client Report Viewer](client-report-viewer.md).
 
 ## The header
-- The page title, when it was last updated, **Reload**, and **Open Site Workspace** (Ctrl+Shift+W).
+- The page title, when it was last updated, **Reload** (F5), and **Open Site Workspace** (Ctrl+Shift+W).
 - The scope chip: **All sites**, **My units** (units where you are the physicist), or one physicist. Every number on the page follows it.
+- The **⋯** menu holds **Customise Cards**, **Export to Calendar (.ics)**, **Billing Export**, **Mileage Export**, **Plan Week on Boards** (opens [Boards](boards.md) with Plan Week), **Site Map** and, for administrators, **Physicist Workload** (with Reassign).
+- When you open the page it shows the numbers from your last visit at once, marked "Updated 08:42, refreshing…", then swaps in fresh ones. While the page stays open it reads again every 10 minutes.
 
 ## The headline and the tiles
 - The headline gives the share of your scheduled units that are up to date ("120 of 130 units up to date"). Click it to list the units that are not.
-- Four tiles follow: **Overdue units**, **Due in 30 days**, **Open follow-ups** and **Calibration expired**. Each says its status in words (for example "Overdue" or "Expired"), not only in colour, with its trend.
+- Four tiles follow: **Overdue units**, **Due in 30 days**, **Open follow-ups** and **Calibration expired**. Each says its status in words (for example "Overdue" or "Expired"), not only in colour. On **All sites** each tile also has a small line of the last 12 weeks and says how it changed since a month ago ("3 more than a month ago"). The trend is kept on this computer from your own visits, so it fills in over the first weeks.
 - Click a tile (or Tab to it and press Enter) to open the matching list across all sites.
 
 ## Sites needing attention
@@ -21,17 +23,25 @@ The sites with overdue or soon-due units, open follow-ups or expiring documents,
 ## Charts
 - The charts sit on the page as a grid of cards: units by modality (split by due state), tests and failed results per month, physicist workload, and more.
 - Click a bar, slice or point to open the units or results behind it.
+- Click a card's title (or press Space on it) to open the chart full width. There you can pick the time range (**3 months**, **6 months**, **12 months**, **Year to date**) for the per-month charts, see the total against the period before, and switch between **Chart** and **Table**. The table has the same numbers in words, and its rows open the same lists. **Charts** or Esc goes back to the grid.
+- **Customise Cards** (in the **⋯** menu) lets you move each card up or down, hide it, show a hidden card again, or reset to the default cards. Hidden cards are not worked out at all, so the page loads faster. The layout is kept for your account on this computer.
 - The charts follow the light or dark theme straight away.
 
 ## The 12-week horizon and This week
-- The horizon shows how many units fall due in each of the next 12 weeks, by modality, and hands off to [Boards](boards.md) to plan them.
-- **This week** is a read-only strip of this week's tasks. To add, edit, complete or approve a task, use [Boards](boards.md).
+- The horizon shows how many units fall due in each of the next 12 weeks, by modality. Click a week to open [Boards](boards.md) on that week to plan it.
+- **This week** is a read-only strip of the next seven days. Click a day to open Boards on its week, or a task name to open that task on Boards. To add, edit, complete or approve a task, use Boards; **Open Boards** is at the top of the strip.
 
 ## Your open drafts
 Reports you started and have not finished show as progress bars. Click one to carry on.
 
 ## While it loads
-The tiles come first, then the charts, then the lists. Cards still loading show a grey placeholder, never a false zero. If one card cannot load, it says so on that card and the rest of the page still works.
+The tiles come first, then the charts, then the lists. Cards still loading show a grey placeholder, never a false zero. If one part cannot load, it says so in place ("Couldn't load overdue units") with **Retry**, and the rest of the page still works.
+
+## Keyboard
+- Tab reaches every tile, site row, chart card and bar; Enter opens it.
+- The arrow keys move between the tiles, between the site rows and across the chart cards.
+- Space on a chart card opens it full width; Esc goes back (and leaves Customise).
+- F5 reloads the page.
 
 ## Notifications
 Rows in the notification centre use the same status pills as the Dashboard, and open the unit or follow-up in the Site Workspace.

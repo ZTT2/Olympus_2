@@ -6,14 +6,16 @@
              xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1100"
              x:Class="Olympus_2.Views.DashboardView"
              x:DataType="viewmodel:DashboardViewModel">
 
     <!-- The Dashboard is for seeing (UI/UX wave 4): a header with one primary (Open Site Workspace), the compliance headline and
-         four tiles, the sites needing attention beside a read-only week strip, the due-state charts, then every chart as a card.
-         Every tile, row and mark opens what it counts in the Site Workspace or a cross-site list; nothing here edits. -->
+         four tiles, the sites needing attention beside a read-only week strip, the due-state charts, then every chart as a card
+         that opens full width (DSH-10). Every tile, row and mark opens what it counts in the Site Workspace, a cross-site list or
+         Boards; nothing here edits. Arrow keys move across the tiles and cards, Space opens a card's detail, Esc returns (DSH-19). -->
 
     <UserControl.Resources>
         <!-- One horizontal bar of a chart card: the name, the bar, the value in words (S5: never colour alone) -->
@@ -45,6 +47,18 @@
                 </StackPanel>
             </Button>
         </DataTemplate>
+
+        <!-- One row of a chart's table (DSH-11): the name and its value in words, with the same drill link as the mark -->
+        <DataTemplate x:Key="MarkTableRowTemplate" x:DataType="viewmodel:ChartMark">
+            <Button Classes="Ghost Mark" IsEnabled="{Binding CanOpen}" AutomationProperties.Name="{Binding AccessibleName}"
+                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMarkCommand}"
+                    CommandParameter="{Binding}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding ValueText}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -69,7 +83,7 @@
 
     <Grid>
     <Grid RowDefinitions="Auto,Auto,*">
-        <!-- S1 header: title, lead, scope chip (DSH-02); overflow with Reload (F5), exports and planning tools; one primary -->
+        <!-- S1 header: title, lead, scope chip (DSH-02); overflow with Reload (F5), Customise, exports and planning links; one primary -->
         <controls:PageHeader Grid.Row="0" Title="Dashboard" Lead="How your sites stand today"
                              PrimaryText="Open Site Workspace" PrimaryIcon="Hospital" PrimaryKey="OpenSiteWorkspace"
                              PrimaryCommand="{Binding OpenWorkspaceCommand}" RefreshCommand="{Binding RefreshCommand}">
@@ -79,14 +93,22 @@
                           ToolTip.Tip="Count every site, your own units (you are their Primary physicist), or one physicist's units" />
             </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
-                <controls:UpdatedNote State="{Binding Loading}" VerticalAlignment="Center" />
+                <Panel VerticalAlignment="Center">
+                    <!-- The last visit's numbers are on screen until this read lands (DSH-28) -->
+                    <TextBlock Classes="Caption" Text="{Binding SnapshotNote}"
+                               IsVisible="{Binding SnapshotNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <controls:UpdatedNote State="{Binding Loading}"
+                                          IsVisible="{Binding SnapshotNote, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                </Panel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
+                <MenuItem Header="{Binding CustomiseText}" Command="{Binding CustomiseCommand}"
+                          ToolTip.Tip="Hide, show and order the chart cards; kept for your account on this computer" />
                 <MenuItem Header="Export to Calendar (.ics)…" Command="{Binding ExportCalendarCommand}" />
                 <MenuItem Header="Billing Export…" Command="{Binding ExportBillingCommand}" IsVisible="{Binding CanExportBilling}" />
                 <MenuItem Header="Mileage Export…" Command="{Binding ExportMileageCommand}" IsVisible="{Binding CanExportBilling}" />
-                <MenuItem Header="Plan Week…" Command="{Binding PlanWeekCommand}" IsVisible="{Binding CanPlanWeek}"
-                          ToolTip.Tip="Suggest site visits for a week from the units due, then add them to the calendar" />
+                <MenuItem Header="Plan Week on Boards…" Command="{Binding PlanWeekCommand}" IsVisible="{Binding CanPlanWeek}"
+                          ToolTip.Tip="Opens Boards with Plan Week: site visits for a week from the units due" />
                 <MenuItem Header="Site Map…" Command="{Binding ShowSiteMapCommand}" IsVisible="{Binding CanShowSiteMap}" />
                 <MenuItem Header="Physicist Workload…" Command="{Binding ShowWorkloadCommand}" IsVisible="{Binding CanShowWorkload}"
                           ToolTip.Tip="Units and due dates per primary physicist, with Reassign" />
@@ -103,11 +125,11 @@
                                  Hint="Sites and their units are added in the Site Workspace; the Dashboard fills in from them."
                                  ActionText="Open Site Workspace" ActionCommand="{Binding OpenWorkspaceCommand}" />
 
-            <!-- Headline (DSH-03) and the four tiles (DSH-04, DSH-05): skeletons until known (DSH-29) -->
+            <!-- Headline (DSH-03) and the four tiles (DSH-04, DSH-05): skeletons until known (DSH-29), errors in place (DSH-30) -->
             <Grid ColumnDefinitions="*,4*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsFirstRun}">
                 <Button Grid.Column="0" Classes="Ghost AttentionTile" Command="{Binding OpenComplianceCommand}"
                         AutomationProperties.Name="Units up to date. Opens the overdue units."
-                        ToolTip.Tip="Opens the Equipment Manager list of overdue units">
+                        ToolTip.Tip="Opens the Equipment Manager list of overdue units (Enter)">
                     <Border Classes="TileFace" Width="{Binding $parent[Button].Bounds.Width}">
                         <controls:Skeleton IsActive="{Binding ShowsSkeleton}">
                             <StackPanel Spacing="{DynamicResource SpaceXs}">
@@ -120,29 +142,39 @@
                         </controls:Skeleton>
                     </Border>
                 </Button>
-                <ItemsControl Grid.Column="1" ItemsSource="{Binding TileRow}">
+                <ItemsControl x:Name="TileList" Grid.Column="1" ItemsSource="{Binding TileRow}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="viewmodel:DashboardTile">
-                            <Button Classes="Ghost AttentionTile"
-                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenTileCommand}"
-                                    CommandParameter="{Binding}"
-                                    ToolTip.Tip="{Binding AccessibleName}" AutomationProperties.Name="{Binding AccessibleName}">
-                                <Border Classes="TileFace" Width="{Binding $parent[Button].Bounds.Width}">
-                                    <controls:Skeleton IsActive="{Binding !IsKnown}">
-                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                                <TextBlock Classes="TileValue" Text="{Binding CountText}" VerticalAlignment="Center" />
-                                                <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Word}" VerticalAlignment="Center" />
+                            <Grid RowDefinitions="*,Auto">
+                                <Button Classes="Ghost AttentionTile"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenTileCommand}"
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="{Binding AccessibleName}" AutomationProperties.Name="{Binding AccessibleName}">
+                                    <Border Classes="TileFace" Width="{Binding $parent[Button].Bounds.Width}">
+                                        <controls:Skeleton IsActive="{Binding ShowsSkeleton}">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsKnown}">
+                                                    <TextBlock Classes="TileValue" Text="{Binding CountText}" VerticalAlignment="Center" />
+                                                    <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Word}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                                                <!-- 12-week trend (DSH-04, DSH-27): a plain polyline; the change is said in words below it -->
+                                                <controls:Sparkline Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding Trend}"
+                                                                    Tone="{Binding TrendTone}" IsVisible="{Binding HasTrend}" />
+                                                <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Delta}" IsVisible="{Binding HasDelta}" />
+                                                <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Hint}" />
                                             </StackPanel>
-                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Hint}" />
-                                        </StackPanel>
-                                    </controls:Skeleton>
-                                </Border>
-                            </Button>
+                                        </controls:Skeleton>
+                                    </Border>
+                                </Button>
+                                <Button Grid.Row="1" Classes="Link" HorizontalAlignment="Left" Content="Retry" IsVisible="{Binding HasError}"
+                                        AutomationProperties.Name="Retry the failed reads"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).Loading.RetryCommand}" />
+                            </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -158,10 +190,15 @@
                                 <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding SitesTitleCount}" />
                             </Grid>
                         </Border>
-                        <controls:Skeleton IsActive="{Binding ShowsSkeleton}" Rows="5" />
+                        <controls:Skeleton IsActive="{Binding ShowsSitesSkeleton}" Rows="5" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource SectionPadding}"
+                                    IsVisible="{Binding OverviewFailed}">
+                            <TextBlock Classes="Body" VerticalAlignment="Center" Text="Couldn't load the sites needing attention" />
+                            <Button Classes="Link" Content="Retry" Command="{Binding Loading.RetryCommand}" />
+                        </StackPanel>
                         <TextBlock Classes="Body" Margin="{DynamicResource SectionPadding}" IsVisible="{Binding IsAllClear}"
                                    Foreground="{DynamicResource SuccessForegroundColor}" Text="{Binding AllClearText}" />
-                        <ItemsControl ItemsSource="{Binding SiteRows}" Margin="{DynamicResource SectionPadding}">
+                        <ItemsControl x:Name="SiteList" ItemsSource="{Binding SiteRows}" Margin="{DynamicResource SectionPadding}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="viewmodel:SiteAttentionRow">
                                     <Button Classes="Ghost Mark" ToolTip.Tip="{Binding AccessibleName}" AutomationProperties.Name="{Binding AccessibleName}"
@@ -191,39 +228,53 @@
                 </Border>
 
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
-                    <!-- This week (DSH-14): read-only; a day opens Boards, where tasks are planned and edited -->
+                    <!-- This week (DSH-14): read-only; a day opens Boards on its week, a task opens in the Boards side sheet -->
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="PanelBar">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="This week" />
-                                    <Button Grid.Column="1" Classes="Link" Content="Open Boards" Command="{Binding OpenBoardsPageCommand}" />
+                                    <Button Grid.Column="1" Classes="Link" Content="Open Boards" Command="{Binding OpenBoardsPageCommand}"
+                                            IsVisible="{Binding CanOpenBoards}" />
                                 </Grid>
                             </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource SectionPadding}"
+                                        IsVisible="{Binding AgendaFailed}">
+                                <TextBlock Classes="Body" VerticalAlignment="Center" Text="Couldn't load this week's tasks" />
+                                <Button Classes="Link" Content="Retry" Command="{Binding Loading.RetryCommand}" />
+                            </StackPanel>
                             <ItemsControl ItemsSource="{Binding Agenda}" Margin="{DynamicResource SectionPadding}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="viewmodel:AgendaDay">
-                                        <Button Classes="Ghost Mark" AutomationProperties.Name="{Binding DayText}"
-                                                ToolTip.Tip="Open Boards to plan or edit this day's tasks"
-                                                Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenAgendaDayCommand}"
-                                                CommandParameter="{Binding}">
-                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                                <TextBlock Classes="FieldLabel" Classes.Today="{Binding IsToday}"
-                                                           Width="{DynamicResource DashboardDayLabelWidth}" Text="{Binding DayText}" />
-                                                <StackPanel Grid.Column="1" Spacing="0">
-                                                    <TextBlock Classes="Caption" Text="{Binding CountText}" />
-                                                    <ItemsControl ItemsSource="{Binding FirstTasks}">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="sys:String">
-                                                                <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding}" />
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                    <TextBlock Classes="Caption" Text="{Binding MoreText}"
-                                                               IsVisible="{Binding MoreText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <Button Classes="Ghost Mark" VerticalAlignment="Top" AutomationProperties.Name="{Binding DayText}"
+                                                    ToolTip.Tip="Open Boards on this week, to plan or edit its tasks"
+                                                    IsEnabled="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).CanOpenBoards}"
+                                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenAgendaDayCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Width="{DynamicResource DashboardDayLabelWidth}">
+                                                    <TextBlock Classes="FieldLabel" Classes.Today="{Binding IsToday}" Text="{Binding DayText}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding CountText}" />
                                                 </StackPanel>
-                                            </Grid>
-                                        </Button>
+                                            </Button>
+                                            <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                                <ItemsControl ItemsSource="{Binding FirstTasks}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="viewmodel:AgendaTask">
+                                                            <Button Classes="Link" HorizontalAlignment="Left" ToolTip.Tip="{Binding AccessibleName}"
+                                                                    AutomationProperties.Name="{Binding AccessibleName}"
+                                                                    IsEnabled="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).CanOpenBoards}"
+                                                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenAgendaTaskCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Classes="Caption" Text="{Binding MoreText}"
+                                                           IsVisible="{Binding MoreText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -304,7 +355,7 @@
                                                 CommandParameter="{Binding}">
                                             <Button.ContextMenu>
                                                 <ContextMenu>
-                                                    <MenuItem Header="Schedule" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).RunWorkActionCommand}"
+                                                    <MenuItem Header="Schedule" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ScheduleClientRequestCommand}"
                                                               CommandParameter="{Binding}" />
                                                     <MenuItem Header="Decline…" Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).DeclineClientRequestCommand}"
                                                               CommandParameter="{Binding}" />
@@ -326,7 +377,7 @@
                 </StackPanel>
             </Grid>
 
-            <!-- The due-state charts (DSH-12, DSH-16, DSH-13): a bar opens its list, a physicist sets the scope, a week opens Boards -->
+            <!-- The due-state charts (DSH-12, DSH-16, DSH-13): a bar opens its list, a physicist sets the scope, a week opens Boards on it -->
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsFirstRun}">
                 <Border Grid.Column="0" Classes="Panel Card">
                     <StackPanel>
@@ -346,7 +397,7 @@
                     <StackPanel>
                         <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Due in the next 12 weeks" /></Border>
                         <TextBlock Classes="Caption" Margin="{DynamicResource SectionPadding}" TextWrapping="Wrap"
-                                   Text="Units falling due each week, by modality; a week opens Boards to plan it" />
+                                   Text="Units falling due each week, by modality; a week opens Boards on that week to plan it" />
                         <ItemsControl ItemsSource="{Binding HorizonMarks}" ItemTemplate="{StaticResource MarkColumnTemplate}" Margin="{DynamicResource SectionPadding}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
@@ -356,9 +407,45 @@
                 </Border>
             </Grid>
 
-            <!-- Every other chart as a small multiple (DSH-08, DSH-09, DSH-11), three to a row -->
-            <TextBlock Classes="SectionLabel" Text="More charts" IsVisible="{Binding !IsFirstRun}" />
-            <ItemsControl ItemsSource="{Binding ChartCards}" IsVisible="{Binding !IsFirstRun}">
+            <!-- Every other chart as a small multiple (DSH-08, DSH-09, DSH-11), three to a row; Customise hides and orders them (DSH-24) -->
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowsChartGrid}">
+                <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="More charts" />
+                <Button Grid.Column="1" Classes="Link" Content="Done Customising" IsVisible="{Binding IsCustomising}"
+                        Command="{Binding CustomiseCommand}" ToolTip.Tip="Leave Customise (Esc)" />
+            </Grid>
+            <Border Classes="Panel" IsVisible="{Binding IsCustomising}">
+                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap"
+                               Text="Move a card up or down, or hide it. Hidden cards are not computed. Kept for your account on this computer." />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHiddenCards}">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Hidden:" />
+                        <ItemsControl ItemsSource="{Binding HiddenCards}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="sys:String">
+                                    <Button Classes="Secondary" Margin="{DynamicResource DashboardThumbnailMargin}" ToolTip.Tip="Show this card again"
+                                            Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ShowCardCommand}"
+                                            CommandParameter="{Binding}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <LucideIcon Kind="Eye" />
+                                            <TextBlock Text="{Binding}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <Button Classes="Link" HorizontalAlignment="Left" Content="Reset to the default cards" Command="{Binding ResetLayoutCommand}" />
+                </StackPanel>
+            </Border>
+            <controls:Skeleton IsActive="{Binding ShowsChartsSkeleton}" Rows="4" />
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ChartsFailed}">
+                <TextBlock Classes="Body" VerticalAlignment="Center" Text="Couldn't load the charts" />
+                <Button Classes="Link" Content="Retry" Command="{Binding Loading.RetryCommand}" />
+            </StackPanel>
+            <ItemsControl x:Name="ChartGrid" ItemsSource="{Binding ChartCards}" IsVisible="{Binding ShowsChartGrid}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Columns="3" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
@@ -366,7 +453,35 @@
                     <DataTemplate x:DataType="viewmodel:ChartCard">
                         <Border Classes="Panel Card">
                             <StackPanel>
-                                <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" /></Border>
+                                <Border Classes="PanelBar">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <!-- The title opens the chart full width (Enter or Space; DSH-10) -->
+                                        <Button Classes="Ghost Mark" ToolTip.Tip="Open full width with a time range and a table (Space)"
+                                                AutomationProperties.Name="{Binding Title, StringFormat='{}{0}. Opens the chart full width.'}"
+                                                Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenDetailCommand}"
+                                                CommandParameter="{Binding}">
+                                            <TextBlock Classes="PanelTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                        </Button>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                                    IsVisible="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).IsCustomising}">
+                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Move up" AutomationProperties.Name="Move up"
+                                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).MoveCardUpCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <LucideIcon Kind="ArrowUp" />
+                                            </Button>
+                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Move down" AutomationProperties.Name="Move down"
+                                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).MoveCardDownCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <LucideIcon Kind="ArrowDown" />
+                                            </Button>
+                                            <Button Classes="Ghost IconButton" ToolTip.Tip="Hide this card" AutomationProperties.Name="Hide this card"
+                                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).HideCardCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <LucideIcon Kind="EyeOff" />
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
                                 <TextBlock Classes="Caption" Margin="{DynamicResource SectionPadding}" TextWrapping="Wrap" Text="{Binding Takeaway}" />
                                 <TextBlock Classes="Caption" Margin="{DynamicResource SectionPadding}" IsVisible="{Binding !HasData}" Text="{Binding EmptyText}" />
                                 <ItemsControl ItemsSource="{Binding Marks}" ItemTemplate="{StaticResource MarkRowTemplate}" Margin="{DynamicResource SectionPadding}"
@@ -382,10 +497,74 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- A chart full width (DSH-10, DSH-11, DSH-27): time range, the period before, Chart / Table; Esc returns to the grid -->
+            <Border x:Name="ChartDetail" Classes="Panel" IsVisible="{Binding IsDetailOpen}">
+                <StackPanel>
+                    <Border Classes="PanelBar">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Button Classes="Ghost" Command="{Binding CloseDetailCommand}" ToolTip.Tip="Back to the charts (Esc)"
+                                    AutomationProperties.Name="Back to the charts">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                    <LucideIcon Kind="ChevronLeft" />
+                                    <TextBlock Text="Charts" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Grid.Column="1" Classes="PanelTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding DetailCard.Title, FallbackValue=''}" />
+                            <Border Grid.Column="2" Classes="Segmented" AutomationProperties.Name="Time range" IsVisible="{Binding DetailHasRanges}">
+                                <StackPanel>
+                                    <RadioButton Classes="Segment" GroupName="DashboardRange" IsChecked="{Binding IsThreeMonths}" Content="3 months" />
+                                    <RadioButton Classes="Segment" GroupName="DashboardRange" IsChecked="{Binding IsSixMonths}" Content="6 months" />
+                                    <RadioButton Classes="Segment" GroupName="DashboardRange" IsChecked="{Binding IsTwelveMonths}" Content="12 months" />
+                                    <RadioButton Classes="Segment" GroupName="DashboardRange" IsChecked="{Binding IsYearToDate}" Content="Year to date" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="3" Classes="Segmented ViewSwitch" AutomationProperties.Name="View">
+                                <StackPanel>
+                                    <RadioButton Classes="Segment" GroupName="DashboardDetailView" IsChecked="{Binding DetailAsChart}" Content="Chart" />
+                                    <RadioButton Classes="Segment" GroupName="DashboardDetailView" IsChecked="{Binding DetailAsTable}" Content="Table"
+                                                 ToolTip.Tip="The same numbers as a table, with the same links" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <TextBlock Classes="Caption" Margin="{DynamicResource SectionPadding}" TextWrapping="Wrap"
+                               Text="{Binding DetailCard.Takeaway, FallbackValue=''}" />
+                    <TextBlock Classes="Body" Margin="{DynamicResource SectionPadding}" TextWrapping="Wrap" Text="{Binding DetailComparison}"
+                               IsVisible="{Binding DetailComparison, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Panel Height="{DynamicResource DashboardDetailChartHeight}" Margin="{DynamicResource SectionPadding}" IsVisible="{Binding DetailAsChart}">
+                        <Panel DataContext="{Binding DetailChart}" x:DataType="viewmodel:ChartCarousel">
+                            <Grid RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsPie}">
+                                <lvc:PieChart Grid.Row="0" Series="{Binding Series}" />
+                                <ItemsControl Grid.Row="1" HorizontalAlignment="Center" ItemsSource="{Binding Legend}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="viewmodel:ChartSlice">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                                                <Border Width="{DynamicResource BadgeIconSize}" Height="{DynamicResource BadgeIconSize}"
+                                                        CornerRadius="{DynamicResource SmCornerRadius}" Background="{Binding Brush}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Name}" />
+                                                <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                            <lvc:CartesianChart IsVisible="{Binding IsAxes}" Series="{Binding Series}" XAxes="{Binding XAxes}" YAxes="{Binding YAxes}" />
+                            <controls:EmptyState IsVisible="{Binding !HasData}" Icon="ChartColumn" Title="{Binding EmptyText}" />
+                        </Panel>
+                    </Panel>
+                    <ItemsControl ItemsSource="{Binding DetailMarks}" ItemTemplate="{StaticResource MarkTableRowTemplate}"
+                                  Margin="{DynamicResource SectionPadding}" IsVisible="{Binding DetailAsTable}" />
+                </StackPanel>
+            </Border>
         </StackPanel>
         </ScrollViewer>
     </Grid>
-    <!-- Overlay hosts for the planning and export dialogs and toasts -->
+    <!-- Overlay hosts for the export, Site Map and Workload dialogs and toasts -->
     <shadUi:DialogHost Manager="{Binding Dialog}" />
     <shadUi:ToastHost Manager="{Binding Toast}" />
     </Grid>

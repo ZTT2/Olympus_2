@@ -40,7 +40,7 @@ public class PlanWeekAndWorkloadTests
                 var ct = AddUnit(site, "SN-CT", Modalities.CT, admin.Username!.ToUpperInvariant());
                 AddUnit(site, "SN-OTHER", Modalities.MRI, "Someone Else");                    // not this physicist's
 
-                var plan = new WeekPlanViewModel(new DialogManager(), DashboardViewModel.ReadWeekPlanInput(admin, DateTime.Today));
+                var plan = new WeekPlanViewModel(new DialogManager(), WeekPlanInput.Read(admin, DateTime.Today));
                 var row = Assert.Single(plan.Sites);
                 Assert.Equal(site.SiteID, row.Site.SiteId);
                 Assert.Equal(2, row.Site.Units.Count);
@@ -62,7 +62,7 @@ public class PlanWeekAndWorkloadTests
                 Assert.Contains(CalendarTaskRepository.GetTasksForDay(row.Days[2].Value!.Value, admin), t => t.Name == "Site visit: Test Hospital" && t.SiteId == site.SiteID);
 
                 // Planned units are on the calendar now: a new plan leaves them out.
-                Assert.Empty(new WeekPlanViewModel(new DialogManager(), DashboardViewModel.ReadWeekPlanInput(admin, DateTime.Today)).Sites);
+                Assert.Empty(new WeekPlanViewModel(new DialogManager(), WeekPlanInput.Read(admin, DateTime.Today)).Sites);
             }
             finally
             {
@@ -87,7 +87,7 @@ public class PlanWeekAndWorkloadTests
                 db.AddSiteAndUnit("Second Clinic", "SN-2");
                 SetOwner(EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-2"), "pat");
 
-                var input = DashboardViewModel.ReadWeekPlanInput(admin, DateTime.Today);
+                var input = WeekPlanInput.Read(admin, DateTime.Today);
                 Assert.Equal(new[] { admin.UserId, pat.UserId }, input.Physicists.Select(p => p.UserId));
                 var plan = new WeekPlanViewModel(new DialogManager(), input);
                 Assert.True(plan.CanChoosePhysicist);
@@ -107,7 +107,7 @@ public class PlanWeekAndWorkloadTests
                 Assert.Equal(plan.Sites[0].Site.Units[0].Unit.id, task.UnitId);
 
                 // A physicist plans only for themselves.
-                var own = DashboardViewModel.ReadWeekPlanInput(pat, DateTime.Today);
+                var own = WeekPlanInput.Read(pat, DateTime.Today);
                 Assert.Equal(pat.UserId, Assert.Single(own.Physicists).UserId);
                 Assert.False(new WeekPlanViewModel(new DialogManager(), own).CanChoosePhysicist);
             }

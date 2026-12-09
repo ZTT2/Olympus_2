@@ -216,7 +216,6 @@ public partial class HomeViewModel : PageViewModel
         if (!CanOpenPhysicistApplications) return;
         Open<DashboardViewModel>(ApplicationPageNames.Dashboard, "Dashboard", dashboard =>
         {
-            dashboard.OpenBoards = GoToBoards;   // the week strip and the due horizon open Boards
             dashboard.OpenSiteWorkspace = GoToSiteWorkspace;   // the header's primary (Ctrl+Shift+W)
             dashboard.OpenRequested -= OpenDashboardDestination;
             dashboard.OpenRequested += OpenDashboardDestination;
@@ -645,8 +644,9 @@ public partial class HomeViewModel : PageViewModel
                 OpenEquipmentManager(page => WhenShown(() => page.AddNewSiteCommand.Execute(null)));
                 break;
             case SearchActionKind.NewTask:
-                GoToDashboard();
-                if (CurrentView is DashboardViewModel dashboard) WhenShown(() => dashboard.AddTaskCommand.Execute(null));
+                // Tasks are added and edited on Boards (DSH-14); the Dashboard only shows them.
+                if (!CanOpenPhysicistApplications) return;
+                Open<Boards.BoardsViewModel>(ApplicationPageNames.Boards, "Boards", boards => WhenShown(() => boards.AddTaskCommand.Execute(null)));
                 break;
             case SearchActionKind.SignOut:
                 SignOut?.Invoke();
