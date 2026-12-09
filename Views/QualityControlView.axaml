@@ -39,10 +39,17 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style Selector="Border.QcStat.Due LucideIcon">
+        <!-- DQC-08: due is information (blue), missed is a warning (amber), out of limit is bad (red) -->
+        <Style Selector="Border.QcStat.Info LucideIcon">
+            <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+        </Style>
+        <Style Selector="Border.QcStat.Info TextBlock.QcCount">
+            <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+        </Style>
+        <Style Selector="Border.QcStat.Warn LucideIcon">
             <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
         </Style>
-        <Style Selector="Border.QcStat.Due TextBlock.QcCount">
+        <Style Selector="Border.QcStat.Warn TextBlock.QcCount">
             <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
         </Style>
         <Style Selector="Border.QcStat.Bad LucideIcon">
@@ -202,16 +209,16 @@
                 </views:SiteBand.Switcher>
                 <views:SiteBand.Summary>
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" ToolTip.Tip="{Binding SiteSummary}">
-                        <Border Classes="QcStat Due" ToolTip.Tip="Daily checks due today and weekly checks due this week">
+                        <Border Classes="QcStat Info" ToolTip.Tip="Daily checks due today and weekly checks due this week">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <LucideIcon Kind="Clock" />
                                 <TextBlock x:Name="DueTotal" Classes="QcCount" Text="{Binding SiteDue}" />
                                 <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Due" />
                             </StackPanel>
                         </Border>
-                        <Border Classes="QcStat Bad" ToolTip.Tip="Daily checks missed on their last working day and weekly checks missed last week">
+                        <Border Classes="QcStat Warn" ToolTip.Tip="Daily checks missed on their last working day and weekly checks missed last week">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <LucideIcon Kind="CircleX" />
+                                <LucideIcon Kind="CircleAlert" />
                                 <TextBlock x:Name="MissedTotal" Classes="QcCount" Text="{Binding SiteMissed}" />
                                 <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Missed" />
                             </StackPanel>
@@ -220,7 +227,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <LucideIcon Kind="TriangleAlert" />
                                 <TextBlock x:Name="FailedTotal" Classes="QcCount" Text="{Binding SiteFailed}" />
-                                <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="Out of limit" />
+                                <TextBlock Classes="Secondary" VerticalAlignment="Center" Text="{Binding Words.OutOfLimit}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -269,9 +276,9 @@
                                             <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                 <TextBlock Classes="QcRoom Warn" HorizontalAlignment="Center" Text="{Binding UnitsWithoutChecklist}" />
                                                 <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                                                           Text="units with no checklist" />
+                                                           Text="{Binding Words.CoverageLabel}" />
                                                 <TextBlock Classes="Hint" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                                                           Text="Open a room to add its standard checks" />
+                                                           Text="{Binding Words.CoverageHint}" />
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
@@ -419,7 +426,7 @@
                     </StackPanel.IsVisible>
                     <LucideIcon Kind="Building" />
                     <TextBlock Text="No units at this site" />
-                    <TextBlock Classes="Hint" Text="Add the site's units in the Equipment Manager to record their QC." />
+                    <TextBlock Classes="Hint" Text="{Binding Words.NoUnitsHint}" />
                 </StackPanel>
 
                 <!-- Floor plan: one group per modality, the rooms in rows (the shared RoomFloorPlan) -->

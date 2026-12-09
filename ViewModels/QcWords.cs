@@ -16,19 +16,27 @@ public sealed record QcWords(
     string Health,
     string NoChecklist,
     string NoUnitsHint,
-    string NoChecksHint)
+    string NoChecksHint,
+    string NoChecklistTitle,
+    string CoverageLabel,
+    string CoverageHint,
+    string NoChecklistLine)
 {
     /// <summary>The physicist's words.</summary>
     public static readonly QcWords Staff = new(
         "Out of limit", "Recorded (not judged)", "Model families", "Health", "No checklist",
         "Add the site's units in the Equipment Manager to record their QC.",
-        "Add checks one by one, or start from the standard checks for its modality.");
+        "Add checks one by one, or start from the standard checks for its modality.",
+        "This unit has no QC checklist yet", "units with no checklist", "Open a room to add its standard checks",
+        "No checks set up yet. Open the unit to set up its checks.");
 
     /// <summary>The site technologist's words (the Daily QC page's).</summary>
     public static readonly QcWords Technologist = new(
         DailyQcWords.Outside, "Logged (no range)", "Similar units", "On-time rate", "No checks set up yet",
         "Your medical physicist sets up the units and checks.",
-        "Your medical physicist sets up the checks. Ask them to set up daily QC for this unit.");
+        "Your medical physicist sets up the checks. Ask them to set up daily QC for this unit.",
+        "No checks set up yet", "units with no checks set up yet", "Your medical physicist sets up the checks.",
+        "No checks set up yet. Open the unit to ask your medical physicist to set them up.");
 
     /// <summary>The words for the signed-in account.</summary>
     public static QcWords For(bool technologist) => technologist ? Technologist : Staff;

@@ -48,6 +48,12 @@ public sealed class QcUnitRow : ObservableObject
     /// <summary>The unit in one line, as over the QC page's detail: "GE Revolution · CT · Room 5 · S/N 123".</summary>
     public string Line => string.Join(" · ", new[] { Label, Detail }.Where(x => x.Length > 0));
 
+    /// <summary>The unit's pill tone (S5, DQC-08): out of limit bad, missed warn, due info, up to date ok.</summary>
+    public string StatusTone => Failed > 0 ? Olympus_2.Controls.StatusBadgeCell.Bad
+        : Missed > 0 ? Olympus_2.Controls.StatusBadgeCell.Warn
+        : Due > 0 ? Olympus_2.Controls.StatusBadgeCell.Info
+        : Olympus_2.Controls.StatusBadgeCell.Ok;
+
     public bool NeedsAttention => Missed > 0 || Failed > 0;
     public bool IsUpToDate => Due == 0 && !NeedsAttention;
     public bool IsDueOnly => Due > 0 && !NeedsAttention;

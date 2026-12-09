@@ -111,11 +111,9 @@
                         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Status" />
                             <Panel Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left">
-                                <controls:StatusBadge Kind="Pass" IsVisible="{Binding SelectedCheck.IsDoneInLimit, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
-                                <controls:StatusBadge Kind="Fail" Icon="TriangleAlert" IsVisible="{Binding SelectedCheck.IsDoneOutOfLimit, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
-                                <controls:StatusBadge Kind="Fail" IsVisible="{Binding SelectedCheck.IsMissed, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
-                                <controls:StatusBadge Kind="Pending" IsVisible="{Binding SelectedCheck.IsDue, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
-                                <controls:StatusBadge Kind="Neutral" Icon="CalendarOff" IsVisible="{Binding SelectedCheck.IsNotDue, FallbackValue=False}" Text="{Binding SelectedCheck.StateText}" />
+                                <!-- DQC-08: one pill, toned Due info, Missed warn, out of limit bad, done ok -->
+                                <controls:StatusPill x:Name="CheckStatusPill" Tone="{Binding SelectedCheck.StatusTone, FallbackValue=Neutral}" Text="{Binding SelectedCheck.StateText}"
+                                                     IsVisible="{Binding SelectedCheck, Converter={x:Static ObjectConverters.IsNotNull}}" />
                             </Panel>
                             <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Frequency" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedCheck.FrequencyText}" />
@@ -203,7 +201,7 @@
                                             <!-- A site technologist's record (D305): its review state; staff Mark Reviewed or Reject it -->
                                             <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
                                                         IsVisible="{Binding HasReview}">
-                                                <controls:StatusBadge Kind="Neutral" Icon="UserCheck" VerticalAlignment="Center" Text="{Binding ReviewText}"
+                                                <controls:StatusPill x:Name="ReviewPill" Tone="{Binding ReviewTone}" Icon="UserCheck" VerticalAlignment="Center" Text="{Binding ReviewText}"
                                                                       ToolTip.Tip="Entered by a site technologist" />
                                                 <Button Classes="Ghost" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN" IsVisible="{Binding CanReview}"
                                                         ToolTip.Tip="Accept the technologist's value" Command="{Binding MarkReviewedCommand}">

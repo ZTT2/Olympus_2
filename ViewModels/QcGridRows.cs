@@ -62,6 +62,15 @@ public sealed partial class QcGridRow : ObservableObject
     /// <summary>Today is not one of the daily check's working days (the neutral "Not due today" chip).</summary>
     public bool IsNotDue => Item.State == QcDueState.NotDue;
 
+    /// <summary>The row's pill tone (S5, DQC-08): Due info, Missed warn, out of limit bad, done ok, not due neutral.</summary>
+    public string StatusTone => Item.State switch
+    {
+        QcDueState.Done => IsOutOfLimit ? Olympus_2.Controls.StatusBadgeCell.Bad : Olympus_2.Controls.StatusBadgeCell.Ok,
+        QcDueState.Missed => Olympus_2.Controls.StatusBadgeCell.Warn,
+        QcDueState.Due => Olympus_2.Controls.StatusBadgeCell.Info,
+        _ => Olympus_2.Controls.StatusBadgeCell.Neutral
+    };
+
     /// <summary>This row's check is the page's selected check.</summary>
     [ObservableProperty] private bool _isSelected;
 
@@ -121,7 +130,13 @@ public sealed partial class QcGridUnit
     /// <summary>The "no checklist yet" line under the bar (all-units view only).</summary>
     public bool ShowsNoChecklistLine => ShowsBar && HasNoChecklist;
 
-    public string StatusText => HasNoChecklist ? "No checklist" : Unit.StatusText;
+    /// <summary>The page's words (DQC-05): "No checklist" for staff, "No checks set up yet" for a technologist.</summary>
+    public QcWords Words { get; init; } = QcWords.Staff;
+
+    public string StatusText => HasNoChecklist && !Unit.NeedsAttention ? Words.NoChecklist : Unit.StatusText;
+
+    /// <summary>The bar's pill tone (DQC-08): the unit's tone, neutral without a checklist.</summary>
+    public string StatusTone => HasNoChecklist && !Unit.NeedsAttention ? Olympus_2.Controls.StatusBadgeCell.Neutral : Unit.StatusTone;
     public bool IsUpToDate => !HasNoChecklist && Unit.IsUpToDate;
     public bool NeedsAttention => Unit.NeedsAttention;
     public bool IsDueOnly => Unit.IsDueOnly;

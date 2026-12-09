@@ -186,6 +186,12 @@ public sealed class QcDayStrip : QcCanvas
             // The mark sits in the cell's first day column (a weekly cell's date and value follow it).
             var box = new Rect(x + (w - s) / 2, (h - s) / 2, s, s);
             QcMarks.Draw(context, box, cell.Mark, p);
+            // DQC-06: a record waiting for the physicist's review carries a small dot at the top-right corner.
+            if (cell.Record?.IsAwaitingReview == true)
+            {
+                var r = Math.Max(2, s * 0.18);
+                context.DrawEllipse(p.Accent, new Pen(p.Card, 1), new Point(box.Right, box.Top), r, r);
+            }
             if (cell.Caption is { } caption && cell.Mark != QcMark.Future)
             {
                 var text = Text(caption, p.Small, cell.HasRecord ? p.Lead : p.Muted);
