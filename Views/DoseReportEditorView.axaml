@@ -8,19 +8,19 @@
              xmlns:sys="using:System"
              mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="820"
              x:Class="Olympus_2.Views.DoseReportEditorView"
-             x:DataType="vm:DoseReportEditorViewModel"
-             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
-             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <!-- Sized to the area it is shown over in the code-behind (wider and taller than a standard dialog, so the worksheet
-         and its Result fit without scrolling); DialogWidthEditor and DialogBodyMaxHeight hold until that area is known. -->
-    <shadUi:Card x:Name="Frame" Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <shadUi:Card.Header>
-            <controls:DialogHeader Title="{Binding DialogTitle}"
-                                   Lead="The dose is worked out as you type, and the working is saved with the report."
-                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
-        </shadUi:Card.Header>
-
-        <ScrollViewer x:Name="Body" Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+             x:DataType="vm:DoseReportEditorViewModel">
+    <!-- The editor frame (FND-08, standards S11): Back to Dosimetry, the title and state pill, the save-state line and Save
+         Report. Sized to the area it is shown over in the code-behind (less EditorWindowMargin each side, up to
+         DialogWidthEditorWide wide), so the worksheet and its Result fit without scrolling; the body still scrolls on a small window. -->
+    <controls:EditorFrame x:Name="Frame" Width="{DynamicResource DialogWidthEditor}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          BackText="{Binding BackText}" BackCommand="{Binding CancelCommand}"
+                          Title="{Binding EditorTitle}" StateText="{Binding StateText}" StateTone="{Binding StateTone}"
+                          IsDirty="{Binding IsDirty}" CleanText="{Binding CleanText}" Message="{Binding ValidationMessage}"
+                          PrimaryText="Save Report" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}">
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+        <TextBlock Grid.Row="0" Classes="Caption" TextWrapping="Wrap"
+                   Text="The dose is worked out as you type, and the working is saved with the report. * Required" />
+        <ScrollViewer x:Name="Body" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <Grid ColumnDefinitions="5*,5*,4*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Patient, exam and units -->
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
@@ -194,10 +194,6 @@
                 </Border>
             </Grid>
         </ScrollViewer>
-
-        <shadUi:Card.Footer>
-            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
-                                   PrimaryText="Save Report" PrimaryIcon="Save" PrimaryCommand="{Binding SaveCommand}" />
-        </shadUi:Card.Footer>
-    </shadUi:Card>
+        </Grid>
+    </controls:EditorFrame>
 </UserControl>

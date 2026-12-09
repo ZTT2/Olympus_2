@@ -12,7 +12,7 @@ using Olympus_2.Views;
 
 namespace Olympus_2.Tests.Views;
 
-/// <summary>The dose report editor (D290): sized to the area it is shown over, and its Units used dropdown opens by click and keyboard.</summary>
+/// <summary>The dose report editor (D290): its editor frame (FND-08) sized to the area it is shown over, and its Units used dropdown opens by click and keyboard.</summary>
 public class DoseReportEditorViewTests
 {
     private static (Window Window, DoseReportEditorView View) Show(double width, double height)
@@ -31,14 +31,14 @@ public class DoseReportEditorViewTests
     private static FlyoutBase UnitsFlyout(DoseReportEditorView view) => FlyoutBase.GetAttachedFlyout(view.FindControl<TextBox>("UnitsBox")!)!;
 
     [AvaloniaFact]
-    public void The_dialog_takes_the_area_less_the_margins_up_to_the_wide_editor_width()
+    public void The_editor_frame_takes_the_area_less_the_margins_up_to_the_wide_editor_width()
     {
         var (window, view) = Show(1600, 1200);
         try
         {
             var frame = view.FindControl<Control>("Frame")!;
             Assert.Equal(1600 - 2 * 40, frame.Width);
-            Assert.True(view.FindControl<ScrollViewer>("Body")!.MaxHeight > 640, "the body grows past the standard dialog body height");
+            Assert.Equal(1200 - 2 * 40, frame.Height);
         }
         finally { window.Close(); }
 

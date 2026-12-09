@@ -26,6 +26,8 @@
                 <ResourceInclude Source="avares://Olympus_2/Controls/FilterBar.axaml" />
                 <!-- Feedback kit control themes (FND-05, standard S7): Banner, Skeleton, EmptyState -->
                 <ResourceInclude Source="avares://Olympus_2/Controls/Feedback.axaml" />
+                <!-- EditorFrame control theme (Controls/EditorFrame.cs): the frame round a large editor, standards S11 (FND-08) -->
+                <ResourceInclude Source="avares://Olympus_2/Controls/EditorFrame.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

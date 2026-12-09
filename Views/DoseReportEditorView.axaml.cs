@@ -12,15 +12,15 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Views;
 
 /// <summary>
-/// The dose report editor. It is bigger than a standard dialog: it takes the width and height of the area it is shown
-/// over (less EditorWindowMargin each side, up to DialogWidthEditorWide wide), in three columns: patient and exam, the
+/// The dose report editor, in the editor frame (FND-08: Back, title and state pill, save-state line, Save Report). It takes the
+/// width and height of the area it is shown over (less EditorWindowMargin each side, up to DialogWidthEditorWide wide), in three columns: patient and exam, the
 /// worksheet, and the Result, which so stays in view as values are typed. Its body still scrolls on a small window.
 /// "Units used" is a dropdown (grouped by modality group, with search) whose ticked units show as chips (D290).
 /// </summary>
 public partial class DoseReportEditorView : UserControl
 {
-    /// <summary>The header and footer's height, used until the dialog has been laid out once.</summary>
-    private const double DefaultChrome = 200;
+    /// <summary>The frame's least height on a small window (the body scrolls inside it).</summary>
+    private const double FrameMinHeight = 480;
 
     private Control? _area;
 
@@ -68,14 +68,12 @@ public partial class DoseReportEditorView : UserControl
         // The page's dialog host (it covers the page area), as the Testing dialog does; without one (a test window) the window.
         _area = this.FindAncestorOfType<ShadUI.DialogHost>() ?? (Control?)TopLevel.GetTopLevel(this);
         if (_area is not null) _area.PropertyChanged += OnAreaPropertyChanged;
-        Frame.SizeChanged += OnFrameSizeChanged;
         Fit();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (_area is not null) _area.PropertyChanged -= OnAreaPropertyChanged;
-        Frame.SizeChanged -= OnFrameSizeChanged;
         _area = null;
         base.OnDetachedFromVisualTree(e);
     }
@@ -85,9 +83,7 @@ public partial class DoseReportEditorView : UserControl
         if (e.Property == BoundsProperty) Fit();
     }
 
-    private void OnFrameSizeChanged(object? sender, SizeChangedEventArgs e) => Fit();
-
-    /// <summary>Widens the dialog and lets its body grow to the area's height (less the header, footer and margins).</summary>
+    /// <summary>Sizes the editor frame to the area, less the margins (width up to DialogWidthEditorWide); the body scrolls inside it.</summary>
     private void Fit()
     {
         if (_area is null) return;
@@ -96,10 +92,8 @@ public partial class DoseReportEditorView : UserControl
         var margin = Resource("EditorWindowMargin", 40);
         var width = Math.Max(640, Math.Min(Resource("DialogWidthEditorWide", 1640), size.Width - 2 * margin));
         if (Math.Abs(Frame.Width - width) > 1) Frame.Width = width;
-
-        var chrome = Frame.Bounds.Height > 0 && Body.Bounds.Height > 0 ? Frame.Bounds.Height - Body.Bounds.Height : DefaultChrome;
-        var body = Math.Max(320, size.Height - 2 * margin - chrome);
-        if (Math.Abs(Body.MaxHeight - body) > 1) Body.MaxHeight = body;
+        var height = Math.Max(FrameMinHeight, size.Height - 2 * margin);
+        if (double.IsNaN(Frame.Height) || Math.Abs(Frame.Height - height) > 1) Frame.Height = height;
     }
 
     private double Resource(string key, double fallback) =>

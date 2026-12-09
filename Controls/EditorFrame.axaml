@@ -1,0 +1,97 @@
+<!-- Theme for Controls/EditorFrame.cs (standards S11): the one frame around a large editor. One header above the editor:
+     on the left Back with the path (PART_BackButton), the title with the state pill (PART_StatePill), and the save-state
+     line (PART_SaveState, or PART_Message in the ErrorText style); on the right the secondary buttons, the ⋯ menu
+     (PART_MenuButton, filled from MenuItems in code) and the one Primary button. While unsaved changes are being left the
+     right side asks "Discard your unsaved changes?" instead (PART_DiscardBar). The editor itself is the content, below the
+     header, with no scroll viewer of its own: the editor keeps its own surface, toolbars and scrolling (the report
+     designer's page canvas). Padding (PanelPadding by default; 0 for an editor that runs to the edges) goes round it.
+     Built from the shared surface classes (Panel, PanelHeader) and tokens only. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Olympus_2.Controls">
+
+    <ControlTheme x:Key="{x:Type controls:EditorFrame}" TargetType="controls:EditorFrame">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:EditorFrame">
+                <Border Name="PART_Surface" Classes="Panel">
+                    <Grid RowDefinitions="Auto,*">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <Button Name="PART_BackButton" Classes="Link" HorizontalAlignment="Left"
+                                            Command="{Binding RequestBackCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                            ToolTip.Tip="{TemplateBinding BackTip}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="ArrowLeft" />
+                                            <TextBlock Text="{TemplateBinding BackText}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Name="PART_Title" Classes="PageTitle" VerticalAlignment="Center"
+                                                   Text="{TemplateBinding Title}" ToolTip.Tip="{TemplateBinding Title}" />
+                                        <controls:StatusPill Name="PART_StatePill" VerticalAlignment="Center"
+                                                             Text="{TemplateBinding StateText}" Tone="{TemplateBinding StateTone}"
+                                                             IsVisible="{TemplateBinding StateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <Panel>
+                                        <TextBlock Name="PART_SaveState" Classes="Caption" TextWrapping="Wrap"
+                                                   Text="{TemplateBinding SaveStateText}"
+                                                   IsVisible="{TemplateBinding Message, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                                        <TextBlock Name="PART_Message" Classes="ErrorText" TextWrapping="Wrap"
+                                                   Text="{TemplateBinding Message}"
+                                                   IsVisible="{TemplateBinding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </Panel>
+                                </StackPanel>
+
+                                <Panel Grid.Column="1" VerticalAlignment="Center">
+                                    <StackPanel Name="PART_Actions" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                                IsVisible="{Binding !IsConfirmingDiscard, RelativeSource={RelativeSource TemplatedParent}}">
+                                        <ContentPresenter Name="PART_Secondary" VerticalAlignment="Center" Content="{TemplateBinding Secondary}"
+                                                          IsVisible="{TemplateBinding Secondary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <Button Name="PART_MenuButton" Classes="Ghost IconButton" VerticalAlignment="Center"
+                                                ToolTip.Tip="More actions" IsVisible="{TemplateBinding HasMenu}">
+                                            <LucideIcon Kind="Ellipsis" />
+                                        </Button>
+                                        <Button Name="PART_PrimaryButton" Classes="Primary" VerticalAlignment="Center"
+                                                Command="{TemplateBinding PrimaryCommand}" IsEnabled="{TemplateBinding IsPrimaryEnabled}"
+                                                IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <ToolTip.Tip>
+                                                <MultiBinding StringFormat="{}{0} ({1})">
+                                                    <Binding Path="PrimaryText" RelativeSource="{RelativeSource TemplatedParent}" />
+                                                    <Binding Path="PrimaryKeys" RelativeSource="{RelativeSource TemplatedParent}" />
+                                                </MultiBinding>
+                                            </ToolTip.Tip>
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="{TemplateBinding PrimaryIcon}" />
+                                                <TextBlock Text="{TemplateBinding PrimaryText}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                    <StackPanel Name="PART_DiscardBar" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                                IsVisible="{TemplateBinding IsConfirmingDiscard}">
+                                        <TextBlock Classes="Body" VerticalAlignment="Center" Text="Discard your unsaved changes?" />
+                                        <Button Name="PART_KeepEditingButton" Classes="Secondary"
+                                                Command="{Binding KeepEditingCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                                ToolTip.Tip="Keep Editing (Esc)">
+                                            <TextBlock Text="Keep Editing" />
+                                        </Button>
+                                        <Button Name="PART_DiscardButton" Classes="Destructive"
+                                                Command="{Binding DiscardCommand, RelativeSource={RelativeSource TemplatedParent}}">
+                                            <TextBlock Text="Discard" />
+                                        </Button>
+                                    </StackPanel>
+                                </Panel>
+                            </Grid>
+                        </Border>
+
+                        <ContentPresenter Name="PART_ContentPresenter" Grid.Row="1" Padding="{TemplateBinding Padding}"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>
