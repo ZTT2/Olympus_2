@@ -9,21 +9,26 @@ DICOM Viewer is in the PHYSICS TOOLS group of the sidebar, so only Administrator
 ## Open images
 
 1. Open **DICOM Viewer**.
-2. On the **Series** tab of the side panel, click **Import…** to import DICOM files, a DICOMDIR or a ZIP. The **...** button beside it (tooltip "More import options") offers **Import files or a ZIP…** and **Import a folder…** (subfolders included). You can also drop files or folders onto a pane.
-3. Wait for "Reading files…" (click **Cancel** to stop). The status line then reads "Imported N series (N images)."
-4. Double-click a series in the list to show it in the active pane. A series that had to be put in order by instance number is marked "Sorted by instance number".
+2. Click **Import…** (Ctrl+O) at the top right of the page to import DICOM files, a DICOMDIR or a ZIP. The **⋯** menu beside it offers **Import a folder…** (subfolders included). You can also drop files or folders onto a pane.
+3. While the files are read, the **Series** tab shows "Reading files…" with a progress bar (click **Cancel** to stop). The series appear at once; each thumbnail shows a grey placeholder until it is drawn. A message "Imported N series (N images)." then appears at the bottom right.
+4. Click a series in the list and press Enter, or double-click it, to show it in the active pane. A series that had to be put in order by instance number is marked "Sorted by instance number".
 
-Files that could not be read are listed in an expandable section under the list. Click **Clear** to empty it. Imported files are only read, never changed.
+Files that could not be read are counted in a yellow "N skipped" label next to IMPORTED at the top of the **Series** tab, and a banner over the panes says so. Click the label, or **Show list** on the banner, to see each file and why it was skipped. Click **Clear** to empty the list. Imported files are only read, never changed.
+
+### The series list
+
+- **Enter** opens the selected series in the active pane; **Delete** takes it off the list (its files are not touched, and a pane that shows it keeps it). A message with **Undo** lets you put it back.
+- Point at a row (or select it) for its buttons: **Open in a pane** (pane 1 to 4; the layout widens when needed), **Save series** (this series, see below) and **⋯** with **Show header** and **Remove from list**.
 
 ## Look at a series
 
-- **Mouse:** the wheel changes slice, Ctrl and wheel zooms, middle-drag (hold the wheel button) changes the window and level (**W / L**, shown on the pane), and right-drag pans. A right click without dragging opens a menu to **Choose tool**, **Choose colour**, **Reset view**, or, on a measurement, **Delete measurement**. The left button uses the tool chosen in the toolbar.
-- **Keys:** Up and Down change slice by one, Page Up and Page Down by ten, Space plays or stops cine, Escape returns to the pointer, and Delete removes the selected measurement.
+- **Mouse:** the wheel changes slice, Ctrl and wheel zooms, middle-drag (hold the wheel button) changes the window and level (**W / L**, shown on the pane), and right-drag pans. A right click without dragging opens a menu to **Choose tool**, **Choose colour**, **Reset view** (0), **Key image** (K) and **Set as baseline** (B) on a saved series, **Export PNG** (Ctrl+E), or, on a measurement, **Delete measurement**. The left button uses the tool chosen in the toolbar.
+- **Keys:** Up and Down change slice by one, Page Up and Page Down by ten, Space plays or stops cine, 0 resets the view, Escape returns to the pointer, and Delete removes the selected measurement. Ctrl+O imports, Ctrl+S saves the series (**Save series…**) and Ctrl+E exports a PNG. On a saved series, K marks the key image and B sets the baseline. Every key is shown in its button's tooltip.
 - **Tool keys:** press a letter to choose a tool: Escape Select, P Pan, Z Zoom, D Distance, A Angle, E Ellipse, R Rectangle, F Freehand, L Profile, X Probe, N Text (T shows or hides the image text). The key is shown in each tool's tooltip and beside the tool in the right-click menu (**Choose tool**). It works with a pane active, not while you type in a box such as **W** or **L**, and not with Ctrl, Alt or Cmd held.
 - **Window/level presets:** the preset drop-down in the **Window** group of the **Home** tab lists the presets for the image's modality. For CT, keys 1 to 6 apply Soft tissue, Lung, Bone, Brain, ACR phantom and ACR low contrast. To keep your own preset, set the window, type a name under "Name for the current window" in the drop-down and click **Save**; the trash button beside a preset of your own deletes it. **Window** and **Level** have buttons to narrow, widen, lower and raise them in small steps.
-- **Other ribbon buttons:** on the **Home** tab, **Reset view** (zoom, pan and window back to fit the pane) and **Cine** (play or stop, Space) are in the **View** group. On the **Image** tab, **Invert** (grey scale) is in the **Display** group.
+- **Other ribbon buttons:** on the **Home** tab, **Reset view** (0: zoom, pan and window back to fit the pane) and **Cine** (play or stop, Space) are in the **View** group. On the **Image** tab, **Invert** (grey scale) is in the **Display** group.
 - **Panes:** on the **Layout** tab, under **Panes**, choose **1 × 1**, **1 × 2** or **2 × 2**. Under **Link**, tick **Link scrolling** (panes follow each other by slice position), **Link window/level** and **Link zoom**.
-- **Side panel:** under **Side panel** on the **Layout** tab, **Expand** widens it, **Restore width** undoes that, **Pop out** shows it in its own window and **Dock back** puts it back beside the panes. Its tabs are **Series**, **Measurements**, **Header** and **Profile**.
+- **Side panel:** under **Side panel** on the **Layout** tab, **Expand** widens it, **Restore width** undoes that, **Pop out** shows it in its own window (also in the page's **⋯** menu) and **Dock back** puts it back beside the panes. Its tabs are **Series**, **Measurements**, **Header**, **Profile** and **QA**; **Series** and **Measurements** show how many there are (the series imported, the measurements on the slice shown).
 - **Header tab:** shows a summary of the DICOM header for the slice shown. See [The Header tab](#the-header-tab).
 
 ## Measure
@@ -34,7 +39,7 @@ Files that could not be read are listed in an expandable section under the list.
 
 With **Link scrolling** on, a new ROI is copied to the other panes with the difference in mean (Δ mean).
 
-Click **Export PNG** (**Image** tab, **Export** group) to save the active pane's image with its measurements.
+Click **Export PNG** (Ctrl+E; **Image** tab, **Export** group, or the page's **⋯** menu) to save the active pane's image with its measurements.
 
 ## The Header tab
 
@@ -71,17 +76,17 @@ Thumbnails in the series list follow the colour table of the pane that shows the
 
 ## Save a series to a unit
 
-1. Import and show the series, then click **Save series…** (**Image** tab, **This image** group). The window is called "Save to unit".
+1. Import and show the series, then click **Save series…** (Ctrl+S) at the top right of the page, or the save button on a row of the series list. Save series opens as a panel on the right, in place of the side panel, so the images stay in view. Ticking a series under SERIES shows it in the active pane.
 2. Under UNIT choose the **Site** and **Unit**.
 3. Under KIND choose **Test series** (and tick **This is a phantom / QA acquisition**) or **Artifact record** (enter a **Description**, optional **Notes**).
 4. Under SERIES tick the series to save and enter a **Scan setting** for each. Tick **Mark as baseline** if it should become the baseline for that scan setting. Select **Black out…** if the images have burned-in text (see below).
 5. Optionally, under LINKS, choose a **Test session** or **Follow-up**. If the test is already signed, enter an **Amendment reason**.
 6. Read the ANONYMISATION PREVIEW. Patient details, institution and private tags are removed; dates, technique and device are kept.
-7. Click **Save**.
+7. Click **Save** (Ctrl+S). **Cancel** or Esc closes the panel. A message "Saved N series to the unit." confirms the save.
 
 ## Black out burned-in text
 
-1. In the save window click **Black out…** for the series.
+1. In Save series click **Black out…** for the series. The black-out editor takes the whole window.
 2. Drag rectangles over names, IDs, dates of birth and institution text. Use **New rectangles cover every image** to apply them to all images, **Preview the black-out** to see the result, and **Suggest from ultrasound regions** to cover everything outside the scanner's image regions.
 3. Tick **No identifying text remains**, then click **Done**.
 
@@ -89,9 +94,13 @@ Pixels are blacked out in the saved copy only.
 
 ## Open a saved series
 
-Saved image series open in a viewer window titled "<unit> · <scan setting>" from the unit's **Images** tab and from test and follow-up pages. For Physicists and Administrators it also offers **Key image** (the slice, its window/level and its colour table go into the test report, and a key image keeps the colour table it was marked with), **Set as baseline** and **Compare with baseline**, which opens the unit's baseline beside this series. For Clients the window is read-only: no import, **Save series…**, key image or baseline buttons.
+Saved image series open in a viewer window titled "<unit> · <scan setting>" from the unit's **Images** tab and from test and follow-up pages. Above the ribbon the window names the site, unit and scan setting of the series in the active pane. While a series downloads from the sync service or its images are read, the pane shows the progress with **Cancel**; a series opened before in the same session opens again without reading its folder again. For Physicists and Administrators it also offers **Key image** (the slice, its window/level and its colour table go into the test report, and a key image keeps the colour table it was marked with), **Set as baseline** and **Compare with baseline**, which opens the unit's baseline beside this series. For Clients the window is read-only: no import, **Save series…**, key image or baseline buttons.
+
+When it is on a saved series, the **Image** tab shows **Key image** (K), **Set as baseline** (B) and **Compare with baseline**.
 
 ## Messages and problems
+
+Successes (an import, a save, a key image) show as a short message at the bottom right. Problems show as a banner over the panes until you click **Dismiss** (or **Show list** for skipped files) or the next message replaces it.
 
 | Message | What it means | What to do |
 |---|---|---|

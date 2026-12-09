@@ -24,7 +24,7 @@
     <Grid RowDefinitions="Auto,*,Auto">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
             <TextBox Text="{Binding HeaderFilter}" PlaceholderText="Filter by tag, name or value" />
-            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+            <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center"
                        Text="{Binding HeaderCountText}" IsVisible="{Binding IsTagListShown}" />
         </Grid>
 
@@ -48,7 +48,7 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Classes="Secondary" Text="{Binding Label}" VerticalAlignment="Top" />
                                                 <SelectableTextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Value}" />
-                                                <Border Grid.Column="2" Classes="StatusBadge Warning" VerticalAlignment="Top"
+                                                <Border Grid.Column="2" Classes="Pill Warn" VerticalAlignment="Top"
                                                         IsVisible="{Binding IsWarning}">
                                                     <TextBlock Text="Check" />
                                                 </Border>
@@ -64,7 +64,7 @@
             <StackPanel Classes="EmptyState" IsVisible="{Binding !HasHeaderSummary}">
                 <LucideIcon Kind="FileText" />
                 <TextBlock Text="No header to show" />
-                <TextBlock Classes="Hint" Text="Open an image." />
+                <TextBlock Classes="Caption" Text="Open an image." />
             </StackPanel>
         </Panel>
 
@@ -83,7 +83,7 @@
                                     <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsExpanded}" />
                                 </Panel>
                                 <TextBlock Grid.Column="1" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Title}" />
-                                <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Count}" />
+                                <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding Count}" />
                             </Grid>
                         </Button>
                     </DataTemplate>
@@ -102,7 +102,7 @@
                                         </Panel>
                                     </Button>
                                 </Panel>
-                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
+                                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center"
                                            FontFamily="Cascadia Mono, Consolas, Menlo, monospace" Text="{Binding Row.Tag}" />
                                 <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center"
                                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding Row.Name}" ToolTip.Tip="{Binding Row.Name}"
@@ -121,7 +121,7 @@
             <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoHeaderRows}">
                 <LucideIcon Kind="FileText" />
                 <TextBlock Text="No header tags to show" />
-                <TextBlock Classes="Hint" Text="Open an image, or change the filter." />
+                <TextBlock Classes="Caption" Text="Open an image, or change the filter." />
             </StackPanel>
         </Panel>
 
@@ -137,9 +137,9 @@
                     </StackPanel>
                 </Button>
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                    <Button x:Name="ShowAllTagsButton" Classes="Outline" Command="{Binding ToggleAllTagsCommand}"
+                    <Button x:Name="ShowAllTagsButton" Classes="Secondary" Command="{Binding ToggleAllTagsCommand}"
                             IsVisible="{Binding !IsTagListShown}" Content="Show all tags" />
-                    <Button x:Name="BackToSummaryButton" Classes="Outline" Command="{Binding ToggleAllTagsCommand}"
+                    <Button x:Name="BackToSummaryButton" Classes="Secondary" Command="{Binding ToggleAllTagsCommand}"
                             IsVisible="{Binding ShowAllTags}" Content="Back to summary" />
                 </StackPanel>
             </Grid>

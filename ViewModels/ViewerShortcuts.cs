@@ -21,6 +21,27 @@ public static class ViewerShortcuts
     /// <summary>T: show or hide the image text.</summary>
     public static readonly KeyGesture ToggleImageText = new(Key.T);
 
+    // The page and image action keys below are also KeyMap entries (the list and the page header read those); ViewerToolKeysTests
+    // keeps the two equal. They are written out here, not read from KeyMap, so the two static classes never wait on each other.
+
+    /// <summary>0: reset zoom, pan and window of the active pane (<see cref="KeyMap.ViewerResetView"/>).</summary>
+    public static readonly KeyGesture ResetView = new(Key.D0);
+
+    /// <summary>K: mark the slice shown as a key image, or clear it (<see cref="KeyMap.ViewerKeyImage"/>).</summary>
+    public static readonly KeyGesture KeyImage = new(Key.K);
+
+    /// <summary>B: set the saved test series shown as its baseline (<see cref="KeyMap.ViewerSetBaseline"/>).</summary>
+    public static readonly KeyGesture SetBaseline = new(Key.B);
+
+    /// <summary>Ctrl+E: export the active pane's image as PNG (<see cref="KeyMap.ViewerExportPng"/>).</summary>
+    public static readonly KeyGesture ExportPng = new(Key.E, KeyModifiers.Control);
+
+    /// <summary>Ctrl+S: Save series (the page only, <see cref="KeyMap.ViewerSaveSeries"/>).</summary>
+    public static readonly KeyGesture SaveSeries = new(Key.S, KeyModifiers.Control);
+
+    /// <summary>Ctrl+O: Import (the page only, <see cref="KeyMap.ViewerImport"/>).</summary>
+    public static readonly KeyGesture Import = new(Key.O, KeyModifiers.Control);
+
     /// <summary>
     /// The one map from tool to its single-key shortcut. The key handler (<c>DicomViewerView.OnKeyDown</c>), the context
     /// menu's shortcut column and the ribbon tooltips all read it (through <see cref="ForTool"/> and <see cref="ToolFor"/>),
@@ -54,8 +75,12 @@ public static class ViewerShortcuts
     }
 
     /// <summary>How a shortcut is written in a tooltip: "Esc" for Escape, otherwise the gesture's own text.</summary>
-    public static string Text(KeyGesture gesture) =>
-        gesture is { Key: Key.Escape, KeyModifiers: KeyModifiers.None } ? "Esc" : gesture.ToString();
+    public static string Text(KeyGesture gesture) => gesture switch
+    {
+        { Key: Key.Escape, KeyModifiers: KeyModifiers.None } => "Esc",
+        { Key: >= Key.D0 and <= Key.D9, KeyModifiers: KeyModifiers.None } => ((int)(gesture.Key - Key.D0)).ToString(System.Globalization.CultureInfo.InvariantCulture),
+        _ => gesture.ToString(),
+    };
 
     /// <summary>A tooltip with its shortcut in brackets after it ("Play or stop cine (Space)"), or the tip alone.</summary>
     public static string WithShortcut(string tip, KeyGesture? shortcut) =>

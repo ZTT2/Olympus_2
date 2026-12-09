@@ -46,7 +46,7 @@ public sealed partial class ImportedSeriesItem : ObservableObject
     public bool HasWarnings => WarningText.Length > 0;
 
     /// <summary>The series row's tooltip: the warning text, if any, then how to open the series.</summary>
-    public string Tip => HasWarnings ? $"{WarningText}\nDrag onto a pane, or double-click" : "Drag onto a pane, or double-click";
+    public string Tip => HasWarnings ? $"{WarningText}\nEnter or double-click opens it; drag it onto a pane" : "Enter or double-click opens it; drag it onto a pane";
 
     [ObservableProperty] private Bitmap? _thumbnail;
 
@@ -55,6 +55,9 @@ public sealed partial class ImportedSeriesItem : ObservableObject
 
     /// <summary>The window the thumbnail is drawn with (the default window of <see cref="ThumbnailFrame"/>).</summary>
     internal WindowLevel ThumbnailWindow { get; set; }
+
+    /// <summary>True from the import until this series' thumbnail has been drawn (or could not be): its row shows a skeleton tile (DCM-05).</summary>
+    [ObservableProperty] private bool _isThumbnailPending;
 
     /// <summary>True while the series picker lists this series' slice rows under it.</summary>
     [ObservableProperty] private bool _isExpanded;
@@ -86,6 +89,14 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         _activePane = first;
         _selectedToolOption = ToolOptions[0];
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
+        SaveSheet.PropertyChanged += OnSaveSheetPropertyChanged;
+        Skipped.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasSkipped));
+            OnPropertyChanged(nameof(SkippedHeader));
+            OnPropertyChanged(nameof(SkippedPillText));
+            if (Skipped.Count == 0) IsSkippedListOpen = false;
+        };
         // The first import of a session would otherwise pay for compiling the import code.
         DicomImportWarmUp.Start();
         PhantomAnalysis = new PhantomAnalysis.PhantomAnalysisViewModel { SaveSlices = SaveSlices, CanStore = () => CanSaveAnnotations && OpenedBySignedInAccount(), OtherSeries = () => Series.Select(i => i.Series) };
@@ -151,6 +162,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         newValue.IsActive = true;
         newValue.PropertyChanged += OnActivePaneLutChanged;
         OnActivePaneSwitched();
+        RefreshSavedScope();
         PhantomAnalysis.Attach(newValue);
         OnPropertyChanged(nameof(SelectedLut));
     }
@@ -194,8 +206,6 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
                 added.Add(item);
             }
             foreach (var skip in result.Skipped) Skipped.Add(skip);
-            OnPropertyChanged(nameof(HasSkipped));
-            OnPropertyChanged(nameof(SkippedHeader));
             if (series.Count > 0) SelectedSideTab = SidePanelTab.Series;
 
             var images = series.Sum(s => s.FrameCount);
@@ -210,7 +220,9 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
             var preload = SeriesPreloader.PreloadAsync(series, budget, _preloadCts.Token);
             PreloadTask = Task.WhenAll(PreloadTask, preload);
             ThumbnailsTask = RenderThumbnailsAsync(added);
-            if (ActivePane.Series is null && added.Count > 0) OpenInPane(added[0]);
+            // The slice positions (linked scrolling) are worked out on the thread pool, so opening a series never walks its frames here.
+            await SlicePositionIndex.WarmAsync(series);
+            if (!IsDisposed && !cts.IsCancellationRequested && ActivePane.Series is null && added.Count > 0 && Series.Contains(added[0])) OpenInPane(added[0]);
         }
         catch (OperationCanceledException)
         {
@@ -236,29 +248,50 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         return list.Count == 0 || IsReadOnly ? Task.CompletedTask : ImportPathsAsync(list);
     }
 
+    /// <summary>How many thumbnails are decoded at once (DCM-05): half the cores, 2 to 4.</summary>
+    internal static int ThumbnailParallelism => Math.Clamp(Environment.ProcessorCount / 2, 2, 4);
+
+    /// <summary>
+    /// Draws the thumbnails of <paramref name="items"/> several at a time (DCM-05), in list order so the rows at the top come first;
+    /// each row shows a skeleton tile until its own thumbnail is drawn (<see cref="ImportedSeriesItem.IsThumbnailPending"/>).
+    /// </summary>
     private async Task RenderThumbnailsAsync(IReadOnlyList<ImportedSeriesItem> items)
     {
-        foreach (var item in items)
+        foreach (var item in items) item.IsThumbnailPending = true;
+        using var gate = new SemaphoreSlim(ThumbnailParallelism);
+        await Task.WhenAll(items.Select(async item =>
         {
-            var s = item.Series;
-            var thumb = await Task.Run<(ImageFrame Frame, WindowLevel Window)?>(() =>
+            await gate.WaitAsync();
+            try
             {
-                try
+                if (await Task.Run(() => DecodeThumbnail(item.Series)) is { } t)
                 {
-                    var (header, frame) = s.FrameAt(s.FrameCount / 2);
-                    var middle = s.FrameCount / 2;
-                    var f = (SeriesPreloader.FramesOf(s).Get(middle) ?? DicomPixelLoader.Load(header, frame)).Downsample(ThumbnailSize);
-                    return (f, WindowLevel.Default(f));
+                    item.ThumbnailFrame = t.Frame;
+                    item.ThumbnailWindow = t.Window;
+                    RefreshThumbnail(item);
                 }
-                catch (Exception e) when (e is DicomPixelException or IOException or InvalidOperationException or ArgumentException)
-                {
-                    return null;
-                }
-            });
-            if (thumb is not { } t) continue;
-            item.ThumbnailFrame = t.Frame;
-            item.ThumbnailWindow = t.Window;
-            RefreshThumbnail(item);
+            }
+            finally
+            {
+                gate.Release();
+                item.IsThumbnailPending = false;
+            }
+        }).ToList());
+    }
+
+    /// <summary>The downsampled middle frame of a series and its default window; null when it cannot be decoded.</summary>
+    private static (ImageFrame Frame, WindowLevel Window)? DecodeThumbnail(ImportedSeries s)
+    {
+        try
+        {
+            var middle = s.FrameCount / 2;
+            var (header, frame) = s.FrameAt(middle);
+            var f = (SeriesPreloader.FramesOf(s).Get(middle) ?? DicomPixelLoader.Load(header, frame)).Downsample(ThumbnailSize);
+            return (f, WindowLevel.Default(f));
+        }
+        catch (Exception e) when (e is DicomPixelException or IOException or InvalidOperationException or ArgumentException)
+        {
+            return null;
         }
     }
 
@@ -410,10 +443,10 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
         var series = item.Series;
         var count = series.FrameCount;
         var c = System.Globalization.CultureInfo.CurrentCulture;
+        var positions = SlicePositionIndex.Of(series);
         for (var i = 0; i < count; i++)
         {
-            var header = series.FrameAt(i).Header;
-            var position = header.FrameCount > 1 ? null : ImageGeometry.SlicePosition(header.Image?.Position, header.Image?.Orientation);
+            var position = positions[i];
             var label = position is { } z ? $"{i + 1} / {count} · {z.ToString("0.0", c)} mm" : $"{i + 1} / {count}";
             yield return new SliceRow(item, i, label);
         }
@@ -438,24 +471,14 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     private void CancelImport() => _importCts?.Cancel();
 
     /// <summary>
-    /// Opens the Save to unit dialog (ribbon: *Save series…*) for the active pane's series (or the one selected in the list); every imported series is
-    /// listed so several can be saved together, with only that one ticked.
+    /// Save series (the header's secondary, Ctrl+S): opens the Save series side sheet for the active pane's series (or the one selected in
+    /// the list); every imported series is listed so several can be saved together, with only that one ticked.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanSaveToUnit))]
     private void SaveToUnit()
     {
-        var chosen = ActivePane.Series ?? SelectedSeries?.Series;
-        if (chosen is null)
-        {
-            StatusText = "Import or open a series first.";
-            return;
-        }
-        var all = Series.Select(i => i.Series).ToList();
-        if (!all.Contains(chosen)) all.Insert(0, chosen);
-        var editor = new SaveSeriesViewModel(Dialog, all, chosen: chosen);
-        Dialog.CreateDialog(editor)
-            .WithSuccessCallback(_ => StatusText = $"Saved {editor.Result.Count} series to the unit.")
-            .Show();
+        if ((ActivePane.Series ?? SelectedSeries?.Series) is { } chosen) OpenSaveSheet(chosen);
+        else StatusText = "Import or open a series first.";
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
@@ -485,12 +508,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     }
 
     [RelayCommand]
-    private void ClearSkipped()
-    {
-        Skipped.Clear();
-        OnPropertyChanged(nameof(HasSkipped));
-        OnPropertyChanged(nameof(SkippedHeader));
-    }
+    private void ClearSkipped() => Skipped.Clear();
 
     [RelayCommand]
     private void SetTool(string name)
@@ -533,6 +551,7 @@ public sealed partial class DicomViewerViewModel : PageViewModel, IDisposable
     private void OnActivePaneLutChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ViewerPaneViewModel.Lut)) OnPropertyChanged(nameof(SelectedLut));
+        OnActivePaneSavedSeriesChanged(e);
     }
 
     private static TopLevel? TopLevelOrNull() =>

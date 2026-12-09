@@ -72,6 +72,20 @@ public static class KeyMap
     public static readonly KeyboardShortcut EditorBack =
         K(KeyboardShortcuts.Editors, KeyScope.Local, "Back; unsaved changes are asked about first", "Esc");
 
+    // The DICOM Viewer's page and image actions (DCM-01, DCM-10), handled by DicomViewerView.OnKeyDown; its tool and slice keys are
+    // in ViewerShortcuts. Import and Save series work on the page only (a viewer window has neither).
+    public static readonly KeyboardShortcut ViewerImport =
+        K(KeyboardShortcuts.Viewer, KeyScope.Local, "Import DICOM files, a DICOMDIR or a ZIP (the page's main action)", "Ctrl+O");
+    public static readonly KeyboardShortcut ViewerSaveSeries =
+        K(KeyboardShortcuts.Viewer, KeyScope.Local, "Save series: the active pane's series, anonymised, to a unit", "Ctrl+S");
+    public static readonly KeyboardShortcut ViewerExportPng =
+        K(KeyboardShortcuts.Viewer, KeyScope.Local, "Export PNG: the active pane's image with its measurements", "Ctrl+E");
+    public static readonly KeyboardShortcut ViewerResetView = K(KeyboardShortcuts.Viewer, KeyScope.Local, "Reset view (fit to pane)", "0");
+    public static readonly KeyboardShortcut ViewerKeyImage =
+        K(KeyboardShortcuts.Viewer, KeyScope.Local, "Key image: mark the slice shown of a saved series, or clear it", "K");
+    public static readonly KeyboardShortcut ViewerSetBaseline =
+        K(KeyboardShortcuts.Viewer, KeyScope.Local, "Set as baseline: the saved test series shown", "B");
+
     // Lists and pages (ListShortcuts): one meaning per page for the page keys, one per list for the row keys.
     /// <summary>Ctrl+N: the page primary's create (on a list, Add).</summary>
     public static readonly KeyboardShortcut Create = K(KeyboardShortcuts.Lists, KeyScope.Page, "Add (the page's main create)", "Ctrl+N");

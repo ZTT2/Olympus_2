@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Models.Imaging;
 using Olympus_2.Services.Dicom;
+using Olympus_2.Services.Imaging;
 
 namespace Olympus_2.ViewModels;
 
@@ -232,11 +233,8 @@ public sealed partial class ViewerPaneViewModel : ObservableObject, IDisposable
         _cache = new FrameCache(series.FrameCount, loader, ready: ready);
         _windowChosen = false;
         SliceCount = series.FrameCount;
-        _slicePositions = Enumerable.Range(0, series.FrameCount).Select(i =>
-        {
-            var h = series.FrameAt(i).Header;
-            return h.FrameCount > 1 ? null : ImageGeometry.SlicePosition(h.Image?.Position, h.Image?.Orientation);
-        }).ToArray();
+        // Worked out once per series, on the thread pool after the import or scan (DCM-06); shared, never changed here.
+        _slicePositions = SlicePositionIndex.Of(series);
         Series = series;
         Zoom = 1; PanX = 0; PanY = 0; Invert = false; Lut = ColourLuts.Grey;
         Frame = null;

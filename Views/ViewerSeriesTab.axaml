@@ -14,24 +14,48 @@
         <Style Selector="ListBox#SeriesList > ListBoxItem" x:DataType="vm:ImportedSeriesItem">
             <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
         </Style>
+        <!-- S3: the row actions show at the row end on hover or selection -->
+        <Style Selector="ListBox#SeriesList > ListBoxItem StackPanel.SeriesRowActions">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="ListBox#SeriesList > ListBoxItem:pointerover StackPanel.SeriesRowActions, ListBox#SeriesList > ListBoxItem:selected StackPanel.SeriesRowActions">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
     </UserControl.Styles>
 
-    <!-- The series tab of the side panel: import, the imported series (the one in the active pane has an accent edge) and skipped files. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
-        <controls:ViewerImportButtons Grid.Row="0" Margin="{DynamicResource PanelPadding}" HorizontalAlignment="Left" />
+    <!-- The series tab of the side panel (S3, DCM-08): its head (the skipped-files pill and the list's keys), import progress, the imported
+         series (the one in the active pane has an accent edge; Enter opens the selected one, Delete takes it off the list) and the
+         skipped files. Import itself is the page header's primary. -->
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <Grid Grid.Row="0" Margin="{DynamicResource PanelPadding}" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="IMPORTED" />
+            <!-- DCM-09: skipped files as a warn pill that opens their list -->
+            <Button x:Name="SkippedPill" Grid.Column="1" Classes="Ghost" Padding="0" VerticalAlignment="Center" IsVisible="{Binding HasSkipped}"
+                    Command="{Binding ToggleSkippedListCommand}" ToolTip.Tip="Show or hide the files that were not imported, and why">
+                <Border Classes="Pill Warn">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <LucideIcon Kind="TriangleAlert" />
+                        <TextBlock Text="{Binding SkippedPillText}" />
+                    </StackPanel>
+                </Border>
+            </Button>
+            <TextBlock Grid.Column="2" Classes="Caption" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       IsVisible="{Binding !HasNoSeries}" Text="Enter open · Del remove" />
+        </Grid>
 
-        <Panel Grid.Row="1" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding IsImporting}">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ImportProgress, StringFormat='Reading files… {0}'}" />
-                <Button Grid.Column="1" Classes="Ghost" Content="Cancel" Command="{Binding CancelImportCommand}" />
-            </Grid>
-        </Panel>
+        <!-- Import progress (DCM-02): its own bar with Cancel, in the tab it fills -->
+        <Grid Grid.Row="1" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding IsImporting}" ColumnDefinitions="*,Auto"
+              RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceXs}">
+            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding ImportProgress, StringFormat='Reading files… {0}'}" />
+            <Button Grid.Column="1" Grid.RowSpan="2" Classes="Ghost" VerticalAlignment="Center" Content="Cancel" Command="{Binding CancelImportCommand}" />
+            <ProgressBar Grid.Row="1" IsIndeterminate="True" />
+        </Grid>
 
         <ListBox Grid.Row="2" x:Name="SeriesList" ItemsSource="{Binding Series}" SelectedItem="{Binding SelectedSeries}"
-                 DoubleTapped="OnSeriesDoubleTapped" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                 DoubleTapped="OnSeriesDoubleTapped" KeyDown="OnSeriesListKeyDown" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ImportedSeriesItem">
-                    <Grid ColumnDefinitions="3,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="3,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                         <!-- Accent left edge: the series in the active pane -->
                         <Rectangle Classes="PickerCurrentEdge">
                             <Rectangle.IsVisible>
@@ -42,33 +66,69 @@
                             </Rectangle.IsVisible>
                         </Rectangle>
                         <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{DynamicResource ImportedSeriesRowTemplate}" />
+                        <!-- Row actions (S3): Open in pane, Save series, and the ⋯ menu -->
+                        <StackPanel Grid.Column="2" Classes="SeriesRowActions" Orientation="Horizontal" VerticalAlignment="Center"
+                                    Spacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Ghost IconButton" ToolTip.Tip="Open in a pane">
+                                <LucideIcon Kind="Columns2" />
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuItem Header="Open in pane 1" Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).OpenInPaneNumberCommand}" CommandParameter="1" />
+                                        <MenuItem Header="Open in pane 2" Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).OpenInPaneNumberCommand}" CommandParameter="2" />
+                                        <MenuItem Header="Open in pane 3" Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).OpenInPaneNumberCommand}" CommandParameter="3" />
+                                        <MenuItem Header="Open in pane 4" Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).OpenInPaneNumberCommand}" CommandParameter="4" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button Classes="Ghost IconButton" ToolTip.Tip="Save series: this series, anonymised, to a unit"
+                                    IsVisible="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).CanSaveToUnit}"
+                                    Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).SaveSeriesOfCommand}" CommandParameter="{Binding}">
+                                <LucideIcon Kind="Save" />
+                            </Button>
+                            <Button Classes="Ghost IconButton" ToolTip.Tip="More actions">
+                                <LucideIcon Kind="Ellipsis" />
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuItem Header="Show header" Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).ShowSeriesHeaderCommand}" CommandParameter="{Binding}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="FileText" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Remove from list" InputGesture="Delete" Classes="Destructive"
+                                                  Command="{Binding $parent[ListBox].((vm:DicomViewerViewModel)DataContext).RemoveSeriesCommand}" CommandParameter="{Binding}"
+                                                  ToolTip.Tip="Takes the series off the list; its files are not touched">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="X" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoSeries}">
-            <LucideIcon Kind="Images" />
-            <TextBlock Text="No series imported" />
-            <TextBlock Classes="Hint" Text="Import files or a folder, or drop them onto a pane." />
-        </StackPanel>
+        <controls:EmptyState Grid.Row="2" IsVisible="{Binding HasNoSeries}" Icon="Images" Title="No series imported"
+                             Hint="Import files or a folder, or drop them onto a pane."
+                             ActionText="Import…" ActionCommand="{Binding ImportFilesCommand}" />
 
-        <Expander Grid.Row="3" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasSkipped}" Header="{Binding SkippedHeader}">
-            <Grid RowDefinitions="*,Auto">
-                <ListBox MaxHeight="{DynamicResource SkippedListMaxHeight}" ItemsSource="{Binding Skipped}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="dicom:SkippedFile">
-                            <StackPanel>
-                                <TextBlock Classes="Body" Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
-                                <TextBlock Classes="Hint" Text="{Binding Reason}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <Button Grid.Row="1" Classes="Ghost" HorizontalAlignment="Right" Content="Clear" Command="{Binding ClearSkippedCommand}" />
-            </Grid>
-        </Expander>
-
-        <TextBlock Grid.Row="4" Classes="Hint" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
-                   Text="Double-click a series to open it in the active pane, or drag it onto a pane." />
+        <!-- The skipped files (DCM-09: opened from the pill in the tab head, or the banner's Show list) -->
+        <Grid Grid.Row="3" Margin="{DynamicResource PanelPadding}" RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceXs}"
+              IsVisible="{Binding IsSkippedListOpen}">
+            <TextBlock Classes="FieldLabel" Text="{Binding SkippedHeader}" />
+            <ListBox Grid.Row="1" MaxHeight="{DynamicResource SkippedListMaxHeight}" ItemsSource="{Binding Skipped}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="dicom:SkippedFile">
+                        <StackPanel>
+                            <TextBlock Classes="Body" Text="{Binding Path}" TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                            <TextBlock Classes="Caption" Text="{Binding Reason}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="2" Classes="Ghost" HorizontalAlignment="Right" Content="Clear" Command="{Binding ClearSkippedCommand}" />
+        </Grid>
     </Grid>
 </UserControl>

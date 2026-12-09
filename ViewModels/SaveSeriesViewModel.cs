@@ -362,7 +362,11 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
     {
         if (sender is not SaveSeriesRow row) return;
         if (e.PropertyName is nameof(SaveSeriesRow.ScanSetting) or nameof(SaveSeriesRow.MarkBaseline)) UpdateBaselineText(row);
-        if (e.PropertyName is nameof(SaveSeriesRow.Include)) UpdatePreview();
+        if (e.PropertyName is nameof(SaveSeriesRow.Include))
+        {
+            UpdatePreview();
+            if (row.Include) ShowSeries?.Invoke(row.Series);
+        }
     }
 
     private void UpdateBaselineText(SaveSeriesRow row)
@@ -497,7 +501,7 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
             IsSaving = false;
             _saveCts = null;
         }
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        CloseAs(saved: true);
     }
 
     [RelayCommand]
@@ -508,6 +512,20 @@ public sealed partial class SaveSeriesViewModel : ViewModelBase
             running.Cancel();
             return;
         }
-        _dialog.Close(this, new CloseDialogOptions { Success = Result.Count > 0 });
+        CloseAs(saved: Result.Count > 0);
+    }
+
+    /// <summary>
+    /// Shown in a side sheet (the DICOM Viewer page's Save series, DCM-03) rather than a dialog: Save and Cancel close the sheet.
+    /// </summary>
+    public SideSheetState<SaveSeriesViewModel>? Sheet { get; init; }
+
+    /// <summary>Shows a series in the viewer's active pane when its row is ticked (the side sheet, so the physicist sees what they save).</summary>
+    public Action<ImportedSeries>? ShowSeries { get; init; }
+
+    private void CloseAs(bool saved)
+    {
+        if (Sheet is { } sheet) sheet.Close(saved);
+        else _dialog.Close(this, new CloseDialogOptions { Success = saved });
     }
 }

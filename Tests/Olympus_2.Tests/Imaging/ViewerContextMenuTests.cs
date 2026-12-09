@@ -115,7 +115,7 @@ public class ViewerContextMenuTests
             Assert.Equal(0, pane.PanX);
             Assert.Equal(0, pane.PanY);
             var entries = Assert.IsAssignableFrom<IReadOnlyList<ViewerMenuEntry>>(canvas.OpenMenuEntries);
-            Assert.Equal(new[] { ViewerContextMenu.ToolsLabel, ViewerContextMenu.ColourLabel, ViewerContextMenu.ResetLabel },
+            Assert.Equal(new[] { ViewerContextMenu.ToolsLabel, ViewerContextMenu.ColourLabel, ViewerContextMenu.ResetLabel, ViewerContextMenu.ExportLabel },
                 entries.Select(e => e.Label));
             Assert.Equal(vm.ToolOptions.Select(o => o.Label), entries[0].Children!.Select(e => e.Label));
             Assert.Equal(vm.LutOptions.Select(l => l.Name), entries[1].Children!.Select(e => e.Label));
@@ -190,9 +190,14 @@ public class ViewerContextMenuTests
             tools.Select(e => (e.Label, e.Icon, e.StartsGroup, e.Shortcut)));
         Assert.Equal("Ellipse", Assert.Single(tools, e => e.IsChecked).Label);
         Assert.Equal(ViewerShortcuts.ChooseSelectTool, tools.Single(e => e.Label == "Select").Shortcut);
-        var reset = entries[^1];
+        var reset = entries[^2];
         Assert.Equal(ViewerContextMenu.ResetLabel, reset.Label);
         Assert.True(reset.StartsGroup);
+        Assert.Equal(ViewerShortcuts.ResetView, reset.Shortcut);
+        // Export PNG with its key (DCM-10); Key image and Set as baseline only on a saved series.
+        Assert.Equal(ViewerContextMenu.ExportLabel, entries[^1].Label);
+        Assert.Equal(ViewerShortcuts.ExportPng, entries[^1].Shortcut);
+        Assert.DoesNotContain(entries, e => e.Label is ViewerContextMenu.KeyImageLabel or ViewerContextMenu.BaselineLabel);
         Assert.DoesNotContain(entries, e => e.Label == ViewerContextMenu.DeleteLabel);
 
         // With a measurement under the pointer Send to reading and Delete are added; Delete comes last, after a separator, with its shortcut.
@@ -219,7 +224,9 @@ public class ViewerContextMenuTests
 
         Assert.True(entries.Count <= 8, $"{entries.Count} top-level items");
         foreach (var label in entries.Select(e => e.Label))
-            Assert.True(char.IsUpper(label[0]) && label.Skip(1).All(c => !char.IsUpper(c)), $"\"{label}\" is not sentence case");
+            // Sentence case; an abbreviation in capitals (PNG) is a word of its own.
+            Assert.True(char.IsUpper(label[0]) && label.Split(' ').Skip(1).All(w => w.All(c => !char.IsUpper(c)) || w.Length > 1 && w.All(char.IsUpper)),
+                $"\"{label}\" is not sentence case");
         Assert.Equal(ViewerContextMenu.DeleteLabel, entries[^1].Label);
         Assert.Single(entries, e => e.IsDestructive);
     }
@@ -240,7 +247,7 @@ public class ViewerContextMenuTests
             Dispatcher.UIThread.RunJobs();
 
             var items = canvas.OpenMenu!.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(new[] { ViewerContextMenu.ToolsLabel, ViewerContextMenu.ColourLabel, ViewerContextMenu.ResetLabel, ViewerContextMenu.SendLabel, ViewerContextMenu.DeleteLabel },
+            Assert.Equal(new[] { ViewerContextMenu.ToolsLabel, ViewerContextMenu.ColourLabel, ViewerContextMenu.ResetLabel, ViewerContextMenu.ExportLabel, ViewerContextMenu.SendLabel, ViewerContextMenu.DeleteLabel },
                 items.Select(i => i.Header as string));
             Assert.All(items, i => Assert.NotNull(i.Icon));
             var delete = items[^1];
@@ -269,7 +276,7 @@ public class ViewerContextMenuTests
 
         pane.Pan(30, 10, notify: false);
         pane.SetZoom(2, notify: false);
-        entries[^1].Run();
+        entries.Single(e => e.Label == ViewerContextMenu.ResetLabel).Run();
         Assert.Equal(0, pane.PanX);
         Assert.Equal(1, pane.Zoom);
     }

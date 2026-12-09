@@ -9,7 +9,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
-/// <summary>The side panel's Series tab: the series list (click, double-click or drag a series onto a pane), import and skipped files.</summary>
+/// <summary>The side panel's Series tab: the series list (Enter or double-click opens a series, Delete takes it off the list, or drag it onto a pane), import progress and skipped files.</summary>
 public partial class ViewerSeriesTab : UserControl
 {
     /// <summary>The left press on a series row, kept until the pointer moves past the drag threshold (or is released).</summary>
@@ -61,5 +61,15 @@ public partial class ViewerSeriesTab : UserControl
     private void OnSeriesDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (Vm?.SelectedSeries is { } item) Vm.OpenInPane(item);
+    }
+
+    /// <summary>The list's keys (S3, DCM-08): Enter opens the selected series in the active pane, Delete takes it off the list.</summary>
+    private void OnSeriesListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (Vm is not { SelectedSeries: { } item } vm || e.KeyModifiers != KeyModifiers.None) return;
+        if (KeyMap.Open.Matches(e.Key, e.KeyModifiers)) vm.OpenInPane(item);
+        else if (KeyMap.Delete.Matches(e.Key, e.KeyModifiers)) vm.RemoveSeriesCommand.Execute(item);
+        else return;
+        e.Handled = true;
     }
 }
