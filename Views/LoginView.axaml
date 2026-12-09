@@ -40,13 +40,29 @@
             <Panel Margin="{DynamicResource StackGapSm}">
                 <!-- Step 1: sign in -->
                 <StackPanel Spacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsSigningIn}">
-                    <TextBox PlaceholderText="Username"
-                             shadUi:ControlAssist.Label="Username"
-                             Text="{Binding UsernameText}" />
-                    <TextBox PlaceholderText="Password"
-                             shadUi:ControlAssist.Label="Password"
-                             PasswordChar="•"
-                             Text="{Binding PasswordText}" />
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox x:Name="UsernameBox"
+                                 PlaceholderText="Username"
+                                 shadUi:ControlAssist.Label="Username"
+                                 Text="{Binding UsernameText}" />
+                        <!-- SHL-07: the last username on this computer is filled in -->
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsUsernameRemembered}">
+                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="Remembered on this computer." />
+                            <Button x:Name="NotYouButton" Classes="Link" Content="Not you?" Command="{Binding ForgetUsernameCommand}"
+                                    ToolTip.Tip="Forget this username on this computer" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBox x:Name="PasswordBox"
+                                 PlaceholderText="Password"
+                                 shadUi:ControlAssist.Label="Password"
+                                 PasswordChar="•"
+                                 Text="{Binding PasswordText}" />
+                        <!-- SHL-07: a failed sign-in says so here and stays until you type; Caps Lock is flagged -->
+                        <TextBlock x:Name="SignInError" Classes="ErrorText" TextWrapping="Wrap"
+                                   Text="{Binding SignInError}" IsVisible="{Binding HasSignInError}" />
+                        <TextBlock x:Name="CapsLockNote" Classes="Caption" Text="Caps Lock is on" IsVisible="{Binding IsCapsLockOn}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Step 2: the account must choose a new password before the app opens -->
@@ -74,7 +90,7 @@
             <shadUi:Card.Footer>
                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource StackGap}">
                     <Button Grid.Column="0"
-                            Classes="Outline"
+                            Classes="Secondary"
                             IsVisible="{Binding IsSigningIn}"
                             Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitCommand}">
                         <StackPanel Classes="ButtonContent">
@@ -83,7 +99,7 @@
                         </StackPanel>
                     </Button>
                     <Button Grid.Column="0"
-                            Classes="Outline"
+                            Classes="Secondary"
                             IsVisible="{Binding IsPasswordChangeRequired}"
                             Command="{Binding CancelPasswordChangeCommand}">
                         <StackPanel Classes="ButtonContent">
@@ -99,7 +115,7 @@
                             CommandParameter="{Binding LoginParameters}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="LogIn" />
-                            <TextBlock Text="Sign In" />
+                            <TextBlock x:Name="SignInButtonText" Text="{Binding SignInButtonText}" />
                         </StackPanel>
                     </Button>
                     <Button Grid.Column="2"

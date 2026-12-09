@@ -37,9 +37,38 @@ public sealed partial class IdleLockViewModel : ObservableObject
         _signOut = signOut;
         _checkPassword = checkPassword ?? IdleLock.IsOwnPassword;
         Lock.LockChanged += (_, _) => OnLockChanged();
+        Lock.WarningChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsWarning));
+            OnPropertyChanged(nameof(WarningText));
+        };
     }
 
     public IdleLock Lock { get; }
+
+    /// <summary>The lock is a minute away (SHL-10): the warning bar shows; any key or click, or Stay Signed In, takes it away.</summary>
+    public bool IsWarning => Lock.IsWarning && !Lock.IsLocked;
+
+    /// <summary>"Olympus locks in 60 s because nothing has been used for 14 minutes." Null while there is no warning.</summary>
+    public string? WarningText => IsWarning && Lock.Minutes is { } minutes
+        ? $"Olympus locks in {IdleLock.WarningLead.TotalSeconds:0} s because nothing has been used for {minutes - 1} {(minutes - 1 == 1 ? "minute" : "minutes")}."
+        : null;
+
+    /// <summary>Stay Signed In on the warning: the idle time starts again.</summary>
+    [RelayCommand]
+    private void StaySignedIn() => Lock.NoteInput();
+
+    /// <summary>
+    /// What is kept while locked (SHL-10), read when the lock comes on: the open page, running simulations, sync. Set by the main
+    /// window's view model; none in tests that leave it unset.
+    /// </summary>
+    public Func<System.Collections.Generic.IReadOnlyList<string>>? DescribeKept { get; set; }
+
+    /// <summary>The lock card's "Kept while locked" lines, so Sign Out Instead shows its cost first.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasKeptItems))]
+    private System.Collections.Generic.IReadOnlyList<string> _keptItems = Array.Empty<string>();
+
+    public bool HasKeptItems => KeptItems.Count > 0;
 
     /// <summary>The app is locked (also while a sign-out question is answered).</summary>
     public bool IsLocked => Lock.IsLocked;
@@ -84,7 +113,11 @@ public sealed partial class IdleLockViewModel : ObservableObject
         OnPropertyChanged(nameof(IsLocked));
         OnPropertyChanged(nameof(IsShown));
         OnPropertyChanged(nameof(AccountText));
-        if (Lock.IsLocked) Shown?.Invoke(this, EventArgs.Empty);
+        OnPropertyChanged(nameof(IsWarning));
+        OnPropertyChanged(nameof(WarningText));
+        if (!Lock.IsLocked) return;
+        KeptItems = DescribeKept?.Invoke() ?? Array.Empty<string>();
+        Shown?.Invoke(this, EventArgs.Empty);
     }
 
     private bool CanUnlock() => !IsCheckingPassword;

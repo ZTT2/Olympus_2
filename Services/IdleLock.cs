@@ -59,13 +59,31 @@ public sealed class IdleLock
     /// <summary>Raised when <see cref="IsLocked"/> changes.</summary>
     public event EventHandler? LockChanged;
 
-    /// <summary>Keyboard or pointer input in any window: the idle time starts again.</summary>
-    public void NoteInput()
+    /// <summary>How long before locking the warning shows (SHL-10).</summary>
+    public static readonly TimeSpan WarningLead = TimeSpan.FromSeconds(60);
+
+    /// <summary>The lock is less than <see cref="WarningLead"/> away: the app shows "Olympus locks in 60 s" (SHL-10).</summary>
+    public bool IsWarning { get; private set; }
+
+    /// <summary>Raised when <see cref="IsWarning"/> changes.</summary>
+    public event EventHandler? WarningChanged;
+
+    private void SetWarning(bool warning)
     {
-        if (!IsLocked) _lastInput = _time.GetUtcNow();
+        if (IsWarning == warning) return;
+        IsWarning = warning;
+        WarningChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Locks when the idle time has passed; true when the app is locked.</summary>
+    /// <summary>Keyboard or pointer input in any window: the idle time starts again (and a warning goes).</summary>
+    public void NoteInput()
+    {
+        if (IsLocked) return;
+        _lastInput = _time.GetUtcNow();
+        SetWarning(false);
+    }
+
+    /// <summary>Locks when the idle time has passed, warns in the last <see cref="WarningLead"/>; true when the app is locked.</summary>
     public bool Check()
     {
         if (IsLocked) return true;
@@ -74,10 +92,17 @@ public sealed class IdleLock
         if (Minutes is not { } minutes || !_isSignedIn() || _isHeld())
         {
             _lastInput = now;
+            SetWarning(false);
             return false;
         }
 
-        if (now - _lastInput < TimeSpan.FromMinutes(minutes)) return false;
+        var left = TimeSpan.FromMinutes(minutes) - (now - _lastInput);
+        if (left > TimeSpan.Zero)
+        {
+            SetWarning(left <= WarningLead);
+            return false;
+        }
+        SetWarning(false);
         IsLocked = true;
         LogService.Info($"Idle lock: locked after {minutes} minutes without input");
         LockChanged?.Invoke(this, EventArgs.Empty);
@@ -88,6 +113,7 @@ public sealed class IdleLock
     public void Unlock()
     {
         _lastInput = _time.GetUtcNow();
+        SetWarning(false);
         if (!IsLocked) return;
         IsLocked = false;
         LockChanged?.Invoke(this, EventArgs.Empty);

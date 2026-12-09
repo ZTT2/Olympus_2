@@ -25,6 +25,17 @@
             <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource StackGapSm}">
                 <TextBlock Classes="Hint" TextWrapping="Wrap"
                            Text="Olympus locked after a time without use. Your open page and unsaved work are kept. Enter your password to go on." />
+                <!-- What is held (SHL-10), so Sign Out Instead shows its cost first -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasKeptItems}">
+                    <TextBlock Classes="SectionLabel" Text="KEPT WHILE LOCKED" />
+                    <ItemsControl x:Name="KeptItems" ItemsSource="{Binding KeptItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
                 <TextBox x:Name="PasswordBox"
                          PlaceholderText="Password"
                          shadUi:ControlAssist.Label="Password"
@@ -37,7 +48,7 @@
 
             <shadUi:Card.Footer>
                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource StackGap}">
-                    <Button Grid.Column="0" Classes="Outline" Command="{Binding SignOutInsteadCommand}"
+                    <Button Grid.Column="0" Classes="Secondary" Command="{Binding SignOutInsteadCommand}"
                             ToolTip.Tip="Sign out, so that another person can sign in. Olympus asks first about unsaved work.">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="LogOut" />

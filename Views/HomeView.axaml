@@ -540,9 +540,11 @@
                 <views:SuiteSeedBanner DataContext="{Binding SeedBanner}" />
             </StackPanel>
 
-            <ContentControl Grid.Row="2"
-                            Margin="{DynamicResource PagePadding}"
-                            Content="{Binding CurrentView}" />
+            <!-- At sign-in the shell draws first and the start page loads after the first frame (SHL-02): a skeleton until then -->
+            <controls:Skeleton Grid.Row="2" x:Name="StartPageSkeleton" Rows="8" IsActive="{Binding IsStartingPage}"
+                               Margin="{DynamicResource PagePadding}">
+                <ContentControl Content="{Binding CurrentView}" />
+            </controls:Skeleton>
         </Grid>
 
         <!-- The first-run tour: its offer at sign-in and its callouts next to the shell's and the page's controls -->
