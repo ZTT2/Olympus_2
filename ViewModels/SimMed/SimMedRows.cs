@@ -305,13 +305,33 @@ public sealed partial class ComorbidityChip : ObservableObject
 public sealed record ComorbidityGroup(string Name, IReadOnlyList<ComorbidityChip> Items);
 
 /// <summary>One line of the event log, the review or the rail: time, text and kind.</summary>
-public sealed record EventRow(string Time, string Text, SimEventKind Kind, string Vitals)
+public sealed record EventRow(string Time, string Text, SimEventKind Kind, string Vitals, SimEventLane Lane = SimEventLane.Other)
 {
     public bool IsDanger => Kind == SimEventKind.Danger;
     public bool IsWarning => Kind == SimEventKind.Warning;
     public bool IsTeam => Kind is SimEventKind.Assessed or SimEventKind.TeamDecision;
 
-    public static EventRow Of(SimEvent e) => new(SimMedText.Clock(e.Seconds), e.Text, e.Kind, e.Vitals.ToString());
+    /// <summary>The event's lane as a word for its pill in the event log (SMD-05): Drug, Decision, Phase, Assessed, Bleeding, A to E, Note.</summary>
+    public string LaneText => Kind == SimEventKind.Assessed ? "Assessed" : Lane switch
+    {
+        SimEventLane.Phase => "Phase",
+        SimEventLane.Drugs => "Drug",
+        SimEventLane.Decisions => "Decision",
+        SimEventLane.Bleeding => "Bleeding",
+        SimEventLane.Other => "Note",
+        _ => Lane.ToString(),
+    };
+
+    /// <summary>The pill's tone: danger Bad, a warning Warn, the team's own Info, the rest Neutral.</summary>
+    public string LaneTone => Kind switch
+    {
+        SimEventKind.Danger => "Bad",
+        SimEventKind.Warning => "Warn",
+        SimEventKind.Assessed or SimEventKind.TeamDecision => "Info",
+        _ => "Neutral",
+    };
+
+    public static EventRow Of(SimEvent e) => new(SimMedText.Clock(e.Seconds), e.Text, e.Kind, e.Vitals.ToString(), e.Lane);
 }
 
 /// <summary>One expected action in the phase bar and the review.</summary>

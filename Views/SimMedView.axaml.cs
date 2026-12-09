@@ -4,6 +4,8 @@ using System.Diagnostics;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Olympus_2.Models.SimMed;
 using Olympus_2.Services;
@@ -29,7 +31,20 @@ public partial class SimMedView : UserControl
     {
         InitializeComponent();
         _clock.Tick += OnClockTick;
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
     }
+
+    /// <summary>Ctrl+L puts the caret in the order bar (SMD-02).</summary>
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled || !FocusOrder.Matches(e.Key, e.KeyModifiers)) return;
+        OrderBox.Focus();
+        OrderBox.SelectAll();
+        e.Handled = true;
+    }
+
+    /// <summary>The order bar's key, as the shortcut list shows it.</summary>
+    internal static readonly KeyboardShortcut FocusOrder = KeyboardShortcuts.Map.First(s => s.Area == KeyboardShortcuts.SimMed && s.Keys.Contains("Ctrl+L"));
 
     /// <summary>The patient monitor window while it is open.</summary>
     internal PatientMonitorWindow? MonitorWindow { get; private set; }
@@ -107,14 +122,23 @@ public partial class SimMedView : UserControl
         if (TopLevel.GetTopLevel(this) is not Window owner) return;
         var window = PatientMonitorWindow.Show(owner, vm, activate);
         window.Closed += OnMonitorWindowClosed;
+        window.PropertyChanged += OnMonitorWindowPropertyChanged;
         MonitorWindow = window;
         vm.IsMonitorOpen = true;
+        vm.IsMonitorFullScreen = window.IsFullScreen;
+    }
+
+    private void OnMonitorWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == Window.WindowStateProperty && sender is PatientMonitorWindow window && Vm is { IsDisposed: false } vm)
+            vm.IsMonitorFullScreen = window.IsFullScreen;
     }
 
     private void OnMonitorWindowClosed(object? sender, EventArgs e)
     {
         if (sender is not PatientMonitorWindow window) return;
         window.Closed -= OnMonitorWindowClosed;
+        window.PropertyChanged -= OnMonitorWindowPropertyChanged;
         if (ReferenceEquals(MonitorWindow, window)) MonitorWindow = null;
         if (Vm is { IsDisposed: false } vm) vm.IsMonitorOpen = false;
     }

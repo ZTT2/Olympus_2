@@ -12,8 +12,8 @@
             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" VerticalAlignment="Center">
                 <TextBlock Classes="FieldValue" Text="{Binding ScenarioName}" IsVisible="{Binding HasScenario}" />
                 <TextBlock Classes="FieldValue" Text="{Binding PhaseText}" IsVisible="{Binding HasScenario}" />
-                <TextBlock Classes="Hint" Text="{Binding NextTriggerText}" IsVisible="{Binding HasScenario}" />
-                <TextBlock Classes="Hint" Text="No scenario running: everything is live. Pick one in Prepare."
+                <TextBlock Classes="Caption" Text="{Binding NextTriggerText}" IsVisible="{Binding HasScenario}" />
+                <TextBlock Classes="Caption" Text="No scenario running: everything is live. Pick one in Prepare."
                            IsVisible="{Binding !HasScenario}" />
             </StackPanel>
             <ItemsControl Grid.Column="1" ItemsSource="{Binding PhaseExpectations}" IsVisible="{Binding !IsPhaseBarCollapsed}"

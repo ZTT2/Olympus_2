@@ -41,9 +41,9 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="simMed:FindingRow">
                                                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,4">
-                                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Label}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Label}" />
                                                     <TextBlock Grid.Row="1" TextWrapping="Wrap" Text="{Binding Value}" />
-                                                    <Button Grid.RowSpan="2" Grid.Column="1" Classes="Outline" Content="Assessed"
+                                                    <Button Grid.RowSpan="2" Grid.Column="1" Classes="Secondary" Content="Assessed"
                                                             VerticalAlignment="Center" Command="{Binding AssessedCommand}"
                                                             ToolTip.Tip="The team examined this: log what they found, with the vitals now" />
                                                 </Grid>
@@ -57,12 +57,12 @@
                     <StackPanel Classes="StackSm">
                         <TextBlock Classes="FieldLabel" Text="Team decision" />
                         <ComboBox AutomationProperties.Name="Team decision" ItemsSource="{Binding DecisionChoices}" SelectedItem="{Binding SelectedDecision}" HorizontalAlignment="Stretch" />
-                        <Button Classes="Outline" Content="Log decision" HorizontalAlignment="Left" Command="{Binding RecordSelectedDecisionCommand}" />
+                        <Button Classes="Secondary" Content="Log Decision" HorizontalAlignment="Left" Command="{Binding RecordSelectedDecisionCommand}" />
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding TeamLog}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="simMed:EventRow">
-                                <TextBlock Classes="Hint" TextWrapping="Wrap" Margin="0,0,0,4">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Margin="0,0,0,4">
                                     <Run Text="{Binding Time}" /><Run Text="  " /><Run Text="{Binding Text}" />
                                 </TextBlock>
                             </DataTemplate>

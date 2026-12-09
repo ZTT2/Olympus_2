@@ -58,6 +58,7 @@ public static class KeyboardShortcuts
     public const string Viewer = "DICOM Viewer";
     public const string TestDesigner = "Test designer";
     public const string Simulation = "Sim Rad";
+    public const string SimMed = "Sim Med";
     public const string Cbt = "CBT and videos";
 
     private static KeyboardShortcut S(string area, string action, params string[] keys) => new(area, keys, action);
@@ -117,6 +118,12 @@ public static class KeyboardShortcuts
             S(Simulation, "Focus Image on · off", "Ctrl+Shift+F", "Esc"),
             S(Simulation, "Workspace menu", "Ctrl+Shift+L"),
             new(Simulation, ["Enter", "Esc"], "Rename a study: keep · cancel") { Scope = KeyScope.Field },
+
+            S(SimMed, "The workspaces, in order (Prepare, Run, Treat, Imaging, Assess, Plan)", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6"),
+            S(SimMed, "Start Scenario · End and Save Run · Debrief (the header's main button)", "Ctrl+Shift+Enter"),
+            S(SimMed, "Open or close the Resus bay · close it", "Ctrl+B", "Esc"),
+            S(SimMed, "Go to the order bar", "Ctrl+L"),
+            S(SimMed, "Send the staged vitals to the patient", "Ctrl+Enter"),
 
             S(Cbt, "One step up the breadcrumb", "Alt+Up"),
             S(Cbt, "Reload the library", "F5"),

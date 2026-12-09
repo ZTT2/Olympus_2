@@ -10,10 +10,10 @@
         <Border Classes="Panel" VerticalAlignment="Top">
             <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="PanelTitle" Text="Drugs and comorbidities" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Saved here, they join the built-in lists on every installation that syncs." />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Saved here, they join the built-in lists on every installation that syncs." />
                 <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
-                    <Button Classes="Outline" Content="New drug" Command="{Binding NewDrugCommand}" />
-                    <Button Classes="Outline" Content="New comorbidity" Command="{Binding NewComorbidityCommand}" />
+                    <Button Classes="Secondary" Content="New drug" Command="{Binding NewDrugCommand}" />
+                    <Button Classes="Secondary" Content="New comorbidity" Command="{Binding NewComorbidityCommand}" />
                 </WrapPanel>
                 <ItemsControl ItemsSource="{Binding LibraryRows}">
                     <ItemsControl.ItemTemplate>
@@ -21,11 +21,11 @@
                             <Border Classes="SimPhaseCard" Margin="0,0,0,6">
                                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                                     <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
-                                    <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding Detail}" />
-                                    <TextBlock Grid.Row="2" Classes="Hint" Text="{Binding By}" />
+                                    <TextBlock Grid.Row="1" Classes="Caption" Text="{Binding Detail}" />
+                                    <TextBlock Grid.Row="2" Classes="Caption" Text="{Binding By}" />
                                     <StackPanel Grid.Column="1" Grid.RowSpan="3" Spacing="{DynamicResource SpaceXs}">
-                                        <Button Classes="Outline" Content="Open" Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).EditLibraryRowCommand}" CommandParameter="{Binding}" />
-                                        <Button Classes="Outline" Content="Delete" IsVisible="{Binding CanDelete}"
+                                        <Button Classes="Secondary" Content="Open" Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).EditLibraryRowCommand}" CommandParameter="{Binding}" />
+                                        <Button Classes="Secondary" Content="Delete" IsVisible="{Binding CanDelete}"
                                                 Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).DeleteLibraryRowCommand}" CommandParameter="{Binding}" />
                                     </StackPanel>
                                 </Grid>
@@ -33,7 +33,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Button Classes="Outline" HorizontalAlignment="Left" Content="Back to scenarios" Command="{Binding CancelEditCommand}" />
+                <Button Classes="Secondary" HorizontalAlignment="Left" Content="Back to scenarios" Command="{Binding CancelEditCommand}" />
             </StackPanel>
         </Border>
 
@@ -42,7 +42,7 @@
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}" DataContext="{Binding DrugEditor}" x:DataType="simMed:DrugEditor">
                 <TextBlock Classes="PanelTitle" Text="{Binding Title}" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Teaching values: the effect is what the reference dose does at its peak. Have your clinical educator review them." />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Teaching values: the effect is what the reference dose does at its peak. Have your clinical educator review them." />
                 <UniformGrid Columns="3" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
                     <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Name" /><TextBox AutomationProperties.Name="Drug name" Text="{Binding Name}" /></StackPanel>
                     <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Class" /><TextBox AutomationProperties.Name="Drug class" Text="{Binding DrugClass}" PlaceholderText="Induction, pressor…" /></StackPanel>
@@ -62,12 +62,12 @@
                 </UniformGrid>
                 <TextBlock Classes="FieldLabel" Text="Effect of the reference dose at its peak" />
                 <UniformGrid Columns="3" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}">
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="HR" /><NumericUpDown AutomationProperties.Name="Effect on heart rate" Value="{Binding HeartRate}" Minimum="-200" Maximum="200" FormatString="0" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Systolic" /><NumericUpDown AutomationProperties.Name="Effect on systolic" Value="{Binding Systolic}" Minimum="-200" Maximum="200" FormatString="0" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Diastolic" /><NumericUpDown AutomationProperties.Name="Effect on diastolic" Value="{Binding Diastolic}" Minimum="-200" Maximum="200" FormatString="0" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="RR" /><NumericUpDown AutomationProperties.Name="Effect on resp rate" Value="{Binding RespiratoryRate}" Minimum="-60" Maximum="60" FormatString="0" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="SpO2" /><NumericUpDown AutomationProperties.Name="Effect on SpO2" Value="{Binding SpO2}" Minimum="-100" Maximum="100" FormatString="0" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="EtCO2" /><NumericUpDown AutomationProperties.Name="Effect on EtCO2" Value="{Binding EtCo2}" Minimum="-100" Maximum="100" FormatString="0" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="HR" /><NumericUpDown AutomationProperties.Name="Effect on heart rate" Value="{Binding HeartRate}" Minimum="-200" Maximum="200" FormatString="0" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Systolic" /><NumericUpDown AutomationProperties.Name="Effect on systolic" Value="{Binding Systolic}" Minimum="-200" Maximum="200" FormatString="0" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Diastolic" /><NumericUpDown AutomationProperties.Name="Effect on diastolic" Value="{Binding Diastolic}" Minimum="-200" Maximum="200" FormatString="0" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="RR" /><NumericUpDown AutomationProperties.Name="Effect on resp rate" Value="{Binding RespiratoryRate}" Minimum="-60" Maximum="60" FormatString="0" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="SpO2" /><NumericUpDown AutomationProperties.Name="Effect on SpO2" Value="{Binding SpO2}" Minimum="-100" Maximum="100" FormatString="0" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="EtCO2" /><NumericUpDown AutomationProperties.Name="Effect on EtCO2" Value="{Binding EtCo2}" Minimum="-100" Maximum="100" FormatString="0" /></StackPanel>
                 </UniformGrid>
                 <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
                     <CheckBox Content="Bolus" IsChecked="{Binding CanBolus}" />
@@ -81,7 +81,7 @@
                         <ComboBox.ItemTemplate><DataTemplate x:DataType="simMed:UnitChoice"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
                     </ComboBox>
                 </StackPanel>
-                <TextBlock Classes="Hint" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
+                <TextBlock Classes="Caption" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                     <Button Classes="Primary" Content="Save drug" Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).SaveLibraryEntryCommand}" />
                 </StackPanel>
@@ -103,15 +103,15 @@
                 <TextBox AutomationProperties.Name="What it does" Text="{Binding Effect}" TextWrapping="Wrap" AcceptsReturn="True" />
                 <TextBlock Classes="FieldLabel" Text="How it changes responses (1 = no change, 1.5 = half as much again)" />
                 <UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}">
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Heart rate rise" /><NumericUpDown AutomationProperties.Name="Heart rate rise" Value="{Binding HeartRateRise}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Pressure fall" /><NumericUpDown AutomationProperties.Name="Pressure fall" Value="{Binding PressureFall}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Breathing depression" /><NumericUpDown AutomationProperties.Name="Breathing depression" Value="{Binding RespiratoryDepression}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Drug half-life" /><NumericUpDown AutomationProperties.Name="Drug half-life" Value="{Binding HalfLife}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Bleeding" /><NumericUpDown AutomationProperties.Name="Bleeding" Value="{Binding Bleeding}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Shock" /><NumericUpDown AutomationProperties.Name="Shock" Value="{Binding Shock}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
-                    <StackPanel Classes="StackSm"><TextBlock Classes="Hint" Text="Desaturation in apnoea" /><NumericUpDown AutomationProperties.Name="Desaturation in apnoea" Value="{Binding ApnoeaDesaturation}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Heart rate rise" /><NumericUpDown AutomationProperties.Name="Heart rate rise" Value="{Binding HeartRateRise}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Pressure fall" /><NumericUpDown AutomationProperties.Name="Pressure fall" Value="{Binding PressureFall}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Breathing depression" /><NumericUpDown AutomationProperties.Name="Breathing depression" Value="{Binding RespiratoryDepression}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Drug half-life" /><NumericUpDown AutomationProperties.Name="Drug half-life" Value="{Binding HalfLife}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Bleeding" /><NumericUpDown AutomationProperties.Name="Bleeding" Value="{Binding Bleeding}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Shock" /><NumericUpDown AutomationProperties.Name="Shock" Value="{Binding Shock}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
+                    <StackPanel Classes="StackSm"><TextBlock Classes="Caption" Text="Desaturation in apnoea" /><NumericUpDown AutomationProperties.Name="Desaturation in apnoea" Value="{Binding ApnoeaDesaturation}" Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##" /></StackPanel>
                 </UniformGrid>
-                <TextBlock Classes="Hint" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
+                <TextBlock Classes="Caption" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
                 <Button Classes="Primary" HorizontalAlignment="Left" Content="Save comorbidity" Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).SaveLibraryEntryCommand}" />
             </StackPanel>
         </Border>

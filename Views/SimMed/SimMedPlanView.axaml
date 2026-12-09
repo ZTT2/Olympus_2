@@ -19,15 +19,15 @@
                     <RadioButton Classes="Segment" GroupName="SimMedPlanView" Content="Runs" IsChecked="{Binding IsRunsView}" />
                 </StackPanel>
             </Border>
-            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Plan ahead, watch it unfold, then review it with the team." />
+            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="Plan ahead, watch it unfold, then review it with the team." />
         </StackPanel>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,380" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsChartView}">
             <Border Classes="Panel">
                 <Grid RowDefinitions="Auto,*" Margin="{DynamicResource SectionPadding}">
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsTimelineView}"
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding IsTimelineView}"
                                Text="Heart rate (green), systolic (red) and SpO2 (blue) over the last ten minutes; dashed lines mark actions." />
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsScoreView}"
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding IsScoreView}"
                                Text="Six minutes behind the now line, four ahead: assessed findings as diamonds, decisions as squares, planned steps dashed." />
                     <controls:SimTrendView Grid.Row="1" IsVisible="{Binding IsTimelineView}" Points="{Binding Trend}" Physiology="{Binding Physiology}"
                                            Version="{Binding DrawVersion}" TextBrush="{DynamicResource MutedColor}"
@@ -56,7 +56,7 @@
                         </ComboBox>
                         <Button Grid.Column="2" Classes="Primary" Content="Add step" Command="{Binding AddScheduledStepCommand}" />
                     </Grid>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Or type it in the order bar: &quot;in 2 min vt&quot;." />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Or type it in the order bar: &quot;in 2 min vt&quot;." />
                     <ItemsControl ItemsSource="{Binding ScheduledRows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:String"><TextBlock Margin="0,2" Text="{Binding}" /></DataTemplate>
@@ -76,31 +76,31 @@
                         <WrapPanel Grid.Column="1" ItemSpacing="{DynamicResource SpaceXs}">
                             <Button Classes="Primary" Content="Debrief PDF" Command="{Binding ExportDebriefCommand}" CommandParameter="{Binding $self}"
                                     ToolTip.Tip="Save the debrief: team, expected actions, vitals, phases, assessments and decisions, every event" />
-                            <Button Classes="Outline" Content="Events and trend CSV" Command="{Binding ExportRunCsvCommand}" CommandParameter="{Binding $self}" />
-                            <Button Classes="Outline" Content="Back to the live run" Command="{Binding BackToLiveRunCommand}" />
+                            <Button Classes="Secondary" Content="Events and trend CSV" Command="{Binding ExportRunCsvCommand}" CommandParameter="{Binding $self}" />
+                            <Button Classes="Secondary" Content="Back to the live run" Command="{Binding BackToLiveRunCommand}" />
                         </WrapPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,2*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                         <TextBox AutomationProperties.Name="Reviewed run team" Text="{Binding ReviewTeamLabel}" PlaceholderText="Team" IsEnabled="{Binding CanEditReviewedRun}" />
                         <TextBox Grid.Column="1" AutomationProperties.Name="Reviewed run notes" Text="{Binding ReviewNotes}" PlaceholderText="Debrief notes"
                                  TextWrapping="Wrap" IsEnabled="{Binding CanEditReviewedRun}" />
-                        <Button Grid.Column="2" Classes="Outline" Content="Save" Command="{Binding SaveReviewedRunCommand}" IsVisible="{Binding CanEditReviewedRun}" />
+                        <Button Grid.Column="2" Classes="Secondary" Content="Save" Command="{Binding SaveReviewedRunCommand}" IsVisible="{Binding CanEditReviewedRun}" />
                     </Grid>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ReviewMessage}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ReviewMessage}" />
                 </StackPanel>
             </Border>
             <Border Grid.Row="1" Classes="Panel">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="Expected actions" />
-                        <TextBlock Classes="Hint" Text="Start a scenario in Prepare to score expected actions." IsVisible="{Binding !HasScenario}" />
+                        <TextBlock Classes="Caption" Text="Start a scenario in Prepare to score expected actions." IsVisible="{Binding !HasScenario}" />
                         <ItemsControl ItemsSource="{Binding ReviewExpectations}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:ExpectationRow">
                                     <Grid ColumnDefinitions="2*,2*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,3">
                                         <TextBlock Text="{Binding Action}" />
-                                        <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Phase}" />
-                                        <TextBlock Grid.Column="2" Classes="Hint" Text="{Binding By}" />
+                                        <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Phase}" />
+                                        <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding By}" />
                                         <TextBlock Grid.Column="3" Text="{Binding Done}" />
                                         <Border Grid.Column="4" Classes="StatusBadge" Classes.Pass="{Binding IsMet}" Classes.Fail="{Binding IsLateOrMissed}">
                                             <TextBlock Text="{Binding StateText}" />
@@ -120,9 +120,9 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:EventRow">
                                     <Grid ColumnDefinitions="56,*" RowDefinitions="Auto,Auto" Margin="0,3">
-                                        <TextBlock Classes="Hint" Text="{Binding Time}" />
+                                        <TextBlock Classes="Caption" Text="{Binding Time}" />
                                         <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Text}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="Hint" Text="{Binding Vitals}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="Caption" Text="{Binding Vitals}" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -137,14 +137,14 @@
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="PanelTitle" Text="This run" />
-                    <TextBlock Classes="Hint" Text="{Binding RunStatusText}" />
+                    <TextBlock Classes="Caption" Text="{Binding RunStatusText}" />
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                         <Button Classes="Primary" Content="Save run" Command="{Binding SaveRunCommand}"
                                 ToolTip.Tip="Keep this run (events, 1 s trend, rhythm, team) and start a new one" />
-                        <Button Classes="Outline" Content="New run" Command="{Binding NewRunCommand}"
+                        <Button Classes="Secondary" Content="New run" Command="{Binding NewRunCommand}"
                                 ToolTip.Tip="Start a new run without saving this one" />
                     </StackPanel>
-                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding RunMessage}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding RunMessage}" />
                     <TextBlock Classes="FieldLabel" Text="Team" />
                     <TextBox AutomationProperties.Name="Team" Text="{Binding RunTeamLabel}" PlaceholderText="For example: Night shift, Team B" />
                     <TextBlock Classes="FieldLabel" Text="Trainees" />
@@ -161,12 +161,12 @@
                                              IsVisible="{Binding IsTypedName}" />
                                     <ComboBox Grid.Column="2" AutomationProperties.Name="Role" ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}"
                                               PlaceholderText="Role" HorizontalAlignment="Stretch" />
-                                    <Button Grid.Column="3" Classes="Outline" Content="Remove" Command="{Binding RemoveCommand}" />
+                                    <Button Grid.Column="3" Classes="Secondary" Content="Remove" Command="{Binding RemoveCommand}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Classes="Outline" HorizontalAlignment="Left" Content="Add trainee" Command="{Binding AddTraineeCommand}" />
+                    <Button Classes="Secondary" HorizontalAlignment="Left" Content="Add trainee" Command="{Binding AddTraineeCommand}" />
                     <TextBlock Classes="FieldLabel" Text="Notes" />
                     <TextBox AutomationProperties.Name="Run notes" Text="{Binding RunNotes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
                              PlaceholderText="Debrief points, what to repeat next time" />
@@ -177,21 +177,21 @@
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="{Binding SavedRunsTitle}" />
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="No saved runs yet. Save run keeps the one you're running." IsVisible="{Binding !HasSavedRuns}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="No saved runs yet. Save run keeps the one you're running." IsVisible="{Binding !HasSavedRuns}" />
                         <ItemsControl ItemsSource="{Binding SavedRuns}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:SavedRunRow">
                                     <Border Classes="SimPhaseCard" Margin="0,0,0,8">
                                         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                                             <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
-                                            <TextBlock Grid.Row="1" Classes="Hint" Text="{Binding When}" />
-                                            <TextBlock Grid.Row="2" Classes="Hint" TextWrapping="Wrap" Text="{Binding Team}" />
+                                            <TextBlock Grid.Row="1" Classes="Caption" Text="{Binding When}" />
+                                            <TextBlock Grid.Row="2" Classes="Caption" TextWrapping="Wrap" Text="{Binding Team}" />
                                             <StackPanel Grid.Column="1" Grid.RowSpan="3" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
                                                 <TextBlock HorizontalAlignment="Right" Text="{Binding Duration}" />
-                                                <Button Classes="Outline" Content="Review"
+                                                <Button Classes="Secondary" Content="Review"
                                                         Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).ReviewRunCommand}"
                                                         CommandParameter="{Binding}" ToolTip.Tip="Open this run in Review: expected actions, decisions, debrief PDF, CSV" />
-                                                <Button Classes="Outline" Content="Delete" IsVisible="{Binding CanDelete}"
+                                                <Button Classes="Secondary" Content="Delete" IsVisible="{Binding CanDelete}"
                                                         Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).DeleteRunCommand}"
                                                         CommandParameter="{Binding}" />
                                             </StackPanel>

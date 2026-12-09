@@ -21,9 +21,9 @@
                                     <DataTemplate x:DataType="model:ImagingStudy"><TextBlock Text="{Binding Name}" /></DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <Button Grid.Column="1" Classes="Outline" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
                         </Grid>
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="No studies ordered yet."
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="No studies ordered yet."
                                    IsVisible="{Binding !HasImagingOrders}" />
                         <ItemsControl ItemsSource="{Binding ImagingOrderRows}">
                             <ItemsControl.ItemTemplate>
@@ -31,16 +31,16 @@
                                     <StackPanel Margin="0,4" Spacing="2">
                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                             <TextBlock Text="{Binding Study}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Status}" VerticalAlignment="Center" />
-                                            <Button Grid.Column="2" Classes="Outline" Content="Show" IsVisible="{Binding CanOpen}" Command="{Binding OpenImages}"
+                                            <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Status}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Classes="Secondary" Content="Open Images" IsVisible="{Binding CanOpen}" Command="{Binding OpenImages}"
                                                     AutomationProperties.Name="{Binding Study, StringFormat='Show {0}'}" />
                                         </Grid>
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Findings}" IsVisible="{Binding HasFindings}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Findings}" IsVisible="{Binding HasFindings}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="CT images come from Sim Rad's baseline phantom, not yet this patient's injuries. X-ray, MRI and ultrasound have no simulated images yet." />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="CT images come from Sim Rad's baseline phantom, not yet this patient's injuries. X-ray, MRI and ultrasound have no simulated images yet." />
                     </StackPanel>
                 </Border>
             </StackPanel>

@@ -10,63 +10,99 @@
              x:DataType="vm:SimMedViewModel"
              x:Class="Olympus_2.Views.SimMedView">
 
-    <!-- The Sim Med page: the instructor console. Header (workspaces, Resus bay, order bar, NIBP, monitor), the phase bar,
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+D1" Command="{Binding ShowWorkspaceCommand}" CommandParameter="0" />
+        <KeyBinding Gesture="Ctrl+D2" Command="{Binding ShowWorkspaceCommand}" CommandParameter="1" />
+        <KeyBinding Gesture="Ctrl+D3" Command="{Binding ShowWorkspaceCommand}" CommandParameter="2" />
+        <KeyBinding Gesture="Ctrl+D4" Command="{Binding ShowWorkspaceCommand}" CommandParameter="3" />
+        <KeyBinding Gesture="Ctrl+D5" Command="{Binding ShowWorkspaceCommand}" CommandParameter="4" />
+        <KeyBinding Gesture="Ctrl+D6" Command="{Binding ShowWorkspaceCommand}" CommandParameter="5" />
+        <KeyBinding Gesture="Ctrl+B" Command="{Binding ToggleBayCommand}" />
+        <KeyBinding Gesture="Escape" Command="{Binding CloseBayCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+Enter" Command="{Binding RunPrimaryCommand}" />
+    </UserControl.KeyBindings>
+
+    <!-- The Sim Med page: the instructor console. Page header (scenario and phase in the lead, the Primary that follows the run, monitor state; under it the workspaces, Resus bay and order bar), the phase bar,
          the ABCDE rail, the workspace with the Resus bay sheet over it, and the score strip. The bars collapse to a line.
          The view opens the patient monitor window when the page opens. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <Border Grid.Row="0" Classes="ScreenHeader">
+    <UserControl.Styles>
+        <!-- Console mode (SMD-06): while a run is live the page is drawn in the dark theme, on the dark window surface -->
+        <Style Selector="Grid.ConsoleDark">
+            <Setter Property="Background" Value="{DynamicResource WindowBackgroundColor}" />
+        </Style>
+    </UserControl.Styles>
+
+    <ThemeVariantScope RequestedThemeVariant="{Binding ConsoleTheme}">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Classes.ConsoleDark="{Binding IsConsoleDark}">
+        <controls:PageHeader Grid.Row="0" Title="Sim Med" Lead="{Binding HeaderLead}"
+                             PrimaryText="{Binding RunPrimaryText}" PrimaryIcon="{Binding RunPrimaryIcon}" PrimaryTip="{Binding RunPrimaryTip}"
+                             PrimaryCommand="{Binding RunPrimaryCommand}">
+            <controls:PageHeader.Secondary>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <controls:StatusPill VerticalAlignment="Center" Text="{Binding MonitorPillText}" Tone="{Binding MonitorPillTone}" />
+                    <Button AutomationProperties.Name="Show monitor" Classes="Secondary" Command="{Binding ShowMonitorCommand}" ToolTip.Tip="{Binding MonitorStatus}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="MonitorUp" /><TextBlock Text="Show Monitor" /></StackPanel>
+                    </Button>
+                    <Button AutomationProperties.Name="Cycle NIBP" Classes="Secondary" Command="{Binding CycleNibpCommand}" ToolTip.Tip="Take a cuff reading now">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="RefreshCw" /><TextBlock Text="Cycle NIBP" /></StackPanel>
+                    </Button>
+                </StackPanel>
+            </controls:PageHeader.Secondary>
+            <controls:PageHeader.MenuItems>
+                <MenuItem Header="{Binding PopOutMenuText}" ToolTip.Tip="Put a panel in its own window: one per touchscreen or screen. Close the window to bring it back.">
+                    <MenuItem.Icon><LucideIcon Kind="AppWindow" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                    <MenuItem Header="Run" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Run}" />
+                    <MenuItem Header="Treat" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Treat}" />
+                    <MenuItem Header="Imaging" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Imaging}" />
+                    <MenuItem Header="Assess" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Assess}" />
+                    <MenuItem Header="Plan" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Plan}" />
+                    <MenuItem Header="ABCDE rail" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Rail}" />
+                    <MenuItem Header="Resus bay" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Bay}" />
+                    <MenuItem Header="Score" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Score}" />
+                </MenuItem>
+                <MenuItem Header="Devices" Command="{Binding OpenDevicesCommand}" ToolTip.Tip="The IV rig, the blood rig and the bedside remote">
+                    <MenuItem.Icon><LucideIcon Kind="Cable" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Drugs and Comorbidities" Command="{Binding OpenLibraryCommand}" ToolTip.Tip="Add drugs and comorbidities to the built-in libraries">
+                    <MenuItem.Icon><LucideIcon Kind="Pill" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="Import Scenario." Command="{Binding ImportScenarioCommand}" CommandParameter="{Binding $self}" ToolTip.Tip="Add a scenario from a file">
+                    <MenuItem.Icon><LucideIcon Kind="Upload" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="Export Scenario." Command="{Binding ExportScenarioCommand}" CommandParameter="{Binding $self}" ToolTip.Tip="Save the chosen scenario as a file to share outside sync">
+                    <MenuItem.Icon><LucideIcon Kind="Download" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="Dark Console While a Run Is Live" ToggleType="CheckBox" IsChecked="{Binding DarkConsoleWhileLive}"
+                          ToolTip.Tip="Switch this page to the dark theme while a scenario runs, to match the monitor in a dimmed room" />
+            </controls:PageHeader.MenuItems>
+
+            <!-- Under the lead: the workspaces, the Resus bay, the rhythm and run clock, then the order bar on its own row so it never shrinks to nothing. -->
             <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="{DynamicResource SpaceSm}">
-                <!-- Row 0 wraps: at the smallest window the right-hand buttons drop to a second line instead of being cut off.
-                     The order bar has its own row, so it never shrinks to nothing. -->
                 <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="PageTitle" VerticalAlignment="Center" Text="Sim Med" />
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
                     <Border Classes="Segmented">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Prepare" IsChecked="{Binding IsPrepare}" />
-                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Run" IsChecked="{Binding IsRun}" />
-                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Treat" IsChecked="{Binding IsTreat}" />
-                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Imaging" IsChecked="{Binding IsImaging}" />
-                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Assess" IsChecked="{Binding IsAssess}" />
-                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Plan" IsChecked="{Binding IsPlan}" />
+                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Prepare" IsChecked="{Binding IsPrepare}" ToolTip.Tip="Prepare (Ctrl+1)" />
+                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Run" IsChecked="{Binding IsRun}" ToolTip.Tip="Run (Ctrl+2)" />
+                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Treat" IsChecked="{Binding IsTreat}" ToolTip.Tip="Treat (Ctrl+3)" />
+                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Imaging" IsChecked="{Binding IsImaging}" ToolTip.Tip="Imaging (Ctrl+4)" />
+                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Assess" IsChecked="{Binding IsAssess}" ToolTip.Tip="Assess (Ctrl+5)" />
+                            <RadioButton Classes="Segment" GroupName="SimMedWorkspace" Content="Plan" IsChecked="{Binding IsPlan}" ToolTip.Tip="Plan (Ctrl+6)" />
                         </StackPanel>
                     </Border>
-                    <Button AutomationProperties.Name="Resus bay" Classes="Outline Segment" Classes.Active="{Binding IsBayOpen}" Command="{Binding ToggleBayCommand}"
-                            ToolTip.Tip="Open the Resus bay over this workspace">
+                    <Button AutomationProperties.Name="Resus bay" Classes="Secondary Segment" Classes.Active="{Binding IsBayOpen}" Command="{Binding ToggleBayCommand}"
+                            ToolTip.Tip="Open or close the Resus bay over this workspace (Ctrl+B; Esc closes it)">
                         <StackPanel Classes="ButtonContent">
                             <TextBlock Text="Resus bay" />
                             <LucideIcon Kind="ChevronDown" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
-                    <Border Classes="StatusBadge Accent"><TextBlock Text="{Binding RhythmText}" /></Border>
-                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding RunClock, StringFormat='Run {0}'}" />
-                    <Button AutomationProperties.Name="Cycle NIBP" Classes="Outline" Command="{Binding CycleNibpCommand}" ToolTip.Tip="Take a cuff reading now">
-                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="RefreshCw" /><TextBlock Text="Cycle NIBP" /></StackPanel>
-                    </Button>
-                    <Button AutomationProperties.Name="Pop out" Classes="Outline" ToolTip.Tip="Put a panel in its own window: one per touchscreen or screen. Close the window to bring it back.">
-                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="AppWindow" /><TextBlock Text="{Binding PoppedOutText}" IsVisible="{Binding HasPoppedOut}" /></StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <MenuItem Header="Run" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Run}" />
-                                <MenuItem Header="Treat" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Treat}" />
-                                <MenuItem Header="Imaging" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Imaging}" />
-                                <MenuItem Header="Assess" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Assess}" />
-                                <MenuItem Header="Plan" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Plan}" />
-                                <MenuItem Header="ABCDE rail" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Rail}" />
-                                <MenuItem Header="Resus bay" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Bay}" />
-                                <MenuItem Header="Score" Command="{Binding PopOutCommand}" CommandParameter="{x:Static model:SimMedPanel.Score}" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                    <Button AutomationProperties.Name="Show monitor" Classes="Outline" Command="{Binding ShowMonitorCommand}" ToolTip.Tip="{Binding MonitorStatus}">
-                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="MonitorUp" /><TextBlock Text="Show Monitor" /></StackPanel>
-                    </Button>
-                </StackPanel>
+                    <controls:StatusPill VerticalAlignment="Center" Tone="Info" Text="{Binding RhythmText}" />
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding RunClock, StringFormat='Run {0}'}" />
                 </WrapPanel>
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <TextBox x:Name="OrderBox" Text="{Binding OrderText}" PlaceholderText="Order: a drug, rhythm or intervention"
+                    <TextBox x:Name="OrderBox" Text="{Binding OrderText}" PlaceholderText="Order: a drug, rhythm or intervention (Ctrl+L)"
                              MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Order">
                         <TextBox.KeyBindings>
                             <KeyBinding Gesture="Enter" Command="{Binding RunOrderCommand}" />
@@ -80,13 +116,11 @@
                 </Grid>
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
                             IsVisible="{Binding OrderText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                    <TextBlock Classes="Hint" Text="{Binding OrderPreview}" />
-                    <Border Classes="StatusBadge Warning" IsVisible="{Binding OrderWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <TextBlock Text="{Binding OrderWarning}" />
-                    </Border>
+                    <TextBlock Classes="Caption" Text="{Binding OrderPreview}" />
+                    <controls:StatusPill Tone="Warn" Text="{Binding OrderWarning}" IsVisible="{Binding OrderWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </StackPanel>
             </Grid>
-        </Border>
+        </controls:PageHeader>
 
         <simMed:SimMedPhaseBar Grid.Row="1" />
 
@@ -105,8 +139,8 @@
                         <LucideIcon Kind="AppWindow" HorizontalAlignment="Center" />
                         <TextBlock Classes="PanelTitle" HorizontalAlignment="Center" Text="{Binding WorkspaceOutText}" />
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Center">
-                            <Button Classes="Outline" Content="Show its window" Command="{Binding ShowWorkspaceWindowCommand}" />
-                            <Button Classes="Primary" Content="Bring back" Command="{Binding BringBackWorkspaceCommand}" />
+                            <Button Classes="Secondary" Content="Show Its Window" Command="{Binding ShowWorkspaceWindowCommand}" />
+                            <Button Classes="Primary" Content="Bring Back" Command="{Binding BringBackWorkspaceCommand}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -116,4 +150,5 @@
 
         <simMed:SimMedScoreStrip Grid.Row="3" IsVisible="{Binding ShowScoreHere}" />
     </Grid>
+    </ThemeVariantScope>
 </UserControl>

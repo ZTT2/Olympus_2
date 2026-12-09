@@ -22,7 +22,11 @@ public sealed partial class SimMedViewModel
     public IReadOnlyList<PhaseRow> SelectedScenarioPhases =>
         Enumerable.Range(0, SelectedScenario.Phases.Count).Select(i => SimMedText.Phase(SelectedScenario, i)).ToList();
 
-    partial void OnSelectedScenarioChanged(Scenario value) => OnPropertyChanged(nameof(SelectedScenarioPhases));
+    partial void OnSelectedScenarioChanged(Scenario value)
+    {
+        OnPropertyChanged(nameof(SelectedScenarioPhases));
+        OnPropertyChanged(nameof(RunPrimaryTip));
+    }
 
     // Phase bar
     [ObservableProperty] private bool _hasScenario;
@@ -62,6 +66,7 @@ public sealed partial class SimMedViewModel
         if (IsDisposed) return;
         Physiology.StartScenario(SelectedScenario);
         MarkScenarioRunning(true);
+        RunStage = SimMedRunStage.Running;
         StartRunForScenario(SelectedSavedScenarioId);
         LoadPatientFields(Physiology.Patient);
         Load(Monitor.Target);
@@ -106,19 +111,16 @@ public sealed partial class SimMedViewModel
 
         if (_seenEvents != p.Events.Count)
         {
+            AppendEvents(p.Events);
             _seenEvents = p.Events.Count;
             var recent = p.Events.Reverse().Take(200).ToList();
-            EventLog.ReplaceAll(recent.Select(EventRow.Of));
             TeamLog.ReplaceAll(recent.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision).Take(30).Select(EventRow.Of));
-            if (ReviewedRun is null)
-                ReviewTeamEvents.ReplaceAll(p.Events.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision || e.Lane == SimEventLane.Phase)
-                    .Select(EventRow.Of));
+            _reviewStale = true;
             OnPropertyChanged(nameof(PhaseNames));
         }
 
         var expectations = p.Expectations();
-        var review = expectations.Select(ExpectationRow.Of).ToList();
-        if (ReviewedRun is null && !review.SequenceEqual(ReviewExpectations)) ReviewExpectations.ReplaceAll(review);
+        if (IsPlanOnScreen) RefreshLiveReview(expectations);
         if (p.Scenario is { } run)
         {
             HasScenario = true;
@@ -137,5 +139,41 @@ public sealed partial class SimMedViewModel
         var rows = scheduled.Select(s => $"{s.Label} · at {SimMedText.Clock(s.At)}").ToList();
         if (!rows.SequenceEqual(ScheduledRows)) ScheduledRows.ReplaceAll(rows);
         DrawVersion++;
+    }
+
+    private bool _reviewStale = true;
+
+    /// <summary>Plan is on screen, here or in its own window: only then does its review of the live run follow every tick (SMD-04).</summary>
+    private bool IsPlanOnScreen => Workspace == SimMedWorkspace.Plan || IsPlanOut;
+
+    /// <summary>Plan, Review of the run going on now: its expected actions and team events (a saved run under review stays as it is).</summary>
+    private void RefreshLiveReview(IReadOnlyList<ExpectationResult>? expectations = null)
+    {
+        if (ReviewedRun is not null) return;
+        var p = Physiology;
+        if (_reviewStale)
+        {
+            _reviewStale = false;
+            ReviewTeamEvents.ReplaceAll(p.Events.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision || e.Lane == SimEventLane.Phase)
+                .Select(EventRow.Of));
+        }
+
+        var review = (expectations ?? p.Expectations()).Select(ExpectationRow.Of).ToList();
+        if (!review.SequenceEqual(ReviewExpectations)) ReviewExpectations.ReplaceAll(review);
+    }
+
+    /// <summary>
+    /// The event log, newest first, for the whole run (SMD-05): new events go in at the top instead of the list being rebuilt;
+    /// it is rebuilt only when the engine's log is shorter than what is shown (a new patient) or after Back to the live run.
+    /// </summary>
+    private void AppendEvents(IReadOnlyList<SimEvent> events)
+    {
+        if (_seenEvents < 0 || events.Count < EventLog.Count || _seenEvents != EventLog.Count)
+        {
+            EventLog.ReplaceAll(events.Reverse().Select(EventRow.Of));
+            return;
+        }
+
+        for (var i = _seenEvents; i < events.Count; i++) EventLog.Insert(0, EventRow.Of(events[i]));
     }
 }

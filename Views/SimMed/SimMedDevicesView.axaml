@@ -10,15 +10,15 @@
             <Border Classes="Panel" VerticalAlignment="Top">
                 <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="PanelTitle" Text="IV rig" />
-                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
                                Text="The Meadow board that runs pumps A to D. Pump rates follow Treat › Infusions." />
                     <StackPanel Classes="StackSm">
                         <TextBlock Classes="FieldLabel" Text="Board address" />
                         <TextBox AutomationProperties.Name="IV rig address" Text="{Binding IvRigAddress}" PlaceholderText="192.168.1.40" />
                     </StackPanel>
                     <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
-                        <Button Classes="Outline" Content="Connect" Command="{Binding ConnectIvRigCommand}" />
-                        <Button Classes="Outline" Content="Disconnect" Command="{Binding DisconnectIvRigCommand}" IsVisible="{Binding IsIvRigOn}"
+                        <Button Classes="Secondary" Content="Connect" Command="{Binding ConnectIvRigCommand}" />
+                        <Button Classes="Secondary" Content="Disconnect" Command="{Binding DisconnectIvRigCommand}" IsVisible="{Binding IsIvRigOn}"
                                 ToolTip.Tip="Stops the pumps and goes back to the simulated rig" />
                     </WrapPanel>
                     <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding IvRigStatus}" />
@@ -27,15 +27,15 @@
             <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
                 <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="PanelTitle" Text="Blood rig" />
-                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
                                Text="The Meadow board that opens the bleed valves. Each external bleed gets a valve while it bleeds." />
                     <StackPanel Classes="StackSm">
                         <TextBlock Classes="FieldLabel" Text="Board address" />
                         <TextBox AutomationProperties.Name="Blood rig address" Text="{Binding BloodRigAddress}" PlaceholderText="192.168.1.41" />
                     </StackPanel>
                     <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
-                        <Button Classes="Outline" Content="Connect" Command="{Binding ConnectBloodRigCommand}" />
-                        <Button Classes="Outline" Content="Disconnect" Command="{Binding DisconnectBloodRigCommand}" IsVisible="{Binding IsBloodRigOn}"
+                        <Button Classes="Secondary" Content="Connect" Command="{Binding ConnectBloodRigCommand}" />
+                        <Button Classes="Secondary" Content="Disconnect" Command="{Binding DisconnectBloodRigCommand}" IsVisible="{Binding IsBloodRigOn}"
                                 ToolTip.Tip="Closes the valves and goes back to the simulated rig" />
                     </WrapPanel>
                     <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding BloodRigStatus}" />
@@ -45,13 +45,13 @@
         <Border Classes="Panel" VerticalAlignment="Top">
             <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="PanelTitle" Text="Bedside remote" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
                            Text="A page for a phone or tablet at the bedside, on this network only: the patient's numbers, drugs, interventions, assessments, decisions and orders. It carries only the simulation." />
                 <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
-                    <Button Classes="Outline" Content="Start" Command="{Binding StartRemoteCommand}" IsVisible="{Binding !IsRemoteOn}" />
-                    <Button Classes="Outline" Content="Stop" Command="{Binding StopRemoteCommand}" IsVisible="{Binding IsRemoteOn}"
+                    <Button Classes="Secondary" Content="Start" Command="{Binding StartRemoteCommand}" IsVisible="{Binding !IsRemoteOn}" />
+                    <Button Classes="Secondary" Content="Stop" Command="{Binding StopRemoteCommand}" IsVisible="{Binding IsRemoteOn}"
                             ToolTip.Tip="Stops the page and forgets the paired devices" />
-                    <Button Classes="Outline" Content="New code" Command="{Binding NewRemoteCodeCommand}" IsVisible="{Binding IsRemoteOn}"
+                    <Button Classes="Secondary" Content="New code" Command="{Binding NewRemoteCodeCommand}" IsVisible="{Binding IsRemoteOn}"
                             ToolTip.Tip="Forgets the paired devices; they pair again with the new code" />
                 </WrapPanel>
                 <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsRemoteOn}">
@@ -67,18 +67,18 @@
         <Border Classes="Panel" VerticalAlignment="Top">
             <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="PanelTitle" Text="Voice orders" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                <TextBlock Classes="Caption" TextWrapping="Wrap"
                            Text="Say an order into this computer's microphone. It is recognised on this computer and put in the order bar; nothing runs until you press Enter." />
                 <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
-                    <Button Classes="Outline" Content="Download voice model" Command="{Binding DownloadVoiceModelCommand}" IsVisible="{Binding CanDownloadVoiceModel}" />
-                    <Button Classes="Outline" Content="Stop download" Command="{Binding CancelVoiceDownloadCommand}" IsVisible="{Binding IsDownloadingVoiceModel}" />
+                    <Button Classes="Secondary" Content="Download voice model" Command="{Binding DownloadVoiceModelCommand}" IsVisible="{Binding CanDownloadVoiceModel}" />
+                    <Button Classes="Secondary" Content="Stop download" Command="{Binding CancelVoiceDownloadCommand}" IsVisible="{Binding IsDownloadingVoiceModel}" />
                 </WrapPanel>
                 <ProgressBar Minimum="0" Maximum="1" Value="{Binding VoiceDownloadProgress}" IsVisible="{Binding IsDownloadingVoiceModel}" />
                 <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding VoiceStatus}" />
             </StackPanel>
         </Border>
-        <TextBlock Classes="Hint" TextWrapping="Wrap"
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
                    Text="The boards stop their pumps and close their valves by themselves if Olympus goes quiet for 3 seconds. Firmware and wiring: Firmware/SimMedRig.Meadow." />
-        <Button Classes="Outline" HorizontalAlignment="Left" Content="Back to scenarios" Command="{Binding CancelEditCommand}" />
+        <Button Classes="Secondary" HorizontalAlignment="Left" Content="Back to scenarios" Command="{Binding CancelEditCommand}" />
     </StackPanel>
 </UserControl>

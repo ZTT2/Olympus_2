@@ -157,9 +157,14 @@ public sealed partial class ScenarioEditor : ObservableObject
     // Checks wait until the editor is built: the parts report changes while they are made.
     private readonly bool _ready;
 
+    /// <summary>True once a field changed after the editor opened: the side sheet asks before Esc or Cancel throws it away (SMD-07).</summary>
+    [ObservableProperty] private bool _isDirty;
+
     internal void Changed()
     {
-        if (_ready) ProblemText = string.Join(" ", Build().Problems());
+        if (!_ready) return;
+        IsDirty = true;
+        ProblemText = string.Join(" ", Build().Problems());
     }
 
     public SimPatient Patient() => new SimPatient(

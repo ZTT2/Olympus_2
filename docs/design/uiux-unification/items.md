@@ -205,16 +205,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SHD-08 | 3 | Shielding | Verifications list and start sheet with instrument check | S | doing | 9706ec2b | Verifications list done; start sheet with instrument check not done (see handoffs.md) |
 | SHD-09 | 3 | Shielding | One banner and a chip for page-level notices | S | done | 9706ec2b | One banner with action + chip |
 | SHD-10 | 3 | Shielding | Shielding work in the Site Workspace | M | done | 9706ec2b | Open in Site Workspace from lens rows (lens side only) |
-| SMD-01 | 6 | Sim Med | One Primary in the console header that follows the run | S | todo | |  |
-| SMD-02 | 6 | Sim Med | Keys for the workspaces and the order bar | S | todo | |  |
-| SMD-03 | 6 | Sim Med | One control per action, one verb per action | M | todo | |  |
-| SMD-04 | 6 | Sim Med | Refresh only what is on screen | M | todo | |  |
-| SMD-05 | 6 | Sim Med | An event log that appends instead of rebuilding | S | todo | |  |
-| SMD-06 | 6 | Sim Med | Dark console surface while a run is live | S | todo | |  |
-| SMD-07 | 6 | Sim Med | Scenarios as a standard list, edited in a side sheet | M | todo | |  |
-| SMD-08 | 6 | Sim Med | Staged vitals that show what will change | S | todo | |  |
+| SMD-01 | 6 | Sim Med | One Primary in the console header that follows the run | S | done | 68010dd2 | PageHeader; Primary Start Scenario / End and Save Run / Debrief by `RunStage` (Ctrl+Shift+Enter); Debrief returns the Primary to Start Scenario. Ending a run saves it and frees the idle lock; the patient keeps running |
+| SMD-02 | 6 | Sim Med | Keys for the workspaces and the order bar | S | done | 68010dd2 | Ctrl+1..6, Ctrl+B, Esc (only while the bay is open), Ctrl+L; tooltips name them. "/" not bound (it would eat typing). No key caps drawn |
+| SMD-03 | 6 | Sim Med | One control per action, one verb per action | M | done | 68010dd2 | Verbs only: Send to Patient (vitals, rhythm, dose, patient), Log Decision, Open Images; FND-02 class names on every Sim Med view. Not done: one shared decision / imaging-order / pump component (see handoffs) |
+| SMD-04 | 6 | Sim Med | Refresh only what is on screen | M | done | b832090c | Partial: Plan's live review rebuilds only while Plan is on screen or out. Not done: building each workspace on first open, gating Treat/Assess refresh (see handoffs) |
+| SMD-05 | 6 | Sim Med | An event log that appends instead of rebuilding | S | done | 68010dd2 | Appends newest first, whole run, VirtualItemsControl, lane pill. No "N new events" pill |
+| SMD-06 | 6 | Sim Med | Dark console surface while a run is live | S | done | 68010dd2 | ThemeVariantScope Dark on the page while Running; display setting SimMedDarkWhileLive (on), toggled in the header menu |
+| SMD-07 | 6 | Sim Med | Scenarios as a standard list, edited in a side sheet | M | done | 7caffd5f | Partial: full-height list, New Scenario / Edit / Edit a Copy / Delete, Import/Export/libraries in the header menu, editor in a SideSheet (IsDirty asks on Esc). Not done: FilterBar with Built-in/Mine/system chips, row-end actions (see handoffs) |
+| SMD-08 | 6 | Sim Med | Staged vitals that show what will change | S | done | 68010dd2 | "now N" warn pill per changed field, "N changes not on the monitor", Send to Patient (Ctrl+Enter) with the transition beside it |
 | SMD-09 | 6 | Sim Med | End-of-run summary with CBT follow-up | M | todo | |  |
-| SMD-10 | 6 | Sim Med | Live view of the Patient Monitor on the console | M | todo | |  |
+| SMD-10 | 6 | Sim Med | Live view of the Patient Monitor on the console | M | done | b832090c | Six traces at 5 Hz at the top of Run and a state pill in the header and Run. Not in the bay's Monitor item |
 | SRD-01 | 6 | Sim Rad | One page header with one Primary per tab | S | done | 56f251e5 | PageHeader; Primary follows the tab (New Study, New Phantom from Selected, New Simulated Unit; none on Scanner, its console has Start Exam); ⋯ Open Cache Folder (no Settings link: the header has no route to a Settings section). Preview buttons are Secondary |
 | SRD-02 | 6 | Sim Rad | One row-action model on all four tabs | S | done | 56f251e5 | Toolbar Deletes gone; Open/Edit and ⋯ at the end of the selected row (selection only, not hover); Built-in neutral pill; F2 Edit, Ctrl+D Duplicate / New from Selected on every tab |
 | SRD-03 | 6 | Sim Rad | Filter bar with state chips and tab counts | S | done | 56f251e5 | FilterBar on Studies (state chips + Raw data not here), Phantoms and Units (Built-in, Mine; Units Modality) with counts; tabs show counts and a Running pill. No sort or List/Grid switch (lists are short) |

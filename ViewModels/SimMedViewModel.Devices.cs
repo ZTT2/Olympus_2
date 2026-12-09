@@ -29,6 +29,7 @@ public sealed partial class SimMedViewModel
     [RelayCommand]
     private void OpenDevices()
     {
+        Workspace = SimMed.SimMedWorkspace.Prepare;   // also from the header's menu
         var saved = UiScaleService.Settings.SimMedDevices;
         if (_ivLink is null) IvRigAddress = saved.IvRigAddress;
         if (_bloodLink is null) BloodRigAddress = saved.BloodRigAddress;

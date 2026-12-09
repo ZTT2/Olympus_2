@@ -61,6 +61,9 @@ public sealed class DisplaySettings
 
     /// <summary>The Sim Med rig boards of this installation (D156).</summary>
     public Models.SimMed.SimMedDeviceSettings SimMedDevices { get; set; } = new();
+
+    /// <summary>Sim Med turns its page dark while a scenario runs (SMD-06); the rest of the app keeps its theme.</summary>
+    public bool SimMedDarkWhileLive { get; set; } = true;
 }
 
 /// <summary>

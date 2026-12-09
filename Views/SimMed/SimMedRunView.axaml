@@ -3,8 +3,13 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:DataType="vm:SimMedViewModel"
              x:Class="Olympus_2.Views.SimMed.SimMedRunView">
+
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Ctrl+Enter" Command="{Binding ApplyCommand}" />
+    </UserControl.KeyBindings>
 
     <!-- Run: what the students see now, the event log, the vitals with presets and the transition (left); rhythm, a drug,
          quick interventions, bleeding and team decisions (right). -->
@@ -15,8 +20,23 @@
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Classes="PanelTitle" Text="On the monitor now" />
-                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Monitor.NibpCaption, StringFormat='NIBP {0}'}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <controls:StatusPill VerticalAlignment="Center" Text="{Binding MonitorPillText}" Tone="{Binding MonitorPillTone}" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Monitor.NibpCaption, StringFormat='NIBP {0}'}" />
+                            </StackPanel>
                         </Grid>
+                        <!-- What the students see (SMD-10): a small read-only copy of the monitor's traces, redrawn five times a second -->
+                        <Border x:Name="MiniMonitor" Background="{DynamicResource PatientMonitorBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}"
+                                Padding="{DynamicResource InsetRowPadding}" AutomationProperties.Name="Patient monitor preview">
+                            <Grid RowDefinitions="28,28,28,28,28,28">
+                                <controls:WaveformTrace Buffer="{Binding Monitor.EcgTrace}" Stroke="{DynamicResource PatientMonitorEcgColor}" StrokeThickness="1" Minimum="-0.6" Maximum="1.4" />
+                                <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.PlethTrace}" Stroke="{DynamicResource PatientMonitorPlethColor}" StrokeThickness="1" Minimum="-0.05" Maximum="1.05" />
+                                <controls:WaveformTrace Grid.Row="2" Buffer="{Binding Monitor.ArterialTrace}" Stroke="{DynamicResource PatientMonitorArtColor}" StrokeThickness="1" Minimum="0" Maximum="{Binding Monitor.ArtScaleMax}" />
+                                <controls:WaveformTrace Grid.Row="3" Buffer="{Binding Monitor.CvpTrace}" Stroke="{DynamicResource PatientMonitorCvpColor}" StrokeThickness="1" Minimum="0" Maximum="{Binding Monitor.CvpScaleMax}" />
+                                <controls:WaveformTrace Grid.Row="4" Buffer="{Binding Monitor.RespirationTrace}" Stroke="{DynamicResource PatientMonitorRespColor}" StrokeThickness="1" Minimum="-0.1" Maximum="1.1" />
+                                <controls:WaveformTrace Grid.Row="5" Buffer="{Binding Monitor.Co2Trace}" Stroke="{DynamicResource PatientMonitorCo2Color}" StrokeThickness="1" Minimum="0" Maximum="{Binding Monitor.Co2ScaleMax}" />
+                            </Grid>
+                        </Border>
                         <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceSm}">
                             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="HR (bpm)" /><TextBlock Classes="StatValue" Text="{Binding Monitor.Shown.HeartRate}" /></StackPanel>
                             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="SpO2 (%)" /><TextBlock Classes="StatValue" Text="{Binding Monitor.Shown.SpO2}" /></StackPanel>
@@ -27,7 +47,7 @@
                             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="NIBP (mmHg)" /><TextBlock Classes="StatValue" Text="{Binding Monitor.NibpText}" /></StackPanel>
                             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Blood loss" /><TextBlock Classes="StatValue" Text="{Binding BloodLossText}" /></StackPanel>
                         </WrapPanel>
-                        <TextBlock Classes="Hint" Text="{Binding EcgFindingsText}" />
+                        <TextBlock Classes="Caption" Text="{Binding EcgFindingsText}" />
                     </StackPanel>
                 </Border>
 
@@ -37,8 +57,8 @@
                         <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
                                 <TextBlock Classes="PanelTitle" Text="Vitals" />
-                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ActivePresetText}" />
-                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Not yet on the monitor" IsVisible="{Binding IsDirty}" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding ActivePresetText}" />
+                                <controls:StatusPill VerticalAlignment="Center" Tone="Warn" Text="{Binding StagedText}" IsVisible="{Binding HasStaged}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <ComboBox AutomationProperties.Name="Transition" ItemsSource="{Binding Transitions}" SelectedItem="{Binding SelectedTransition}" MinWidth="150"
@@ -49,7 +69,7 @@
                                 </ComboBox>
                                 <NumericUpDown Value="{Binding CustomTransitionSeconds}" Minimum="1" Maximum="7200" Increment="5" FormatString="0"
                                                Width="140" ToolTip.Tip="Custom transition, seconds" AutomationProperties.Name="Custom transition in seconds" />
-                                <Button Classes="Outline" Content="Use" Command="{Binding UseCustomTransitionCommand}" ToolTip.Tip="Use the custom transition" />
+                                <Button Classes="Secondary" Content="Use" Command="{Binding UseCustomTransitionCommand}" ToolTip.Tip="Use the custom transition" />
                             </StackPanel>
                         </WrapPanel>
                         <ItemsControl ItemsSource="{Binding Presets}">
@@ -58,32 +78,35 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="model:PatientPreset">
-                                    <Button Classes="Outline" Content="{Binding Name}" ToolTip.Tip="{Binding Description}"
+                                    <Button Classes="Secondary" Content="{Binding Name}" ToolTip.Tip="{Binding Description}"
                                             Command="{Binding $parent[ItemsControl].((vm:SimMedViewModel)DataContext).ApplyPresetCommand}"
                                             CommandParameter="{Binding}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Grid ColumnDefinitions="*,*,*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
-                            <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Heart rate" /><NumericUpDown AutomationProperties.Name="Heart rate" Value="{Binding HeartRate}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
-                            <StackPanel Grid.Column="1" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Resp rate" /><NumericUpDown AutomationProperties.Name="Resp rate" Value="{Binding RespiratoryRate}" Minimum="0" Maximum="60" FormatString="0" /></StackPanel>
-                            <StackPanel Grid.Column="2" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="SpO2" /><NumericUpDown AutomationProperties.Name="SpO2" Value="{Binding SpO2}" Minimum="0" Maximum="100" FormatString="0" /></StackPanel>
-                            <StackPanel Grid.Column="3" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="EtCO2" /><NumericUpDown AutomationProperties.Name="EtCO2" Value="{Binding EtCo2}" Minimum="0" Maximum="100" FormatString="0" /></StackPanel>
-                            <StackPanel Grid.Column="4" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Temp (°C)" /><NumericUpDown AutomationProperties.Name="Temperature" Value="{Binding Temperature}" Minimum="25" Maximum="45" Increment="0.1" FormatString="0.0" /></StackPanel>
-                            <StackPanel Grid.Row="1" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Art systolic" /><NumericUpDown AutomationProperties.Name="Arterial systolic" Value="{Binding ArtSystolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
-                            <StackPanel Grid.Row="1" Grid.Column="1" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Art diastolic" /><NumericUpDown AutomationProperties.Name="Arterial diastolic" Value="{Binding ArtDiastolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
-                            <StackPanel Grid.Row="1" Grid.Column="2" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="CVP" /><NumericUpDown AutomationProperties.Name="CVP" Value="{Binding Cvp}" Minimum="0" Maximum="40" FormatString="0" /></StackPanel>
-                            <StackPanel Grid.Row="1" Grid.Column="3" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="NIBP systolic" /><NumericUpDown AutomationProperties.Name="NIBP systolic" Value="{Binding NibpSystolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
-                            <StackPanel Grid.Row="1" Grid.Column="4" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="NIBP diastolic" /><NumericUpDown AutomationProperties.Name="NIBP diastolic" Value="{Binding NibpDiastolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
+                            <StackPanel Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="Heart rate" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding HeartRateStage.NowText}" IsVisible="{Binding HeartRateStage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="Heart rate" Value="{Binding HeartRate}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
+                            <StackPanel Grid.Column="1" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="Resp rate" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding RespiratoryRateStage.NowText}" IsVisible="{Binding RespiratoryRateStage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="Resp rate" Value="{Binding RespiratoryRate}" Minimum="0" Maximum="60" FormatString="0" /></StackPanel>
+                            <StackPanel Grid.Column="2" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="SpO2" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding SpO2Stage.NowText}" IsVisible="{Binding SpO2Stage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="SpO2" Value="{Binding SpO2}" Minimum="0" Maximum="100" FormatString="0" /></StackPanel>
+                            <StackPanel Grid.Column="3" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="EtCO2" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding EtCo2Stage.NowText}" IsVisible="{Binding EtCo2Stage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="EtCO2" Value="{Binding EtCo2}" Minimum="0" Maximum="100" FormatString="0" /></StackPanel>
+                            <StackPanel Grid.Column="4" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="Temp (°C)" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding TemperatureStage.NowText}" IsVisible="{Binding TemperatureStage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="Temperature" Value="{Binding Temperature}" Minimum="25" Maximum="45" Increment="0.1" FormatString="0.0" /></StackPanel>
+                            <StackPanel Grid.Row="1" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="Art systolic" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding ArtSystolicStage.NowText}" IsVisible="{Binding ArtSystolicStage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="Arterial systolic" Value="{Binding ArtSystolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="Art diastolic" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding ArtDiastolicStage.NowText}" IsVisible="{Binding ArtDiastolicStage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="Arterial diastolic" Value="{Binding ArtDiastolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="CVP" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding CvpStage.NowText}" IsVisible="{Binding CvpStage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="CVP" Value="{Binding Cvp}" Minimum="0" Maximum="40" FormatString="0" /></StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="3" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="NIBP systolic" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding NibpSystolicStage.NowText}" IsVisible="{Binding NibpSystolicStage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="NIBP systolic" Value="{Binding NibpSystolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="4" Classes="StackSm"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="FieldLabel" Text="NIBP diastolic" /><controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding NibpDiastolicStage.NowText}" IsVisible="{Binding NibpDiastolicStage.IsChanged}" /></Grid><NumericUpDown AutomationProperties.Name="NIBP diastolic" Value="{Binding NibpDiastolic}" Minimum="0" Maximum="300" FormatString="0" /></StackPanel>
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Classes="ErrorText" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding ValidationMessage}"
                                        IsVisible="{Binding ValidationMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                            <TextBlock Classes="Hint" VerticalAlignment="Center" Text="Drugs, bleeding and complications act on top of these vitals."
+                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="Drugs, bleeding and complications act on top of these vitals."
                                        IsVisible="{Binding ValidationMessage, Converter={x:Static ObjectConverters.IsNull}}" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                <Button Classes="Outline" Content="Revert" Command="{Binding RevertCommand}" IsEnabled="{Binding IsDirty}" />
-                                <Button Classes="Primary" Content="Apply" Command="{Binding ApplyCommand}" IsEnabled="{Binding IsDirty}" />
+                                <Button Classes="Secondary" Content="Revert" Command="{Binding RevertCommand}" IsEnabled="{Binding IsDirty}"
+                                        ToolTip.Tip="Put the fields back to what the monitor has" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding SendOverText}" />
+                                <Button Classes="Primary" Content="Send to Patient" Command="{Binding ApplyCommand}" IsEnabled="{Binding IsDirty}"
+                                        ToolTip.Tip="Send the changed vitals to the patient monitor over the transition (Ctrl+Enter)" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -91,18 +114,23 @@
 
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
-                        <TextBlock Classes="PanelTitle" Text="Event log" />
-                        <ItemsControl ItemsSource="{Binding EventLog}">
-                            <ItemsControl.ItemTemplate>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="PanelTitle" Text="Event log" />
+                            <TextBlock Grid.Column="1" Classes="Caption" Text="Newest first, the whole run" />
+                        </Grid>
+                        <!-- Newest first; new events go in at the top (SMD-05). Virtualised: a long run builds only the rows in view. -->
+                        <controls:VirtualItemsControl ItemsSource="{Binding EventLog}">
+                            <controls:VirtualItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:EventRow">
-                                    <Grid ColumnDefinitions="56,*" Margin="0,2">
-                                        <TextBlock Classes="Hint" Text="{Binding Time}" />
-                                        <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Text}" Classes.SimDanger="{Binding IsDanger}"
+                                    <Grid ColumnDefinitions="56,96,*" Margin="0,2">
+                                        <TextBlock Classes="Caption" Text="{Binding Time}" />
+                                        <controls:StatusPill Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding LaneText}" Tone="{Binding LaneTone}" />
+                                        <TextBlock Grid.Column="2" TextWrapping="Wrap" Text="{Binding Text}" Classes.SimDanger="{Binding IsDanger}"
                                                    Classes.SimWarning="{Binding IsWarning}" Classes.SimTeam="{Binding IsTeam}" />
                                     </Grid>
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                            </controls:VirtualItemsControl.ItemTemplate>
+                        </controls:VirtualItemsControl>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -119,7 +147,7 @@
                                     <DataTemplate x:DataType="model:RhythmInfo"><TextBlock Text="{Binding Name}" /></DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <Button Grid.Column="1" Classes="Outline" Content="Set" Command="{Binding SetRhythmCommand}" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="Send to Patient" Command="{Binding SetRhythmCommand}" ToolTip.Tip="Put the patient in this rhythm now" />
                         </Grid>
                         <CheckBox Content="Show lead V1 on the monitor" IsChecked="{Binding ShowV1}" />
                     </StackPanel>
@@ -134,22 +162,22 @@
                         </ComboBox>
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <NumericUpDown Value="{Binding DoseAmount}" Minimum="0" Increment="0.05" FormatString="0.###" AutomationProperties.Name="Dose" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding DoseUnitText}" />
-                            <Button Grid.Column="2" Classes="Primary" Content="Give bolus" Command="{Binding GiveDoseCommand}" />
+                            <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding DoseUnitText}" />
+                            <Button Grid.Column="2" Classes="Secondary" Content="Send to Patient" Command="{Binding GiveDoseCommand}" ToolTip.Tip="Give the dose as a bolus" />
                         </Grid>
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding DoseCalcText}" Classes.SimWarning="{Binding IsDoseHigh}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding DoseCalcText}" Classes.SimWarning="{Binding IsDoseHigh}" />
                     </StackPanel>
                 </Border>
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="PanelTitle" Text="Interventions" /><TextBlock Grid.Column="1" Classes="Hint" Text="All in Treat" /></Grid>
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="PanelTitle" Text="Interventions" /><TextBlock Grid.Column="1" Classes="Caption" Text="All in Treat" /></Grid>
                         <ItemsControl ItemsSource="{Binding QuickInterventions}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:InterventionRow">
-                                    <Button Classes="Outline Segment" Classes.Active="{Binding IsRunning}" Content="{Binding Name}" Command="{Binding Command}" />
+                                    <Button Classes="Secondary Segment" Classes.Active="{Binding IsRunning}" Content="{Binding Name}" Command="{Binding Command}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -157,15 +185,15 @@
                 </Border>
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="PanelTitle" Text="Bleeding" /><TextBlock Grid.Column="1" Classes="Hint" Text="{Binding BloodLossClassText}" /></Grid>
-                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="No bleeding. Start one in Treat or from a scenario." IsVisible="{Binding !HasBleeds}" />
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="PanelTitle" Text="Bleeding" /><TextBlock Grid.Column="1" Classes="Caption" Text="{Binding BloodLossClassText}" /></Grid>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="No bleeding. Start one in Treat or from a scenario." IsVisible="{Binding !HasBleeds}" />
                         <ItemsControl ItemsSource="{Binding Bleeds}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:BleedRow">
                                     <StackPanel Classes="StackSm" Margin="0,0,0,8">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
-                                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding FlowText}" />
+                                            <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding FlowText}" />
                                         </Grid>
                                         <ItemsControl ItemsSource="{Binding Controls}">
                                             <ItemsControl.ItemsPanel>
@@ -173,7 +201,7 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="simMed:BleedControlChoice">
-                                                    <Button Classes="Outline" Content="{Binding Name}" Command="{Binding Command}" />
+                                                    <Button Classes="Secondary" Content="{Binding Name}" Command="{Binding Command}" />
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
@@ -192,7 +220,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
-                                    <Button Classes="Outline" Content="{Binding}"
+                                    <Button Classes="Secondary" Content="{Binding}"
                                             Command="{Binding $parent[ItemsControl].((vm:SimMedViewModel)DataContext).RecordDecisionCommand}"
                                             CommandParameter="{Binding}" />
                                 </DataTemplate>

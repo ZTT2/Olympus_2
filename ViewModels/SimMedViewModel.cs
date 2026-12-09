@@ -91,7 +91,12 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
     /// <summary>"Monitor open" / "Monitor closed": shown beside the Show Monitor button.</summary>
     public string MonitorStatus => IsMonitorOpen ? "Patient monitor open" : "Patient monitor closed";
 
-    partial void OnIsMonitorOpenChanged(bool value) => OnPropertyChanged(nameof(MonitorStatus));
+    partial void OnIsMonitorOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MonitorStatus));
+        OnPropertyChanged(nameof(MonitorPillText));
+        OnPropertyChanged(nameof(MonitorPillTone));
+    }
 
     /// <summary>"Normal Adult", or "Custom vitals" once vitals were typed in and applied.</summary>
     public string ActivePresetText => ActivePreset?.Name ?? "Custom vitals";
@@ -114,6 +119,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         if (_loading) return;
         IsDirty = true;
         ValidationMessage = null;
+        UpdateStaged();
     }
 
     /// <summary>Raised when the patient monitor window should open, or come to the front if it is open.</summary>

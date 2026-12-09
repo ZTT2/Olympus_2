@@ -113,10 +113,11 @@ public sealed partial class SimMedViewModel
         foreach (var name in new[]
                  {
                      nameof(IsRunOut), nameof(IsTreatOut), nameof(IsImagingOut), nameof(IsAssessOut), nameof(IsPlanOut), nameof(IsRailOut), nameof(IsBayOut),
-                     nameof(IsScoreOut), nameof(PoppedOutText), nameof(HasPoppedOut)
+                     nameof(IsScoreOut), nameof(PoppedOutText), nameof(HasPoppedOut), nameof(PopOutMenuText)
                  })
             OnPropertyChanged(name);
         WorkspaceShownChanged();
+        if (IsPlanOut) RefreshLiveReview();
     }
 
     /// <summary>The workspace, the bay or a pop-out changed: what the console shows follows.</summary>

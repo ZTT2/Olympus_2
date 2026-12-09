@@ -28,9 +28,9 @@
                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                                     <StackPanel VerticalAlignment="Center">
                                                         <TextBlock Classes="FieldLabel" TextWrapping="WrapWithOverflow" Text="{Binding Label}" />
-                                                        <TextBlock Classes="Hint" TextWrapping="WrapWithOverflow" Text="Follows the vitals" IsVisible="{Binding IsAutomatic}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="WrapWithOverflow" Text="Follows the vitals" IsVisible="{Binding IsAutomatic}" />
                                                     </StackPanel>
-                                                    <Button Grid.Column="1" Classes="Outline" Content="Assessed" Command="{Binding AssessedCommand}"
+                                                    <Button Grid.Column="1" Classes="Secondary" Content="Assessed" Command="{Binding AssessedCommand}"
                                                             ToolTip.Tip="The team examined this: log what they found, with the vitals now" />
                                                 </Grid>
                                                 <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Value}" HorizontalAlignment="Stretch"
@@ -55,7 +55,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
-                                    <Button Classes="Outline" Content="{Binding}"
+                                    <Button Classes="Secondary" Content="{Binding}"
                                             Command="{Binding $parent[ItemsControl].((vm:SimMedViewModel)DataContext).RecordDecisionCommand}"
                                             CommandParameter="{Binding}" />
                                 </DataTemplate>
@@ -65,13 +65,13 @@
                             <TextBox AutomationProperties.Name="New team decision" Text="{Binding DecisionText}" PlaceholderText="Another decision, in the team's words">
                                 <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding RecordDecisionTextCommand}" /></TextBox.KeyBindings>
                             </TextBox>
-                            <Button Grid.Column="1" Classes="Outline" Content="Log" Command="{Binding RecordDecisionTextCommand}" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="Log Decision" Command="{Binding RecordDecisionTextCommand}" />
                         </Grid>
                         <ItemsControl ItemsSource="{Binding TeamLog}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="simMed:EventRow">
                                     <Grid ColumnDefinitions="56,*" Margin="0,2">
-                                        <TextBlock Classes="Hint" Text="{Binding Time}" />
+                                        <TextBlock Classes="Caption" Text="{Binding Time}" />
                                         <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Text}" />
                                     </Grid>
                                 </DataTemplate>
@@ -87,8 +87,8 @@
                                 <DataTemplate x:DataType="simMed:ComplicationRow">
                                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
                                         <TextBlock Text="{Binding Name}" Classes.SimDanger="{Binding IsActive}" />
-                                        <TextBlock Grid.Row="1" Classes="Hint" TextWrapping="Wrap" Text="{Binding TreatedByText}" />
-                                        <Button Grid.RowSpan="2" Grid.Column="1" Classes="Outline" VerticalAlignment="Center"
+                                        <TextBlock Grid.Row="1" Classes="Caption" TextWrapping="Wrap" Text="{Binding TreatedByText}" />
+                                        <Button Grid.RowSpan="2" Grid.Column="1" Classes="Secondary" VerticalAlignment="Center"
                                                 Content="{Binding ButtonText}" Command="{Binding ToggleCommand}" />
                                     </Grid>
                                 </DataTemplate>
@@ -100,7 +100,7 @@
                     <Border Classes="Panel">
                         <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                             <TextBlock Classes="PanelTitle" Text="Patient" />
-                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PatientSummary}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding PatientSummary}" />
                             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
                                 <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Name" /><TextBox AutomationProperties.Name="Patient name" Text="{Binding PatientName}" /></StackPanel>
                                 <StackPanel Grid.Column="1" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Sex" /><ComboBox AutomationProperties.Name="Sex" ItemsSource="{Binding Sexes}" SelectedItem="{Binding PatientSex}" HorizontalAlignment="Stretch" /></StackPanel>
@@ -110,7 +110,7 @@
                                 <StackPanel Grid.Row="2" Grid.Column="1" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Allergies" /><TextBox AutomationProperties.Name="Allergies" Text="{Binding PatientAllergies}" /></StackPanel>
                                 <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Classes="StackSm"><TextBlock Classes="FieldLabel" Text="Presenting complaint" /><TextBox AutomationProperties.Name="Presenting complaint" Text="{Binding PatientComplaint}" /></StackPanel>
                             </Grid>
-                            <Button Classes="Primary" HorizontalAlignment="Right" Content="Apply patient" Command="{Binding ApplyPatientCommand}" />
+                            <Button Classes="Primary" HorizontalAlignment="Right" Content="Send to Patient" Command="{Binding ApplyPatientCommand}" />
                         </StackPanel>
                     </Border>
                     <Border Classes="Panel">

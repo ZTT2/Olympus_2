@@ -68,6 +68,7 @@ public sealed partial class SimMedViewModel
         _seenEvents = -1;
         ReviewExpectations.ReplaceAll([]);
         Tick();
+        RefreshLiveReview();
     }
 
     /// <summary>Saves the reviewed run's team label and notes (the record of what happened never changes).</summary>

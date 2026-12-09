@@ -5,8 +5,8 @@ instructor console); the students watch the **Patient Monitor** window, ideally 
 projector.
 
 **Who can see it:** administrators and physicists (sidebar, EDUCATION AND TRAINING › **Sim Med**).
-Nothing on this page is saved: leaving the page closes the monitor and the next visit starts again
-from a normal adult.
+Scenarios and saved runs are kept; the live patient is not: leaving the page closes the monitor and
+the next visit starts again from a normal adult.
 
 ## The patient monitor
 
@@ -29,7 +29,9 @@ The **Patient Monitor** panel at the top of the page shows the same numbers the 
   Hypertension). The vitals fields fill in and the monitor starts moving to them.
 * **Transition:** how quickly the monitor moves to new vitals: **Instant**, **Over 30 s** (the
   default) or **Over 2 min**. A slow transition lets a desaturation unfold in front of the class.
-* **Vitals:** type any values, then click **Apply**. "Not yet on the monitor" shows until you do.
+* **Vitals:** type any values, then click **Send to Patient** (or press **Ctrl+Enter**). Until you do,
+  each changed field shows the monitor's value beside it ("now 96") and the panel shows a pill such as
+  "3 changes not on the monitor". The transition is named beside the button ("over 30 s").
   **Revert** puts the fields back to what the monitor is moving towards.
 * **Cycle NIBP:** the cuff pressure (NIBP) changes only when you click this, as with a real cuff. The
   monitor shows the reading with the time it was taken ("Manual 10:42").
@@ -41,3 +43,52 @@ A heart rate of 0 gives a flat line; a respiratory rate of 0 flattens RESP and C
 | Fill in every vital before applying. | A field is empty: type a value, or click **Revert**. |
 | Arterial diastolic must be lower than systolic. | Lower the diastolic or raise the systolic. |
 | NIBP diastolic must be lower than systolic. | Lower the diastolic or raise the systolic. |
+
+## The console header
+
+The header names the scenario and its phase while one runs. On the right:
+
+* a pill that says what the students see: **Monitor full screen**, **Monitor in a window** or
+  **Monitor closed** (click **Show Monitor** to bring it back);
+* **Show Monitor** and **Cycle NIBP**;
+* the main button, which follows the run (**Ctrl+Shift+Enter**):
+  * **Start Scenario** starts the scenario chosen in Prepare;
+  * **End and Save Run** saves the run with its team, trainees and notes and ends it;
+  * **Debrief** opens the saved run in Plan › Review, with the **Debrief PDF** and the events CSV.
+* the **⋯** menu: **Pop Out** (a panel in its own window), **Devices**, **Drugs and Comorbidities**,
+  **Import Scenario…**, **Export Scenario…** and **Dark Console While a Run Is Live**.
+
+Under it are the workspaces, the **Resus bay**, the rhythm, the run clock and the order bar.
+
+**Dark console:** while a scenario runs the Sim Med page switches to the dark theme, so the console
+is not the brightest thing in a dimmed room. The rest of Olympus keeps your theme, and the page
+goes back when you click **End and Save Run**. Turn it off in the **⋯** menu (it is remembered on
+this computer).
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| Ctrl+1 to Ctrl+6 | Prepare, Run, Treat, Imaging, Assess, Plan |
+| Ctrl+Shift+Enter | Start Scenario, End and Save Run or Debrief |
+| Ctrl+B | Open or close the Resus bay (Esc closes it) |
+| Ctrl+L | Go to the order bar |
+| Ctrl+Enter | Send the changed vitals to the patient (Run) |
+
+## Run
+
+* At the top, a small copy of the monitor's six traces shows what the students see, so you need
+  not turn round.
+* The **Event log** lists the whole run, newest first. Each line has a pill for its kind: Drug,
+  Decision, Phase, Assessed, Bleeding, A to E or Note.
+* Everything that changes the patient uses **Send to Patient** (vitals, rhythm, a dose, the patient
+  in Assess); everything that only records uses **Log** (**Log Decision**). Imaging orders open
+  with **Open Images** wherever they show.
+
+## Scenarios (Prepare)
+
+The scenario list fills the left column. Under it: **New Scenario**, **Edit** (your own),
+**Edit a Copy** and **Delete** (your own). Edit opens the scenario in a side sheet beside the
+list: **Save Scenario** (Ctrl+S) or **Cancel** (Esc; it asks first if you changed something).
+Import and export of scenario files, the devices and your drugs and comorbidities are in the
+header's **⋯** menu.

@@ -123,3 +123,13 @@ Stopped at a green commit to save tokens (tests not run this pass, by Zack's ins
 - **SRD-09 left** (Acquire a series): needs a study-set grouping. `StudyGroupKind` already exists in `SimulationRecords.cs`; check whether a group kind fits "series" before adding a column. Then a one-question dialog from the study ⋯ (parameter + values), `SimulationManager.Duplicate` per value with the set-up changed, and queue them in order.
 - **SRD-10 blocked**: Add to CBT needs CBT-06 (side sheets) and CBT-10 (Exercise items that open Sim Rad) from the CBT wave.
 - **Traps**: the units and phantoms forms close through `CloseSheet` when shown in the sheet, through the dialog otherwise. Leaving the page with a dirty sheet does not warn (same follow-up as Test Equipment). Unit list group headings ("Built-in (n)") belong to the first row of each group, so a filter that hides that row hides the heading. The study screen's Workspace stays a menu, not a segmented switch (it carries each workspace's description).
+## Sim Med (uix-sim-med)
+
+Done: SMD-01, 02, 05, 06, 08 (68010dd2), SMD-04 part and SMD-10 (b832090c), SMD-07 part (7caffd5f), SMD-03 verbs. Tests in `Tests/Olympus_2.Tests/SimMed/SimMedHeaderTests.cs` (not run in this wave: build gate only).
+
+Next steps:
+- **SMD-09, not started.** End-of-run side sheet: make `EndAndSaveRun` (`ViewModels/SimMedViewModel.Console.cs`) open a `SideSheet` with duration, expectations as pills (`SimRunReview.Expectations`), team, trainees and notes (today in Plan › Runs), then Debrief PDF and Events CSV (`ExportDebriefCommand`, CSV command in `SimMedViewModel.Review.cs`). "Link CBT reading…" needs a stored link from a saved run to a CBT section: a new column or table beside `SimMedRuns` (synced, so SyncSchema bump) — a product and schema decision for the lead.
+- **SMD-03 rest:** one shared control for the decision chips (Run, rail, Assess), the imaging order row (Treat, Imaging, bay) and the pump row; the verbs are already unified.
+- **SMD-04 rest:** all six workspaces are still built and only hidden (`Views/SimMedView.axaml`); build each on first open (one ContentControl driven by `Workspace`) and gate `RefreshTreat`/`RefreshAssess` in `Tick` by what is on screen. Trap: `RefreshTreat` also feeds the rhythm pill, blood loss and the bay's pumps, and the rail uses the Assess finding rows; tests call `Tick()` with Run on screen and read Treat rows.
+- **SMD-07 rest:** a `FilterBar` over the scenario list (search, Built-in, Mine, chips by system) and row-end actions (Start, Edit or Edit a Copy, ⋯ Export / Delete).
+- **SMD-05/10 small:** "N new events" pill when scrolled down; the monitor copy in the bay's Monitor item.
