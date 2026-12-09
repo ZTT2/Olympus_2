@@ -6,7 +6,7 @@
     <Style Selector="Border.Panel">
         <Setter Property="ClipToBounds" Value="False" />
     </Style>
-    <Style Selector="Border.Panel Border.PanelHeader">
+    <Style Selector="Border.Panel Border.PanelHeader, Border.Panel Border.PanelBar">
         <Setter Property="CornerRadius" Value="{DynamicResource PanelHeaderCornerRadius}" />
     </Style>
 </Styles>

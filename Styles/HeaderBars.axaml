@@ -1,0 +1,86 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- ===== FND-01 Header bars (UI/UX unification, standards S1) =====
+         Three header bars instead of nine. Included from App.axaml after Styles/Controls.axaml.
+           PageBar   the header at the top of a page: the PageHeader control (Controls/PageHeader.cs) draws on it.
+           PanelBar  the title strip at the top of a panel, section, sheet or dialog pane: title on the left, tools on the
+                     right; add .Tools for a band of tools that all take one height (ToolbarControlHeight).
+           GroupBar  the band that starts a group of rows, or the column headings above a list or table; .Accent is the
+                     accent-edged band behind a GroupLabel.
+         Old names, kept as aliases until the page waves remove them (each draws as it did before):
+           ScreenHeader.Large = PageBar; PanelHeader, SectionHeader and ScreenHeader (no Large) = PanelBar;
+           ToolbarBand = PanelBar.Tools; ListHeader and WorkGroupBand = GroupBar; GroupHeading = GroupBar.Accent;
+           Grid.TableHeader (Shielding verification) and Grid.BarrierHeader (Shielding design) are view-local column
+           headings that become a GroupBar in wave 3. -->
+
+    <!-- PageBar: no surface of its own, the page's title sits on the page -->
+    <Style Selector="Border.PageBar">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource ScreenHeaderPadding}" />
+    </Style>
+
+    <!-- PanelBar: the raised header surface with a line under it -->
+    <Style Selector="Border.PanelBar, Border.PanelHeader, Border.SectionHeader, Border.ScreenHeader">
+        <Setter Property="Background" Value="{DynamicResource HeaderSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+    <Style Selector="Border.PanelBar, Border.PanelHeader">
+        <Setter Property="MinHeight" Value="56" />
+    </Style>
+    <!-- Alias only: Settings-style sections keep their roomier strip until their page wave -->
+    <Style Selector="Border.SectionHeader">
+        <Setter Property="Padding" Value="{DynamicResource SectionHeaderPadding}" />
+        <Setter Property="MinHeight" Value="64" />
+    </Style>
+    <!-- Alias only: ScreenHeader.Large is a PageBar (declared again so it wins over the PanelBar alias above) -->
+    <Style Selector="Border.ScreenHeader.Large">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource ScreenHeaderPadding}" />
+    </Style>
+
+    <!-- GroupBar: a band on the group-row surface; its text is small, semibold and muted -->
+    <Style Selector="Border.GroupBar, Border.ListHeader, Border.WorkGroupBand">
+        <Setter Property="Background" Value="{DynamicResource GroupRowBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+    <Style Selector="Border.GroupBar:not(.Accent) TextBlock, Border.ListHeader TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <!-- Alias only: list column headings keep their wider padding until their page wave -->
+    <Style Selector="Border.ListHeader">
+        <Setter Property="Padding" Value="{DynamicResource SectionHeaderPadding}" />
+    </Style>
+    <!-- GroupBar.Accent: an accent edge on a light tint of the primary colour, so the groups of a long list are easy to find -->
+    <Style Selector="Border.GroupBar.Accent, Border.GroupHeading">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource GroupHeadingEdgeThickness}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource GroupHeadingPadding}" />
+    </Style>
+    <Style Selector="Border.GroupBar.Accent :is(TextBlock).GroupLabel, Border.GroupHeading :is(TextBlock).GroupLabel">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <!-- Scope chip (S8) beside a page title: what the page shows ("All sites", "Your account") -->
+    <Style Selector="Border.ScopeChip">
+        <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+    </Style>
+    <Style Selector="Border.ScopeChip > TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <!-- ===== end FND-01 Header bars ===== -->
+</Styles>
