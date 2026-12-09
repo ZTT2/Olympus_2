@@ -10,9 +10,18 @@ The page is in the sidebar under **Dashboard** and is shown to Administrator and
 - You can add tasks, and change, move and schedule the tasks assigned to you.
 - Administrators can change, move, reassign and delete any task, approve finished tasks, and add boards and edit their columns.
 
+## The header
+
+The header holds what you do on the whole page:
+
+- **Board** picker beside the title: the shared board the **Board** tab shows. Every database starts with the board **Practice** (To do, In progress, Done).
+- **Plan Week…** (administrators and physicists): suggests site visits for a week from the units that are due, then adds them as tasks. After **Create Tasks** the week strip shows the planned week. The Dashboard can also open Boards on a given week, or straight into Plan Week.
+- **New task** (Ctrl+N): adds a task to the board.
+- The **⋯** menu: **Edit columns…**, **Add board…** and **Close board…** (administrators), and **Reload** (F5).
+
 ## The tabs
 
-- One tab for each **task board**. Every database starts with the board **Practice** (To do, In progress, Done).
+- **Board**: the board chosen in the header.
 - **My tasks**: your tasks on every board, in the columns To do, In progress, Review and Done.
 - **Unit pipeline**: the units that need work, by work state. Read-only.
 - **Archive**: finished tasks that have left their board.
@@ -27,12 +36,14 @@ The number beside a column's name is how many tasks it holds. When the column ha
 
 ## Add a task
 
-1. Open a task board and click **Add Task** (Ctrl+N), or **Add task** at the foot of a column to start in that column.
+1. Open a task board and click **New task** (Ctrl+N), or **Add task** at the foot of a column to start in that column. The task opens in a sheet on the right, so the board stays in view. Opening a card opens it in the same sheet.
 2. Fill in **Task** and, if you like, **Description** and **Notes**.
 3. **Board and column** says where the card will sit. A new task cannot start in a Done column.
 4. A task added here has no date: **On the Schedule** is clear. Tick it to give the task a start and end; it then also appears on the Dashboard's Schedule.
 5. Under **Linked to**, choose the **Site** and **Unit** the task is about, and a **Follow-up of that unit** if it is about one. All three are optional.
-6. Click **Add task**.
+6. Click **Add task** (Ctrl+S), or **Cancel** (Esc).
+
+A task linked to a site or unit has **Open in Site Workspace** at the top of its sheet. Save or cancel your changes first.
 
 ## Move a card
 
@@ -69,15 +80,15 @@ The arrow at the right of the strip folds the days away, which leaves more room 
 ## Find tasks
 
 - **Assignee** shows one person's tasks on the board.
-- **Filter tasks** (Ctrl+F) keeps the cards whose name, description, notes, link or assignee contains what you type.
+- **Filter tasks** (Ctrl+F) keeps the cards whose name, description, notes, link or assignee contains what you type. It applies once you pause typing.
 - A column's count and task limit always count every card, filtered out or not.
 
 ## The unit pipeline
 
 Units are listed in the columns **Overdue**, **Due soon**, **Scheduled**, **Being tested**, **Report being finalized**, **Awaiting service** and **Awaiting retest**. A unit moves by itself as its testing progresses; cards cannot be dragged. Units that need nothing are not shown.
 
-- Click a card to open the unit in the [Equipment Manager](equipment-manager.md).
-- On a unit that is overdue or due soon and has no task, click **Schedule Task…**. The New task dialog opens with the unit's "Test due" task filled in, linked to the unit. Once it is saved the unit moves to **Scheduled**, and its card names the task.
+- Click a card to open the unit in the Site Workspace. A chip there brings you back to Boards.
+- On a unit that is overdue or due soon and has no task, click **Schedule Task…**. The New task sheet opens with the unit's "Test due" task filled in, linked to the unit. Once it is saved the unit moves to **Scheduled**, and its card names the task.
 
 ## The archive
 
@@ -86,11 +97,11 @@ The **Archive** tab lists finished tasks whose archive period has passed, newest
 - **Open** shows the task and its history.
 - **Re-open** (administrators) puts the task back in the first To do column of its board, open and not approved.
 
-No task is deleted for being finished. To delete a task, an administrator opens it and clicks **Delete Task…** at the foot of the dialog, then confirms.
+No task is deleted for being finished. To delete a task, an administrator opens it, chooses **Delete task…** in the sheet's **⋯** menu, then confirms.
 
 ## Add a board and edit its columns (administrators)
 
-1. Click **Add Board…**, or open a board and click **Edit Columns…**.
+1. In the header's **⋯** menu choose **Add board…**, or open a board and choose **Edit columns…**.
 2. Enter the **Board name** and **Archive after (days)**: how long an approved task stays in Done.
 3. For each column enter a name, choose its type and, if you want one, a task limit. **Add column** adds a row; the arrows move a column; the trash button removes it. The list runs top to bottom as the board runs left to right.
 4. Click **Add board** or **Save**.
