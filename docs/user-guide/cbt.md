@@ -9,16 +9,14 @@ CBT is in the EDUCATION AND TRAINING group of the sidebar. Administrators, physi
 ## Find your way
 
 1. Open **CBT**. The page opens on two cards, **Medical** and **Physics**, with how many sections and items each holds. Next time, CBT opens where you left it.
-2. Click a card to open that library. Its page is one list, in order: sections are rows with their counts, and content shows in full.
-3. Click a section row to go into it.
-4. The **breadcrumb** at the top (for example CBT › Physics › CT › Dose) shows where you are. Click any step to go back to it. Alt+Up goes one step up.
-5. Above the page, three panels open and close with a click on their title:
-   - **Search** looks through both libraries: titles, text, attached file names and web addresses. Every word you type must match. Click a result to open the page that holds it. The **×** clears the search.
-   - **Recently viewed** shows the last pages you opened (up to six). It is kept for your account on this computer.
-   - **Browse** shows both libraries and every section as a tree. Click a line to open that page.
-6. **Page** and **Cards** (top right) change the view. **Page** is the list. **Cards** shows each section as a large card (its picture, icon or initials, in its colour); click a card to open that section. Under the cards, the content of the page shows as compact rows. **Show Descriptions** adds one line of description under each row. Your choices are kept for your account.
-7. In the **Cards** view, the **side panel** at the right shows the row you click: a preview, who added it and when, and its addenda as coloured dots. Click a dot to preview that addendum. **Open** (or a double click on the row) opens the item. The **×** closes the panel to a thin strip; click the strip to open it again. With the panel closed, a click on a row opens it.
-8. The reload button (F5) reads the library again. A change synced from another computer shows by itself.
+2. Click a card to open that library. Its page is one list, in order: sections are rows with their counts, and content shows in full. Under the cards, **RECENTLY VIEWED** shows the last pages you opened (up to six) as buttons; it is kept for your account on this computer.
+3. Click a row to select it (it gets a coloured edge). Press Enter or double-click a section row to go into it.
+4. The **breadcrumb** under the page's title (for example CBT › Physics › CT › Dose) shows where you are. Click any step to go back to it. Alt+Up goes one step up.
+5. The **Browse** rail at the left shows both libraries and every section as a tree, with the number of items under each. Click a line to open that page. The button at the top of the rail closes it to a thin strip (with Medical and Physics buttons); click the strip's button to open it again.
+6. The bar under the header searches. Type in **Search Medical and Physics** (Ctrl+F): it looks through both libraries for titles, text, attached file names and web addresses, once you stop typing. Every word you type must match. **This section** keeps the search to the page you are on and the pages under it. **Kind** keeps one kind (Text, Video, Sound, Picture, File or Link); with no words typed it lists every item of that kind. Click a result to open the page that holds it. **Clear all** clears the search.
+7. **Page** and **Cards** (at the right end of the bar) change the view. **Page** is the list. **Cards** shows each section as a large card (its picture, icon or initials, in its colour); click a card to select it and double-click it (or press Enter) to open that section. Under the cards, the content of the page shows as compact rows. **Show Descriptions** adds one line of description under each row. Your choices are kept for your account.
+8. In the **Cards** view, the **side panel** at the right shows the row you select: a preview, who added it and when, and its addenda, each with its kind. Click an addendum to preview it. **Open** (or a double click on the row, or Enter) opens the item. The button at the top closes the panel to a thin strip; click the strip to open it again.
+9. **⋯ › Reload** (F5) reads the library again. A change synced from another computer shows by itself.
 
 ## Read and watch
 
@@ -30,12 +28,14 @@ CBT is in the EDUCATION AND TRAINING group of the sidebar. Administrators, physi
 - **Link:** click **Open in Browser**.
 - **Addenda:** extra material under an item shows as a list headed **ADDENDA**. Click a line to open it in place; click it again to close it.
 
-A file that has not reached this computer yet says "The file is not on this computer yet". It comes down with the next sync.
+Every item shows its kind in words (for example **Video**, **Text · Typst**, **File · PDF**) with its file name or web address, who added it and when. A file that has not reached this computer yet shows **Not on this computer yet** on its row; it comes down with the next sync.
+
+Pictures and Typst pages load when you scroll near them; until then grey bars stand in their place with **Drawing when it comes into view**.
 
 ## Add content (administrators and physicists)
 
 1. Open the library or section where the content goes.
-2. Click **Add** and choose **Section**, **Text**, **Video**, **Sound**, **Picture**, **File** or **Web Link**. The **Add to this page** bar under the page has the same buttons. On an empty page you can also click **Add Section**, **Add Text** or **Add Video**.
+2. Click **Add** (Ctrl+N) at the right of the header and choose **Section**, **Text**, **Video**, **Sound**, **Picture**, **File** or **Web Link**. On an empty page you can also click **Add Section**. The form opens in a panel at the right, so the page stays in view; a text gets a wider panel.
 3. Enter a **Title** (required) and the fields for that kind:
    - **Section:** an optional **Description**, an **Icon**, a **Colour** and a picture. Icons that fit the title show first under **Suggested for the title**; **Search icons** finds others. The picture shows across the top of the section's card, with the icon over it. A section with no icon and no picture shows its initials. The **Preview** at the right shows the card as it will look.
    - **Text:** choose **Markdown** (simple formatting) or **Typst** (maths, tables and figures, shown as white pages). The preview shows first; **Edit Source** opens the text box beside it, and **Hide Source** closes it. Write in the text box. The toolbar adds **Bold** (Ctrl+B), **Italic** (Ctrl+I), a **Heading**, a **Bulleted list**, a **Numbered list** and a **Web link** (Ctrl+K). You can also type the marks yourself: `## ` starts a heading, `- ` a bulleted line, `1. ` a numbered line, `**bold**`, `*italic*`, `[text](https://…)`. In Typst the toolbar also adds **Maths**, a **Table** and a **Figure** from an attached picture. Typst errors show under the text box, each with its line; the preview then says **Out of date** and keeps the last version that worked. A Typst text with errors cannot be saved. **Attach Files** adds handouts, pictures or videos under the text (no DICOM files); the **×** on a file removes it when you save.
@@ -43,18 +43,20 @@ A file that has not reached this computer yet says "The file is not on this comp
    - **Sound:** **Choose File** (MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WMA), and an optional **Caption**.
    - **Picture** or **File:** **Choose File**, and an optional **Caption**.
    - **Web Link:** the **Web address** (it starts with https:// or http://), and an optional **Caption**.
-4. Click **Save** (Ctrl+S). The new item goes at the end of the page.
+4. Click **Save** (Ctrl+S). The new item goes at the end of the page and is selected. **Cancel** (Esc) closes the panel; if you changed something, it asks first.
 
-To add an **addendum** under an item, click the plus button at the right of the item's title (tooltip **Add an addendum**), or **Add Addendum** in the side panel, and choose its kind. An addendum can be any kind except a section. An addendum cannot have addenda of its own.
+To add an **addendum** under an item, choose **⋯ › Add Addendum** at the right of the item's title (or press Ctrl+Shift+A for a text addendum to the selected item), or **Add Addendum** in the side panel, and choose its kind. An addendum can be any kind except a section. An addendum cannot have addenda of its own.
 
 Files are copied into Olympus and sync to the other computers, up to 512 MB each. For a longer video, compress it or add it as a web address.
 
 ## Change, order and delete
 
-- **Edit** (pencil) opens the item in the same form. To change a section's own title or description from inside it, use **⋯ › Edit section…**.
+Point at a row or select it, and its actions show at its right end: **Edit** (pencil) and **⋯**.
+
+- **Edit** (pencil, or F2 on the selected row) opens the item in the same form, in the panel at the right. To change a section's own title or description from inside it, use **⋯ › Edit Section…** in the header.
 - **Drag** an item by its handle (the dots on its left) to a new place on the page. A line shows where it goes.
-- **Move up** and **Move down** (arrows) also change the order.
-- **Delete** (bin) asks first. Deleting a section deletes everything in it; deleting an item deletes its attached files and its addenda. The message says how much. Inside a section, **⋯ › Delete section…** deletes the section you are on and returns to the page above.
+- **⋯ › Move Up** and **⋯ › Move Down** (Alt+Shift+Up and Alt+Shift+Down on the selected row) also change the order.
+- **⋯ › Delete…** (Delete on the selected row) asks first. Deleting a section deletes everything in it; deleting an item deletes its attached files and its addenda. The message says how much. Inside a section, **⋯ › Delete Section…** in the header deletes the section you are on and returns to the page above.
 
 ## Messages
 

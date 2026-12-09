@@ -133,3 +133,10 @@ Next steps:
 - **SMD-04 rest:** all six workspaces are still built and only hidden (`Views/SimMedView.axaml`); build each on first open (one ContentControl driven by `Workspace`) and gate `RefreshTreat`/`RefreshAssess` in `Tick` by what is on screen. Trap: `RefreshTreat` also feeds the rhythm pill, blood loss and the bay's pumps, and the rail uses the Assess finding rows; tests call `Tick()` with Run on screen and read Treat rows.
 - **SMD-07 rest:** a `FilterBar` over the scenario list (search, Built-in, Mine, chips by system) and row-end actions (Start, Edit or Edit a Copy, ⋯ Export / Delete).
 - **SMD-05/10 small:** "N new events" pill when scrolled down; the monitor copy in the bay's Monitor item.
+
+## uix-cbt (CBT, CBT-01..10)
+- Done: CBT-01..08 (9d81f062, 4f0f3f43). Tests in Tests/Olympus_2.Tests/Integration/CbtUnifiedPageTests.cs were written to compile but not run (Zack: build-only gate); run them with the existing Cbt* tests first. KeyboardShortcuts.cs got six CBT rows (run KeyMapTests and HelpAndShortcutsTests).
+- Left in CBT-06: Source/Preview as S6 tabs in the text editor (the Edit Source toggle stays) and the dashed "New text lands here" line for Add. Left in CBT-05: a virtualising panel for the block list.
+- CBT-09 (Done marks and progress): needs a new per-account synced table (e.g. CbtProgress: UserID, NodeID, DoneAt, LastVisit) registered like CbtNodes for sync (SyncSchema.Version 30), Mark as Done on each block, a progress bar and "8 of 12 done" on section rows and library cards, a New pill from the account's last visit; the video player would report 90 % watched. Product call: whether New counts per account across computers.
+- CBT-10 (Exercise kind): a new CbtKinds value with a brief and a link to a Sim Rad study (read-only or a Draft copy) or a Sim Med scenario in Prepare; wait for SRD-10 / SMD-09 to define the hand-off on those pages.
+- Traps: a focused row Button takes Enter/F2/Delete before ListShortcuts, hence CbtView.OnRowKeyDown; the editor view in the sheet drops its card frame and DialogKeys in UseSheetFrame (else Esc would skip the sheet's unsaved-changes check).

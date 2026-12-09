@@ -107,10 +107,29 @@ public sealed partial class CbtItemViewModel : ObservableObject
     public bool IsMarkdown => IsText && !IsTypst;
 
     /// <summary>The Typst text's pages, once drawn.</summary>
-    [ObservableProperty] private IReadOnlyList<Bitmap> _typstPages = [];
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsWaiting))] private IReadOnlyList<Bitmap> _typstPages = [];
 
     /// <summary>Why the Typst text could not be drawn (null while drawing and after it was drawn).</summary>
-    [ObservableProperty] private string? _typstError;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsWaiting))] private string? _typstError;
+
+    /// <summary>Drawn Typst pages kept for the session, by item and version, so a page shown again does not draw them again.</summary>
+    private static readonly Dictionary<(int Id, DateTime? Modified, string? Body), IReadOnlyList<Bitmap>> DrawnPages = new();
+
+    private const int DrawnPagesKept = 64;
+
+    /// <summary>
+    /// The block came within a screen of view, or the side panel shows it (CBT-05): its picture loads and its Typst pages draw, once,
+    /// with its addenda. Until then <see cref="IsWaiting"/> shows a skeleton of a page's height.
+    /// </summary>
+    public void LoadWhenSeen()
+    {
+        if (IsPicture || (IsSection && HasFile)) _ = LoadPictureAsync();
+        if (IsTypst) _ = LoadTypstAsync();
+        foreach (var addendum in Addenda) addendum.LoadWhenSeen();
+    }
+
+    /// <summary>A picture not loaded yet or a Typst text not drawn yet: the block shows a skeleton in its place.</summary>
+    public bool IsWaiting => (IsPicture && !PictureLoaded) || (IsTypst && TypstPages.Count == 0 && TypstError is null);
 
     private bool _typstStarted;
 
@@ -119,11 +138,20 @@ public sealed partial class CbtItemViewModel : ObservableObject
     {
         if (!IsTypst || _typstStarted) return;
         _typstStarted = true;
+        var key = (Id, Node.ModifiedDate, Body);
+        if (DrawnPages.TryGetValue(key, out var kept))
+        {
+            TypstPages = kept;
+            return;
+        }
         var source = Body;
         var files = Attachments.Where(a => a.Node.ResolvedFile is not null).Select(a => (a.FileName, a.Node.ResolvedFile!)).ToList();
         var result = await Task.Run(() => Services.TypstRenderer.Render(source, files));
         TypstPages = result.Pages.Select(Decode).Where(b => b is not null).Select(b => b!).ToList();
         TypstError = result.IsSuccess ? null : string.Join(Environment.NewLine, result.Errors.Select(e => e.Text));
+        if (!result.IsSuccess || TypstPages.Count == 0) return;
+        if (DrawnPages.Count >= DrawnPagesKept) DrawnPages.Clear();
+        DrawnPages[key] = TypstPages;
     }
 
     /// <summary>
@@ -264,6 +292,27 @@ public sealed partial class CbtItemViewModel : ObservableObject
         _ => IsTypst ? "Text · Typst" : "Text"
     };
 
+    /// <summary>
+    /// The row's kind pill (CBT-08): the kind's word, with the text's format or the file's type after it ("Text · Typst",
+    /// "File · PDF").
+    /// </summary>
+    public string KindPill => Kind switch
+    {
+        CbtKinds.Text => IsTypst ? "Text · Typst" : "Text",
+        CbtKinds.File when Path.GetExtension(Node.FilePath) is { Length: > 1 } ext => $"File · {ext[1..].ToUpperInvariant()}",
+        _ => KindLabel
+    };
+
+    /// <summary>The line beside the kind pill: the file name, the web address's host or a section's counts.</summary>
+    public string Detail => Kind switch
+    {
+        CbtKinds.Section => CountText(SectionCount, ContentCount),
+        CbtKinds.Text => AddedText,
+        CbtKinds.Link => $"{HostOf(Url)} · {AddedText}",
+        CbtKinds.Video when !HasFile => $"{HostOf(Url)} · {AddedText}",
+        _ => $"{FileName} · {AddedText}"
+    };
+
     /// <summary>The play button's tooltip: where the video plays.</summary>
     public string PlayTip => HasFile ? "Play in this computer's video player" : "Open the video in the browser";
 
@@ -309,8 +358,10 @@ public sealed partial class CbtItemViewModel : ObservableObject
     private Bitmap? _picture;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PictureUnavailable))]
+    [NotifyPropertyChangedFor(nameof(PictureUnavailable), nameof(IsWaiting))]
     private bool _pictureLoaded;
+
+    private bool _pictureStarted;
 
     /// <summary>Loading finished without a picture: the block shows "Picture missing".</summary>
     public bool PictureUnavailable => PictureLoaded && Picture is null;
@@ -321,7 +372,8 @@ public sealed partial class CbtItemViewModel : ObservableObject
     /// <summary>Reads the picture's file on the thread pool and shows it (a picture block only; nothing here throws).</summary>
     public async Task LoadPictureAsync()
     {
-        if (!(IsPicture || (IsSection && HasFile)) || PictureLoaded) return;
+        if (!(IsPicture || (IsSection && HasFile)) || PictureLoaded || _pictureStarted) return;
+        _pictureStarted = true;
         var file = Node.ResolvedFile;
         var bytes = file is null ? null : await Task.Run(() => ReadOrNull(file));
         Picture = Decode(bytes);
@@ -434,6 +486,11 @@ public sealed partial class CbtOutlineItem : ObservableObject
     public bool IsLibrary => SectionId is null;
 
     public List<CbtOutlineItem> Children { get; } = new();
+
+    /// <summary>The content items on this page and every page under it (the Browse rail's count).</summary>
+    public int ItemCount { get; set; }
+
+    public string CountText => ItemCount > 0 ? ItemCount.ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty;
 
     [ObservableProperty] private bool _isExpanded;
 

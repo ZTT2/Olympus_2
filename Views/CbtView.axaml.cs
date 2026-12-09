@@ -6,14 +6,18 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Lucide.Avalonia;
 using Olympus_2.Controls;
+using Olympus_2.Models.Cbt;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
 /// <summary>
 /// The CBT page. The code-behind moves a block by drag: an editor presses a block's handle (Border.CbtGrip) and drags; a line shows
-/// where it lands (above a block in its upper half, below it in its lower half), and the drop saves the new place.
+/// where it lands (above a block in its upper half, below it in its lower half), and the drop saves the new place. It also shows the
+/// Add menu under the header's Add button (a click or Ctrl+N), selects the row a click lands on in the Page view, and gives the
+/// selected row its keys where a focused row button would take them (Enter opens, F2 edits, Delete deletes; CBT-07).
 /// </summary>
 public partial class CbtView : UserControl
 {
@@ -35,6 +39,95 @@ public partial class CbtView : UserControl
         BlockList.AddHandler(DragDrop.DragOverEvent, OnDragOver);
         BlockList.AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         BlockList.AddHandler(DragDrop.DropEvent, OnDrop);
+        BlockList.AddHandler(PointerPressedEvent, OnBlockPressedSelect, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyDownEvent, OnRowKeyDown, RoutingStrategies.Tunnel);
+        PageScroll.ScrollChanged += (_, _) => LoadSeenBlocks();
+        BlockList.LayoutUpdated += (_, _) => LoadSeenBlocks();
+    }
+
+    /// <summary>
+    /// Loads the pictures and draws the Typst pages of the blocks within one screen of the viewport (CBT-05); the others wait with a
+    /// skeleton. Loading is once per block, so this is cheap to call on every scroll and layout pass.
+    /// </summary>
+    private void LoadSeenBlocks()
+    {
+        if (!BlockList.IsEffectivelyVisible) return;
+        var height = PageScroll.Viewport.Height;
+        if (height <= 0) return;
+        foreach (var container in BlockList.GetRealizedContainers())
+        {
+            if (container.DataContext is not CbtItemViewModel item || container.TranslatePoint(default, PageScroll) is not { } top) continue;
+            if (top.Y < height * 2 && top.Y + container.Bounds.Height > -height) item.LoadWhenSeen();
+        }
+    }
+
+    private CbtViewModel? _subscribed;
+
+    protected override void OnDataContextChanged(System.EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (_subscribed is not null)
+        {
+            _subscribed.AddMenuRequested -= OnAddMenuRequested;
+            _subscribed.Sheet.PropertyChanged -= OnSheetChanged;
+        }
+        _subscribed = Page;
+        if (_subscribed is not null)
+        {
+            _subscribed.AddMenuRequested += OnAddMenuRequested;
+            _subscribed.Sheet.PropertyChanged += OnSheetChanged;
+        }
+    }
+
+    /// <summary>A text gets the wide sheet (Source and Preview side by side); other kinds the standard width.</summary>
+    private void OnSheetChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SideSheetState<CbtItemEditorViewModel>.Editor) || Page?.Sheet.Editor is not { } editor) return;
+        var standard = this.TryFindResource("SideSheetWidth", ActualThemeVariant, out var w) && w is double width ? width : 640;
+        EditorSheet.Width = editor.IsText ? System.Math.Max(standard, Bounds.Width * 0.6) : standard;
+    }
+
+    /// <summary>The kinds Add offers, in order: (kind, menu line, icon).</summary>
+    private static readonly (string Kind, string Header, LucideIconKind Icon)[] AddKinds =
+    [
+        (CbtKinds.Section, "Section", LucideIconKind.FolderPlus), (CbtKinds.Text, "Text", LucideIconKind.FileText),
+        (CbtKinds.Video, "Video", LucideIconKind.CirclePlay), (CbtKinds.Audio, "Sound", LucideIconKind.Music),
+        (CbtKinds.Picture, "Picture", LucideIconKind.Image), (CbtKinds.File, "File", LucideIconKind.Paperclip),
+        (CbtKinds.Link, "Web Link", LucideIconKind.Link)
+    ];
+
+    /// <summary>The header's Add (or Ctrl+N): the menu of kinds under the Add button.</summary>
+    private void OnAddMenuRequested(object? sender, System.EventArgs e)
+    {
+        if (Page is not { } page) return;
+        var flyout = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var (kind, header, icon) in AddKinds)
+            flyout.Items.Add(new MenuItem { Header = header, Icon = new LucideIcon { Kind = icon }, Command = page.AddCommand, CommandParameter = kind });
+        var anchor = Header.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "PART_PrimaryButton") ?? (Control)Header;
+        flyout.ShowAt(anchor);
+    }
+
+    /// <summary>A press on a block, a section row or an addendum in the Page view selects it.</summary>
+    private void OnBlockPressedSelect(object? sender, PointerPressedEventArgs e)
+    {
+        if (Page is not { } page || e.Source is not Visual source) return;
+        if (source.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(c => c.DataContext is CbtItemViewModel)?.DataContext is CbtItemViewModel item)
+            page.Selected = item;
+    }
+
+    /// <summary>Enter, F2 and Delete on the selected row, also while one of its buttons has the focus (text boxes keep their keys).</summary>
+    private void OnRowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (Page is not { Selected: not null } page || e.Source is not Visual source) return;
+        if (source.GetSelfAndVisualAncestors().Any(v => v is TextBox or ComboBox or MenuItem)) return;
+        var onRow = source.GetSelfAndVisualAncestors().Any(v => v is Button b && (b.Classes.Contains("CbtRow") || b.Classes.Contains("CbtSectionCard")));
+        var inList = source.GetSelfAndVisualAncestors().Any(v => v is ScrollViewer { Name: "PageScroll" });
+        if (!inList) return;
+        if (KeyMap.Open.Matches(e.Key, e.KeyModifiers) && onRow) page.OpenSelectedCommand.Execute(source as Control);
+        else if (KeyMap.Edit.Matches(e.Key, e.KeyModifiers)) page.EditSelectedCommand.Execute(null);
+        else if (KeyMap.Delete.Matches(e.Key, e.KeyModifiers)) page.DeleteSelectedCommand.Execute(null);
+        else return;
+        e.Handled = true;
     }
 
     private CbtViewModel? Page => DataContext as CbtViewModel;
@@ -45,7 +138,7 @@ public partial class CbtView : UserControl
             .FirstOrDefault(p => p.DataContext is CbtItemViewModel i && page.Items.Contains(i))
         : null;
 
-    /// <summary>A content row of the Cards view double-clicked: it opens (a single click shows it in the side panel).</summary>
+    /// <summary>A row double-clicked (either view): it opens (a single click selects it).</summary>
     private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (Page is { } page && sender is Control row && page.OpenItemCommand.CanExecute(row)) page.OpenItemCommand.Execute(row);

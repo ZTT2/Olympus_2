@@ -12,7 +12,8 @@ namespace Olympus_2.Views;
 /// The CBT item editor. The code here links the text box's selection to the toolbar (the view model wraps or prefixes the
 /// selection and asks for the caret back, <see cref="CbtItemEditorViewModel.SelectionRequested"/>; Ctrl+B, Ctrl+I and Ctrl+K run
 /// Bold, Italic and Web link) and, for a text item, makes the dialog as large as the window allows: the wide frame, and a text
-/// box and preview whose height follows the window.
+/// box and preview whose height follows the window. In the CBT page's side sheet (CBT-06) the card's own header, footer, frame and
+/// dialog keys give way to the sheet's, and only the text area's height follows the window.
 /// </summary>
 public partial class CbtItemEditorView : UserControl
 {
@@ -44,6 +45,7 @@ public partial class CbtItemEditorView : UserControl
         if (_vm is not null) { _vm.SelectionRequested -= Select; _vm.PropertyChanged -= OnVmPropertyChanged; }
         _vm = DataContext as CbtItemEditorViewModel;
         if (_vm is not null) { _vm.SelectionRequested += Select; _vm.PropertyChanged += OnVmPropertyChanged; }
+        if (_vm is { InSheet: true }) UseSheetFrame();
         FitToWindow();
         ShowSourcePane();
     }
@@ -80,12 +82,34 @@ public partial class CbtItemEditorView : UserControl
 
     private void OnRoomSizeChanged(object? sender, SizeChangedEventArgs e) => FitToWindow();
 
+    /// <summary>The side sheet brings the title, Save, Cancel, the frame and the keys: the card shows only its fields.</summary>
+    private void UseSheetFrame()
+    {
+        Frame.Header = null;
+        Frame.Footer = null;
+        Frame.Width = double.NaN;
+        Frame.MaxWidth = double.PositiveInfinity;
+        Frame.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+        Frame.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+        Frame.BorderThickness = new Thickness(0);
+        Frame.Padding = new Thickness(0);
+        Frame.Background = Avalonia.Media.Brushes.Transparent;
+        DialogScroll.MaxHeight = double.PositiveInfinity;
+        Olympus_2.Controls.DialogKeys.SetSaveCommand(this, null);
+        Olympus_2.Controls.DialogKeys.SetCancelCommand(this, null);
+    }
+
     /// <summary>A text item: the wide frame inside the window's width, and the text area as tall as the window allows.</summary>
     private void FitToWindow()
     {
         if (_vm is not { IsText: true } || _room is null) return;
         var window = _room.Bounds.Size;
         if (window.Width <= 0 || window.Height <= 0) return;
+        if (_vm.InSheet)
+        {
+            TextArea.Height = Math.Max(SmallestTextAreaHeight, window.Height - TextChromeHeight);
+            return;
+        }
         if (this.TryFindResource("DialogWidthEditorWide", ActualThemeVariant, out var wide) && wide is double width) Frame.Width = width;
         Frame.MaxWidth = Math.Max(SmallestDialogWidth, window.Width - WindowSideMargins);
         DialogScroll.MaxHeight = Math.Max(SmallestTextAreaHeight, window.Height - DialogChromeHeight);

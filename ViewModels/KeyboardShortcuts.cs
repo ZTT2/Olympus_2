@@ -127,6 +127,12 @@ public static class KeyboardShortcuts
 
             S(Cbt, "One step up the breadcrumb", "Alt+Up"),
             S(Cbt, "Reload the library", "F5"),
+            S(Cbt, "Add: the menu of kinds", "Ctrl+N"),
+            S(Cbt, "Open the selected row", "Enter", "Double-click"),
+            S(Cbt, "Edit the selected row", "F2"),
+            S(Cbt, "Delete the selected row (asks first)", "Delete"),
+            S(Cbt, "Move the selected row up · down", "Alt+Shift+Up", "Alt+Shift+Down"),
+            S(Cbt, "Add a text addendum to the selected block", "Ctrl+Shift+A"),
             S(Cbt, "Video: play or pause", "Space"),
             S(Cbt, "Video: 10 seconds back · on", "Left", "Right"),
             S(Cbt, "Video: sound on or off", "M"),
