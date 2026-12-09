@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:ModalityResourcesViewModel"
+             x:Class="Olympus_2.Views.ResourceModelTabs">
+
+    <!-- A reference model's sections as S6 underline tabs (RES-10), the same in the Library's reading view and the Simple view's
+         detail pane: Specifications, Performance averages, Protocols (CT) and Linked units with its count. The tab index is the
+         tab's DetailsTabIndex, so both views show the same tab; Performance averages are worked out when their tab opens.
+         Each TabItem's Tag is its name, which the Library's "On this page" list picks. -->
+    <TabControl Classes="Tabs" SelectedIndex="{Binding DetailsTabIndex}">
+        <TabItem Header="{x:Static vm:ResourceArticleViewModel.SpecificationsTabName}" Tag="{x:Static vm:ResourceArticleViewModel.SpecificationsTabName}">
+            <StackPanel Margin="{DynamicResource SubTabBodyMargin}" Spacing="{DynamicResource SpaceXl}">
+                <ItemsControl ItemsSource="{Binding Article.Sections, FallbackValue={x:Null}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="GroupLabel" Text="NOTES" />
+                    <Rectangle Classes="HDivider" />
+                    <Border Classes="Callout" MinHeight="{DynamicResource NotesMinHeight}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Article.NotesOrPlaceholder, FallbackValue=''}" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </TabItem>
+        <TabItem Header="{x:Static vm:ResourceArticleViewModel.PerformanceTabName}" Tag="{x:Static vm:ResourceArticleViewModel.PerformanceTabName}">
+            <StackPanel Margin="{DynamicResource SubTabBodyMargin}">
+                <controls:LoadErrorBanner DataContext="{Binding SelectedModelPerformance.Loading, FallbackValue={x:Null}}" />
+                <views:PerformanceAveragesView DataContext="{Binding SelectedModelPerformance}" />
+            </StackPanel>
+        </TabItem>
+        <TabItem Header="{x:Static vm:ResourceArticleViewModel.ProtocolsTabName}" Tag="{x:Static vm:ResourceArticleViewModel.ProtocolsTabName}"
+                 IsVisible="{Binding IsCt}" ToolTip.Tip="The four ACR CT accreditation protocols with their reference and pass/fail CTDIvol">
+            <views:CtProtocolsView Margin="{DynamicResource SubTabBodyMargin}" DataContext="{Binding SelectedModelProtocols}" />
+        </TabItem>
+        <TabItem Tag="{x:Static vm:ResourceArticleViewModel.LinkedUnitsTabName}">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{x:Static vm:ResourceArticleViewModel.LinkedUnitsTabName}" />
+                    <Border Classes="TabCount">
+                        <TextBlock Text="{Binding Article.LinkedUnitCount, FallbackValue=0}" />
+                    </Border>
+                </StackPanel>
+            </TabItem.Header>
+            <!-- RES-09: grouped by site; each site and each unit opens in the Site Workspace (S9) -->
+            <StackPanel Margin="{DynamicResource SubTabBodyMargin}" Spacing="{DynamicResource SpaceLg}">
+                <ItemsControl ItemsSource="{Binding Article.LinkedSites, FallbackValue={x:Null}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceLg}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LinkedSiteGroup">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding SiteName}" />
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="Link" Command="{Binding Open}" IsVisible="{Binding CanOpen}"
+                                            Content="Open in Site Workspace" ToolTip.Tip="Open this site in the Site Workspace" />
+                                </Grid>
+                                <Rectangle Classes="HDivider" />
+                                <ItemsControl ItemsSource="{Binding Units}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:EntryLink">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource DetailRowMargin}">
+                                                <TextBlock Classes="FieldValue" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                <ContentControl Grid.Column="1" VerticalAlignment="Center" Content="{Binding Pill}"
+                                                                IsVisible="{Binding Pill, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Center" Command="{Binding Open}"
+                                                        IsVisible="{Binding CanOpen}" ToolTip.Tip="Open in Site Workspace">
+                                                    <LucideIcon Kind="ArrowUpRight" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Caption" Text="{Binding Article.NoLinkedUnitsText, FallbackValue=''}"
+                           IsVisible="{Binding !Article.HasLinkedUnits, FallbackValue=False}" />
+            </StackPanel>
+        </TabItem>
+    </TabControl>
+</UserControl>

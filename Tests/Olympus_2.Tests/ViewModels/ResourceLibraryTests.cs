@@ -181,10 +181,10 @@ public class ResourceLibraryTests
 
         Assert.Equal(new[] { "Room 2", "Room 5" }, article.LinkedUnits.Select(u => u.Subtitle));
         Assert.All(article.LinkedUnits, u => Assert.Equal("Cedar Ridge Regional", u.Title));
-        Assert.Contains(article.Chips, c => c.Label == "2 units use this model" && c.IsAccent);
+        Assert.Contains(article.Chips, c => c.Label == "2 units use this model" && c.IsNeutral);
         Assert.True(article.HasCompleteness);
         Assert.Equal(0, article.Filled);
-        Assert.Contains(article.Chips, c => c.Label.StartsWith("Empty · 0/"));
+        Assert.Contains(article.Chips, c => c.Label == "Specs empty");
         Assert.Equal("Fill Missing Fields", article.EditLabel);
         Assert.Contains("Linked units", article.Outline);
 

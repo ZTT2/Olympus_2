@@ -118,7 +118,11 @@ public sealed record LibrarySearchResult(string Title, string Path, string Snipp
 }
 
 /// <summary>An entry in a tab's overview: title, a line under it and, for a model or catalogue entry, how complete it is.</summary>
-public sealed record LibraryOverviewEntry(string Title, string Subtitle, bool HasMeter, double Percent, IRelayCommand Open);
+public sealed record LibraryOverviewEntry(string Title, string Subtitle, bool HasMeter, double Percent, IRelayCommand Open)
+{
+    /// <summary>The entry's completeness as an S5 pill (RES-06); null for a document.</summary>
+    public EntryChip? Pill { get; init; }
+}
 
 /// <summary>
 /// A heading of a tab's overview with its entries: "Reference models 87" ("17 of 87" when filtered). Its entries are in
@@ -151,6 +155,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     public ResourceLibraryViewModel(ResourceViewModel page)
     {
         _page = page;
+        StartSearchTimer();
         Scopes = new[]
         {
             new LibraryScopeOption(this, LibraryScope.All, "All"),
@@ -173,6 +178,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
             tab.Components.CollectionChanged += changed;
             tab.Resources.CollectionChanged += changed;
         }
+        WatchTree();
     }
 
     public IReadOnlyList<LibraryScopeOption> Scopes { get; }
@@ -236,7 +242,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
 
     public string OverviewCreateText => CreateView switch
     {
-        ResourceViewModel.ModelsView => "Create Reference Model",
+        ResourceViewModel.ModelsView => "Add Reference Model",
         ResourceViewModel.ResourcesView => "Add Document",
         null => string.Empty,
         _ => "Add Component"
@@ -254,8 +260,6 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
 
     /// <summary>The line under the search box: "X-Ray · 87 reference models · 2 X-ray detectors · 3 documents".</summary>
     public string CountsLine => Tab?.CountsLine ?? string.Empty;
-
-    partial void OnSearchTextChanged(string value) => RebuildResults();
 
     partial void OnScopeChanged(LibraryScope value)
     {
@@ -288,6 +292,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     /// <summary>Builds the tree, the results and the overview again (after a load, a save, a delete or a new scope).</summary>
     public void Refresh()
     {
+        _searchIndex.Clear();   // a load, save or delete replaces entries: index them again when searched
         ForgetStaleFilters();
         RebuildFilterOptions();
         foreach (var category in Categories)
@@ -426,37 +431,22 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         return groups;
     }
 
-    private void RebuildResults()
-    {
-        var text = SearchText.Trim();
-        if (text.Length == 0)
-        {
-            Results = Array.Empty<LibrarySearchResult>();
-            ResultCountText = string.Empty;
-            return;
-        }
-
-        var hits = Categories.SelectMany(c => Entries(c.Tab).Where(e => Matches(e.Item, text)).Select(e => (c.Tab, e.Kind, e.Item))).ToList();
-        Results = hits.Take(MaxResults).Select(h => new LibrarySearchResult(TitleOf(h.Item),
-            $"{h.Tab.Name} › {(h.Kind == ResourceEntryKind.Component ? h.Tab.ComponentsHeading : ResourceArticleViewModel.GroupName(h.Kind))}",
-            SnippetOf(h.Item), h.Kind, new RelayCommand(() => OpenEntry(h.Tab, h.Item)))).ToList();
-        ResultCountText = (hits.Count > MaxResults
-            ? $"The first {MaxResults} of {hits.Count} results for “{text}”"
-            : $"{hits.Count.Plural("result")} for “{text}”") + (InScope(ResourceEntryKind.ReferenceModel) && Categories.Any(c => IsFiltered(c.Tab)) ? " · models filtered" : string.Empty);
-    }
-
     private void RebuildOverview()
     {
         OnPropertyChanged(nameof(OverviewTitle));
         if (Tab is not { } tab)
         {
             Overview = Array.Empty<LibraryOverviewGroup>();
+            OnPropertyChanged(nameof(NeedsSpecsCount));
             OnPropertyChanged(nameof(OverviewLede));
             return;
         }
 
         LibraryOverviewEntry Entry(object item, string subtitle, int filled, int total) => new(TitleOf(item), subtitle, total > 0,
-            total == 0 ? 0 : Math.Round(100.0 * filled / total), new RelayCommand(() => OpenEntry(tab, item)));
+            total == 0 ? 0 : Math.Round(100.0 * filled / total), new RelayCommand(() => OpenEntry(tab, item)))
+        {
+            Pill = item is ReferenceModel model ? ModelSpecStatus.TablePill(model) : ResourceArticleViewModel.FillChip(filled, total)
+        };
 
         var groups = new List<LibraryOverviewGroup>();
         if (InScope(ResourceEntryKind.ReferenceModel) && tab.Models.Count > 0)
@@ -475,6 +465,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
                 .Select(r => Entry(r, string.Join(" · ", new[] { r.SubType, r.Year, r.FileType }.Where(s => !string.IsNullOrWhiteSpace(s) && s != "—")), 0, 0))
                 .ToList()));
         Overview = groups;
+        OnPropertyChanged(nameof(NeedsSpecsCount));
         OnPropertyChanged(nameof(OverviewLede));
         OnPropertyChanged(nameof(OverviewCreateText));
         OnPropertyChanged(nameof(CanCreateFirst));
@@ -495,16 +486,5 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
         ReferenceComponent c => $"{c.KindLabel} · {c.Completeness} filled",
         ResourceItem r => r.Description?.Trim() is { Length: > 0 } d ? d.Length > 160 ? d[..160].TrimEnd() + " …" : d : r.SourceLine,
         _ => string.Empty
-    };
-
-    private static bool Matches(object item, string text) => item switch
-    {
-        ReferenceModel m => m.DisplayName.ContainsText(text) || m.UnitType.ContainsText(text) || m.Notes.ContainsText(text) ||
-                            m.Values.Values.Any(v => v.ContainsText(text)),
-        ReferenceComponent c => c.DisplayName.ContainsText(text) || c.KindLabel.ContainsText(text) || c.Notes.ContainsText(text) ||
-                                c.Values.Values.Any(v => v.ContainsText(text)),
-        ResourceItem r => r.Title.ContainsText(text) || r.Publisher.ContainsText(text) || r.Description.ContainsText(text) ||
-                          r.Year.ContainsText(text) || r.SubType.ContainsText(text),
-        _ => false
     };
 }

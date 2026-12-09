@@ -29,52 +29,61 @@
                                    CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
 
-        <!-- The document area scrolls itself (and the page tools stay beside it), so there is no scroll viewer around the body -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+        <!-- The document area scrolls itself (and the toolbar stays above it), so there is no scroll viewer around the body -->
+        <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
 
-            <!-- Tools, down the right of the document -->
-            <Grid Grid.Column="1" Width="96" RowDefinitions="Auto,*,Auto">
-                <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceLg}">
-                    <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center"
-                                IsVisible="{Binding HasPages}">
-                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Previous page"
-                                Command="{Binding PreviousPageCommand}">
-                            <LucideIcon Kind="ChevronUp" />
-                        </Button>
-                        <TextBlock Classes="Body" TextAlignment="Center" TextWrapping="Wrap"
-                                   Text="{Binding PageText}" />
-                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Next page"
-                                Command="{Binding NextPageCommand}">
-                            <LucideIcon Kind="ChevronDown" />
-                        </Button>
-                    </StackPanel>
-
-                    <StackPanel Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Center"
-                                IsVisible="{Binding ShowContent}">
-                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)"
-                                Command="{Binding ZoomInCommand}">
-                            <LucideIcon Kind="ZoomIn" />
-                        </Button>
-                        <Button Classes="Ghost" MinWidth="72" HorizontalAlignment="Center" ToolTip.Tip="Reset to 100 %"
-                                Command="{Binding ResetZoomCommand}">
-                            <TextBlock Text="{Binding ZoomText}" />
-                        </Button>
-                        <Button Classes="Outline IconButton" HorizontalAlignment="Center" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)"
-                                Command="{Binding ZoomOutCommand}">
-                            <LucideIcon Kind="ZoomOut" />
-                        </Button>
-                    </StackPanel>
+            <!-- One viewer toolbar on top (RES-07): page n of N (type a number, Enter), zoom, Fit Width, Open in Default App -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasPages}">
+                    <Button Classes="Secondary IconButton" ToolTip.Tip="Previous page" Command="{Binding PreviousPageCommand}">
+                        <LucideIcon Kind="ChevronUp" />
+                    </Button>
+                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="Page" />
+                    <TextBox x:Name="PageBox" MinWidth="{DynamicResource ViewerPageBoxWidth}" HorizontalContentAlignment="Center"
+                             VerticalContentAlignment="Center" AutomationProperties.Name="Page number"
+                             ToolTip.Tip="Type a page number and press Enter" Text="{Binding PageEntry, Mode=TwoWay}">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding GoToEnteredPageCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="{Binding PageCountText}" />
+                    <Button Classes="Secondary IconButton" ToolTip.Tip="Next page" Command="{Binding NextPageCommand}">
+                        <LucideIcon Kind="ChevronDown" />
+                    </Button>
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding ReadyText}"
+                               ToolTip.Tip="These pages are rendered already and show at once" />
                 </StackPanel>
 
-                <Button Grid.Row="2" Classes="Outline IconButton" HorizontalAlignment="Center"
-                        ToolTip.Tip="Open in app"
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowContent}">
+                    <Button Classes="Secondary IconButton" ToolTip.Tip="Zoom out (Ctrl and mouse wheel)" Command="{Binding ZoomOutCommand}">
+                        <LucideIcon Kind="ZoomOut" />
+                    </Button>
+                    <Button Classes="Ghost" ToolTip.Tip="Reset to 100 %" Command="{Binding ResetZoomCommand}">
+                        <TextBlock Text="{Binding ZoomText}" />
+                    </Button>
+                    <Button Classes="Secondary IconButton" ToolTip.Tip="Zoom in (Ctrl and mouse wheel)" Command="{Binding ZoomInCommand}">
+                        <LucideIcon Kind="ZoomIn" />
+                    </Button>
+                    <Button x:Name="FitWidthButton" Classes="Secondary" ToolTip.Tip="Zoom so the page fills the width" Click="OnFitWidthClick"
+                            IsVisible="{Binding IsPdf}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="MoveHorizontal" />
+                            <TextBlock Text="Fit Width" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <Button Grid.Column="3" Classes="Secondary" ToolTip.Tip="Open the file in the application your computer uses for it"
                         Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
-                    <LucideIcon Kind="ExternalLink" />
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ExternalLink" />
+                        <TextBlock Text="Open in Default App" />
+                    </StackPanel>
                 </Button>
             </Grid>
 
             <!-- Document: as tall as the window allows (set in the code-behind). Ctrl and the mouse wheel zoom. -->
-            <Border x:Name="DocumentArea" Grid.Column="0" Background="{DynamicResource SurfaceInsetColor}"
+            <Border x:Name="DocumentArea" Grid.Row="1" Background="{DynamicResource SurfaceInsetColor}"
                     CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True">
                 <Panel>
                     <ScrollViewer x:Name="DocumentScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
@@ -129,14 +138,14 @@
                                 Command="{Binding OpenExternallyCommand}" CommandParameter="{Binding $self}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="ExternalLink" />
-                                <TextBlock Text="Open in app" />
+                                <TextBlock Text="Open in Default App" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanShowInFolder}"
+                        <Button Classes="Secondary" HorizontalAlignment="Center" IsVisible="{Binding CanShowInFolder}"
                                 Command="{Binding ShowInFolderCommand}" CommandParameter="{Binding $self}">
                             <StackPanel Classes="ButtonContent">
                                 <LucideIcon Kind="FolderOpen" />
-                                <TextBlock Text="Show in folder" />
+                                <TextBlock Text="Show in Folder" />
                             </StackPanel>
                         </Button>
                     </StackPanel>

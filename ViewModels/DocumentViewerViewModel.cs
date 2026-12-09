@@ -107,6 +107,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
     {
         if (_pdf is null || number < 1 || number > PageCount) return;
         PageNumber = number;
+        PageEntry = number.ToString(System.Globalization.CultureInfo.CurrentCulture);
         await RenderPdfPage();
     }
 
@@ -159,7 +160,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
 
         if (Kind == DocumentKind.Unsupported)
         {
-            Message = DocumentTypes.UnsupportedReason(FilePath) + " Use \"Open in app\" to open it in its default application.";
+            Message = DocumentTypes.UnsupportedReason(FilePath) + " Use \"Open in Default App\" to open it in the application your computer uses for it.";
             return;
         }
 
@@ -219,7 +220,8 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         var index = PageNumber - 1;
         try
         {
-            var bitmap = await Task.Run(() => ToBitmap(pdf.RenderPage(index)));
+            // A neighbour rendered in the background shows at once (RES-07); otherwise render it now.
+            var bitmap = TakePrefetched(index) ?? await Task.Run(() => ToBitmap(pdf.RenderPage(index)));
             if (version != _renderVersion || _disposed)
             {
                 bitmap.Dispose();     // a newer page was asked for meanwhile
@@ -227,8 +229,11 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
             }
 
             var old = Picture;
+            var oldIndex = _shownIndex;
             Picture = bitmap;
-            old?.Dispose();
+            _shownIndex = index;
+            KeepOrDispose(old, oldIndex);
+            _ = PrefetchNeighboursAsync(pdf, version, index);
         }
         catch (Exception e)
         {
@@ -294,6 +299,7 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
         _renderVersion++;
         _pdf?.Dispose();
         _pdf = null;
+        DisposePrefetched();
         Picture?.Dispose();
         Picture = null;
         if (!IsLoading) DeleteTemporaryFile();

@@ -15,18 +15,33 @@ public enum ResourceEntryKind
     Resource
 }
 
-/// <summary>A small coloured label of an entry (unit type, completeness, how many units use it). Tone is a StatusBadge class.</summary>
+/// <summary>
+/// A status pill of an entry (S5): unit type, completeness, how many units use it. Tone is one of the five pill tones
+/// (<see cref="Controls.StatusBadgeCell"/> Ok, Warn, Bad, Info, Neutral).
+/// </summary>
 public sealed record EntryChip(string Label, string Tone)
 {
-    public bool IsPass => Tone == "Pass";
-    public bool IsWarning => Tone == "Warning";
-    public bool IsInfo => Tone == "Info";
-    public bool IsAccent => Tone == "Accent";
-    public bool IsNeutral => Tone == "Neutral";
+    public bool IsOk => Tone == Controls.StatusBadgeCell.Ok;
+    public bool IsWarn => Tone == Controls.StatusBadgeCell.Warn;
+    public bool IsBad => Tone == Controls.StatusBadgeCell.Bad;
+    public bool IsInfo => Tone == Controls.StatusBadgeCell.Info;
+    public bool IsNeutral => !IsOk && !IsWarn && !IsBad && !IsInfo;
 }
 
 /// <summary>A link line of an entry: a linked unit (opens the Site Workspace) or another entry.</summary>
 public sealed record EntryLink(string Title, string Subtitle, IRelayCommand? Open)
+{
+    public bool CanOpen => Open is not null;
+
+    /// <summary>The unit's state as an S5 pill ("Retired"); null when there is nothing to say.</summary>
+    public EntryChip? Pill { get; init; }
+}
+
+/// <summary>
+/// One site of a model's Linked units (RES-09): the site's name and unit count, its units (each opens in the Site Workspace),
+/// and the site itself opens in the Site Workspace (S9).
+/// </summary>
+public sealed record LinkedSiteGroup(string SiteName, string CountText, IRelayCommand? Open, IReadOnlyList<EntryLink> Units)
 {
     public bool CanOpen => Open is not null;
 }
@@ -102,6 +117,36 @@ public sealed class ResourceArticleViewModel
     public IReadOnlyList<EntryLink> LinkedUnits { get; private init; } = Array.Empty<EntryLink>();
     public bool HasLinkedUnits => LinkedUnits.Count > 0;
 
+    /// <summary>The linked units grouped by site, sites by name (RES-09).</summary>
+    public IReadOnlyList<LinkedSiteGroup> LinkedSites { get; private init; } = Array.Empty<LinkedSiteGroup>();
+
+    /// <summary>How many units the Linked units tab lists (its count).</summary>
+    public int LinkedUnitCount => LinkedUnits.Count;
+
+    // ------------------------------------------------------------- a model's S6 tabs (RES-10), the same in both views
+
+    public const string SpecificationsTabName = "Specifications";
+    public const string PerformanceTabName = "Performance averages";
+    public const string ProtocolsTabName = "Protocols";
+    public const string LinkedUnitsTabName = "Linked units";
+
+    /// <summary>A model's tabs in order; Protocols only for CT.</summary>
+    public IReadOnlyList<string> ModelTabs => IsModel
+        ? string.Equals(Modality, ModalityGroup.CT, StringComparison.OrdinalIgnoreCase)
+            ? new[] { SpecificationsTabName, PerformanceTabName, ProtocolsTabName, LinkedUnitsTabName }
+            : new[] { SpecificationsTabName, PerformanceTabName, LinkedUnitsTabName }
+        : Array.Empty<string>();
+
+    /// <summary>The tab index (<see cref="ModalityResourcesViewModel.DetailsTabIndex"/>) of a tab name; -1 for another heading.</summary>
+    public static int TabIndexOf(string name) => name switch
+    {
+        SpecificationsTabName => ModalityResourcesViewModel.BasicDetailsTab,
+        PerformanceTabName => ModalityResourcesViewModel.PerformanceTab,
+        ProtocolsTabName => ModalityResourcesViewModel.ProtocolsTab,
+        LinkedUnitsTabName => ModalityResourcesViewModel.LinkedUnitsTab,
+        _ => -1
+    };
+
     /// <summary>Shown under "Linked units" when the list is empty.</summary>
     public string NoLinkedUnitsText => "No unit uses this model yet.";
 
@@ -127,6 +172,7 @@ public sealed class ResourceArticleViewModel
         {
             var outline = new List<string>();
             if (HasCompleteness) outline.Add("Completeness");
+            if (IsModel) return outline.Concat(ModelTabs).ToList();   // a model's sections are its tabs (RES-10)
             outline.AddRange(Sections.Select(s => s.Name));
             if (IsModel) outline.Add("Linked units");
             if (ShowNotesSection) outline.Add(NotesLabel);
@@ -144,14 +190,8 @@ public sealed class ResourceArticleViewModel
         _ => "Documents"
     };
 
-    /// <summary>The chip that says how complete an entry is: "Complete", "6/18 filled" or "Empty · 0/18"; null with no core fields.</summary>
-    public static EntryChip? FillChip(int filled, int total) => total == 0
-        ? null
-        : filled >= total
-            ? new EntryChip("Complete", "Pass")
-            : filled == 0
-                ? new EntryChip($"Empty · 0/{total}", "Neutral")
-                : new EntryChip($"{filled}/{total} filled", "Warning");
+    /// <summary>The pill that says how complete an entry is: "Complete", "Partly filled 6/18" or "Specs empty"; null with no core fields.</summary>
+    public static EntryChip? FillChip(int filled, int total) => ModelSpecStatus.Fill(filled, total);
 
     /// <summary>The number of core fields of a reference model's field list.</summary>
     public static int CoreTotal(ReferenceModel model) => ReferenceModelSchema.FieldsFor(model.Modality, model.UnitType).Count(f => f.IsCore);
@@ -170,7 +210,8 @@ public sealed class ResourceArticleViewModel
         var type = string.IsNullOrWhiteSpace(model.UnitType) ? model.Modality : model.UnitType.Trim();
         var chips = new List<EntryChip> { new(type, "Info") };
         if (FillChip(filled, total) is { } fill) chips.Add(fill);
-        chips.Add(new EntryChip(units.Count == 1 ? "1 unit uses this model" : $"{units.Count} units use this model", "Accent"));
+        if (ModelSpecStatus.IsNameUnconfirmed(model)) chips.Add(new EntryChip("Name unconfirmed", "Warn"));
+        chips.Add(new EntryChip(units.Count == 1 ? "1 unit uses this model" : $"{units.Count} units use this model", "Neutral"));
         return new ResourceArticleViewModel(ResourceEntryKind.ReferenceModel, model, model.Modality)
         {
             KindLabel = "Reference model",
@@ -182,6 +223,12 @@ public sealed class ResourceArticleViewModel
             Total = total,
             Sections = ModalityResourcesViewModel.BuildSections(model),
             LinkedUnits = units.Select(LinkOf).ToList(),
+            LinkedSites = units.GroupBy(u => (u.SiteId, u.SiteName))
+                .OrderBy(g => g.Key.SiteName, StringComparer.CurrentCultureIgnoreCase)
+                .Select(g => new LinkedSiteGroup(g.Key.SiteName, g.Count().Plural("unit"),
+                    SiteWorkspaceNavigator.IsAvailable ? new RelayCommand(() => SiteWorkspaceNavigator.Open(g.Key.SiteId)) : null,
+                    g.Select(UnitLinkOf).ToList()))
+                .ToList(),
             Notes = model.Notes?.Trim() ?? string.Empty,
             Record = new[]
             {
@@ -197,7 +244,7 @@ public sealed class ResourceArticleViewModel
         var (filled, total) = CoreCounts(component);
         var chips = new List<EntryChip> { new(component.KindLabel, "Neutral") };
         if (FillChip(filled, total) is { } fill) chips.Add(fill);
-        chips.Add(new EntryChip(fittedCount == 1 ? "Fitted to 1 unit" : $"Fitted to {fittedCount} units", "Accent"));
+        chips.Add(new EntryChip(fittedCount == 1 ? "Fitted to 1 unit" : $"Fitted to {fittedCount} units", "Neutral"));
         return new ResourceArticleViewModel(ResourceEntryKind.Component, component, modality)
         {
             KindLabel = component.KindLabel,
@@ -246,6 +293,13 @@ public sealed class ResourceArticleViewModel
 
     private static EntryLink LinkOf(LinkedUnitRef unit) => new(unit.SiteName, unit.UnitLabel,
         SiteWorkspaceNavigator.IsAvailable ? new RelayCommand(() => SiteWorkspaceNavigator.Open(unit.SiteId, unit.UnitId)) : null);
+
+    /// <summary>A unit under its site's heading: its label, a Retired pill when retired, and Open in Site Workspace.</summary>
+    private static EntryLink UnitLinkOf(LinkedUnitRef unit) => new(unit.UnitLabel, string.Empty,
+        SiteWorkspaceNavigator.IsAvailable ? new RelayCommand(() => SiteWorkspaceNavigator.Open(unit.SiteId, unit.UnitId)) : null)
+    {
+        Pill = unit.IsRetired ? new EntryChip("Retired", Controls.StatusBadgeCell.Neutral) : null
+    };
 
     private static DetailRow Fact(string label, string? value) =>
         string.IsNullOrWhiteSpace(value) ? new DetailRow(label, NotFilled, true) : new DetailRow(label, value.Trim());

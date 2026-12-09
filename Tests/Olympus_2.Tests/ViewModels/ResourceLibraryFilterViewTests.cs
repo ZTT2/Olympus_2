@@ -50,7 +50,7 @@ public class ResourceLibraryFilterViewTests
 
     /// <summary>The titles of the overview's entries that show on screen.</summary>
     private static string[] OverviewTitles(Control view) => view.GetVisualDescendants().OfType<TextBlock>()
-        .Where(t => t.Classes.Contains("ItemTitle") && t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty).ToArray();
+        .Where(t => t.Classes.Contains("ItemTitle") && t.DataContext is LibraryOverviewEntry && t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty).ToArray();
 
     private static ComboBox Combo(Control view, string name) => view.GetVisualDescendants().OfType<ComboBox>()
         .Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == name && c.IsEffectivelyVisible);
@@ -138,7 +138,7 @@ public class ResourceLibraryFilterViewTests
         var library = page.Library;
         var xray = library.Categories.Single(c => c.Name == ModalityGroup.XRay);
 
-        Assert.Equal(new[] { "All reference models", "In use at my sites (2)", "At Birch Valley Clinic (1)", "At Cedar Ridge Regional (1)" },
+        Assert.Equal(new[] { "All sites", "In use at my sites (2)", "At Birch Valley Clinic (1)", "At Cedar Ridge Regional (1)" },
             library.SiteOptions.Select(o => o.Label));
 
         library.SelectedSite = library.SiteOptions.Single(o => o.AnySite);

@@ -447,6 +447,8 @@
     <!-- Photo / placeholder in a page's summary header (Shielding, Resources) -->
     <x:Double x:Key="PhotoSizeSmall">140</x:Double>
     <x:Double x:Key="FilterBoxMinWidth">200</x:Double>
+    <!-- The document viewer's page box (RES-07): room for a four-digit page number -->
+    <x:Double x:Key="ViewerPageBoxWidth">56</x:Double>
     <!-- A filter box or site picker that sits in an Auto column of a panel header (it can't stretch) -->
     <x:Double x:Key="FilterBoxWidthWide">280</x:Double>
     <!-- Shortest notes or description box (Border.Callout) in a details pane -->

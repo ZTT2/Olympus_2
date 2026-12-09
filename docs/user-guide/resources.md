@@ -6,21 +6,30 @@ Resources keeps two libraries, one tab per modality: reference models (the basel
 
 Resources is in the PHYSICS TOOLS group of the sidebar, so only Administrator and Physicist accounts see it.
 
-## Find a reference model or resource
+## The page header
 
-1. Open **Resources**.
-2. Choose a tab: **X-Ray**, **Fluoroscopy**, **CT**, **MRI**, **Ultrasound**, **Mammography**, **Nuclear Medicine** or **General**.
-3. In the first drop-down at the top of the left panel (tooltip "Show reference models or resources"), choose the reference models or **Resources**. The **General** tab holds resources only, so it has no choice.
-4. Type in the filter box to narrow the list; if nothing matches, click **Clear Filter**. In the resource list you can also pick one type to show (tooltip "Show one type of resource"), or "All types". The reload button (F5) reloads the lists.
-5. Select an item to see its **Details** on the right.
+The header says **Resources** and what the page holds. On the right:
+
+- The **site** picker beside the title: **All sites**, **In use at my sites** or one site. It keeps only the reference models used by units there (retired units don't count), in both views.
+- The **⋯** menu: **Refresh** (F5), **Standard Findings…** and **Fleet Export…** (physicists and administrators).
+- **Add** (Ctrl+N): adds to the list you are looking at on the selected tab, for example **Add Reference Model** or **Add Document**. The arrow beside it offers the tab's other lists (**Add Reference Model**, **Add X-ray Detector**, **Add Document**). Trainees don't see Add.
+
+## Find a reference model or document
+
+The **Library** / **Simple** switch under the header picks the view. Both share the selected entry.
+
+- **Library**: type in **Search the library** (Ctrl+F). The results appear once you stop typing for a moment; the last results stay on screen until the new ones are ready. The search looks through names, types, other names, report numbers, notes and every specification. On the left, pick a modality to see its overview, or open its tree (manufacturers, product lines, models). **Manufacturer** and **Product Line** narrow the reference models of that tab.
+- **Simple**: choose a modality tab (each shows how many entries it holds), then **Reference Models**, the tab's parts catalogue or **Documents**. Type in the filter box to narrow the table; if nothing matches, click **Clear Filter**.
+
+**Needs specs** (with its count) keeps only the reference models that still have an empty core field or an unconfirmed name. Turn it on with a site chosen to work through the models your sites use first.
 
 ## Built-in reference models
 
-Olympus comes with about 800 makes and models from the major manufacturers (CT, MRI, X-ray, fluoroscopy, mammography and monitors, ultrasound, gamma cameras and PET), each on its modality tab with its unit type, other names and the source it came from. They are added once, the first time this version starts; a unit already in the Equipment Manager with the same make and model is linked to its model straight away. Their specifications are empty: fill them in from the spec sheet. A model whose notes say "Name not yet confirmed on a real unit" came from a weaker source; correct or delete it. A model you delete is not added back, and a model you had already entered yourself is left as it is.
+Olympus comes with about 800 makes and models from the major manufacturers (CT, MRI, X-ray, fluoroscopy, mammography and monitors, ultrasound, gamma cameras and PET), each on its modality tab with its unit type, other names and the source it came from. They are added once, the first time this version starts; a unit already in the Equipment Manager with the same make and model is linked to its model straight away. Their specifications are empty: fill them in from the spec sheet. A model whose notes say "Name not yet confirmed on a real unit" came from a weaker source and shows a **Name unconfirmed** pill; correct or delete it. A model you delete is not added back, and a model you had already entered yourself is left as it is.
 
 ## Create or edit a reference model
 
-1. With the models list showing, click **Create Reference Model** (or the pencil button, tooltip "Edit the selected reference model", for the selected one).
+1. With the models list showing, click **Add Reference Model** in the header (or **Edit** / **Fill Missing Fields**, F2, for the selected one).
 2. Enter the **Make** and **Model** (both required), optionally the **Unit type**, and any **Notes**.
 3. Fill in the reference fields for that modality. These are the specifications shared by every unit of that make and model. The **Unit type** decides the list: a mammography monitor or a PET scanner gets its own fields, and fields that apply only to another unit type (for example **Power source** on portables) are hidden. Hover over a field to see why a physicist needs it.
    - Fields with several values (kV settings, collimations, target/filter combinations) take one item at a time: type it and press Enter, or pick the chips that apply. Separate several typed items with **;**.
@@ -28,48 +37,50 @@ Olympus comes with about 800 makes and models from the major manufacturers (CT, 
    - Less-used fields wait under **More details**.
 4. Select **Save**.
 
-The **Filled** column counts only the Core fields, the ones needed to set up or judge a test, a regulation check or DICOM matching. Opening a model saved before November 2026 fills the new fields from the old values (for example **DAP meter fitted: Yes** becomes **KAP (DAP) meter: Built-in chamber**); saving keeps the change. Test suites that read the old names still work.
+The **Specifications** column shows how complete a model is: **Specs empty**, **Partly filled 6/14** or **Complete**. It counts only the Core fields, the ones needed to set up or judge a test, a regulation check or DICOM matching. Opening a model saved before November 2026 fills the new fields from the old values (for example **DAP meter fitted: Yes** becomes **KAP (DAP) meter: Built-in chamber**); saving keeps the change. Test suites that read the old names still work.
 
 ## X-ray detectors, transducers and collimators
 
 The X-Ray, Ultrasound and Nuclear Medicine tabs have a third list in the view menu: **X-ray Detectors**, **Transducers** or **Collimators**. These are catalogues of parts that are optional, swapped between units and tested one by one. Add an entry once (make, model and its specifications) and link it from the reference models and from each unit's **Components** tab in the [Equipment Manager](equipment-manager.md). An entry fitted to a unit can't be deleted.
 
-A selected reference model has these tabs:
+A selected reference model has the same tabs in both views:
 
-- **Basic Details** — the reference fields and any notes.
-- **Performance Averages** — averages worked out from the completed tests of every unit of that make and model at every site: results by test with limits, average, standard deviation and range, how many units contributed, and the share of results within limits. It stays empty until units exist and tests are completed.
-- **Default Manufacturer Protocols** — CT only. It lists the four ACR CT accreditation protocols with the ACR reference value and the pass/fail limit for each. These are not test protocols.
+- **Specifications** — the reference fields and any notes.
+- **Performance averages** — averages worked out from the completed tests of every unit of that make and model at every site: results by test with limits, average, standard deviation and range, how many units contributed, and the share of results within limits. It stays empty until units exist and tests are completed.
+- **Protocols** — CT only. It lists the four ACR CT accreditation protocols with the ACR reference value and the pass/fail limit for each. These are not test protocols.
+
+- **Linked units** (with how many) — the units that use the model, grouped by site. **Open in Site Workspace** beside a site opens that site; the arrow beside a unit opens the unit. A retired unit shows a **Retired** pill.
 
 Deleting a reference model is refused while units in the [Equipment Manager](equipment-manager.md) have that make and model.
 
-## Add or edit a resource
+## Add or edit a document
 
-1. With the resources list showing, click **Add Resource** (or the pencil button, tooltip "Edit the selected resource", for the selected one).
+1. With the documents list showing, click **Add Document** in the header (or the pencil button, F2, for the selected one).
 2. Enter a **Title** and choose a **Type** (for example Publication, ACR Manual, AAPM Report, Manufacturer Manual, Protocol or Form / Template; the General tab offers kinds such as Shielding, Dosimetry, Radiation Safety and Policy / Procedure).
 3. Choose a file with **Choose File**, and/or enter a **Web address**. You can also fill in **Publisher**, **Year** and **Description**.
 4. Leave **Copy the file into the Olympus resources folder (otherwise link to it where it is)** ticked to keep a copy in the resource library. Untick it to link to the original file instead.
 5. Select **Save**.
 
-## Read a resource
+## Read a document
 
-Select a resource, then use the buttons in **Details**:
+Select a document, then use its buttons. The same words are used in the right-click menu:
 
-- **View** reads the document inside Olympus (PDF, Word, images and text). The viewer opens in a large window. A PDF opens zoomed to fit the width of the window. Use the page arrows, the zoom buttons (zoom in, reset to 100 %, zoom out) or hold Ctrl and turn the mouse wheel to zoom. Hold the middle mouse button and drag to pan around a zoomed page. Turning the wheel past the bottom or top of a page moves to the next or previous page. **Open in app** opens the file in its default application. Double-clicking a resource does the same as **View**.
-- **Open** opens the file in its default application.
-- The folder button shows the file in its folder, and the web button opens the web address.
+- **Read** (Enter, or double-click) reads the document inside Olympus (PDF, Word, images and text). The viewer has one toolbar along the top: the page arrows and the page box (type a page number and press Enter), the zoom buttons (zoom out, the zoom level that resets to 100 %, zoom in) and **Fit Width**, and **Open in Default App** at the right. A PDF opens zoomed to fit the width of the window. The pages either side of the one you are reading are prepared in the background ("Pages 2 and 4 ready"), so the arrows turn at once. Hold Ctrl and turn the mouse wheel to zoom; hold the middle mouse button and drag to pan; turning the wheel past the bottom or top of a page moves to the next or previous page.
+- **Open in Default App** opens the file in the application your computer uses for it.
+- The folder button (**Show in Folder**) shows the file in its folder, and the web button (**Open Web Page**) opens the web address.
 
 The **File** line says whether the file is stored in the Olympus resources folder, linked from its original location, missing, or "No file — web link only".
 
-## Delete a resource or reference model
+## Delete a document or reference model
 
-Select it and use the trash button (tooltip "Delete the selected reference model" or "Delete the selected resource"), then confirm. Deleting a resource removes its copy in the Olympus resources folder; a linked file itself is never deleted.
+Select it and use the trash button (tooltip "Delete the selected reference model" or "Delete the selected document"), then confirm. Deleting a document removes its copy in the Olympus resources folder; a linked file itself is never deleted.
 
 ## Messages and problems
 
 | Message | What it means | What to do |
 |---|---|---|
-| Reference model created / Reference model saved / Resource added / Resource saved | The change was stored. | Nothing. |
-| Reference model deleted / Resource deleted | Removed. | Nothing. |
+| Reference model created / Reference model saved / Document added / Document saved | The change was stored. | Nothing. |
+| Reference model deleted / Document deleted | Removed. | Nothing. |
 | Enter the make and model. | Make or Model is blank. | Fill both in. |
 | Enter a title. | A resource needs a title. | Type one. |
 | Choose a file or enter a web address. | A resource needs something to open. | Add a file or address. |
@@ -81,7 +92,7 @@ Select it and use the trash button (tooltip "Delete the selected reference model
 | The folder could not be opened. / The web address could not be opened. | Olympus could not start the file manager or browser. | Open it by hand. |
 | File not found: <path> | A linked file has moved. | Edit the resource and choose the file again. |
 | The file could not be found. It may have been moved or deleted. (in the viewer) | Same, shown in the document viewer. | As above. |
-| Only the first 2 MB of this file is shown. | A large text file was cut for display. | Select **Open in app** to read all of it. |
+| Only the first 2 MB of this file is shown. | A large text file was cut for display. | Select **Open in Default App** to read all of it. |
 
 ## Related pages
 

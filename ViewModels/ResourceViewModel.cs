@@ -64,6 +64,11 @@ public partial class ResourceViewModel : PageViewModel
         foreach (var tab in Tabs)
             tab.PropertyChanged += (_, e) =>
             {
+                if (e.PropertyName == nameof(ModalityResourcesViewModel.CreateText))
+                {
+                    if (ReferenceEquals(tab, SelectedTab)) RaiseHeaderChanged();
+                    return;
+                }
                 if (e.PropertyName == nameof(ModalityResourcesViewModel.CountsLine))
                 {
                     if (ReferenceEquals(tab, SelectedTab)) OnPropertyChanged(nameof(HeaderSummary));
@@ -90,7 +95,11 @@ public partial class ResourceViewModel : PageViewModel
     /// <summary>The page header's count line: "X-Ray · 87 reference models · 2 components · 3 resources".</summary>
     public string HeaderSummary => SelectedTab?.CountsLine ?? string.Empty;
 
-    partial void OnSelectedTabChanged(ModalityResourcesViewModel? value) => Library?.OnSelectedTabChanged();
+    partial void OnSelectedTabChanged(ModalityResourcesViewModel? value)
+    {
+        RaiseHeaderChanged();
+        Library?.OnSelectedTabChanged();
+    }
 
     partial void OnIsLibraryViewChanged(bool value)
     {
@@ -112,6 +121,7 @@ public partial class ResourceViewModel : PageViewModel
         if (Data.GlobalConfig.currentUser?.UserId == _usageUserId) return;
         OnPropertyChanged(nameof(CanEditStandardFindings));
         OnPropertyChanged(nameof(CanExportFleet));
+        RaiseHeaderChanged();
         Usage = ReferenceUsage.Empty;
         foreach (var tab in Tabs) tab.RefreshArticle();
         Reload();

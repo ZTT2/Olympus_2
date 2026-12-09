@@ -88,7 +88,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
     }.Where(s => s is not null));
 
     public string ListTitle => IsModelsView ? $"{Name} reference models" : IsComponentsView ? ComponentPlural : $"{Name} documents";
-    public string CreateTip => (IsModelsView ? "Create a reference model" : IsComponentsView ? "Create a catalogue entry" : "Add a document") + " (Ctrl+N)";
+    public string CreateTip => (IsModelsView ? "Add a reference model" : IsComponentsView ? "Add a catalogue entry" : "Add a document") + " (Ctrl+N)";
     public string EditTip => (IsModelsView ? "Edit the selected reference model" : IsComponentsView ? "Edit the selected catalogue entry" : "Edit the selected document") + " (F2)";
     public string DeleteTip => (IsModelsView ? "Delete the selected reference model" : IsComponentsView ? "Delete the selected catalogue entry" : "Delete the selected document") + " (Delete)";
 
@@ -120,7 +120,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         : IsComponentsView
             ? "Filter by make, model or specification"
             : "Filter by title, publisher, year or type";
-    public string CreateText => IsModelsView ? "Create Reference Model" : IsComponentsView ? $"Add {ComponentTitle}" : "Add Document";
+    public string CreateText => IsModelsView ? "Add Reference Model" : IsComponentsView ? $"Add {ComponentTitle}" : "Add Document";
 
     // ------------------------------------------------------------- lists
 
@@ -203,7 +203,7 @@ public partial class ModalityResourcesViewModel : ViewModelBase
         set
         {
             if (!SetProperty(ref _filterText, value ?? string.Empty)) return;
-            ApplyFilters();
+            ApplyFiltersSoon();
         }
     }
 
@@ -267,7 +267,11 @@ public partial class ModalityResourcesViewModel : ViewModelBase
             .WithTrimmedText("Make and model", m => m.DisplayName, TrimmedGridColumns.Share(2))
             .WithTrimmedText("Unit type", m => m.UnitType, TrimmedGridColumns.Share())
             .WithReadOnlyText("Units", m => _page.Usage.CountOf(m))
-            .WithReadOnlyText("Filled", m => m.Completeness);
+            // How complete the specification is, as an S5 pill (RES-06): Specs empty, Partly filled 6/14, Complete, Name unconfirmed
+            .WithTemplateColumn<ReferenceModel>("Specifications", new Avalonia.Controls.Templates.FuncDataTemplate<ReferenceModel>((m, _) =>
+                m is not null && ModelSpecStatus.TablePill(m) is { } pill
+                    ? Controls.StatusBadgeCell.Create(pill.Label, pill.Tone)
+                    : new Avalonia.Controls.TextBlock()));
 
     private FlatTreeDataGridSource<ResourceItem> BuildResourceSource() =>
         new FlatTreeDataGridSource<ResourceItem>(Resources)
@@ -322,6 +326,8 @@ public partial class ModalityResourcesViewModel : ViewModelBase
 
     public const int BasicDetailsTab = 0;
     public const int PerformanceTab = 1;
+    public const int ProtocolsTab = 2;
+    public const int LinkedUnitsTab = 3;
 
     public bool IsCt => string.Equals(Name, ModalityGroup.CT, StringComparison.OrdinalIgnoreCase);
 
