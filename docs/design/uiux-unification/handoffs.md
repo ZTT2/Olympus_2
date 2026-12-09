@@ -79,19 +79,15 @@ Next steps:
 Traps: the page's list is built with `autoSelectFirst: false`; tests that open a version use `page.OpenVersionCommand` or set `List.SelectedTemplate` then `List.SelectedVersion`. `ReportDesignerTests.cs` is over 800 lines already (ratchet allows it); add new tests to `ReportTemplatesListTests.cs`.
 ## uix-qc (QC, QC-01..10)
 
-Stopped at a green commit (6bfdb987) to keep context. State per item is in items.md.
+Round 1 (6bfdb987): QC-01 lens, QC-02 hub QC tab, QC-03 Awaiting review tab, QC-10 chips on the lens, half of QC-09. Round 2 (claude/uix-r2-qc, 24513e35..7d68773f): QC-04, 06, 07, 08, the rest of QC-09, and the QC page's parts of DQC-03..06, 08, 09. Tests written, not run (Zack: build gate only): `QcRecordInPlaceTests`, `QcSheetTests`, `QcRecordDueSheetTests`, `QcViewSwitchTests`, `QcVirtualisationTests`, `QcPlainWordsTests`; updated `QualityControlListTests`, `QcPageLayoutTests`, `QcFloorPlanTests`, `QcDetailPaneTests`, `DialogAnatomyTests`, `QcCheckEditorWorkingDaysTests`, `Wp50A18Tests`.
 
-**Done:** QC-01 lens (`Views/QcLensView.axaml`, `ViewModels/QcLensViewModel.cs`, `QcLensRows.cs`, host side `ViewModels/QualityControlViewModels.Lens.cs`, read `Models/Qc/QcLensData.cs`), QC-02 hub QC tab (`ViewModels/SiteWorkspaceViewModel.Qc.cs` hosts `QualityControlViewModel.ForSite(site, unit)`; `IsHosted` hides All Sites and the site switcher), QC-03 Awaiting review tab (`QualityControl.ReviewAll`), QC-10 chips on the lens. QC-09 half (see items.md).
+**Where things are:** the write and the one-unit re-read are in `ViewModels/QualityControlViewModels.Write.cs` (`RecordCheckAsync`, `RefreshUnitAsync`, `ApplyUnitRead`); the check editor is `QcCheckEditorViewModel.cs` in `CheckSheet` with fields in `Views/QcCheckEditorFields.axaml`; Record due checks is `QcDueSheetViewModel.cs` in `DueSheet` with `Views/QcDueSheetFields.axaml`; staff/technologist words and the live pill are `ViewModels/QcWords.cs`; the review dot is drawn in `Controls/QcDayStrip.Render`. `RoomFloorPlan.IsVirtualizing` is opt-in (only the QC page sets it).
 
-**Next steps:**
-- QC-06 (S): replace `QcCheckEditorViewModel`'s dialog (`QualityControlViewModel.OpenEditor`, `QualityControlViewModels.cs`) with a `SideSheetState<QcCheckEditorViewModel>` + `controls:SideSheet` (example: Test Equipment); Retire moves into the sheet's ⋯ (`RetireCheck`); one "Add standard checks" in the unit's empty state (today in `QualityControlGridView.axaml` twice and `QualityControlView.axaml` once). The editor's `_dialog.Close(this, ...)` becomes `Sheet.Close(saved)`. Tests: `QcCheckEditorWorkingDaysTests`.
-- QC-08 (M): `RecordCheck` (`QualityControlViewModels.cs`) writes on the UI thread then `LoadUnits()` re-reads the site; do the write in `Task.Run`, then add the record to `_siteRecords`/`_unitItems` (`QualityControlViewModels.Grid.cs` `TakeSiteRead`) and rebuild only that unit's row, tile and mark. Same for `ReviewRecord` (`.Review.cs`).
-- QC-04/05 (M each): a "Record due checks" SideSheet per unit (rows = `QcDueItem`s due today, Enter records and moves on, live Pass/Fail pill from `QualityControl.Evaluate`, water-scan fill from `.WaterScan.cs`); on a Fail, a Banner "Open follow-up" (needs a follow-up source "QC": `TestIssues` has no QC source today; that is a schema change, check sync registration first).
-- QC-07 (S): in the hosted view use `TabControl.Tabs` for Health/Week/Month (now `Outline Segment` buttons, `QualityControlView.axaml` ~282-333), `Segmented.ViewSwitch` for Floor plan/Families, the key as a line of pills, and the past-day bar as a removable chip.
-- QC-09 rest: the open site is one ScrollViewer + StackPanel and the day grid an ItemsControl; build Week/Month only when their tab opens; skeleton on the site view.
-- QC-10 rest: the lens's chips on the hub's floor plan; QC-03 rest: the Awaiting review count in the sidebar (shell file, coordinate) and Undo (needs an inverse of `ReviewAll`).
+**Blocked:** QC-05 (Open follow-up from an out-of-limit value) needs `TestIssues.QcRecordID` (a synced column, SyncSchema bump) and a QC-record path in the `TestIssues` sync site rule; both are sync changes a page worker may not make. Lead decides; the UI part is a Banner in the due sheet and the detail pane after a Fail.
 
-**Traps:** the hosted view's window-level Escape handler (`QualityControlView.axaml.cs`) is why the hub binds `QcContent` (null on other tabs): keep the view out of the tree when hidden. The site cards (`SiteCards`, `OpenSiteCommand`) still exist in the view model (tests use them) but are no longer drawn; their tallies now come from the lens read. `ListContextMenuPageTests.Units_and_test_results_menus...` fails on this branch already (EQM register replaced its site cards in wave 2), not from QC.
+**Next steps:** QC-10 rest (the lens's chips on the hub's floor plan); QC-03 rest (the Awaiting review count in the sidebar, a shell file; Undo needs an inverse of `ReviewAll`). Optional: the rejected-value banner on the QC page for technologists (Daily QC has it).
+
+**Traps:** the hosted view's window-level key handler (`QualityControlView.axaml.cs`) now returns while a sheet is open or the key comes from inside a SideSheet; keep that when adding keys. The Week/Month calendars stay empty until a tab is first opened (`_calendarOpened`), so tests must select WeekTab before reading them. The sheets reuse the page's own `QcCheckRow`s: a Record from the sheet updates the detail pane too. The site cards (`SiteCards`) are still in the view model for tests but not drawn.
 
 ## uix-follow-ups (Follow-ups, FUP-01..10)
 
@@ -168,9 +164,9 @@ Next steps:
 - Traps: a focused row Button takes Enter/F2/Delete before ListShortcuts, hence CbtView.OnRowKeyDown; the editor view in the sheet drops its card frame and DialogKeys in UseSheetFrame (else Esc would skip the sheet's unsaved-changes check).
 
 ## Client Dashboard (uix-client-dashboard)
-Done: CDB-01..08 and CDB-10 (d5312f0f, 22a52682). Left: CDB-09 (blocked) and the QC part of CDB-02.
+Done: CDB-01..08 and CDB-10 (d5312f0f, 22a52682). Left: CDB-09 (blocked); the QC part of CDB-02 is done (7d68773f).
 - CDB-09 Undo after Acknowledge and Withdraw: a client may set `ReportDeliveries.AcknowledgedDate` and move a request Open to Withdrawn, but `ClientWrites.Rules` (sync allow-list) refuses the inverse, and changing it is out of bounds for page workers. The route that needs no rule change is a deferred write: add an optional `done` message to `PendingDeletes.Schedule` / `PendingDelete` / `PendingDeleteUndo.Message` (shared file; the edit was refused to this worker), then in `ClientDashboardViewModel.AcknowledgeReport` / `WithdrawRequest` schedule the write (table `ReportDeliveries` id SessionId, table `ClientRequests` id Id) and show the row as done while `PendingDeletes.Current.IsPending` says it waits. Lead decides.
-- CDB-02 QC checks due today (Daily QC accounts) belongs to DQC-10: add `ClientTodoKind` value and rows in `ClientDashboardViewModel.ShowWaiting`.
+- CDB-02 QC today row: done in round 2 (7d68773f, `ClientDashboardViewModel.DailyQc.cs`): one row per site with checks left or a value outside range, for Daily QC accounts; Open Daily QC goes through `OpenDailyQc` (set by HomeViewModel and the pop-out).
 Traps: Waiting on you, Respond and the counts read from `_data` (the picked site); `Refresh` reads every site, the site chip never reads. Tour steps target `WaitingPanel` and `Tabs` in ClientDashboardView.
 
 ## uix-client-report-viewer (Client Report Viewer, CRV-01..10)
@@ -183,9 +179,9 @@ All ten items built (ef655ea5); tests were written but not run (Zack: build gate
 
 Done at 660e3e8a: a new technologist page (`DailyQcViewModel`, `Views/DailyQcView.axaml`, `Models/Qc/QcToday.cs`, route `ApplicationPageNames.DailyQc`) built beside the QC page, because the QC page's files were reworked on `claude/uix-qc` (not touched here). Tests written, not run (Zack: build gate only): `ViewModels/DailyQcTests.cs` (6), plus DailyQc added to PageOpeningTests, ShellPageLifetimeTests and `SearchActions.Pages`.
 
-**Left for the QC page (after uix-qc merges):** DQC-03 the QC page's own Record still reloads the site (`QualityControlViewModels.cs` LoadUnits after Record, and Review.cs); DQC-04 a virtualising panel for the grid's unit list; DQC-05/08/09 the QC page's own words and tones (Missed totals and the grid's Missed badge are still Bad; "Add the site's units in the Equipment Manager" empty state) for technologists who reach it through View last 4 weeks; DQC-06 a corner mark on grid cells waiting for review.
+**QC page parts:** done in round 2 on claude/uix-r2-qc (24513e35, 02a03080, 8709d26c): Record re-reads one unit, grid virtualised, `QcWords` for technologists, one tone per meaning, review pills and a corner dot, Ask my physicist on a unit with no checks.
 
-**Left for the Client Dashboard (CDB-02):** a "Waiting on you" row "QC today: 5 of 12 done · 1 outside range" with Open Daily QC for technologist accounts: `QcToday.Load(ClientAccess.VisibleSiteIds(user), siteId, DateTime.Today)` then `QcToday.SummaryText(data.Units)`; open with `HomeViewModel.GoToDailyQc`.
+**Client Dashboard (CDB-02):** done (7d68773f), see the Client Dashboard section.
 
 **Traps:** Tell my physicist and Ask my physicist construct `ClientRequestViewModel(Dialog, siteId, siteName, unit)` and set `PreferredFrom`/`Note`; if CRV-08 changes that view model into a side sheet editor, update `DailyQcViewModel.TellPhysicist` / `AskForChecks`. The cursor move after Enter is in `DailyQcView.axaml.cs` (`TextBox.QcValue`, posted at Background priority).
 

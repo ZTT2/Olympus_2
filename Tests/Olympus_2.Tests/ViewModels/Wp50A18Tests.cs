@@ -37,7 +37,7 @@ public class Wp50A18Tests
         var (_, unit) = db.AddSiteAndUnit();
         var id = QualityControl.AddCheck(new QcCheck { UnitId = unit.id!.Value, Name = "Output", Frequency = QcCheck.Daily, LowLimit = 1, HighLimit = 3, Units = "mGy" });
         var shown = QualityControl.ChecksFor(unit.id!.Value).Single(c => c.Id == id);
-        var editor = new QcCheckEditorViewModel(new DialogManager(), shown) { Name = "", LowText = "", HighText = "", Units = "x" };
+        var editor = new QcCheckEditorViewModel(shown) { Name = "", LowText = "", HighText = "", Units = "x" };
 
         editor.SaveCommand.Execute(null);
 

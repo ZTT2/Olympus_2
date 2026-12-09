@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.QcDueSheetFields"
+             x:DataType="vm:QcDueSheetViewModel">
+    <!-- Record due checks (QC-04): each check due or missed today with its limits, a value box and a live pill. Enter records
+         the row and moves to the next box; the sheet's Record all (Ctrl+Enter) records every row with a value. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Progress}" />
+            <Button x:Name="DueWaterScanButton" Grid.Column="1" Classes="Secondary" IsVisible="{Binding Page.CanFillFromWaterScan}"
+                    ToolTip.Tip="Analyse today's water phantom scan and fill the mean CT number, noise and uniformity rows for you to record">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="ScanSearch" />
+                    <TextBlock Text="Fill from water scan…" />
+                </StackPanel>
+                <Button.Flyout>
+                    <MenuFlyout>
+                        <MenuItem Header="Water scan from DICOM files or a ZIP…" Command="{Binding Page.FillFromWaterScanFilesCommand}" />
+                        <MenuItem Header="Water scan from a folder…" Command="{Binding Page.FillFromWaterScanFolderCommand}" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+
+        <controls:EmptyState IsVisible="{Binding !HasRows}" Icon="CircleCheck" Title="Nothing due today"
+                             Hint="Every check of this unit is done for today and this week." />
+
+        <ItemsControl x:Name="DueRows" ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:QcCheckRow">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Name}" />
+                            <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="{Binding StatusTone}" Text="{Binding StateText}" />
+                        </Grid>
+                        <TextBlock Classes="Caption" Text="{Binding LimitText}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding !IsDone}">
+                            <TextBox Classes="QcDueValue" Text="{Binding Value}" PlaceholderText="{Binding ValuePlaceholder}"
+                                     AutomationProperties.Name="{Binding Name}" KeyDown="OnValueKeyDown"
+                                     ToolTip.Tip="Type the value and press Enter to record it; Ctrl+Enter records every row" />
+                            <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" IsVisible="{Binding HasLiveResult}"
+                                                 Tone="{Binding LiveTone}" Text="{Binding LiveResult}" />
+                        </Grid>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

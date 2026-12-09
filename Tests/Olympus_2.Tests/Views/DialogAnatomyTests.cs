@@ -52,7 +52,6 @@ public partial class DialogAnatomyTests
     private static readonly Dictionary<Type, Func<TestDatabase, object>> BatchPattern = new()
     {
         [typeof(SetPasswordView)] = _ => new SetPasswordViewModel(new DialogManager(), new User { Username = "x" }),
-        [typeof(QcCheckEditorView)] = db => new QcCheckEditorViewModel(new DialogManager(), new QcCheck { UnitId = db.AddSiteAndUnit().Unit.id!.Value }),
         [typeof(ImageSeriesDetailsView)] = db => new ImageSeriesDetailsViewModel(new DialogManager(), new ImageSeries { UnitId = db.AddSiteAndUnit().Unit.id!.Value, ScanSetting = "Head" }),
         [typeof(ServiceCallEditorView)] = db => new ServiceCallEditorViewModel(new DialogManager(), db.AddSiteAndUnit().Unit, null),
         [typeof(ImageSeriesLinkView)] = _ => new ImageSeriesLinkViewModel(new DialogManager(), [], [("t1", "Test one")]),

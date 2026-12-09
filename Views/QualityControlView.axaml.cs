@@ -97,9 +97,11 @@ public partial class QualityControlView : UserControl
         if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
         // Only a bar that is shown: All Sites keeps the unit open behind the cards.
         if (!IsEffectivelyVisible || _page is not { IsSingleUnit: true, IsSiteOpen: true } page) return;
+        // An open side sheet takes Escape itself (it closes, asking first when there are changes).
         // Escape belongs first to whatever is using it: an open drop-down, a text box (the search box closes its list with
         // it), or a dialog, which always holds the focus while it is open.
         var source = e.Source as Visual;
+        if (page.IsSheetOpen || source is Controls.SideSheet || source?.FindAncestorOfType<Controls.SideSheet>() is not null) return;
         if (source is ComboBox { IsDropDownOpen: true } || source?.FindAncestorOfType<ComboBox>() is { IsDropDownOpen: true }) return;
         if (source is TextBox || source?.FindAncestorOfType<TextBox>() is not null) return;
         // The page's own dialog layer counts too: a key whose source has already left the closing dialog must not also leave this view.

@@ -2,7 +2,6 @@ using Avalonia.Headless.XUnit;
 using Olympus_2.Models.Qc;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
-using ShadUI;
 
 namespace Olympus_2.Tests.ViewModels;
 
@@ -15,7 +14,7 @@ public class QcCheckEditorWorkingDaysTests
     [AvaloniaFact]
     public void A_new_check_is_daily_with_Monday_to_Friday_ticked()
     {
-        var editor = new QcCheckEditorViewModel(new DialogManager(), new QcCheck { UnitId = 1 });
+        var editor = new QcCheckEditorViewModel(new QcCheck { UnitId = 1 });
 
         Assert.True(editor.IsDaily);
         Assert.Equal(new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }, editor.WorkingDayChips.Select(c => c.Text));
@@ -28,7 +27,7 @@ public class QcCheckEditorWorkingDaysTests
     {
         using var db = TestDatabase.Create();
         var (_, unit) = db.AddSiteAndUnit();
-        var editor = new QcCheckEditorViewModel(new DialogManager(), new QcCheck { UnitId = unit.id!.Value }) { Name = "Output" };
+        var editor = new QcCheckEditorViewModel(new QcCheck { UnitId = unit.id!.Value }) { Name = "Output" };
         foreach (var chip in editor.WorkingDayChips) chip.IsOn = false;
 
         editor.SaveCommand.Execute(null);
@@ -49,7 +48,7 @@ public class QcCheckEditorWorkingDaysTests
         var stored = Assert.Single(QualityControl.ChecksFor(unit.id!.Value));
         Assert.Equal(QcWorkingDays.EveryDay, stored.WorkingDays);
 
-        var editor = new QcCheckEditorViewModel(new DialogManager(), stored);
+        var editor = new QcCheckEditorViewModel(stored);
         Assert.False(editor.IsDaily);
         editor.Frequency = QcCheck.Daily;
         Assert.True(editor.IsDaily);
@@ -65,7 +64,7 @@ public class QcCheckEditorWorkingDaysTests
     [AvaloniaFact]
     public void A_daily_weekly_daily_round_trip_in_one_edit_keeps_the_days_the_user_ticked()
     {
-        var editor = new QcCheckEditorViewModel(new DialogManager(), new QcCheck { UnitId = 1 });
+        var editor = new QcCheckEditorViewModel(new QcCheck { UnitId = 1 });
         editor.WorkingDayChips[5].IsOn = true;   // Saturday
 
         editor.Frequency = QcCheck.Weekly;

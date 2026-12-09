@@ -161,10 +161,6 @@ public partial class QualityControlViewModel
     private void ApplyGridData(QcSiteData loaded)
     {
         GridToday = loaded.Today;
-        SiteDue = Units.Sum(u => u.Due);
-        SiteMissed = Units.Sum(u => u.Missed);
-        SiteFailed = Units.Sum(u => u.Failed);
-
         var keep = SelectedUnitChoice?.Unit?.Unit.id;   // read here: Retry runs the load again later
         _replacingChoices = true;
         try
@@ -211,7 +207,10 @@ public partial class QualityControlViewModel
             return new QcGridRow(item, outOfLimit, QcDayGrid.Cells(item.Check, item.State, records, today, days), today, SelectFromGrid);
         }).ToList();
         var canAddStandard = CanEdit && rows.Count == 0 && QualityControl.StandardChecks(unit.Unit.Modality).Count > 0;
-        return new QcGridUnit(unit, rows, showsBar, CanEdit, canAddStandard, OpenUnit, AddCheckFor, AddStandardChecksFor);
+        return new QcGridUnit(unit, rows, showsBar, CanEdit, canAddStandard, OpenUnit, AddCheckFor, AddStandardChecksFor)
+        {
+            Words = Words
+        };
     }
 
     /// <summary>Whether a checklist item's latest value of today (or this week) is out of limit, from the site last read.</summary>

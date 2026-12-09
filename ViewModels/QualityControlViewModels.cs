@@ -15,7 +15,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>A unit in the QC list, with how many of its checks are due or missed today.</summary>
-public sealed class QcUnitRow
+public sealed class QcUnitRow : ObservableObject
 {
     public QcUnitRow(Units unit, int due, int missed, int failed)
     {
@@ -26,9 +26,18 @@ public sealed class QcUnitRow
     }
 
     public Units Unit { get; }
-    public int Due { get; }
-    public int Missed { get; }
-    public int Failed { get; }
+    public int Due { get; private set; }
+    public int Missed { get; private set; }
+    public int Failed { get; private set; }
+
+    /// <summary>The unit's counts after a write to one of its checks (QC-08): the row is kept, so the selection and the details bar stay.</summary>
+    internal void SetCounts(int due, int missed, int failed)
+    {
+        Due = due;
+        Missed = missed;
+        Failed = failed;
+        OnPropertyChanged(string.Empty);
+    }
     public string Label => $"{ExportService.UnitLabel(Unit)} · {Unit.Modality}";
     public string Detail => string.Join(" · ", new[] { Unit.Room is { Length: > 0 } r ? $"Room {r}" : null, Unit.SerialNumber is { Length: > 0 } s ? $"S/N {s}" : null }.Where(x => x is not null));
     public string StatusText => (Due, Missed, Failed) switch
@@ -38,6 +47,12 @@ public sealed class QcUnitRow
     };
     /// <summary>The unit in one line, as over the QC page's detail: "GE Revolution · CT · Room 5 · S/N 123".</summary>
     public string Line => string.Join(" · ", new[] { Label, Detail }.Where(x => x.Length > 0));
+
+    /// <summary>The unit's pill tone (S5, DQC-08): out of limit bad, missed warn, due info, up to date ok.</summary>
+    public string StatusTone => Failed > 0 ? Olympus_2.Controls.StatusBadgeCell.Bad
+        : Missed > 0 ? Olympus_2.Controls.StatusBadgeCell.Warn
+        : Due > 0 ? Olympus_2.Controls.StatusBadgeCell.Info
+        : Olympus_2.Controls.StatusBadgeCell.Ok;
 
     public bool NeedsAttention => Missed > 0 || Failed > 0;
     public bool IsUpToDate => Due == 0 && !NeedsAttention;
@@ -55,7 +70,19 @@ public partial class QcCheckRow : ObservableObject
         Item = item;
     }
 
-    public QcDueItem Item { get; }
+    public QcDueItem Item { get; private set; }
+
+    /// <summary>
+    /// The check's standing after a write to its unit (QC-08): the row is kept, so the value box keeps the focus and the
+    /// detail pane its scroll. Every binding of the row is told (an empty property name).
+    /// </summary>
+    internal void Update(QcDueItem item, bool outOfLimit)
+    {
+        Item = item;
+        IsOutOfLimit = outOfLimit;
+        OnPropertyChanged(string.Empty);
+    }
+
     public QcCheck Check => Item.Check;
     public string Name => Check.Name;
     public string FrequencyText => Check.Frequency;
@@ -100,8 +127,30 @@ public partial class QcCheckRow : ObservableObject
     public string LastRecordedText => Item.LastPerformed is { } d ? d.ToIsoDay() : "Never recorded";
 
     /// <summary>The value to record (blank records the check as performed without a number).</summary>
-    [ObservableProperty] private string? _value;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(LiveResult), nameof(LiveTone), nameof(HasLiveResult))]
+    private string? _value;
 
+    /// <summary>
+    /// What the value typed so far would record as (QC-04's live pill): "Pass" or "Fail" for a judged check,
+    /// "Logged" for one with no range; null while the box is empty or not a number.
+    /// </summary>
+    public string? LiveResult => QcWords.LiveResult(Check, Value);
+
+    /// <summary>The live pill's tone (S5): Ok, Bad or Neutral.</summary>
+    public string LiveTone => QcWords.LiveTone(Check, Value);
+
+    public bool HasLiveResult => LiveResult is not null && !IsDone;
+
+    /// <summary>The status pill's tone (S5, DQC-08): Due info, Missed warn, Out of limit bad, Done ok, Not due neutral.</summary>
+    public string StatusTone => Item.State switch
+    {
+        QcDueState.Done => IsOutOfLimit ? Olympus_2.Controls.StatusBadgeCell.Bad : Olympus_2.Controls.StatusBadgeCell.Ok,
+        QcDueState.Missed => Olympus_2.Controls.StatusBadgeCell.Warn,
+        QcDueState.Due => Olympus_2.Controls.StatusBadgeCell.Info,
+        _ => Olympus_2.Controls.StatusBadgeCell.Neutral
+    };
+
+    /// <summary>Records the typed value (Enter in the value box).</summary>
     [RelayCommand]
     private void Record() => _owner.RecordCheck(this);
 }
@@ -132,8 +181,8 @@ public partial class QualityControlViewModel : PageViewModel
             OnHistoryChanged();
         };
         Units.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SiteHasNoUnits));
+        Checks.CollectionChanged += (_, _) => OnPropertyChanged(nameof(CanRecordDue));
         Dialog = new DialogManager();
-        Dialog.Register<QcCheckEditorView, QcCheckEditorViewModel>();
         Dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         Toast = new ToastManager();
         SiteCards.CollectionChanged += (_, _) => OnPropertyChanged(nameof(BandPhoto));
@@ -208,6 +257,9 @@ public partial class QualityControlViewModel : PageViewModel
     // An empty checklist that merely failed to load must not offer the standard checks: adding them would duplicate the unit's own.
     public bool CanAddStandard => CanEdit && HasUnit && _checksLoaded && Checks.Count == 0 && QualityControl.StandardChecks(SelectedUnit?.Unit.Modality).Count > 0;
 
+    /// <summary>A newly opened site is being read: the floor plan shows skeleton rows (S7) instead of an empty plan.</summary>
+    [ObservableProperty] private bool _isReadingSite;
+
     [RelayCommand]
     public void LoadUnits()
     {
@@ -215,6 +267,7 @@ public partial class QualityControlViewModel : PageViewModel
         if (site != _unitsSiteId)
         {
             _unitsSiteId = site;
+            IsReadingSite = site is not null;   // skeleton rows until the new site's read is shown (QC-09)
             Units.Clear();
             SiteSummary = string.Empty;
             ClearGrid();
@@ -223,6 +276,7 @@ public partial class QualityControlViewModel : PageViewModel
 
         if (site is not { } siteId)
         {
+            IsReadingSite = false;
             Loading.Forget("the units");
             return;
         }
@@ -236,7 +290,7 @@ public partial class QualityControlViewModel : PageViewModel
             {
                 TakeSiteRead(loaded);   // first: a selection the row reset triggers must not see the previous read
                 Units.ReplaceAll(loaded.Units.Select(x => new QcUnitRow(x.Unit, x.Due, x.Missed, x.Failed)));
-                SiteSummary = $"{Units.Sum(u => u.Due)} due today · {Units.Sum(u => u.Missed)} missed · {Units.Sum(u => u.Failed)} out of limit";
+                ApplySiteTotals();
                 ApplyGridData(loaded);
                 SelectedUnit = Units.FirstOrDefault(u => u.Unit.id == keep) ?? Units.FirstOrDefault(u => u.NeedsAttention) ?? Units.FirstOrDefault();
                 OpenPendingUnit();
@@ -245,6 +299,7 @@ public partial class QualityControlViewModel : PageViewModel
             {
                 _keepCheckId = null;
                 _applyingSiteRead = false;
+                IsReadingSite = false;
             }
         });
     }
@@ -273,13 +328,7 @@ public partial class QualityControlViewModel : PageViewModel
 
         // Out of limit (Q18): the unit's active checks done in their current period whose latest record of it failed.
         var byCheck = standing.Records.ToLookup(r => r.CheckId);
-        var rows = units.Select(unit =>
-        {
-            var id = unit.id!.Value;
-            var items = standing.Items[id];
-            return new QcUnitData(unit, items, items.Count(i => i.State == QcDueState.Due), items.Count(i => i.State == QcDueState.Missed),
-                items.Count(i => QcStanding.IsOutOfLimit(i, byCheck[i.Check.Id ?? 0], day)));
-        }).ToList();
+        var rows = units.Select(unit => UnitData(unit, standing.Items[unit.id!.Value], byCheck, day)).ToList();
 
         // The grid's records: the site's units' records in its four weeks.
         var site = ids.ToHashSet();
@@ -294,6 +343,7 @@ public partial class QualityControlViewModel : PageViewModel
         {
             _checksUnitId = unit?.Unit.id;
             _checksLoaded = false;
+            if (DueSheet.Editor?.Unit.Unit.id != unit?.Unit.id) DueSheet.Close(saved: false);   // its rows were another unit's
             Checks.Clear();
             UnitSummary = string.Empty;
             OnPropertyChanged(nameof(HasNoChecks));
@@ -362,40 +412,6 @@ public partial class QualityControlViewModel : PageViewModel
         })));
     }
 
-    /// <summary>Records a check for today with the value typed in its row.</summary>
-    internal void RecordCheck(QcCheckRow row)
-    {
-        if (!CanRecord || row.Check.Id is not { } id) return;
-        double? value = null;
-        if (!string.IsNullOrWhiteSpace(row.Value))
-        {
-            if (!Olympus_2.Models.Dosimetry.DoseWorksheet.TryNumber(row.Value.Trim(), out var v))
-            {
-                NotifyUser("QC", $"'{row.Value}' is not a number.", false);
-                return;
-            }
-
-            value = v;
-        }
-        else if (row.Check.HasLimits)
-        {
-            NotifyUser("QC", $"Enter the value for {row.Name} ({row.LimitText}).", false);
-            return;
-        }
-
-        QcRecord? record = null;
-        if (!Try("QC", () => record = QualityControl.Record(id, DateTime.Today, value, GlobalConfig.currentUser?.DisplayName),
-                failure: "Could not record the check.")) return;
-
-        LinkWaterScan(id, record!.Id);
-        var outOfLimit = record.Status == QualityControl.Fail;
-        var review = record.IsAwaitingReview ? " It waits for your medical physicist's review." : string.Empty;
-        NotifyUser("QC", outOfLimit
-            ? $"{row.Name}: {value} is outside {row.LimitText}. Recorded as out of limit.{review}"
-            : $"{row.Name} recorded.{review}", !outOfLimit);
-        LoadUnits();
-    }
-
     /// <summary>Adds the starting checklist for the unit's modality (limits from the ACR QC manuals where set).</summary>
     [RelayCommand]
     private void AddStandardChecks()
@@ -428,21 +444,37 @@ public partial class QualityControlViewModel : PageViewModel
         if (CanEdit && SelectedCheck is { } row) OpenEditor(row.Check);
     }
 
+    /// <summary>The check editor's side sheet (QC-06): Add check and Edit check (F2) open beside the page instead of a dialog.</summary>
+    public SideSheetState<QcCheckEditorViewModel> CheckSheet { get; } = new();
+
+    /// <summary>A side sheet is open (the page's Escape leaves it to the sheet).</summary>
+    public bool IsSheetOpen => CheckSheet.IsOpen || DueSheet.IsOpen;
+
     private void OpenEditor(QcCheck check)
     {
-        var editor = new QcCheckEditorViewModel(Dialog, check);
-        Dialog.CreateDialog(editor).WithSuccessCallback(_ => LoadUnits()).Show();
+        DueSheet.Close(saved: false);   // one sheet at a time
+        CheckSheet.Close(saved: false);
+        CheckSheet.Open(new QcCheckEditorViewModel(check) { Sheet = CheckSheet }, (_, saved) =>
+        {
+            if (saved) LoadUnits();
+        });
     }
 
+    /// <summary>
+    /// Retire (the check sheet's ⋯ menu): takes the check being edited, or else the selected one, off the checklist after
+    /// asking. Its records are kept.
+    /// </summary>
     [RelayCommand]
     private void RetireCheck()
     {
-        if (!CanEdit || SelectedCheck?.Check is not { Id: { } id } check) return;
+        var check = CheckSheet.Editor is { Existing: { } edited } ? edited : SelectedCheck?.Check;
+        if (!CanEdit || check is not { Id: { } id }) return;
         Dialog.CreateDialog($"Take \"{check.Name}\" off the checklist?", "Its records are kept and still shown in its history.")
             .WithPrimaryButton("Retire", () =>
                 {
                     Dialog.Close(true);
                     if (!Try("QC", () => QualityControl.Retire(id), failure: "Could not retire the check.")) return;
+                    if (CheckSheet.Editor?.Existing?.Id == id) CheckSheet.Close(saved: false);
                     LoadUnits();
                 },
                 DialogButtonStyle.Destructive)
@@ -450,97 +482,4 @@ public partial class QualityControlViewModel : PageViewModel
             .Dismissible()
             .Show();
     }
-}
-
-/// <summary>Adds or edits a QC check: its name, how often (with a daily check's working days), and the acceptable range.</summary>
-public partial class QcCheckEditorViewModel : ViewModelBase
-{
-    private readonly DialogManager _dialog;
-    private readonly QcCheck _check;
-
-    public QcCheckEditorViewModel(DialogManager dialog, QcCheck check)
-    {
-        _dialog = dialog;
-        _check = check.Copy();   // edited here, so a refused save leaves the check the page shows as it was (A18-15)
-        _name = check.Name;
-        _frequency = check.Frequency;
-        _lowText = check.LowLimit?.ToString(CultureInfo.CurrentCulture);
-        _highText = check.HighLimit?.ToString(CultureInfo.CurrentCulture);
-        _units = check.Units;
-    }
-
-    public string DialogTitle => _check.Id is null ? "Add QC Check" : "Edit QC Check";
-    public IReadOnlyList<string> Frequencies => QcCheck.Frequencies;
-
-    [ObservableProperty] private string? _name;
-    [ObservableProperty] private string _frequency;
-    [ObservableProperty] private string? _lowText;
-    [ObservableProperty] private string? _highText;
-    [ObservableProperty] private string? _units;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    private string? _validationMessage;
-
-    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
-
-    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
-    [ObservableProperty] private string? _nameError;
-    [ObservableProperty] private string? _lowLimitError;
-    [ObservableProperty] private string? _highLimitError;
-
-    partial void OnNameChanged(string? value) => NameError = null;
-    partial void OnLowTextChanged(string? value) => LowLimitError = null;
-    partial void OnHighTextChanged(string? value) => HighLimitError = null;
-
-    [RelayCommand]
-    private void Save()
-    {
-        ValidationMessage = NameError = LowLimitError = HighLimitError = WorkingDaysError = null;
-        var lowIsNumber = Limit(LowText, out var low);
-        var highIsNumber = Limit(HighText, out var high);
-        if (!lowIsNumber || !highIsNumber)
-        {
-            ValidationMessage = "Limits must be numbers (or left empty).";
-            if (!lowIsNumber) LowLimitError = ValidationMessage;
-            if (!highIsNumber) HighLimitError = ValidationMessage;
-            return;
-        }
-
-        _check.Name = Name?.Trim() ?? string.Empty;
-        _check.Frequency = Frequency;
-        _check.LowLimit = low;
-        _check.HighLimit = high;
-        _check.Units = Units;
-        _check.WorkingDays = SelectedWorkingDays;
-        if (QualityControl.Problem(_check) is { } problem)
-        {
-            ValidationMessage = problem;
-            // The field the problem is about, in QualityControl.Problem's order (name, frequency, limits).
-            if (string.IsNullOrWhiteSpace(_check.Name)) NameError = problem;
-            else if (QcCheck.Frequencies.Contains(_check.Frequency) && low > high) LowLimitError = problem;
-            else if (problem == QualityControl.NoWorkingDays) WorkingDaysError = problem;
-            return;
-        }
-
-        ValidationMessage = Attempt(() =>
-        {
-            if (_check.Id is null) QualityControl.AddCheck(_check);
-            else QualityControl.UpdateCheck(_check);
-        }, "Could not save the check.");
-        if (ValidationMessage is not null) return;
-
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
-    }
-
-    private static bool Limit(string? text, out double? value)
-    {
-        value = null;
-        if (string.IsNullOrWhiteSpace(text)) return true;
-        if (!Olympus_2.Models.Dosimetry.DoseWorksheet.TryNumber(text.Trim(), out var v)) return false;
-        value = v;
-        return true;
-    }
-
-    [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
 }

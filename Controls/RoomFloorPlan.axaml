@@ -113,6 +113,28 @@
         <Style Selector="Border.FloorPlanGroup.Panel ItemsControl.FloorPlanRows">
             <Setter Property="Margin" Value="{DynamicResource SectionPadding}" />
         </Style>
+        <!-- The rows of a group stack with a gap; with IsVirtualizing (a long floor plan, the QC page) the groups and their
+             rows are built only while in view (QC-09), the gap then a margin on every row after the first -->
+        <Style Selector="ItemsControl.FloorPlanRows">
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                </ItemsPanelTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ItemsControl.Virtual ItemsControl.FloorPlanRows">
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ItemsControl.Virtual ItemsControl.FloorPlanRows > ContentPresenter:not(:nth-child(1))">
+            <Setter Property="Margin" Value="{DynamicResource StackGapSm}" />
+        </Style>
+        <Style Selector="ItemsControl#GroupList.Virtual > ContentPresenter:not(:nth-child(1))">
+            <Setter Property="Margin" Value="{DynamicResource StackGap}" />
+        </Style>
     </UserControl.Styles>
 
     <ItemsControl x:Name="GroupList">
@@ -135,11 +157,6 @@
                             </Grid>
                         </Border>
                         <ItemsControl Classes="FloorPlanRows" ItemsSource="{Binding Rows}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Spacing="{DynamicResource SpaceMd}" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:IFloorPlanRow">
                                     <StackPanel Spacing="{DynamicResource SpaceMd}">
