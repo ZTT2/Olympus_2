@@ -15,16 +15,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | FND-06 | 1 | Shared | Keep pages alive between visits, load tabs on first open, virtualised list helpers (= SHL-02, P1-P3) | M | done | 4d68984b | Opt-in `IKeptPage` (Dosimetry is the proof), `LazyTab<T>`/`LazyTabs`, `VirtualItemsControl`; pages adopt in their own wave. Not built: the "Updated just now" note and sign-in skeleton (FND-05 / SHL wave 8). |
 | FND-07 | 1 | Shared | One key map (S10) and one verb per action in glossary.md (S12) | S | done | 0f7b3f4f | KeyMap + KeyMapTests (conflicts in the map and per view); verbs in glossary.md. Fixed Shielding Ctrl+N x2 (Start Verification is Ctrl+Shift+N) and the Test Suites Ctrl+P label; EQM Ctrl+N x4 waits for EQM-10 (listed in KeyMapTests.KnownPageClashes). |
 | FND-08 | 1 | Shared | Shared editor frame for large editors: back, title, state pill, save state, stage primary (S11) | M | done | 02b1fe80 | Controls/EditorFrame.cs; proof: dose report editor |
-| ADM-01 | 8 | Administration | Tabs grouped by job, with a page header | S | todo | |  |
-| ADM-02 | 8 | Administration | Edit accounts in a side sheet | M | todo | |  |
-| ADM-03 | 8 | Administration | One toolbar and row actions like every list | S | todo | |  |
-| ADM-04 | 8 | Administration | Access and state as pills, with filter chips | S | todo | |  |
-| ADM-05 | 8 | Administration | The audit trail as a fast, filterable tab | M | todo | |  |
-| ADM-06 | 8 | Administration | A data-protection summary at the top of Backups | S | todo | |  |
-| ADM-07 | 8 | Administration | Restore shows what will be lost | M | todo | |  |
-| ADM-08 | 8 | Administration | Intervals and dose levels edit like one table | S | todo | |  |
-| ADM-09 | 8 | Administration | Load each tab when it is opened | S | todo | |  |
-| ADM-10 | 8 | Administration | Destructive actions look and sit the same | S | todo | |  |
+| ADM-01 | 8 | Administration | Tabs grouped by job, with a page header | S | done | 3a56deec | Tabs Accounts (count), Practice, Backups and recovery, Security, Multi-user Sync, Maintenance; PageHeader whose Primary follows the tab; tab bodies in Views/Admin*Tab.axaml |
+| ADM-02 | 8 | Administration | Edit accounts in a side sheet | M | done | 3a56deec | UserEditorFields shared by the dialog and the SideSheet; site search + "N of M sites"; IsDirty; Reset Password and Delete in the sheet menu |
+| ADM-03 | 8 | Administration | One toolbar and row actions like every list | S | done | 3a56deec | FilterBar + row actions (pencil, key, ⋯ Delete) shown on hover/selection; F2/Enter/double-click edit, Del delete, Ctrl+N add; reload icon gone (F5 in header menu) |
+| ADM-04 | 8 | Administration | Access and state as pills, with filter chips | S | done | 3a56deec | Access pill (Admin info, Physicist ok, others neutral); State pills: Must change password, No sites assigned, Not signed in for 90+ days (warn), "<release> pinned" (info); chips Needs attention (count) and Access |
+| ADM-05 | 8 | Administration | The audit trail as a fast, filterable tab | M | done | 3a56deec | AdminAuditTrailViewModel: AuditTrail.Page (200, SQL filters), Load Older, chips User/Record/Date, Enter opens a site or unit in the hub; old AuditLogView dialog no longer opened (see handoffs) |
+| ADM-06 | 8 | Administration | A data-protection summary at the top of Backups | S | done | 3a56deec | Four ProtectionTiles (database backup, asset backup, recovery key, sync) with one action each; stale after 7 days |
+| ADM-07 | 8 | Administration | Restore shows what will be lost | M | done | 3a56deec | Question names kind/date/size and counts AuditTrail.ChangedSince by record kind; computer name not shown (not stored with a backup) |
+| ADM-08 | 8 | Administration | Intervals and dose levels edit like one table | S | done | 3a56deec | Interval and dose level tables commit on leave/Enter with DoWithUndo; interval rows show units following them; brand Save/Cancel footer only while changed |
+| ADM-09 | 8 | Administration | Load each tab when it is opened | S | done | 3a56deec | LazyTab per tab (accounts only at open); sync settings read once for the Sync tile. Page not made IKeptPage |
+| ADM-10 | 8 | Administration | Destructive actions look and sit the same | S | done | 3a56deec | Danger Zone cards (Backups: three restores; Maintenance: Remove Demonstration Data), all Destructive; one Primary per tab in the header |
 | SHL-01 | 8 | App shell | WORK group with a site switcher | M | todo | |  |
 | SHL-02 | 1 | App shell | Keep pages alive between visits | M | done | 4d68984b | built as FND-06 |
 | SHL-03 | 8 | App shell | Refresh the bell on a schedule, not on every page | S | todo | |  |

@@ -57,3 +57,10 @@ Next steps:
 - RPT-08: group `BlockPropertiesPane` fields under Content / Show when / Copies / Style and show `BlockPropertiesViewModel.Message` under the refused field; Internal pill on the block is `Controls/BlockCanvas*` work.
 - RPT-09 rest: "Where it is used" in `PublishTemplateView` (use `TemplateListViewModel.ReleaseUse()`), and "Open in Site Workspace" on the preview header (needs the session's site and unit ids from `PreviewSessionChoice`).
 Traps: the page's list is built with `autoSelectFirst: false`; tests that open a version use `page.OpenVersionCommand` or set `List.SelectedTemplate` then `List.SelectedVersion`. `ReportDesignerTests.cs` is over 800 lines already (ratchet allows it); add new tests to `ReportTemplatesListTests.cs`.
+
+## uix-administration (Administration, ADM-01..10)
+
+- Tests written (AdminRedesignTests plus updated admin tests) but not run, per Zack; the lead's full run may surface failures.
+- AuditLogView/AuditLogViewModel are no longer opened (the Audit trail tab replaced them). Delete them together with their DialogAnatomyTests entry.
+- Choices: header Primary is Add Account on Accounts and Back Up Now on Backups, none elsewhere; recovery key on Security plus a tile; restore question has no computer name (not stored with backups); 90+ days unsigned-in and backups older than 7 days are warnings; audit trail opens only Site and Unit entries.
+- The page is not an IKeptPage; tabs reload on open.
