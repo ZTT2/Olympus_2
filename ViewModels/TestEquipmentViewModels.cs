@@ -37,7 +37,6 @@ public partial class TestEquipmentViewModel : PageViewModel
     public TestEquipmentViewModel()
     {
         Dialog = new DialogManager();
-        Dialog.Register<InstrumentEditorView, InstrumentEditorViewModel>();
         Dialog.Register<InstrumentKitsView, InstrumentKitsViewModel>();
         Dialog.Register<InstrumentBookingView, InstrumentBookingViewModel>();
         Dialog.Register<ConstancyReadingView, ConstancyReadingViewModel>();
@@ -199,18 +198,37 @@ public partial class TestEquipmentViewModel : PageViewModel
         if (Selected is { } i) OpenEditor(i);
     }
 
+    /// <summary>The instrument editor, in the side sheet that takes the detail pane's place while it is open.</summary>
+    public SideSheetState<InstrumentEditorViewModel> Sheet { get; } = new();
+
     private void OpenEditor(TestInstrument? existing)
     {
         if (!CanEdit) return;
-        var editor = new InstrumentEditorViewModel(Dialog, existing);
-        Dialog.CreateDialog(editor)
-            .WithSuccessCallback(_ =>
+        if (Sheet.Editor is { } open)
+        {
+            if (existing is not null && open.Existing?.Id == existing.Id) return;   // already open
+            if (open.IsDirty)
             {
-                Refresh();
-                Select(Items.FirstOrDefault(i => i.Id == editor.Result?.Id));
-                NotifyUser("Test equipment", existing is null ? "Instrument added" : "Instrument saved");
-            })
-            .Show();
+                NotifyUser("Test equipment", "Save or cancel the instrument you are editing first.", success: false);
+                return;
+            }
+        }
+
+        var editor = new InstrumentEditorViewModel(Dialog, existing) { Sheet = Sheet };
+        Sheet.Open(editor, (closed, saved) =>
+        {
+            if (!saved) return;
+            Refresh();
+            Select(Items.FirstOrDefault(i => i.Id == closed.Result?.Id));
+            NotifyUser("Test equipment", existing is null ? "Instrument added" : "Instrument saved");
+        });
+    }
+
+    /// <summary>Delete in the side sheet's ⋯ menu: the instrument being edited (not the row selected meanwhile).</summary>
+    [RelayCommand]
+    private void DeleteEdited()
+    {
+        if (Sheet.Editor?.Existing is { } instrument) DeleteInstrument(instrument);
     }
 
     /// <summary>Retires the selected instrument (or returns a retired one to use).</summary>
@@ -232,7 +250,12 @@ public partial class TestEquipmentViewModel : PageViewModel
     [RelayCommand]
     private void Delete()
     {
-        if (!CanEdit || Selected is not { Id: { } id } instrument) return;
+        if (Selected is { } instrument) DeleteInstrument(instrument);
+    }
+
+    private void DeleteInstrument(TestInstrument instrument)
+    {
+        if (!CanEdit || instrument.Id is not { } id) return;
         var uses = 0;
         if (!Try("Test equipment", () => uses = InstrumentManager.UsageCount(id), failure: "Could not check the instrument.")) return;
 
@@ -248,6 +271,7 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithPrimaryButton("Delete", () =>
                 {
                     Dialog.Close(true);
+                    if (Sheet.Editor?.Existing?.Id == id) Sheet.Close(saved: false);
                     Selected = null;
                     DeleteWithUndo("Test equipment", "TestInstruments", id, $"\"{instrument.Name}\"",
                         () => InstrumentManager.Delete(id), Refresh, "Could not delete the instrument.");
@@ -301,6 +325,7 @@ public partial class InstrumentEditorViewModel : ViewModelBase
     {
         var vm = new InstrumentEditorViewModel(dialog, existing) { IsCheckSourceDialog = true };
         vm.Category = TestInstrument.CheckSourceCategory;
+        vm.IsDirty = false;   // the fixed category is not a change
         return vm;
     }
 
@@ -472,11 +497,39 @@ public partial class InstrumentEditorViewModel : ViewModelBase
 
         _existing?.CopyFrom(instrument);
         Result = _existing ?? instrument;
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        IsDirty = false;
+        if (Sheet is { } sheet) sheet.Close(saved: true);
+        else _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel()
+    {
+        if (Sheet is { } sheet) sheet.Close(saved: false);
+        else _dialog.Close(this);
+    }
+
+    /// <summary>Set when the editor is shown in the page's side sheet (Test Equipment) instead of as a dialog.</summary>
+    public SideSheetState<InstrumentEditorViewModel>? Sheet { get; init; }
+
+    /// <summary>The instrument being edited; null for a new one.</summary>
+    public TestInstrument? Existing => _existing;
+
+    /// <summary>A field changed since the editor opened: closing the side sheet asks first.</summary>
+    [ObservableProperty] private bool _isDirty;
+
+    private static readonly HashSet<string> EditableFields =
+    [
+        nameof(Name), nameof(Category), nameof(Make), nameof(Model), nameof(SerialNumber), nameof(CalibrationDate),
+        nameof(CalibrationDue), nameof(CalibratedBy), nameof(CertificateNumber), nameof(Notes), nameof(Nuclide),
+        nameof(ActivityText), nameof(ActivityUnit), nameof(ActivityReferenceDate), nameof(MaxReadingText), nameof(ReadingUnit)
+    ];
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is { } name && EditableFields.Contains(name)) IsDirty = true;
+    }
 
     private static string NumberText(double? d) => d?.ToString("0.######", CultureInfo.CurrentCulture) ?? string.Empty;
 

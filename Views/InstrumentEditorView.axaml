@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="640"
              x:Class="Olympus_2.Views.InstrumentEditorView"
              x:DataType="viewmodel:InstrumentEditorViewModel"
@@ -19,73 +20,7 @@
         </shadUi:Card.Header>
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="{DynamicResource SpaceLg}">
-                <TextBlock Classes="Hint" TextWrapping="Wrap"
-                           Text="When it is recalibrated, edit it and enter the new dates. For a check source, record the nuclide and the certificate's activity and reference date; its calibration due date is the next certificate or leak-test date." />
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                      ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
-                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                        <TextBox shadUi:ControlAssist.Label="Name *" PlaceholderText="e.g. RaySafe X2 R/F sensor" Text="{Binding Name}"
-                                 Classes.Error="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="ErrorText" Text="{Binding NameError}"
-                                   IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                    <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Top" shadUi:ControlAssist.Label="Type"
-                              PlaceholderText="Select a type" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}"
-                              IsEnabled="{Binding CanChooseCategory}" />
-                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Manufacturer"
-                             PlaceholderText="Manufacturer" Text="{Binding Make}" />
-                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Model"
-                             PlaceholderText="Model" Text="{Binding Model}" />
-                    <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Serial Number"
-                             PlaceholderText="Serial number" Text="{Binding SerialNumber}" />
-                    <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Calibration Certificate"
-                             PlaceholderText="Certificate or report number" Text="{Binding CertificateNumber}" />
-                    <controls:DateField Grid.Row="3" Grid.Column="0" Label="Calibration Date" SelectedDate="{Binding CalibrationDate}" />
-                    <controls:DateField Grid.Row="3" Grid.Column="1" Label="Calibration Due"
-                                        PlaceholderText="yyyy-mm-dd (filled in one year on if left empty)" SelectedDate="{Binding CalibrationDue}" />
-
-                    <!-- Check source: nuclide and activity on the certificate's reference date -->
-                    <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding IsCheckSource}"
-                          ColumnDefinitions="*,*,Auto,*" RowDefinitions="Auto,Auto"
-                          ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
-                        <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Top" shadUi:ControlAssist.Label="Nuclide"
-                                  PlaceholderText="Select a nuclide" ItemsSource="{Binding NuclideOptions}" SelectedItem="{Binding Nuclide}" />
-                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                            <TextBox shadUi:ControlAssist.Label="Activity" PlaceholderText="On the reference date" Text="{Binding ActivityText}"
-                                     Classes.Error="{Binding ActivityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Classes="ErrorText" Text="{Binding ActivityError}"
-                                       IsVisible="{Binding ActivityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
-                        <ComboBox Grid.Row="0" Grid.Column="2" MinWidth="110" VerticalAlignment="Top" shadUi:ControlAssist.Label="Unit"
-                                  ItemsSource="{Binding ActivityUnitOptions}" SelectedItem="{Binding ActivityUnit}" />
-                        <controls:DateField Grid.Row="0" Grid.Column="3" Label="Reference Date" PlaceholderText="yyyy-mm-dd (from the certificate)"
-                                            SelectedDate="{Binding ActivityReferenceDate}" />
-                        <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Classes="Hint" TextWrapping="Wrap"
-                                   Text="{Binding ActivityTodayDisplay}" />
-                    </Grid>
-
-                    <!-- Meters: full-scale reading, used to flag readings the meter can't show -->
-                    <Grid Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding ShowMeterFields}"
-                          ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                            <TextBox shadUi:ControlAssist.Label="Maximum Reading"
-                                     PlaceholderText="Full scale on the highest range (optional)" Text="{Binding MaxReadingText}"
-                                     Classes.Error="{Binding MaxReadingError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Classes="ErrorText" Text="{Binding MaxReadingError}"
-                                       IsVisible="{Binding MaxReadingError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        </StackPanel>
-                        <ComboBox Grid.Column="1" MinWidth="110" VerticalAlignment="Top" shadUi:ControlAssist.Label="Unit"
-                                  ItemsSource="{Binding ReadingUnitOptions}" SelectedItem="{Binding ReadingUnit}" />
-                    </Grid>
-
-                    <TextBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Calibrated By"
-                             PlaceholderText="Calibration laboratory" Text="{Binding CalibratedBy}" />
-                    <TextBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"
-                             PlaceholderText="Correction factors, accessories, anything worth knowing"
-                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Notes}" />
-                </Grid>
-            </StackPanel>
+            <views:InstrumentEditorFields />
         </ScrollViewer>
 
         <shadUi:Card.Footer>

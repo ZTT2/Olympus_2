@@ -1,0 +1,88 @@
+<!-- Theme for Controls/SideSheet.cs (standards S4): a docked right-hand sheet for editing a record beside its list.
+     Header: title, lead, the ⋯ menu (PART_MenuButton, filled from MenuItems in code) and Close. Body: the content in a
+     scroll viewer. Footer, in this order: status on the left, Cancel, secondary buttons, the one Primary button; while
+     unsaved changes are being closed the footer asks "Discard your unsaved changes?" instead. Built from the shared
+     surface classes (Panel, PanelHeader, SectionFooter) and tokens only. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Olympus_2.Controls">
+
+    <ControlTheme x:Key="{x:Type controls:SideSheet}" TargetType="controls:SideSheet">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:SideSheet">
+                <Border Name="PART_Surface" Classes="Panel">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <Border Grid.Row="0" Classes="PanelHeader">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                    <TextBlock Name="PART_Title" Classes="PanelTitle" TextTrimming="CharacterEllipsis"
+                                               Text="{TemplateBinding Title}" ToolTip.Tip="{TemplateBinding Title}" />
+                                    <TextBlock Name="PART_Lead" Classes="Hint" TextWrapping="Wrap" Text="{TemplateBinding Lead}"
+                                               IsVisible="{TemplateBinding Lead, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                                <Button Name="PART_MenuButton" Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Center"
+                                        ToolTip.Tip="More actions" IsVisible="{TemplateBinding HasMenu}">
+                                    <LucideIcon Kind="Ellipsis" />
+                                </Button>
+                                <Button Name="PART_CloseButton" Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Center"
+                                        ToolTip.Tip="Close (Esc)" Command="{Binding RequestCloseCommand, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <LucideIcon Kind="X" />
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                            <ContentPresenter Name="PART_ContentPresenter" Margin="{DynamicResource PanelPadding}"
+                                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </ScrollViewer>
+
+                        <Border Grid.Row="2" Classes="SectionFooter">
+                            <Panel>
+                                <Grid Name="PART_Footer" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                      IsVisible="{Binding !IsConfirmingDiscard, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <TextBlock Name="PART_Message" Grid.Column="0" Classes="ErrorText" VerticalAlignment="Center" TextWrapping="Wrap"
+                                               Text="{TemplateBinding Message}"
+                                               IsVisible="{TemplateBinding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Name="PART_UnsavedHint" Grid.Column="0" Classes="Hint" VerticalAlignment="Center"
+                                               Text="Unsaved changes" IsVisible="{TemplateBinding ShowsUnsavedHint}" />
+                                    <Button Name="PART_CancelButton" Grid.Column="1" Classes="Outline" Command="{Binding RequestCloseCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                            ToolTip.Tip="{Binding CancelText, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0} (Esc)'}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="X" />
+                                            <TextBlock Text="{TemplateBinding CancelText}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <ContentPresenter Name="PART_Secondary" Grid.Column="2" Content="{TemplateBinding Secondary}"
+                                                      IsVisible="{TemplateBinding Secondary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <Button Name="PART_PrimaryButton" Grid.Column="3" Classes="Primary" Command="{TemplateBinding PrimaryCommand}"
+                                            IsEnabled="{TemplateBinding IsPrimaryEnabled}"
+                                            ToolTip.Tip="{Binding PrimaryText, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0} (Ctrl+S)'}"
+                                            IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="{TemplateBinding PrimaryIcon}" />
+                                            <TextBlock Text="{TemplateBinding PrimaryText}" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <Grid Name="PART_DiscardBar" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                      IsVisible="{TemplateBinding IsConfirmingDiscard}">
+                                    <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap"
+                                               Text="Discard your unsaved changes?" />
+                                    <Button Name="PART_KeepEditingButton" Grid.Column="1" Classes="Outline" Command="{Binding KeepEditingCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                            ToolTip.Tip="Keep Editing (Esc)">
+                                        <TextBlock Text="Keep Editing" />
+                                    </Button>
+                                    <Button Name="PART_DiscardButton" Grid.Column="2" Classes="Destructive" Command="{Binding DiscardCommand, RelativeSource={RelativeSource TemplatedParent}}">
+                                        <TextBlock Text="Discard" />
+                                    </Button>
+                                </Grid>
+                            </Panel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

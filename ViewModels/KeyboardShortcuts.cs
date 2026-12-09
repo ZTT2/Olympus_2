@@ -51,6 +51,7 @@ public static class KeyboardShortcuts
             S(Dialogs, "Save (the dialog's main button)", "Ctrl+S"),
             S(Dialogs, "Press the dialog's main button (not in a box that takes several lines)", "Enter"),
             S(Dialogs, "Close or cancel; unsaved changes are asked about first", "Esc"),
+            S(Dialogs, "Save in a side sheet (an editor beside its list; Ctrl+S too)", "Ctrl+Enter"),
 
             S(Lists, "Add", "Ctrl+N"),
             S(Lists, "Edit the selected row", "F2"),

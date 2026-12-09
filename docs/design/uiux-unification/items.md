@@ -9,7 +9,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 |---|---|---|---|---|---|---|---|
 | FND-01 | 1 | Shared | Shared PageHeader control and three header bars instead of nine (= SHL-08) | M | todo | | |
 | FND-02 | 1 | Shared | One type ramp, five button roles, one tab style, one status pill (= SHL-09) | L | done | 99212ee9 | Ships as aliases: Outline = Secondary, SubTabs = Tabs, StatusBadge = Pill/StatusPill, RowTitle = ItemTitle, Hint = Caption; pages drop the old names in their wave |
-| FND-03 | 1 | Shared | Docked SideSheet host: edit a record beside its list (S4) | M | todo | | |
+| FND-03 | 1 | Shared | Docked SideSheet host: edit a record beside its list (S4) | M | done | 22469807 | Proof: Test Equipment's instrument editor (sheet takes the detail pane's place) |
 | FND-04 | 1 | Shared | FilterBar control: search with 200 ms debounce, chips, Clear all, view switch, bulk-action bar (S2, S3) | M | todo | | |
 | FND-05 | 1 | Shared | Feedback kit: Undo toast for any reversible action, page banner, skeleton, empty state (S7) | M | todo | | |
 | FND-06 | 1 | Shared | Keep pages alive between visits, load tabs on first open, virtualised list helpers (= SHL-02, P1-P3) | M | todo | | |
