@@ -180,9 +180,15 @@
                                      PlaceholderText="Search the archive" Text="{Binding ArchiveSearch, Mode=TwoWay}" />
                         </Grid>
                     </Border>
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl x:Name="ArchiveList" ItemsSource="{Binding ArchivedTasks}" Margin="{DynamicResource CardPadding}">
-                            <ItemsControl.ItemTemplate>
+                    <!-- A virtualising list (BRD-07): only the rows on screen are built -->
+                    <ListBox x:Name="ArchiveList" Grid.Row="1" ItemsSource="{Binding ArchivedTasks}" Padding="{DynamicResource CardPadding}"
+                             Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="models:CalendarTask">
                                     <Border Classes="BoardCard" Margin="{DynamicResource StackGapSm}">
                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -210,9 +216,8 @@
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+                            </ListBox.ItemTemplate>
+                    </ListBox>
                     <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding HasNoArchivedTasks}">
                         <LucideIcon Kind="Archive" />
                         <TextBlock Text="No archived tasks" />

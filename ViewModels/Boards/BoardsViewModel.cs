@@ -297,7 +297,6 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     public bool IsFiltering => SelectedAssignee?.UserId is not null || !string.IsNullOrWhiteSpace(FilterText);
 
     partial void OnSelectedAssigneeChanged(AssigneeChoice? value) => ApplyFilter();
-    partial void OnFilterTextChanged(string value) => ApplyFilter();
 
     [RelayCommand]
     private void ClearFilter()
