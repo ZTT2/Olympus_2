@@ -71,7 +71,11 @@ public partial class AdminViewModel
         UpdateBackupSummary();
     }
 
-    private void LoadBackups()
+    /// <summary>Reads the Backups folder again (after a backup, or a restore that did not happen).</summary>
+    private Task LoadBackups() => BackupsContent.ReloadAsync();
+
+    /// <summary>Shows the backup settings, the asset backup and <paramref name="backups"/> (the Backups tab's content).</summary>
+    private void ApplyBackups(IReadOnlyList<BackupInfo> backups)
     {
         _loadingBackupSettings = true;
         try
@@ -88,18 +92,18 @@ public partial class AdminViewModel
         }
         AssetBackup.Load();
 
-        _ = Loading.Run("the backups", () => BackupService.GetBackups(), backups =>
-        {
-            var selected = SelectedBackup?.Path;
-            Backups.ReplaceAll(backups);
-            SelectedBackup = Backups.FirstOrDefault(b => b.Path == selected);
-            OnPropertyChanged(nameof(HasBackups));
-        });
+        var selected = SelectedBackup?.Path;
+        Backups.ReplaceAll(backups);
+        SelectedBackup = Backups.FirstOrDefault(b => b.Path == selected);
+        OnPropertyChanged(nameof(HasBackups));
 
         // The check runs after the first frame, so it may have finished since the page opened.
         OnPropertyChanged(nameof(IntegrityWarning));
         OnPropertyChanged(nameof(HasIntegrityWarning));
         UpdateBackupSummary();
+        // The Sync tile needs the sync settings: read them once, as the Multi-user Sync tab does.
+        _ = SyncContent.EnsureLoadedAsync();
+        UpdateProtectionTiles();
     }
 
     private void UpdateBackupSummary()
@@ -126,14 +130,14 @@ public partial class AdminViewModel
 
     /// <summary>A manual backup in the Backups folder (kept until deleted by hand).</summary>
     [RelayCommand]
-    private void BackupNow()
+    private async Task BackupNow()
     {
         BackupInfo? backup = null;
         if (!Try("Backups", () => backup = BackupService.CreateBackup(BackupService.ManualPrefix, DateTime.Now),
                 failure: "Backup failed."))
             return;
 
-        LoadBackups();
+        await LoadBackups();
         SelectedBackup = Backups.FirstOrDefault(b => b.Path == backup!.Path);
         NotifyUser("Backups", $"Database backed up ({backup!.FileName})");
     }
@@ -141,7 +145,8 @@ public partial class AdminViewModel
     [RelayCommand]
     private void RestoreSelectedBackup()
     {
-        if (SelectedBackup is { } backup) ConfirmRestore(backup.Path, $"the backup from {backup.CreatedDisplay}");
+        if (SelectedBackup is { } backup)
+            ConfirmRestore(backup.Path, $"the {backup.Kind.ToLower(CultureInfo.CurrentCulture)} backup from {backup.CreatedDisplay} ({backup.SizeDisplay})", backup.Created);
     }
 
     /// <summary>Restores a database file chosen anywhere (for example a backup copied from another computer).</summary>
@@ -156,10 +161,12 @@ public partial class AdminViewModel
             FileTypeFilter = new[] { new FilePickerFileType("SQLite database") { Patterns = new[] { "*.db" } } }
         });
         if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
-        ConfirmRestore(path, Path.GetFileName(path));
+        var info = new FileInfo(path);
+        ConfirmRestore(path, $"{info.Name} (saved {info.LastWriteTime.ToString("g", CultureInfo.CurrentCulture)}, {BackupService.FormatSize(info.Length)})",
+            info.LastWriteTime);
     }
 
-    private void ConfirmRestore(string path, string description)
+    private void ConfirmRestore(string path, string description, DateTime madeAt)
     {
         var check = BackupService.Validate(path);
         if (check.NeedsRecoveryKey)
@@ -167,7 +174,7 @@ public partial class AdminViewModel
             // Another computer's backup (D148): its recovery key opens it, then the usual question.
             var ask = new BackupRecoveryKeyViewModel(Dialog, path, description);
             Dialog.CreateDialog(ask)
-                .WithSuccessCallback(_ => { if (ask.Key is { } key) AskToRestore(path, description, ask.Contents!, key); })
+                .WithSuccessCallback(asked => { if (ask.Key is { } key) _ = AskToRestore(path, description, madeAt, ask.Contents!, key); })
                 .Show();
             return;
         }
@@ -177,16 +184,28 @@ public partial class AdminViewModel
             return;
         }
 
-        AskToRestore(path, description, check.Message, backupKey: null);
+        _ = AskToRestore(path, description, madeAt, check.Message, backupKey: null);
     }
 
-    private void AskToRestore(string path, string description, string contents, DatabaseKey? backupKey)
+    /// <summary>
+    /// The restore question (ADM-07): names the backup, counts from the audit trail what changed since it was made (read off
+    /// the UI thread), and repeats that a safety copy is made and everyone is signed out.
+    /// </summary>
+    internal async Task AskToRestore(string path, string description, DateTime madeAt, string contents, DatabaseKey? backupKey)
     {
-        var check = new BackupCheck(true, contents);
-        Dialog.CreateDialog("Restore the database?",
-                $"Olympus will replace the current database with {description} ({check.Message}). Changes made since that " +
-                "backup will be lost. A copy of the current database is saved in the Backups folder first, so this can be " +
-                "undone. Everyone is signed out afterwards.")
+        var lost = await Task.Run(() =>
+        {
+            try { return LostChanges(Models.Audit.AuditTrail.ChangedSince(madeAt.ToUniversalTime())); }
+            catch (Microsoft.Data.Sqlite.SqliteException e)
+            {
+                LogService.Warn("Restore: the audit trail could not be read", e);
+                return "Changes made since that backup will be lost (the audit trail could not be read to count them).";
+            }
+        });
+        RestoreQuestion = $"Olympus will replace the current database with {description}, which holds {contents}. {lost} " +
+                          "A copy of the current database is saved in the Backups folder first, so this can be undone. " +
+                          "Everyone is signed out afterwards.";
+        Dialog.CreateDialog("Restore the database?", RestoreQuestion)
             .WithPrimaryButton("Restore", () =>
                 {
                     Dialog.Close(true);
@@ -197,6 +216,9 @@ public partial class AdminViewModel
             .Dismissible()
             .Show();
     }
+
+    /// <summary>The last restore question asked (ADM-07), kept for tests.</summary>
+    [ObservableProperty] private string? _restoreQuestion;
 
     /// <summary>True while a restore waits for the simulation jobs to stop ("Stopping the simulation…" is shown).</summary>
     [ObservableProperty] private bool _isStoppingSimulation;
@@ -226,7 +248,7 @@ public partial class AdminViewModel
             if (!stopped)
             {
                 NotifyUser("Restore", SimulationJobs.StillStoppingMessage, success: false);
-                LoadBackups();
+                await LoadBackups();
                 return;
             }
         }
@@ -234,7 +256,7 @@ public partial class AdminViewModel
         // Signs out (MainViewModel listens for DatabaseRestored), which closes this page. The jobs have stopped, so the
         // restore's own wait for them (BackupService.DatabaseRestoring) returns at once.
         if (!Try("Restore", () => BackupService.Restore(path, DateTime.Now, backupKey), failure: "Restore failed."))
-            LoadBackups();
+            await LoadBackups();
     }
 
     [RelayCommand]
@@ -244,10 +266,6 @@ public partial class AdminViewModel
         if (!await LauncherService.OpenFolderAsync(anchor, BackupFolder))
             NotifyUser("Backups", "The backup folder could not be opened.", success: false);
     }
-
-    /// <summary>Shows the audit trail: every recorded change to units, tests, results, contacts, QC and accounts.</summary>
-    [RelayCommand]
-    private void ShowAuditTrail() => Dialog.CreateDialog(new AuditLogViewModel(Dialog)).Dismissible().Show();
 
     [RelayCommand]
     private async Task OpenLogFolder(Control? anchor)

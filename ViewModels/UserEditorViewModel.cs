@@ -52,6 +52,59 @@ public partial class UserEditorViewModel : ViewModelBase
         LoadSupervisorChoices(existing);
         LoadReleasePin(existing?.UserId);
         Signature = existing?.UserId is { } id ? new SignatureEditorViewModel(id) : null;
+        _loadsDone = true;   // the values loaded above are not changes
+    }
+
+    /// <summary>Set when the editor is shown in Administration's side sheet (ADM-02) instead of as a dialog.</summary>
+    public SideSheetState<UserEditorViewModel>? Sheet { get; init; }
+
+    /// <summary>The account being edited; null for a new account.</summary>
+    public User? Existing => _existing;
+
+    /// <summary>A field changed since the editor opened: closing the side sheet asks first.</summary>
+    [ObservableProperty] private bool _isDirty;
+
+    private static readonly HashSet<string> EditableFields = new(StringComparer.Ordinal)
+    {
+        nameof(Username), nameof(FirstName), nameof(LastName), nameof(UserTitle), nameof(Role), nameof(Email), nameof(Phone),
+        nameof(Office), nameof(AccessLevelName), nameof(Password), nameof(ConfirmPassword), nameof(RequirePasswordChange),
+        nameof(CanEnterDailyQc), nameof(SelectedSupervisor), nameof(ReleasePinName)
+    };
+
+    // Loads set these fields too (the supervisor, the pin, the sites): only the user's own changes after the loads count.
+    private bool _loadsDone;
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (_loadsDone && e.PropertyName is { } name && EditableFields.Contains(name)) IsDirty = true;
+    }
+
+    private void OnSiteChoiceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(SiteChoice.IsSelected)) return;
+        if (_loadsDone) IsDirty = true;
+        OnPropertyChanged(nameof(SitesCountText));
+    }
+
+    // ------------------------------------------------------------- site search (ADM-02)
+
+    /// <summary>Typed in the Sites search box: only the sites whose name or place contain it are listed.</summary>
+    [ObservableProperty] private string? _siteSearch;
+
+    partial void OnSiteSearchChanged(string? value) => FilterSites();
+
+    /// <summary>The sites the search keeps (all of them while the box is empty).</summary>
+    public BulkObservableCollection<SiteChoice> VisibleSiteChoices { get; } = new();
+
+    /// <summary>"12 of 31 sites" chosen.</summary>
+    public string SitesCountText => $"{SiteChoices.Count(c => c.IsSelected)} of {SiteChoices.Count.Plural("site")}";
+
+    private void FilterSites()
+    {
+        var words = (SiteSearch ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        VisibleSiteChoices.ReplaceAll(SiteChoices.Where(c =>
+            words.All(w => c.Name.Contains(w, StringComparison.CurrentCultureIgnoreCase) || c.Detail.Contains(w, StringComparison.CurrentCultureIgnoreCase))));
     }
 
     /// <summary>The account's signature picture; null for a new account (it can be added once the account is saved).</summary>
@@ -121,6 +174,10 @@ public partial class UserEditorViewModel : ViewModelBase
             SiteChoices.ReplaceAll(data.Sites.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Where(s => s.SiteID is not null)
                 .Select(s => new SiteChoice(s, data.Assigned.Contains(s.SiteID!.Value))));
+            foreach (var choice in SiteChoices) choice.PropertyChanged += OnSiteChoiceChanged;
+            FilterSites();
+            OnPropertyChanged(nameof(SitesCountText));
+            OnPropertyChanged(nameof(HasSiteChoices));
             _siteChoicesLoaded = true;
         });
     }
@@ -286,10 +343,16 @@ public partial class UserEditorViewModel : ViewModelBase
         if (ValidationMessage is not null) return;
 
         Result = user;
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        IsDirty = false;
+        if (Sheet is { } sheet) sheet.Close(saved: true);
+        else _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel()
+    {
+        if (Sheet is { } sheet) sheet.Close(saved: false);
+        else _dialog.Close(this);
+    }
 
 }

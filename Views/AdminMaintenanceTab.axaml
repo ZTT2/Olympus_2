@@ -1,0 +1,108 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="1100"
+             x:DataType="vm:AdminViewModel"
+             x:Class="Olympus_2.Views.AdminMaintenanceTab">
+    <!-- Administration › Maintenance (ADM-01): the database file and its counts, folders and the phantom check, demonstration
+         data (Add here, Remove in the danger zone, ADM-10). -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Database" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="SectionLabel" Text="{Binding DatabaseLabel}" />
+                            <TextBlock Classes="Body" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding DatabasePath}" ToolTip.Tip="{Binding DatabasePath}" />
+                            <TextBlock Classes="Caption" Text="{Binding DatabaseSize, StringFormat='Size {0}'}" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Counts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SystemCount">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource ListRowMargin}">
+                                        <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Value}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Folders and Checks" />
+                    </Border>
+                    <WrapPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Orientation="Horizontal"
+                               ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Secondary" Command="{Binding OpenDataFolderCommand}" CommandParameter="{Binding $self}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FolderOpen" />
+                                <TextBlock Text="Open Data Folder" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Secondary" Command="{Binding OpenLogFolderCommand}" CommandParameter="{Binding $self}"
+                                ToolTip.Tip="Daily log files, including the details of any errors">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileText" />
+                                <TextBlock Text="Open Log Folder" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Secondary" Command="{Binding ValidatePhantomAnalysisCommand}"
+                                CommandParameter="{Binding $self}" IsEnabled="{Binding CanValidatePhantomAnalysis}"
+                                ToolTip.Tip="Runs the phantom analysis over every signed test's images and saves how its readings compare with the typed ones">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ScanSearch" />
+                                <TextBlock Text="Check Phantom Analysis…" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Demonstration Data" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Demonstration data adds five made-up facilities with about 200 units of every modality, with pictures, reference models and up to three years of tests on the practice suites, to try out testing, reports, performance charts and comparisons. Demonstration units have serial numbers starting DEMO- and can be removed again, with their facilities (Danger Zone below)." />
+                        <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AddDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add Demonstration Data" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Danger zone (ADM-10) -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Danger Zone" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Removes every demonstration unit (serial numbers starting DEMO-) with its facility, tests and pictures. Olympus asks first." />
+                        <Button Classes="Destructive" HorizontalAlignment="Left" Command="{Binding RemoveDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Trash" />
+                                <TextBlock Text="Remove Demonstration Data" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

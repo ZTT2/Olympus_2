@@ -41,7 +41,7 @@ public partial class AdminViewModel
             }
 
             NotifyUser("Demonstration data", result!.Message, success: result.Units > 0);
-            LoadSystemInfo();
+            _ = MaintenanceContent.ReloadAsync();
         }
         finally
         {
@@ -82,7 +82,7 @@ public partial class AdminViewModel
             }
 
             NotifyUser("Demonstration data", result!.Message);
-            LoadSystemInfo();
+            _ = MaintenanceContent.ReloadAsync();
         }
         finally
         {

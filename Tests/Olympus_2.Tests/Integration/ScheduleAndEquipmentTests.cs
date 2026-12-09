@@ -171,10 +171,14 @@ public class TestScheduleTests
     }
 
     [Fact]
-    public void The_admin_row_saves_a_custom_interval_only_when_it_is_applied_and_valid()
+    public void The_admin_row_saves_a_custom_interval_only_when_it_is_entered_and_valid()
     {
         var saved = new List<int>();
-        var row = new ModalityIntervalRow(Modalities.MammoRoom, 12, (_, months) => saved.Add(months));
+        var row = new ModalityIntervalRow(Modalities.MammoRoom, 12, 0, (_, _, months) =>
+        {
+            saved.Add(months);
+            return true;
+        });
         Assert.False(row.IsCustom);
 
         row.Choice = row.Options.Single(o => o.IsCustom);

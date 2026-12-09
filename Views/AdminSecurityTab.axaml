@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:audit="clr-namespace:Olympus_2.Models.Audit"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="1100"
+             x:DataType="vm:AdminViewModel"
+             x:Class="Olympus_2.Views.AdminSecurityTab">
+    <!-- Administration › Security (ADM-01, ADM-05): the idle lock and the recovery key, then the audit trail as a table read in
+         pages, filtered with the standard filter bar. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceLg}">
+        <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <!-- Idle lock (D227): this computer's setting, not synced -->
+            <Border Grid.Column="0" Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Idle Lock" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Locks Olympus on this computer after a time without keyboard or mouse use. Nothing is lost: the open page and unsaved work wait until the person unlocks with their password, or someone signs out. A running Sim Med scenario never locks, and the patient monitor is never covered. This setting is for this computer only." />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Lock Olympus" />
+                            <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
+                                      AutomationProperties.Name="Lock Olympus"
+                                      ItemsSource="{Binding IdleLockChoices}" SelectedItem="{Binding SelectedIdleLockChoice}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Recovery key (D148) -->
+            <Border Grid.Column="1" Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Recovery Key" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Opens this computer's encrypted database and backups anywhere else. Keep a copy away from this computer." />
+                        <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding ShowRecoveryKeyCommand}"
+                                ToolTip.Tip="Show the recovery key after your password">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="KeyRound" />
+                                <TextBlock Text="Show Recovery Key…" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Audit trail: every recorded change, newest first, 200 at a time -->
+        <Border Grid.Row="1" Classes="Panel" DataContext="{Binding AuditTrail}" x:DataType="vm:AdminAuditTrailViewModel"
+                controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
+                controls:ListShortcuts.FilterBox="{Binding #AuditFilters}">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+                <Border Grid.Row="0" Classes="PanelBar">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                            <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Audit Trail" />
+                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="Secondary" Command="{Binding OpenCommand}"
+                                ToolTip.Tip="Open the selected site or unit in the Site Workspace (Enter)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Hospital" />
+                                <TextBlock Text="Open in Site Workspace" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+                <controls:FilterBar x:Name="AuditFilters" Grid.Row="1" State="{Binding Filters}" Margin="{DynamicResource PanelPadding}"
+                                    Watermark="Filter changes"
+                                    SearchTip="Find changes by user, record, field or value (Ctrl+F)" />
+                <controls:Skeleton Grid.Row="2" IsActive="{Binding ShowsSkeleton}" Rows="10" Margin="{DynamicResource PanelPadding}">
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Audit trail">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="audit:AuditEntry">
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                        <TextBlock Grid.Column="0" Classes="Caption" Text="{Binding At, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding UserName}" />
+                                        <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Entity, StringFormat='{}{0}'}" />
+                                        <TextBlock Grid.Column="3" Classes="Body" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Summary}" ToolTip.Tip="{Binding Summary}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <controls:EmptyState IsVisible="{Binding HasNoEntries}" Icon="ScrollText" Title="No changes match"
+                                             Hint="Clear the filters to see every recorded change." />
+                    </Grid>
+                </controls:Skeleton>
+                <Border Grid.Row="3" Classes="SectionFooter" IsVisible="{Binding HasMore}">
+                    <Button Classes="Secondary" HorizontalAlignment="Center" Command="{Binding LoadOlderCommand}"
+                            ToolTip.Tip="Read the next 200 older changes">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ChevronsDown" />
+                            <TextBlock Text="Load Older" />
+                        </StackPanel>
+                    </Button>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
