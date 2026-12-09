@@ -57,3 +57,18 @@ Next steps:
 - RPT-08: group `BlockPropertiesPane` fields under Content / Show when / Copies / Style and show `BlockPropertiesViewModel.Message` under the refused field; Internal pill on the block is `Controls/BlockCanvas*` work.
 - RPT-09 rest: "Where it is used" in `PublishTemplateView` (use `TemplateListViewModel.ReleaseUse()`), and "Open in Site Workspace" on the preview header (needs the session's site and unit ids from `PreviewSessionChoice`).
 Traps: the page's list is built with `autoSelectFirst: false`; tests that open a version use `page.OpenVersionCommand` or set `List.SelectedTemplate` then `List.SelectedVersion`. `ReportDesignerTests.cs` is over 800 lines already (ratchet allows it); add new tests to `ReportTemplatesListTests.cs`.
+## uix-qc (QC, QC-01..10)
+
+Stopped at a green commit (6bfdb987) to keep context. State per item is in items.md.
+
+**Done:** QC-01 lens (`Views/QcLensView.axaml`, `ViewModels/QcLensViewModel.cs`, `QcLensRows.cs`, host side `ViewModels/QualityControlViewModels.Lens.cs`, read `Models/Qc/QcLensData.cs`), QC-02 hub QC tab (`ViewModels/SiteWorkspaceViewModel.Qc.cs` hosts `QualityControlViewModel.ForSite(site, unit)`; `IsHosted` hides All Sites and the site switcher), QC-03 Awaiting review tab (`QualityControl.ReviewAll`), QC-10 chips on the lens. QC-09 half (see items.md).
+
+**Next steps:**
+- QC-06 (S): replace `QcCheckEditorViewModel`'s dialog (`QualityControlViewModel.OpenEditor`, `QualityControlViewModels.cs`) with a `SideSheetState<QcCheckEditorViewModel>` + `controls:SideSheet` (example: Test Equipment); Retire moves into the sheet's ⋯ (`RetireCheck`); one "Add standard checks" in the unit's empty state (today in `QualityControlGridView.axaml` twice and `QualityControlView.axaml` once). The editor's `_dialog.Close(this, ...)` becomes `Sheet.Close(saved)`. Tests: `QcCheckEditorWorkingDaysTests`.
+- QC-08 (M): `RecordCheck` (`QualityControlViewModels.cs`) writes on the UI thread then `LoadUnits()` re-reads the site; do the write in `Task.Run`, then add the record to `_siteRecords`/`_unitItems` (`QualityControlViewModels.Grid.cs` `TakeSiteRead`) and rebuild only that unit's row, tile and mark. Same for `ReviewRecord` (`.Review.cs`).
+- QC-04/05 (M each): a "Record due checks" SideSheet per unit (rows = `QcDueItem`s due today, Enter records and moves on, live Pass/Fail pill from `QualityControl.Evaluate`, water-scan fill from `.WaterScan.cs`); on a Fail, a Banner "Open follow-up" (needs a follow-up source "QC": `TestIssues` has no QC source today; that is a schema change, check sync registration first).
+- QC-07 (S): in the hosted view use `TabControl.Tabs` for Health/Week/Month (now `Outline Segment` buttons, `QualityControlView.axaml` ~282-333), `Segmented.ViewSwitch` for Floor plan/Families, the key as a line of pills, and the past-day bar as a removable chip.
+- QC-09 rest: the open site is one ScrollViewer + StackPanel and the day grid an ItemsControl; build Week/Month only when their tab opens; skeleton on the site view.
+- QC-10 rest: the lens's chips on the hub's floor plan; QC-03 rest: the Awaiting review count in the sidebar (shell file, coordinate) and Undo (needs an inverse of `ReviewAll`).
+
+**Traps:** the hosted view's window-level Escape handler (`QualityControlView.axaml.cs`) is why the hub binds `QcContent` (null on other tabs): keep the view out of the tree when hidden. The site cards (`SiteCards`, `OpenSiteCommand`) still exist in the view model (tests use them) but are no longer drawn; their tallies now come from the lens read. `ListContextMenuPageTests.Units_and_test_results_menus...` fails on this branch already (EQM register replaced its site cards in wave 2), not from QC.
