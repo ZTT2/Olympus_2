@@ -167,16 +167,17 @@ public sealed class SuiteToolbarTests : AdminDatabaseTests
         page.Draft.Definition.Tests[0].Name += " (edited)";
         page.Draft.MarkEdited(null);
         var count = page.Draft.Definition.Tests.Count;
-        page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Stay);
+        var asked = 0;
+        page.LeaveChooser = _ =>
+        {
+            asked++;
+            return Task.FromResult(LeaveChoice.Stay);
+        };
 
+        // The edit is saved on leaving (TST-10): no question, then the test is added on Tests and Outline.
         await page.AddBlankTestCommand.ExecuteAsync(null);
 
-        Assert.Equal(SuiteScreen.EditTest, page.Screen);
-        Assert.Equal(count, page.Draft.Definition.Tests.Count);
-        Assert.Same(first, page.Draft.SelectedTest);
-
-        page.LeaveChooser = _ => Task.FromResult(LeaveChoice.Save);
-        await page.AddBlankTestCommand.ExecuteAsync(null);
+        Assert.Equal(0, asked);
 
         Assert.Equal(SuiteScreen.Outline, page.Screen);
         Assert.Equal(count + 1, page.Draft!.Definition.Tests.Count);

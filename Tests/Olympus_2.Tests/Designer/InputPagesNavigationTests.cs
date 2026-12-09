@@ -4,6 +4,7 @@ using Olympus_2.Models;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 
 namespace Olympus_2.Tests.Designer;
 
@@ -119,8 +120,9 @@ public sealed class InputPagesNavigationTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Leaving_with_pending_page_edits_asks_and_Discard_drops_them()
+    public async Task Leaving_with_pending_page_edits_saves_them_and_Undo_drops_them()
     {
+        using var undo = new PendingDeletesScope();
         var page = await OnHomeAsync();
         await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.InputPages);
         var asked = 0;
@@ -130,8 +132,10 @@ public sealed class InputPagesNavigationTests : IDisposable
 
         await page.BackToSuiteCommand.ExecuteAsync(null);
 
-        Assert.Equal(1, asked);
+        Assert.Equal(0, asked);
         Assert.Equal(SuiteScreen.Outline, page.Screen);
+        Assert.Equal(3, page.Draft!.Definition.Pages.Count);
+        Assert.True(Assert.Single(undo.Toasts).Undo());
         Assert.Equal(2, page.Draft!.Definition.Pages.Count);
         page.Dispose();
     }

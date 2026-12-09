@@ -174,17 +174,20 @@ stops with an error that names the step and the file, so fix or replace the pict
 
 ### Saving
 
-You do not need to click anything to keep your work. Autosaved changes are not "unsaved" (see the
-leave check below). The draft is saved:
+You do not need to click anything to keep your work. Autosaved changes are not "unsaved" (see
+leaving a screen below). The draft is saved:
 
 - when you leave the Test Suites page;
 - when you select another suite or version;
 - every 2 minutes while there are unsaved changes;
 - when you exit Olympus.
 
-If you leave an editing screen (Edit Test, or a library test) with unsaved edits, Olympus asks what to
-do. **Save** saves the edits and leaves. **Discard** throws the edits away and leaves. **Stay** keeps
-you on the screen. **Ctrl+S** saves at once if you want to be sure. If a save is refused when you leave the page (for example you were signed out), Olympus shows
+If you leave an editing screen (Edit Test, Tests and Outline, Scope, Input Pages, or a library test) with
+unsaved edits, Olympus saves them as you leave and says so, for example "Saved Tube output linearity",
+with **Undo** for 10 seconds. **Undo** takes the draft back to how it was when you opened the screen
+(once you edit the draft again, Undo no longer applies). A library test has no Undo. Only if the save
+fails does Olympus ask what to do: **Save** tries again, **Discard** throws the edits away and leaves,
+and **Stay** keeps you on the screen. **Ctrl+S** saves at once if you want to be sure. If a save is refused when you leave the page (for example you were signed out), Olympus shows
 a message and keeps a copy of the draft in the `Recovery` folder of its data folder; leaving is not blocked.
 A saved draft is not live: tests use a suite only after it is published (**Ctrl+P** opens the
 **Publish** screen).

@@ -103,7 +103,9 @@ public partial class TestSuitesViewModel
 
     private Task<LeaveChoice> AskLeaveAsync()
     {
-        var prompt = $"Save your changes on the {ScreenTitle(Screen)} screen before leaving?";
+        var reason = EditSource == SuiteEditSource.Library ? Library.Notice : Draft?.SaveError;
+        var prompt = $"Your changes on the {ScreenTitle(Screen)} screen could not be saved" +
+                     (string.IsNullOrWhiteSpace(reason) ? "." : $": {reason}") + " Try saving again, discard them, or stay?";
         if (LeaveChooser is { } chooser) return chooser(prompt);
         var done = new TaskCompletionSource<LeaveChoice>();
         LeaveScreenViewModel? dialog = null;
@@ -144,7 +146,42 @@ public partial class TestSuitesViewModel
     }
 
     /// <summary>
-    /// The leave check, then the move: with edits pending on an editing screen it asks Save, Discard or Stay (no edits, no prompt).
+    /// Leaving an editing screen with edits (TST-10): saves them without asking and shows "Saved Tube output linearity" with Undo, which takes
+    /// the draft back to how the screen found it through the undo stack (a library test has no undo stack: its toast has no Undo). Only when
+    /// the save fails does the old question come back (Save again, Discard or Stay). True when the page may leave.
+    /// </summary>
+    private async Task<bool> SaveOnLeaveAsync()
+    {
+        var name = ActiveEditor?.Name is { Length: > 0 } n ? n : ScreenTitle(Screen);
+        var draft = EditSource == SuiteEditSource.Library ? null : Draft;
+        var before = draft?.EditBaseline;
+        if (SaveActive())
+        {
+            if (draft is not null && before is not null) OfferUndoOfLeaveSave(draft, before, name);
+            else NotifyUser("Test Suites", $"Saved {name}");
+            return true;
+        }
+        var choice = await AskLeaveAsync();
+        if (choice == LeaveChoice.Stay) return false;
+        return choice == LeaveChoice.Save ? SaveActive() : DiscardActive();
+    }
+
+    /// <summary>The Undo toast of a save on leaving: refused once the draft changed again or another draft is open.</summary>
+    private void OfferUndoOfLeaveSave(SuiteDraftViewModel draft, string before, string name)
+    {
+        var edits = draft.EditCount;
+        UndoOffers.Offer(new ReversibleAction($"Saved {name}", () =>
+        {
+            if (!ReferenceEquals(Draft, draft) || draft.EditCount != edits)
+                NotifyUser("Test Suites", "Not undone: the draft has changed since it was saved.", success: false);
+            else if (!draft.RevertTo(before))
+                NotifyUser("Test Suites", "Could not undo the save. " + draft.SaveError, success: false);
+            RefreshPending();
+        }));
+    }
+
+    /// <summary>
+    /// The leave check, then the move: with edits pending on an editing screen it saves them first (<see cref="SaveOnLeaveAsync"/>; no edits, nothing to do).
     /// <paramref name="enter"/> prepares the target (selects the test or the draft row, sets the edit source) after the check and may refuse by returning false;
     /// it runs even while no draft is open (it may be what opens it), and the draft is checked again after it.
     /// Returns true when the screen changed.
@@ -152,12 +189,7 @@ public partial class TestSuitesViewModel
     private async Task<bool> RequestScreenAsync(SuiteScreen target, Func<bool>? enter = null, int? pageTab = null, bool library = false)
     {
         Draft?.EnsureValidated();
-        if (ComputePending(exact: true))
-        {
-            var choice = await AskLeaveAsync();
-            if (choice == LeaveChoice.Stay) return false;
-            if (choice == LeaveChoice.Save ? !SaveActive() : !DiscardActive()) return false;
-        }
+        if (ComputePending(exact: true) && !await SaveOnLeaveAsync()) return false;
         if (Screen == SuiteScreen.Publish && target != SuiteScreen.Publish && Publishing?.PublishedVersionNumber is not null)
         {
             // Published while the screen was open: the draft is gone, so only the lists remain.

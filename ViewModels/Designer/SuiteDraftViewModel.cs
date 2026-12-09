@@ -227,11 +227,20 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// baseline (overwriting what an autosave wrote meanwhile). False when the baseline could not be reached (more than
     /// <see cref="DraftEditorViewModel{T}.MaxUndo"/> edits since it) or the save was refused.
     /// </summary>
-    public bool DiscardToBaseline()
+    public bool DiscardToBaseline() => _editBaseline is null || RevertTo(_editBaseline);
+
+    /// <summary>The leave check baseline (the definition as JSON when the editing screen was entered), or null.</summary>
+    public string? EditBaseline => _editBaseline;
+
+    /// <summary>
+    /// Takes the definition back to <paramref name="snapshot"/> (a <see cref="SuiteDefinition.ToJson"/> of it) through the undo stack, then
+    /// saves. False when the snapshot could not be reached (more than <see cref="DraftEditorViewModel{T}.MaxUndo"/> edits since) or the save
+    /// was refused. Discard and the Undo of a save on leaving (TST-10) use it.
+    /// </summary>
+    public bool RevertTo(string snapshot)
     {
-        if (_editBaseline is null) return true;
-        while (Definition.ToJson() != _editBaseline && Core.CanUndo) Core.Undo();
-        if (Definition.ToJson() != _editBaseline) return false;
+        while (Definition.ToJson() != snapshot && Core.CanUndo) Core.Undo();
+        if (Definition.ToJson() != snapshot) return false;
         return Core.Flush();
     }
 
