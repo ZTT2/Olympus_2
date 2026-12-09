@@ -57,3 +57,6 @@ Next steps:
 - RPT-08: group `BlockPropertiesPane` fields under Content / Show when / Copies / Style and show `BlockPropertiesViewModel.Message` under the refused field; Internal pill on the block is `Controls/BlockCanvas*` work.
 - RPT-09 rest: "Where it is used" in `PublishTemplateView` (use `TemplateListViewModel.ReleaseUse()`), and "Open in Site Workspace" on the preview header (needs the session's site and unit ids from `PreviewSessionChoice`).
 Traps: the page's list is built with `autoSelectFirst: false`; tests that open a version use `page.OpenVersionCommand` or set `List.SelectedTemplate` then `List.SelectedVersion`. `ReportDesignerTests.cs` is over 800 lines already (ratchet allows it); add new tests to `ReportTemplatesListTests.cs`.
+
+## uix-test-equipment (Test Equipment, TEQ-01..10)
+- Done: TEQ-01..10 (258cd384, on top of the WIP save dc4695de). Build -warnaserror 0/0; tests not run by the worker (Zack: the lead runs tools/Run-Tests.ps1). Trap for the merge: SyncSchema 29 -> 30 for the new synced table InstrumentCalibrations (SyncSchemaTests table count 79); reconcile with other bumps. The Kits dialog (InstrumentKitsView / InstrumentKitsViewModel) is gone: kits are a view of the page.
