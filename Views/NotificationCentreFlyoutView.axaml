@@ -38,21 +38,23 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:NotificationRow">
                                         <Border Classes="WorkRow" AutomationProperties.Name="{Binding AccessibleName}">
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                <!-- Title on its own line so it trims instead of running under the button; the status pill (S5, DSH-18: words, never colour alone) leads the detail line -->
                                                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                                        <Border Classes="StatusBadge Info" IsVisible="{Binding IsUnread}">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                        <Border Classes="StatusBadge Info" VerticalAlignment="Center" IsVisible="{Binding IsUnread}">
                                                             <TextBlock Text="New" />
                                                         </Border>
-                                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                        <TextBlock Grid.Column="1" Classes="ItemTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                                                    Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
-                                                    </StackPanel>
-                                                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding Detail}"
-                                                               ToolTip.Tip="{Binding Detail}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                        <controls:StatusPill Tone="{Binding Tone}" Text="{Binding StateText}" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="1" Classes="Hint" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Detail}"
+                                                                   ToolTip.Tip="{Binding Detail}" />
+                                                    </Grid>
                                                 </StackPanel>
-                                                <!-- S5 status pill (DSH-18): words, never colour alone -->
-                                                <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding StateText}" VerticalAlignment="Center" />
-                                                <Button Grid.Column="2" Classes="Outline WorkAction" VerticalAlignment="Center" Content="{Binding OpenText}"
+                                                <Button Grid.Column="1" Classes="Outline WorkAction" VerticalAlignment="Center" Content="{Binding OpenText}"
                                                         ToolTip.Tip="{Binding OpenTip}"
                                                         Command="{Binding $parent[UserControl].((vm:NotificationCentreViewModel)DataContext).OpenCommand}"
                                                         CommandParameter="{Binding}" />

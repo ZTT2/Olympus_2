@@ -25,6 +25,9 @@ public static class GroupHeaderCell
         var label = new TextBlock { Text = text ?? string.Empty, VerticalAlignment = VerticalAlignment.Center };
         if (!isHeader)
         {
+            // An item row's text stays in its column: trimmed, with the whole text on hover
+            label.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis;
+            if (!string.IsNullOrWhiteSpace(text)) ToolTip.SetTip(label, text);
             label.AttachedToVisualTree += (_, _) => MarkRow(label, false);
             return label;
         }

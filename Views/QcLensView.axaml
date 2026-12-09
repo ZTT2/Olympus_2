@@ -17,6 +17,11 @@
             <Setter Property="ColumnSpacing" Value="{DynamicResource SpaceMd}" />
             <Setter Property="Margin" Value="{DynamicResource InsetRowPadding}" />
         </Style>
+        <!-- The rows fill the list's width so their star columns line up under the column heads; the row grid carries the inset -->
+        <Style Selector="ListBox.QcLensList > ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
         <Style Selector="Grid.QcLensRow > TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -54,7 +59,7 @@
                             <TextBlock Grid.Column="8" Classes="SectionLabel" Text="Status" />
                         </Grid>
                         <controls:Skeleton Grid.Row="1" IsActive="{Binding ShowsSkeleton}" Rows="8">
-                            <ListBox x:Name="UnitsList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                            <ListBox x:Name="UnitsList" Classes="QcLensList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                      Background="Transparent" AutomationProperties.Name="Units"
                                      controls:ListContextMenu.SelectsRow="True"
                                      DoubleTapped="OnUnitsDoubleTapped">
@@ -108,7 +113,7 @@
                     </StackPanel>
                 </TabItem.Header>
                 <Border Classes="Panel" Margin="{DynamicResource StackGapSm}" controls:ListShortcuts.FilterBox="{Binding #Filters}">
-                    <Grid RowDefinitions="Auto,Auto,*">
+                    <Grid RowDefinitions="Auto,Auto,*" Grid.IsSharedSizeScope="True">
                         <!-- Mark Reviewed and Reject… act on the ticked records -->
                         <Border Grid.Row="0" Classes="PanelBar Tools" IsVisible="{Binding CanReview}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
@@ -121,7 +126,8 @@
                                         Command="{Binding RejectCommand}" ToolTip.Tip="Reject the ticked records with a note" />
                             </StackPanel>
                         </Border>
-                        <Grid Grid.Row="1" Classes="QcLensRow" ColumnDefinitions="Auto,2*,2*,2*,*,1.5*,1.5*,1.5*,*,Auto">
+                        <Grid Grid.Row="1" Classes="QcLensRow">
+<Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="QcReviewTick" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="QcReviewOpen" /></Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="1" Classes="SectionLabel" Text="Unit" />
                             <TextBlock Grid.Column="2" Classes="SectionLabel" Text="Site" />
                             <TextBlock Grid.Column="3" Classes="SectionLabel" Text="Check" />
@@ -131,11 +137,12 @@
                             <TextBlock Grid.Column="7" Classes="SectionLabel" Text="Entered by" />
                             <TextBlock Grid.Column="8" Classes="SectionLabel" Text="When" />
                         </Grid>
-                        <ListBox x:Name="ReviewList" Grid.Row="2" ItemsSource="{Binding ReviewRows}" Background="Transparent"
+                        <ListBox x:Name="ReviewList" Grid.Row="2" Classes="QcLensList" ItemsSource="{Binding ReviewRows}" Background="Transparent"
                                  AutomationProperties.Name="Records awaiting review">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:QcReviewRow">
-                                    <Grid Classes="QcLensRow" ColumnDefinitions="Auto,2*,2*,2*,*,1.5*,1.5*,1.5*,*,Auto">
+                                    <Grid Classes="QcLensRow">
+<Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="QcReviewTick" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="QcReviewOpen" /></Grid.ColumnDefinitions>
                                         <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" AutomationProperties.Name="Select"
                                                   IsVisible="{Binding $parent[UserControl].((vm:QcLensViewModel)DataContext).CanReview}" />
                                         <TextBlock Grid.Column="1" Classes="Body" Text="{Binding UnitText}" TextTrimming="CharacterEllipsis" />

@@ -231,7 +231,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="boards:WeekDayCell">
-                                <Button Classes="Ghost BoardDayButton" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                <Button Classes="Ghost StretchRow BoardDayButton" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                         Command="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).FilterToDayCommand}"
                                         CommandParameter="{Binding}" ToolTip.Tip="Show this day's cards on the board (click again to show all)">

@@ -405,6 +405,8 @@
     <Thickness x:Key="SectionPadding">16,12</Thickness>
     <Thickness x:Key="CardPadding">12</Thickness>
     <Thickness x:Key="ListRowMargin">0,6</Thickness>
+    <!-- Inner padding of every table cell and column head (TreeDataGrid): template cells have none by default, so values ran together -->
+    <Thickness x:Key="GridCellPadding">12,6</Thickness>
     <Thickness x:Key="HeaderPadding">16,12</Thickness>
     <Thickness x:Key="SidebarLogoMargin">4</Thickness>
     <Thickness x:Key="IconButtonPadding">8</Thickness>
@@ -669,7 +671,7 @@
     <x:Double x:Key="DashboardMarkNameWidth">170</x:Double>
     <x:Double x:Key="DashboardColumnHeight">72</x:Double>
     <x:Double x:Key="DashboardCardMinHeight">200</x:Double>
-    <x:Double x:Key="DashboardDayLabelWidth">60</x:Double>
+    <x:Double x:Key="DashboardDayLabelWidth">140</x:Double>
     <Thickness x:Key="DashboardMarkPadding">4</Thickness>
     <!-- A tile's 12-week sparkline (DSH-04) and the chart detail's chart (DSH-10) -->
     <x:Double x:Key="DashboardSparklineHeight">24</x:Double>

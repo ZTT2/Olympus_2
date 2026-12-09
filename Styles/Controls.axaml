@@ -158,7 +158,7 @@
         <Setter Property="IsVisible" Value="False" />
         <Setter Property="IsEnabled" Value="False" />
     </Style>
-    <Style Selector="ComboBox, ComboBoxItem, ListBoxItem, MenuItem, CheckBox, RadioButton, TabItem, NumericUpDown, ToolTip">
+    <Style Selector="ComboBox, ComboBoxItem, ListBoxItem, TreeViewItem, MenuItem, CheckBox, RadioButton, TabItem, NumericUpDown, ToolTip">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
     </Style>
 
@@ -1223,7 +1223,12 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
+    <!-- One cell inset for every table, so columns never touch and text lines up with its column head -->
+    <Style Selector="TreeDataGridTextCell, TreeDataGridTemplateCell">
+        <Setter Property="Padding" Value="{DynamicResource GridCellPadding}" />
+    </Style>
     <Style Selector="TreeDataGridColumnHeader">
+        <Setter Property="Padding" Value="{DynamicResource GridCellPadding}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
