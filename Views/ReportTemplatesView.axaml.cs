@@ -9,9 +9,9 @@ using Olympus_2.ViewModels;
 namespace Olympus_2.Views;
 
 /// <summary>
-/// The Report Templates page: the ribbon, the Templates and Versions column and the report designer (Design and Preview tabs) of the selected template version. Supplies the file pickers
-/// the template list needs, shows the canvas's refused edits in the designer's message line, and handles the designer shortcuts
-/// (Ctrl+S, Ctrl+Z, Ctrl+Y, Ctrl+P), which are active while a template version is open.
+/// The Report Templates page: the grouped template list, and the report designer (Design and Preview tabs) of the open template version
+/// in the editor frame. Supplies the file pickers the template list needs, shows the canvas's refused edits as a toast, and handles the
+/// designer shortcuts (Ctrl+S, Ctrl+Z, Ctrl+Y, Ctrl+P, F5 Preview), which are active while a template version is open.
 /// </summary>
 public partial class ReportTemplatesView : UserControl
 {
@@ -46,18 +46,10 @@ public partial class ReportTemplatesView : UserControl
         Classes.Set("Compact", IsCompactWidth(e.NewSize.Width));
     }
 
-    /// <summary>Closes the New Template flyout once a name is typed (an empty name stays open; the page then shows why it was refused).</summary>
-    private void OnCreateTemplateClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is ReportTemplatesViewModel page && page.List.NewName.Trim().Length > 0) NewTemplateButton.Flyout?.Hide();
-    }
-
-    /// <summary>Closes the Compare flyout; the comparison shows in the left column.</summary>
-    private void OnCompareClick(object? sender, RoutedEventArgs e) => CompareButton.Flyout?.Hide();
-
+    /// <summary>A refused canvas edit (for example a page break dropped into the header) shows as a short toast with the fix (RPT-03).</summary>
     private void OnEditRefused(string problem)
     {
-        if (DataContext is ReportTemplatesViewModel { Designer: { } designer }) designer.Message = problem;
+        if (DataContext is ReportTemplatesViewModel page) Services.UserNotices.Warn(page.Title, problem);
     }
 
     /// <summary>
@@ -70,6 +62,13 @@ public partial class ReportTemplatesView : UserControl
     {
         if (e.Handled || DataContext is not ReportTemplatesViewModel { Designer: { } designer } page) return;
         if (DialogLayer.IsDialogActive(e.Source)) return;
+        if (e.Key == Key.F5 && e.KeyModifiers == KeyModifiers.None)
+        {
+            // Preview (F5): the Preview tab, rendered again.
+            page.PreviewCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         PageViewHelpers.HandleDesignerShortcut(e, designer.SaveCommand, page.PublishCommand, designer.UndoCommand, designer.RedoCommand);
     }
 

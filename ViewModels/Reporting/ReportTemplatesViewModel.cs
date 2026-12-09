@@ -46,8 +46,9 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         _previewSeams = previewSeams;
         _dialog = new DialogManager();
         _dialog.Register<PublishTemplateView, PublishTemplateViewModel>();
-        _list = new TemplateListViewModel() { Confirm = ConfirmAsync };
+        _list = new TemplateListViewModel(autoSelectFirst: false) { Confirm = ConfirmAsync };
         _list.PropertyChanged += OnListChanged;
+        _list.PropertyChanged += OnListMessage;
         _openPage = new WeakReference<ReportTemplatesViewModel>(this);
         LoadDesigner();
     }
@@ -62,10 +63,10 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
     public bool IsReadOnly => Designer is { CanEdit: false };
 
     /// <summary>What the empty area says when no template version is open.</summary>
-    public string EmptyText => "Select a template version to open it in the designer, or start a draft with New Draft.";
+    public string EmptyText => "Open a template version to design it, or start a new template.";
 
     /// <summary>The note above a read-only template version.</summary>
-    public string ReadOnlyNote => "Published versions can't be edited. Use New Draft From... to start a draft of this one.";
+    public string ReadOnlyNote => "Published versions can't be edited. Start a new draft from this one to change it.";
 
     /// <summary>The name of the open template (shown in the page header); empty when no template version is open.</summary>
     public string OpenTemplateName => Designer?.Draft.TemplateName ?? string.Empty;
@@ -80,6 +81,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
     public void Dispose()
     {
         List.PropertyChanged -= OnListChanged;
+        List.PropertyChanged -= OnListMessage;
         if (Designer is { } designer)
         {
             // There is no unsaved-changes prompt, so a refused save must not be silent.
@@ -116,6 +118,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         if (e.PropertyName != nameof(TemplateListViewModel.SelectedVersion)) return;
         LoadDesigner();
         OnPropertyChanged(nameof(OpenState));
+        RaiseFrameTexts();
     }
 
     private void LoadDesigner()
@@ -199,6 +202,7 @@ public partial class ReportTemplatesViewModel : PageViewModel, IDisposable
         PublishCommand.NotifyCanExecuteChanged();
         DuplicateBlockCommand.NotifyCanExecuteChanged();
         RemoveBlockCommand.NotifyCanExecuteChanged();
+        RaiseFrameTexts();
     }
 
     private void OnOpenDraftChanged(object? sender, PropertyChangedEventArgs e)

@@ -19,10 +19,42 @@ public sealed class TemplateVersionRow : IVersionRow
 {
     /// <summary>Wraps a template version; <paramref name="releaseCount"/> is the number of releases whose items use it.</summary>
     public TemplateVersionRow(ReportTemplateVersion version, int releaseCount = 0)
+        : this(version, Enumerable.Repeat(string.Empty, Math.Max(0, releaseCount)).ToList())
+    {
+    }
+
+    /// <summary>Wraps a template version with the names of the releases that use it, such as "Release 2026-Q4 (CT)" (RPT-09).</summary>
+    public TemplateVersionRow(ReportTemplateVersion version, IReadOnlyList<string> usedBy)
     {
         Version = version;
-        ReleaseCount = releaseCount;
+        ReleaseCount = usedBy.Count;
+        UsedByNames = usedBy.Where(n => n.Length > 0).ToList();
     }
+
+    /// <summary>The names of the releases that use this template version (empty when they are not known).</summary>
+    public IReadOnlyList<string> UsedByNames { get; }
+
+    /// <summary>"Used by Release 2026-Q4 (CT)", at most two names then "+n more"; empty when no release uses it (RPT-09).</summary>
+    public string UsedByText => ReleaseCount <= 0 ? string.Empty
+        : UsedByNames.Count == 0 ? $"Used by {ReleaseCount.Plural("release")}"
+        : "Used by " + string.Join(", ", UsedByNames.Take(2)) + (UsedByNames.Count > 2 ? $" +{UsedByNames.Count - 2} more" : string.Empty);
+
+    /// <summary>True when a release uses this template version.</summary>
+    public bool IsUsed => ReleaseCount > 0;
+
+    /// <summary>The change note, or the source for a draft; empty when there is neither.</summary>
+    public string Detail => Version.ChangeNote ?? Version.Source ?? string.Empty;
+
+    /// <summary>The state pill's tone: Info for a draft, Ok for published, Neutral for retired.</summary>
+    public string StateTone => Version.State switch
+    {
+        SuiteStates.Draft => Olympus_2.Controls.StatusBadgeCell.Info,
+        SuiteStates.Published => Olympus_2.Controls.StatusBadgeCell.Ok,
+        _ => Olympus_2.Controls.StatusBadgeCell.Neutral,
+    };
+
+    /// <summary>"v3" for a numbered version, "Draft" for a draft: the short label in the grouped list.</summary>
+    public string ShortLabel => Version.VersionNumber is { } n ? $"v{n}" : "Draft";
 
     /// <summary>The stored template version.</summary>
     public ReportTemplateVersion Version { get; }
@@ -110,8 +142,14 @@ public partial class TemplateListViewModel : VersionListViewModel
     private bool _reloading;
 
     /// <summary>Creates the list and loads it.</summary>
-    public TemplateListViewModel()
+    public TemplateListViewModel() : this(autoSelectFirst: true)
     {
+    }
+
+    /// <summary>Creates the list and loads it; <paramref name="autoSelectFirst"/> false starts (and reloads) with no version selected.</summary>
+    public TemplateListViewModel(bool autoSelectFirst)
+    {
+        AutoSelectFirst = autoSelectFirst;
         Templates.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(TemplatesCountText));
@@ -209,7 +247,8 @@ public partial class TemplateListViewModel : VersionListViewModel
             Templates.ReplaceAll(ReportTemplateManager.GetTemplates());
             SelectedTemplate = Templates.FirstOrDefault(t => t.Id == keepTemplate) ?? Templates.FirstOrDefault();
             LoadVersions();
-            SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? Versions.FirstOrDefault();
+            SelectedVersion = Versions.FirstOrDefault(v => v.Version.Id == keepVersion) ?? (AutoSelectFirst ? Versions.FirstOrDefault() : null);
+            LoadGroups();
             CompareWith = keepCompare is { } id ? Versions.FirstOrDefault(v => v.Version.Id == id) : null;
         }
         finally
@@ -224,7 +263,7 @@ public partial class TemplateListViewModel : VersionListViewModel
         OnPropertyChanged(nameof(NoVersionsText));
         if (_reloading) return;
         LoadVersions();
-        SelectedVersion = Versions.FirstOrDefault();
+        SelectedVersion = AutoSelectFirst ? Versions.FirstOrDefault() : null;
         CompareWith = null;
     }
 
@@ -250,27 +289,44 @@ public partial class TemplateListViewModel : VersionListViewModel
         }
 
         var versions = ReportTemplateManager.GetVersions(SelectedTemplate.Id);
-        var use = versions.Any(v => v.State != SuiteStates.Draft) ? CountReleaseUse() : new Dictionary<int, int>();
-        var built = versions.Select(v => new TemplateVersionRow(v, use.GetValueOrDefault(v.Id))).ToList();
+        var use = versions.Any(v => v.State != SuiteStates.Draft) ? ReleaseUse() : new Dictionary<int, List<string>>();
+        var built = versions.Select(v => RowOf(v, use)).ToList();
         Versions.ReplaceAll(built);
         foreach (var row in built) Rows.Add(row);
     }
 
-    /// <summary>For each template version id, the number of releases that include it (an item with no template version counts for Standard version 1).</summary>
-    private Dictionary<int, int> CountReleaseUse()
+    /// <summary>The row of a template version with the releases that use it.</summary>
+    private static TemplateVersionRow RowOf(ReportTemplateVersion version, Dictionary<int, List<string>> use) =>
+        new(version, use.TryGetValue(version.Id, out var names) ? names : Array.Empty<string>());
+
+    /// <summary>
+    /// For each template version id, the releases that include it, as "Release 2026-Q4 (CT)" (an item with no template version counts
+    /// for Standard version 1); the modalities that use it follow the release name.
+    /// </summary>
+    internal static Dictionary<int, List<string>> ReleaseUse()
     {
-        var counts = new Dictionary<int, int>();
+        var counts = new Dictionary<int, List<string>>();
         try
         {
             var standardId = ReportTemplateManager.GetStandardVersion1()?.Id;
             foreach (var release in ReleaseManager.GetReleases())
             {
-                var ids = ReleaseManager.GetItems(release.Id)
-                    .SelectMany(i => i.MakeTemplates.Select(m => (int?)m.TemplateVersionID).Prepend(i.TemplateVersionID ?? standardId))
-                    .Where(id => id is not null)
-                    .Select(id => id!.Value)
-                    .Distinct();
-                foreach (var id in ids) counts[id] = counts.GetValueOrDefault(id) + 1;
+                var uses = ReleaseManager.GetItems(release.Id)
+                    .SelectMany(i => i.MakeTemplates.Select(m => (int?)m.TemplateVersionID).Prepend(i.TemplateVersionID ?? standardId)
+                        .Where(id => id is not null).Select(id => (Id: id!.Value, i.Modality)))
+                    .GroupBy(u => u.Id);
+                foreach (var use in uses)
+                {
+                    var modalities = use.Select(u => u.Modality).Where(m => !string.IsNullOrEmpty(m)).Distinct().ToList();
+                    var name = modalities.Count switch
+                    {
+                        0 => release.Name,
+                        <= 2 => $"{release.Name} ({string.Join(", ", modalities)})",
+                        _ => $"{release.Name} ({modalities.Count} modalities)",
+                    };
+                    if (!counts.TryGetValue(use.Key, out var list)) counts[use.Key] = list = new List<string>();
+                    list.Add(name);
+                }
             }
         }
         catch (System.Data.Common.DbException)

@@ -13,6 +13,7 @@ using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Reporting;
 using Olympus_2.Models.Testing.Suites;
+using Olympus_2.Services;
 using Olympus_2.Services.Reporting;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.Reporting;
@@ -103,6 +104,10 @@ public sealed partial class ReportDesignerTests : IDisposable
     }
 
     /// <summary>The page with the given template's only template version selected.</summary>
+    /// <summary>Opens Standard version 1 from the grouped list, as the Open button does.</summary>
+    private static void OpenStandard(ReportTemplatesViewModel page) =>
+        page.OpenVersionCommand.Execute(page.List.Groups.Single(g => g.Name == ReportTemplateManager.StandardName).Versions[^1]);
+
     private ReportTemplatesViewModel OpenPage(string templateName)
     {
         var page = NewPage();
@@ -142,6 +147,8 @@ public sealed partial class ReportDesignerTests : IDisposable
         using var page = new ReportTemplatesViewModel();
 
         Assert.Equal("Report Templates", page.Title);
+        Assert.False(page.HasDesigner);   // the page opens on the template list (RPT-02)
+        OpenStandard(page);
         Assert.Equal(ReportTemplateManager.StandardName, page.List.SelectedTemplate!.Name);
         Assert.True(page.HasDesigner);
         Assert.True(page.IsReadOnly);
@@ -252,7 +259,7 @@ public sealed partial class ReportDesignerTests : IDisposable
         Assert.Null(page.Designer);
         Assert.False(page.HasDesigner);
         Assert.False(page.PublishCommand.CanExecute(null));
-        Assert.StartsWith("Select a template version", page.EmptyText);
+        Assert.StartsWith("Open a template version", page.EmptyText);
         Assert.NotNull(designer);
     }
 
@@ -413,7 +420,7 @@ public sealed partial class ReportDesignerTests : IDisposable
         Assert.Equal("Hello", TextOf(StoredLayout(first.Id)));   // not saved yet (no autosave timer in tests)
         var old = page.Designer;
 
-        page.List.SelectedTemplate = page.List.Templates.Single(t => t.Name == "Beta");
+        page.OpenVersionCommand.Execute(page.List.Groups.Single(g => g.Name == "Beta").Versions[0]);
 
         Assert.Equal("Edited in Alpha", TextOf(StoredLayout(first.Id)));
         Assert.NotSame(old, page.Designer);
@@ -494,22 +501,21 @@ public sealed partial class ReportDesignerTests : IDisposable
 
         Assert.True(view.Bounds.Width > 0 && view.Bounds.Height > 0, $"page bounds {view.Bounds}");
         Assert.True(Named<Control>(view, "DesignerArea").IsEffectivelyVisible);
-        Assert.False(Named<Control>(view, "EmptyState").IsEffectivelyVisible);
+        Assert.False(Named<Control>(view, "ListMode").IsEffectivelyVisible);
         var labels = Labels(view);
-        Assert.Contains("Report Templates", labels);   // the page title
-        Assert.Contains("Templates", labels);          // the left column
-        Assert.Contains("Versions", labels);
-        Assert.Equal("Custom", Named<TextBlock>(view, "DesignerTitle").Text);
-        Assert.True(Named<Control>(view, "ProblemsBadgePass").IsEffectivelyVisible);   // the header badges
+        Assert.Contains("Templates", labels);          // the editor frame: Back to templates, the name and the state
+        Assert.Contains("Custom", labels);
+        Assert.Contains("Draft", labels);
+        Assert.True(Named<Control>(view, "ProblemsPillOk").IsEffectivelyVisible);   // the problems pill
         Assert.Contains("Blocks", labels);             // the palette
         Assert.Contains("Presets", labels);
         foreach (var entry in page.Designer.Palette.Entries.Take(3)) Assert.Contains(entry.Label, labels);
         Assert.Contains("Design", labels);              // the two tabs
         Assert.Contains("Preview", labels);
         Assert.Contains("Page and style", labels);     // the properties pane with nothing selected
-        Assert.Equal("Saved", Named<TextBlock>(view, "SaveStatusText").Text);
-        Assert.True(Named<Button>(view, "UndoButton").IsVisible);   // the page ribbon
-        Assert.True(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
+        Assert.Contains("Saved", labels);                // the frame's save state
+        Assert.True(Named<Button>(view, "UndoButton").IsVisible);   // the frame's Undo
+        Assert.True(page.PublishCommand.CanExecute(null));
 
         // the canvas draws the draft's blocks on paper, as pictures made by the real renderer with the sample data (D289)
         var canvas = Named<BlockCanvas>(view, "DesignCanvas");
@@ -554,14 +560,17 @@ public sealed partial class ReportDesignerTests : IDisposable
     [AvaloniaFact]
     public void A_read_only_version_draws_the_note_and_hides_the_editing_buttons()
     {
-        var page = NewPage();   // opens on Standard
+        var page = NewPage();
+        OpenStandard(page);
         var (_, view) = Show(page);
 
-        Assert.True(Named<TextBlock>(view, "ReadOnlyText").IsEffectivelyVisible);
-        Assert.False(Named<Button>(view, "UndoButton").IsEffectivelyEnabled);   // the ribbon stays, its edit buttons are off
-        Assert.False(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
-        Assert.Equal("Standard", Named<TextBlock>(view, "DesignerTitle").Text);
-        Assert.False(Named<Control>(view, "ProblemsBadgePass").IsEffectivelyVisible);
+        Assert.True(Named<Control>(view, "ReadOnlyBanner").IsEffectivelyVisible);   // the info banner with New draft from v1
+        Assert.Contains("New draft from v1", Labels(view));
+        Assert.False(Named<Button>(view, "UndoButton").IsEffectivelyEnabled);   // the frame stays, its edit buttons are off
+        Assert.False(page.PublishCommand.CanExecute(null));
+        Assert.Contains("Standard", Labels(view));
+        Assert.Contains("Published v1", Labels(view));
+        Assert.False(Named<Control>(view, "ProblemsPillOk").IsEffectivelyVisible);
         Assert.True(Named<BlockCanvas>(view, "DesignCanvas").CardIds.Count > 0);
     }
 
@@ -575,17 +584,16 @@ public sealed partial class ReportDesignerTests : IDisposable
         page.List.SelectedVersion = null;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.True(Named<Control>(view, "EmptyState").IsEffectivelyVisible);
+        Assert.True(Named<Control>(view, "ListMode").IsEffectivelyVisible);   // Back to the template list
         Assert.False(Named<Control>(view, "DesignerArea").IsEffectivelyVisible);
-        Assert.Contains(page.EmptyText, Labels(view));
+        Assert.Contains("Custom", Labels(view));
     }
 
     /// <summary>Every command the page bound before the phase 4 redesign (grep of the original ReportTemplatesView.axaml): each stays bound.</summary>
     private static readonly string[] BoundCommands =
     {
-        "List.NewCommand", "List.ImportCommand", "List.DeleteTemplateCommand", "List.NewDraftCommand", "List.NewDraftFromCommand",
-        "List.CompareCommand", "List.ExportCommand", "List.RetireCommand", "List.DeleteDraftCommand", "Designer.UndoCommand",
-        "Designer.RedoCommand", "Designer.AddPageCommand", "DuplicateBlockCommand", "RemoveBlockCommand", "PublishCommand",
+        "List.ImportCommand", "List.ExportCommand", "ShowCompareCommand", "List.CompareCommand", "NewDraftFromRowCommand", "RetireOpenCommand",
+        "DeleteOpenDraftCommand", "Designer.UndoCommand", "Designer.RedoCommand", "AddPageCommand", "PreviewCommand",
     };
 
     private static string PageSource()
@@ -594,39 +602,39 @@ public sealed partial class ReportDesignerTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void With_no_template_open_the_Edit_group_is_off_and_Publish_is_the_one_Primary_action()
+    public void The_list_mode_has_the_page_header_and_one_Primary_and_opening_a_version_shows_the_editor_frame()
     {
         NewDraft();
-        var page = OpenPage("Custom");
-        page.List.SelectedVersion = null;
+        var page = NewPage();
         var (_, view) = Show(page);
         Assert.False(page.HasDesigner);
 
-        // The header has the title and its one-line lead.
-        var header = Named<Border>(view, "PageHeader");
-        Assert.Contains("ScreenHeader", header.Classes);
-        Assert.Contains("Report Templates", Labels(header));
-        Assert.True(Named<TextBlock>(view, "PageLead").IsEffectivelyVisible);
+        // The list: the page header (title, lead, Import, New template as the one Primary) and the grouped list.
+        Assert.True(Named<Control>(view, "ListMode").IsEffectivelyVisible);
+        Assert.False(Named<Control>(view, "DesignerFrame").IsEffectivelyVisible);
+        var labels = Labels(Named<Control>(view, "ListMode"));
+        Assert.Contains("Report Templates", labels);
+        Assert.Contains(page.Lead, labels);
+        Assert.Contains("Custom", labels);
+        Assert.Contains("Standard", labels);
+        Assert.True(Named<Button>(view, "ImportTemplateButton").IsEffectivelyEnabled);
+        var primaries = Named<Control>(view, "ListMode").GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Classes.Contains("Primary") && b.IsEffectivelyVisible).ToList();
+        Assert.Single(primaries);
 
-        // Every Edit-group button is off without an open template version, and so is Publish.
-        var editButtons = Named<RibbonGroup>(view, "EditGroup").GetVisualDescendants().OfType<Button>().ToList();
-        Assert.Equal(new[] { "UndoButton", "RedoButton", "AddPageButton", "DuplicateBlockButton", "RemoveBlockButton" }, editButtons.Select(b => b.Name));
-        Assert.All(editButtons, b => Assert.False(b.IsEffectivelyEnabled, $"{b.Name} is enabled with no template open"));
-        Assert.False(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
-        Assert.True(Named<Button>(view, "ImportTemplateButton").IsEffectivelyEnabled);   // the Template group stays on
-
-        // Publish is the only Primary button in the header and the ribbon (New Template is Outline).
-        var primaries = new Visual[] { header, Named<Border>(view, "PageRibbon") }
-            .SelectMany(v => v.GetVisualDescendants().OfType<Button>()).Where(b => b.Classes.Contains("Primary")).Select(b => b.Name).ToArray();
-        Assert.Equal(new[] { "PublishButton" }, primaries);
-        Assert.Contains("Outline", Named<Button>(view, "NewTemplateButton").Classes);
-
-        // Opening a version turns the Edit group on.
-        page.List.SelectedVersion = page.List.Versions.First();
+        // Open shows the designer in the editor frame; Back saves and goes back to the list.
+        page.OpenVersionCommand.Execute(page.List.Groups.Single(g => g.Name == "Custom").Versions[0]);
         Dispatcher.UIThread.RunJobs();
         Assert.True(page.HasDesigner);
-        Assert.True(Named<RibbonGroup>(view, "EditGroup").IsEffectivelyEnabled);
-        Assert.True(Named<Button>(view, "PublishButton").IsEffectivelyEnabled);
+        Assert.True(Named<Control>(view, "DesignerFrame").IsEffectivelyVisible);
+        Assert.False(Named<Control>(view, "ListMode").IsEffectivelyVisible);
+        Assert.Equal("Draft", page.OpenStateText);
+        Assert.True(page.PublishCommand.CanExecute(null));
+
+        page.BackCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(page.HasDesigner);
+        Assert.True(Named<Control>(view, "ListMode").IsEffectivelyVisible);
     }
 
     [Fact]
@@ -645,15 +653,19 @@ public sealed partial class ReportDesignerTests : IDisposable
         var (_, view) = Show(page);
         var canvas = Named<BlockCanvas>(view, "DesignCanvas");
 
-        // the canvas reports a refusal through its event; the page puts it on the designer
+        // the canvas reports a refusal through its event; the page shows it as a toast (RPT-03)
+        var toasts = new List<string>();
+        void OnToast(string title, string message) => toasts.Add(message);
+        UserNotices.Raised += OnToast;
         var raise = typeof(BlockCanvas).GetField(nameof(BlockCanvas.EditRefused), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         var handlers = (Action<string>?)raise!.GetValue(canvas);
         handlers!("A page break can't be placed in the header");
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal("A page break can't be placed in the header", page.Designer!.Message);
-        Assert.True(page.Designer.HasMessage);
-        Assert.True(Named<TextBlock>(view, "DesignerMessage").IsEffectivelyVisible);
+        UserNotices.Raised -= OnToast;
+
+        Assert.Equal(new[] { "A page break can't be placed in the header" }, toasts);
+        Assert.False(page.Designer!.HasMessage);   // nothing is pushed over the canvas
     }
 
     [AvaloniaFact]
@@ -702,7 +714,8 @@ public sealed partial class ReportDesignerTests : IDisposable
     [AvaloniaFact]
     public void The_ribbon_Duplicate_and_Remove_are_off_for_a_read_only_version()
     {
-        var page = NewPage();   // opens on Standard, which is published
+        var page = NewPage();
+        OpenStandard(page);   // Standard is published
         page.Designer!.Draft.SelectedBlockId = page.Designer.Draft.Layout.Body[0].Id;
 
         Assert.Equal(SuiteStates.Published, page.OpenState);
@@ -718,9 +731,6 @@ public sealed partial class ReportDesignerTests : IDisposable
         var (window, view) = Show(page);
         var tabs = Named<TabControl>(view, "DesignerTabs");
 
-        Assert.Equal(new[] { "New Template", "Import…", "Delete Template", "New Draft", "New Draft From…", "Compare…", "Export…", "Retire", "Delete Draft", "Undo", "Redo", "Add Page", "Duplicate", "Remove", "Publish" },
-            view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("RibbonButton"))
-                .Select(b => b.GetVisualDescendants().OfType<TextBlock>().Single().Text).ToArray());
         Assert.False(Named<Button>(view, "DuplicateBlockButton").IsEffectivelyEnabled);
         page.Designer!.Draft.SelectedBlockId = "b1";
         Dispatcher.UIThread.RunJobs();

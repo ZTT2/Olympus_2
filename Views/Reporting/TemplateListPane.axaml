@@ -1,123 +1,97 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:m="clr-namespace:Olympus_2.Models.Reporting"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:Class="Olympus_2.Views.TemplateListPane"
-             x:DataType="vm:TemplateListViewModel">
+             x:DataType="vm:ReportTemplatesViewModel">
 
-    <!-- The left column of the Report Templates page: the Templates section, the Versions section of the selected template and, after
-         Compare, the differences. Every action lives in the page ribbon; this pane only lists and selects. -->
-    <UserControl.DataTemplates>
-        <!-- The diff of two template versions, shown in the Comparison section -->
-        <DataTemplate DataType="vm:TemplateDiffViewModel">
-            <StackPanel Classes="StackSm">
-                <TextBlock Classes="RowTitle" Text="{Binding Title}" TextWrapping="Wrap" />
-                <TextBlock Classes="Secondary" Text="{Binding Summary}" TextWrapping="Wrap" />
-                <ItemsControl ItemsSource="{Binding Lines}">
+    <!-- The Report Templates page's list mode (RPT-02, standards S3): one grouped list. A template row (name, scope pill, count, ⋯ with
+         New draft and Delete template) with its versions under it, newest first: label, state pill, change note, where it is used
+         (RPT-09), then Open and ⋯ at the row end. Enter or a double click opens a version, Delete deletes a draft row. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Classes="PanelBar">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Templates" />
+                    <TextBlock Grid.Column="1" x:Name="CountText" Classes="Caption" VerticalAlignment="Center"
+                               Text="{Binding List.GroupsCountText}" ToolTip.Tip="Enter opens a version, Delete deletes a draft" />
+                </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding List.HasTemplates}">
+                <ItemsControl x:Name="Groups" ItemsSource="{Binding List.Groups}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:DiffLine">
-                            <Border Classes="ZebraRow">
-                                <StackPanel>
-                                    <TextBlock Classes="RowTitle" Text="{Binding Heading}" TextWrapping="Wrap" />
-                                    <TextBlock Classes="Secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Border>
+                        <DataTemplate x:DataType="vm:TemplateGroup">
+                            <StackPanel>
+                                <!-- The template row -->
+                                <Border Classes="GroupBar">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding Name}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                        <controls:StatusPill Grid.Column="1" Tone="Neutral" Text="{Binding Scope}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                        <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="More actions for this template"
+                                                AutomationProperties.Name="More actions for this template">
+                                            <LucideIcon Kind="Ellipsis" />
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                    <MenuItem Header="New draft" IsEnabled="{Binding !HasDraft}" CommandParameter="{Binding}"
+                                                              Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).NewDraftOfCommand}" />
+                                                    <MenuItem Header="Delete template" Classes="Destructive" CommandParameter="{Binding}"
+                                                              Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).DeleteTemplateOfCommand}" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Classes="Caption" Margin="{DynamicResource SectionBodyPadding}" IsVisible="{Binding HasNoVersions}"
+                                           Text="No versions yet. Use New draft in the ⋯ menu to start one." />
+                                <!-- Its versions -->
+                                <ItemsControl ItemsSource="{Binding Versions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TemplateVersionRow">
+                                            <Border Classes="VersionRow" Focusable="True" IsTabStop="True" Background="Transparent"
+                                                    Padding="{DynamicResource ListRowPadding}"
+                                                    DoubleTapped="OnRowDoubleTapped" KeyDown="OnRowKeyDown">
+                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                    <TextBlock Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding ShortLabel}" />
+                                                    <controls:StatusPill Grid.Column="1" Tone="{Binding StateTone}" Text="{Binding State}" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                        <TextBlock Classes="Caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}"
+                                                                   IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        <TextBlock Classes="Caption" Text="{Binding UsedByText}" TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding UsedByText}" IsVisible="{Binding IsUsed}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="3" Classes="Secondary" Content="Open" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                                            ToolTip.Tip="Open this version in the designer (Enter)"
+                                                            Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).OpenVersionCommand}" />
+                                                    <Button Grid.Column="4" Classes="Ghost IconButton" VerticalAlignment="Center" ToolTip.Tip="More actions for this version"
+                                                            AutomationProperties.Name="More actions for this version">
+                                                        <LucideIcon Kind="Ellipsis" />
+                                                        <Button.Flyout>
+                                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                                <MenuItem Header="New draft from this version" IsVisible="{Binding State, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=Draft}"
+                                                                          CommandParameter="{Binding}"
+                                                                          Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).NewDraftFromRowCommand}" />
+                                                                <MenuItem Header="Delete draft" Classes="Destructive" IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Draft}"
+                                                                          CommandParameter="{Binding}"
+                                                                          Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).DeleteDraftRowCommand}" />
+                                                            </MenuFlyout>
+                                                        </Button.Flyout>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </StackPanel>
-        </DataTemplate>
-    </UserControl.DataTemplates>
-
-    <Grid RowDefinitions="*,*,Auto" RowSpacing="{DynamicResource SpaceLg}">
-
-        <!-- Templates -->
-        <Border Grid.Row="0" Classes="Panel">
-            <Grid RowDefinitions="Auto,*">
-                <Border Grid.Row="0" Classes="SectionHeader">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Templates" />
-                        <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding TemplatesCountText}" />
-                    </Grid>
-                </Border>
-                <ListBox Grid.Row="1" x:Name="TemplateList" Classes="Zebra" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasTemplates}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="m:ReportTemplate">
-                            <StackPanel>
-                                <TextBlock Classes="RowTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
-                                <TextBlock Classes="Secondary" Text="{Binding Scope}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <StackPanel Grid.Row="1" x:Name="NoTemplatesState" Classes="EmptyState" IsVisible="{Binding !HasTemplates}">
-                    <LucideIcon Kind="FileText" />
-                    <TextBlock Text="No templates yet" />
-                    <TextBlock Text="Select New Template in the ribbon to start one, or Import to add one from a template file." />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Versions of the selected template -->
-        <Border Grid.Row="1" Classes="Panel">
-            <Grid RowDefinitions="Auto,*">
-                <Border Grid.Row="0" Classes="SectionHeader">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Versions" />
-                        <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding VersionsCountText}" />
-                    </Grid>
-                </Border>
-                <ListBox Grid.Row="1" x:Name="VersionList" Classes="Zebra" ItemsSource="{Binding Versions}" SelectedItem="{Binding SelectedVersion}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasVersions}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:TemplateVersionRow">
-                            <!-- Badge on its own line under the label so neither is squeezed -->
-                            <Grid RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}">
-                                <StackPanel Grid.Row="0" VerticalAlignment="Center">
-                                    <TextBlock Classes="RowTitle" Text="{Binding Label}" />
-                                    <TextBlock Classes="Secondary" Text="{Binding Note}" TextWrapping="Wrap" />
-                                </StackPanel>
-                                <Border Grid.Row="1" Classes="StatusBadge Accent" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                        IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Draft}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Pencil" /><TextBlock Text="{Binding State}" /></StackPanel>
-                                </Border>
-                                <Border Grid.Row="1" Classes="StatusBadge Pass" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                        IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Published}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="CircleCheck" /><TextBlock Text="{Binding State}" /></StackPanel>
-                                </Border>
-                                <Border Grid.Row="1" Classes="StatusBadge Neutral" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                        IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Retired}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><LucideIcon Kind="Archive" /><TextBlock Text="{Binding State}" /></StackPanel>
-                                </Border>
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <StackPanel Grid.Row="1" x:Name="NoVersionsState" Classes="EmptyState" IsVisible="{Binding !HasVersions}">
-                    <LucideIcon Kind="Clock" />
-                    <TextBlock Text="{Binding NoVersionsText}" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Comparison of two versions: opened by Compare... in the ribbon -->
-        <Border Grid.Row="2" x:Name="ComparisonPanel" Classes="Panel" IsVisible="{Binding HasDiff}">
-            <StackPanel>
-                <Border Classes="SectionHeader">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Comparison" />
-                        <Button Grid.Column="1" Classes="Outline IconButton" ToolTip.Tip="Close the comparison" Command="{Binding CloseDiffCommand}">
-                            <LucideIcon Kind="X" />
-                        </Button>
-                    </Grid>
-                </Border>
-                <ScrollViewer MaxHeight="{DynamicResource ListHeightMd}" HorizontalScrollBarVisibility="Disabled">
-                    <Border Classes="SectionBody">
-                        <ContentControl Content="{Binding DiffContent}" />
-                    </Border>
-                </ScrollViewer>
-            </StackPanel>
-        </Border>
-    </Grid>
+            </ScrollViewer>
+            <controls:EmptyState Grid.Row="1" x:Name="NoTemplatesState" IsVisible="{Binding !List.HasTemplates}" Icon="FileText"
+                                 Title="No templates yet" Hint="Start a template from the Standard layout, another version or a template file."
+                                 ActionText="New template" ActionCommand="{Binding NewTemplateCommand}" />
+        </Grid>
+    </Border>
 </UserControl>
