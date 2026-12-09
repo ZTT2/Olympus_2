@@ -106,4 +106,14 @@ Track per item in `items.md`; per wave here:
 
 | Wave | Status | Version | Merge commit |
 |---|---|---|---|
-| 1a | in progress | | |
+| 1a | merged | 2.65.0 | 3917adf0 |
+| 1b | merged | 2.66.0 | 17b9d6c6 |
+| 2 | merged | 2.67.0 | b940fd82 (with wave 5) |
+| 3 | merged | 2.68.0 | claude/uix-final |
+| 4 | merged | 2.68.0 | claude/uix-final |
+| 5 | merged | 2.67.0 | b940fd82 |
+| 6 | merged | 2.68.0 | claude/uix-final |
+| 7 | merged | 2.68.0 | claude/uix-final |
+| 8 | merged | 2.68.0 | claude/uix-final |
+
+All 22 pages are built. What each page left undone is in `handoffs.md` (per page) and `items.md` (per item).

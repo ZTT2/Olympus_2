@@ -73,7 +73,7 @@ Ordered by priority, then ID. All P2 because none was stated; adjust as you like
 - Evidence: docs/design/uiux-unification/ (plan.md, items.md, standards.md, findings/, mockups/); gallery https://claude.ai/artifact/QjLTRFcxbhaQhSbw6NWUsn
 - Acceptance: every row of docs/design/uiux-unification/items.md is done or skipped with a reason; each wave merged green.
 - Size: large
-- Notes: Zack 2026-12-08: "make it happen", with a plan that allows handoffs to other agents. Waves and the handoff protocol are in plan.md; per-item status in items.md.
+- Notes: Zack 2026-12-08: "make it happen", with a plan that allows handoffs to other agents. Waves and the handoff protocol are in plan.md; per-item status in items.md. 2026-12-09: all 22 pages built and merged (2.68.0, claude/uix-final, full test run green); leftovers per page in docs/design/uiux-unification/handoffs.md, so it stays in-progress until those rows are done or skipped.
 
 ### CHG-005 · Test suite: audit follow-ups
 - Kind: CHG
