@@ -115,16 +115,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | DSH-28 | 4 | Dashboard | Open instantly from the last snapshot, refresh in the background | M | todo | |  |
 | DSH-29 | 4 | Dashboard | Skeletons, never false zeros, while loading | S | todo | |  |
 | DSH-30 | 4 | Dashboard | Per-card errors and honest empty states | S | todo | |  |
-| DCM-01 | 5 | DICOM Viewer | Give the viewer the S1 page header and move Import into it | M | todo | |  |
-| DCM-02 | 5 | DICOM Viewer | Replace the one-line status text with S7 feedback | S | todo | |  |
-| DCM-03 | 5 | DICOM Viewer | Save to unit in a side sheet, not an XL modal | M | todo | |  |
-| DCM-04 | 5 | DICOM Viewer | Hand a saved series off to the Site Workspace | S | todo | |  |
-| DCM-05 | 5 | DICOM Viewer | Draw series thumbnails in parallel, visible rows first, with skeletons | S | todo | |  |
-| DCM-06 | 5 | DICOM Viewer | Stop the UI-thread pass over every slice when a series opens | S | todo | |  |
-| DCM-07 | 5 | DICOM Viewer | Open saved series without a full rescan, with progress on the pane | M | todo | |  |
-| DCM-08 | 5 | DICOM Viewer | Make the series list an S3 list with keys and row actions | S | todo | |  |
-| DCM-09 | 5 | DICOM Viewer | One tab style with counts for the side panel; skipped files as a pill | S | todo | |  |
-| DCM-10 | 5 | DICOM Viewer | Shortcuts for the image actions, shown on the buttons | S | todo | |  |
+| DCM-01 | 5 | DICOM Viewer | Give the viewer the S1 page header and move Import into it | M | done | ea7969e5 | Import is the header primary (Ctrl+O); Save series in Secondary; Import folder/Export PNG/Pop out in the menu |
+| DCM-02 | 5 | DICOM Viewer | Replace the one-line status text with S7 feedback | S | done | ea7969e5 | Success to toasts, problems to a Banner; the toast's Open in Site Workspace action waits for the SWS hand-off (handoffs.md) |
+| DCM-03 | 5 | DICOM Viewer | Save to unit in a side sheet, not an XL modal | M | done | ea7969e5 | SideSheet takes the side panel's place; fields shared with the dialog via SaveSeriesFields |
+| DCM-04 | 5 | DICOM Viewer | Hand a saved series off to the Site Workspace | S | blocked | ea7969e5 | Saved-series scope chip shipped; Open in Site Workspace and the hub pre-select wait for SWS (see handoffs.md) |
+| DCM-05 | 5 | DICOM Viewer | Draw series thumbnails in parallel, visible rows first, with skeletons | S | done | ea7969e5 | Parallel (2-4 at once) with Skeleton rows; drawn in list order, not visible rows first |
+| DCM-06 | 5 | DICOM Viewer | Stop the UI-thread pass over every slice when a series opens | S | done | ea7969e5 | SlicePositionIndex: one pass, warmed off the UI thread after import |
+| DCM-07 | 5 | DICOM Viewer | Open saved series without a full rescan, with progress on the pane | M | done | ea7969e5 | SavedScanIndex in-session cache (not on disk); download/read progress and Cancel on the pane |
+| DCM-08 | 5 | DICOM Viewer | Make the series list an S3 list with keys and row actions | S | done | ea7969e5 | Row actions, Enter opens, Del removes with undo, EmptyState |
+| DCM-09 | 5 | DICOM Viewer | One tab style with counts for the side panel; skipped files as a pill | S | done | ea7969e5 | Tabs.Dense with counts; skipped files as a Pill.Warn toggle |
+| DCM-10 | 5 | DICOM Viewer | Shortcuts for the image actions, shown on the buttons | S | done | ea7969e5 | 0 reset, K key image, B baseline, Ctrl+E/S/O; shown in tooltips and the context menu |
 | DOS-01 | 3 | Dosimetry | All-sites lens with a scope chip | M | todo | |  |
 | DOS-02 | 3 | Dosimetry | S1 page header | S | todo | |  |
 | DOS-03 | 3 | Dosimetry | Edit the report in a wide side sheet | M | todo | |  |
