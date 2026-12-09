@@ -589,7 +589,8 @@ public static partial class DemoDataService
         {
             var units = string.Join(",", unitIds);
             Db.Execute($"DELETE FROM TestIssues WHERE (VerificationID IS NULL AND SessionID IN (SELECT ID FROM TestSessions WHERE UnitID IN ({units}))) " +
-                       $"OR VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE UnitID IN ({units}))");
+                       $"OR VerificationID IN (SELECT ID FROM ShieldingVerifications WHERE UnitID IN ({units})) " +
+                       $"OR QcRecordID IN (SELECT ID FROM QcRecords WHERE UnitID IN ({units}))");
             Db.Execute($"DELETE FROM QcRecords WHERE UnitID IN ({units})");
             Db.Execute($"DELETE FROM QcChecks WHERE UnitID IN ({units})");
         }

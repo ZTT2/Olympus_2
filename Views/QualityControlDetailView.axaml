@@ -164,7 +164,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:QcHistoryRow">
                                     <Border Classes="QcHistoryRow" Classes.Highlighted="{Binding IsHighlighted}">
-                                        <Grid ColumnSpacing="{DynamicResource SpaceMd}" RowDefinitions="Auto,Auto">
+                                        <Grid ColumnSpacing="{DynamicResource SpaceMd}" RowDefinitions="Auto,Auto,Auto">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" SharedSizeGroup="QcHistoryDate" />
                                                 <ColumnDefinition Width="*" />
@@ -215,6 +215,25 @@
                                                     <StackPanel Classes="ButtonContent">
                                                         <LucideIcon Kind="X" />
                                                         <TextBlock Text="Reject…" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                            <!-- QC-05: a value outside its range can be followed up to a fix; the follow-up links back to the record -->
+                                            <StackPanel Grid.Row="2" Grid.ColumnSpan="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                                        IsVisible="{Binding HasFollowUpRow}">
+                                                <Button x:Name="LogFollowUpButton" Classes="Ghost" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN"
+                                                        IsVisible="{Binding CanLogFollowUp}" Command="{Binding LogFollowUpCommand}"
+                                                        ToolTip.Tip="Open a follow-up for this value, linked to this record, so it is tracked to a fix on the Follow-ups page">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Flag" />
+                                                        <TextBlock Text="Log follow-up" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="Link" IsVisible="{Binding HasFollowUp}" Command="{Binding OpenFollowUpCommand}"
+                                                        ToolTip.Tip="Open the follow-up in the Site Workspace">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Flag" />
+                                                        <TextBlock Text="Follow-up logged" />
                                                     </StackPanel>
                                                 </Button>
                                             </StackPanel>

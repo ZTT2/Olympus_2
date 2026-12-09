@@ -74,6 +74,7 @@ public partial class FollowUpsViewModel
         if (!_syncingSelection) InboxSelected = value is not null && Items.Contains(value) ? value : null;
         RefreshTimelineSelection();
         LoadArtifacts();
+        _ = LoadQcSourceAsync(value);
         LogServiceCallCommand.NotifyCanExecuteChanged();
     }
 

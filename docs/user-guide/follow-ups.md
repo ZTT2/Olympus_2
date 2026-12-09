@@ -1,6 +1,6 @@
 # Follow-ups
 
-Follow-ups lists every failed test result from a completed test, and every failed barrier or void of a completed shielding verification, until it is resolved. For each one you record the severity, who is responsible, when the site was told, and how it was fixed.
+Follow-ups lists every failed test result from a completed test, every failed barrier or void of a completed shielding verification, and every QC value outside its range that someone logged a follow-up for (**Log follow-up** in a check's history on the QC page), until it is resolved. A QC follow-up is named "QC · " and the check, and its side sheet says where it came from, for example "From QC: Water CT number 7.2 HU on 2026-12-08"; click that line to open the unit's QC in the Site Workspace. For each one you record the severity, who is responsible, when the site was told, and how it was fixed.
 
 ## Who can see it
 

@@ -49,7 +49,7 @@ public sealed record FollowUpResponse(string Kind, DateTime Date, string? Note, 
 /// Failed results become issues automatically when a test is completed. An issue stays open until a fix is
 /// recorded; a retest of only the failed items is linked back to it. Changes are written to the audit trail.
 /// </summary>
-public static class TestIssues
+public static partial class TestIssues
 {
     public const string Minor = "Minor";
     public const string Major = "Major";
@@ -84,6 +84,8 @@ public static class TestIssues
         // The site's answer (D305): written by a client account, read by the physicist.
         Db.EnsureColumns(connection, "TestIssues", ("ClientResponse", "TEXT"), ("ClientResponseDate", "TEXT"), ("ClientResponseNote", "TEXT"),
             ("ClientResponseBy", "INTEGER"));
+        // Follow-ups of an out-of-range QC value (QC-05): SessionID 0, TestID "qc:{record Uid}", the record it came from.
+        Db.EnsureColumns(connection, "TestIssues", ("QcRecordID", "INTEGER"));
     }
 
     /// <summary>The answers a client account may give (<c>ClientWrites</c>).</summary>
@@ -155,25 +157,27 @@ public static class TestIssues
     /// <summary>The follow-ups of every unit of a site (open and resolved): one query for the Site Workspace (SWS-07).</summary>
     public static List<TestIssue> ForSite(int siteId) => Db.Query($"""
         SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-               i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID), i.ServiceCallID, {ResponseColumns}
+               i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}
         FROM TestIssues i
         LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
         LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
-        WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL) AND COALESCE(s.UnitID, v.UnitID) IN (SELECT ID FROM Units WHERE SiteID = $site)
+        LEFT JOIN QcRecords q ON q.ID = i.QcRecordID
+        WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL) AND COALESCE(s.UnitID, v.UnitID, q.UnitID) IN (SELECT ID FROM Units WHERE SiteID = $site)
         ORDER BY i.OpenedDate, i.ID
         """, Read, ("$site", siteId));
 
     public static List<TestIssue> Get(int? unitId = null, bool includeResolved = false)
     {
-        var unit = unitId is null ? "" : " AND COALESCE(s.UnitID, v.UnitID) = $u";
+        var unit = unitId is null ? "" : " AND COALESCE(s.UnitID, v.UnitID, q.UnitID) = $u";
         var open = includeResolved ? "" : " AND i.ResolvedDate IS NULL";
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID), i.ServiceCallID, {ResponseColumns}
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}
                          FROM TestIssues i
                          LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                          LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
-                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL){unit}{open}
+                         LEFT JOIN QcRecords q ON q.ID = i.QcRecordID
+                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL){unit}{open}
                          ORDER BY i.OpenedDate, i.ID
                          """, Read, unitId is null ? Array.Empty<(string Name, object? Value)>() : new[] { ("$u", (object?)unitId) });
     }
@@ -335,11 +339,12 @@ public static class TestIssues
         var list = string.Join(",", ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID), i.ServiceCallID, {ResponseColumns}
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}
                          FROM TestIssues i
                          LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                          LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
-                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL) AND i.ID IN ({list})
+                         LEFT JOIN QcRecords q ON q.ID = i.QcRecordID
+                         WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL OR q.ID IS NOT NULL) AND i.ID IN ({list})
                          ORDER BY i.OpenedDate, i.ID
                          """, Read);
     }
