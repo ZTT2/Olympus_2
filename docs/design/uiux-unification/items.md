@@ -185,16 +185,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | RES-08 | 5 | Resources | Clear, consistent names for reading a document | S | done | f27a598d | Read, Open in Default App, Show in Folder, Open Web Page in the footer, row menu and viewer |
 | RES-09 | 5 | Resources | Site scope chip and linked units grouped by site | S | done | 05dd1b7f | Site filter is the header scope picker; linked units grouped by site with Open in Site Workspace per site and unit (SiteWorkspaceNavigator). Due-status pill per unit left for the hub's shared sites/units (P4); only Retired shows |
 | RES-10 | 5 | Resources | Same detail sections in both views, as S6 tabs | S | done | 05dd1b7f | Views/ResourceModelTabs.axaml shared by both views; modality tabs show entry counts. Averages tab has no count (never 0 before known) |
-| SET-01 | 8 | Settings | Section list on the left and a settings filter | M | todo | |  |
-| SET-02 | 8 | Settings | Say who each setting belongs to | S | todo | |  |
-| SET-03 | 8 | Settings | One way to save | M | todo | |  |
-| SET-04 | 8 | Settings | A live preview of the look | M | todo | |  |
-| SET-05 | 8 | Settings | Show the contrast of each look | S | todo | |  |
-| SET-06 | 8 | Settings | Load each section only when it is shown | S | todo | |  |
-| SET-07 | 8 | Settings | Password checks while you type | S | todo | |  |
-| SET-08 | 8 | Settings | Choose where Olympus starts | S | todo | |  |
-| SET-09 | 8 | Settings | Choose what the bell tells you | M | todo | |  |
-| SET-10 | 8 | Settings | Name sections by what they hold, and give Settings a key | S | todo | |  |
+| SET-01 | 8 | Settings | Section list on the left and a settings filter | M | done | 72b62952 |  |
+| SET-02 | 8 | Settings | Say who each setting belongs to | S | done | 72b62952 |  |
+| SET-03 | 8 | Settings | One way to save | M | done | 72b62952 |  |
+| SET-04 | 8 | Settings | A live preview of the look | M | done | 72b62952 |  |
+| SET-05 | 8 | Settings | Show the contrast of each look | S | done | 72b62952 |  |
+| SET-06 | 8 | Settings | Load each section only when it is shown | S | done | 72b62952 |  |
+| SET-07 | 8 | Settings | Password checks while you type | S | done | 72b62952 |  |
+| SET-08 | 8 | Settings | Choose where Olympus starts | S | done | 72b62952 | pins list left to SHL-01 (handoffs) |
+| SET-09 | 8 | Settings | Choose what the bell tells you | M | done | 72b62952 |  |
+| SET-10 | 8 | Settings | Name sections by what they hold, and give Settings a key | S | done | 72b62952 |  |
 | SHD-01 | 3 | Shielding | Cross-site lens of designs | M | todo | |  |
 | SHD-02 | 3 | Shielding | One Ctrl+N, one primary | S | todo | |  |
 | SHD-03 | 3 | Shielding | One editor frame for design and verification | M | todo | |  |

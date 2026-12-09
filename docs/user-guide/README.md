@@ -15,7 +15,7 @@ can see it, the main tasks step by step, and the messages you may meet. Words fo
    needs at least 5 characters, no spaces at the start or end, and must differ from the current one.
    **Back** returns to the sign-in step without changing anything.
 3. To sign out, open the account menu at the bottom of the sidebar (it shows your name and role) and
-   choose **Sign out** (Ctrl+Shift+Q). The same menu has **Settings**, **Administration** (administrators
+   choose **Sign out** (Ctrl+Shift+Q). The same menu has **Settings** (Ctrl+,), **Administration** (administrators
    only), **User Guide** (F1), **Keyboard Shortcuts** (Ctrl+/) and **Exit Olympus…**.
 4. To close Olympus, choose **Exit Olympus…** or close the window (the X button or Alt+F4). Olympus asks
    "Exit Olympus?" and closes only when you click **Exit Olympus**. **Cancel** or Esc keeps it open. On the

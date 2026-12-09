@@ -1,17 +1,41 @@
 # Settings
 
-Settings is where you choose how Olympus looks on this computer, edit your own profile and change your own password.
+Settings is where you choose how Olympus looks on this computer, edit your own profile and password, and choose where Olympus starts and what the bell tells you.
+
+Open it from the account menu at the foot of the sidebar, or press **Ctrl+,** from anywhere.
 
 ## Who can see it
 
-Every account sees Settings, whatever its access level (Administrator, Physicist or Client). Mode, colours and text size belong to this computer. Profile and password belong to your account.
+Every account sees Settings, whatever its access level (Administrator, Physicist, Trainee or Client). **Start page**, **Notifications** and **Simulation on this computer** show for physicists and administrators. **Multi-user Sync** shows for every account but an administrator (administrators have it in Administration).
 
-## Change the mode and colours
+## Find a setting
 
-1. Open **Settings**.
-2. Under **Appearance**, choose a **Mode**: **Dark**, **Light** or **System**. **System** follows your operating system's light or dark setting.
-3. Under **Colours**, click a swatch card to pick a colour family. Each card shows three sample colours and the family's name. The colours change only the palette; text size and layout stay the same.
+The list on the left shows the sections in two groups:
 
+- **Your account**: **Profile and signature**, **Password**, **Start page**, **Notifications** and **Multi-user Sync**.
+- **This computer**: **Appearance**, **Text size and window**, **Simulation on this computer** and **About Olympus**.
+
+Click a section to show it on the right. Type in **Filter settings** (or press **Ctrl+F**) to narrow the list: for example "scale" finds **Text size and window**, "gpu" finds **Simulation on this computer**.
+
+Each section's heading has a chip that says where its settings are kept:
+
+| Chip | Kept |
+|---|---|
+| **Your account** | With your account: they follow you to every computer you sign in to (profile, signature, password). |
+| **Your account, this computer** | For your account on this computer only (start page, notifications, the sync connection). |
+| **This computer** | For this computer, whoever signs in (mode, colours, text size, simulation). |
+
+## How changes are saved
+
+- **Choices** (mode, colours, style, density, start page, notification switches) apply and are saved at once. A notice at the foot of the window says what changed, with **Undo** for a few seconds.
+- **Forms** (your profile, the password boxes, the text size) wait. While something is unsaved, a bar at the foot of the section says what (for example "Unsaved · 2 changes: Email, Phone") with **Discard** and **Save** (or **Change Password**, or **Apply**). **Ctrl+S** presses that button.
+- If you leave Settings with something unsaved, Olympus asks first: **Discard Changes** leaves, **Stay** keeps the page.
+
+## Change the mode, colours and style
+
+1. Open **Appearance**.
+2. Choose a **Mode**: **Dark**, **Light** or **System**. **System** follows your operating system's light or dark setting.
+3. Under **Colours**, click a card to pick a colour family. Each card shows three sample colours, the family's name and a pill with the contrast of body text on a card in those colours: **AAA** (7:1 or more), **AA** (4.5:1 or more, little to spare) or **Low**. **Reading Room** is marked "For dim rooms".
 4. Under **Style**, click a card to choose how panels, buttons and fields are drawn. Each card shows a small picture of the style in your colours.
 
    | Style | What it looks like |
@@ -21,56 +45,75 @@ Every account sees Settings, whatever its access level (Administrator, Physicist
    | **Deep Glass** | Glass panels that float high over the backdrop on a deep shadow, with lighter glass tiles inside them. |
    | **Crystal** | The clearest glass: panels with a frosted rim and a sheen in the top corner, over a backdrop that glows in the accent and info colours. |
    | **Skeuomorphic** | Raised panels, convex buttons and inset fields, like an instrument console. |
-   | **High Contrast** | Solid surfaces and a strong edge on everything. For bright rooms, projectors and tired eyes. |
+   | **High Contrast** | Solid surfaces and a strong edge on everything. Marked "For projectors": for bright rooms, projectors and tired eyes. |
    | **Flat** | No shadows or outlines. The lightest to draw: a good choice on a slow or shared computer. |
    | **Classic** | Square corners and hard bevels. |
    | **Soft** | Surfaces shaped by soft shadows. |
    | **Bold** | Hard edges and hard offset shadows in the accent. |
 
-   A style never changes a colour, the layout, the text size, images, reports or charts. In a colour family with little contrast to spare, a style is toned down where text would otherwise be hard to read.
+   A style never changes a colour, the layout, the text size, images, reports or charts. In a colour family with little contrast to spare, a style is toned down where text would otherwise be hard to read; its card then says so, for example "Toned down in Synthwave".
 5. Under **Density**, choose **Comfortable** (the standard spacing) or **Compact** (lower rows and smaller gaps, so more fits on a small screen).
 
-The **Reading Room** colours are the Olympus dark colours at low brightness, for dim rooms. They are dark only: in **Light** mode the Olympus light colours are used.
+The **Live preview** beside the choices draws a slice of Olympus (a header, two rows with status pills, a field and buttons) in the look you chose, and at a Text size you have not applied yet.
 
-The mode, the colours, the style and the density are applied and saved straight away. The page also shows the folder where you can add your own colours as a theme file (restart Olympus afterwards).
+The **Reading Room** colours are the Olympus dark colours at low brightness, for dim rooms. They are dark only: in **Light** mode the Olympus light colours are used. The section also shows the folder where you can add your own colours as a theme file (restart Olympus afterwards).
 
-## Change the text size
+## Change the text size and window
 
-1. Under **Appearance**, drag the **Text size** slider. The percentage beside the label shows the value, and the line under the slider shows the **Current scale**.
-2. Click **Apply**. It is not applied while you drag, so the page does not resize under the slider.
-3. Open **Advanced** to choose **UI scale**: **Automatic (fit the screen)** (the slider goes from 70 to 150 %, on top of a size Olympus fits to your screen) or **Fixed size** (the slider goes from 50 to 200 %; 100 % is the size Olympus was designed at).
-4. In **Advanced**, tick **Full screen (no window frame)** if you want Olympus to start that way, then click **Apply**.
+1. Open **Text size and window**.
+2. Drag the **Text size** slider. The percentage beside the label shows the value, and the line under the slider shows the **Current scale**.
+3. Choose **UI scale**: **Automatic (fit the screen)** (the slider goes from 70 to 150 %, on top of a size Olympus fits to your screen) or **Fixed size** (the slider goes from 50 to 200 %; 100 % is the size Olympus was designed at).
+4. Tick **Full screen (no window frame)** if you want Olympus to start that way.
+5. Click **Apply** in the bar at the foot of the section (or press **Ctrl+S**). The bar shows what waits, for example "Not applied · Text size 100 % → 110 %". Nothing changes while you drag, so the page does not resize under the slider.
 
-Click **Reset to Defaults** to go back to automatic scaling at 100 %, then **Apply** to keep it. **Apply** is available only when something has changed. Text size and Full screen change when you press **Apply**.
+**Reset to Defaults** goes back to automatic scaling at 100 % with full screen, and applies it.
 
 ## Edit your profile
 
-1. Under **Your profile**, change **Title**, **First name**, **Last name**, **Role** (your job title), **Email**, **Phone** or **Office**.
-2. Click **Save Profile**.
+1. Open **Profile and signature**.
+2. Change **Title**, **First name**, **Last name**, **Role** (your job title), **Email**, **Phone** or **Office**, and your signature picture.
+3. Click **Save** in the bar at the foot of the section (or press **Ctrl+S**). **Discard** puts the fields back.
 
 Your **Username** and access level cannot be changed here. An administrator changes usernames on the [Admin](admin.md) page.
 
 ## Change your password
 
-1. Under **Password**, enter your **Current password**.
-2. Enter a **New password** and repeat it in **Confirm new password**.
-3. Click **Change Password**.
+1. Open **Password**.
+2. Enter your **Current password**, a **New password**, and the new one again in **Confirm new password**.
+3. The rules under the boxes tick as you type: **At least 5 characters**, **No space at the start or end**, **Different from your current password** and **Passwords match**. Tick **Show passwords** to see what you typed.
+4. Click **Change Password** in the bar at the foot of the section. It is available once every rule is met.
 
-A new password needs at least 5 characters and cannot start or end with a space. If you were sent here with the message "Your account is using a default or temporary password. Please choose a new one.", this is where you do it (see the [README](README.md) for signing in).
+If your account is using a default or temporary password, a warning across the top of Settings says so, and Settings opens on **Password**; **Go to Password** brings you back to it (see the [README](README.md) for signing in).
 
-## Choose where simulations run
+## Choose where Olympus starts
 
-Physicists and administrators see a **Simulation** panel. Under its **Compute** heading, **Auto** runs simulated
-acquisitions and reconstructions on the GPU when this computer has one that works, and **CPU only** always uses the CPU. The line under it shows the GPU's state, and **Try the GPU Again** checks it
-again. This belongs to the computer. See [Simulation › GPU or CPU](simulation.md#gpu-or-cpu) for what runs where.
+Open **Start page** and choose **Start on**: **Dashboard** (the default), **Boards** or **Site Workspace**. Olympus opens that page each time you sign in on this computer.
+
+## Choose what the bell tells you
+
+Open **Notifications**.
+
+- **Daily summary** turns the once-a-day notice (from 07:00) on or off.
+- The table has one row per kind of notice (overdue units, units due this week, test equipment calibration, escalated follow-ups, site documents, my tasks due, QC out of limit, sync conflicts). **Show in bell** puts that kind in the bell; **In daily summary** counts it in the summary.
+
+Changes apply at once and can be undone from their notice. The bell shows them the next time it reads (when you open a page).
+
+## Simulation on this computer
+
+Physicists and administrators see **Simulation on this computer**:
+
+- **Compute**: **Run on** **Auto** runs simulated acquisitions and reconstructions on the GPU when this computer has one that works; **CPU only** always uses the CPU. The line under it shows the GPU's state, and **Try the GPU Again** checks it again. See [Simulation › GPU or CPU](simulation.md#gpu-or-cpu).
+- **Default workspace**: the workspace studies open in.
+- **Reference data**: the radionuclide data file and how it was read. **Reload** reads it again after you fix or remove it. (Accounts without this section find it under **About Olympus**.)
+- **Cache**: where the simulation cache is, its size with how long ago it was measured ("measured 3 min ago"; **Measure Again** works it out again), the **Quota** and **Stage cache cap**, **Open Folder** and **Clear Cache**.
 
 ## Multi-user sync
 
-Every account but an administrator (physicists, trainees and clients) also sees the Multi-user Sync cards at the foot of Settings; administrators have them in Administration. Use them to connect your own account to the sync service, sync now, see your devices and sync conflicts, and disconnect. Your changes are sent only by your own account's sync. An administrator sets up the service, saves its address and does the first sync. See [Multi-user sync](multi-user-sync.md).
+Every account but an administrator sees **Multi-user Sync** in the list. Use it to connect your own account to the sync service, sync now, see your devices and sync conflicts, and disconnect. Your changes are sent only by your own account's sync. An administrator sets up the service, saves its address and does the first sync. See [Multi-user sync](multi-user-sync.md).
 
 ## Find the data folder and version
 
-Under **About Olympus** you can read the **Version**, the **Data folder**, the **Database** file and the **Display settings** file. Click **Open Data Folder** to open the data folder in your file manager.
+Under **About Olympus** you can read the **Version**, the **Data folder**, the **Database** file and the **Display settings** file. Click **Open Data Folder** to open the data folder in your file manager (also in the header's **⋯** menu), or **Take the Tour Again**.
 
 ## Messages and problems
 
@@ -79,13 +122,12 @@ Under **About Olympus** you can read the **Version**, the **Data folder**, the *
 | Display settings applied | Your display choices were saved. | Nothing. |
 | Applied, but the settings file could not be saved | The new size works now but will be lost on restart. | Check that the data folder is writable, then click **Apply** again. |
 | Profile saved | Your profile changes were saved. | Nothing. |
-| Enter your current password. | The **Current password** box is empty. | Type your current password. |
-| Passwords need at least 5 characters. / Passwords can't start or end with a space. / Enter a password. | The new password is not acceptable. | Choose another. |
-| The new passwords don't match. | The two new password boxes differ. | Retype both. |
+| Enter your current password. / The current password is incorrect. | Shown under **Current password**. | Type your current password. |
+| Does not match the new password yet. | Shown under **Confirm new password**. | Retype it. |
 | Password changed | Done. | Nothing. |
+| Leave Settings without saving? | You are leaving with unsaved changes. | **Stay** and save them, or **Discard Changes**. |
+| The start page could not be saved. / The notification setting could not be saved. | The data folder could not be written. | Check that the data folder is writable and try again. |
 | The data folder could not be opened. | Olympus could not start your file manager. | Open the folder by hand using the path shown. |
-
-If the current password is wrong, a message from the password check appears under the password boxes.
 
 ## Related pages
 
