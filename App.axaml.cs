@@ -204,6 +204,8 @@ public partial class App : Application
                 Services.Simulation.SimulationJobs.CancelAllAndWait();
                 Services.SyncAttachmentHasher.Stop();
                 // The last changes go to the sync service before the exit backup (at most 30 s; idle until sync is set up, D167).
+                // Deletes waiting for their Undo time run first, so their tombstones go with the last push.
+                Services.PendingDeletes.Current.FlushAll();
                 Services.Sync.AppSync.StopForExit();
                 // The open test designer saves first, so the exit backup holds the latest draft.
                 try { TestSuitesViewModel.FlushOpenDraft(); ReportTemplatesViewModel.FlushOpenDraft(); }

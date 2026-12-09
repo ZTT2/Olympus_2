@@ -407,8 +407,10 @@ public partial class ShieldingViewModel : PageViewModel
         }, loaded =>
         {
             SourceDesign.RowSelection?.Clear();
-            DesignList.ReplaceAll(loaded.Designs);
-            DesignRows.ReplaceAll(loaded.Designs.Select(d => new ShieldingDocumentRow(d,
+            // A design whose delete waits for its Undo time stays hidden (Services/PendingDeletes).
+            var shown = PendingDeletes.Current.Visible(loaded.Designs, "ShieldingDesigns", d => d.DesignID).ToList();
+            DesignList.ReplaceAll(shown);
+            DesignRows.ReplaceAll(shown.Select(d => new ShieldingDocumentRow(d,
                 d.DesignID is { } id && loaded.Verifications.TryGetValue(id, out var verifications) ? verifications : null)));
             UnitDesignCount = DesignList.Count;
             // Back from the editor after a save: the design it saved stays selected.
@@ -558,17 +560,24 @@ public partial class ShieldingViewModel : PageViewModel
     [RelayCommand]
     private void DeleteDesign()
     {
-        if (SelectedDesign is not { } design) return;
+        if (SelectedDesign is not { DesignID: { } id } design) return;
 
         Dialog.CreateDialog($"Delete \"{design.Name}\"?",
-                "The design and all of its barriers will be permanently removed. This action cannot be undone.")
+                "The design and all of its barriers will be removed. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    Try("Shielding", () => ShieldingManager.DeleteDesign(design.DesignID),
-                        "Shielding design deleted", "Could not delete the design.");
-
                     Dialog.Close(true);
-                    RefreshCountsAndDesigns();
+                    // A locked design or one with a signed verification can't be deleted: said now, not after the Undo time.
+                    string? refusal = null;
+                    if (!Try("Shielding", () => refusal = ShieldingManager.DesignDeleteRefusal(id), failure: "Could not delete the design.")) return;
+                    if (refusal is not null)
+                    {
+                        NotifyUser("Shielding", refusal, success: false);
+                        return;
+                    }
+
+                    DeleteWithUndo("Shielding", "ShieldingDesigns", id, $"design \"{design.Name}\"",
+                        () => ShieldingManager.DeleteDesign(id), RefreshCountsAndDesigns, "Could not delete the design.", RefreshCountsAndDesigns);
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))

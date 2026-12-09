@@ -73,6 +73,30 @@ public abstract class ViewModelBase : ObservableObject
     }
 
     /// <summary>
+    /// Deletes with Undo (<see cref="PendingDeletes"/>): after the user has confirmed, the record waits
+    /// <see cref="PendingDeletes.UndoWindow"/> before <paramref name="delete"/> runs, and the main window offers Undo meanwhile.
+    /// <paramref name="reload"/> runs at once to hide the record (the page's reload leaves out pending ids), after an Undo to
+    /// show it again, and after a delete that failed (its message shown as a toast titled <paramref name="title"/>).
+    /// </summary>
+    /// <param name="table">The record's table, as the page's reload filters by.</param>
+    /// <param name="name">What the toast calls the record ("unit XR-101").</param>
+    /// <param name="failure">The sentence shown when the delete fails without a message of its own.</param>
+    /// <param name="deleted">Runs once the delete has been made (what else on the page depends on the record).</param>
+    protected void DeleteWithUndo(string title, string table, long id, string name, Action delete, Action reload, string failure,
+        Action? deleted = null)
+    {
+        ArgumentNullException.ThrowIfNull(reload);
+        PendingDeletes.Current.Schedule(table, id, name,
+            commit: () =>
+            {
+                if (Try(title, delete, failure: failure)) deleted?.Invoke();
+                else reload();
+            },
+            restoreUi: reload);
+        reload();
+    }
+
+    /// <summary>
     /// <see cref="Attempt"/> for awaited work (a file picker, a report built on the thread pool). The continuation
     /// runs where the caller awaits it. A cancellation the user asked for is the action's own business: catch
     /// <see cref="OperationCanceledException"/> inside <paramref name="action"/> if it is not an error.

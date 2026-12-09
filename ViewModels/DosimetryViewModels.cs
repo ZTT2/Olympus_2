@@ -378,7 +378,8 @@ public partial class DosimetryViewModel : PageViewModel
             var keep = Selected?.Report.Id;   // read here, not captured: Retry runs this again later
             _units = loaded.Units;
             _levels = loaded.Levels;
-            Items.ReplaceAll(loaded.Reports.Select(r =>
+            // A report whose delete waits for its Undo time stays hidden (Services/PendingDeletes).
+            Items.ReplaceAll(PendingDeletes.Current.Visible(loaded.Reports, "DoseReports", r => r.Id).Select(r =>
                 new DoseReportDisplay(r, siteName, r.UnitIds.Where(loaded.Units.ContainsKey).Select(id => loaded.Units[id]).ToList())
                 {
                     Level = DoseNotificationLevels.Check(r, loaded.Levels.TryGetValue(r.ExamType, out var l) ? l : null)
@@ -494,13 +495,13 @@ public partial class DosimetryViewModel : PageViewModel
     [RelayCommand]
     private void Delete()
     {
-        if (!CanEdit || Selected?.Report.Id is not { } id) return;
-        Dialog.CreateDialog("Delete this dose report?", $"{Selected.Title} for {Selected.PatientText}. This can't be undone.")
+        if (!CanEdit || Selected is not { Report.Id: { } id } report) return;
+        Dialog.CreateDialog("Delete this dose report?", $"{report.Title} for {report.PatientText}. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
                     Dialog.Close(true);
-                    if (!Try("Dosimetry", () => DoseReports.Delete(id), "Report deleted", "Could not delete the report.")) return;
-                    Refresh();
+                    DeleteWithUndo("Dosimetry", "DoseReports", id, $"dose report {report.Title}",
+                        () => DoseReports.Delete(id), Refresh, "Could not delete the report.");
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))

@@ -95,6 +95,8 @@ public partial class HomeViewModel : PageViewModel
     private void Open(ApplicationPageNames page, string title, Action<PageViewModel>? opened = null)
     {
         if (!MayLeaveCurrentPage(() => Open(page, title, opened))) return;
+        // Deletes waiting for their Undo time run before the page they were made on goes (Services/PendingDeletes).
+        Services.PendingDeletes.Current.FlushAll();
         ViewTitleName = title;
         using (Services.LogService.Time($"Open page {page}"))
             CurrentView = _pageFactory.GetPageViewModel(page);

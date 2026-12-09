@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -56,7 +57,7 @@ public sealed partial class UnitReportsViewModel : UnitTabViewModel<List<UnitRep
 
     protected override void ShowRows(List<UnitReport> reports)
     {
-        Reports.ReplaceAll(reports);
+        Reports.ReplaceAll(PendingDeletes.Current.Visible(reports, "UnitReports", r => r.Id));   // hidden while Undo is offered
         ReportCount = Reports.Count;
         SelectedReport = null;
     }
@@ -93,13 +94,13 @@ public sealed partial class UnitReportsViewModel : UnitTabViewModel<List<UnitRep
     [RelayCommand]
     private void DeleteReport()
     {
-        if (IsReadOnly || SelectedReport is not { } report || Unit is not { } unit) return;
-        Dialog.CreateDialog($"Delete \"{report.Title}\"?", "The report and its file in Olympus will be permanently removed.")
+        if (IsReadOnly || SelectedReport is not { Id: { } id } report || Unit is null) return;
+        Dialog.CreateDialog($"Delete \"{report.Title}\"?", "The report and its file in Olympus will be removed. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    Try("Reports", () => UnitReportManager.DeleteReport(report), "Report deleted", "Could not delete the report.");
                     Dialog.Close(true);
-                    Load(unit);
+                    DeleteWithUndo("Reports", "UnitReports", id, $"report \"{report.Title}\"",
+                        () => UnitReportManager.DeleteReport(report), () => Load(Unit), "Could not delete the report.");
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))
