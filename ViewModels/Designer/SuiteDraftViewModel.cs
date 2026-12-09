@@ -288,6 +288,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
                 break;
             case nameof(DraftEditorViewModel<SuiteDefinition>.SaveError):
                 OnPropertyChanged(nameof(SaveError));
+                OnPropertyChanged(nameof(SaveStateText));
                 break;
             case nameof(DraftEditorViewModel<SuiteDefinition>.CanUndo):
                 OnPropertyChanged(nameof(CanUndo));

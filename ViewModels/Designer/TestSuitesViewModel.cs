@@ -37,26 +37,26 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     [ObservableProperty] private ReleasesViewModel _releases;
 
     /// <summary>The editor of the selected draft suite version, or null when the selection is not a draft.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDraft), nameof(GoBackText), nameof(ShowsSuiteToolbar), nameof(ShowsBreadcrumbBar))] private SuiteDraftViewModel? _draft;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDraft), nameof(GoBackText), nameof(ShowsSuiteToolbar), nameof(DesignerScreen), nameof(LibraryEditScreen), nameof(ShowsPageTabs), nameof(ShowsBreadcrumbBar))] private SuiteDraftViewModel? _draft;
 
     /// <summary>The override layer editor of the selected draft, or null.</summary>
     [ObservableProperty] private ScopeViewModel? _scope;
 
     /// <summary>The full-page step shown; <see cref="SuiteScreen.SuiteList"/> is the suite list with its page tabs.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar), nameof(ShowsPreviewSwitch), nameof(ShowsViewSwitch))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuiteListScreen), nameof(IsVersionsScreen), nameof(IsOutlineScreen), nameof(IsEditTestScreen), nameof(IsScopeScreen), nameof(IsPreviewScreen), nameof(IsPublishScreen), nameof(IsInputPagesScreen), nameof(IsProblemsScreen), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar), nameof(DesignerScreen), nameof(LibraryEditScreen), nameof(ShowsPageTabs), nameof(ShowsPreviewSwitch), nameof(ShowsViewSwitch))]
     private SuiteScreen _screen = SuiteScreen.SuiteList;
 
     /// <summary>The screen the Edit Test screen returns to.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(GoBackText))] private SuiteScreen? _previousScreen;
 
     /// <summary>The selected page tab (bound to the page tabs' selected index).</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuitesTab), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar))] private int _pageTab;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSuitesTab), nameof(ShowsPreview), nameof(TabsColumnSpan), nameof(ShowsBreadcrumbBar), nameof(ShowsSuiteToolbar), nameof(DesignerScreen), nameof(LibraryEditScreen), nameof(ShowsPageTabs))] private int _pageTab;
 
     /// <summary>True on the Suites tab; the breadcrumb of the suite screens shows only there (Releases and Test Library are not suite screens).</summary>
     public bool IsSuitesTab => PageTab == 0;
 
     /// <summary>Where the test on the Edit Test screen lives: the suite draft, an override layer or the test library.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks), nameof(GoBackText), nameof(ShowsSuiteToolbar), nameof(ShowsBreadcrumbBar))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsLibraryEdit), nameof(ShowSuiteLinks), nameof(GoBackText), nameof(ShowsSuiteToolbar), nameof(DesignerScreen), nameof(LibraryEditScreen), nameof(ShowsPageTabs), nameof(ShowsBreadcrumbBar))] private SuiteEditSource _editSource = SuiteEditSource.Suite;
 
     /// <summary>True when the Edit Test screen edits a library test.</summary>
     public bool IsLibraryEdit => EditSource == SuiteEditSource.Library;

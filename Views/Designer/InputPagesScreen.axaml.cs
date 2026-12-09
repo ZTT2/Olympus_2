@@ -10,12 +10,29 @@ public partial class InputPagesScreen : UserControl
     public InputPagesScreen()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) =>
-        {
-            if (_card is not null) _card.PropertyChanged -= OnCardChanged;
-            _card = DataContext as InputPagesCardViewModel;
-            if (_card is not null) _card.PropertyChanged += OnCardChanged;
-        };
+        DataContextChanged += (_, _) => Watch(DataContext as InputPagesCardViewModel);
+    }
+
+    /// <summary>Hosted one screen at a time (TST-03): a screen taken off screen stops watching the card.</summary>
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        Watch(null);
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Watch(DataContext as InputPagesCardViewModel);
+    }
+
+    private void Watch(InputPagesCardViewModel? card)
+    {
+        if (ReferenceEquals(card, _card)) return;
+        if (_card is not null) _card.PropertyChanged -= OnCardChanged;
+        _card = card;
+        if (_card is not null) _card.PropertyChanged += OnCardChanged;
     }
 
     /// <summary>Copies the selected row into <see cref="InputPagesCardViewModel.SelectedPage"/>.</summary>

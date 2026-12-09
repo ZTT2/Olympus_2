@@ -82,7 +82,15 @@ public sealed class SuiteScreensRedesignTests : AdminDatabaseTests
         Assert.Equal(page.Draft.Definition.Pages.Count, page.PreviewPageCount);
         Assert.StartsWith($"{page.PreviewTestCount} in ", page.PreviewTestsText);
         var problems = page.Draft.ErrorCount + page.Draft.WarningCount;
-        Assert.Equal(problems == 0 ? "No problems" : problems == 1 ? "1 problem" : $"{problems} problems", page.Draft.ProblemsChipText);
+        var (errors, warnings) = (page.Draft.ErrorsText, page.Draft.WarningsText);
+        var expected = (page.Draft.ErrorCount, page.Draft.WarningCount) switch
+        {
+            (0, 0) => "No problems",
+            (> 0, 0) => errors,
+            (0, _) => warnings,
+            _ => $"{errors}, {warnings}"
+        };
+        Assert.Equal(expected, page.Draft.ProblemsChipText);
         Assert.Equal(problems > 0, page.PreviewHasProblems);
         Assert.Equal(page.PreviewTestCount + page.PreviewGroupCount, page.PreviewOutline.Count);
         Assert.Equal(page.PreviewGroupCount, page.PreviewOutline.Count(r => r.IsGroup));

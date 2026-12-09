@@ -61,11 +61,12 @@ public sealed class TestSuitesAssemblyTests
         /// <summary>Opens the flyout of the suite toolbar's button <paramref name="button"/> and returns its item <paramref name="item"/>; the flyout stays open, so the item keeps its bindings.</summary>
         public MenuItem ToolbarItem(string button, string item)
         {
-            var owner = View.GetVisualDescendants().OfType<Button>().Single(b => b.Name == button);
+            // The draft's ⋯ menu is the designer frame's (TST-01).
+            var owner = View.GetVisualDescendants().OfType<Button>().Single(b => b.Name == (button == "MoreButton" ? "PART_MenuButton" : button));
             var flyout = (MenuFlyout)owner.Flyout!;
             flyout.ShowAt(owner);
             Dispatcher.UIThread.RunJobs();
-            return flyout.Items.OfType<MenuItem>().Single(i => i.Name == item);
+            return (flyout.ItemsSource ?? flyout.Items).OfType<MenuItem>().Single(i => i.Name == item);
         }
 
         public void Dispose()

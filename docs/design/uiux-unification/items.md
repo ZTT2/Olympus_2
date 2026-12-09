@@ -245,13 +245,13 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | TEQ-08 | 3 | Test Equipment | "Used in" list for a calibration recall | M | todo | |  |
 | TEQ-09 | 3 | Test Equipment | Calibration certificate file and history | M | todo | |  |
 | TEQ-10 | 3 | Test Equipment | Kits and bookings as views of the page | M | todo | |  |
-| TST-01 | 5 | Test Suites | One designer frame shared with Report Templates | M | todo | |  |
-| TST-02 | 5 | Test Suites | Fix the Ctrl+P clash and use one key map in both designers | S | todo | |  |
-| TST-03 | 5 | Test Suites | Build only the screen on view | M | todo | |  |
-| TST-04 | 5 | Test Suites | Virtualise the outline and the Problems list | S | todo | |  |
-| TST-05 | 5 | Test Suites | Re-work only what an edit touches | M | todo | |  |
-| TST-06 | 5 | Test Suites | Status as S5 pills with words, the same in both designers | S | todo | |  |
-| TST-07 | 5 | Test Suites | Suite list as the standard S2 filter bar and S3 list | S | todo | |  |
-| TST-08 | 5 | Test Suites | Publish in a side sheet, the same flow as Report Templates | M | todo | |  |
-| TST-09 | 5 | Test Suites | Try draft on unit with a scope chip and a hub link | S | todo | |  |
-| TST-10 | 5 | Test Suites | Drop the Save / Discard / Stay dialog when leaving Edit Test | S | todo | |  |
+| TST-01 | 5 | Test Suites | One designer frame shared with Report Templates | M | done | HASH | The draft screens sit in the shared EditorFrame (Back, name, Draft pill, save state; Undo/Redo, Save draft, problems pill, Preview F5, View switch, ⋯, Publish… Ctrl P as the one primary); Add test moved to the outline panel head. The Report Templates side is RPT's. |
+| TST-02 | 5 | Test Suites | Fix the Ctrl+P clash and use one key map in both designers | S | done | HASH | Ctrl+P Publish was already fixed by FND-07; added F5 Preview and Ctrl+S to the key map list and the keys on the buttons. Report Templates keys are RPT's. |
+| TST-03 | 5 | Test Suites | Build only the screen on view | M | done | HASH | One ContentControl + SuiteScreenTemplate builds only the screen on view (also a library test's Edit Test); views unhook from their view models when detached. No skeleton: each screen builds within one frame. |
+| TST-04 | 5 | Test Suites | Virtualise the outline and the Problems list | S | doing | | |
+| TST-05 | 5 | Test Suites | Re-work only what an edit touches | M | doing | | |
+| TST-06 | 5 | Test Suites | Status as S5 pills with words, the same in both designers | S | done | HASH | State pill Draft vN (info), save state as text, problems pill bad/warn/ok with words. Suite list rows: see TST-07. |
+| TST-07 | 5 | Test Suites | Suite list as the standard S2 filter bar and S3 list | S | doing | | |
+| TST-08 | 5 | Test Suites | Publish in a side sheet, the same flow as Report Templates | M | doing | | |
+| TST-09 | 5 | Test Suites | Try draft on unit with a scope chip and a hub link | S | doing | | |
+| TST-10 | 5 | Test Suites | Drop the Save / Discard / Stay dialog when leaving Edit Test | S | doing | | |

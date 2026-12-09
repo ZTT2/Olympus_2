@@ -34,25 +34,28 @@ are, and each crumb returns to that screen.
   of the suite's versions.
 - **Versions.** Each version is listed as Draft, Published or Retired. **Back To Suites** returns to
   the list.
-- **Suite toolbar.** Every screen of an open draft has the same toolbar at the top: **Suites** (back
-  to the list), the suite's name and the draft chip, for example "Draft v3 · from v2 · saved 10:42"
-  (v3 is the number the draft gets when you publish it; "unsaved changes" shows until it is saved).
-  On the right: **Undo**, **Redo**, the problems chip (click it to open the **Problems** screen),
-  **Save Draft**, **Publish…**, **Add Test** (Blank test, From a pattern…, Duplicate selected test)
-  and **More** (⋯): Undo, Redo, Tests and outline, Input pages, Scope, Preview and try, Versions, Suite header,
-  Save selected test to library and Try draft on unit…. See [Input Pages](#input-pages).
+- **Designer frame.** Every screen of an open draft sits in the same frame, the one large editors use
+  (the Report Templates designer has the same). On the left: **Test Suites** (back to the list), the
+  suite's name with its state pill (**Draft v3**: v3 is the number the draft gets when you publish it)
+  and the save state ("Saved 10:42", or "Unsaved changes, last saved 10:42" until the draft saves
+  itself). On the right: **Undo**, **Redo**, **Save draft** (Ctrl+S), the **Preview** switch (on Tests
+  and Outline), the problems pill ("2 errors" in red, "3 warnings" in amber, "No problems" in green;
+  click it to open the **Problems** screen), **Preview** (F5, opens Preview and try), the View switch,
+  **⋯** (Tests and outline, Input pages, Scope, Preview and try, Versions, Suite header, Save selected
+  test to library and Try draft on unit…) and **Publish…** (Ctrl+P), the one main button. While a draft
+  is open the page tabs are hidden; **Test Suites** brings them back. See [Input Pages](#input-pages).
 
 1. **New draft.** **Open Suite** makes one from the latest version when the suite has none. To start
    from another version, on the Versions screen select it and click **New Draft From…**. A suite has at
    most one draft. If one exists, the message says so; delete it with **Delete Draft** first (this
    cannot be undone).
 2. **Edit tests.** Open Suite lands on **Tests and Outline** (see [Tests and Outline](#tests-and-outline)
-   below). Set the equipment and general notes in the suite header (**More › Suite header**). The problems chip in the suite
-   toolbar shows how many errors and warnings the draft has. Errors stop publishing; warnings are worth checking. The
+   below). Set the equipment and general notes in the suite header (**⋯ › Suite header**). The problems pill in the
+   designer frame shows how many errors and warnings the draft has. Errors stop publishing; warnings are worth checking. The
    full list is on the **Publish** screen.
 3. **Override layers.** A layer changes the tests for one make, or one make and model, without
    copying the suite. It can add, replace, remove or patch a test. The base tests stay as they are.
-4. **Publish.** Click **Publish…** in the suite toolbar to open the **Publish** screen. It lists the draft's
+4. **Publish.** Click **Publish…** (Ctrl+P) in the designer frame to open the **Publish** screen. It lists the draft's
    problems.
    - **Errors** (under "fix these before publishing") block publishing. Fix them in the draft.
    - **Warnings** must each be acknowledged before publishing.
@@ -87,7 +90,7 @@ The **Tests and Outline** screen has the outline of the draft on the left and th
   (what each test reads, and what reads it; click a test or a page value to see its links) or **Code**
   (the suite as text; the selected test's formula and limits can be edited there, with completions).
   The selected test stays the same in all three.
-- **Preview:** turn on **Preview** in the suite toolbar to see the selected test as the physicist sees it
+- **Preview:** turn on the **Preview** switch in the designer frame to see the selected test as the physicist sees it
   in the testing dialog, beside the editor.
 
 ### Groups
@@ -101,7 +104,8 @@ The **Tests and Outline** screen has the outline of the draft on the left and th
 ### Outline
 
 - Click a test to edit it beside the outline. Groups and their tests are listed in order.
-- **Add Test** in the suite toolbar adds a test to the group you are in; its **Duplicate selected test** copies the selected test.
+- **Add test** in the outline's head (Ctrl+N) adds a test to the group you are in: a **Blank test**, tests **From a pattern…**, or
+  **Duplicate selected test** (Ctrl+D), which copies the selected test.
   **Remove**, under the selected test, deletes it. **New group** and **Rename group** are the two icon buttons above the outline.
 - To move a test, drag it onto a new place, inside its section or into another one; a line shows
   where it will land. Or select it and press **Alt+Up** or **Alt+Down** to move it one place.
@@ -195,6 +199,7 @@ A saved draft is not live: tests use a suite only after it is published (**Ctrl+
 | F2 | Rename the selected test |
 | Ctrl+D | Duplicate the selected test |
 | Ctrl+P | Publish (opens the Publish screen) |
+| F5 | Preview and try the draft |
 | Ctrl+Z | Undo |
 | Ctrl+Y | Redo |
 | Ctrl+Space | Complete a word in a formula box |
@@ -202,7 +207,7 @@ A saved draft is not live: tests use a suite only after it is published (**Ctrl+
 
 ## Editing in a make or model layer
 
-A layer changes the tests for one make, or one make and model. Open it from **More › Scope** in the suite toolbar and
+A layer changes the tests for one make, or one make and model. Open it from **⋯ › Scope** in the designer frame and
 the test designer shows the layer: the tests the layer adds or changes are tinted in the Scope tab's list by where they come from (base, make layer or model layer).
 
 - The **layer test** is shown side by side with the **base test** it changes, so you can see
@@ -232,12 +237,12 @@ formula and limits. You can then change them as for any test.
 ## Input Pages
 
 An input page holds the tables and page cells that a test reads. The physicist types the values
-on the input page during a test. Open **More › Input pages** in the suite toolbar. The screen lists
+on the input page during a test. Open **⋯ › Input pages** in the designer frame. The screen lists
 each page, its owner or **Shared**, the tests that read it, and a count of its tables and page cells.
 
 ### Add a page
 
-1. Open **More › Input pages**.
+1. Open **⋯ › Input pages**.
 2. Click **Add Input Page**. The new page is shared.
 3. Click **Edit Page** to edit the page. Type the page name in **Page name**. **Back To Tests and Outline** returns to the outline.
 
@@ -320,8 +325,8 @@ is the **Test Library** tab of the Test Suites page.
 ## Try Draft On Unit…
 
 Use this to run a draft on a real unit before you publish it. With a draft open, click
-**Try Draft On Unit…** (on the Preview screen, or **More › Try draft on unit…** in the suite
-toolbar), choose the unit, and the testing dialog opens on the draft as a
+**Try Draft On Unit…** (on the Preview screen, or **⋯ › Try draft on unit…** in the designer
+frame), choose the unit, and the testing dialog opens on the draft as a
 **Trial run**. Its title reads "Trial run: nothing is saved".
 
 A trial run writes nothing. No test session is saved and nothing is exported. Close the dialog

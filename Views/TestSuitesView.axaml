@@ -61,8 +61,6 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </Border>
-            <!-- On the screens of the open draft the suite toolbar takes the breadcrumb's place -->
-            <designer:SuiteToolbar Grid.Row="0" IsVisible="{Binding ShowsSuiteToolbar}" />
             <!-- On the suite list the page tabs sit in the left panel (about 60 %) and the preview of the selected suite fills the right;
                  on every other screen and tab the tabs span the whole width, as before -->
             <!-- A failed load of the suite list, the suite versions or the open draft: what went wrong and Retry (nothing is shown when no load failed) -->
@@ -73,18 +71,13 @@
             <Grid Grid.Row="2" ColumnDefinitions="3*,2*"
                   Classes.ScreenBody="{Binding ShowsPreview}" Classes.Sections="{Binding ShowsPreview}">
                 <Border Grid.Column="0" Grid.ColumnSpan="{Binding TabsColumnSpan}" Classes.Panel="{Binding ShowsPreview}"
-                        IsVisible="{Binding !IsEditTestScreen}">
+                        IsVisible="{Binding ShowsPageTabs}">
                     <TabControl x:Name="PageTabs" Classes="Strip" SelectedIndex="{Binding PageTab, Mode=TwoWay}">
                         <TabItem Header="Suites">
                             <Grid Classes="SuiteScreens" Classes.Inset="{Binding !IsSuiteListScreen}">
                                 <Panel IsVisible="{Binding IsSuiteListScreen}"><views:SuiteListPane DataContext="{Binding List}" /></Panel>
                                 <Panel IsVisible="{Binding IsVersionsScreen}"><views:VersionListPane DataContext="{Binding List}" /></Panel>
-                                <Panel IsVisible="{Binding IsOutlineScreen}"><views:SuiteDraftPane DataContext="{Binding Draft}" /></Panel>
-                                <Panel IsVisible="{Binding IsScopeScreen}"><views:ScopePane DataContext="{Binding Scope}" /></Panel>
-                                <Panel IsVisible="{Binding IsPreviewScreen}"><views:PreviewScreen DataContext="{Binding}" /></Panel>
-                                <Panel IsVisible="{Binding IsProblemsScreen}"><views:ProblemsScreen DataContext="{Binding}" /></Panel>
                                 <Panel IsVisible="{Binding IsPublishScreen}"><views:PublishSuiteView DataContext="{Binding Publishing}" /></Panel>
-                                <Panel IsVisible="{Binding IsInputPagesScreen}"><views:InputPagesScreen DataContext="{Binding InputPages}" /></Panel>
                             </Grid>
                         </TabItem>
                         <TabItem Header="Releases">
@@ -96,7 +89,15 @@
                     </TabControl>
                 </Border>
                 <designer:SuitePreviewPane Grid.Column="1" IsVisible="{Binding ShowsPreview}" />
-                <Panel Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding IsEditTestScreen}"><views:EditTestScreen DataContext="{Binding}" /></Panel>
+                <!-- The open draft's screens in the designer frame (TST-01); a Test Library test on Edit Test has no draft and no frame.
+                     Each host builds only the screen on view (TST-03). -->
+                <designer:SuiteToolbar Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding ShowsSuiteToolbar}" />
+                <ContentControl Grid.Column="0" Grid.ColumnSpan="2" x:Name="LibraryEditHost" Content="{Binding LibraryEditScreen}"
+                                IsVisible="{Binding LibraryEditScreen, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ContentControl.ContentTemplate>
+                        <designer:SuiteScreenTemplate />
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
             </Grid>
         </Grid>
         <shadUi:DialogHost x:Name="DialogLayer" Manager="{Binding Dialog}" />

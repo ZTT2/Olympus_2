@@ -59,10 +59,51 @@ public partial class TestSuitesViewModel
 
     private bool HasSelectedDraftTest() => Draft?.SelectedTest is not null;
 
+    /// <summary>True when the page tabs (Suites, Releases, Test Library) show: not while the designer frame or Edit Test fills the page.</summary>
+    public bool ShowsPageTabs => !ShowsSuiteToolbar && !IsEditTestScreen;
+
+    private SuiteScreenSlot? _designerSlot;
+    private SuiteScreenSlot? _librarySlot;
+
+    /// <summary>
+    /// The screen of the open draft that the designer frame hosts (TST-03), or null while the frame is hidden. Only this screen's view
+    /// exists: the frame's screen host builds it from <see cref="SuiteScreenSlot"/> when the screen changes. The same slot comes back
+    /// while the screen stays, so the view is not built again on every change of the page.
+    /// </summary>
+    public SuiteScreenSlot? DesignerScreen
+    {
+        get
+        {
+            if (!ShowsSuiteToolbar) return _designerSlot = null;
+            if (_designerSlot?.Screen != Screen) _designerSlot = new SuiteScreenSlot(Screen, this);
+            return _designerSlot;
+        }
+    }
+
+    /// <summary>The Edit Test screen of a Test Library test (no draft, no designer frame), or null.</summary>
+    public SuiteScreenSlot? LibraryEditScreen
+    {
+        get
+        {
+            if (!(IsEditTestScreen && IsLibraryEdit)) return _librarySlot = null;
+            return _librarySlot ??= new SuiteScreenSlot(SuiteScreen.EditTest, this);
+        }
+    }
+
     /// <summary>The toolbar's selection-dependent states follow the draft's selection, the draft and the edit source.</summary>
     private void RefreshToolbarSelection()
     {
         DuplicateSelectedTestCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanSaveSelectedToLibrary));
     }
+}
+
+/// <summary>One screen of the Test Suites page to host (TST-03): the screen and the page whose view models it shows.</summary>
+public sealed class SuiteScreenSlot(SuiteScreen screen, TestSuitesViewModel page)
+{
+    /// <summary>The screen.</summary>
+    public SuiteScreen Screen { get; } = screen;
+
+    /// <summary>The page; the screen's view binds to it or to one of its view models.</summary>
+    public TestSuitesViewModel Page { get; } = page;
 }
