@@ -22,6 +22,8 @@
                 <ResourceInclude Source="avares://Olympus_2/Controls/SideSheet.axaml" />
                 <!-- PageHeader control theme (Controls/PageHeader.cs): the header every page starts with, standards S1 -->
                 <ResourceInclude Source="avares://Olympus_2/Controls/PageHeader.axaml" />
+                <!-- FilterBar control theme (Controls/FilterBar.cs): search, chips, view switch, sort, bulk bar, standards S2/S3 -->
+                <ResourceInclude Source="avares://Olympus_2/Controls/FilterBar.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

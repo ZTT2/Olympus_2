@@ -2421,4 +2421,87 @@
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
     </Style>
 
+    <!-- ===== FND-04 Filter bar (Controls/FilterBar.cs + FilterBar.axaml, standards S2, S3) =====
+         The row under a list page's header: Grid.FilterBar holds the search box (TextBox.FilterSearch), the chips
+         (WrapPanel.FilterChips of ToggleButton.FilterChip for on/off chips and Button.FilterChip.FilterChoice for choice
+         chips) with Clear all (Button.Link), the result count (Caption), the view switch and the sort box (ComboBox.FilterSort).
+         An active chip takes the selected-row look (AccentColor20 with an AccentColor edge, ForegroundColor text for
+         contrast); .Bad and .Warn chips keep their tone on the edge and text while off. Border.BulkBar is the bulk-action
+         bar that takes the row's place while several rows are selected. Kept as one block so parallel merges stay clean. -->
+    <Style Selector="Grid.FilterBar">
+        <Setter Property="ColumnSpacing" Value="{DynamicResource SpaceSm}" />
+        <Setter Property="MinHeight" Value="{DynamicResource ToolbarControlHeight}" />
+    </Style>
+    <Style Selector="TextBox.FilterSearch">
+        <Setter Property="MinWidth" Value="{DynamicResource FilterBoxMinWidth}" />
+        <Setter Property="Width" Value="{DynamicResource FilterBoxWidthWide}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="WrapPanel.FilterChips">
+        <Setter Property="ItemSpacing" Value="{DynamicResource SpaceXs}" />
+        <Setter Property="LineSpacing" Value="{DynamicResource SpaceXs}" />
+        <Setter Property="Orientation" Value="Horizontal" />
+    </Style>
+    <Style Selector="ToggleButton.FilterChip, Button.FilterChip">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_ChipFace" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource FullCornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton.FilterChip:pointerover, Button.FilterChip:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PrimaryColor10}" />
+    </Style>
+    <Style Selector="ToggleButton.FilterChip.Warn, Button.FilterChip.Warn">
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningForegroundColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
+    </Style>
+    <Style Selector="ToggleButton.FilterChip.Bad, Button.FilterChip.Bad">
+        <Setter Property="BorderBrush" Value="{DynamicResource ErrorForegroundColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
+    </Style>
+    <Style Selector="ToggleButton.FilterChip:checked, Button.FilterChip.Active">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="TextBlock.FilterChipCount">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="LucideIcon.FilterChipRemove">
+        <Setter Property="Size" Value="{DynamicResource IconSizeSm}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.FilterChipClear">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ComboBox.FilterSort">
+        <Setter Property="MinWidth" Value="{DynamicResource FilterBoxMinWidth}" />
+    </Style>
+    <Style Selector="Border.BulkBar">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePaddingLg}" />
+        <Setter Property="MinHeight" Value="{DynamicResource ToolbarControlHeight}" />
+    </Style>
+    <!-- ===== end FND-04 filter bar ===== -->
+
 </Styles>

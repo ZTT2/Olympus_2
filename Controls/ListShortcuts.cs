@@ -44,7 +44,7 @@ public sealed class ListShortcuts : AvaloniaObject
     public static readonly AttachedProperty<ICommand?> OpenCommandProperty =
         AvaloniaProperty.RegisterAttached<ListShortcuts, Control, ICommand?>("OpenCommand");
 
-    /// <summary>The list's filter box, which Ctrl+F focuses.</summary>
+    /// <summary>The list's filter box, which Ctrl+F focuses: a text box, or a <see cref="FilterBar" /> (its search box).</summary>
     public static readonly AttachedProperty<Control?> FilterBoxProperty =
         AvaloniaProperty.RegisterAttached<ListShortcuts, Control, Control?>("FilterBox");
 
@@ -108,6 +108,7 @@ public sealed class ListShortcuts : AvaloniaObject
         {
             if (IsSetCloser(FilterBoxProperty, owner, source)) return false;
             if (GetFilterBox(owner) is not { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } box) return false;
+            if (box is FilterBar bar) return bar.FocusSearch();
             box.Focus();
             (box as TextBox)?.SelectAll();
             return true;

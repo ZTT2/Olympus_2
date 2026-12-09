@@ -1,0 +1,115 @@
+<!-- Theme for Controls/FilterBar.cs (standards S2, S3): the filter bar under a list page's header, in the standard order:
+     search box (PART_SearchBox, Ctrl+F) | filter chips (on/off chips, then choice chips) and Clear all | result count, view
+     switch (Border.Segmented.ViewSwitch), sort. While more than one row is selected the row is swapped for the bulk-action
+     bar: "N selected", the page's bulk actions, Clear selection. Its state is the FilterBarState in State; chip looks are the
+     FND-04 block of Styles/Controls.axaml. Tokens only. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Olympus_2.Controls"
+                    xmlns:vm="using:Olympus_2.ViewModels">
+
+    <ControlTheme x:Key="{x:Type controls:FilterBar}" TargetType="controls:FilterBar">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:FilterBar">
+                <Panel x:DataType="vm:FilterBarState" DataContext="{TemplateBinding State}">
+                    <Grid Name="PART_FilterRow" Classes="FilterBar" ColumnDefinitions="Auto,*,Auto,Auto,Auto"
+                          IsVisible="{Binding !IsBulkMode}">
+                        <TextBox Name="PART_SearchBox" Grid.Column="0" Classes="FilterSearch" VerticalAlignment="Center"
+                                 Text="{Binding SearchText, Mode=TwoWay}"
+                                 PlaceholderText="{Binding Watermark, RelativeSource={RelativeSource TemplatedParent}}"
+                                 ToolTip.Tip="{Binding SearchTip, RelativeSource={RelativeSource TemplatedParent}}">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="Search" Classes="FilterIcon" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+
+                        <WrapPanel Name="PART_ChipRow" Grid.Column="1" Classes="FilterChips" VerticalAlignment="Center">
+                            <ItemsControl Name="PART_Chips" ItemsSource="{Binding Chips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Classes="FilterChips" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FilterChip">
+                                        <Panel>
+                                            <!-- On/off chip: a click turns it on or off; on shows the remove mark. -->
+                                            <ToggleButton Classes="FilterChip" IsVisible="{Binding !IsChoice}" IsChecked="{Binding IsActive, Mode=TwoWay}"
+                                                          Classes.Bad="{Binding IsBad}" Classes.Warn="{Binding IsWarn}"
+                                                          ToolTip.Tip="{Binding Text, StringFormat='{}Show only: {0}'}">
+                                                <StackPanel Classes="ButtonContent">
+                                                    <TextBlock Text="{Binding Text}" />
+                                                    <TextBlock Classes="FilterChipCount" Text="{Binding CountText}" IsVisible="{Binding HasCount}" />
+                                                    <LucideIcon Kind="X" Classes="FilterChipRemove" IsVisible="{Binding IsActive}" />
+                                                </StackPanel>
+                                            </ToggleButton>
+                                            <!-- Choice chip: opens a menu of its values (FilterBar.MenuFor); on shows "Label: value" and a remove button. -->
+                                            <StackPanel Orientation="Horizontal" IsVisible="{Binding IsChoice}">
+                                                <Button Classes="FilterChip FilterChoice" Classes.Active="{Binding IsActive}"
+                                                        Classes.Bad="{Binding IsBad}" Classes.Warn="{Binding IsWarn}"
+                                                        ToolTip.Tip="{Binding Label, StringFormat='{}Choose a {0}'}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <TextBlock Text="{Binding Text}" />
+                                                        <TextBlock Classes="FilterChipCount" Text="{Binding CountText}" IsVisible="{Binding HasCount}" />
+                                                        <LucideIcon Kind="ChevronDown" Classes="FilterChipRemove" IsVisible="{Binding !IsActive}" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Classes="Ghost IconButton FilterChipClear" Command="{Binding RemoveCommand}"
+                                                        IsVisible="{Binding IsActive}" ToolTip.Tip="{Binding Label, StringFormat='{}Remove the {0} filter'}">
+                                                    <LucideIcon Kind="X" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Name="PART_ClearAll" Classes="Link" VerticalAlignment="Center" Content="Clear all"
+                                    Command="{Binding ClearAllCommand}" IsVisible="{Binding HasActiveFilters}"
+                                    ToolTip.Tip="Clear the search and every filter" />
+                        </WrapPanel>
+
+                        <TextBlock Name="PART_ResultText" Grid.Column="2" Classes="Caption" VerticalAlignment="Center"
+                                   Text="{Binding ResultText}"
+                                   IsVisible="{Binding ResultText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                        <Border Name="PART_ViewSwitch" Grid.Column="3" Classes="Segmented ViewSwitch" IsVisible="{Binding HasViewModes}">
+                            <ItemsControl ItemsSource="{Binding ViewModes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ViewModeOption">
+                                        <RadioButton Classes="Segment" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+
+                        <ComboBox Name="PART_Sort" Grid.Column="4" Classes="FilterSort" VerticalAlignment="Center"
+                                  ItemsSource="{Binding SortOptions}" SelectedItem="{Binding Sort, Mode=TwoWay}"
+                                  IsVisible="{Binding HasSortOptions}" ToolTip.Tip="Sort the list" />
+                    </Grid>
+
+                    <Border Name="PART_BulkBar" Classes="BulkBar" IsVisible="{Binding IsBulkMode}">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Name="PART_SelectionText" Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center"
+                                       Text="{Binding SelectionText}" />
+                            <ContentPresenter Name="PART_BulkActions" Grid.Column="1" VerticalAlignment="Center"
+                                              Content="{Binding BulkActions, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Button Name="PART_ClearSelection" Grid.Column="2" Classes="Ghost" Command="{Binding ClearSelectionCommand}"
+                                    ToolTip.Tip="Clear the selection">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="X" />
+                                    <TextBlock Text="Clear selection" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

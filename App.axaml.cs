@@ -107,6 +107,8 @@ public partial class App : Application
             // The testing dialog autosaves what is entered to a file every few seconds (test autosave; tests leave this null).
             TestSessionEditorViewModel.AutosaveTimerFactory = () => new Controls.DispatcherDraftTimer();
             TestSessionEditorViewModel.ReportPreviewTimerFactory = () => new Controls.DispatcherDraftTimer();
+            // A filter bar's search applies 200 ms after the last keystroke (FND-04; tests leave this null: at once).
+            FilterBarState.TimerFactory = () => new Controls.DispatcherDraftTimer();
         }
 
         Services.LogService.Info($"OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");
