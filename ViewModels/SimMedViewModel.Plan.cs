@@ -115,15 +115,12 @@ public sealed partial class SimMedViewModel
             _seenEvents = p.Events.Count;
             var recent = p.Events.Reverse().Take(200).ToList();
             TeamLog.ReplaceAll(recent.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision).Take(30).Select(EventRow.Of));
-            if (ReviewedRun is null)
-                ReviewTeamEvents.ReplaceAll(p.Events.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision || e.Lane == SimEventLane.Phase)
-                    .Select(EventRow.Of));
+            _reviewStale = true;
             OnPropertyChanged(nameof(PhaseNames));
         }
 
         var expectations = p.Expectations();
-        var review = expectations.Select(ExpectationRow.Of).ToList();
-        if (ReviewedRun is null && !review.SequenceEqual(ReviewExpectations)) ReviewExpectations.ReplaceAll(review);
+        if (IsPlanOnScreen) RefreshLiveReview(expectations);
         if (p.Scenario is { } run)
         {
             HasScenario = true;
@@ -142,6 +139,27 @@ public sealed partial class SimMedViewModel
         var rows = scheduled.Select(s => $"{s.Label} · at {SimMedText.Clock(s.At)}").ToList();
         if (!rows.SequenceEqual(ScheduledRows)) ScheduledRows.ReplaceAll(rows);
         DrawVersion++;
+    }
+
+    private bool _reviewStale = true;
+
+    /// <summary>Plan is on screen, here or in its own window: only then does its review of the live run follow every tick (SMD-04).</summary>
+    private bool IsPlanOnScreen => Workspace == SimMedWorkspace.Plan || IsPlanOut;
+
+    /// <summary>Plan, Review of the run going on now: its expected actions and team events (a saved run under review stays as it is).</summary>
+    private void RefreshLiveReview(IReadOnlyList<ExpectationResult>? expectations = null)
+    {
+        if (ReviewedRun is not null) return;
+        var p = Physiology;
+        if (_reviewStale)
+        {
+            _reviewStale = false;
+            ReviewTeamEvents.ReplaceAll(p.Events.Where(e => e.Kind is SimEventKind.Assessed or SimEventKind.TeamDecision || e.Lane == SimEventLane.Phase)
+                .Select(EventRow.Of));
+        }
+
+        var review = (expectations ?? p.Expectations()).Select(ExpectationRow.Of).ToList();
+        if (!review.SequenceEqual(ReviewExpectations)) ReviewExpectations.ReplaceAll(review);
     }
 
     /// <summary>

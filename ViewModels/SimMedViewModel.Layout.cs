@@ -63,6 +63,7 @@ public sealed partial class SimMedViewModel
         OnPropertyChanged(nameof(IsAssess));
         OnPropertyChanged(nameof(IsPlan));
         WorkspaceShownChanged();
+        if (value == SimMedWorkspace.Plan) RefreshLiveReview();   // Plan's review followed the run only while on screen (SMD-04)
     }
 
     partial void OnIsBayOpenChanged(bool value) => WorkspaceShownChanged();

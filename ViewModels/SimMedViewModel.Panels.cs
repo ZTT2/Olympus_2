@@ -117,6 +117,7 @@ public sealed partial class SimMedViewModel
                  })
             OnPropertyChanged(name);
         WorkspaceShownChanged();
+        if (IsPlanOut) RefreshLiveReview();
     }
 
     /// <summary>The workspace, the bay or a pop-out changed: what the console shows follows.</summary>

@@ -20,8 +20,23 @@
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Classes="PanelTitle" Text="On the monitor now" />
-                            <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding Monitor.NibpCaption, StringFormat='NIBP {0}'}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <controls:StatusPill VerticalAlignment="Center" Text="{Binding MonitorPillText}" Tone="{Binding MonitorPillTone}" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Monitor.NibpCaption, StringFormat='NIBP {0}'}" />
+                            </StackPanel>
                         </Grid>
+                        <!-- What the students see (SMD-10): a small read-only copy of the monitor's traces, redrawn five times a second -->
+                        <Border x:Name="MiniMonitor" Background="{DynamicResource PatientMonitorBackgroundColor}" CornerRadius="{DynamicResource SmCornerRadius}"
+                                Padding="{DynamicResource InsetRowPadding}" AutomationProperties.Name="Patient monitor preview">
+                            <Grid RowDefinitions="28,28,28,28,28,28">
+                                <controls:WaveformTrace Buffer="{Binding Monitor.EcgTrace}" Stroke="{DynamicResource PatientMonitorEcgColor}" StrokeThickness="1" Minimum="-0.6" Maximum="1.4" />
+                                <controls:WaveformTrace Grid.Row="1" Buffer="{Binding Monitor.PlethTrace}" Stroke="{DynamicResource PatientMonitorPlethColor}" StrokeThickness="1" Minimum="-0.05" Maximum="1.05" />
+                                <controls:WaveformTrace Grid.Row="2" Buffer="{Binding Monitor.ArterialTrace}" Stroke="{DynamicResource PatientMonitorArtColor}" StrokeThickness="1" Minimum="0" Maximum="{Binding Monitor.ArtScaleMax}" />
+                                <controls:WaveformTrace Grid.Row="3" Buffer="{Binding Monitor.CvpTrace}" Stroke="{DynamicResource PatientMonitorCvpColor}" StrokeThickness="1" Minimum="0" Maximum="{Binding Monitor.CvpScaleMax}" />
+                                <controls:WaveformTrace Grid.Row="4" Buffer="{Binding Monitor.RespirationTrace}" Stroke="{DynamicResource PatientMonitorRespColor}" StrokeThickness="1" Minimum="-0.1" Maximum="1.1" />
+                                <controls:WaveformTrace Grid.Row="5" Buffer="{Binding Monitor.Co2Trace}" Stroke="{DynamicResource PatientMonitorCo2Color}" StrokeThickness="1" Minimum="0" Maximum="{Binding Monitor.Co2ScaleMax}" />
+                            </Grid>
+                        </Border>
                         <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceSm}">
                             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="HR (bpm)" /><TextBlock Classes="StatValue" Text="{Binding Monitor.Shown.HeartRate}" /></StackPanel>
                             <StackPanel Classes="StackSm"><TextBlock Classes="FieldLabel" Text="SpO2 (%)" /><TextBlock Classes="StatValue" Text="{Binding Monitor.Shown.SpO2}" /></StackPanel>

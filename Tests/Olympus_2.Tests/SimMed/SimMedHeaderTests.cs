@@ -175,6 +175,19 @@ public class SimMedHeaderTests
     }
 
     [Fact]
+    public void Plans_review_of_the_live_run_follows_only_while_plan_is_on_screen()
+    {
+        using var vm = Console();
+        vm.ShowWorkspaceCommand.Execute("1");   // Run
+        vm.RecordDecisionCommand.Execute(vm.DecisionChoices[0]);
+        vm.Tick();
+        Assert.Empty(vm.ReviewTeamEvents);
+
+        vm.ShowWorkspaceCommand.Execute("5");   // Plan catches up when it shows
+        Assert.Contains(vm.ReviewTeamEvents, e => e.Kind == SimEventKind.TeamDecision);
+    }
+
+    [Fact]
     public void The_monitor_pill_says_whether_the_students_see_it()
     {
         using var vm = Console();
