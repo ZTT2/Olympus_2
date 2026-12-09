@@ -215,10 +215,10 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SMD-08 | 6 | Sim Med | Staged vitals that show what will change | S | todo | |  |
 | SMD-09 | 6 | Sim Med | End-of-run summary with CBT follow-up | M | todo | |  |
 | SMD-10 | 6 | Sim Med | Live view of the Patient Monitor on the console | M | todo | |  |
-| SRD-01 | 6 | Sim Rad | One page header with one Primary per tab | S | done | HASH | PageHeader; Primary follows the tab (New Study, New Phantom from Selected, New Simulated Unit; none on Scanner, its console has Start Exam); ⋯ Open Cache Folder (no Settings link: the header has no route to a Settings section). Preview buttons are Secondary |
-| SRD-02 | 6 | Sim Rad | One row-action model on all four tabs | S | done | HASH | Toolbar Deletes gone; Open/Edit and ⋯ at the end of the selected row (selection only, not hover); Built-in neutral pill; F2 Edit, Ctrl+D Duplicate / New from Selected on every tab |
-| SRD-03 | 6 | Sim Rad | Filter bar with state chips and tab counts | S | done | HASH | FilterBar on Studies (state chips + Raw data not here), Phantoms and Units (Built-in, Mine; Units Modality) with counts; tabs show counts and a Running pill. No sort or List/Grid switch (lists are short) |
-| SRD-04 | 6 | Sim Rad | Thumbnails decoded small, visible rows first, with skeletons | S | done | HASH | Bitmap.DecodeToWidth(96) on the thread pool, newest (top) rows first, skeleton tile while pending |
+| SRD-01 | 6 | Sim Rad | One page header with one Primary per tab | S | done | 56f251e5 | PageHeader; Primary follows the tab (New Study, New Phantom from Selected, New Simulated Unit; none on Scanner, its console has Start Exam); ⋯ Open Cache Folder (no Settings link: the header has no route to a Settings section). Preview buttons are Secondary |
+| SRD-02 | 6 | Sim Rad | One row-action model on all four tabs | S | done | 56f251e5 | Toolbar Deletes gone; Open/Edit and ⋯ at the end of the selected row (selection only, not hover); Built-in neutral pill; F2 Edit, Ctrl+D Duplicate / New from Selected on every tab |
+| SRD-03 | 6 | Sim Rad | Filter bar with state chips and tab counts | S | done | 56f251e5 | FilterBar on Studies (state chips + Raw data not here), Phantoms and Units (Built-in, Mine; Units Modality) with counts; tabs show counts and a Running pill. No sort or List/Grid switch (lists are short) |
+| SRD-04 | 6 | Sim Rad | Thumbnails decoded small, visible rows first, with skeletons | S | done | 56f251e5 | Bitmap.DecodeToWidth(96) on the thread pool, newest (top) rows first, skeleton tile while pending |
 | SRD-05 | 6 | Sim Rad | Edit simulated units and phantoms in a side sheet | M | todo | |  |
 | SRD-06 | 6 | Sim Rad | Study header in the shared order, with the shortcut on the Primary | S | todo | |  |
 | SRD-07 | 6 | Sim Rad | One tab style inside the console | S | todo | |  |
