@@ -1,0 +1,200 @@
+using Avalonia.Headless.XUnit;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.Testing;
+using Olympus_2.Services;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.Tests.Integration;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Tests.ViewModels;
+
+/// <summary>The Site Workspace as the hub (SWS items): the hand-off and its return chip, the tabs, the Visits tab, the rail, P4.</summary>
+public class SiteWorkspaceHubTests
+{
+    private static void SignIn() => GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
+
+    /// <summary>A site with a unit whose test failed (one open follow-up) and an untested unit; a second, empty site.</summary>
+    private static (int Site, Units Failing, Units Never) Seed()
+    {
+        var site = TestingTestData.AddSite("Cedar Ridge");
+        var failing = TestingTestData.AddUnit(site, Modalities.XRayRoom, "Siemens", "Ysio", "SN-FAIL", null);
+        var never = TestingTestData.AddUnit(site, Modalities.CT, "GE", "Revolution", "SN-NEVER", null);
+        TestingTestData.AddSite("Summit Imaging");
+
+        var session = TestingTestData.CompleteSession(failing, DateTime.Today.AddMonths(-13));
+        session.Results[0].Status = TestStatus.Fail;
+        TestManager.SaveSession(session);
+        TestIssues.OpenForFailures(session, DateTime.UtcNow);
+        return (site, EquipmentManager.GetUnit(failing.id!.Value)!, never);
+    }
+
+    [AvaloniaFact]
+    public void A_hand_off_lands_on_its_tab_and_row_and_the_return_chip_goes_back()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        CalendarTaskRepository.EnsureTables();
+        var (site, failing, _) = Seed();
+        var issue = TestIssues.Get(failing.id, includeResolved: true).Single();
+        SignIn();
+        try
+        {
+            var home = new HomeViewModel(new Factories.PageFactory(name => name == ApplicationPageNames.SiteWorkspace
+                ? new SiteWorkspaceViewModel()
+                : new PageViewModel { PageName = name }));
+            home.GoToFollowUpsCommand.Execute(null);
+            Assert.Equal(ApplicationPageNames.FollowUps, home.CurrentPageName);
+
+            SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.FollowUp(site, failing.id, issue.Id) with { ReturnLabel = "Follow-ups · 1 open" });
+
+            var page = Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView);
+            Assert.Equal((site, failing.id), page.SelectedNode?.Key);
+            Assert.Equal(WorkspaceTabKind.FollowUps, page.SelectedTab?.Kind);
+            Assert.Equal(SiteWorkspaceRequest.IssueKey(issue.Id), page.SelectedRow?.Key);
+            Assert.True(page.HasDetail);
+            Assert.Equal("Back to Follow-ups · 1 open", page.ReturnText);
+
+            // Moving inside the hub keeps the chip; the chip brings the Follow-ups page back and goes away.
+            SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Site(site, WorkspaceTabKind.Units));
+            Assert.Equal(WorkspaceTabKind.Units, page.SelectedTab?.Kind);
+            Assert.True(page.HasReturn);
+            page.GoBackCommand.Execute(null);
+            Assert.Equal(ApplicationPageNames.FollowUps, home.CurrentPageName);
+            Assert.False(page.HasReturn);
+
+            // Without a label the chip names the page's title; the sidebar opens the hub without a chip.
+            SiteWorkspaceNavigator.Open(site);
+            Assert.Equal("Back to Follow-ups", Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView).ReturnText);
+            home.GoToSettingsCommand.Execute(null);
+            home.GoToSiteWorkspaceCommand.Execute(null);
+            Assert.False(Assert.IsType<SiteWorkspaceViewModel>(home.CurrentView).HasReturn);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_site_has_one_row_of_tabs_its_visits_and_one_documents_tab()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, failing, _) = Seed();
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site);
+
+            // A visit is a day with completed tests: one, with a failure; its pane lists the test and opens the unit.
+            page.GoTo(WorkspaceTabKind.Visits);
+            var visit = Assert.Single(page.Rows);
+            Assert.Equal(DateTime.Today.AddMonths(-13).ToIsoDay(), visit.Title);
+            Assert.Equal(StatusBadgeCell.Fail, visit.Cells[2].BadgeKind);
+            page.SelectedRow = visit;
+            Assert.StartsWith("Siemens Ysio · ", Assert.Single(page.Detail!.Sections).EntryList.Single().Text);
+            Assert.Contains(page.Detail.Actions, a => a.Label == "Open Siemens Ysio");
+
+            // Attached Reports is part of Documents on a site; a unit's attached reports are its Documents tab.
+            page.GoTo(WorkspaceTabKind.Reports);
+            Assert.Equal(WorkspaceTabKind.Documents, page.SelectedTab?.Kind);
+            Assert.Equal("Unit", page.Columns[1].Header);
+            page.Show(site, failing.id, WorkspaceTabKind.Documents);
+            Assert.Equal(WorkspaceTabKind.Reports, page.SelectedTab?.Kind);
+            Assert.Empty(SiteWorkspaceViewModel.Visits(new WorkspaceRecordData(new Sites(), failing, [], [], [], [], [], [], [], [], null, [], DateTime.Today)));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_tree_folds_to_a_rail_of_sites_with_their_state()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, _, _) = Seed();
+        SignIn();
+        using (var connection = Db.Open())   // the settings table as the app has it at start-up (made by the suite seeder)
+        {
+            Db.Execute(connection, AppSettings.TableSql);
+            Db.Execute(connection, "ALTER TABLE AppSettings ADD COLUMN Uid TEXT");
+        }
+
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site);
+            Assert.False(page.IsTreeCollapsed);
+
+            page.ToggleSitesTreeCommand.Execute(null);
+            Assert.True(page.IsTreeCollapsed);
+            // Kept for the account: a new page opens folded.
+            Assert.True(new SiteWorkspaceViewModel().IsTreeCollapsed);
+
+            var cedar = page.RailSites.Single(r => r.SiteId == site);
+            Assert.Equal("CR", cedar.Initials);
+            Assert.True(cedar.IsBad);
+            Assert.True(cedar.IsSelected);
+            var summit = page.RailSites.Single(r => r.SiteId != site);
+            Assert.False(summit.IsBad || summit.IsWarn);
+            summit.Open.Execute(null);
+            Assert.Equal((summit.SiteId, (int?)null), page.SelectedNode?.Key);
+            Assert.Equal("Summit Imaging", page.RecordTitle);
+
+            // The details pane never hides the tree: there is no "Sites and Units" back step any more.
+            page.ToggleSitesTreeCommand.Execute(null);
+            Assert.False(page.IsTreeCollapsed);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Theory]
+    [InlineData("Cedar Ridge", "CR")]
+    [InlineData("summit", "SU")]
+    [InlineData("St. Mary's  Hospital", "SM")]
+    [InlineData("", "?")]
+    [InlineData(null, "?")]
+    public void Rail_initials_take_the_first_letters_of_the_first_two_words(string? name, string initials) =>
+        Assert.Equal(initials, WorkspaceRailSite.InitialsOf(name));
+
+    [Fact]
+    public void A_record_read_reuses_one_read_of_the_sites_and_units()
+    {
+        using var db = TestDatabase.Create();
+        var (site, failing, _) = Seed();
+
+        var data = SitesAndUnits.Read();
+        Assert.Equal("Cedar Ridge", data.Site(site)?.Name);
+        Assert.Equal(2, data.UnitsOf(site).Count);
+        Assert.Equal("Cedar Ridge", data.SiteName(site));
+        Assert.Null(data.Site(-1));
+
+        var shared = SiteWorkspaceData.ReadRecord(site, failing.id, DateTime.Today, data)!;
+        var own = SiteWorkspaceData.ReadRecord(site, failing.id, DateTime.Today)!;
+        Assert.Equal(own.Unit?.id, shared.Unit?.id);
+        Assert.Equal(own.Units.Count, shared.Units.Count);
+        Assert.Equal(own.Sessions.Count, shared.Sessions.Count);
+        Assert.Null(SiteWorkspaceData.ReadRecord(-1, null, DateTime.Today, data));
+        Assert.Same(SiteWorkspaceData.ReadTree(DateTime.Today).Data!.GetType(), typeof(SitesAndUnits));
+    }
+
+    [Fact]
+    public void A_hand_off_request_uses_the_hubs_row_keys()
+    {
+        Assert.Equal(new SiteWorkspaceRequest(3, 7, WorkspaceTabKind.FollowUps, "f12"), SiteWorkspaceRequest.FollowUp(3, 7, 12));
+        Assert.Equal("u7", SiteWorkspaceRequest.UnitRow(3, 7).Row);
+        Assert.Equal("doc5", SiteWorkspaceRequest.Document(3, 5).Row);
+        Assert.Equal(WorkspaceTabKind.DoseReports, SiteWorkspaceRequest.DoseReport(3, 1).Tab);
+        Assert.Equal("sh2", SiteWorkspaceRequest.ShieldingDesign(3, 2).Row);
+        Assert.Equal("s9", SiteWorkspaceRequest.Test(3, 7, 9).Row);
+        Assert.Null(SiteWorkspaceRequest.Unit(3, 7).Tab);
+    }
+}

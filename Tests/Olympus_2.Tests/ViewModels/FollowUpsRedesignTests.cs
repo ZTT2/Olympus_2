@@ -277,7 +277,7 @@ public class FollowUpsRedesignTests
             Assert.False(page.CanOpenUnit);
 
             (int Site, int? Unit)? opened = null;
-            SiteWorkspaceNavigator.OpenHandler = (site, unit) => opened = (site, unit);
+            SiteWorkspaceNavigator.OpenHandler = request => opened = (request.SiteId, request.UnitId);
             page.Selected = null;
             page.Selected = page.Items.Single();
             Assert.True(page.CanOpenSite);

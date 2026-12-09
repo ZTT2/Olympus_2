@@ -65,9 +65,10 @@ public class SiteWorkspaceViewModelTests
             Assert.Contains(cedar.Badges, b => b.Kind == StatusBadgeCell.Warning && b.Text == "1 open");
             Assert.Equal(cedar.Key, page.SelectedNode?.Key);
             Assert.Equal("Cedar Ridge", page.RecordTitle);
-            Assert.Equal(new[] { "Overview", "Units", "Tests", "Follow-ups", "Dose Reports", "Shielding", "Attached Reports", "Documents", "Contacts" },
+            Assert.Equal(new[] { "Overview", "Units", "Visits", "Tests", "Follow-ups", "Shielding", "Dosimetry", "Documents", "Contacts" },
                 page.Tabs.Select(t => t.Label));
-            Assert.Equal("Add Unit…", page.PrimaryAction?.Label);
+            Assert.Equal("Start Visit", page.PrimaryAction?.Label);
+            Assert.Equal("Add Unit…", page.SecondaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
             Assert.Equal(new[] { "Edit Site…", "Contacts…", "Annual Summary…", "Regulatory Pack…", "Open in Equipment Manager" },
                 page.MoreActions.Select(x => x.Label));
@@ -152,7 +153,7 @@ public class SiteWorkspaceViewModelTests
             page.Show(site, failing.id);
             Assert.True(page.IsUnitRecord);
             Assert.Equal("Cedar Ridge", page.CrumbSiteName);
-            Assert.Equal(new[] { "Overview", "Tests", "Follow-ups", "Attached Reports", "Reference Model" }, page.Tabs.Select(t => t.Label));
+            Assert.Equal(new[] { "Overview", "Tests", "Follow-ups", "Documents", "Reference Model" }, page.Tabs.Select(t => t.Label));
 
             page.PrimaryAction!.Command.Execute(null);   // Start Test: the testing dialog on a new test, over the unit's Test Results tab
             Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, failing.id, DashboardDestination.TestResultsTab,

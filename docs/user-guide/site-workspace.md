@@ -20,38 +20,52 @@ accounts only. Client and trainee accounts never see it.
    units that are overdue, due within 30 days, or have an open follow-up. If nothing matches, click **Clear Filter**.
 4. Click a site or a unit to open it.
 
+The list stays in place while you work, also when a row's details are open. To make room, click the fold button at the
+top of the list (or press **Ctrl+B**): it folds to a narrow rail of site initials, with a red dot for a site with
+overdue units and an amber dot for one with open follow-ups. Click an initial to open that site; click the unfold
+button (or press **Ctrl+B** again) to bring the list back. Olympus remembers your choice.
+
 You can also open the workspace from:
 
 - the Equipment Manager: **Open in Site Workspace** on the open site's band (it opens the selected unit, or the site);
+- the Follow-ups page, a Dashboard row and the site map: they open the site or unit, on the right tab;
 - the search box (Ctrl+K): a site or unit result opens its workspace. A test result still opens the unit's Test Results
   tab in the Equipment Manager.
+
+When another page opened the workspace, a **Back to …** button above the header (for example **Back to Follow-ups**)
+takes you back to that page.
 
 ## The record header
 
 The header names the record (a unit shows its site above the name; click the site to go back to it) and shows chips
 such as "2 overdue", "1 due in 30 days", "1 open follow-up" or "All tests current". Click a chip to see what it counts.
 
-- A site's main button is **Add Unit…** (the unit editor). Beside it, **Start Survey** opens the survey of the site's
-  visit over the Equipment Manager (see [Survey a site](equipment-manager.md#survey-a-site-one-screen-for-the-whole-visit)).
-  The **...** menu has **Edit Site…**, **Contacts…** and **Open in Equipment Manager**.
-- A unit's main button is **Start Test**, which opens the testing dialog on a new test of the unit, over its Test Results tab in the Equipment Manager (**Cancel** leaves you on that tab). The **...**
+- A site's main button is **Start Visit** (**Ctrl+Shift+V**). It opens the survey of the site's visit over the
+  Equipment Manager (see [Survey a site](equipment-manager.md#survey-a-site-one-screen-for-the-whole-visit)). Beside it,
+  **Add Unit…** opens the unit editor. The **...** menu has **Edit Site…**, **Contacts…** and **Open in Equipment Manager**.
+- A unit's main button is **Start Test** (**Ctrl+T**), which opens the testing dialog on a new test of the unit, over its Test Results tab in the Equipment Manager (**Cancel** leaves you on that tab). The **...**
   menu has **Edit Unit…** and **Open in Equipment Manager**.
 
 ## Tabs
 
-A site has **Overview**, **Units**, **Tests**, **Follow-ups**, **Dose Reports**, **Shielding**, **Attached Reports**, **Documents** and
-**Contacts**. A unit has **Overview**, **Tests**, **Follow-ups**, **Attached Reports** and **Reference Model**.
+The tabs sit in one row, always in the same order; in a narrow window the row scrolls sideways. A site has
+**Overview**, **Units**, **Visits**, **Tests**, **Follow-ups**, **Shielding**, **Dosimetry**, **Documents** and **Contacts**.
+A unit has **Overview**, **Tests**, **Follow-ups**, **Documents** and **Reference Model**. The number after a tab's name
+counts its rows; the Follow-ups count is red while follow-ups are open.
 
 - **Overview** shows cards: the next due tests, recent dose reports, open follow-ups, shielding, the primary contact and
   the latest activity for a site; the unit details, its attached reports, its test history, open follow-ups and activity for a
   unit. Click a line to open it on its tab; **View All** opens the whole tab.
 - **Units** lists the site's units, the most urgent first.
+- **Visits** lists the site's past visits of the last 2 years: each day with completed tests, with the number of units
+  tested, the physicist and whether any test had failures. Select a visit to see its tests and open a unit.
 - **Tests** lists completed tests with "x of y passed" (results that are only recorded are not counted). A site shows
   the last 2 years; a unit shows all of its tests.
 - **Follow-ups** lists the open follow-ups only. Resolved ones stay on the [Follow-ups](follow-ups.md) page.
-- **Dose Reports**, **Shielding** and **Contacts** list the site's records.
-- **Attached Reports** lists the reports attached to the units (attach them on the unit's Reports tab in the Equipment Manager).
-- **Documents** lists the documents of the whole site: certificates, summaries, shielding reports and letters (see below).
+- **Shielding**, **Dosimetry** (the site's dose reports) and **Contacts** list the site's records.
+- **Documents** on a site lists the documents of the whole site (certificates, summaries, shielding reports and letters,
+  see below) and then the reports attached to its units; the **Unit** column says which. On a unit, **Documents** lists
+  the reports attached to it (attach them on the unit's Reports tab in the Equipment Manager).
 - **Reference Model** shows the unit's reference model, its core fields and the other units that use it.
 
 Select a row to open its details beside the list. The list gets narrower, so every column stays in view. The details

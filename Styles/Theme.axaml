@@ -518,6 +518,10 @@
     <x:Double x:Key="InspectorWidth">320</x:Double>
     <!-- The Site Workspace's "Sites and units" sidebar: wide enough for "Make Model" names and a unit's room and ID line -->
     <x:Double x:Key="WorkspaceSidebarWidth">380</x:Double>
+    <!-- The same sidebar folded to a rail of site initials (Ctrl+B, SWS-09): the rail, a site's square button, its status dot -->
+    <x:Double x:Key="WorkspaceRailWidth">56</x:Double>
+    <x:Double x:Key="RailSiteSize">36</x:Double>
+    <x:Double x:Key="RailDotSize">8</x:Double>
     <!-- One column of the expanded Unit details sheet (three fit in DialogWidthEditorWide) -->
     <x:Double x:Key="SpecColumnWidth">480</x:Double>
     <!-- The tallest a card's own scrolling body grows on an Overview before it scrolls inside itself (Unit details) -->

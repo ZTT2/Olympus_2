@@ -61,7 +61,14 @@ public sealed class KeyMapTests
         Assert.Equal("Ctrl+B", KeyMap.ToggleSitesTree.KeyText);
         Assert.Equal("Ctrl+Shift+W", KeyMap.OpenSiteWorkspace.KeyText);
         Assert.Equal(KeyScope.App, KeyMap.OpenSiteWorkspace.Scope);
-        foreach (var reserved in new[] { KeyMap.StartVisit, KeyMap.StartTest, KeyMap.ToggleSitesTree, KeyMap.OpenSiteWorkspace, KeyMap.Publish, KeyMap.Tabs })
+        // The hub's own keys are listed since the Site Workspace binds them (SWS, wave 2).
+        foreach (var hub in new[] { KeyMap.StartVisit, KeyMap.StartTest, KeyMap.ToggleSitesTree })
+        {
+            Assert.Null(hub.ReservedFor);
+            Assert.Contains(hub, KeyboardShortcuts.All);
+        }
+
+        foreach (var reserved in new[] { KeyMap.OpenSiteWorkspace, KeyMap.Publish, KeyMap.Tabs })
         {
             Assert.NotNull(reserved.ReservedFor);
             Assert.Contains(reserved, KeyboardShortcuts.Map);

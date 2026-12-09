@@ -34,6 +34,7 @@ public partial class SiteWorkspaceView : UserControl
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (!e.Handled && HubKey(e)) return;
         if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
         if (!IsEffectivelyVisible || DataContext is not SiteWorkspaceViewModel { HasDetail: true } page) return;
         var source = e.Source as Visual;
@@ -42,5 +43,23 @@ public partial class SiteWorkspaceView : UserControl
         if (DialogLayer.IsDialogActive(source)) return;
         page.CloseDetailCommand.Execute(null);
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// The hub's keys (KeyMap, Site Workspace area): Ctrl+B folds the tree, Ctrl+T starts a test on a unit, Ctrl+Shift+V starts a
+    /// visit on a site. Not while a dialog is open.
+    /// </summary>
+    private bool HubKey(KeyEventArgs e)
+    {
+        if (!IsEffectivelyVisible || DataContext is not SiteWorkspaceViewModel page) return false;
+        if (DialogLayer.IsDialogActive(e.Source as Visual)) return false;
+        var command = KeyMap.ToggleSitesTree.Matches(e.Key, e.KeyModifiers) ? page.ToggleSitesTreeCommand
+            : KeyMap.StartTest.Matches(e.Key, e.KeyModifiers) && page.IsUnitRecord ? page.StartTestCommand
+            : KeyMap.StartVisit.Matches(e.Key, e.KeyModifiers) && page is { HasRecord: true, IsUnitRecord: false } ? page.StartVisitCommand
+            : null;
+        if (command is null) return false;
+        command.Execute(null);
+        e.Handled = true;
+        return true;
     }
 }

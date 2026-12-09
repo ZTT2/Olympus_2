@@ -106,7 +106,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     /// <summary>The filter hides every site and unit.</summary>
     public bool NoNodesMatch => _tree is { Sites.Count: > 0 } && Nodes.Count == 0;
 
-    partial void OnFilterTextChanged(string value) => RebuildTree();
+    partial void OnFilterTextChanged(string value) => FilterLater();
 
     partial void OnModalityFilterChanged(string value)
     {
@@ -258,7 +258,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
         OnPropertyChanged(nameof(NoNodesMatch));
         OnPropertyChanged(nameof(IsFiltering));
-        if (SelectedNode is { } selected && (_record is null || (_record.Site.SiteID, _record.Unit?.id) != selected.Key)) LoadRecord(selected.Key);
+        RebuildRail();
+        if (SelectedNode is { } selected && (_record is null || (_record.Site.SiteID, _record.Unit?.id) != selected.Key)) LoadRecord(selected.Key, reuseTree: true);
     }
 
     private int OpenFollowUps(DueItem due) =>
@@ -348,7 +349,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     {
         // A group line is not a record: choosing it with the keyboard leaves the record on screen as it is.
         if (_rebuildingTree || value is null || value.IsGroup) return;
-        LoadRecord(value.Key);
+        LoadRecordLater(value.Key);
     }
 
     /// <summary>The selected tree line's record key; null for none or for a modality group line (which shares its site's key).</summary>
@@ -378,10 +379,15 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     [ObservableProperty] private WorkspaceAction? _secondaryAction;
     [ObservableProperty] private IReadOnlyList<WorkspaceAction> _moreActions = Array.Empty<WorkspaceAction>();
 
-    private void LoadRecord((int Site, int? Unit) key)
+    /// <summary>
+    /// Reads a record. <paramref name="reuseTree"/>: the tree's read of the sites and units serves it too (moving through the
+    /// tree, P4); a reload after a save reads them again.
+    /// </summary>
+    private void LoadRecord((int Site, int? Unit) key, bool reuseTree = false)
     {
         Remember(key);
-        _ = RecordLoading.Run("the site's records", () => (Record: SiteWorkspaceData.ReadRecord(key.Site, key.Unit, DateTime.Today), Pending: _pendingSync.Load()), read =>
+        var shared = reuseTree ? _tree?.Data : null;
+        _ = RecordLoading.Run("the site's records", () => (Record: SiteWorkspaceData.ReadRecord(key.Site, key.Unit, DateTime.Today, shared), Pending: _pendingSync.Load()), read =>
         {
             var record = read.Record;
             // A newer selection wins over a slow read.
@@ -436,6 +442,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
         HeaderBadges = BuildHeaderBadges(record);
         BuildActions(record);
+        if (!sameRecord) RebuildRail();
 
         var tabs = BuildTabs(record);
         if (!sameRecord) ResetUnitModalityFilter();
@@ -444,7 +451,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         {
             Tabs.ReplaceAll(tabs);
             var wanted = _pending?.Tab ?? (sameRecord ? previousTab : null) ?? WorkspaceTabKind.Overview;
-            SelectedTab = tabs.FirstOrDefault(t => t.Kind == wanted) ?? tabs[0];
+            SelectedTab = TabFor(tabs, wanted) ?? tabs[0];
         }
         finally
         {
@@ -507,7 +514,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             // A retired unit is not tested (its history stays): its main action puts it back in service.
             PrimaryAction = unit.IsRetired
                 ? WorkspaceAction.Of("Return to Service", () => UnitLifecycleFlow.ReturnToService(Dialog, unit, Try, ReloadRecord), primary: true)
-                : WorkspaceAction.Of("Start Test", () => OpenElsewhere?.Invoke(DashboardDestination.NewTest(unit.SiteID, unit.id)), primary: true);
+                : WorkspaceAction.Of("Start Test", StartTest, primary: true);
+            PrimaryTip = unit.IsRetired ? "Put this unit back in service" : KeyMap.Tip("Start a new test of this unit", KeyMap.StartTest);
             SecondaryAction = null;
             var actions = new List<WorkspaceAction>
             {
@@ -521,8 +529,10 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             return;
         }
 
-        PrimaryAction = WorkspaceAction.Of("Add Unit…", () => OpenUnitEditor(site, null), primary: true);
-        SecondaryAction = WorkspaceAction.Of("Start Survey", () => OpenElsewhere?.Invoke(DashboardDestination.Survey(site.SiteID)));
+        // A site's one primary is Start Visit (Ctrl+Shift+V, the hub standard); Add Unit is its secondary.
+        PrimaryAction = WorkspaceAction.Of("Start Visit", StartVisit, primary: true);
+        PrimaryTip = KeyMap.Tip("Test the site's due units one after another on one screen, then sign them all", KeyMap.StartVisit);
+        SecondaryAction = WorkspaceAction.Of("Add Unit…", () => OpenUnitEditor(site, null));
         var siteActions = new List<WorkspaceAction>
         {
             WorkspaceAction.Of("Edit Site…", () => OpenSiteEditor(site)),
@@ -643,5 +653,5 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
             .Show();
     }
 
-    internal static string UnitKey(Units unit) => "u" + unit.id;
+    internal static string UnitKey(Units unit) => SiteWorkspaceRequest.UnitKey(unit.id);
 }

@@ -22,7 +22,10 @@ public enum WorkspaceTabKind
     Reports,
     Documents,
     Contacts,
-    ReferenceModel
+    ReferenceModel,
+
+    /// <summary>A site's past visits: its completed tests by day (SWS-04).</summary>
+    Visits
 }
 
 /// <summary>A status chip (StatusBadge kind and text), optionally a button that opens a tab or a row.</summary>

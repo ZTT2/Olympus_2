@@ -37,13 +37,34 @@ public sealed partial class SiteWorkspaceViewModel
     /// <summary>Shows a tab of the current record and, optionally, selects one of its rows.</summary>
     internal void GoTo(WorkspaceTabKind kind, string? row = null)
     {
-        if (Tabs.FirstOrDefault(t => t.Kind == kind) is not { } tab) return;
+        if (TabFor(Tabs, kind) is not { } tab) return;
         _switchingRecord = true;
         try { SelectedTab = tab; }
         finally { _switchingRecord = false; }
         ShowTab(row);
     }
 
+    /// <summary>
+    /// The tab of <paramref name="kind"/>: a site's Documents also holds its units' attached reports, and a unit's attached
+    /// reports are its Documents, so either kind finds that one tab (SWS-06).
+    /// </summary>
+    internal static WorkspaceTab? TabFor(IEnumerable<WorkspaceTab> tabs, WorkspaceTabKind kind)
+    {
+        var list = tabs as IReadOnlyList<WorkspaceTab> ?? tabs.ToList();
+        return list.FirstOrDefault(t => t.Kind == kind) ?? kind switch
+        {
+            WorkspaceTabKind.Reports => list.FirstOrDefault(t => t.Kind == WorkspaceTabKind.Documents),
+            WorkspaceTabKind.Documents => list.FirstOrDefault(t => t.Kind == WorkspaceTabKind.Reports),
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// The record's tabs, one row in a fixed order (SWS-06, the hub standard). A site: Overview, Units, Visits, Tests,
+    /// Follow-ups, Shielding, Dosimetry, Documents (its documents and its units' attached reports), Contacts. A unit: Overview,
+    /// Tests, Follow-ups, Documents (its attached reports), Reference Model. QC and the Equipment Manager's other unit tabs
+    /// come with SWS-02 and the QC page's wave (docs/design/uiux-unification/handoffs.md).
+    /// </summary>
     private IReadOnlyList<WorkspaceTab> BuildTabs(WorkspaceRecordData r)
     {
         var open = r.OpenFollowUps.Count();
@@ -53,19 +74,19 @@ public sealed partial class SiteWorkspaceViewModel
                 new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
                 new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
                 new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
-                new WorkspaceTab(WorkspaceTabKind.Reports, "Attached Reports", r.Reports.Count),
+                new WorkspaceTab(WorkspaceTabKind.Reports, "Documents", r.Reports.Count),
                 new WorkspaceTab(WorkspaceTabKind.ReferenceModel, "Reference Model")
             };
         return new[]
         {
             new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
             new WorkspaceTab(WorkspaceTabKind.Units, "Units", r.Units.Count),
+            new WorkspaceTab(WorkspaceTabKind.Visits, "Visits", Visits(r).Count),
             new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
             new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
-            new WorkspaceTab(WorkspaceTabKind.DoseReports, "Dose Reports", r.DoseReports.Count),
             new WorkspaceTab(WorkspaceTabKind.Shielding, "Shielding", r.Shielding.Count),
-            new WorkspaceTab(WorkspaceTabKind.Reports, "Attached Reports", r.Reports.Count),
-            new WorkspaceTab(WorkspaceTabKind.Documents, "Documents", r.Documents.Count),
+            new WorkspaceTab(WorkspaceTabKind.DoseReports, "Dosimetry", r.DoseReports.Count),
+            new WorkspaceTab(WorkspaceTabKind.Documents, "Documents", r.Documents.Count + r.Reports.Count),
             new WorkspaceTab(WorkspaceTabKind.Contacts, "Contacts", r.Contacts.Count)
         };
     }
@@ -300,17 +321,34 @@ public sealed partial class SiteWorkspaceViewModel
                 break;
 
             case WorkspaceTabKind.Documents:
-                SetList("Documents", r.Documents.Count.Plural("document"),
-                    new[] { new WorkspaceColumn("Document"), new WorkspaceColumn("Type", 170), new WorkspaceColumn("Date", 136), new WorkspaceColumn("Expires", 150) },
+                // One list of the site's files (SWS-06): its own documents, then its units' attached reports with their unit.
+                SetList("Documents", $"{r.Documents.Count.Plural("site document")} · {r.Reports.Count.Plural("unit report")}",
+                    new[]
+                    {
+                        new WorkspaceColumn("Document"), new WorkspaceColumn("Unit", 170), new WorkspaceColumn("Type", 150),
+                        new WorkspaceColumn("Date", 120), new WorkspaceColumn("Expires", 150)
+                    },
                     r.Documents.Select(d => new WorkspaceRow(DocumentKey(d), d.Title ?? "Document", $"{d.FileType}{(string.IsNullOrWhiteSpace(d.AddedBy) ? "" : " · added by " + d.AddedBy)}", new[]
                     {
+                        new WorkspaceCell("Site"),
                         new WorkspaceCell(d.DocumentType),
                         new WorkspaceCell((d.DocumentDate ?? d.AddedDate)?.ToIsoDay() ?? "—"),
                         ExpiryCell(d, DateTime.Today)
-                    })),
-                    key => DocumentDetail(r, key), "No documents", "Add the site's certificates, summaries and letters.",
-                    "Documents of the whole site. Reports of one unit are on Attached Reports.",
+                    })).Concat(r.Reports.Select(x => new WorkspaceRow(ReportKey(x), x.Report.Title ?? "Report", x.Report.FileType ?? string.Empty, new[]
+                    {
+                        new WorkspaceCell(Units.MakeModelLabel(x.Unit)),
+                        new WorkspaceCell(x.Report.ReportType),
+                        new WorkspaceCell((x.Report.ReportDate ?? x.Report.AddedDate)?.ToIsoDay() ?? "—"),
+                        new WorkspaceCell("—")
+                    }))),
+                    key => DocumentDetail(r, key) ?? ReportDetail(r, key), "No documents",
+                    "Add the site's certificates, summaries and letters. Reports attached to a unit appear here too.",
+                    "The site's documents, then the reports attached to its units (attach those on the unit's Reports tab in the Equipment Manager).",
                     WorkspaceAction.Of("Add Document…", () => OpenDocumentEditor(r.Site, null), primary: true));
+                break;
+
+            case WorkspaceTabKind.Visits:
+                BuildVisitsList(r);
                 break;
 
             case WorkspaceTabKind.Contacts:
@@ -326,12 +364,13 @@ public sealed partial class SiteWorkspaceViewModel
 
     // ------------------------------------------------------------------ row helpers
 
-    internal static string SessionKey(WorkspaceSession s) => "s" + s.Session.Id;
-    internal static string IssueKey(TestIssue i) => "f" + i.Id;
-    internal static string DoseKey(DoseReport d) => "d" + d.Id;
-    internal static string DesignKey(WorkspaceDesign d) => "sh" + d.Design.DesignID;
-    internal static string ReportKey(WorkspaceReport r) => "r" + r.Report.Id;
-    internal static string DocumentKey(SiteDocument d) => "doc" + d.Id;
+    // The row keys come from the hand-off request (Services/SiteWorkspaceNavigator.cs), so a hand-off always finds its row.
+    internal static string SessionKey(WorkspaceSession s) => Services.SiteWorkspaceRequest.SessionKey(s.Session.Id);
+    internal static string IssueKey(TestIssue i) => Services.SiteWorkspaceRequest.IssueKey(i.Id);
+    internal static string DoseKey(DoseReport d) => Services.SiteWorkspaceRequest.DoseKey(d.Id);
+    internal static string DesignKey(WorkspaceDesign d) => Services.SiteWorkspaceRequest.DesignKey(d.Design.DesignID);
+    internal static string ReportKey(WorkspaceReport r) => Services.SiteWorkspaceRequest.ReportKey(r.Report.Id);
+    internal static string DocumentKey(SiteDocument d) => Services.SiteWorkspaceRequest.DocumentKey(d.Id);
 
     /// <summary>
     /// A document's Expires cell: a Fail chip "Expired", a Warning chip "Expires in n days" within

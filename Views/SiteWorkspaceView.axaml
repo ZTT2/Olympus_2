@@ -230,21 +230,54 @@
 
         <Grid Grid.Row="1" Classes="ScreenBody Sections" ColumnDefinitions="Auto,*" IsVisible="{Binding IsWorkspaceOpen}">
             <!-- ================= Sites and units ================= -->
-            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceSidebarWidth}" IsVisible="{Binding !HasDetail}"
+            <!-- Collapsed (Ctrl+B): a narrow rail of site initials with a status dot; a site's button opens it -->
+            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceRailWidth}" IsVisible="{Binding IsTreeCollapsed}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Top" Classes="Ghost IconButton" HorizontalAlignment="Center" Margin="{DynamicResource StackGapSm}"
+                            Command="{Binding ToggleSitesTreeCommand}" ToolTip.Tip="{controls:KeyTip 'Show the sites and units', ToggleSitesTree}"
+                            AutomationProperties.Name="Show the sites and units">
+                        <LucideIcon Kind="PanelLeftOpen" />
+                    </Button>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding RailSites}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WorkspaceRailSite">
+                                    <Button Classes="Ghost RailSite" Classes.Selected="{Binding IsSelected}" HorizontalAlignment="Center"
+                                            Command="{Binding Open}" ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{Binding Name}">
+                                        <Panel>
+                                            <TextBlock Classes="ItemTitle" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Initials}" />
+                                            <Ellipse Classes="RailDot" Classes.Bad="{Binding IsBad}" Classes.Warn="{Binding IsWarn}"
+                                                     HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                        </Panel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+            <!-- The tree never hides itself while a row's details are open (SWS-09); only the user folds it -->
+            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceSidebarWidth}" IsVisible="{Binding !IsTreeCollapsed}"
                     controls:ListShortcuts.ReloadCommand="{Binding ReloadAllCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #TreeFilter}">
                 <Grid RowDefinitions="Auto,Auto,*">
-                    <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Sites and units" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding TreeSummary}"
+                            <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding TreeSummary}"
                                        TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TreeSummary}" />
                             <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="All sites as cards" AutomationProperties.Name="All sites"
                                     Command="{Binding ShowSitePickerCommand}">
                                 <LucideIcon Kind="LayoutGrid" />
                             </Button>
-                            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding ReloadAllCommand}">
+                            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" AutomationProperties.Name="Reload"
+                                    Command="{Binding ReloadAllCommand}">
                                 <LucideIcon Kind="RefreshCw" />
+                            </Button>
+                            <Button Grid.Column="4" Classes="Ghost IconButton" Command="{Binding ToggleSitesTreeCommand}"
+                                    ToolTip.Tip="{controls:KeyTip 'Fold the sites and units to a rail', ToggleSitesTree}"
+                                    AutomationProperties.Name="Fold the sites and units">
+                                <LucideIcon Kind="PanelLeftClose" />
                             </Button>
                         </Grid>
                     </Border>
@@ -375,17 +408,19 @@
 
             <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding HasRecord}">
 
+                <!-- The return chip of a hand-off (S9): back to the page that opened this record, with its filters -->
+                <Button Grid.Row="0" Classes="Ghost" HorizontalAlignment="Left" IsVisible="{Binding HasReturn}"
+                        Command="{Binding GoBackCommand}" ToolTip.Tip="Go back to the page you came from, as you left it"
+                        AutomationProperties.Name="{Binding ReturnText}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ArrowLeft" />
+                        <TextBlock Text="{Binding ReturnText}" />
+                    </StackPanel>
+                </Button>
+
                 <!-- Header: crumb (a unit's site), kind, title and facts, state chips; the record's actions on the right -->
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                        <!-- While a details pane is open the tree steps aside so the list keeps its columns; this brings it back -->
-                        <Button Classes="Ghost" HorizontalAlignment="Left" IsVisible="{Binding HasDetail}" Command="{Binding CloseDetailCommand}"
-                                ToolTip.Tip="Close the details and show the sites and units again">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="ChevronLeft" />
-                                <TextBlock Text="Sites and Units" />
-                            </StackPanel>
-                        </Button>
                         <!-- A unit's site, then its kind; the site name trims so it never runs under the actions -->
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left"
                               IsVisible="{Binding IsUnitRecord}">
@@ -408,11 +443,8 @@
                         </ItemsControl>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
-                        <Button Classes="Outline" IsVisible="{Binding SecondaryAction, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                ToolTip.Tip="Test the site's due units one after another on one screen, then sign them all"
-                                Content="{Binding SecondaryAction.Label, FallbackValue=''}" Command="{Binding SecondaryAction.Command}" />
-                        <Button Classes="Primary" Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}" />
-                        <Button Classes="Outline IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
+                        <!-- Fixed order (S1): the ⋯ menu, the secondary, then the one primary with its key -->
+                        <Button Classes="Secondary IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
                             <LucideIcon Kind="Ellipsis" />
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding MoreActions}">
@@ -425,21 +457,28 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
+                        <Button Classes="Secondary" IsVisible="{Binding SecondaryAction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Content="{Binding SecondaryAction.Label, FallbackValue=''}" Command="{Binding SecondaryAction.Command}" />
+                        <Button Classes="Primary" Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}"
+                                ToolTip.Tip="{Binding PrimaryTip}" />
                     </StackPanel>
                 </Grid>
 
-                <TabControl Grid.Row="2" Classes="SubTabs" Background="Transparent" HorizontalAlignment="Stretch" Margin="{DynamicResource StackGapSm}" VerticalAlignment="Top"
+                <!-- One row of tabs in a fixed order (SWS-06, S6); a narrow window scrolls the row sideways instead of wrapping it -->
+                <ScrollViewer Grid.Row="2" Margin="{DynamicResource StackGapSm}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <TabControl Classes="Tabs" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top"
                             ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
                             AutomationProperties.Name="Record sections">
                     <TabControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                     </TabControl.ItemsPanel>
                     <TabControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:WorkspaceTab">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                                <TextBlock Classes="Hint" VerticalAlignment="Center" IsVisible="{Binding ShowsPlainCount}" Text="{Binding CountText}" />
-                                <controls:StatusBadge IsVisible="{Binding ShowsWarningCount}" Kind="Warning" Text="{Binding CountText}" />
+                                <Border Classes="TabCount" IsVisible="{Binding ShowsPlainCount}"><TextBlock Text="{Binding CountText}" /></Border>
+                                <!-- Red only for what needs action: open follow-ups -->
+                                <controls:StatusPill IsVisible="{Binding ShowsWarningCount}" Tone="Bad" Text="{Binding CountText}" />
                             </StackPanel>
                         </DataTemplate>
                     </TabControl.ItemTemplate>
@@ -450,6 +489,7 @@
                         </DataTemplate>
                     </TabControl.ContentTemplate>
                 </TabControl>
+                </ScrollViewer>
 
                 <!-- Overview: two columns of cards -->
                 <ScrollViewer Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsOverview}"

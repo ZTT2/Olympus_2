@@ -247,7 +247,7 @@ public partial class HomeViewModel : PageViewModel
                 GoToResourcesCommand.Execute(null);
                 break;
             case ApplicationPageNames.SiteWorkspace when destination is { SiteId: { } siteId, WorkspaceTab: { } tab }:
-                OpenSiteWorkspacePage(page => page.Show(siteId, destination.UnitId, tab, destination.WorkspaceRow));
+                OpenSiteWorkspace(new Services.SiteWorkspaceRequest(siteId, destination.UnitId, tab, destination.WorkspaceRow));
                 break;
             case ApplicationPageNames.SiteWorkspace when destination.SiteId is { } siteId:
                 OpenSiteWorkspace(siteId, destination.UnitId);
@@ -270,10 +270,26 @@ public partial class HomeViewModel : PageViewModel
     /// physicists. Its links to other pages come back here (<see cref="OpenDashboardDestination"/>).
     /// </summary>
     [RelayCommand]
-    private void GoToSiteWorkspace() => OpenSiteWorkspacePage(static _ => { });
+    private void GoToSiteWorkspace() => OpenSiteWorkspacePage(static page => page.SetReturn(null, null));
 
-    /// <summary>Opens the Site Workspace on a site, or a unit of it (<see cref="Services.SiteWorkspaceNavigator"/>, search).</summary>
-    internal void OpenSiteWorkspace(int siteId, int? unitId) => OpenSiteWorkspacePage(page => page.Show(siteId, unitId));
+    /// <summary>Opens the Site Workspace on a site, or a unit of it (search, a Dashboard row).</summary>
+    internal void OpenSiteWorkspace(int siteId, int? unitId) => OpenSiteWorkspace(new Services.SiteWorkspaceRequest(siteId, unitId));
+
+    /// <summary>
+    /// The hub hand-off (<see cref="Services.SiteWorkspaceNavigator"/>, S9): the Site Workspace where the request says, with a return
+    /// chip back to the page it came from (that page's title, or the request's own label). From the workspace itself no chip
+    /// is added and one already shown stays.
+    /// </summary>
+    internal void OpenSiteWorkspace(Services.SiteWorkspaceRequest request)
+    {
+        var from = CurrentView is SiteWorkspaceViewModel or null ? (ApplicationPageNames?)null : CurrentPageName;
+        var label = request.ReturnLabel ?? ViewTitleName;
+        OpenSiteWorkspacePage(page =>
+        {
+            if (from is { } source) page.SetReturn(label, () => GoToPage(source));
+            page.Show(request);
+        });
+    }
 
     private void OpenSiteWorkspacePage(Action<SiteWorkspaceViewModel> opened)
     {

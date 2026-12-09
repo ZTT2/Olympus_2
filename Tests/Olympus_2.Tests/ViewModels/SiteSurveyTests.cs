@@ -387,8 +387,8 @@ public class SiteSurveyTests
                 DashboardDestination? asked = null;
                 var workspace = new SiteWorkspaceViewModel { OpenElsewhere = d => asked = d };
                 workspace.Show(site.SiteID!.Value);
-                Assert.Equal("Start Survey", workspace.SecondaryAction?.Label);
-                workspace.SecondaryAction!.Command.Execute(null);
+                Assert.Equal("Start Visit", workspace.PrimaryAction?.Label);   // Start Visit (Ctrl+Shift+V) opens the survey (SWS-04)
+                workspace.PrimaryAction!.Command.Execute(null);
                 Assert.Equal(DashboardDestination.Survey(site.SiteID), asked);
 
                 // The shell carries it out: the Equipment Manager on the site, with the survey open.

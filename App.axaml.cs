@@ -109,6 +109,8 @@ public partial class App : Application
             TestSessionEditorViewModel.ReportPreviewTimerFactory = () => new Controls.DispatcherDraftTimer();
             // A filter bar's search applies 200 ms after the last keystroke (FND-04; tests leave this null: at once).
             FilterBarState.TimerFactory = () => new Controls.DispatcherDraftTimer();
+            // The Site Workspace's tree filter waits 200 ms after typing and a tree selection 150 ms before reading (SWS-07/08).
+            SiteWorkspaceViewModel.TimerFactory = () => new Controls.DispatcherDraftTimer();
         }
 
         Services.LogService.Info($"OS: {RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})");

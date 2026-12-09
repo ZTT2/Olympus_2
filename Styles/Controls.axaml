@@ -2504,4 +2504,29 @@
     </Style>
     <!-- ===== end FND-04 filter bar ===== -->
 
+    <!-- ===== Site Workspace rail (SWS-09): the Sites and units tree folded to site initials with a status dot ===== -->
+    <Style Selector="Button.RailSite">
+        <Setter Property="Width" Value="{DynamicResource RailSiteSize}" />
+        <Setter Property="Height" Value="{DynamicResource RailSiteSize}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="{DynamicResource StackGapSm}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
+    </Style>
+    <Style Selector="Button.RailSite.Selected">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+    </Style>
+    <Style Selector="Ellipse.RailDot">
+        <Setter Property="Width" Value="{DynamicResource RailDotSize}" />
+        <Setter Property="Height" Value="{DynamicResource RailDotSize}" />
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Ellipse.RailDot.Warn">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Fill" Value="{DynamicResource WarningForegroundColor}" />
+    </Style>
+    <Style Selector="Ellipse.RailDot.Bad">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Fill" Value="{DynamicResource ErrorForegroundColor}" />
+    </Style>
+
 </Styles>

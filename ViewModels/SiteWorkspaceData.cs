@@ -11,7 +11,9 @@ using Olympus_2.Services;
 namespace Olympus_2.ViewModels;
 
 /// <summary>What the "Sites and units" tree needs: every site, every unit's due item and each unit's open follow-ups.</summary>
-public sealed record WorkspaceTreeData(IReadOnlyList<Sites> Sites, IReadOnlyList<DueItem> Due, IReadOnlyDictionary<int, int> OpenFollowUpsByUnit);
+/// <remarks><see cref="Data"/> is the tree's one read of the Sites and Units tables (P4); a record read while moving through the tree reuses it.</remarks>
+public sealed record WorkspaceTreeData(IReadOnlyList<Sites> Sites, IReadOnlyList<DueItem> Due, IReadOnlyDictionary<int, int> OpenFollowUpsByUnit,
+    SitesAndUnits? Data = null);
 
 /// <summary>A completed test session and its pass count (null when nothing in it was judged).</summary>
 public sealed record WorkspaceSession(TestSession Session, Units Unit, SessionResultCount? Count)
@@ -80,17 +82,23 @@ public static class SiteWorkspaceData
 
     public static WorkspaceTreeData ReadTree(DateTime today)
     {
-        var sites = EquipmentManager.GetSites().Where(s => s.SiteID is not null)
+        var data = SitesAndUnits.Read();
+        var sites = data.Sites.Where(s => s.SiteID is not null)
             .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var due = TestSchedule.GetSchedule(EquipmentManager.GetUnits(), sites, today);
+        var due = TestSchedule.GetSchedule(data.Units.ToList(), sites, today);
         var open = TestIssues.Get().GroupBy(i => i.UnitId).ToDictionary(g => g.Key, g => g.Count());
-        return new WorkspaceTreeData(sites, due, open);
+        return new WorkspaceTreeData(sites, due, open, data);
     }
 
-    public static WorkspaceRecordData? ReadRecord(int siteId, int? unitId, DateTime today)
+    /// <summary>
+    /// Reads a site's or unit's record. <paramref name="data"/> is a read of the Sites and Units tables to reuse (the tree's,
+    /// while the user moves through it); null reads them once here (P4: before, they were read four times per record).
+    /// </summary>
+    public static WorkspaceRecordData? ReadRecord(int siteId, int? unitId, DateTime today, SitesAndUnits? data = null)
     {
-        if (EquipmentManager.GetSite(siteId) is not { } site) return null;
-        var siteUnits = EquipmentManager.GetUnits().Where(u => u.SiteID == siteId).ToList();
+        data ??= SitesAndUnits.Read();
+        if (data.Site(siteId) is not { } site) return null;
+        var siteUnits = data.UnitsOf(siteId).ToList();
         var unit = unitId is { } id ? siteUnits.FirstOrDefault(u => u.id == id) : null;
         if (unitId is not null && unit is null) return null;
         var scope = unit is null ? siteUnits : new List<Units> { unit };
@@ -134,10 +142,8 @@ public static class SiteWorkspaceData
         if (unit?.ReferenceModelID is { } modelId)
         {
             model = ReferenceDataManager.GetReferenceModel(modelId);
-            var siteNames = EquipmentManager.GetSites().Where(s => s.SiteID is not null)
-                .ToDictionary(s => s.SiteID!.Value, s => s.Name ?? string.Empty);
-            sameModel = EquipmentManager.GetUnits().Where(u => u.ReferenceModelID == modelId && u.id != unit.id)
-                .Select(u => (u, u.SiteID is { } s && siteNames.TryGetValue(s, out var n) ? n : string.Empty)).ToList();
+            sameModel = data.Units.Where(u => u.ReferenceModelID == modelId && u.id != unit.id)
+                .Select(u => (u, data.SiteName(u.SiteID))).ToList();
         }
 
         // The unit timeline's other sources (the Activity card shows the newest of them): service calls, report deliveries and,

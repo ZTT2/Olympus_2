@@ -20,6 +20,13 @@ public static class SiteWorkspaceViewStore
 
     public static void SaveUnitsFloorPlan(bool floorPlan) => Write("UnitsView", floorPlan ? FloorPlan : List);
 
+    /// <summary>Whether the Sites and units tree is folded to its rail (<c>SiteWorkspace.&lt;user id&gt;.TreeCollapsed</c>, Ctrl+B).</summary>
+    public static bool LoadTreeCollapsed() => Read("Tree") == Rail;
+
+    public static void SaveTreeCollapsed(bool collapsed) => Write("Tree", collapsed ? Rail : "tree");
+
+    private const string Rail = "rail";
+
     private static string? Read(string name)
     {
         if (Key(name) is not { } key) return null;

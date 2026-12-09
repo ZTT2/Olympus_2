@@ -93,11 +93,11 @@ public static class KeyMap
         Reserved(EveryPage, KeyScope.Page, "Page waves (S6 tabs)", "The page's tabs, in order", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6",
             "Ctrl+7", "Ctrl+8", "Ctrl+9");
 
-    // The Site Workspace hub (standards: The Site Workspace hub), built in wave 2.
-    public static readonly KeyboardShortcut StartVisit = Reserved(SiteWorkspace, KeyScope.Page, "Wave 2 (SWS)", "Start Visit (on a site)", "Ctrl+Shift+V");
-    public static readonly KeyboardShortcut StartTest = Reserved(SiteWorkspace, KeyScope.Page, "Wave 2 (SWS)", "Start or Continue Test (on a unit)", "Ctrl+T");
+    // The Site Workspace hub (standards: The Site Workspace hub; SWS items, wave 2).
+    public static readonly KeyboardShortcut StartVisit = K(SiteWorkspace, KeyScope.Page, "Start Visit (on a site)", "Ctrl+Shift+V");
+    public static readonly KeyboardShortcut StartTest = K(SiteWorkspace, KeyScope.Page, "Start or Continue Test (on a unit)", "Ctrl+T");
     public static readonly KeyboardShortcut ToggleSitesTree =
-        Reserved(SiteWorkspace, KeyScope.Page, "Wave 2 (SWS)", "Collapse or expand the Sites and units tree", "Ctrl+B");
+        K(SiteWorkspace, KeyScope.Page, "Fold or unfold the Sites and units tree", "Ctrl+B");
 
     /// <summary>Every named entry of the map, in declaration order.</summary>
     public static IReadOnlyList<KeyboardShortcut> Entries { get; } =
