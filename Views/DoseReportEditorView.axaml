@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:sys="using:System"
              mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="820"
              x:Class="Olympus_2.Views.DoseReportEditorView"
@@ -24,6 +25,20 @@
             <Grid ColumnDefinitions="5*,5*,4*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Patient, exam and units -->
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
+                    <!-- Started in All sites (DOS-01): the site is asked first; choosing it lists its units under Units used -->
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanChooseSite}">
+                        <ComboBox x:Name="SiteBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Site *"
+                                  PlaceholderText="Choose the site the exam was performed at"
+                                  ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding Site}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:Sites">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="ErrorText" Text="{Binding SiteError}"
+                                   IsVisible="{Binding SiteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
                     <TextBlock Classes="GroupLabel" Text="PATIENT" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto"
                           RowSpacing="{DynamicResource SpaceLg}">
@@ -124,6 +139,11 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+                    <!-- DOS-05: its own field, shown in the detail pane and printed on the PDF; stays on this installation -->
+                    <TextBox x:Name="FollowUpPlanBox" shadUi:ControlAssist.Label="Follow-up plan" AcceptsReturn="True" TextWrapping="Wrap"
+                             MinHeight="{DynamicResource NotesMinHeight}"
+                             shadUi:ControlAssist.Hint="For a report above a notification level: what happens next for the patient. Printed on the PDF."
+                             PlaceholderText="Skin check at 2 to 4 weeks, letter to the referrer" Text="{Binding FollowUpPlan}" />
                     <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                              PlaceholderText="Clinical question, assumptions, recommendations" Text="{Binding Notes}" />
                 </StackPanel>
@@ -168,6 +188,23 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- Protocol (DOS-10): the ticked units' CT protocols; the chosen one's reference CTDIvol and a pill -->
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasProtocolBox}">
+                        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Protocol"
+                                  PlaceholderText="Compare the CTDIvol with a clinical protocol"
+                                  ItemsSource="{Binding ProtocolChoices}" SelectedItem="{Binding SelectedProtocol}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:ClinicalProtocol">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasProtocolCheck}">
+                            <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding ProtocolReference}" />
+                            <controls:StatusPill Text="{Binding ProtocolPill}" Tone="{Binding ProtocolTone}"
+                                                 IsVisible="{Binding ProtocolPill, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Result: its own column, so it stays in view beside the worksheet as values are typed -->

@@ -32,25 +32,6 @@ public partial class DosimetryViewModel
 {
     public const string MonitoringLoad = "the dose monitoring studies";
 
-    /// <summary>The View switch's third choice: the Dose Monitoring table instead of the reports, chart and tiles.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsLevelsView), nameof(IsTimelineView), nameof(ShowReports), nameof(ShowMonitoring))]
-    private bool _isMonitoring;
-
-    /// <summary>The Timeline choice of the View switch (true only while Dose Monitoring is not shown).</summary>
-    public bool IsTimelineView
-    {
-        get => IsTimeline && !IsMonitoring;
-        set
-        {
-            if (!value) return;   // the radio group unchecks the others; only the one checked decides
-            IsMonitoring = false;
-            IsTimeline = true;
-        }
-    }
-
-    public bool ShowReports => HasSite && !IsMonitoring;
-    public bool ShowMonitoring => HasSite && IsMonitoring;
-
     public BulkObservableCollection<DoseMonitoringUnitOption> MonitoringUnits { get; } = new();
 
     [ObservableProperty] private DoseMonitoringUnitOption? _monitoringUnit;
@@ -83,12 +64,6 @@ public partial class DosimetryViewModel
     private List<DoseMonitoringStudy> _monitoringStudies = new();
     private bool _monitoringLoaded;
 
-    partial void OnIsMonitoringChanged(bool value)
-    {
-        if (value) LoadMonitoring();
-        OnPropertyChanged(nameof(HasNoMonitoringStudies));
-    }
-
     partial void OnMonitoringUnitChanged(DoseMonitoringUnitOption? value) => ApplyMonitoring();
 
     /// <summary>The site's units as the drop-down's choices (All units first), keeping the unit chosen when it is still there.</summary>
@@ -106,7 +81,7 @@ public partial class DosimetryViewModel
     /// <summary>Reads the site's dose monitoring studies (when the view is shown).</summary>
     private void LoadMonitoring()
     {
-        if (!IsMonitoring || SelectedSite?.SiteID is null)
+        if (!IsMonitoring || !_reportsLoaded)
         {
             Loading.Forget(MonitoringLoad);
             return;
@@ -140,7 +115,7 @@ public partial class DosimetryViewModel
         MonitoringRows.ReplaceAll(DoseMonitoringStats.ByProtocol(studies, ctLevels));
         var above = MonitoringRows.Count(r => r.State == DrlState.Above);
         MonitoringSummary = !_monitoringLoaded ? string.Empty
-            : studies.Count == 0 ? (unitId is null ? "No CT studies imported for this site" : "No CT studies imported for this unit")
+            : studies.Count == 0 ? (unitId is null ? (IsAllSites ? "No CT studies imported yet" : "No CT studies imported for this site") : "No CT studies imported for this unit")
             : $"{studies.Count.Plural("study", "studies")} · {MonitoringRows.Count.Plural("protocol")}" +
               (above > 0 ? $" · {above.Plural("median")} above a DRL" : string.Empty);
         OnPropertyChanged(nameof(HasNoMonitoringStudies));
@@ -148,7 +123,7 @@ public partial class DosimetryViewModel
         ExportMonitoringCsvCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanImportDoseReports => CanEdit && SelectedSite is not null && _reportsLoaded && !IsImporting;
+    private bool CanImportDoseReports => CanEdit && _reportsLoaded && !IsImporting;
 
     /// <summary>Import Dose Reports (RDSR)…: asks for a folder of dose reports and imports them.</summary>
     [RelayCommand(CanExecute = nameof(CanImportDoseReports))]
@@ -160,7 +135,7 @@ public partial class DosimetryViewModel
     }
 
     /// <summary>
-    /// Reads the dose reports in <paramref name="path"/> off the UI thread and stores their studies: each goes to the site's unit
+    /// Reads the dose reports in <paramref name="path"/> off the UI thread and stores their studies: each goes to the scope's unit
     /// whose serial number matches the report's device serial number, else to the unit chosen in the drop-down; a study
     /// already imported is skipped. Shows what was done in <see cref="ImportResult"/>.
     /// </summary>
@@ -205,7 +180,7 @@ public partial class DosimetryViewModel
     private async Task ExportMonitoringCsv(Control? anchor)
     {
         var rows = MonitoringRows.ToList();
-        var name = GlobalConfig.SafeFileName(MonitoringUnit?.Unit is { } u ? UnitLabel(u) : SelectedSite?.Name, "Site");
+        var name = GlobalConfig.SafeFileName(MonitoringUnit?.Unit is { } u ? UnitLabel(u) : ScopeLabel, "Site");
         await TryAsync("Dose Monitoring", async () =>
         {
             var saved = await ExportService.SaveAsync(anchor, "Export dose monitoring", $"{name}_dose_monitoring.csv", ExportService.CsvFile,

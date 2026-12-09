@@ -15,7 +15,7 @@ public partial class DoseReportEditorViewModel
     /// <summary>The inputs whose change is an unsaved change (worksheet values and units are tracked where they change).</summary>
     private static readonly HashSet<string> TrackedInputs =
     [
-        nameof(PatientMrn), nameof(PatientName), nameof(PatientDob), nameof(ExamDate), nameof(Physicist), nameof(Notes),
+        nameof(PatientMrn), nameof(PatientName), nameof(PatientDob), nameof(ExamDate), nameof(Physicist), nameof(Notes), nameof(FollowUpPlan),
         nameof(ExamType), nameof(Method)
     ];
 
@@ -29,7 +29,7 @@ public partial class DoseReportEditorViewModel
     public string EditorTitle => _existing is null ? "New Dose Report" : "Edit Dose Report";
 
     /// <summary>Back with the path: the page and the site the report belongs to.</summary>
-    public string BackText => $"Dosimetry · {Site.Name}";
+    public string BackText => $"Dosimetry · {Site?.Name ?? DosimetryViewModel.AllSites}";
 
     /// <summary>The state pill: New until the report is first saved, then Saved.</summary>
     public string StateText => _existing is null ? "New" : "Saved";

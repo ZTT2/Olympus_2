@@ -154,7 +154,7 @@ public class DoseMonitoringTests
         SyntheticRdsr.Save(SyntheticRdsr.AbdomenPelvis("3.3", deviceSerial: "GE-777", protocol: "Head Routine"), t.File("three.dcm"));
 
         var page = new DosimetryViewModel();
-        Assert.True(page.IsLevelsView);
+        Assert.True(page.IsListView);   // List is the default view (DOS-07)
         page.IsMonitoring = true;
         Assert.False(page.IsLevelsView);
         Assert.False(page.IsTimelineView);

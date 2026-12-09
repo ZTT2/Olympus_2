@@ -13,7 +13,7 @@ public static partial class DoseReports
 {
     /// <summary>
     /// The audited fields of a save, old and new: the site and units by name, the exam facts, physicist, method, results and
-    /// each input as <c>Input &lt;name&gt;</c>; a notes change only as <see cref="NotesChanged"/>. The patient's name, MRN and
+    /// each input as <c>Input &lt;name&gt;</c>; a notes or follow-up plan change only as <see cref="NotesChanged"/>. The patient's name, MRN and
     /// date of birth are left out. Called before the
     /// update, so the stored results are the old ones.
     /// </summary>
@@ -31,6 +31,8 @@ public static partial class DoseReports
             ("Method", before.Method, after.Method.NullIfBlank()),
             // Free text may hold patient details and the audit outlives the report: only the fact of a change is kept.
             ("Notes", null, string.Equals(before.Notes.NullIfBlank(), after.Notes.NullIfBlank(), StringComparison.Ordinal) ? null : NotesChanged),
+            ("FollowUpPlan", null,
+                string.Equals(before.FollowUpPlan.NullIfBlank(), after.FollowUpPlan.NullIfBlank(), StringComparison.Ordinal) ? null : NotesChanged),
             ("Units", UnitLabels(transaction, before.UnitIds), UnitLabels(transaction, after.UnitIds)),
             ("Results", storedResults, resultsJson),
         };

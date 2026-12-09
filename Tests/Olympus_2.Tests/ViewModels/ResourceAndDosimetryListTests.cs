@@ -110,14 +110,40 @@ public class ResourceAndDosimetryListTests
     }
 
     [AvaloniaFact]
-    public void Dosimetry_without_a_site_shows_neither_empty_nor_no_match()
+    public void Dosimetry_opens_on_all_sites_with_each_sites_reports()
+    {
+        using var db = TestDatabase.Create();
+        var (north, _) = db.AddSiteAndUnit("North Clinic", "SN-N1");
+        var (south, _) = db.AddSiteAndUnit("South Clinic", "SN-S1");
+        DoseReports.Save(new DoseReport { SiteId = north.SiteID!.Value, PatientMrn = "N-1" });
+        DoseReports.Save(new DoseReport { SiteId = south.SiteID!.Value, PatientMrn = "S-1" });
+        var page = new DosimetryViewModel();
+
+        Assert.True(page.IsAllSites);
+        Assert.Equal(DosimetryViewModel.AllSites, page.SelectedScope?.Label);
+        Assert.Equal(new[] { "All sites", "North Clinic", "South Clinic" }, page.ScopeOptions.Select(o => o.Label));
+        Assert.Equal(new[] { "North Clinic", "South Clinic" }, page.Items.Select(i => i.SiteName).Order());
+
+        page.SelectedScope = page.ScopeOptions.Single(o => o.Label == "South Clinic");
+        Assert.Equal(south.SiteID, page.SelectedSite?.SiteID);
+        Assert.Equal("S-1", Assert.Single(page.Items).Report.PatientMrn);
+
+        page.Filters.SearchText = "north";   // the search reads the site too
+        Assert.True(page.NoMatches);
+        page.SelectedSite = null;
+        Assert.Equal(DosimetryViewModel.AllSites, page.SelectedScope?.Label);
+        Assert.Equal("N-1", GroupedRows.Items(page.Groups).Single().Report.PatientMrn);
+    }
+
+    [AvaloniaFact]
+    public void Dosimetry_with_no_sites_shows_neither_empty_nor_no_match_before_loading()
     {
         using var db = TestDatabase.Create();
         var page = new DosimetryViewModel();
 
-        Assert.False(page.HasSite);
-        Assert.False(page.HasNoItems);
+        Assert.True(page.IsAllSites);
         Assert.False(page.NoMatches);
+        Assert.False(page.NewCommand.CanExecute(null));   // no site to file a report under
     }
 
     [AvaloniaFact]
@@ -127,46 +153,47 @@ public class ResourceAndDosimetryListTests
         var (site, _) = db.AddSiteAndUnit();
         var page = new DosimetryViewModel();
 
-        Assert.True(page.HasSite);
         Assert.True(page.HasNoItems);
         Assert.False(page.NoMatches);
-        page.FilterText = "zzz";
+        page.Filters.SearchText = "zzz";
         Assert.True(page.HasNoItems);
         Assert.False(page.NoMatches);
-        page.FilterText = string.Empty;
+        page.Filters.SearchText = string.Empty;
 
         DoseReports.Save(new DoseReport { SiteId = site.SiteID!.Value, PatientMrn = "MRN-100" });
         page.RefreshCommand.Execute(null);
         Assert.False(page.HasNoItems);
         Assert.False(page.NoMatches);
-        Assert.False(page.IsFiltering);
+        Assert.False(page.Filters.HasActiveFilters);
 
-        page.FilterText = "zzz-nothing";
-        Assert.True(page.IsFiltering);
+        page.Filters.SearchText = "zzz-nothing";
+        Assert.True(page.Filters.HasActiveFilters);
         Assert.True(page.NoMatches);
         Assert.False(page.HasNoItems);
 
-        page.FilterText = "100";
+        page.Filters.SearchText = "100";
         Assert.False(page.NoMatches);
 
-        page.FilterText = "zzz-nothing";
+        page.Filters.SearchText = "zzz-nothing";
         page.ClearFilterCommand.Execute(null);
-        Assert.False(page.IsFiltering);
+        Assert.False(page.Filters.HasActiveFilters);
         Assert.False(page.NoMatches);
     }
 
     [AvaloniaFact]
-    public void Dosimetry_groups_reports_by_exam_type_in_the_listed_order_with_counts()
+    public void Dosimetry_groups_reports_by_exam_month_newest_first_with_counts()
     {
         using var db = TestDatabase.Create();
         var (site, _) = db.AddSiteAndUnit();
         var siteId = site.SiteID!.Value;
-        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-1", ExamType = DoseReport.Ct });
-        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-2", ExamType = DoseReport.Radiography });
-        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-3", ExamType = DoseReport.Ct });
+        var thisMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-1", ExamType = DoseReport.Ct, ExamDate = thisMonth.AddMonths(-2) });
+        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-2", ExamType = DoseReport.Radiography, ExamDate = thisMonth });
+        DoseReports.Save(new DoseReport { SiteId = siteId, PatientMrn = "MRN-3", ExamType = DoseReport.Ct, ExamDate = thisMonth.AddMonths(-2).AddDays(3) });
         var page = new DosimetryViewModel();
 
-        Assert.Equal(new[] { "Radiography (1)", "CT (2)" }, page.Groups.Select(g => g.Label).ToArray());
+        string Month(DateTime d) => d.ToString("MMMM yyyy", System.Globalization.CultureInfo.CurrentCulture);
+        Assert.Equal(new[] { $"{Month(thisMonth)} (1)", $"{Month(thisMonth.AddMonths(-2))} (2)" }, page.Groups.Select(g => g.Label).ToArray());
         Assert.Equal(page.Items.Count, GroupedRows.Items(page.Groups).Count());
     }
 
@@ -185,7 +212,7 @@ public class ResourceAndDosimetryListTests
         page.RefreshCommand.Execute(null);
         Assert.Equal("MRN-2", page.Selected?.Report.PatientMrn);
 
-        page.FilterText = "MRN-2";
+        page.Filters.SearchText = "MRN-2";
         Assert.Equal("MRN-2", page.Selected?.Report.PatientMrn);
         Assert.Single(GroupedRows.Items(page.Groups));
     }

@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.TestSupport;
@@ -108,15 +109,16 @@ public class ListViewPageTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Dosimetry_keeps_its_site_filter_tile_and_view()
+    public void Dosimetry_keeps_its_scope_and_filter_bar()
     {
         using var db = TestDatabase.Create();
         TestUsers.SignInAsAdmin(db);
         db.AddSiteAndUnit();
         RoundTrip(() => new DosimetryViewModel(), page =>
         {
-            page.ToggleTileCommand.Execute(page.Tiles.Single(t => t.Id == DosimetryViewModel.TileCt));
-            page.FilterText = "MRN";
+            page.Filters.Chip(DosimetryViewModel.ChipExamType)!.Choose(DoseReport.Ct);
+            page.Filters.Chip(DosimetryViewModel.ChipAbove)!.IsActive = true;
+            page.Filters.SearchText = "MRN";
             page.IsTimeline = true;
         }, new ListViewState().With("Site", 999).With("Tile", "no-such-tile").With("View", "Pie"));
     }
