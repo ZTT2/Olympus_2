@@ -46,13 +46,12 @@
                             </StackPanel>
                         </Border>
                         <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding FormatHint}" />
-                        <Button Grid.Column="2" Classes="Outline" Command="{Binding ToggleSourceCommand}"
-                                ToolTip.Tip="Show or hide the text you type, beside the preview">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Code" />
-                                <TextBlock Text="{Binding SourceButtonText}" />
-                            </StackPanel>
-                        </Button>
+                        <!-- Source and Preview as tabs (CBT-06, S6); Side by Side keeps the source beside the preview. -->
+                        <TabControl Grid.Column="2" Classes="Tabs" SelectedIndex="{Binding TextTab}" AutomationProperties.Name="Text view">
+                            <TabItem Header="Preview" ToolTip.Tip="The text as the page will show it" />
+                            <TabItem Header="Source" ToolTip.Tip="The text you type, across the whole width" />
+                            <TabItem Header="Side by Side" ToolTip.Tip="The text you type beside the preview" />
+                        </TabControl>
                     </Grid>
 
                     <Grid x:Name="TextArea" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" MinHeight="320">
@@ -110,7 +109,7 @@
                         </Grid>
 
                         <!-- The preview: in the theme's colours for Markdown, white pages for Typst. -->
-                        <Border x:Name="PreviewPane" Grid.Column="1" Classes="Panel">
+                        <Border x:Name="PreviewPane" Grid.Column="1" Classes="Panel" IsVisible="{Binding IsPreviewOpen}">
                             <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceSm}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                     <TextBlock Classes="GroupLabel" Text="PREVIEW" VerticalAlignment="Center" />
@@ -138,7 +137,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <TextBlock Classes="Hint" IsVisible="{Binding PreviewEmpty}" TextWrapping="Wrap"
-                                                   Text="The text shows here as the page will show it. Choose Edit Source to write it." />
+                                                   Text="The text shows here as the page will show it. Choose Source or Side by Side to write it." />
                                     </Panel>
                                 </ScrollViewer>
                             </Grid>
