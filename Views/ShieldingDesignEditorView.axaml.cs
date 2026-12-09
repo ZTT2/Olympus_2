@@ -1,3 +1,5 @@
+using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -15,8 +17,8 @@ public partial class ShieldingDesignEditorView : UserControl
 
         // Esc anywhere in the editor (a text box, the tool bar, a panel, the canvas) first leaves Insert and the other
         // temporary floorplan tools for Select. Key bindings are seen before the key event and from the focused control
-        // up, so this binding on the page wins over the root's Esc (DialogKeys.CancelCommand). With Select already
-        // active it declines, and Esc runs Cancel (Back To Designs, which asks first when there are unsaved changes).
+        // up, so this binding on the page wins over the editor frame's Esc (Back). With Select already
+        // active it declines, and Esc runs the frame's Back (Cancel, which asks first when there are unsaved changes).
         // An open drop-down keeps Esc for itself.
         EditorPage.KeyBindings.Add(new KeyBinding
         {
@@ -45,6 +47,17 @@ public partial class ShieldingDesignEditorView : UserControl
         e.Handled = true;
         if (DataContext is ShieldingDesignEditorViewModel vm && vm.DrawingImport.ApplyScaleCommand.CanExecute(null))
             vm.DrawingImport.ApplyScaleCommand.Execute(null);
+    }
+
+    /// <summary>A section link of the Details tab (SHD-06): scrolls the form so that section starts at the top.</summary>
+    private void OnSectionLink(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag }) return;
+        Control? target = tag == "Workload"
+            ? new[] { CtSection, OutsideSection, NmSection, RadiographicSection }.FirstOrDefault(c => c.Content is not null)
+            : this.FindControl<Control>(tag + "Section");
+        if (target?.TranslatePoint(default, DetailsBody) is { } top)
+            DetailsScroll.Offset = new Vector(DetailsScroll.Offset.X, top.Y);
     }
 
     private void OnZoomToFit(object? sender, RoutedEventArgs e) => FloorplanEditor.ZoomToFit();

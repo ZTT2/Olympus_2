@@ -131,11 +131,11 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsEditable), nameof(IsReadOnly), nameof(CanSaveDraft), nameof(CanComplete), nameof(CanSign),
         nameof(CanAmend), nameof(Title), nameof(StatusText), nameof(PrimaryStage), nameof(IsSaveDraftPrimary), nameof(IsCompletePrimary),
-        nameof(IsSignPrimary))]
+        nameof(IsSignPrimary), nameof(FrameSaveState))]
     private bool _isAmending;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanSign), nameof(PrimaryStage), nameof(IsSaveDraftPrimary), nameof(IsCompletePrimary),
-        nameof(IsSignPrimary))]
+        nameof(IsSignPrimary), nameof(FrameSaveState))]
     private bool _isDirty;
 
     [ObservableProperty] private string? _amendmentReason;
@@ -279,7 +279,8 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
 
     // ------------------------------------------------------------------ results
 
-    [ObservableProperty] private string? _overallResult;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(FrameStateText), nameof(FrameStateTone))]
+    private string? _overallResult;
     [ObservableProperty] private string? _overallReason;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(OverallBrush))] [NotifyPropertyChangedFor(nameof(OverallForegroundBrush))]
     private FloorplanMarkerState _overallState;
@@ -394,7 +395,7 @@ public partial class ShieldingVerificationEditorViewModel : ViewModelBase
                      nameof(IsSigned), nameof(IsEditable), nameof(IsReadOnly), nameof(CanSaveDraft), nameof(CanComplete), nameof(CanSign),
                      nameof(CanAmend), nameof(CanAddPoint), nameof(CanRemovePoint), nameof(CanEditCheckSource), nameof(Title), nameof(StatusText),
                      nameof(IsNew), nameof(CanAddVoid), nameof(PrimaryStage), nameof(IsSaveDraftPrimary), nameof(IsCompletePrimary),
-                     nameof(IsSignPrimary)
+                     nameof(IsSignPrimary), nameof(FrameSaveState)
                  })
             OnPropertyChanged(name);
         foreach (var barrier in Barriers) barrier.RefreshAccess();

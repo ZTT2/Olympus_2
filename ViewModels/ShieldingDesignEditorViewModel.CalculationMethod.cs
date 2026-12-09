@@ -119,7 +119,7 @@ public partial class ShieldingDesignEditorViewModel
             s.Nuclide = DefaultNuclide;
     }
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsStatusApproved))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsStatusApproved), nameof(FrameStateText), nameof(FrameStateTone))]
     private string? _status;
     [ObservableProperty] private string? _designer;
     [ObservableProperty] private string? _notes;

@@ -13,9 +13,9 @@
              ctl:DialogKeys.CancelCommand="{Binding CloseCommand}">
 
     <!-- Keys: Ctrl+S saves a draft (or the amendment while amending) through DialogKeys.SaveCommand, which first takes a
-         date still being typed. Esc runs Close (DialogKeys.CancelCommand), the same command as the header's X and the
-         footer's Close, so the question about unsaved changes is never skipped. A signed record is made here, so plain
-         Enter never saves, completes or signs: the footer has no PrimaryCommand (DialogKeys would run it on Enter) and
+         date still being typed. Esc runs Close (the frame's Back, the same command as DialogKeys.CancelCommand), so the
+         question about unsaved changes is never skipped. A signed record is made here, so plain
+         Enter never saves, completes or signs: the frame has no PrimaryCommand and
          Save Draft, Complete and Sign are plain buttons, as in Sign Test and the testing dialog. -->
 
     <UserControl.Styles>
@@ -94,39 +94,65 @@
 
     <Grid RowDefinitions="Auto,*">
         <ctl:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
-        <shadUi:Card Grid.Row="1" Width="{DynamicResource DialogWidthEditorWide}" HorizontalAlignment="Center" VerticalAlignment="Center">
-
-            <shadUi:Card.Header>
-                <!-- Title, lead and the one Close (X) button (the same Close command as the footer and Esc); then the unit
-                     and design, the last status message (Draft saved, Completed…), the overall result and the record's status. -->
-                <StackPanel Spacing="{DynamicResource SpaceSm}">
-                    <ctl:DialogHeader Title="{Binding Title}" Lead="{Binding Description}" CloseCommand="{Binding CloseCommand}" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                            <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis">
-                                <Run Text="{Binding UnitDisplay}" />
-                                <Run Text=" · " />
-                                <Run Text="{Binding DesignDisplay}" />
-                            </TextBlock>
-                            <!-- The status message (was the footer's second message slot): the footer keeps one slot, for
-                                 the validation message; this one stays visible beside it. -->
-                            <SelectableTextBlock Name="InfoMessageText" TextWrapping="Wrap"
-                                                 IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                                 Text="{Binding InfoMessage}" />
+        <!-- The shared editor frame (SHD-03, standards S11): Back with the path (Shielding · design), the title with the
+             result pill (SHD-04 words), the record's status or "Unsaved changes" as the save-state line, the validation
+             message, then Amend, Save Draft, Complete and Sign. Exactly one of them is Primary: the next step for the
+             survey (PrimaryStage in the view model): Save Draft until it is first saved, then Complete, then Sign; the
+             others are Secondary. While amending, Save Amendment (under the tabs) is the Primary. The frame has no
+             PrimaryCommand of its own: a signed record is made here and no key may run it. Back and Esc run Close, which
+             asks itself before discarding changes. -->
+        <ctl:EditorFrame Grid.Row="1" Name="Frame" Width="{DynamicResource DialogWidthEditorWide}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         BackText="{Binding FrameBackText}" BackCommand="{Binding CloseCommand}"
+                         Title="{Binding Title}" StateText="{Binding FrameStateText}" StateTone="{Binding FrameStateTone}"
+                         CleanText="{Binding FrameSaveState}" Message="{Binding ValidationMessage}"
+                         SaveCommand="{Binding SaveShortcutCommand}">
+            <ctl:EditorFrame.Secondary>
+                <StackPanel Name="FooterRow" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Secondary" IsVisible="{Binding CanAmend}" Command="{Binding AmendCommand}"
+                            ToolTip.Tip="Change a signed verification: needs a reason and saves a new version">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FilePen" />
+                            <TextBlock Text="Amend" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
-                            <Border Classes="StatusBadge" HorizontalAlignment="Right" Padding="{DynamicResource BadgePaddingLg}"
-                                    Background="{Binding OverallBrush}" BorderBrush="{Binding OverallBrush}">
-                                <TextBlock FontSize="{DynamicResource FontSizeTitle}" Foreground="{Binding OverallForegroundBrush}"
-                                           Text="{Binding OverallResult, TargetNullValue='—'}" />
-                            </Border>
-                            <TextBlock Classes="Secondary" HorizontalAlignment="Right" Text="{Binding StatusText}" />
+                    </Button>
+                    <Button Name="SaveDraftButton" Classes.Primary="{Binding IsSaveDraftPrimary}"
+                            Classes.Secondary="{Binding !IsSaveDraftPrimary}" IsVisible="{Binding CanSaveDraft}"
+                            Command="{Binding SaveDraftCommand}" ToolTip.Tip="Save without completing (Ctrl+S)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Save" />
+                            <TextBlock Text="Save Draft" />
                         </StackPanel>
-                    </Grid>
+                    </Button>
+                    <Button Name="CompleteButton" Classes.Primary="{Binding IsCompletePrimary}"
+                            Classes.Secondary="{Binding !IsCompletePrimary}" IsVisible="{Binding CanComplete}"
+                            Command="{Binding CompleteCommand}" ToolTip.Tip="Save as complete; failed barriers are added to Follow-ups">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="CircleCheck" />
+                            <TextBlock Text="Complete" />
+                        </StackPanel>
+                    </Button>
+                    <Button Name="SignButton" Classes.Primary="{Binding IsSignPrimary}"
+                            Classes.Secondary="{Binding !IsSignPrimary}" IsVisible="{Binding CanSign}"
+                            Command="{Binding SignCommand}" ToolTip.Tip="Sign and lock the completed verification">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Signature" />
+                            <TextBlock Text="Sign" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
-            </shadUi:Card.Header>
+            </ctl:EditorFrame.Secondary>
 
-            <TabControl Margin="{DynamicResource UnitTabInset}" SelectedIndex="{Binding SelectedTabIndex}">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+            <!-- The unit, then the last status message (Draft saved, Completed...) -->
+            <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
+                <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding UnitDisplay}" />
+                <SelectableTextBlock Name="InfoMessageText" TextWrapping="Wrap"
+                                     IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                     Text="{Binding InfoMessage}" />
+            </StackPanel>
+
+            <TabControl Grid.Row="1" Margin="{DynamicResource UnitTabInset}" SelectedIndex="{Binding SelectedTabIndex}">
 
                 <!-- ================================ SETUP ================================ -->
                 <TabItem Header="Setup">
@@ -731,69 +757,25 @@
                     </ScrollViewer>
                 </TabItem>
             </TabControl>
-
-            <shadUi:Card.Footer>
-                <StackPanel Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGap}">
-                    <!-- Amendment reason (signed verifications) -->
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsAmending}">
-                        <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Reason for the amendment *"
-                                 PlaceholderText="What changed and why" Text="{Binding AmendmentReason}" />
-                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" Command="{Binding CancelAmendmentCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="X" />
-                                <TextBlock Text="Cancel Amendment" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="2" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding SaveAmendmentCommand}">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Save" />
-                                <TextBlock Text="Save Amendment" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
-
-                    <!-- Amend, the one message slot (validation) and Close (the DialogFooter's), then Save Draft, Complete
-                         and Sign. Exactly one of them is Primary: the next step for the survey (PrimaryStage in the view
-                         model): Save Draft until it is first saved, then Complete, then Sign; the others are Outline.
-                         While amending, Save Amendment above is the Primary. -->
-                    <Grid Name="FooterRow" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <Button Grid.Column="0" Classes="Outline" IsVisible="{Binding CanAmend}" Command="{Binding AmendCommand}"
-                                ToolTip.Tip="Change a signed verification: needs a reason and saves a new version">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="FilePen" />
-                                <TextBlock Text="Amend" />
-                            </StackPanel>
-                        </Button>
-                        <ctl:DialogFooter Grid.Column="1" Name="Footer" Message="{Binding ValidationMessage}"
-                                          CancelText="Close" CancelCommand="{Binding CloseCommand}" />
-                        <Button Grid.Column="2" Name="SaveDraftButton" Classes.Primary="{Binding IsSaveDraftPrimary}"
-                                Classes.Outline="{Binding !IsSaveDraftPrimary}" IsVisible="{Binding CanSaveDraft}"
-                                Command="{Binding SaveDraftCommand}" ToolTip.Tip="Save without completing (Ctrl+S)">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Save" />
-                                <TextBlock Text="Save Draft" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="3" Name="CompleteButton" Classes.Primary="{Binding IsCompletePrimary}"
-                                Classes.Outline="{Binding !IsCompletePrimary}" IsVisible="{Binding CanComplete}"
-                                Command="{Binding CompleteCommand}" ToolTip.Tip="Save as complete; failed barriers are added to Follow-ups">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="CircleCheck" />
-                                <TextBlock Text="Complete" />
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="4" Name="SignButton" Classes.Primary="{Binding IsSignPrimary}"
-                                Classes.Outline="{Binding !IsSignPrimary}" IsVisible="{Binding CanSign}"
-                                Command="{Binding SignCommand}" ToolTip.Tip="Sign and lock the completed verification">
-                            <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="Signature" />
-                                <TextBlock Text="Sign" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
-                </StackPanel>
-            </shadUi:Card.Footer>
-        </shadUi:Card>
+            <!-- Amendment reason (signed verifications) -->
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsAmending}">
+                <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Reason for the amendment *"
+                         PlaceholderText="What changed and why" Text="{Binding AmendmentReason}" />
+                <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Bottom" Command="{Binding CancelAmendmentCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="X" />
+                        <TextBlock Text="Cancel Amendment" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding SaveAmendmentCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="Save Amendment" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+          </Grid>
+        </ctl:EditorFrame>
 
         <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
     </Grid>

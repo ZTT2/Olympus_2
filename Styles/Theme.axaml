@@ -513,6 +513,8 @@
     <x:Double x:Key="EditorWindowMargin">40</x:Double>
     <!-- Taller tab body for the shielding verification editor (its tables need more room) -->
     <x:Double x:Key="VerificationTabBodyHeight">790</x:Double>
+    <!-- Shielding design editor (SHD-06): the barriers grid scrolls in its own box under sticky column headings -->
+    <x:Double x:Key="BarrierGridMaxHeight">560</x:Double>
     <!-- Right margin that keeps content clear of a vertical scrollbar -->
     <Thickness x:Key="ScrollGutterMargin">0,0,12,0</Thickness>
     <!-- Fixed width of a label column in a detail list -->
