@@ -32,6 +32,15 @@ internal sealed class WindowFill
         _card = card;
     }
 
+    /// <summary>The gap around the card; null: the <c>EditorWindowMargin</c> resource (focus mode sets 0). Call <see cref="Refit"/> after a change.</summary>
+    public double? Margin { get; set; }
+
+    /// <summary>
+    /// Fits the card again (after <see cref="Margin"/> changed), once the layout has run: a fit while the host's stretch still waits
+    /// for layout would stretch it twice.
+    /// </summary>
+    public void Refit() => Dispatcher.UIThread.Post(Fit, DispatcherPriority.Background);
+
     /// <summary>The area the dialog is shown over: the page's dialog host, else the window.</summary>
     private Control? _area;
 
@@ -86,7 +95,7 @@ internal sealed class WindowFill
     private void Fit()
     {
         if (_area is null || _closing) return;
-        var margin = _view.TryFindResource("EditorWindowMargin", out var m) && m is double d ? d : 24;
+        var margin = Margin ?? (_view.TryFindResource("EditorWindowMargin", out var m) && m is double d ? d : 24);
         var size = _area is TopLevel top ? top.ClientSize : _area.Bounds.Size;
         if (size.Width <= 0 || size.Height <= 0) return;
         if (_area is not TopLevel && ContentAreaIn(_area) is { } content &&

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -111,11 +113,31 @@ public partial class HomeView : UserControl
             e.Handled = true;
             return;
         }
+        // F1 opens the user guide of the page, or of the open dialog that has a section (the testing dialog); Ctrl+/ the keyboard shortcuts.
+        if (e.Key == Key.F1 && e.KeyModifiers == KeyModifiers.None)
+        {
+            ViewModel?.ShowUserGuide(DialogsAround(e.Source));
+            e.Handled = true;
+            return;
+        }
+        if (e.Key is Key.OemQuestion or Key.Divide && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+        {
+            ViewModel?.ShowKeyboardShortcuts();
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.K || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0) return;
         SearchBox.Focus();
         SearchBox.SelectAll();
         e.Handled = true;
     }
+
+    /// <summary>The type names of the view models around the focused control, innermost first (where F1 looks for a dialog's guide section).</summary>
+    internal static List<string> DialogsAround(object? source) =>
+        source is Visual visual
+            ? visual.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext?.GetType().Name)
+                .OfType<string>().Distinct().ToList()
+            : [];
 
     private void OnSearchGotFocus(object? sender, FocusChangedEventArgs e) => ViewModel?.RefreshSearchIndex();
 

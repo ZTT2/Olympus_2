@@ -297,7 +297,7 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
-                <!-- Account menu: who is signed in; Settings, Administration, Sign out and Exit Olympus… -->
+                <!-- Account menu: who is signed in; Settings, Administration, User Guide (F1), Keyboard Shortcuts (Ctrl+/), Sign out and Exit Olympus… -->
                 <Button Name="AccountButton"
                         Classes="Ghost SidebarAccountButton"
                         Classes.Collapsed="{Binding !$parent[shadUi:Sidebar].Expanded}"
@@ -331,6 +331,16 @@
                             <MenuItem Name="AdministrationMenuItem" Header="Administration" Command="{Binding GoToAdminCommand}">
                                 <MenuItem.Icon>
                                     <LucideIcon Kind="UserCog" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="User Guide" InputGesture="F1" Command="{Binding OpenUserGuideCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="BookOpen" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Keyboard Shortcuts" Command="{Binding OpenKeyboardShortcutsCommand}" ToolTip.Tip="Ctrl+/">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Keyboard" Size="{DynamicResource IconSizeSm}" />
                                 </MenuItem.Icon>
                             </MenuItem>
                             <Separator />

@@ -215,6 +215,7 @@ public partial class TestSessionEditorViewModel
     {
         _previewPagesReadOnly = true;
         RefreshPageLocks();
+        OnPropertyChanged(nameof(CanUseFocusMode));
     }
     private void PreparePageSave(TestSession session)
     {

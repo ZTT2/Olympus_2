@@ -62,6 +62,10 @@ On the **Details** tab you see the make, model, modality, **Serial no.**, **Mode
    - **Complete** (Ctrl+Enter) saves the test as final. Failed items are added to [Follow-ups](follow-ups.md).
 9. **Export PDF** saves the report; **Close** (Esc) leaves without saving.
 
+On a laptop, switch on **Focus mode** (beside **Report preview**, or press F11): Olympus goes full screen and the testing
+dialog takes the whole screen. Esc or F11 puts the window back as it was (Esc then closes the dialog as usual); closing the
+dialog puts it back too. Olympus remembers focus mode for your account. Press F1 in the testing dialog to open this section.
+
 ### Attach images to a test
 1. In the testing dialog, open the **Images** tab.
 2. Click **Add image series** and choose **Add image series from DICOM files or a ZIP…** or **Add image series from a folder…**. Olympus first saves the test as a draft so the images can be linked.

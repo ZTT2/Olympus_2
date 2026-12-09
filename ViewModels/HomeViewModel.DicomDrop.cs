@@ -38,6 +38,8 @@ public partial class HomeViewModel
         dialog.Register<ImportDicomView, ImportDicomViewModel>();
         dialog.Register<SaveSeriesView, SaveSeriesViewModel>();
         dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
+        dialog.Register<UserGuideView, UserGuideViewModel>();
+        dialog.Register<KeyboardShortcutsView, KeyboardShortcutsViewModel>();
         return dialog;
     }
 

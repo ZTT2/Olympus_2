@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.UserGuideView"
+             x:DataType="vm:UserGuideViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- The user guide of the page on screen (F1), scrolled to the section of an open dialog when it has one. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}"
+                                   CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer x:Name="GuideScroll" Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <controls:CbtTextView x:Name="GuideText" Blocks="{Binding Blocks}" LinkCommand="{Binding OpenLinkCommand}" />
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

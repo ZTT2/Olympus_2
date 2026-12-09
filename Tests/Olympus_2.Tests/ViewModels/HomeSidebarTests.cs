@@ -264,7 +264,7 @@ public class HomeSidebarTests
         Assert.Contains(account.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == main.UsersName);
 
         var menu = Assert.IsType<MenuFlyout>(account.Flyout);
-        Assert.Equal(new[] { "Settings", "Administration", "-", "Sign out", "Exit Olympus…" },
+        Assert.Equal(new[] { "Settings", "Administration", "User Guide", "Keyboard Shortcuts", "-", "Sign out", "Exit Olympus…" },
             menu.Items.Select(i => i switch { MenuItem m => m.Header as string, Separator => "-", _ => null }));
         MenuItem Entry(string header) => menu.Items.OfType<MenuItem>().Single(m => m.Header as string == header);
         Assert.Contains("Destructive", Entry("Exit Olympus…").Classes);

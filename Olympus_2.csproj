@@ -38,6 +38,8 @@
         <EmbeddedResource Include="Themes\*.json" LogicalName="Themes.%(Filename)%(Extension)" />
         <!-- The formula-language guide, shown in the Test Designer and used by the guide-driven tests. -->
         <EmbeddedResource Include="docs\formula-language.md" LogicalName="Docs.formula-language.md" />
+        <!-- The user guide, opened with F1 (Models/Help/UserGuide.cs) -->
+        <EmbeddedResource Include="docs\user-guide\*.md" LogicalName="UserGuide.%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>
