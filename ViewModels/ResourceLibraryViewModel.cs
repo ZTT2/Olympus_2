@@ -178,6 +178,7 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
             tab.Components.CollectionChanged += changed;
             tab.Resources.CollectionChanged += changed;
         }
+        WatchTree();
     }
 
     public IReadOnlyList<LibraryScopeOption> Scopes { get; }

@@ -118,6 +118,28 @@ public class ResourceUnificationTests
         Assert.Equal(1, ct.EntryCount);
     }
 
+    [AvaloniaFact]
+    public void The_Library_tree_is_one_flat_list_of_the_rows_that_show()
+    {
+        using var db = TestDatabase.Create();
+        ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution" });
+        ReferenceDataManager.AddResource(new ResourceItem { Modality = ModalityGroup.CT, SubType = "ACR Manual", Title = "ACR CT QC Manual", Url = "https://acr.org" });
+        var page = new ResourceViewModel();
+        var library = page.Library;
+
+        // Only the first tab is open at first: every tab is a row, and the open tab's headings and entries follow it.
+        Assert.Equal(page.Tabs.Count, library.TreeRows.OfType<LibraryCategory>().Count());
+        Assert.DoesNotContain(library.TreeRows, r => r is LibraryLeaf { Title: "ACR CT QC Manual" });
+
+        var ct = library.Categories.Single(c => c.Name == ModalityGroup.CT);
+        ct.Pick.Execute(null);
+        var rows = library.TreeRows.ToList();
+        var at = rows.IndexOf(ct);
+        Assert.IsType<LibraryGroupHeading>(rows[at + 1]);
+        Assert.Contains(rows.Skip(at), r => r is LibraryLeaf { Title: "ACR CT QC Manual" });
+        Assert.Contains(rows.Skip(at), r => r is LibraryGroupHeading { Label: "Documents" });
+    }
+
     [Fact]
     public void Completeness_reads_as_a_pill_with_a_word()
     {

@@ -137,11 +137,13 @@
                     </StackPanel>
                 </StackPanel>
 
-                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding Library.Categories}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:LibraryCategory">
-                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                <!-- The tree as one flat, virtualised list (RES-05): only the rows in view are built; bars while the page first loads -->
+                <controls:Skeleton Grid.Row="1" Rows="10" Margin="{DynamicResource PanelPadding}" IsActive="{Binding Loading.ShowsSkeleton}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                        <controls:VirtualItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding Library.TreeRows}">
+                            <controls:VirtualItemsControl.DataTemplates>
+                                <!-- A resource tab -->
+                                <DataTemplate DataType="vm:LibraryCategory" x:DataType="vm:LibraryCategory">
                                     <Button Classes="LibraryRow StretchRow" Classes.Current="{Binding IsCurrent}" Command="{Binding Pick}"
                                             ToolTip.Tip="{Binding CountTip}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -151,46 +153,41 @@
                                             <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding Count}" VerticalAlignment="Center" />
                                         </Grid>
                                     </Button>
-                                    <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding IsExpanded}"
-                                                  Margin="{DynamicResource IndentMd}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:LibraryGroup">
-                                                <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}">
-                                                    <TextBlock Classes="SectionLabel" Text="{Binding Label}" />
-                                                    <!-- Entries, and for models the manufacturer and product line nodes above them -->
-                                                    <ItemsControl ItemsSource="{Binding Rows}">
-                                                        <ItemsControl.DataTemplates>
-                                                            <DataTemplate DataType="vm:LibraryBranch" x:DataType="vm:LibraryBranch">
-                                                                <Button Classes="LibraryRow StretchRow" Classes.Depth1="{Binding IsDepth1}"
-                                                                        Command="{Binding Toggle}" ToolTip.Tip="{Binding ToolTip}">
-                                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                                        <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding IsExpanded}" Kind="ChevronRight"
-                                                                                    Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
-                                                                        <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Label}" VerticalAlignment="Center"
-                                                                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                                                        <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding Count}" VerticalAlignment="Center" />
-                                                                    </Grid>
-                                                                </Button>
-                                                            </DataTemplate>
-                                                            <DataTemplate DataType="vm:LibraryLeaf" x:DataType="vm:LibraryLeaf">
-                                                                <Button Classes="LibraryRow StretchRow" Classes.Current="{Binding IsCurrent}"
-                                                                        Classes.Depth1="{Binding IsDepth1}" Classes.Depth2="{Binding IsDepth2}"
-                                                                        Command="{Binding Open}" ToolTip.Tip="{Binding FullName}">
-                                                                    <!-- The row stretches its content (LibraryRow), so the name trims at the rail's edge -->
-                                                                    <TextBlock Classes="Leaf" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                                                </Button>
-                                                            </DataTemplate>
-                                                        </ItemsControl.DataTemplates>
-                                                    </ItemsControl>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                                </DataTemplate>
+                                <!-- A category heading under an open tab -->
+                                <DataTemplate DataType="vm:LibraryGroupHeading" x:DataType="vm:LibraryGroupHeading">
+                                    <TextBlock Classes="SectionLabel" Margin="{DynamicResource IndentMd}" Text="{Binding Label}" />
+                                </DataTemplate>
+                                <!-- A manufacturer or product line node -->
+                                <DataTemplate DataType="vm:LibraryBranch" x:DataType="vm:LibraryBranch">
+                                    <Border Margin="{DynamicResource IndentMd}">
+                                        <Button Classes="LibraryRow StretchRow" Classes.Depth1="{Binding IsDepth1}"
+                                                Command="{Binding Toggle}" ToolTip.Tip="{Binding ToolTip}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding IsExpanded}" Kind="ChevronRight"
+                                                            Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Label}" VerticalAlignment="Center"
+                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding Count}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </Border>
+                                </DataTemplate>
+                                <!-- An entry -->
+                                <DataTemplate DataType="vm:LibraryLeaf" x:DataType="vm:LibraryLeaf">
+                                    <Border Margin="{DynamicResource IndentMd}">
+                                        <Button Classes="LibraryRow StretchRow" Classes.Current="{Binding IsCurrent}"
+                                                Classes.Depth1="{Binding IsDepth1}" Classes.Depth2="{Binding IsDepth2}"
+                                                Command="{Binding Open}" ToolTip.Tip="{Binding FullName}">
+                                            <!-- The row stretches its content (LibraryRow), so the name trims at the rail's edge -->
+                                            <TextBlock Classes="Leaf" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                        </Button>
+                                    </Border>
+                                </DataTemplate>
+                            </controls:VirtualItemsControl.DataTemplates>
+                        </controls:VirtualItemsControl>
+                    </ScrollViewer>
+                </controls:Skeleton>
             </Grid>
         </Border>
 
@@ -209,8 +206,8 @@
                     </Grid>
                 </Border>
                 <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Library.NoResults}">
-                    <ItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding Library.Results}">
-                        <ItemsControl.ItemTemplate>
+                    <controls:VirtualItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding Library.Results}">
+                        <controls:VirtualItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:LibrarySearchResult">
                                 <Button Classes="LibraryRow StretchRow" Command="{Binding Open}">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -227,8 +224,8 @@
                                     </Grid>
                                 </Button>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        </controls:VirtualItemsControl.ItemTemplate>
+                    </controls:VirtualItemsControl>
                 </ScrollViewer>
                 <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding Library.NoResults}">
                     <LucideIcon Kind="Search" />
