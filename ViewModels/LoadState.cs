@@ -62,7 +62,20 @@ public sealed partial class LoadState : ObservableObject
         ArgumentNullException.ThrowIfNull(what);
         ArgumentNullException.ThrowIfNull(read);
         ArgumentNullException.ThrowIfNull(apply);
-        return RunAsync(what, read, apply);
+        return RunAsync(what, read, apply, Loader.Read, Run);
+    }
+
+    /// <summary>
+    /// <see cref="Run{T}"/> with the read on the thread pool (<see cref="Loader.Heavy{T}"/>; inline in the test run) and
+    /// <paramref name="apply"/> back on the calling thread: for a read that should not hold the UI thread, such as a tab's
+    /// content read the first time the tab opens (<see cref="LazyTab{T}"/>). The read must not touch view-model state.
+    /// </summary>
+    public Task RunHeavy<T>(string what, Func<T> read, Action<T> apply)
+    {
+        ArgumentNullException.ThrowIfNull(what);
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(apply);
+        return RunAsync(what, read, apply, Loader.Heavy, RunHeavy);
     }
 
     /// <summary>
@@ -76,7 +89,8 @@ public sealed partial class LoadState : ObservableObject
         Succeed(what);
     }
 
-    private async Task RunAsync<T>(string what, Func<T> read, Action<T> apply)
+    private async Task RunAsync<T>(string what, Func<T> read, Action<T> apply, Func<Func<T>, Task<T>> reader,
+        Func<string, Func<T>, Action<T>, Task> rerun)
     {
         var version = _versions.TryGetValue(what, out var last) ? last + 1 : 1;
         _versions[what] = version;
@@ -88,11 +102,11 @@ public sealed partial class LoadState : ObservableObject
             try
             {
                 // Awaiting on the calling thread's context brings the result back to it (the UI thread) before apply.
-                value = await Loader.Read(read);
+                value = await reader(read);
             }
             catch (Exception e)
             {
-                if (IsCurrent(what, version)) Fail(what, e, () => Run(what, read, apply));
+                if (IsCurrent(what, version)) Fail(what, e, () => rerun(what, read, apply));
                 return;
             }
 
@@ -104,7 +118,7 @@ public sealed partial class LoadState : ObservableObject
             }
             catch (Exception e)
             {
-                Fail(what, e, () => Run(what, read, apply));
+                Fail(what, e, () => rerun(what, read, apply));
             }
         }
         finally

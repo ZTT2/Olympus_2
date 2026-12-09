@@ -52,7 +52,7 @@ public sealed partial class DoseStatTile : ObservableObject
 /// four stat tiles that filter it, and a chart (View switch: Levels · Timeline) that draws each report against the
 /// practice's dose notification levels (the notification-levels decision). The detail pane is shown only while a report is selected (the detail-pane rule).
 /// </summary>
-public partial class DosimetryViewModel : PageViewModel
+public partial class DosimetryViewModel : PageViewModel, IKeptPage
 {
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
@@ -100,15 +100,31 @@ public partial class DosimetryViewModel : PageViewModel
             OnPropertyChanged(nameof(NoMatches));
         };
 
+        LoadSites();
+    }
+
+    /// <summary>
+    /// Kept between visits (page lifetime): on return the sites and the chosen site's reports are read again, keeping the
+    /// site, filter box, tile filter, view and selected report (a site deleted meanwhile falls back to the first).
+    /// </summary>
+    public void RefreshOnReturn() => LoadSites();
+
+    private void LoadSites() =>
         _ = Loading.Run("the sites",
             () => EquipmentManager.GetSites().OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
             sites =>
             {
+                // The same sites (a kept page's return): the list and the chosen site stay, so the site picker never resets
+                // the selection (CODEBASE §14.3, ReplaceAll), and only the reports are read again.
+                if (SelectedSite is not null && Sites.Select(s => (s.SiteID, s.Name)).SequenceEqual(sites.Select(s => (s.SiteID, s.Name))))
+                {
+                    Refresh();
+                    return;
+                }
                 var keep = SelectedSite?.SiteID;   // read here, not captured: Retry runs this again later
                 Sites.ReplaceAll(sites);
                 SelectedSite = Sites.FirstOrDefault(s => s.SiteID == keep) ?? Sites.FirstOrDefault();
             });
-    }
 
     public BulkObservableCollection<Sites> Sites { get; } = new();
     public BulkObservableCollection<DoseReportDisplay> Items { get; } = new();
@@ -139,9 +155,10 @@ public partial class DosimetryViewModel : PageViewModel
     /// <summary>The filter box holds text.</summary>
     public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText);
 
-    partial void OnSelectedSiteChanged(Sites? value)
+    partial void OnSelectedSiteChanged(Sites? oldValue, Sites? newValue)
     {
-        SetTile(null);
+        // Another site starts unfiltered; the same site read again (a kept page's return, Retry) keeps the tile filter.
+        if (oldValue?.SiteID != newValue?.SiteID) SetTile(null);
         Refresh();
     }
 
