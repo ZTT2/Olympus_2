@@ -96,17 +96,12 @@ public sealed partial class SiteWorkspaceViewModel
             actions);
     }
 
-    /// <summary>Open Test (the session in Equipment Manager's Testing tab) and View Report (the client-copy PDF in the document viewer), on a Tests row and in its details pane.</summary>
+    /// <summary>Open Test (the testing screen in the hub's record area, SWS-03) and View Report (the client-copy PDF in the document viewer), on a Tests row and in its details pane.</summary>
     private WorkspaceAction[] SessionActions(WorkspaceRecordData r, WorkspaceSession s, bool primary = false) => new[]
     {
         WorkspaceAction.Of("Open Test", () => OpenTest(s), primary),
         WorkspaceAction.Of("View Report", () => _ = ViewReport(r.Site, s))
     };
-
-    private void OpenTest(WorkspaceSession s)
-    {
-        if (s.Session.Id is { } sessionId) OpenElsewhere?.Invoke(DashboardDestination.ExistingTest(s.Unit.SiteID, s.Unit.id, sessionId));
-    }
 
     /// <summary>True while View Report builds a PDF, so a double click makes one report, not two.</summary>
     private bool _buildingReport;

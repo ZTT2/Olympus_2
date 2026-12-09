@@ -24,13 +24,14 @@ public sealed partial class SiteWorkspaceViewModel
     [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch), nameof(IsQc), nameof(QcContent), nameof(IsHostedUnitTab))]
     private WorkspaceTab? _selectedTab;
 
-    public bool IsOverview => SelectedTab?.Kind == WorkspaceTabKind.Overview;
-    public bool IsReferenceModel => SelectedTab?.Kind == WorkspaceTabKind.ReferenceModel;
-    public bool IsList => SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel or WorkspaceTabKind.Qc) } tab
+    // While a screen is hosted in the record area (SWS-03/04) no tab's content is shown.
+    public bool IsOverview => !IsHostingEditor && SelectedTab?.Kind == WorkspaceTabKind.Overview;
+    public bool IsReferenceModel => !IsHostingEditor && SelectedTab?.Kind == WorkspaceTabKind.ReferenceModel;
+    public bool IsList => !IsHostingEditor && SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel or WorkspaceTabKind.Qc) } tab
                           && !SiteWorkspaceUnitTabs.IsHosted(tab.Kind);
 
     /// <summary>A unit tab hosted from the Equipment Manager's view models is on screen (SWS-02).</summary>
-    public bool IsHostedUnitTab => SelectedTab is { } tab && SiteWorkspaceUnitTabs.IsHosted(tab.Kind);
+    public bool IsHostedUnitTab => !IsHostingEditor && SelectedTab is { } tab && SiteWorkspaceUnitTabs.IsHosted(tab.Kind);
 
     partial void OnSelectedTabChanged(WorkspaceTab? value)
     {

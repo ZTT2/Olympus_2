@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Dosimetry;
@@ -28,6 +29,17 @@ public sealed record WorkspaceDesign(ShieldingDesign Design, Units Unit, IReadOn
         Verifications.Where(v => v.Status == VerificationStatuses.Signed).OrderByDescending(v => v.Date).FirstOrDefault();
 }
 
+/// <summary>A unit's test still in Draft (SWS-03, the unit Overview's "Draft in progress" strip): who started it and how far it is.</summary>
+public sealed record WorkspaceDraft(int SessionId, int UnitId, DateTime TestDate, string? Physicist, int Done, int Total)
+{
+    /// <summary>"Started 2026-12-01 by Dana Reyes · 12 / 30 done".</summary>
+    public string Text => string.Join(" · ", new[]
+    {
+        $"Started {TestDate.ToIsoDay()}" + (string.IsNullOrWhiteSpace(Physicist) ? string.Empty : $" by {Physicist.Trim()}"),
+        Total == 0 ? null : string.Create(System.Globalization.CultureInfo.CurrentCulture, $"{Done} / {Total} done")
+    }.Where(s => !string.IsNullOrWhiteSpace(s)));
+}
+
 /// <summary>An attached report and the unit it is attached to.</summary>
 public sealed record WorkspaceReport(UnitReport Report, Units Unit);
 
@@ -50,8 +62,12 @@ public sealed record WorkspaceRecordData(
     IReadOnlyList<Units>? SiteUnits = null,
     IReadOnlyList<ServiceCall>? UnitServiceCalls = null,
     IReadOnlyDictionary<int, ReportDelivery>? SessionDeliveries = null,
-    IReadOnlyList<AuditEntry>? UnitAudit = null)
+    IReadOnlyList<AuditEntry>? UnitAudit = null,
+    IReadOnlyList<WorkspaceDraft>? UnitDrafts = null)
 {
+    /// <summary>A unit record's tests still in Draft, newest first (the Overview's "Draft in progress" strip); empty for a site.</summary>
+    public IReadOnlyList<WorkspaceDraft> Drafts => UnitDrafts ?? Array.Empty<WorkspaceDraft>();
+
     /// <summary>The service calls of the units in the record (the unit timeline and the Activity card).</summary>
     public IReadOnlyList<ServiceCall> ServiceCalls => UnitServiceCalls ?? Array.Empty<ServiceCall>();
 
@@ -153,8 +169,22 @@ public static class SiteWorkspaceData
             .GroupBy(d => d.Key).ToDictionary(g => g.Key, g => g.First().Value);
         var unitAudit = unit is null ? new List<AuditEntry>() : AuditTrail.For("Unit", unit.id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+        var drafts = unit is null ? new List<WorkspaceDraft>() : ReadDrafts(unit.id!.Value);
+
         return new WorkspaceRecordData(site, unit, due, workspaceSessions, followUps, doses, shielding, reports, contacts,
             documents, model, sameModel, today.Date,
-            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit);
+            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit, drafts);
     }
+
+    /// <summary>A unit's tests in Draft, newest first, with how many of their stored results have a result (as My open drafts counts).</summary>
+    internal static List<WorkspaceDraft> ReadDrafts(int unitId) => Db.Query($"""
+        SELECT s.ID, s.TestDate, s.Physicist,
+               (SELECT COUNT(*) FROM TestResults r WHERE r.SessionID = s.ID AND r.Status <> $incomplete AND {TestManager.NotLeftOutByRules}),
+               (SELECT COUNT(*) FROM TestResults r WHERE r.SessionID = s.ID AND {TestManager.NotLeftOutByRules})
+        FROM TestSessions s
+        WHERE s.UnitID = $u AND s.Status = $draft
+        ORDER BY s.TestDate DESC, s.ID DESC
+        """,
+        r => new WorkspaceDraft(r.Int(0) ?? 0, unitId, r.Date(1) ?? DateTime.Today, r.Str(2), r.Int(3) ?? 0, r.Int(4) ?? 0),
+        ("$u", unitId), ("$draft", TestSession.Draft), ("$incomplete", TestStatus.Incomplete));
 }

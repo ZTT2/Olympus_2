@@ -231,7 +231,7 @@
         <Grid Grid.Row="1" Classes="ScreenBody Sections" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding IsWorkspaceOpen}">
             <!-- ================= Sites and units ================= -->
             <!-- Collapsed (Ctrl+B): a narrow rail of site initials with a status dot; a site's button opens it -->
-            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceRailWidth}" IsVisible="{Binding IsTreeCollapsed}">
+            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceRailWidth}" IsVisible="{Binding IsTreeCollapsed}" IsEnabled="{Binding !IsHostingEditor}">
                 <DockPanel>
                     <Button DockPanel.Dock="Top" Classes="Ghost IconButton" HorizontalAlignment="Center" Margin="{DynamicResource StackGapSm}"
                             Command="{Binding ToggleSitesTreeCommand}" ToolTip.Tip="{controls:KeyTip 'Show the sites and units', ToggleSitesTree}"
@@ -257,7 +257,7 @@
                 </DockPanel>
             </Border>
             <!-- The tree never hides itself while a row's details are open (SWS-09); only the user folds it -->
-            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceSidebarWidth}" IsVisible="{Binding !IsTreeCollapsed}"
+            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource WorkspaceSidebarWidth}" IsVisible="{Binding !IsTreeCollapsed}" IsEnabled="{Binding !IsHostingEditor}"
                     controls:ListShortcuts.ReloadCommand="{Binding ReloadAllCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #TreeFilter}">
                 <Grid RowDefinitions="Auto,Auto,*">
@@ -446,7 +446,7 @@
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Top" IsVisible="{Binding !IsHostingEditor}">
                         <!-- Fixed order (S1): the ⋯ menu, the secondary, then the one primary with its key -->
                         <Button Classes="Secondary IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
                             <LucideIcon Kind="Ellipsis" />
@@ -469,7 +469,8 @@
                 </Grid>
 
                 <!-- One row of tabs in a fixed order (SWS-06, S6); a narrow window scrolls the row sideways instead of wrapping it -->
-                <ScrollViewer Grid.Row="2" Margin="{DynamicResource StackGapSm}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ScrollViewer Grid.Row="2" Margin="{DynamicResource StackGapSm}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding ShowsTabs}">
                 <TabControl Classes="Tabs" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top"
                             ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
                             AutomationProperties.Name="Record sections">
@@ -495,9 +496,11 @@
                 </TabControl>
                 </ScrollViewer>
 
-                <!-- Overview: two columns of cards -->
+                <!-- Overview: a unit's "Draft in progress" strip (SWS-03), then two columns of cards -->
                 <ScrollViewer Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsOverview}"
                               HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="{DynamicResource SpaceLg}">
+                    <controls:Banner Tone="Info" Text="{Binding DraftStripText}" ActionText="Continue" ActionCommand="{Binding ContinueDraftCommand}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                         <ItemsControl Grid.Column="0" ItemsSource="{Binding OverviewLeft}">
                             <ItemsControl.ItemsPanel>
@@ -510,6 +513,7 @@
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
                     </Grid>
+                    </StackPanel>
                 </ScrollViewer>
 
                 <!-- A list tab: the list, then the pushed details pane of the selected row (the detail-pane rule) -->
@@ -725,6 +729,18 @@
                 <!-- The QC tab (QC-02): the QC page's view of this site, hosted; only while the tab is shown (QcContent) -->
                 <ContentControl x:Name="QcTabHost" Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsQc}"
                                 Content="{Binding QcContent}" />
+
+                <!-- The testing screen or the visit survey in the record area (SWS-03, SWS-04): a crumb back, then the screen -->
+                <Grid Grid.Row="2" Grid.RowSpan="2" RowDefinitions="Auto,*" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding IsHostingEditor}">
+                    <Button Grid.Row="0" Classes="Crumb" HorizontalAlignment="Left" Command="{Binding BackFromHostedCommand}"
+                            ToolTip.Tip="Close this screen (it asks first about unsaved changes) and go back to the record">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="{Binding HostedBackText}" />
+                        </StackPanel>
+                    </Button>
+                    <ContentControl Grid.Row="1" Margin="{DynamicResource StackGapSm}" Content="{Binding HostedEditor}" />
+                </Grid>
 
                 <!-- A unit's Equipment Manager tabs, hosted (SWS-02): Performance, Images, Service Log, Components, Tasks, Protocols -->
                 <Panel Grid.Row="3" Margin="{DynamicResource StackGap}" IsVisible="{Binding IsHostedUnitTab}">

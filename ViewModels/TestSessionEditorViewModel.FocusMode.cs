@@ -16,7 +16,7 @@ public partial class TestSessionEditorViewModel
     [ObservableProperty] private bool _isFocusMode;
 
     /// <summary>The Focus mode chip and F11 are offered: not in the survey nor the designer's live preview.</summary>
-    public bool CanUseFocusMode => !InSurvey && !IsReadOnlyPreview;
+    public bool CanUseFocusMode => !IsEmbedded && !IsReadOnlyPreview;
 
     /// <summary>F11 and the chip: focus mode on or off.</summary>
     [RelayCommand]

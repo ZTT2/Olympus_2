@@ -158,9 +158,8 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal(new[] { "Documents", "Tasks", "Reference Model" }, page.Tabs.Select(t => t.Label).Where(l => l is "Documents" or "Tasks" or "Reference Model"));
             Assert.Equal("Reference Model", page.Tabs[^1].Label);
 
-            page.PrimaryAction!.Command.Execute(null);   // Start Test: the testing dialog on a new test, over the unit's Test Results tab
-            Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, failing.id, DashboardDestination.TestResultsTab,
-                StartsNewTest: true), asked);
+            page.PrimaryAction!.Command.Execute(null);   // Start Test: the testing screen in the hub's record area (SWS-03), not another page
+            Assert.Null(asked);
 
             page.GoTo(WorkspaceTabKind.ReferenceModel);
             Assert.False(page.HasReferenceModel);

@@ -53,6 +53,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         UnitTabs.ServiceLog.EditorHost = HostServiceCall;
         UnitTabs.ServiceLog.Changed += ReloadRecord;   // an open service call changes the unit's work state
         UnitTabs.Tasks.Changed += ReloadRecord;
+        UnitTabs.Testing.EditorHost = HostTestEditor;   // tests run in the record area (SWS-03)
+        UnitTabs.Testing.Changed += ReloadRecord;
         Reload();
     }
 
@@ -451,6 +453,8 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         // Another record: a sheet with nothing unsaved closes (an unsaved one stays, so nothing typed is lost).
         if (!sameRecord && !SheetIsDirty) CloseSheets();
         HeaderBadges = BuildHeaderBadges(record);
+        OnPropertyChanged(nameof(Draft));
+        OnPropertyChanged(nameof(DraftStripText));
         BuildActions(record);
         if (!sameRecord) RebuildRail();
 

@@ -36,7 +36,7 @@ public partial class SiteWorkspaceView : UserControl
     {
         if (!e.Handled && HubKey(e)) return;
         if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None) return;
-        if (!IsEffectivelyVisible || DataContext is not SiteWorkspaceViewModel { HasDetail: true, IsSheetOpen: false } page) return;
+        if (!IsEffectivelyVisible || DataContext is not SiteWorkspaceViewModel { HasDetail: true, IsSheetOpen: false, IsHostingEditor: false } page) return;
         var source = e.Source as Visual;
         if (source is ComboBox { IsDropDownOpen: true } || source?.FindAncestorOfType<ComboBox>() is { IsDropDownOpen: true }) return;
         if (source is TextBox || source?.FindAncestorOfType<TextBox>() is not null) return;
