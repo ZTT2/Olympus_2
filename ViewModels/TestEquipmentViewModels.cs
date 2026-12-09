@@ -155,7 +155,7 @@ public partial class TestEquipmentViewModel : PageViewModel
             PendingSync.Use(data.Pending);
             var selectedId = Selected?.Id;   // read here, not captured: Retry runs this again later
             _bookings = data.Bookings;
-            Items.ReplaceAll(data.Instruments);
+            Items.ReplaceAll(PendingDeletes.Current.Visible(data.Instruments, "TestInstruments", i => i.Id));   // hidden while Undo is offered
             BuildGroups();
 
             var today = DateTime.Today;
@@ -236,13 +236,13 @@ public partial class TestEquipmentViewModel : PageViewModel
             return;
         }
 
-        Dialog.CreateDialog($"Delete \"{instrument.Name}\"?", "It hasn't been used in any recorded test. This can't be undone.")
+        Dialog.CreateDialog($"Delete \"{instrument.Name}\"?", "It hasn't been used in any recorded test. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
                     Dialog.Close(true);
-                    if (!Try("Test equipment", () => InstrumentManager.Delete(id), "Instrument deleted", "Could not delete the instrument.")) return;
                     Selected = null;
-                    Refresh();
+                    DeleteWithUndo("Test equipment", "TestInstruments", id, $"\"{instrument.Name}\"",
+                        () => InstrumentManager.Delete(id), Refresh, "Could not delete the instrument.");
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -60,7 +61,7 @@ public sealed partial class UnitServiceLogViewModel : UnitTabViewModel<List<Serv
 
     protected override void ShowRows(List<ServiceCall> calls)
     {
-        Calls.ReplaceAll(calls);
+        Calls.ReplaceAll(PendingDeletes.Current.Visible(calls, "ServiceCalls", c => c.Id));   // hidden while Undo is offered
         CallCount = Calls.Count;
         SelectedCall = null;
     }
@@ -106,14 +107,13 @@ public sealed partial class UnitServiceLogViewModel : UnitTabViewModel<List<Serv
     [RelayCommand]
     private void DeleteCall()
     {
-        if (IsReadOnly || SelectedCall is not { } call || Unit is not { } unit) return;
-        Dialog.CreateDialog($"Delete the {call.Vendor} service call of {call.OpenedDisplay}?", "The entry will be permanently removed from the service log.")
+        if (IsReadOnly || SelectedCall is not { } call || Unit is null) return;
+        Dialog.CreateDialog($"Delete the {call.Vendor} service call of {call.OpenedDisplay}?", "The entry will be removed from the service log. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    Try("Service Log", () => ServiceCalls.Delete(call.Id), "Service call deleted", "Could not delete the service call.");
                     Dialog.Close(true);
-                    Load(unit);
-                    Changed?.Invoke();
+                    DeleteWithUndo("Service Log", "ServiceCalls", call.Id, $"the {call.Vendor} service call of {call.OpenedDisplay}",
+                        () => ServiceCalls.Delete(call.Id), () => Load(Unit), "Could not delete the service call.", () => Changed?.Invoke());
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))

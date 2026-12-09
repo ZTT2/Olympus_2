@@ -57,6 +57,8 @@ public partial class MainViewModel : PageViewModel
         };
         // Background work (a simulation job) tells the user it finished; the notice may come from a worker thread.
         Services.UserNotices.InfoRaised += (title, message, open) => Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowInfo(title, message, open));
+        // A delete waits for its Undo time (Services/PendingDeletes): the toast lives here, so leaving the page doesn't take it away.
+        Services.PendingDeletes.UndoToast = ShowUndo;
         IdleLock = new IdleLockViewModel(new Services.IdleLock(idleClock, () => CurrentUser is not null, idleHeld),
             () => CurrentUser, () => LogoutCommand.Execute(null));
         // A changed idle lock setting (Administration › Data) applies at once.
@@ -213,6 +215,8 @@ public partial class MainViewModel : PageViewModel
 
     private void SignOut()
     {
+        // Deletes waiting for their Undo time run now, as the account that made them.
+        Services.PendingDeletes.Current.FlushAll();
         // A Preview Image run never asks; it belongs to the account that signs out.
         SimulationJobs.CancelAll();
         // A sync run belongs to the account that signs out: it stops before the next account signs in (D167).
@@ -406,6 +410,21 @@ public partial class MainViewModel : PageViewModel
 
     /// <summary>Shown when the credentials could not be checked or the sign-in not recorded (a busy or locked database): nothing is wrong with the password.</summary>
     public const string SignInUnavailableMessage = "Could not sign in right now. Wait a moment and try again.";
+
+    /// <summary>The label of the Undo toast's button (<see cref="Services.PendingDeletes"/>).</summary>
+    public const string UndoLabel = "Undo";
+
+    /// <summary>"Deleted &lt;name&gt;" with an Undo button for as long as the delete waits; a late Undo says so.</summary>
+    internal void ShowUndo(Services.PendingDelete entry, Func<bool> undo) =>
+        ToastManager.CreateToast($"Deleted {entry.Name}")
+            .DismissOnClick()
+            .WithAction(UndoLabel, () =>
+            {
+                if (!undo())
+                    ToastManager.CreateToast("Too late to undo").WithContent($"{entry.Name} was already deleted.").DismissOnClick().Show();
+            })
+            .WithDelay(Services.PendingDeletes.UndoWindow.TotalSeconds)
+            .Show();
 
     private void LoginFailed(string message, double seconds) =>
         ToastManager.CreateToast("Login failed")

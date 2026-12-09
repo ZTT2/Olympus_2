@@ -362,19 +362,22 @@ public partial class EquipmentManagerViewModel : PageViewModel
         var site = SelectedSite;
         if (site is null) return;
 
-        Dialog.CreateDialog("Delete the selected site?", "WARNING: This action cannot be undone")
+        Dialog.CreateDialog("Delete the selected site?", "The site is deleted with its contacts. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    if (!Try("Site Manager", () => EquipmentManager.DeleteSite(site.SiteID), "Site deleted successfully",
-                            "Could not delete the site."))
+                    Dialog.Close(true);
+                    // A site with units, dose reports or documents can't be deleted: said now, not after the Undo time.
+                    string? refusal = null;
+                    if (site.SiteID is not { } id || !Try("Site Manager", () => refusal = EquipmentManager.SiteDeleteRefusal(id), failure: "Could not delete the site."))
+                        return;
+                    if (refusal is not null)
                     {
-                        Dialog.Close(false);
+                        NotifyUser("Site Manager", refusal, success: false);
                         return;
                     }
 
-                    SiteList.Remove(site);
-                    RebuildSiteGroups();
-                    Dialog.Close(true);
+                    DeleteWithUndo("Site Manager", "Sites", id, $"site {site.Name}",
+                        () => EquipmentManager.DeleteSite(id), RefreshSites, "Could not delete the site.");
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () =>
@@ -398,7 +401,9 @@ public partial class EquipmentManagerViewModel : PageViewModel
         }, loaded =>
         {
             _pendingSync.Use(loaded.Pending);
-            ShowLoaded(loaded.Visible, loaded.Sites, loaded.Units);
+            // A record whose delete waits for its Undo time stays hidden (Services/PendingDeletes).
+            ShowLoaded(loaded.Visible, PendingDeletes.Current.Visible(loaded.Sites, "Sites", s => s.SiteID).ToList(),
+                PendingDeletes.Current.Visible(loaded.Units, "Units", u => u.id).ToList());
             LoadDueIntervals();
         });
     }

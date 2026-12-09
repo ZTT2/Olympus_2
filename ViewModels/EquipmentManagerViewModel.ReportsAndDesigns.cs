@@ -1,6 +1,7 @@
 using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
@@ -107,22 +108,23 @@ public partial class EquipmentManagerViewModel
         var unit = SelectedUnitItem;
         if (unit is null) return;
 
-        Dialog.CreateDialog("Delete the selected unit?", "WARNING: This action cannot be undone")
+        Dialog.CreateDialog("Delete the selected unit?", "The unit is deleted with its unsigned tests, reports, designs and follow-ups. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    // Previously this called DeleteSite(unit.id), which deleted the *site*
-                    // whose ID happened to match the unit's ID.
-                    // A unit with signed tests or signed shielding verifications can't be deleted: the refusal
-                    // message reaches the user through Try.
-                    if (!Try("Unit Manager", () => EquipmentManager.DeleteUnit(unit.id), "Unit deleted successfully",
-                            "Could not delete the unit."))
+                    Dialog.Close(true);
+                    // A unit with signed tests or signed shielding verifications can't be deleted: said now, not after
+                    // the Undo time. The delete itself waits for it (Services/PendingDeletes).
+                    string? refusal = null;
+                    if (unit.id is not { } id || !Try("Unit Manager", () => refusal = EquipmentManager.UnitDeleteRefusal(id), failure: "Could not delete the unit."))
+                        return;
+                    if (refusal is not null)
                     {
-                        Dialog.Close(false);
+                        NotifyUser("Unit Manager", refusal, success: false);
                         return;
                     }
 
-                    Dialog.Close(true);
-                    RefreshUnits();
+                    DeleteWithUndo("Unit Manager", "Units", id, $"unit {Units.LabelWithSerial(unit)}",
+                        () => EquipmentManager.DeleteUnit(id), RefreshUnits, "Could not delete the unit.");
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () =>
@@ -136,7 +138,7 @@ public partial class EquipmentManagerViewModel
     {
         _ = Loading.Run("the sites", () => EquipmentManager.GetSites(), sites =>
         {
-            SiteList.ReplaceAll(sites.Where(s => IsVisible(s.SiteID)));
+            SiteList.ReplaceAll(PendingDeletes.Current.Visible(sites.Where(s => IsVisible(s.SiteID)), "Sites", s => s.SiteID));
             RebuildSiteGroups();   // the site picker's cards show the edited name, address and photo
             UpdateSelectedSite();
         });
@@ -147,7 +149,7 @@ public partial class EquipmentManagerViewModel
     {
         _ = Loading.Run("the units", () => EquipmentManager.GetUnits(), units =>
         {
-            UnitList.ReplaceAll(units.Where(u => IsVisible(u.SiteID)));
+            UnitList.ReplaceAll(PendingDeletes.Current.Visible(units.Where(u => IsVisible(u.SiteID)), "Units", u => u.id));
             RebuildSiteGroups();   // the site picker's unit counts
             UpdateSelectedSite();
         });

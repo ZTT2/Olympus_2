@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
 using ShadUI;
@@ -140,15 +141,18 @@ public class EquipmentManagerStructureTests
             Assert.Single(UnitReportManager.GetReports(unit.id));
             Assert.Single(page.ReportsTab.Reports);
 
+            using var deletes = new PendingDeletesScope();
             page.ReportsTab.DeleteReportCommand.Execute(null);
             Press(host, "Delete");
+            Assert.Single(UnitReportManager.GetReports(unit.id));   // hidden, deleted after the Undo time
+            deletes.Advance(PendingDeletes.UndoWindow);
 
             Assert.Empty(UnitReportManager.GetReports(unit.id));
             Assert.Empty(page.ReportsTab.Reports);
             Assert.Equal(0, page.ReportsTab.ReportCount);
             Assert.True(page.ReportsTab.ShowNoReports);
             Assert.Null(page.ReportsTab.SelectedReport);
-            Assert.Contains(("Reports", "Report deleted", true), page.Messages);
+            Assert.DoesNotContain(page.Messages, m => !m.Success);   // the Undo toast said "Deleted"
             window.Close();
         }
         finally
@@ -330,14 +334,17 @@ public class EquipmentManagerStructureTests
             Press(host, "Cancel");
             Assert.NotNull(EquipmentManager.GetUnit(unit.id!.Value));
 
+            using var deletes = new PendingDeletesScope();
             page.DeleteSelectedUnitCommand.Execute(null);
             Press(host, "Delete");
+            Assert.NotNull(EquipmentManager.GetUnit(unit.id!.Value));   // hidden, deleted after the Undo time
+            deletes.Advance(PendingDeletes.UndoWindow);
 
             Assert.Null(EquipmentManager.GetUnit(unit.id!.Value));
             Assert.DoesNotContain(page.UnitList, u => u.id == unit.id);
             Assert.Equal(0, page.TotalUnitCount);
             Assert.False(page.UnitSelected);
-            Assert.Contains(("Unit Manager", "Unit deleted successfully", true), page.Messages);
+            Assert.DoesNotContain(page.Messages, m => !m.Success);
             window.Close();
         }
         finally

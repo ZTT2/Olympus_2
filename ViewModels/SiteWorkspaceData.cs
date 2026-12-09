@@ -6,6 +6,7 @@ using Olympus_2.Models.Audit;
 using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
@@ -123,7 +124,10 @@ public static class SiteWorkspaceData
                 .ToList()
             : new List<WorkspaceDesign>();
         var contacts = unit is null ? SiteContacts.ForSite(siteId) : new List<SiteContact>();
-        var documents = unit is null ? SiteDocumentManager.ForSite(siteId) : new List<SiteDocument>();
+        // A document whose delete waits for its Undo time stays hidden (Services/PendingDeletes).
+        var documents = unit is null
+            ? PendingDeletes.Current.Visible(SiteDocumentManager.ForSite(siteId), "SiteDocuments", d => d.Id).ToList()
+            : new List<SiteDocument>();
 
         ReferenceModel? model = null;
         var sameModel = new List<(Units, string)>();

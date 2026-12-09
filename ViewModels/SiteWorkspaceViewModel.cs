@@ -8,6 +8,7 @@ using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
 
@@ -627,16 +628,14 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
     private void ConfirmDeleteDocument(SiteDocument document)
     {
-        Dialog.CreateDialog("Delete this document?", $"\"{document.Title}\" and its file are removed from Olympus. This cannot be undone.")
+        if (document.Id is not { } id) return;
+        Dialog.CreateDialog("Delete this document?", $"\"{document.Title}\" and its file are removed from Olympus. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    if (Try("Documents", () => SiteDocumentManager.Delete(document), "Document deleted", "Could not delete the document."))
-                    {
-                        SelectedRow = null;
-                        ReloadRecord();
-                    }
-
                     Dialog.Close(false);
+                    SelectedRow = null;
+                    DeleteWithUndo("Documents", "SiteDocuments", id, $"document \"{document.Title}\"",
+                        () => SiteDocumentManager.Delete(document), ReloadRecord, "Could not delete the document.");
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))

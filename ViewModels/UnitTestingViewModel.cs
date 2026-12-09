@@ -218,7 +218,7 @@ public partial class UnitTestingViewModel : ViewModelBase
             read =>
             {
                 PendingSync.Use(read.Pending);
-                Sessions.ReplaceAll(read.List);
+                Sessions.ReplaceAll(PendingDeletes.Current.Visible(read.List, "TestSessions", s => s.Id));   // hidden while Undo is offered
                 SessionCount = Sessions.Count;
                 OnPropertyChanged(nameof(CanMarkAllSent));
                 SelectedSession = null;
@@ -387,12 +387,12 @@ public partial class UnitTestingViewModel : ViewModelBase
     {
         if (!CanDeleteSession || SelectedSession is not { Id: { } id } session) return;
         _dialog.CreateDialog($"Delete the {session.TestType.ToLowerInvariant()} of {session.TestDateDisplay}?",
-                "The test and all of its results will be permanently removed.")
+                "The test and all of its results will be removed. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    Try("Testing", () => TestManager.DeleteSession(id), "Test deleted", "Could not delete the test.");
                     _dialog.Close(true);
-                    Refresh();
+                    DeleteWithUndo("Testing", "TestSessions", id, $"the {session.TestType.ToLowerInvariant()} of {session.TestDateDisplay}",
+                        () => TestManager.DeleteSession(id), Refresh, "Could not delete the test.");
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => _dialog.Close(false))

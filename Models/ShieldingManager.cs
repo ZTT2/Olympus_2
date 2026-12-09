@@ -257,6 +257,41 @@ public static partial class ShieldingManager
     }
 
     /// <summary>
+    /// Why the design can't be deleted now (the delete's own message), or null when it can: a page asks before it hides the
+    /// design for Undo (<c>Services/PendingDeletes</c>), so a refused delete is said at once.
+    /// </summary>
+    public static string? DesignDeleteRefusal(int designId)
+    {
+        using var connection = Olympus_2.Data.Db.Open();
+        using var transaction = Olympus_2.Data.Db.BeginWrite(connection);   // read only: rolled back when disposed
+        var rows = Olympus_2.Data.Db.Query(transaction, "SELECT Name, Revision, Status FROM ShieldingDesigns WHERE ID = $id",
+            r => (Name: r.Str(0), Revision: r.Int(1), Status: r.Str(2)), ("$id", designId));
+        if (rows.Count == 0) return null;
+        try
+        {
+            EnsureDesignDeletable(transaction, designId, rows[0].Name, rows[0].Revision, rows[0].Status);
+            return null;
+        }
+        catch (InvalidOperationException e)
+        {
+            return e.Message;
+        }
+    }
+
+    /// <summary>Refuses a locked design (D127) and one with a signed verification.</summary>
+    private static void EnsureDesignDeletable(SqliteTransaction transaction, int designId, string? name, int? revision, string? status)
+    {
+        if (IsLockedStatus(status))   // D127; demonstration data removal drafts its own designs first
+            throw new InvalidOperationException(DeleteLockMessage(DesignLabel(name, revision), status));
+
+        var signed = Shielding.ShieldingVerificationManager.CountSignedForDesign(transaction, designId);
+        if (signed > 0)
+            throw new InvalidOperationException(
+                $"The design \"{DesignLabel(name, revision)}\" has {signed.Plural("signed shielding verification")}. " +
+                "A signed verification is the permanent record of a survey, so the design can't be deleted.");
+    }
+
+    /// <summary>
     /// Deletes every design of a unit inside the caller's transaction (see <see cref="DeleteDesign(SqliteTransaction,int,List{Action})"/>).
     /// </summary>
     internal static void DeleteDesignsForUnit(SqliteTransaction transaction, int unitId, List<Action> afterCommit)
@@ -275,14 +310,7 @@ public static partial class ShieldingManager
             r => (Name: r.Str(0), Revision: r.Int(1), Image: r.Str(2), Data: r.Str(3), Status: r.Str(4)), ("$id", designId));
         if (rows.Count == 0) return;
         var existing = rows[0];
-        if (IsLockedStatus(existing.Status))   // D127; demonstration data removal drafts its own designs first
-            throw new InvalidOperationException(DeleteLockMessage(DesignLabel(existing.Name, existing.Revision), existing.Status));
-
-        var signed = Shielding.ShieldingVerificationManager.CountSignedForDesign(transaction, designId);
-        if (signed > 0)
-            throw new InvalidOperationException(
-                $"The design \"{DesignLabel(existing.Name, existing.Revision)}\" has {signed.Plural("signed shielding verification")}. " +
-                "A signed verification is the permanent record of a survey, so the design can't be deleted.");
+        EnsureDesignDeletable(transaction, designId, existing.Name, existing.Revision, existing.Status);
 
         // The design's floorplan image and traced underlay and inserted images (best effort, after the commit).
         var paths = new List<string?> { existing.Image };

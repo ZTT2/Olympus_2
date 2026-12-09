@@ -358,7 +358,7 @@ public partial class DashboardViewModel : PageViewModel
         {
             var previouslySelectedId = _taskToKeep ?? SelectedTask?.Id;
             _taskToKeep = null;
-            TasksForSelectedDate.ReplaceAll(tasks);
+            TasksForSelectedDate.ReplaceAll(PendingDeletes.Current.Visible(tasks, "CalendarTasks", t => t.Id));   // hidden while Undo is offered
 
             TaskSummary = tasks.Count switch
             {
@@ -448,17 +448,14 @@ public partial class DashboardViewModel : PageViewModel
     {
         if (!CanEditSelectedTask || SelectedTask is not { } task) return;
 
-        Dialog.CreateDialog($"Delete \"{task.Name}\"?", "The task and its images are removed from the calendar. This can't be undone.")
+        Dialog.CreateDialog($"Delete \"{task.Name}\"?", "The task and its images are removed from the calendar. You can undo for 10 seconds.")
             .WithPrimaryButton("Delete", () =>
                 {
-                    if (Try("Calendar", () => CalendarTaskRepository.DeleteTask(task.Id, CurrentUser),
-                            failure: "Could not delete the task."))
-                    {
-                        SelectedTask = null;
-                        TasksChanged();
-                        NotifyUser("Calendar", "Task deleted");
-                    }
                     Dialog.Close(true);
+                    SelectedTask = null;
+                    var actor = CurrentUser;
+                    DeleteWithUndo("Calendar", "CalendarTasks", task.Id, $"task \"{task.Name}\"",
+                        () => CalendarTaskRepository.DeleteTask(task.Id, actor), TasksChanged, "Could not delete the task.", TasksChanged);
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))

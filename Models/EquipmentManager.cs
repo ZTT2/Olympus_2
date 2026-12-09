@@ -146,20 +146,7 @@ public static partial class EquipmentManager
         var id = siteId.Value;
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        var name = Db.Query(transaction, "SELECT SiteName FROM Sites WHERE ID = $id", r => r.Str(0), ("$id", id)) is [var n, ..] ? n : null;
-        // Units.SiteID is a TEXT column: the cast counts a unit whatever text an older build or an import left in it.
-        var units = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Units WHERE CAST(SiteID AS INTEGER) = $id", ("$id", id));
-        var reports = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM DoseReports WHERE SiteID = $id", ("$id", id));
-        var documents = SiteDocumentManager.CountForSite(transaction, id);
-        if (units > 0 || reports > 0 || documents > 0)
-        {
-            var parts = new List<string>();
-            if (units > 0) parts.Add(units.Plural("unit"));
-            if (reports > 0) parts.Add(reports.Plural("dose report"));
-            if (documents > 0) parts.Add(documents.Plural("site document"));
-            throw new InvalidOperationException(
-                $"The site \"{name}\" still has {string.Join(", ", parts)}. Delete {(parts.Count == 1 && units > 0 ? "its units" : "them")} first, then delete the site.");
-        }
+        var name = EnsureSiteDeletable(transaction, id);
 
         foreach (var contact in Db.Query(transaction, "SELECT ID, Name FROM SiteContacts WHERE SiteID = $id", r => (Id: r.GetInt32(0), Name: r.Str(1)), ("$id", id)))
             AuditTrail.Record(transaction, "SiteContact", Text(contact.Id), AuditTrail.Deleted, "Name", contact.Name, null);
@@ -325,24 +312,7 @@ public static partial class EquipmentManager
         var rows = Db.Query(transaction, "SELECT Make, Model, SerialNumber FROM Units WHERE ID = $id",
             r => (Make: r.Str(0), Model: r.Str(1), Serial: r.Str(2)), ("$id", id));
         var label = AuditTrail.UnitLabel(transaction, id);
-        var signedSessions = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE UnitID = $id AND SignedDate IS NOT NULL", ("$id", id));
-        var signedVerifications = Shielding.ShieldingVerificationManager.CountSignedForUnit(transaction, id);
-        if (signedSessions > 0 || signedVerifications > 0)
-        {
-            var parts = new List<string>();
-            if (signedSessions > 0) parts.Add(signedSessions.Plural("signed test"));
-            if (signedVerifications > 0) parts.Add(signedVerifications.Plural("signed shielding verification"));
-            throw new InvalidOperationException(
-                $"This unit ({label}) has {string.Join(" and ", parts)}. Signed records are the permanent record of what was measured, " +
-                "so the unit can't be deleted.");
-        }
-
-        if (Testing.TestManager.CountNewerRules(transaction, id) is > 0 and var newer)
-            throw new InvalidOperationException(
-                $"This unit ({label}) has {newer.Plural("test")} saved by a newer Olympus with newer formula rules. " +
-                "Delete the unit in a newer Olympus.");
-
-        ShieldingManager.EnsureNoLockedDesigns(transaction, id, label);   // D127
+        EnsureUnitDeletable(transaction, id, label);
         UnitReportManager.DeleteReportsForUnit(transaction, id, afterCommit);
         ServiceCalls.DeleteForUnit(transaction, id);
         ClinicalProtocols.DeleteForUnit(transaction, id);
