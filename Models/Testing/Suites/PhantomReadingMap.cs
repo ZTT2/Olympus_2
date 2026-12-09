@@ -36,9 +36,10 @@ public sealed record PhantomFillPlan(IReadOnlyList<PhantomCellFill> Cells, IRead
 /// and table id (<c>geometry.measurements</c>, <c>sliceThickness.protocols</c>, <c>slicePosition.bars</c>, <c>coils.volume</c>): an
 /// echo time under <see cref="T2EchoTimeMs"/> fills the ACR T1 rows, otherwise the ACR T2 rows; geometry comes from the T1 series.
 /// The hole arrays and spoke counts are read per direction and per slice on the pages, so they stay for the physicist to enter.
-/// Pass/fail stays with the suite's own formulas.
+/// Pass/fail stays with the suite's own formulas. Fluoroscopy and ultrasound images fill their suites' rows too
+/// (<c>PhantomReadingMap.Planar.cs</c>).
 /// </summary>
-public static class PhantomReadingMap
+public static partial class PhantomReadingMap
 {
     /// <summary>The CT tables a fill writes, by id.</summary>
     public const string CtNumbersTable = "ctNumbers", ContrastTable = "contrast", ResolutionTable = "resolution", UniformityTable = "uniformity",
@@ -79,7 +80,10 @@ public static class PhantomReadingMap
         var mr = sources.Where(s => s.AnalyzerId == AcrMriLargeAnalyzer.AnalyzerId).OrderBy(IsT2).ToList();
         foreach (var source in mr) planner.Mr(source, ReferenceEquals(source, mr[0]));
         if (mr.Count > 0) planner.MrManualNotes();
-        foreach (var other in sources.Where(s => s.AnalyzerId is not (AcrCt464Analyzer.AnalyzerId or AcrMriLargeAnalyzer.AnalyzerId)))
+        foreach (var source in sources.Where(s => s.AnalyzerId == Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId)) planner.Fluoro(source);
+        foreach (var source in sources.Where(s => s.AnalyzerId == Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId)) planner.Ultrasound(source);
+        foreach (var other in sources.Where(s => s.AnalyzerId is not (AcrCt464Analyzer.AnalyzerId or AcrMriLargeAnalyzer.AnalyzerId
+                     or Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId or Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId)))
             planner.Notes.Add($"{other.Name}: this suite has no readings that analysis fills yet.");
         if (sources.Count > 0 && planner.Cells.Count == 0 && planner.Notes.Count == 0)
             planner.Notes.Add("Nothing to fill: this test's pages already hold these values, or have no place for them.");
@@ -102,7 +106,7 @@ public static class PhantomReadingMap
 
     private static string Squash(string? s) => new((s ?? string.Empty).Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
-    private sealed class Planner(IReadOnlyList<SuitePage> pages, Func<string, string, string, int, string?> stored, CultureInfo culture)
+    private sealed partial class Planner(IReadOnlyList<SuitePage> pages, Func<string, string, string, int, string?> stored, CultureInfo culture)
     {
         public List<PhantomCellFill> Cells { get; } = new();
         public List<string> Notes { get; } = new();

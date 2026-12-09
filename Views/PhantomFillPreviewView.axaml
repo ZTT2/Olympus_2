@@ -26,7 +26,7 @@
                         <DataTemplate x:DataType="vm:PhantomFillSourceRow">
                             <Grid ColumnDefinitions="*,*" Classes="GridSm GapBottomXs">
                                 <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
-                                <ComboBox Grid.Column="1" ItemsSource="{Binding Families}" SelectedItem="{Binding Family, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding Families}" SelectedItem="{Binding Family, Mode=TwoWay}" HorizontalAlignment="Stretch" IsVisible="{Binding HasFamilyChoice}"
                                           AutomationProperties.Name="{Binding Name, StringFormat='Protocol for {0}'}">
                                     <ComboBox.ItemTemplate><DataTemplate x:DataType="sim:ProtocolFamilyChoice"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
                                 </ComboBox>

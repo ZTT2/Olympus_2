@@ -35,6 +35,18 @@ public static class QaAttributes
 
     /// <summary>"true" or "false": whether the recipe of a simulated series added quantum noise (from its fingerprint); absent for a real scan.</summary>
     public const string QuantumNoise = "SimulatedQuantumNoise";
+
+    /// <summary>The header's X-ray tube current, mA (fluoroscopy).</summary>
+    public const string TubeCurrentMa = "XRayTubeCurrent";
+
+    /// <summary>
+    /// "false" when a planar image (fluoroscopy, ultrasound) has no pixel size in its header, so its slices carry a 1 mm stand-in and no
+    /// distance can be measured; absent when the size is known.
+    /// </summary>
+    public const string PixelSpacingKnown = "PixelSpacingKnown";
+
+    /// <summary>The image area of a planar image as "x0 y0 x1 y1" (pixels, inclusive; ultrasound: the header's 2D region), when the header gives one.</summary>
+    public const string ImageRegion = "ImageRegion";
 }
 
 /// <summary>
@@ -164,7 +176,10 @@ public interface IPhantomAnalyzer
     IReadOnlyList<QaRoiPreset> RoiPresets { get; }
     IReadOnlyList<QaWindow> Windows { get; }
 
-    /// <summary>The protocol families its criteria tables judge by (CT: head, abdomen…; MRI: field strength).</summary>
+    /// <summary>
+    /// The protocol families its criteria tables judge by (CT: head, abdomen…; MRI: field strength). Empty when no criteria table judges
+    /// it (fluoroscopy, ultrasound: the test pages' formulas do); <see cref="GuessFamily"/> is then not used.
+    /// </summary>
     IReadOnlyList<ProtocolFamily> Families { get; }
 
     /// <summary>The family a series most likely belongs to (from its description, body part or field strength).</summary>
@@ -184,7 +199,11 @@ public interface IPhantomAnalyzer
 /// <summary>The analyzers the app offers.</summary>
 public static class PhantomAnalyzers
 {
-    public static IReadOnlyList<IPhantomAnalyzer> All { get; } = [new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer()];
+    public static IReadOnlyList<IPhantomAnalyzer> All { get; } =
+    [
+        new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer(),
+        new Fluoro.FluoroAnalyzer("RF"), new Fluoro.FluoroAnalyzer("XA"), new Us.UltrasoundAnalyzer(),
+    ];
 
     /// <summary>The analyzers for a modality, the usual one first (CT: the ACR phantom, then the water phantom).</summary>
     public static IReadOnlyList<IPhantomAnalyzer> ForModality(string? modality) =>

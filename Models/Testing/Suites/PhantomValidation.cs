@@ -19,8 +19,9 @@ public sealed record PhantomCheck(string Test, string Source, string Table, stri
 /// </summary>
 public static class PhantomValidation
 {
-    // the columns that place a row (the kVp row, the slice-width row, the technique): the typed values steer the plan as they did the test
-    private static readonly HashSet<string> Placing = new(StringComparer.Ordinal) { "kvp", "sel", "technique" };
+    // the columns that place a row (the kVp row, the slice-width row, the technique, the transducer model) or say what was measured (the ultrasound pin
+    // distances' targets): the typed values steer the plan as they did the test
+    private static readonly HashSet<string> Placing = new(StringComparer.Ordinal) { "kvp", "sel", "technique", "horizT", "vertT", "model" };
 
     /// <summary>Two numbers agree within 1 (HU, mm, signal) or 3 % of the typed value, whichever is larger.</summary>
     public static double Tolerance(double typed) => Math.Max(1.0, 0.03 * Math.Abs(typed));

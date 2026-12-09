@@ -27,6 +27,9 @@ public sealed partial class PhantomFillSourceRow : ObservableObject
     public PhantomFillSource Source { get; }
     public string Name => Source.Name;
     public IReadOnlyList<ProtocolFamilyChoice> Families { get; }
+
+    /// <summary>The series' rows depend on a protocol family (CT, MR); a fluoroscopy or ultrasound analysis has none to pick.</summary>
+    public bool HasFamilyChoice => Families.Count > 1;
     [ObservableProperty] private ProtocolFamilyChoice _family;
     partial void OnFamilyChanged(ProtocolFamilyChoice value) => _changed();
 }
@@ -64,7 +67,9 @@ public sealed partial class PhantomFillPreviewViewModel : ViewModelBase
         _plan = plan;
         _extraNotes = notes ?? [];
         foreach (var s in sources)
-            Sources.Add(new PhantomFillSourceRow(s, s.Family is ProtocolFamily.MrBelowThreeTesla or ProtocolFamily.MrThreeTesla ? ProtocolFamilyChoice.Mr : ProtocolFamilyChoice.All,
+            Sources.Add(new PhantomFillSourceRow(s,
+                Olympus.PhantomQa.PhantomAnalyzers.All.FirstOrDefault(a => a.Id == s.AnalyzerId) is { Families.Count: 0 } ? [ProtocolFamilyChoice.Of(s.Family)]
+                : s.Family is ProtocolFamily.MrBelowThreeTesla or ProtocolFamily.MrThreeTesla ? ProtocolFamilyChoice.Mr : ProtocolFamilyChoice.All,
                 Replan));
         Replan();
     }
