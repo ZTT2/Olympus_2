@@ -45,4 +45,18 @@ public class SimMedScenarioListTests
         Assert.Same(shown, vm.SelectedScenarioItem);
         Assert.Equal(PrepareMode.Editor, vm.PrepareMode);
     }
+
+    [Fact]
+    public void The_System_chip_reads_body_systems_from_what_the_phases_do()
+    {
+        Assert.Equal(new[] { SimMedViewModel.Trauma }, SimMedViewModel.SystemsOf(BuiltInScenarios.MotorcycleCrash));
+        var stroke = SimMedViewModel.SystemsOf(BuiltInScenarios.StrokeOnAnticoagulant);
+        Assert.Contains(SimMedViewModel.Cardiac, stroke);
+        Assert.DoesNotContain(SimMedViewModel.Trauma, stroke);
+
+        using var vm = Console();
+        vm.ScenarioFilters.Chip(SimMedViewModel.SystemChip)!.Choose(SimMedViewModel.Trauma);
+        Assert.Contains(vm.ShownScenarios, i => i.Scenario == BuiltInScenarios.MotorcycleCrash);
+        Assert.DoesNotContain(vm.ShownScenarios, i => i.Scenario == BuiltInScenarios.StrokeOnAnticoagulant);
+    }
 }

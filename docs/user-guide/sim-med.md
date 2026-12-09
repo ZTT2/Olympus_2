@@ -105,7 +105,9 @@ reading** to remove it. **Close** closes the summary; the run is already saved.
 ## Scenarios (Prepare)
 
 The scenario list fills the left column. Above it, type in **Search scenarios** to find a scenario by
-its name or brief; **Built-in** and **Mine** keep only those. Each row has its own actions at its
+its name or brief; **Built-in** and **Mine** keep only those; **System** keeps Trauma, Cardiac or Airway
+scenarios, read from what their phases do (a bleed or injury is Trauma, a STEMI, massive PE or a rhythm
+on arrival is Cardiac, laryngospasm or anaphylaxis is Airway). Each row has its own actions at its
 end: **Start** (the play button), **Edit** (the pencil: your own scenario, or a copy of a built-in
 one or someone else's) and **⋯** with **Edit a Copy**, **Export…** and **Delete** (your own).
 **New Scenario** is under the list. Edit opens the scenario in a side sheet beside the
