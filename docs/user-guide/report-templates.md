@@ -7,35 +7,76 @@ Words follow the [glossary](../../glossary.md).
 
 Open **Report Templates** from the PHYSICS TOOLS group of the sidebar, below Test Suites.
 
-## The panes
+## The template list
 
-- **Templates** (left): every template and its template versions, each Draft, Published or
-  Retired. **Standard** is the built-in template; it reproduces the report Olympus made before
-  templates existed. A template has a scope, either **Any** or one modality. A template with a
-  modality scope may name that modality's tests and sections in its blocks; a template with scope
-  Any may not.
-- **Canvas** (centre): a page-shaped surface with a header, a body and a footer. Each block is a
-  card showing its type, a one-line summary taken from the chosen test session, and its tags. A
-  **columns** block shows its columns side by side with their own cards.
-- **Palette**: every block type, then **presets** (ready-made blocks such as an info panel of the
-  site rows, a page number footer, or a summary table of failed tests only).
-- **Properties**: the properties of the selected block. With nothing selected it shows the page
-  settings (size, orientation, margins, font, base size) and the style settings (accent colour,
-  striped tables). Every block uses the same form; there is no separate form for each type.
-- **Preview**: draws the real PDF for a test session you pick.
+The page opens on one list of every template with its template versions under it, newest first.
+Each template row shows its name and its scope, either **Any** or one modality. A template with a
+modality scope may name that modality's tests and sections in its blocks; a template with scope Any
+may not. **Standard** is the built-in template; it reproduces the report Olympus made before
+templates existed.
+
+Each version row shows its number (or **Draft**), a pill with its state (Draft, Published or
+Retired), its change note and the releases that use it, for example "Used by Release 2026-Q4 (CT)".
+
+- **Open** (or **Enter**, or a double click) opens the version in the report designer. Published and
+  retired versions open read-only.
+- The **⋯** at the end of a version row offers **New draft from this version** (published and
+  retired versions) or **Delete draft** (a draft). **Delete** on a draft row deletes it too.
+- The **⋯** on a template row offers **New draft** (an empty draft) and **Delete template**.
+- **Import…** at the top reads a template file into the draft of the template it names.
+
+A template has at most one draft. Results such as "Draft deleted." show as a short message in the
+corner.
+
+## A new template
+
+Click **New template** (or press **Ctrl+N**). A sheet opens at the right with:
+
+- **Name** and **Scope**.
+- **Start from**: **Standard** (the built-in layout), **An existing version** (copies the blocks of
+  any published or retired version) or **A template file** (choose a `.olympus-template.json` or
+  `.zip` file; it is checked first).
+
+Click **Create and open draft** (or press **Ctrl+Enter**): the template and its draft are made and
+the draft opens in the designer. **Esc** closes the sheet.
+
+## The report designer
+
+The designer shows one template version. Its bar at the top has **Templates** (back to the list,
+after saving the draft), the template's name with a state pill, and the save state ("Saved",
+"Unsaved changes"). At the right: **Undo** and **Redo**, a pill with the problems ("No problems" or
+a count of errors and warnings), **Preview** (**F5**), the **⋯** menu and **Publish…**
+(**Ctrl+P**). The **⋯** menu has **Export…**, **Compare…**, **New draft from** (a read-only
+version), **Retire** (a published version) and **Delete draft** (a draft). A read-only version
+shows a blue note under the bar with **New draft from v1** to start a draft of it.
+
+The **Design** tab has three columns:
+
+- **Blocks** (left): every block type, then **presets** (ready-made blocks such as an info panel of
+  the site rows, a page number footer, or a summary table of failed tests only).
+- **The page canvas** (centre): the report drawn on paper as it will print, page by page, with the
+  sample data. The bar above it has the **Sample** select (which modality's sample test and which
+  case: Typical, All pass, Nothing recorded or Long text), the view (**Pages**, **Spread** for every
+  page side by side, or **Client and internal** for the two copies side by side), **Redline** (the
+  margins and each block's size in points), **Add page** and the zoom. Click a block on the page to
+  select it: it is outlined, and its properties show at the right.
+- **Properties** (right): **Duplicate** and **Remove** for the selected block, then its
+  properties. With nothing selected it shows the page settings (size, orientation, margins, font,
+  base size) and the style settings (accent colour, striped tables). Every block uses the same
+  form.
+
+The **Preview** tab draws the real PDF for a test session you pick.
 
 ## Building a template
 
-1. Select a template and a version, then click **New Draft From…** on the **Version** tab of the ribbon (or
-   **New Template** on the **Template** tab for a new template: type a **Name**, choose the
-   **Modality** and click **Create Template**). A template has at most one draft. Published and retired
-   versions open read-only and cannot be changed.
-2. Add blocks: drag an entry from the palette onto the canvas, or select a block and
-   double-click (or press Enter on) a palette entry to insert it after the selected block. A drop
-   line shows where the block will land. A placement the block type does not allow is refused
-   with a message, for example a page break in the header.
-3. Rearrange: drag a card to a new place, or into a column of a **columns** block. From the
-   keyboard: **Up** and **Down** move the selection, **Alt+Up** and **Alt+Down** move the
+1. Start a draft: **New template** for a new template, or **New draft from this version** on a
+   published version. Published and retired versions cannot be changed.
+2. Add blocks: drag an entry from the Blocks list onto the page, or select a block and
+   double-click (or press Enter on) an entry to insert it after the selected block. A drop line
+   shows where the block will land. A placement the block type does not allow is refused with a
+   short message in the corner, for example a page break in the header.
+3. Rearrange: drag a block to a new place on the page, or into a column of a **columns** block.
+   From the keyboard: **Up** and **Down** move the selection, **Alt+Up** and **Alt+Down** move the
    selected block one place, **Ctrl+D** duplicates it and **Delete** removes it.
 4. Edit the properties of the selected block. Text fields accept **tokens** such as
    `{unit.serial}`; an unknown token is reported when you publish, with a suggestion. A value that
@@ -49,8 +90,8 @@ saves by itself every two minutes and when you leave it.
 
 ## Zoom
 
-On the **Design** tab, the buttons in the bottom-right corner of the canvas make the sheets smaller
-or larger (50 % to 200 %). On the **Preview** tab, the zoom buttons beside the page buttons do the
+On the **Design** tab, the zoom buttons at the right end of the bar above the page make the sheets
+smaller or larger (50 % to 200 %). On the **Preview** tab, the zoom buttons beside the page buttons do the
 same for the page (25 % to 300 %). Holding **Ctrl** and turning the mouse wheel over the canvas or
 the page zooms too. On the **Preview** tab, hold the middle mouse button and drag to pan a zoomed page. The percentage button goes back to 100 %. The zoom stays as you set it while
 you move between template versions.
@@ -103,7 +144,7 @@ Shared pages:
 
 ## Publishing
 
-Click **Publish** (or press **Ctrl+P**) to open **Publish Template Version**.
+Click **Publish…** (or press **Ctrl+P**) to open **Publish Template Version**.
 
 - **Problems.** Errors block publishing: fix them in the draft. Warnings are for you to read, for
   example a block that names a test the suite does not have (an error for a template with scope
@@ -113,9 +154,9 @@ Click **Publish** (or press **Ctrl+P**) to open **Publish Template Version**.
 - Enter a **Change note** and confirm. The version gets the next number and can no longer be
   changed.
 
-**Retire** (select a published version, then confirm) hides a version from new releases. A
+**Retire** (in the **⋯** menu of an open published version, then confirm) hides a version from new releases. A
 version that a published release uses cannot be retired. **Compare** shows the differences
-between two versions of a template.
+between the open version and another version of the template, beside the page.
 
 ## Using a template in a release
 

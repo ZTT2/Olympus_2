@@ -216,10 +216,10 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
     public bool ShowsModalityPicker => Draft.Suite is null;
 
     /// <summary>The modality whose sample test session the canvas draws (the template's scope, or the picker's choice for scope Any).</summary>
-    [ObservableProperty] private string _sampleModality;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SelectedSample))] private string _sampleModality;
 
     /// <summary>The sample data scenario the canvas draws (the scenario chips).</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsTypical), nameof(IsAllPass), nameof(IsNothingRecorded), nameof(IsLongText))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsTypical), nameof(IsAllPass), nameof(IsNothingRecorded), nameof(IsLongText), nameof(SelectedSample))]
     private SampleScenario _sampleScenario = SampleScenario.Typical;
 
     /// <summary>How the canvas lays out the sheets: pages, page spread, or client and internal copies side by side.</summary>

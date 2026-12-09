@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             x:Class="Olympus_2.Views.NewTemplateFields"
+             x:DataType="vm:NewTemplateEditorViewModel">
+
+    <!-- The New template side sheet's fields (RPT-10): Name, Scope and Start from (Standard, an existing version, or a template file) -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <TextBox x:Name="NameBox" shadUi:ControlAssist.Label="Name *" Text="{Binding Name}" PlaceholderText="Template name" />
+        <StackPanel Spacing="{DynamicResource SpaceXs}">
+            <ComboBox x:Name="ScopeBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Scope"
+                      ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="A modality scope lets blocks name that modality's tests and sections." />
+        </StackPanel>
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="FieldLabel" Text="Start from" />
+            <RadioButton x:Name="FromStandard" GroupName="StartFrom" IsChecked="{Binding FromStandard}">
+                <StackPanel>
+                    <TextBlock Text="Standard" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="The built-in layout, the report Olympus made before templates." />
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="FromVersion" GroupName="StartFrom" IsChecked="{Binding FromVersion}" IsEnabled="{Binding HasSources}">
+                <StackPanel>
+                    <TextBlock Text="An existing version" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Copy the blocks of another published or retired template version." />
+                </StackPanel>
+            </RadioButton>
+            <ComboBox x:Name="SourceBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}"
+                      IsVisible="{Binding FromVersion}" AutomationProperties.Name="Version to start from">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:NewTemplateSource">
+                        <TextBlock Text="{Binding Label}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <RadioButton x:Name="FromFile" GroupName="StartFrom" IsChecked="{Binding FromFile}">
+                <StackPanel>
+                    <TextBlock Text="A template file" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text=".olympus-template.json or .zip, checked before it becomes the draft." />
+                </StackPanel>
+            </RadioButton>
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding FromFile}">
+                <Button x:Name="PickFileButton" Classes="Secondary" Content="Choose file&#8230;" Command="{Binding PickFileCommand}" />
+                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding FileText}" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
