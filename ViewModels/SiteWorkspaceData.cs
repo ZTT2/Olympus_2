@@ -63,8 +63,12 @@ public sealed record WorkspaceRecordData(
     IReadOnlyList<ServiceCall>? UnitServiceCalls = null,
     IReadOnlyDictionary<int, ReportDelivery>? SessionDeliveries = null,
     IReadOnlyList<AuditEntry>? UnitAudit = null,
-    IReadOnlyList<WorkspaceDraft>? UnitDrafts = null)
+    IReadOnlyList<WorkspaceDraft>? UnitDrafts = null,
+    IReadOnlyDictionary<int, QcFollowUpSource>? FollowUpQcSources = null)
 {
+    /// <summary>Where each follow-up logged from an out-of-range QC value came from, by follow-up ID (QC-05).</summary>
+    public IReadOnlyDictionary<int, QcFollowUpSource> QcSources => FollowUpQcSources ?? new Dictionary<int, QcFollowUpSource>();
+
     /// <summary>A unit record's tests still in Draft, newest first (the Overview's "Draft in progress" strip); empty for a site.</summary>
     public IReadOnlyList<WorkspaceDraft> Drafts => UnitDrafts ?? Array.Empty<WorkspaceDraft>();
 
@@ -176,10 +180,11 @@ public static class SiteWorkspaceData
         var unitAudit = unit is null ? new List<AuditEntry>() : AuditTrail.For("Unit", unit.id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         var drafts = unit is null ? new List<WorkspaceDraft>() : ReadDrafts(unit.id!.Value);
+        var qcSources = TestIssues.QcSources(followUps.Where(i => i.SessionId == 0).Select(i => i.Id));
 
         return new WorkspaceRecordData(site, unit, due, workspaceSessions, followUps, doses, shielding, reports, contacts,
             documents, model, sameModel, today.Date,
-            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit, drafts);
+            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit, drafts, qcSources);
     }
 
     /// <summary>A unit's tests in Draft, newest first, with how many of their stored results have a result (as My open drafts counts).</summary>

@@ -146,15 +146,18 @@ public sealed partial class SiteWorkspaceViewModel
             WorkspaceAction.Of("Open Follow-up", () => OpenFollowUp(issue.Id), primary: true)
         };
         if (r.Unit is null && unit is not null) actions.Add(OpenUnitRecordAction(unit));
+        var facts = new List<WorkspaceFact>
+        {
+            new("Opened", $"{issue.OpenedDate.ToIsoDay()} · {AgeDays(r, issue.OpenedDate).Plural("day")} ago"),
+            new("Site told", issue.NotifiedDate?.ToIsoDay()),
+            new("Responsible", issue.Responsible),
+            new("Retest", issue.RetestSessionId is null ? null : "Linked")
+        };
+        // QC-05: a follow-up logged from an out-of-range QC value says where it came from, as the Follow-ups sheet does.
+        if (r.QcSources.TryGetValue(issue.Id, out var qc)) facts.Add(new WorkspaceFact("Source", qc.Text));
         return new WorkspaceDetail(issue.TestName, UnitTitle(r, issue.UnitId),
             new[] { WorkspaceBadge.Of(SeverityKind(issue.Severity), issue.Severity), WorkspaceBadge.Of(StatusBadgeCell.Pending, issue.IsOpen ? "Open" : "Resolved") },
-            new[]
-            {
-                new WorkspaceFact("Opened", $"{issue.OpenedDate.ToIsoDay()} · {AgeDays(r, issue.OpenedDate).Plural("day")} ago"),
-                new WorkspaceFact("Site told", issue.NotifiedDate?.ToIsoDay()),
-                new WorkspaceFact("Responsible", issue.Responsible),
-                new WorkspaceFact("Retest", issue.RetestSessionId is null ? null : "Linked")
-            },
+            facts,
             NoSections, actions,
             issue.NotifiedDate is null ? "The site has not been told about this failed result yet." : null);
     }
