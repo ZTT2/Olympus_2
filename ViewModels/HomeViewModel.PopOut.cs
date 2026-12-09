@@ -69,7 +69,6 @@ public partial class HomeViewModel
         switch (page)
         {
             case DashboardViewModel dashboard:
-                dashboard.OpenBoards = GoToBoards;
                 dashboard.OpenRequested += OpenDashboardDestination;
                 break;
             case ClientDashboardViewModel clientDashboard:

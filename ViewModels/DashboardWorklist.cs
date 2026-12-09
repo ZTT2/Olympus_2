@@ -56,7 +56,7 @@ public enum WorkAction
     /// <summary>"Start test": opens the testing dialog on a new test of the unit, over its Test Results tab (<see cref="DashboardDestination.NewTest"/>).</summary>
     StartTest,
 
-    /// <summary>"Schedule": opens the New task dialog pre-filled for the unit's test (<see cref="DashboardViewModel.ScheduleDueTestCommand"/>).</summary>
+    /// <summary>"Schedule": a New task for the unit's test (tasks are now added on Boards).</summary>
     Schedule,
 
     /// <summary>"Open": opens the page that owns the row (Test Equipment, Follow-ups, or the site's Documents tab in the Site Workspace).</summary>

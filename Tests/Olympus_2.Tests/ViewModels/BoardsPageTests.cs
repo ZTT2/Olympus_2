@@ -493,42 +493,6 @@ public class BoardsPageTests
     }
 
     [AvaloniaFact]
-    public void The_dashboard_schedule_names_each_tasks_column_filters_by_board_and_counts_undated_tasks()
-    {
-        using var db = TestDatabase.Create();
-        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-        var projectId = TaskBoardManager.SaveBoard(new TaskBoard { Name = "Project", Columns = BoardRules.StarterColumns() }, admin);
-        var project = TaskBoardManager.GetBoard(projectId)!;
-        AddTask(admin, admin, "On Practice", column: BoardColumnType.InProgress);
-        CalendarTaskRepository.SaveTask(new CalendarTask
-        {
-            Name = "On Project", StartAt = DateTime.Today.AddHours(13), EndAt = DateTime.Today.AddHours(14),
-            AssignedUserId = admin.UserId!.Value, ColumnId = project.FirstOf(BoardColumnType.ToDo)!.Id
-        }, [], [], admin);
-        AddTask(admin, admin, "No date", dated: false);
-
-        var dashboard = new DashboardViewModel();
-        var opened = false;
-        dashboard.OpenBoards = () => opened = true;
-
-        Assert.Equal(new[] { "On Practice", "On Project" }, dashboard.TasksForSelectedDate.Select(t => t.Name));
-        Assert.Equal("Practice · In progress", dashboard.TasksForSelectedDate[0].BoardColumnText);
-        Assert.Equal(new[] { "All boards", "Practice", "Project" }, dashboard.BoardFilters.Select(f => f.Label));
-        Assert.True(dashboard.HasBoardFilters);
-        Assert.Equal(1, dashboard.UnscheduledCount);
-        Assert.StartsWith("1 task has no date yet", dashboard.UnscheduledText);
-
-        dashboard.SelectedBoardFilter = dashboard.BoardFilters.Single(f => f.BoardId == projectId);
-        Assert.Equal("On Project", Assert.Single(dashboard.TasksForSelectedDate).Name);
-        dashboard.SelectedBoardFilter = dashboard.BoardFilters[0];
-        Assert.Equal(2, dashboard.TasksForSelectedDate.Count);
-
-        dashboard.OpenBoardsPageCommand.Execute(null);
-        Assert.True(opened);
-    }
-
-    [AvaloniaFact]
     public void A_units_tasks_tab_shows_its_linked_tasks_by_type_and_moves_them()
     {
         using var db = TestDatabase.Create();

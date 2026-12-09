@@ -47,6 +47,12 @@ public sealed partial class LoadState : ObservableObject
 
     public bool HasError => Error is not null;
 
+    /// <summary>
+    /// The last load of <paramref name="what"/> failed and has not succeeded since: a page with several cards shows the
+    /// failure on the card that load fills (S7), re-checked when <see cref="Error"/> changes.
+    /// </summary>
+    public bool HasFailed(string what) => _failed.ContainsKey(what);
+
     private bool _hasLoaded;
     private DateTime? _lastLoaded;
 

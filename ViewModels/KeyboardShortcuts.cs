@@ -60,6 +60,7 @@ public static class KeyboardShortcuts
     public const string Simulation = "Sim Rad";
     public const string SimMed = "Sim Med";
     public const string Cbt = "CBT and videos";
+    public const string Dashboard = "Dashboard";
 
     private static KeyboardShortcut S(string area, string action, params string[] keys) => new(area, keys, action);
 
@@ -136,6 +137,12 @@ public static class KeyboardShortcuts
             S(Cbt, "Video: play or pause", "Space"),
             S(Cbt, "Video: 10 seconds back · on", "Left", "Right"),
             S(Cbt, "Video: sound on or off", "M"),
+
+            S(Dashboard, "Move across the tiles and the chart cards", "Left", "Right", "Up", "Down"),
+            S(Dashboard, "Open what a tile, row or bar counts", "Enter"),
+            S(Dashboard, "Open the chart card full width (its detail)", "Space"),
+            S(Dashboard, "Back from the chart detail or Customise", "Esc"),
+            S(Dashboard, "Reload the page", "F5"),
         ]);
         return all;
     }

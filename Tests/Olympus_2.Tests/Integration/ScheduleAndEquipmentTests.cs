@@ -235,7 +235,7 @@ public class TestScheduleTests
     }
 
     [AvaloniaFact]
-    public void The_dashboard_counts_due_units_and_adds_a_test_to_the_schedule()
+    public void The_dashboard_counts_due_units()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -247,19 +247,7 @@ public class TestScheduleTests
             var dashboard = new DashboardViewModel();
             Assert.Equal(0, dashboard.OverdueCount);
             Assert.Equal(1, dashboard.DueSoonCount);
-            var item = Assert.Single(dashboard.DueUnits);
-
-            var (window, host) = Olympus_2.Tests.ViewModels.ScheduleDialogs.Show(dashboard);
-            dashboard.ScheduleDueTestCommand.Execute(item);                 // opens the New task dialog; Add task saves
-            Olympus_2.Tests.ViewModels.ScheduleDialogs.Editor(host)!.SaveCommand.Execute(null);
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.True(TestSchedule.HasOpenTask(item.TaskName));
-            Assert.Equal(item.NextDue!.Value, dashboard.SelectedDate);
-            Assert.Contains(dashboard.TasksForSelectedDate, t => t.Name == item.TaskName);
-
-            dashboard.ScheduleDueTestCommand.Execute(item);                 // not added twice (no dialog either)
-            Assert.Single(dashboard.TasksForSelectedDate, t => t.Name == item.TaskName);
-            window.Close();
+            Assert.Equal(1, dashboard.TileRow.Single(t => t.Key == "DueSoon").Count);   // tasks are added on Boards, not here
         }
         finally
         {

@@ -47,21 +47,4 @@ public class ApproveRefusalReloadTests
         Assert.Equal(other.UserId, CalendarTaskRepository.GetTask(id)!.ApprovedByUserId);
     }
 
-    [AvaloniaFact]
-    public void The_dashboard_drops_a_task_deleted_elsewhere_from_the_day()
-    {
-        using var db = TestDatabase.Create();
-        CalendarTaskRepository.EnsureTables();
-        var admin = AddAccount("reload-admin3", AccessLevels.Administrator);
-        GlobalConfig.currentUser = admin;
-        var id = CompletedTask(admin, "Check linac output");
-        var dashboard = new DashboardViewModel { SelectedDate = DateTime.Today };
-        dashboard.SelectedTask = dashboard.TasksForSelectedDate.Single();
-        Assert.True(dashboard.CanApproveSelectedTask);
-        CalendarTaskRepository.DeleteTask(id, admin);                    // deleted elsewhere after the dashboard loaded
-
-        dashboard.ApproveSelectedCommand.Execute(null);
-
-        Assert.Empty(dashboard.TasksForSelectedDate);
-    }
 }

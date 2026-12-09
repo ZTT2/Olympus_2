@@ -17,9 +17,14 @@ namespace Olympus_2.ViewModels;
 /// sites its 12-week sparkline and "since a month ago" line (<see cref="DashboardTrend"/>).
 /// </summary>
 public sealed record DashboardTile(string Key, string Label, int? Count, string Word, string Tone, string Hint,
-    IReadOnlyList<double>? Trend = null, string Delta = "")
+    IReadOnlyList<double>? Trend = null, string Delta = "", string? Error = null)
 {
     public bool IsKnown => Count is not null;
+
+    /// <summary>A skeleton until the count is known, unless its read failed (DSH-30: then "Couldn't load" with Retry).</summary>
+    public bool ShowsSkeleton => Count is null && Error is null;
+
+    public bool HasError => Count is null && Error is not null;
 
     public bool HasTrend => Trend is { Count: >= 2 };
     public bool HasDelta => Delta.Length > 0;
@@ -29,7 +34,8 @@ public sealed record DashboardTile(string Key, string Label, int? Count, string 
 
     public string CountText => Count?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
-    public string AccessibleName => Count is { } n ? $"{Label}: {n}, {Word}. Opens the list." : $"{Label}: loading";
+    public string AccessibleName => Count is { } n ? $"{Label}: {n}, {Word}. Opens the list."
+        : Error is not null ? $"{Label}: {Error}" : $"{Label}: loading";
 }
 
 /// <summary>One row of "Sites needing attention" (DSH-06): the site, its stacked due-state bar and its pills.</summary>
@@ -49,7 +55,8 @@ public sealed record SiteAttentionRow(SiteAttention Site, int ClientRequests)
 }
 
 /// <summary>One bar, column or point of a chart card (DSH-09, DSH-11): its words, its value label and its bar.</summary>
-public sealed record ChartMark(string Chart, string Name, string ValueText, IReadOnlyList<BarPart> Parts, double Maximum, bool CanOpen)
+public sealed record ChartMark(string Chart, string Name, string ValueText, IReadOnlyList<BarPart> Parts, double Maximum, bool CanOpen,
+    DateTime? Day = null)
 {
     public string AccessibleName => $"{Name}: {ValueText}" + (CanOpen ? ". Opens the list." : string.Empty);
 
@@ -64,8 +71,14 @@ public sealed record ChartCard(string Title, string Takeaway, IReadOnlyList<Char
     public int Columns => Math.Max(1, Marks.Count);
 }
 
-/// <summary>One day of the read-only "This week" strip (DSH-14): its task count and the first two task names.</summary>
-public sealed record AgendaDay(DateTime Date, IReadOnlyList<string> FirstTasks, int Count)
+/// <summary>A task named on the "This week" strip: a click opens it in the Boards side sheet (DSH-14).</summary>
+public sealed record AgendaTask(int Id, string Name)
+{
+    public string AccessibleName => $"{Name}. Opens the task on Boards.";
+}
+
+/// <summary>One day of the read-only "This week" strip (DSH-14): its task count and the first two tasks.</summary>
+public sealed record AgendaDay(DateTime Date, IReadOnlyList<AgendaTask> FirstTasks, int Count)
 {
     public string DayText => Date.ToString("ddd d", CultureInfo.CurrentCulture);
     public bool IsToday => Date.Date == DateTime.Today;
@@ -109,7 +122,8 @@ public partial class DashboardViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsSkeleton), nameof(IsReading), nameof(SnapshotNote), nameof(ComplianceText), nameof(ComplianceDetail),
-        nameof(ComplianceParts), nameof(HasCompliance), nameof(IsFirstRun), nameof(ShowsChartGrid), nameof(IsAllClear), nameof(AllClearText), nameof(SitesTitleCount))]
+        nameof(ComplianceParts), nameof(HasCompliance), nameof(IsFirstRun), nameof(ShowsChartGrid), nameof(IsAllClear), nameof(AllClearText), nameof(SitesTitleCount),
+        nameof(ShowsSitesSkeleton), nameof(ShowsChartsSkeleton))]
     private DashboardOverview? _overview;
 
     /// <summary>The scope chip's choices (DSH-02): All sites, My units, then each Primary physicist.</summary>
@@ -145,7 +159,9 @@ public partial class DashboardViewModel
     [ObservableProperty] private IReadOnlyList<ChartMark> _modalityMarks = [];
     [ObservableProperty] private IReadOnlyList<ChartMark> _workloadMarks = [];
     [ObservableProperty] private IReadOnlyList<ChartMark> _horizonMarks = [];
-    [ObservableProperty] private IReadOnlyList<ChartCard> _chartCards = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsChartsSkeleton))]
+    private IReadOnlyList<ChartCard> _chartCards = [];
     [ObservableProperty] private IReadOnlyList<AgendaDay> _agenda = [];
     [ObservableProperty] private IReadOnlyList<DraftRow> _draftRows = [];
 
@@ -190,7 +206,7 @@ public partial class DashboardViewModel
     /// from that snapshot. The old worklist fields are filled from it and rebuilt once (DSH-25); the charts follow (DSH-22).
     /// </summary>
     private void LoadOverview() =>
-        _ = Loading.Run("the overview", () =>
+        _ = Loading.Run(OverviewLoad, () =>
         {
             var today = DateTime.Today;
             var data = SitesAndUnits.Read();
@@ -207,9 +223,7 @@ public partial class DashboardViewModel
         OnPropertyChanged(nameof(HasUnits));
 
         ApplySchedule(inputs.Schedule);
-        ApplyFollowUps(inputs.Issues, inputs.Data, inputs.Qc, inputs.Today);
-        _documentItems = inputs.Documents.Select(WorkItem.For).ToList();
-        RebuildWorklist();
+        ApplyFollowUps(inputs.Issues, inputs.Qc);
 
         var me = CurrentUser.DisplayName;
         var physicists = inputs.Schedule.Select(i => i.Unit.Owner?.Trim()).Where(o => !string.IsNullOrEmpty(o)).Distinct(StringComparer.OrdinalIgnoreCase)
@@ -253,7 +267,7 @@ public partial class DashboardViewModel
         var weekMax = o.Horizon.Select(w => w.Total).DefaultIfEmpty(1).Max();
         HorizonMarks = o.Horizon.Select(w => new ChartMark("Horizon", w.IsThisWeek ? "This wk" : w.Label,
             w.Total.Plural("unit") + " due" + (w.Total > 0 ? ": " + string.Join(", ", w.ByModality.Where(v => v.Count > 0).Select(v => $"{v.Name} {v.Count}")) : ""),
-            w.ByModality.Select((v, i) => new BarPart(v.Count, $"ChartSeries{i + 1}")).ToList(), weekMax, true)).ToList();
+            w.ByModality.Select((v, i) => new BarPart(v.Count, $"ChartSeries{i + 1}")).ToList(), weekMax, BoardsNavigator.IsAvailable, w.WeekStart)).ToList();
         OnPropertyChanged(nameof(HasMoreSites));
         OnPropertyChanged(nameof(ViewAllSitesText));
     }
@@ -269,10 +283,15 @@ public partial class DashboardViewModel
         int? calibration = _calibrationsKnown ? ExpiredCalibrationCount : s?.Calibration;
         var today = DateTime.Today;
         if (o is not null && SelectedScope.IsAll) KeepSnapshot(o, today);
-        DashboardTile Tile(string key, string label, int? count, string word, string tone, string hint) =>
-            SelectedScope.IsAll && count is { } n
-                ? new(key, label, count, word, tone, hint, DashboardTrend.Weekly(_state.History, key, today), DashboardTrend.Delta(_state.History, key, n, today))
-                : new(key, label, count, word, tone, hint);
+        DashboardTile Tile(string key, string label, int? count, string word, string tone, string hint)
+        {
+            // A read that failed says so on its own tile (DSH-30); the other tiles stay live.
+            var failed = key == "Calibration" ? CalibrationsFailed : OverviewFailed;
+            var error = failed ? $"Couldn't load {label.ToLowerInvariant()}" : null;
+            return SelectedScope.IsAll && count is { } n
+                ? new(key, label, count, word, tone, hint, DashboardTrend.Weekly(_state.History, key, today), DashboardTrend.Delta(_state.History, key, n, today), error)
+                : new(key, label, count, word, tone, hint, Error: error);
+        }
         TileRow =
         [
             Tile("Overdue", "Overdue units", o?.Overdue ?? s?.Overdue, "Overdue", "Bad", "Past due or never tested"),
@@ -302,7 +321,7 @@ public partial class DashboardViewModel
         var scope = SelectedScope;
         var units = inputs.Data.Units.Where(scope.Includes).ToList();
         var hidden = _state.HiddenCards.ToHashSet();   // hidden cards are never computed (DSH-23, DSH-24)
-        _ = Loading.RunHeavy("the dashboard charts",
+        _ = Loading.RunHeavy(ChartsLoad,
             () => DashboardCharts.Load(units, inputs.Data.Sites, inputs.Today, t => t != DashboardCharts.ByModality && !hidden.Contains(t)), ShowCharts);
     }
 
@@ -354,8 +373,8 @@ public partial class DashboardViewModel
             case "Workload":
                 SelectedScope = Scopes.FirstOrDefault(s => s.Physicist == mark.Name) ?? SelectedScope;
                 break;
-            case "Horizon":
-                OpenBoards?.Invoke();
+            case "Horizon" when mark.Day is { } week && BoardsNavigator.IsAvailable:
+                BoardsNavigator.OpenWeek(week);   // Boards on that week, to plan it (DSH-13)
                 break;
             case DashboardCharts.OverdueBySite or DashboardCharts.BySite or DashboardCharts.TurnaroundBySite:
                 if (_inputs?.Data.Sites.FirstOrDefault(s => s.Name == mark.Name)?.SiteID is { } siteId && SiteWorkspaceNavigator.IsAvailable)
@@ -424,22 +443,32 @@ public partial class DashboardViewModel
         else ResumeDraft(draft);
     }
 
-    /// <summary>A day of the strip (DSH-14): Boards, where tasks are planned and edited.</summary>
+    /// <summary>A day of the strip (DSH-14): Boards on that week, where tasks are planned and edited.</summary>
     [RelayCommand]
-    private void OpenAgendaDay(AgendaDay? day) => OpenBoards?.Invoke();
+    private void OpenAgendaDay(AgendaDay? day)
+    {
+        if (day is not null && BoardsNavigator.IsAvailable) BoardsNavigator.OpenWeek(day.Date);
+    }
+
+    /// <summary>A task of the strip (DSH-14): the task in the Boards side sheet, on its board.</summary>
+    [RelayCommand]
+    private void OpenAgendaTask(AgendaTask? task)
+    {
+        if (task is not null && BoardsNavigator.IsAvailable) BoardsNavigator.OpenTask(task.Id);
+    }
 
     /// <summary>The next seven days' tasks (DSH-14), read-only: the viewer's own, or the team's for an administrator.</summary>
     private void LoadAgenda()
     {
         var user = CurrentUser;
         var today = DateTime.Today;
-        _ = Loading.Run("this week's tasks", () => CalendarTaskRepository.GetTasksInRange(today, today.AddDays(6), user), tasks =>
+        _ = Loading.Run(AgendaLoad, () => CalendarTaskRepository.GetTasksInRange(today, today.AddDays(6), user), tasks =>
         {
             Agenda = Enumerable.Range(0, 7).Select(i =>
             {
                 var day = today.AddDays(i);
                 var onDay = tasks.Where(t => t.StartAt.Date <= day && (t.EndAt > day || t.StartAt.Date == day)).ToList();
-                return new AgendaDay(day, onDay.Take(2).Select(t => t.Name).ToList(), onDay.Count);
+                return new AgendaDay(day, onDay.Take(2).Select(t => new AgendaTask(t.Id, t.Name)).ToList(), onDay.Count);
             }).ToList();
         });
     }

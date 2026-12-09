@@ -1,22 +1,108 @@
+using System;
+using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
+/// <summary>
+/// The Dashboard's keys (DSH-19): F5 reads the page again, the arrow keys move across the tiles, the site rows and the chart
+/// cards, Enter opens what has the focus (every tile, row and mark is a button), Space on a chart card opens it full width and
+/// Esc comes back. While the page is on screen it reads again every <see cref="DashboardViewModel.RefreshEvery"/> (DSH-28).
+/// </summary>
 public partial class DashboardView : UserControl
 {
+    private DispatcherTimer? _refreshTimer;
+
     public DashboardView()
     {
         InitializeComponent();
-        AddHandler(KeyDownEvent, OnKeyDown, handledEventsToo: false);
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
 
-    /// <summary>F5 reads the page again (DSH-01, DSH-19); tiles, rows and marks are buttons, so Tab and Enter reach and open them.</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _refreshTimer ??= new DispatcherTimer { Interval = DashboardViewModel.RefreshEvery };
+        _refreshTimer.Tick -= OnRefreshTick;
+        _refreshTimer.Tick += OnRefreshTick;
+        _refreshTimer.Start();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _refreshTimer?.Stop();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnRefreshTick(object? sender, EventArgs e)
+    {
+        if (DataContext is DashboardViewModel dashboard && !dashboard.Loading.IsLoading) dashboard.RefreshCommand.Execute(null);
+    }
+
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.F5 || e.KeyModifiers != KeyModifiers.None || DataContext is not DashboardViewModel dashboard) return;
-        dashboard.RefreshCommand.Execute(null);
-        e.Handled = true;
+        if (DataContext is not DashboardViewModel dashboard || e.KeyModifiers != KeyModifiers.None) return;
+        switch (e.Key)
+        {
+            case Key.F5:
+                dashboard.RefreshCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                e.Handled = dashboard.Back();
+                break;
+            case Key.Space when FocusedCard(e.Source) is { } card:
+                dashboard.OpenDetailCommand.Execute(card);
+                e.Handled = true;
+                break;
+            case Key.Left or Key.Right or Key.Up or Key.Down:
+                e.Handled = MoveFocus(e.Source as Visual, e.Key);
+                break;
+        }
+    }
+
+    /// <summary>The chart card the focused element sits in (its title or one of its marks).</summary>
+    private static ChartCard? FocusedCard(object? source) =>
+        (source as Visual)?.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<ChartCard>().FirstOrDefault();
+
+    /// <summary>Moves the focus to the neighbouring tile, site row or chart card; false when the focus is in none of them.</summary>
+    private bool MoveFocus(Visual? from, Key key)
+    {
+        if (from is null) return false;
+        foreach (var (list, columns) in new[] { (TileList, 4), (SiteList, 1), (ChartGrid, 3) })
+        {
+            if (list is null || !list.IsVisible) continue;
+            var containers = list.GetRealizedContainers().ToList();
+            var at = containers.FindIndex(c => c == from || c.IsVisualAncestorOf(from));
+            if (at < 0) continue;
+            if (Target(at, containers.Count, columns, key) is not { } to) return false;   // at the edge: the page scrolls as usual
+            var next = containers[to].GetSelfAndVisualDescendants().OfType<InputElement>().FirstOrDefault(c => c.Focusable && c.IsEffectivelyEnabled);
+            next?.Focus(NavigationMethod.Directional);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// The index the arrow <paramref name="key"/> moves to from <paramref name="index"/> in a grid of <paramref name="count"/>
+    /// items, <paramref name="columns"/> to a row (left and right step one, up and down a row); null at the edge.
+    /// </summary>
+    public static int? Target(int index, int count, int columns, Key key)
+    {
+        var to = key switch
+        {
+            Key.Left => columns > 1 ? index - 1 : -1,
+            Key.Right => columns > 1 ? index + 1 : -1,
+            Key.Up => index - columns,
+            Key.Down => index + columns,
+            _ => -1
+        };
+        return to >= 0 && to < count ? to : null;
     }
 }

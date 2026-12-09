@@ -144,8 +144,8 @@ public class LeaveGuardTests
         page.Settle();
 
         var dashboard = Assert.IsType<DashboardViewModel>(home.CurrentView);
-        Assert.NotNull(dashboard.OpenBoards);
-        dashboard.OpenBoards();
+        Assert.True(dashboard.CanOpenBoards);
+        dashboard.OpenBoardsPageCommand.Execute(null);
         Assert.Equal(ApplicationPageNames.Boards, home.CurrentPageName);
         home.Jobs.Dispose();
         GlobalConfig.currentUser = null;

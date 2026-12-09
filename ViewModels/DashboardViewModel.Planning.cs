@@ -1,68 +1,51 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Services.Maps;
 using Olympus_2.Views;
 using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>The Today panel's Plan Week (site visits for a week) and the administrators' Physicist Workload.</summary>
+/// <summary>
+/// The header overflow's planning links (DSH-15): Plan Week opens on Boards, where planning happens; Site Map and the
+/// administrators' Physicist Workload (with Reassign, which has no other home yet) stay as dialogs here.
+/// </summary>
 public partial class DashboardViewModel
 {
-    /// <summary>Plan Week is for administrators and physicists (it adds calendar tasks).</summary>
-    public bool CanPlanWeek => CurrentUser.CanUsePhysicistApplications;
+    /// <summary>Plan Week is for administrators and physicists, and only while Boards can be opened (not in tests).</summary>
+    public bool CanPlanWeek => CurrentUser.CanUsePhysicistApplications && BoardsNavigator.IsAvailable;
+
+    /// <summary>Boards can be opened from here (the shell listens): the week strip, the due horizon and Open Boards.</summary>
+    public bool CanOpenBoards => BoardsNavigator.IsAvailable;
 
     private void RegisterPlanningDialogs()
     {
-        Dialog.Register<WeekPlanView, WeekPlanViewModel>();
         Dialog.Register<WorkloadView, WorkloadViewModel>();
         Dialog.Register<SiteMapView, SiteMapViewModel>();
     }
 
-    /// <summary>Opens Plan Week; after Create Tasks the schedule, the worklist and the charts are read again.</summary>
+    /// <summary>Plan Week on Boards (next week, Plan Week's own default).</summary>
     [RelayCommand]
     private void PlanWeek()
     {
-        if (!CanPlanWeek) return;
-        WeekPlanInput? input = null;
-        if (!Try("Plan Week", () => input = ReadWeekPlanInput(CurrentUser, DateTime.Today), failure: "Could not read the units due.")
-            || input is null) return;
-        var plan = new WeekPlanViewModel(Dialog, input);
-        Dialog.CreateDialog(plan)
-            .WithSuccessCallback(closed =>
-            {
-                if (closed.Result is not { } added) return;
-                NotifyUser("Plan Week", $"{added.Plural("task")} added to the calendar");
-                RefreshSchedule();
-                Refresh();
-            })
-            .Dismissible()
-            .Show();
+        if (CanPlanWeek) BoardsNavigator.PlanWeek();
     }
 
-    /// <summary>
-    /// What Plan Week needs: the units in use and their schedule, the units already on the calendar, and the physicists:
-    /// the viewer, and for an administrator every account named as a unit's Primary physicist.
-    /// </summary>
-    public static WeekPlanInput ReadWeekPlanInput(User viewer, DateTime today)
+    /// <summary>Open Boards: the board on this week.</summary>
+    [RelayCommand]
+    private void OpenBoardsPage()
     {
-        var units = EquipmentManager.GetUnits().Where(u => !u.IsRetired).ToList();
-        var schedule = TestSchedule.GetSchedule(units, EquipmentManager.GetSites(), today);
-        var physicists = new List<User> { viewer };
-        if (viewer.IsAdministrator)
-            physicists.AddRange(CalendarTaskRepository.GetUsers()
-                .Where(u => u.UserId != viewer.UserId && units.Any(unit => WeekPlanner.IsPrimaryPhysicist(unit.Owner, u))));
-        return new WeekPlanInput(schedule, CalendarTaskRepository.OpenTaskUnitIds(), UnitWork.OpenTaskNames(), physicists, viewer, today);
+        if (CanOpenBoards) BoardsNavigator.OpenWeek(DateTime.Today);
     }
 
     /// <summary>The Site Map is for administrators and physicists (clients don't see it).</summary>
     public bool CanShowSiteMap => CurrentUser.CanUsePhysicistApplications;
 
-    /// <summary>Opens the Site Map; after a location was saved there the worklist is read again.</summary>
+    /// <summary>Opens the Site Map; after a location was saved there the page is read again.</summary>
     [RelayCommand]
     private void ShowSiteMap()
     {
@@ -82,7 +65,7 @@ public partial class DashboardViewModel
     /// <summary>The Physicist Workload dialog is for administrators (Reassign changes units).</summary>
     public bool CanShowWorkload => IsAdmin;
 
-    /// <summary>Opens Physicist Workload; after a reassignment the charts and the worklist are read again.</summary>
+    /// <summary>Opens Physicist Workload; after a reassignment the page is read again.</summary>
     [RelayCommand]
     private void ShowWorkload()
     {
