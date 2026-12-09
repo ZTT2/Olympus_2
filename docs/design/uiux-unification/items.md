@@ -165,16 +165,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | QC-08 | 3 | QC | Record without re-reading the site | M | todo | |  |
 | QC-09 | 3 | QC | Query by site and virtualise | M | todo | |  |
 | QC-10 | 3 | QC | Status totals become filter chips | S | todo | |  |
-| RPT-01 | 5 | Report Templates | Use the shared designer frame | M | todo | |  |
-| RPT-02 | 5 | Report Templates | Templates and versions as one grouped S3 list | M | todo | |  |
-| RPT-03 | 5 | Report Templates | Messages as toasts and banners, not text lines over the canvas | S | todo | |  |
-| RPT-04 | 5 | Report Templates | Load the preview's test sessions off the UI thread, and make them searchable | S | todo | |  |
-| RPT-05 | 5 | Report Templates | Build the preview off the UI thread and show when it is stale | S | todo | |  |
-| RPT-06 | 5 | Report Templates | One viewer toolbar for previews | S | todo | |  |
-| RPT-07 | 5 | Report Templates | Separate sample data from view mode on the canvas bar | S | todo | |  |
-| RPT-08 | 5 | Report Templates | Group block properties and put errors at the field | M | todo | |  |
-| RPT-09 | 5 | Report Templates | Hand the previewed test off to the hub, and show where a version is used | S | todo | |  |
-| RPT-10 | 5 | Report Templates | One New template flow, shared with New suite | M | todo | |  |
+| RPT-01 | 5 | Report Templates | Use the shared designer frame | M | done | 93c5e2ab | Designer in EditorFrame; Ctrl+P stays bound by the page (KeyMap.Publish still reserved, shared with Test Suites) |
+| RPT-02 | 5 | Report Templates | Templates and versions as one grouped S3 list | M | done | 93c5e2ab | Grouped list; no search box yet |
+| RPT-03 | 5 | Report Templates | Messages as toasts and banners, not text lines over the canvas | S | done | 93c5e2ab | Toasts and read-only banner; no Undo on draft delete (not reversible) |
+| RPT-04 | 5 | Report Templates | Load the preview's test sessions off the UI thread, and make them searchable | S | todo |  | Left: see handoffs.md |
+| RPT-05 | 5 | Report Templates | Build the preview off the UI thread and show when it is stale | S | todo |  | Left: see handoffs.md |
+| RPT-06 | 5 | Report Templates | One viewer toolbar for previews | S | doing | 93c5e2ab | Canvas zoom moved to the bar end in - % + order; page n of N, Fit width and the preview toolbar left |
+| RPT-07 | 5 | Report Templates | Separate sample data from view mode on the canvas bar | S | done | 93c5e2ab | One Sample select |
+| RPT-08 | 5 | Report Templates | Group block properties and put errors at the field | M | todo |  | Left: see handoffs.md |
+| RPT-09 | 5 | Report Templates | Hand the previewed test off to the hub, and show where a version is used | S | doing | 93c5e2ab | Used by release names on version rows done; publish sheet where-used and Open in Site Workspace left |
+| RPT-10 | 5 | Report Templates | One New template flow, shared with New suite | M | done | 93c5e2ab | New template side sheet; Test Suites adopting the same sheet shape is TST work |
 | RES-01 | 5 | Resources | An S1 header with one Add action in both views | S | todo | |  |
 | RES-02 | 5 | Resources | One S2 filter bar shared by both views | M | todo | |  |
 | RES-03 | 5 | Resources | Edit records in a side sheet, keep the list and article visible | M | todo | |  |
