@@ -394,8 +394,19 @@
 
                 </Grid>
 
+                <!-- ================= Start Verification (SHD-08): a side sheet in place of the summary ================= -->
+                <controls:SideSheet Grid.Column="1" x:Name="StartSheet" IsOpen="{Binding StartSheet.IsOpen}"
+                                    Title="New shielding verification"
+                                    Lead="Survey the installed barriers against this design. Nothing is saved until you save in the editor."
+                                    Message="{Binding StartSheet.Editor.ValidationMessage}"
+                                    CancelCommand="{Binding StartSheet.Editor.CancelCommand}"
+                                    PrimaryText="Start Verification" PrimaryIcon="ClipboardCheck"
+                                    PrimaryCommand="{Binding StartSheet.Editor.StartCommand}">
+                    <views:ShieldingVerificationStartFields DataContext="{Binding StartSheet.Editor}" />
+                </controls:SideSheet>
+
                 <!-- ================= Selected design summary ================= -->
-                <Border Grid.Column="1" Name="DesignSummary" Classes="Panel">
+                <Border Grid.Column="1" Name="DesignSummary" Classes="Panel" IsVisible="{Binding !StartSheet.IsOpen}">
                     <Grid RowDefinitions="Auto,*">
                         <Border Grid.Row="0" Classes="PanelBar" IsVisible="{Binding DesignSelected}">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">

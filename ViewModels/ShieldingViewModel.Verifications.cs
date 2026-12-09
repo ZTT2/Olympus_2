@@ -18,6 +18,7 @@ using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Shielding;
+using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Views;
 using ShadUI;
@@ -145,17 +146,32 @@ public partial class ShieldingViewModel
             return;
         }
 
-        // Ask for the date and surveyor first; the full-page editor opens only after Start, and nothing is saved yet.
-        var start = new ShieldingVerificationStartViewModel(Dialog, site.Name ?? "Unnamed site",
-            SelectedUnitTitle ?? unit.Model ?? "Unit", design.Name ?? "Untitled design", design.Barriers.Count);
-        Dialog.CreateDialog(start)
-            .WithSuccessCallback(_ => OpenVerificationEditor(site, unit, design, null, editor =>
+        // Ask for the date, surveyor, method and instruments first in the side sheet (SHD-08); the full-page editor opens only
+        // after Start, and nothing is saved yet. The instruments are read off the UI thread, for their calibration pills.
+        var unitTitle = SelectedUnitTitle ?? unit.Model ?? "Unit";
+        _ = Loading.Run("the instrument inventory", () => InstrumentManager.GetInstruments(), inventory =>
+        {
+            var start = new ShieldingVerificationStartViewModel(Dialog, site.Name ?? "Unnamed site", unitTitle,
+                design.Name ?? "Untitled design", design.Barriers.Count, inventory) { Sheet = StartSheet };
+            StartSheet.Open(start, (chosen, started) =>
             {
-                editor.Date = start.ChosenDate;
-                editor.Surveyor = start.ChosenSurveyor;
-            }))
-            .Dismissible()
-            .Show();
+                if (started) OpenVerificationEditor(site, unit, design, null, editor => UseStartChoices(editor, chosen));
+            });
+        });
+    }
+
+    /// <summary>The Start Verification side sheet (SHD-08) in place of the design summary.</summary>
+    public SideSheetState<ShieldingVerificationStartViewModel> StartSheet { get; } = new();
+
+    /// <summary>The new verification's editor starts with the sheet's date, surveyor, method and instruments.</summary>
+    internal static void UseStartChoices(ShieldingVerificationEditorViewModel editor, ShieldingVerificationStartViewModel start)
+    {
+        editor.Date = start.ChosenDate;
+        editor.Surveyor = start.ChosenSurveyor;
+        editor.Method = start.Method;
+        // The editor's own copies when its inventory is read already, so its drop-downs show them.
+        if (start.ChosenCheckSource is { } source) editor.SelectedCheckSource = editor.CheckSources.FirstOrDefault(s => s.Id == source.Id) ?? source;
+        if (start.ChosenMeter is { } meter) editor.SelectedMeter = editor.Meters.FirstOrDefault(m => m.Id == meter.Id) ?? meter;
     }
 
     private bool CanGenerateVerificationReport(object? parameter) => (RowOf(parameter) ?? SelectedVerification) is not null;
