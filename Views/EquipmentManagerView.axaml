@@ -153,6 +153,18 @@
                                         </Button.Flyout>
                                     </Button>
                                     <Button Classes="Outline IconButton"
+                                            ToolTip.Tip="QR labels to print: scanning one into the search box (Ctrl+K) opens the unit"
+                                            IsEnabled="{Binding FacilitySelected}">
+                                        <LucideIcon Kind="QrCode" />
+                                        <Button.Flyout>
+                                            <MenuFlyout>
+                                                <MenuItem Header="Selected unit" IsEnabled="{Binding UnitSelected}"
+                                                          Command="{Binding SaveUnitLabelCommand}" />
+                                                <MenuItem Header="Every unit at this site" Command="{Binding SaveSiteLabelsCommand}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    <Button Classes="Outline IconButton"
                                             ToolTip.Tip="Summarise and compare the test results of the site's units, by modality"
                                             IsEnabled="{Binding FacilitySelected}"
                                             Command="{Binding ShowSiteSummaryCommand}">
@@ -194,6 +206,11 @@
                                     <MenuItem Header="Open in Site Workspace" IsVisible="{Binding CanOpenSiteWorkspace}" IsEnabled="{Binding FacilitySelected}" Command="{Binding OpenInSiteWorkspaceCommand}">
                                         <MenuItem.Icon>
                                             <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="QR Label…" IsEnabled="{Binding UnitSelected}" Command="{Binding SaveUnitLabelCommand}">
+                                        <MenuItem.Icon>
+                                            <LucideIcon Kind="QrCode" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
                                     <Separator />

@@ -31,9 +31,9 @@
                     controls:ListShortcuts.OpenCommand="{Binding EditCommand}"
                     controls:ListShortcuts.FilterBox="{Binding #InstrumentFilter}">
                 <Grid RowDefinitions="Auto,*">
-                    <!-- Panel header: title + help | counts (the only part that shrinks) | filter | Show retired | Kits | Add Instrument | Reload -->
+                    <!-- Panel header: title + help | counts (the only part that shrinks) | filter | Show retired | Kits | QR Labels | Add Instrument | Reload -->
                     <Border Grid.Row="0" Classes="PanelHeader">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                 <TextBlock Classes="PanelTitle" Text="Test Equipment" />
                                 <Border Classes="HelpTip" ToolTip.Tip="Meters, chambers, phantoms and check sources used for testing. Check sources show their decay-corrected activity today and are offered for shielding verifications. Tick the equipment used in the testing dialog's Test Equipment tab: it is printed on the report with its calibration. Equipment whose calibration had expired by the test date can't be used to complete a test or shielding verification. Calibrations due within 30 days are listed on the Dashboard."><LucideIcon Kind="Info" /></Border>
@@ -54,14 +54,26 @@
                                     <TextBlock Text="Kits" />
                                 </StackPanel>
                             </Button>
-                            <Button Grid.Column="5" Classes="Primary" ToolTip.Tip="Add an instrument (Ctrl+N)"
+                            <Button Grid.Column="5" Classes="Outline IconButton"
+                                    ToolTip.Tip="QR labels to print: scanning one into the search box (Ctrl+K) opens the instrument"
+                                    IsEnabled="{Binding !HasNoItems}">
+                                <LucideIcon Kind="QrCode" />
+                                <Button.Flyout>
+                                    <MenuFlyout>
+                                        <MenuItem Header="Selected instrument" IsEnabled="{Binding HasSelected}"
+                                                  Command="{Binding SaveInstrumentLabelCommand}" />
+                                        <MenuItem Header="Every instrument in the list" Command="{Binding SaveListedInstrumentLabelsCommand}" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button Grid.Column="6" Classes="Primary" ToolTip.Tip="Add an instrument (Ctrl+N)"
                                     IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="Plus" />
                                     <TextBlock Text="Add Instrument" />
                                 </StackPanel>
                             </Button>
-                            <Button Grid.Column="6" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
+                            <Button Grid.Column="7" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
                         </Grid>
@@ -88,6 +100,11 @@
                                 <MenuItem Header="Book…" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding BookCommand}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="CalendarClock" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="QR Label…" IsEnabled="{Binding HasSelected}" Command="{Binding SaveInstrumentLabelCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="QrCode" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator IsVisible="{Binding CanEdit}" />

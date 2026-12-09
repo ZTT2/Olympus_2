@@ -10,7 +10,7 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>The schedule's Export menu: Export to Calendar (.ics) and Billing Export (CSV).</summary>
+/// <summary>The schedule's Export menu: Export to Calendar (.ics), Billing Export and Mileage Export (CSV).</summary>
 public partial class DashboardViewModel
 {
     /// <summary>Billing Export is for administrators and physicists.</summary>
@@ -70,4 +70,28 @@ public partial class DashboardViewModel
                 () => Task.Run(() => BillingCsv.Bytes(BillingCsv.Build(BillingRecords.Read(request.FirstMonth, request.LastMonth, request.SignedOnly)))));
             if (saved is not null) NotifyUser("Billing Export", $"Saved {saved}");
         }, failure: "Could not export the billing file.");
+
+    /// <summary>Asks for the months, then where to save the CSV of the site visits' travel (who may: as Billing Export).</summary>
+    [RelayCommand]
+    private void ExportMileage()
+    {
+        if (!CanExportBilling) return;
+        var request = new BillingExportViewModel(Dialog, DateTime.Today, mileage: true);
+        Dialog.CreateDialog(request)
+            .WithSuccessCallback(closed =>
+            {
+                if (closed.Result is { } chosen) _ = SaveMileageAsync(chosen);
+            })
+            .Dismissible()
+            .Show();
+    }
+
+    private Task SaveMileageAsync(BillingExportRequest request) =>
+        TryAsync("Mileage Export", async () =>
+        {
+            var saved = await ExportService.SaveAsync(null, "Mileage Export", MileageCsv.FileName(request.FirstMonth, request.LastMonth),
+                ExportService.CsvFile,
+                () => Task.Run(() => BillingCsv.Bytes(MileageCsv.Build(MileageCsv.Read(request.FirstMonth, request.LastMonth)))));
+            if (saved is not null) NotifyUser("Mileage Export", $"Saved {saved}");
+        }, failure: "Could not export the mileage file.");
 }

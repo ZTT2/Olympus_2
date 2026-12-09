@@ -152,6 +152,7 @@ public static partial class EquipmentManager
             AuditTrail.Record(transaction, "SiteContact", Text(contact.Id), AuditTrail.Deleted, "Name", contact.Name, null);
         Db.Execute(transaction, "DELETE FROM SiteContacts WHERE SiteID = $id", ("$id", id));
         ClinicalProtocols.DeleteForSite(transaction, id);   // the site's protocol library (its units are gone)
+        VisitTravel.DeleteForSite(transaction, id);   // the travel log of its visits
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link

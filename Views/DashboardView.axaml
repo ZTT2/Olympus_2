@@ -433,6 +433,8 @@
                                             <MenuItem Header="Export to Calendar (.ics)…" Command="{Binding ExportCalendarCommand}" />
                                             <MenuItem Header="Billing Export…" Command="{Binding ExportBillingCommand}"
                                                       IsVisible="{Binding CanExportBilling}" />
+                                            <MenuItem Header="Mileage Export…" Command="{Binding ExportMileageCommand}"
+                                                      IsVisible="{Binding CanExportBilling}" />
                                         </MenuFlyout>
                                     </Button.Flyout>
                                 </Button>
