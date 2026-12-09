@@ -56,6 +56,9 @@ counts its rows; the Follow-ups count is red while follow-ups are open.
 - **Overview** shows cards: the next due tests, recent dose reports, open follow-ups, shielding, the primary contact and
   the latest activity for a site; the unit details, its attached reports, its test history, open follow-ups and activity for a
   unit. Click a line to open it on its tab; **View All** opens the whole tab.
+  A new site, with no units yet, opens on a **Set up this site** card instead: **Add units**, **Add a primary contact**,
+  **Add the registration certificate**, **Set the primary physicist** and **Plan the first visit**, each opening the
+  right editor and marked **Done** once it is done.
 - **Units** lists the site's units, the most urgent first.
 - **Visits** lists the site's past visits of the last 2 years: each day with completed tests, with the number of units
   tested, the physicist and whether any test had failures. Select a visit to see its tests and open a unit.

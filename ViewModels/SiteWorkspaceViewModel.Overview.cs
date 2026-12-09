@@ -87,6 +87,14 @@ public sealed partial class SiteWorkspaceViewModel
             r.Documents.Take(3).Select(d => new OverviewItem(d.Title ?? "Document", $"{d.DocumentType} · {(d.DocumentDate ?? d.AddedDate)?.ToIsoDay() ?? "—"}",
                 WorkspaceBadge.Of(StatusBadgeCell.Neutral, d.FileType), Go(WorkspaceTabKind.Documents, DocumentKey(d)))).ToList(),
             "No documents yet.", Go(WorkspaceTabKind.Documents));
+        if (SetupCard(r) is { } setup)
+        {
+            // A new site (SWS-10): its first steps, then what it already has.
+            OverviewLeft = new[] { setup, documents };
+            OverviewRight = new[] { contact, activity };
+            return;
+        }
+
         OverviewLeft = new[] { nextDue, followUps, shielding, documents };
         OverviewRight = new[] { contact, doses, activity };
     }

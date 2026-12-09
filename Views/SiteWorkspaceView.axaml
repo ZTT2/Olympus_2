@@ -400,11 +400,15 @@
             </Border>
 
             <!-- ================= The record ================= -->
-            <StackPanel Grid.Column="1" Classes="EmptyState" IsVisible="{Binding !HasRecord}">
-                <LucideIcon Kind="Hospital" />
-                <TextBlock Text="Choose a site or unit" />
-                <TextBlock Classes="Hint" Text="Everything Olympus stores about it opens here." />
-            </StackPanel>
+            <!-- While the first record is read: bars in place of the header and cards (S7), never "Choose a site or unit" -->
+            <controls:Skeleton Grid.Column="1" Rows="6" Margin="{DynamicResource StackGap}"
+                               IsActive="{Binding RecordLoading.IsLoading}" IsVisible="{Binding !HasRecord}">
+                <StackPanel Classes="EmptyState">
+                    <LucideIcon Kind="Hospital" />
+                    <TextBlock Text="Choose a site or unit" />
+                    <TextBlock Classes="Hint" Text="Everything Olympus stores about it opens here." />
+                </StackPanel>
+            </controls:Skeleton>
 
             <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding HasRecord}">
 

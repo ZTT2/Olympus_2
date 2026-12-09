@@ -156,6 +156,35 @@ public class SiteWorkspaceHubTests
         }
     }
 
+    [AvaloniaFact]
+    public void A_site_without_units_shows_its_setup_card_first()
+    {
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, _, _) = Seed();
+        var empty = EquipmentManager.GetSites().Single(s => s.Name == "Summit Imaging").SiteID!.Value;
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(empty);
+            var setup = page.OverviewLeft[0];
+            Assert.Equal("Set up this site", setup.Title);
+            Assert.Equal(new[] { "Add units", "Add a primary contact", "Add the registration certificate", "Set the primary physicist", "Plan the first visit" },
+                setup.Items.Select(i => i.Title));
+            Assert.All(setup.Items, i => Assert.Equal("To do", i.Badge?.Text));
+            Assert.Equal("0 of 5 done", setup.Meta);
+
+            // A site with units has no setup card.
+            page.Show(site);
+            Assert.DoesNotContain(page.OverviewLeft, c => c.Title == "Set up this site");
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
     [Theory]
     [InlineData("Cedar Ridge", "CR")]
     [InlineData("summit", "SU")]
