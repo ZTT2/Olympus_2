@@ -17,7 +17,8 @@ The header holds what you do on the whole page:
 - **Board** picker beside the title: the shared board the **Board** tab shows. Every database starts with the board **Practice** (To do, In progress, Done).
 - **Plan Week…** (administrators and physicists): suggests site visits for a week from the units that are due, then adds them as tasks. After **Create Tasks** the week strip shows the planned week. The Dashboard can also open Boards on a given week, or straight into Plan Week.
 - **New task** (Ctrl+N): adds a task to the board.
-- The **⋯** menu: **Edit columns…**, **Add board…** and **Close board…** (administrators), and **Reload** (F5).
+- **New ▾**: starts a task of a given kind: **Visit**, **Retest**, **Test due** or **Task**.
+- The **⋯** menu: **Edit columns…**, **Add board…** and **Close board…** (administrators), **Workload…** (administrators: each physicist's sites and units due, where you can **Reassign** them), and **Reload** (F5).
 
 ## The tabs
 
@@ -26,11 +27,13 @@ The header holds what you do on the whole page:
 - **Unit pipeline**: the units that need work, by work state. Read-only.
 - **Archive**: finished tasks that have left their board.
 
-The page opens on the tab you last used since you signed in.
+Each tab shows how many tasks or units it holds. The page opens on the tab you last used since you signed in.
 
 ## Read a card
 
-A task's card shows its name, what it is linked to (a unit and its site, or a site), its date ("Today", "Fri 20 Nov" or "Not scheduled") and the assignee's initials. A status chip says **Overdue**, **Awaiting approval** or **Approved**. A finished card shows when it will be archived, for example "Archives 28 Nov".
+A task's card shows its kind (Visit, Retest, Test due; a plain task shows none), its name, what it is linked to (a unit and its site, or a site), its date ("Today", "Fri 20 Nov" or "Not scheduled") and the assignee's initials. A status chip says **Overdue**, **Awaiting approval** or **Approved**. A finished card shows when it will be archived, for example "Archives 28 Nov".
+
+A visit card also shows its progress, for example "3 of 5 units tested". Point at a card, or select it, to see its buttons: **Open in Site Workspace** (Ctrl+O) and, on a visit or retest, **Start Survey** or **Start Test**.
 
 The number beside a column's name is how many tasks it holds. When the column has a task limit it reads "3 of 4", and turns into a warning chip when the limit is reached. The limit never stops you moving a card.
 
@@ -40,14 +43,25 @@ The number beside a column's name is how many tasks it holds. When the column ha
 2. Fill in **Task** and, if you like, **Description** and **Notes**.
 3. **Board and column** says where the card will sit. A new task cannot start in a Done column.
 4. A task added here has no date: **On the Schedule** is clear. Tick it to give the task a start and end; it then also appears on the Dashboard's Schedule.
-5. Under **Linked to**, choose the **Site** and **Unit** the task is about, and a **Follow-up of that unit** if it is about one. All three are optional.
-6. Click **Add task** (Ctrl+S), or **Cancel** (Esc).
+5. Choose the **Kind**: **Task** (anything), **Visit** (a site visit; needs a site), **Retest** or **Test due** (need a unit). For a visit, **Units to test** lists the site's units, with the ones that are due ticked; untick any you will not test. Leave **Task** blank and the name is filled in for you, for example "Visit: Main Clinic".
+6. Under **Linked to**, choose the **Site** and **Unit** the task is about, and a **Follow-up of that unit** if it is about one. All three are optional.
+7. Click **Add task** (Ctrl+S), or **Cancel** (Esc).
 
-A task linked to a site or unit has **Open in Site Workspace** at the top of its sheet. Save or cancel your changes first.
+A task linked to a site or unit has **Open in Site Workspace** at the top of its sheet, and a visit or retest also has **Start Survey** or **Start Test**, which opens the Site Workspace and starts the work. Save or cancel your changes first. In the Site Workspace a band names the task you came from; **Mark done** there moves it to the board's Done column.
+
+## Plan from the Needs planning tray
+
+Administrators and physicists see **Needs planning** at the left of the Board tab. It lists what has no task yet:
+
+- **Units due**: units overdue or due soon with no open task.
+- **Retests**: open follow-ups that need a retest and have no task.
+- **No date**: open tasks with no date.
+
+Drag an item onto a column or a day to plan it, or select it and press **Enter** to open it in the sheet. The button at the top of the tray folds it away and opens it again. An administrator can **Undo** a task the tray just created.
 
 ## Move a card
 
-- Drag a card to another column to change its stage, and up or down to change its place in the column.
+- Drag a card to another column to change its stage, and up or down to change its place in the column. The card moves at once; if the change cannot be saved it goes back and a message says why. After moving a card to **Done** you can click **Undo**.
 - With the keyboard: select a card with Tab and the arrow keys, then press **Ctrl+Right** or **Ctrl+Left** to move it one column. **Enter** opens it.
 - You can also open the task and choose another **Board and column**. This is how a task moves to another board.
 
@@ -69,18 +83,20 @@ What a column does depends on its type:
 
 ## Schedule a task from the board
 
-The week strip above the board shows the seven days of one week, with the number of tasks on each day and the first of them.
+The planning lane above the board shows two weeks, with the tasks of each day as chips ("+2 more" when there are more). Weekends are shaded.
 
-1. Use the arrows to choose the week, or **This Week**.
-2. Drag a card onto a day. The task moves to that day and keeps its time of day and its length. A task with no date becomes an all-day task on that day.
-3. To take a date away again, open the task and clear **On the Schedule**.
+1. Use the arrows to choose the weeks, or **This Week**.
+2. Click a day to show only its tasks on the board; click it again to show them all.
+3. Drag a card onto a day. The task moves to that day and keeps its time of day and its length. A task with no date becomes an all-day task on that day. **Undo** puts the old date back.
+4. To take a date away again, open the task and clear **On the Schedule**.
 
 The arrow at the right of the strip folds the days away, which leaves more room for the board on a small screen. The line "2 tasks have no date yet" counts the open tasks that are on a board only.
 
 ## Find tasks
 
-- **Assignee** shows one person's tasks on the board.
-- **Filter tasks** (Ctrl+F) keeps the cards whose name, description, notes, link or assignee contains what you type. It applies once you pause typing.
+- **Filter tasks** (Ctrl+F) keeps the cards whose name, kind, description, notes, link or assignee contains what you type. It applies once you pause typing.
+- The **Assignee** chip shows one person's tasks; a **Day** chip appears when you click a day in the planning lane. **Clear** removes every filter. The bar says how many tasks are shown, for example "4 of 12 tasks".
+- **Group by** splits the board into lanes: **No lanes**, **By site** or **By person**. Click a lane's heading to fold it. Administrators can drag a card into another person's lane to reassign it.
 - A column's count and task limit always count every card, filtered out or not.
 
 ## The unit pipeline
@@ -92,9 +108,9 @@ Units are listed in the columns **Overdue**, **Due soon**, **Scheduled**, **Bein
 
 ## The archive
 
-The **Archive** tab lists finished tasks whose archive period has passed, newest first. **Search the archive** looks in the name, description, notes, unit and site.
+The **Archive** tab lists finished tasks whose archive period has passed, newest first, as a table: task, kind, board, site and unit, completed date and assignee. **Search the archive** looks in the name, description, notes, unit and site.
 
-- **Open** shows the task and its history.
+- Point at a row for its buttons. **Open** shows the task and its history.
 - **Re-open** (administrators) puts the task back in the first To do column of its board, open and not approved.
 
 No task is deleted for being finished. To delete a task, an administrator opens it, chooses **Delete task…** in the sheet's **⋯** menu, then confirms.
