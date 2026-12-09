@@ -11,7 +11,7 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-// Test Equipment: who has each instrument (Check Out / Return), its bookings (Book…, Cancel Booking), and the equipment kits dialog.
+// Test Equipment: who has each instrument (Check Out / Return) and its bookings (Book…, Cancel Booking).
 public partial class TestEquipmentViewModel
 {
     /// <summary>The open checkouts and the bookings not yet over, read with the instruments.</summary>
@@ -43,21 +43,6 @@ public partial class TestEquipmentViewModel
     public BulkObservableCollection<InstrumentBooking> SelectedBookings { get; } = new();
 
     public bool HasSelectedBookings => SelectedBookings.Count > 0;
-
-    partial void OnSelectedChanged(TestInstrument? value) => RefreshSelectedDetail();
-
-    /// <summary>Re-reads what the detail pane shows beside the instrument itself: checkout, bookings and constancy.</summary>
-    private void RefreshSelectedDetail()
-    {
-        SelectedBookings.ReplaceAll(Selected?.Id is { } id
-            ? _bookings.Where(b => b.InstrumentId == id && !b.IsCheckout).ToList()
-            : new List<InstrumentBooking>());
-        OnPropertyChanged(nameof(HasSelectedBookings));
-        OnPropertyChanged(nameof(SelectedWithText));
-        OnPropertyChanged(nameof(SelectedIsCheckedOut));
-        OnPropertyChanged(nameof(CheckoutButtonText));
-        LoadConstancy();
-    }
 
     private static (int? Id, string Name) Holder() =>
         (GlobalConfig.currentUser?.UserId, GlobalConfig.currentUser?.DisplayName is { Length: > 0 } name ? name : "Unknown");
@@ -104,13 +89,5 @@ public partial class TestEquipmentViewModel
         if (!CanEdit || booking?.Id is not { } id) return;
         if (!Try("Test equipment", () => InstrumentBookings.Cancel(id), "Booking cancelled", "Could not cancel the booking.")) return;
         Refresh();
-    }
-
-    /// <summary>Kits: the equipment kits dialog (add, edit, delete).</summary>
-    [RelayCommand]
-    private void OpenKits()
-    {
-        if (!CanEdit) return;
-        Dialog.CreateDialog(new InstrumentKitsViewModel(Dialog)).Dismissible().Show();
     }
 }

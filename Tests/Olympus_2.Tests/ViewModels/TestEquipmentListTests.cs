@@ -34,22 +34,22 @@ public class TestEquipmentListTests
             Seed();
             var page = new TestEquipmentViewModel();
             Assert.Equal(3, page.Groups.Count);
-            Assert.False(page.IsFiltering);
+            Assert.False(page.Filters.HasActiveFilters);
 
-            page.FilterText = "piranha";
-            Assert.True(page.IsFiltering);
+            page.Filters.SearchText = "piranha";
+            Assert.True(page.Filters.HasActiveFilters);
             var group = Assert.Single(page.Groups);
             Assert.Equal("Barracuda", Assert.Single(group.Children).Item!.Name);
             Assert.Equal(3, page.Items.Count);
 
-            page.FilterText = "zz-9";
+            page.Filters.SearchText = "zz-9";
             Assert.Equal("Farmer chamber", Assert.Single(Assert.Single(page.Groups).Children).Item!.Name);
 
-            page.FilterText = "ION CHAMBER";
+            page.Filters.SearchText = "ION CHAMBER";
             Assert.Equal("Farmer chamber", Assert.Single(Assert.Single(page.Groups).Children).Item!.Name);
 
-            page.ClearFilterCommand.Execute(null);
-            Assert.Equal(string.Empty, page.FilterText);
+            page.Filters.ClearAllCommand.Execute(null);
+            Assert.Equal(string.Empty, page.Filters.SearchText);
             Assert.Equal(3, page.Groups.Count);
         }
         finally
@@ -71,7 +71,7 @@ public class TestEquipmentListTests
             GroupedRows.Select(page.Source, page.Groups, i => i.Name == "Barracuda");
             Assert.Equal("Barracuda", page.Selected?.Name);
 
-            page.FilterText = "barra";
+            page.Filters.SearchText = "barra";
 
             Assert.Equal("Barracuda", page.Selected?.Name);
             Assert.Equal("Barracuda", page.Source.RowSelection!.SelectedItem?.Item?.Name);
@@ -90,19 +90,20 @@ public class TestEquipmentListTests
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         try
         {
-            var empty = new TestEquipmentViewModel { FilterText = "anything" };
+            var empty = new TestEquipmentViewModel();
+            empty.Filters.SearchText = "anything";
             Assert.True(empty.HasNoItems);
             Assert.False(empty.NoMatches);
 
             Seed();
             var page = new TestEquipmentViewModel();
             Assert.False(page.NoMatches);
-            page.FilterText = "no such instrument";
+            page.Filters.SearchText = "no such instrument";
             Assert.True(page.NoMatches);
             Assert.False(page.HasNoItems);
             Assert.Empty(page.Groups);
 
-            page.ClearFilterCommand.Execute(null);
+            page.Filters.ClearAllCommand.Execute(null);
             Assert.False(page.NoMatches);
         }
         finally
@@ -172,9 +173,9 @@ public class TestEquipmentListTests
             page.RefreshCommand.Execute(null);
             Assert.Equal("Farmer chamber", page.Selected?.Name);
 
-            page.FilterText = "Farmer";
+            page.Filters.SearchText = "Farmer";
             Assert.Equal("Farmer chamber", page.Selected?.Name);
-            page.FilterText = "Barracuda";
+            page.Filters.SearchText = "Barracuda";
             Assert.Null(page.Selected);
         }
         finally

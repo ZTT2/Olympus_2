@@ -8,13 +8,21 @@ The page is in the sidebar group PHYSICS TESTING and is shown to Administrator a
 
 ## Review the list
 
-1. Open **Test Equipment**. The line at the top reads, for example, "12 in use · 1 calibration expired · 2 due within 30 days".
-2. The list is grouped by category. Columns: **Instrument** (the name), **Type**, **Serial number**, **Calibration due** and **Status**. Type "Filter by name, type, make, model or serial" to narrow the list; if nothing matches, click **Clear Filter**. The reload button (F5) reloads it.
-3. Select an instrument to see its calibration in the panel on the right: **Type**, **Make / model**, **Serial number**, **Source / range**, **Calibrated**, **Calibration due**, **Status**, **Calibration certificate**, **Calibrated by** and **NOTES**.
-4. **Status** is Calibration not recorded, Calibration expired {date}, Calibration due today / tomorrow / in {n} days (within 30 days), or Calibrated until {date}.
-5. Tick **Show retired** to include retired instruments.
+1. Open **Test Equipment**. The header reads "Keep every meter, chamber, phantom and check source in calibration, and know where each one is." On the right are **QR Labels**, the **⋯** menu (**Export List…**) and **Add Instrument** (Ctrl+N). F5 reloads the list.
+2. Under the header is the filter bar. Type in "Filter by name, type, make, model or serial" (Ctrl+F); the list follows once you stop typing. The chips **Expired**, **Due in 30 days**, **Checked out**, **Check sources** and **Retired** show how many instruments each would list; click one to narrow the list, and **Clear all** to show everything again. **Retired** lists only retired instruments. If nothing matches, the list says so with **Clear all**.
+3. The list is grouped by category. Columns: **Instrument** (the name), **Type**, **Serial number**, **Calibration due** and **Status**.
+4. Select an instrument to see it in the panel on the right; press Enter to move there from the list. **Status** is Calibration not recorded, Calibration expired {date}, Calibration due today / tomorrow / in {n} days (within 30 days), or Calibrated until {date}.
+5. The panel's tabs are **Calibration** (the calibration history, see below), **Bookings**, **Constancy** (check sources only) and **Used in**. Each tab is read the first time you open it.
+6. At the top of the panel is one action bar: the next step as the main button (**Record Calibration** when the calibration has expired or is due, **Return** when the instrument is checked out to you, otherwise **Check Out**), **Book…**, and **⋯** with **Edit** (F2), **Record Calibration**, **QR Label…**, **Retire** and **Delete**. The same actions are on the list's right-click menu.
 
 Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md).
+
+## Kits and bookings
+
+The switch on the right of the filter bar changes the page between **Instruments**, **Kits** and **Bookings**.
+
+- **Kits** lists the equipment kits with their readiness: **Ready** (every instrument in calibration), **Due soon**, **Not ready** (an instrument expired, retired or deleted), **Calibration not recorded** or **Empty**, and who holds the kit's checked-out instruments. **Add Kit** (the header's main button in this view) and **Edit** (F2) open the kit in a side sheet: **Name**, **Modality**, the **Instruments** to tick and **Notes**. **Delete Kit** is in **⋯**.
+- **Bookings** lists the bookings and checkouts of the next two weeks across every instrument, with a button to cancel each.
 
 ## Add an instrument
 
@@ -36,14 +44,21 @@ Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md)
 
 ## Record a new calibration
 
-1. Select the instrument and click **Edit** (tooltip "Edit the selected instrument (or record a new calibration) (F2)").
-2. Enter the new calibration and due dates, laboratory and certificate number.
-3. Click **Save Changes**. The side sheet closes and the details show the instrument again.
+1. Select the instrument and click **Record Calibration** (the main button when the calibration has expired or is due, otherwise in **⋯**). A side sheet opens with only the calibration's fields.
+2. Pick **Calibrated** and, if it differs from one year on, **Calibration Due**. Enter **Laboratory**, **Certificate Number** and **Notes**.
+3. **Choose File…** attaches the certificate (PDF or a picture); it is kept with this calibration.
+4. **Once saved** shows the status the instrument will have. Click **Record Calibration**.
+
+Every calibration is kept. The **Calibration** tab lists them newest first, with **Open certificate** on those with a file. A calibration older than the instrument's latest goes into the history only. **Edit** (F2) still changes the instrument's own fields, its current calibration included.
+
+## Find where an instrument was used
+
+The **Used in** tab lists every test and shielding verification that used the instrument, newest first, with its date, site, unit and state. When a meter fails its calibration, click **Since last good calibration** to list only those on or after its last calibration, and **Export** to save the list as a spreadsheet (CSV) for the recall letter. Each row opens in the [Site Workspace](site-workspace.md).
 
 ## Retire or delete an instrument
 
-1. Select it and click **Retire**. A retired instrument is no longer offered for new tests; past tests keep it. Click **Return to Use** to bring it back.
-2. To delete, click the trash button (tooltip "Delete the selected instrument (only if it was never used) (Delete)") and confirm. While editing an instrument, **Delete** is also in the side sheet's **More actions** (⋯) menu. Only an instrument that was never used in a recorded test or shielding verification can be deleted; otherwise retire it.
+1. Select it and choose **Retire** in **⋯**. A retired instrument is no longer offered for new tests; past tests keep it. **Return to Use** brings it back; click the **Retired** chip to find it.
+2. To delete, choose **Delete** in **⋯** (or press Delete) and confirm. While editing an instrument, **Delete** is also in the side sheet's **More actions** (⋯) menu. Only an instrument that was never used in a recorded test or shielding verification can be deleted; otherwise retire it.
 
 ## Calibration and completing tests
 
@@ -56,6 +71,8 @@ A test session or shielding verification cannot be completed with an instrument 
 | Required: Name | Name is empty. | Enter a name. |
 | That is not a date. Type it as yyyy-mm-dd or pick it from the calendar. | A typed date could not be read. | Pick the date from the calendar, or clear the box. |
 | The calibration due date is before the calibration date. | Dates are the wrong way round. | Correct them. |
+| Enter the calibration date. | Record Calibration has no Calibrated date. | Pick the date. |
+| The certificate file can't be found. | The chosen file was moved or deleted before saving. | Choose the file again. |
 | Enter the activity as a number greater than zero (or leave it empty). | Activity invalid. | Enter a positive number. |
 | Enter the maximum reading as a number greater than zero (or leave it empty). | Maximum reading invalid. | Enter a positive number. |
 | Enter the activity from the source certificate. / Enter the reference date to correct for decay. / Choose the nuclide to correct for decay. | Activity today cannot be shown yet. | Fill in the missing item. |

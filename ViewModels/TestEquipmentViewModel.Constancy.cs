@@ -32,18 +32,17 @@ public partial class TestEquipmentViewModel
     /// <summary>Under the chart: what the chart shows, or why there is nothing to show.</summary>
     [ObservableProperty] private string _constancyNote = string.Empty;
 
-    private void LoadConstancy()
+    /// <summary>Shows the selected check source's readings (the Constancy tab's read, TestEquipmentViewModel.Detail.cs).</summary>
+    private void ApplyConstancy(List<ConstancyReading> readings)
     {
-        OnPropertyChanged(nameof(SelectedIsCheckSource));
-        var source = Selected;
-        var readings = new List<ConstancyReading>();
-        if (source is { IsCheckSource: true, Id: { } id })
-            Try("Test equipment", () => readings = CheckSourceConstancy.ReadingsOf(id), failure: "Could not read the constancy readings.");
+        var source = _detailInstrument;
         var points = source is null ? new List<ConstancyPoint>() : CheckSourceConstancy.Points(source, readings);
         ConstancyPoints.ReplaceAll(Enumerable.Reverse(points).ToList());
         OnPropertyChanged(nameof(HasConstancyReadings));
         BuildConstancyChart(points);
     }
+
+    private void ReloadConstancy() => _ = _constancyTab.ReloadAsync();
 
     private void BuildConstancyChart(List<ConstancyPoint> points)
     {
@@ -82,7 +81,7 @@ public partial class TestEquipmentViewModel
         Dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>
             {
-                LoadConstancy();
+                ReloadConstancy();
                 NotifyUser("Test equipment", "Constancy reading recorded");
             })
             .Show();
@@ -96,7 +95,7 @@ public partial class TestEquipmentViewModel
             .WithPrimaryButton("Delete", () =>
                 {
                     Dialog.Close(true);
-                    if (Try("Test equipment", () => CheckSourceConstancy.Delete(id), "Reading deleted", "Could not delete the reading.")) LoadConstancy();
+                    if (Try("Test equipment", () => CheckSourceConstancy.Delete(id), "Reading deleted", "Could not delete the reading.")) ReloadConstancy();
                 },
                 DialogButtonStyle.Destructive)
             .WithCancelButton("Cancel", () => Dialog.Close(false))

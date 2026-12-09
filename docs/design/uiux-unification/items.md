@@ -235,16 +235,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SWS-08 | 2 | Site Workspace | Virtualise the long lists | S | doing | 809173da | Part: 200 ms tree filter pause (tree and row lists are ListBoxes, already virtualising). Left: drop Grid.IsSharedSizeScope for a fixed row-action column; floor plan ItemsRepeater |
 | SWS-09 | 2 | Site Workspace | Keep your place while editing | S | done | 809173da | Tree never hides; Ctrl+B folds it to a rail of site initials with state dots, kept per account. Side sheet floating over the list comes with SWS-01 |
 | SWS-10 | 2 | Site Workspace | A new site sets itself up | S | done | f8e1742b | Setup card on a site with no units; skeleton while the first record loads. Empty tabs keep their one-line hint (no action buttons yet) |
-| TEQ-01 | 3 | Test Equipment | S1 page header with one primary | S | todo | |  |
-| TEQ-02 | 3 | Test Equipment | Calibration status chips replace the summary line and the Show retired box | S | todo | |  |
-| TEQ-03 | 3 | Test Equipment | Enter opens, F2 edits | S | todo | |  |
-| TEQ-04 | 3 | Test Equipment | Edit and record calibration in a side sheet | M | todo | |  |
-| TEQ-05 | 3 | Test Equipment | Load the detail pane off the UI thread, by tab | M | todo | |  |
-| TEQ-06 | 3 | Test Equipment | Debounce the filter and keep retired in memory | S | todo | |  |
-| TEQ-07 | 3 | Test Equipment | One action bar on the detail pane | S | todo | |  |
-| TEQ-08 | 3 | Test Equipment | "Used in" list for a calibration recall | M | todo | |  |
-| TEQ-09 | 3 | Test Equipment | Calibration certificate file and history | M | todo | |  |
-| TEQ-10 | 3 | Test Equipment | Kits and bookings as views of the page | M | todo | |  |
+| TEQ-01 | 3 | Test Equipment | S1 page header with one primary | S | done | 258cd384 |  |
+| TEQ-02 | 3 | Test Equipment | Calibration status chips replace the summary line and the Show retired box | S | done | 258cd384 |  |
+| TEQ-03 | 3 | Test Equipment | Enter opens, F2 edits | S | done | 258cd384 |  |
+| TEQ-04 | 3 | Test Equipment | Edit and record calibration in a side sheet | M | done | 258cd384 | Record Calibration side sheet; instrument and kit editors in the side sheet too |
+| TEQ-05 | 3 | Test Equipment | Load the detail pane off the UI thread, by tab | M | done | 258cd384 | LazyTab per detail tab (Calibration, Constancy, Used in) with a skeleton |
+| TEQ-06 | 3 | Test Equipment | Debounce the filter and keep retired in memory | S | done | 258cd384 | 200 ms debounce; retired read once and filtered in memory; progress line while loading |
+| TEQ-07 | 3 | Test Equipment | One action bar on the detail pane | S | done | 258cd384 |  |
+| TEQ-08 | 3 | Test Equipment | "Used in" list for a calibration recall | M | done | 258cd384 | Used in tab with Since last good calibration chip, CSV export, rows open in Site Workspace |
+| TEQ-09 | 3 | Test Equipment | Calibration certificate file and history | M | done | 258cd384 | New synced table InstrumentCalibrations (SyncSchema 30), certificates in Assets/Instruments/Certificates/<id> |
+| TEQ-10 | 3 | Test Equipment | Kits and bookings as views of the page | M | done | 258cd384 | Instruments / Kits / Bookings view switch; Kits dialog removed (kit editor in the side sheet) |
 | TST-01 | 5 | Test Suites | One designer frame shared with Report Templates | M | done | d445ba7e | The draft screens sit in the shared EditorFrame (Back, name, Draft pill, save state; Undo/Redo, Save draft, problems pill, Preview F5, View switch, ⋯, Publish… Ctrl P as the one primary); Add test moved to the outline panel head. The Report Templates side is RPT's. |
 | TST-02 | 5 | Test Suites | Fix the Ctrl+P clash and use one key map in both designers | S | done | d445ba7e | Ctrl+P Publish was already fixed by FND-07; added F5 Preview and Ctrl+S to the key map list and the keys on the buttons. Report Templates keys are RPT's. |
 | TST-03 | 5 | Test Suites | Build only the screen on view | M | done | d445ba7e | One ContentControl + SuiteScreenTemplate builds only the screen on view (also a library test's Edit Test); views unhook from their view models when detached. No skeleton: each screen builds within one frame. |

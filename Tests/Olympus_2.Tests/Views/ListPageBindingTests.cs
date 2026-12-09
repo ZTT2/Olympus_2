@@ -71,7 +71,7 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Test_Equipment_follows_the_list_page_pattern_and_every_action_is_still_bound()
+    public void Test_Equipment_has_the_page_header_and_every_action_is_still_bound()
     {
         using var db = TestDatabase.Create();
         SignInPhysicist();
@@ -83,13 +83,20 @@ public class ListPageBindingTests
             var window = Host(view);
             try
             {
-                AssertListPagePattern(view, "Test Equipment");
+                // The page header (S1) and the filter bar (S2) replace the list panel's header (TEQ-01, TEQ-02).
+                Assert.Equal("Test Equipment", Assert.Single(view.GetVisualDescendants().OfType<PageHeader>()).Title);
+                Assert.Single(view.GetVisualDescendants().OfType<FilterBar>());
                 AssertBound(BoundCommands(view),
-                    ("Add Instrument", page.AddCommand), ("Edit", page.EditCommand), ("Retire / Return to Use", page.ToggleRetiredCommand),
-                    ("Delete", page.DeleteCommand), ("Reload", page.RefreshCommand), ("Clear Filter", page.ClearFilterCommand));
+                    ("Add Instrument", page.AddCommand), ("Clear all", page.Filters.ClearAllCommand), ("Next step", page.NextStepActionCommand),
+                    ("Book", page.BookCommand));
+                // F2, Delete and Enter on the list (Edit, Retire and Delete are also in the row menu and the action bar's ⋯ menu).
+                var list = view.GetLogicalDescendants().OfType<Border>().First(b => ListShortcuts.GetEditCommand(b) is not null);
+                Assert.Same(page.EditCommand, ListShortcuts.GetEditCommand(list));
+                Assert.Same(page.DeleteCommand, ListShortcuts.GetDeleteCommand(list));
+                Assert.Same(page.OpenCommand, ListShortcuts.GetOpenCommand(list));
 
-                // The sample's columns; Make / model, source / range and the calibration date are in the detail pane.
-                Assert.Equal(new[] { "Instrument", "Type", "Serial number", "Calibration due", "With", "Booked", "Status" },
+                // The sample's columns and the row-end actions; Make / model, source / range and the calibration are in the detail pane.
+                Assert.Equal(new[] { "Instrument", "Type", "Serial number", "Calibration due", "With", "Booked", "Status", "" },
                     Enumerable.Range(0, page.Source.Columns.Count).Select(i => page.Source.Columns[i].Header?.ToString()));
 
                 GroupedRows.Select(page.Source, page.Groups, i => i.Name == "Farmer chamber");
@@ -98,8 +105,10 @@ public class ListPageBindingTests
                 Assert.NotNull(page.SelectedStatusChip);
                 Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
                     t => t.Classes.Contains("PanelTitle") && t.Text == "Farmer chamber" && t.IsEffectivelyVisible);
-                AssertFooterButton(view, "Edit");
-                AssertFooterButton(view, "Retire");
+                // The action bar's primary is the next step: no calibration is recorded yet (TEQ-07).
+                Assert.Contains(view.GetVisualDescendants().OfType<Button>(),
+                    b => b.Classes.Contains("Primary") && b.IsEffectivelyVisible
+                         && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Record Calibration"));
             }
             finally { window.Close(); }
         }

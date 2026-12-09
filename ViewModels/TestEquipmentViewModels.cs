@@ -1,19 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Linq;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
-using Avalonia.Controls.Templates;
-using Avalonia.Layout;
-using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
-using Olympus_2.Data;
-using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
 using Olympus_2.Models;
 using Olympus_2.Services;
@@ -25,10 +17,16 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// Test Equipment (physicist applications): the meters, chambers and phantoms used for testing, with their
 /// calibration. The testing dialog records which were used; one whose calibration has expired can't be used
-/// to complete a test, and the Dashboard lists calibrations that are due.
+/// to complete a test, and the Dashboard lists calibrations that are due. The page has the standard header (S1), the
+/// filter bar with calibration chips and the Instruments / Kits / Bookings view switch (S2, <c>TestEquipmentViewModel.Filters.cs</c>),
+/// the instrument list, and the selected instrument's detail pane with one action bar (TEQ-07) and tabs read on first
+/// open (TEQ-05, <c>TestEquipmentViewModel.Detail.cs</c>).
 /// </summary>
-public partial class TestEquipmentViewModel : PageViewModel
+public partial class TestEquipmentViewModel : PageViewModel, IPageLeaveGuard
 {
+    /// <summary>The header's one-line lead.</summary>
+    public const string Lead = "Keep every meter, chamber, phantom and check source in calibration, and know where each one is.";
+
     [ObservableProperty] private DialogManager _dialog;
     [ObservableProperty] private ToastManager _toast;
 
@@ -37,7 +35,6 @@ public partial class TestEquipmentViewModel : PageViewModel
     public TestEquipmentViewModel()
     {
         Dialog = new DialogManager();
-        Dialog.Register<InstrumentKitsView, InstrumentKitsViewModel>();
         Dialog.Register<InstrumentBookingView, InstrumentBookingViewModel>();
         Dialog.Register<ConstancyReadingView, ConstancyReadingViewModel>();
         Toast = new ToastManager();
@@ -54,62 +51,41 @@ public partial class TestEquipmentViewModel : PageViewModel
             .WithItemText<TestInstrument, string>("Booked", i => BookedText(i))
             // The chip gets a width of its own so "Calibration expires soon" is never cut off at the right edge.
             .WithItemTemplate<TestInstrument>("Status", StatusCell, i => i.StatusText,
-                TrimmedGridColumns.StatusChipWidth);
+                TrimmedGridColumns.StatusChipWidth)
+            // Row-end actions (S3): shown on the hovered and the selected row.
+            .WithItemTemplate<TestInstrument>(string.Empty, RowActionsCell);
         Source.RowSelection!.SelectionChanged += (_, _) => Selected = Source.RowSelection?.SelectedItem?.Item;
 
         Items.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasNoItems));
+        Sheet.PropertyChanged += (_, _) => OnPropertyChanged(nameof(IsSheetOpen));
+        CalibrationSheet.PropertyChanged += (_, _) => OnPropertyChanged(nameof(IsSheetOpen));
+        KitSheet.PropertyChanged += (_, _) => OnPropertyChanged(nameof(IsSheetOpen));
 
         CanEdit = HomeViewModel.CanOpenPhysicistApplications;
+        InitFilters();
+        InitDetailTabs();
         Refresh();
     }
 
+    /// <summary>Every instrument read (retired ones too: the Retired chip shows them without reading again, TEQ-06).</summary>
     public BulkObservableCollection<TestInstrument> Items { get; } = new();
+
+    /// <summary>No instrument has been recorded (the empty state: Add Instrument).</summary>
     public bool HasNoItems => Items.Count == 0;
 
-    /// <summary>Case-insensitive "contains" match on an instrument's name, type, make/model and serial number.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsFiltering), nameof(NoMatches))]
-    private string _filterText = string.Empty;
-
-    public bool IsFiltering => !string.IsNullOrWhiteSpace(FilterText);
-
-    /// <summary>Filtering, instruments are loaded, and none match.</summary>
-    public bool NoMatches => IsFiltering && Items.Count > 0 && Groups.Count == 0;
-
-    partial void OnFilterTextChanged(string value)
-    {
-        var selected = Selected;
-        BuildGroups();
-        if (selected is null) return;
-        // Rebuilding the rows clears the grid's selection: put it back when the instrument still matches.
-        if (GroupedRows.Items(Groups).Any(i => i.Id == selected.Id)) Select(selected);
-        else Selected = null;
-    }
-
-    [RelayCommand]
-    private void ClearFilter() => FilterText = string.Empty;
-
-    private bool MatchesFilter(TestInstrument instrument)
-    {
-        if (!IsFiltering) return true;
-        var text = FilterText.Trim();
-        return instrument.Name.ContainsText(text, StringComparison.CurrentCultureIgnoreCase) || instrument.Category.ContainsText(text, StringComparison.CurrentCultureIgnoreCase) || instrument.MakeModel.ContainsText(text, StringComparison.CurrentCultureIgnoreCase)
-               || instrument.SerialNumber.ContainsText(text, StringComparison.CurrentCultureIgnoreCase);
-    }
-
-    /// <summary>The rows of the grid: the instruments that match the filter, grouped by category.</summary>
+    /// <summary>The rows of the grid: the instruments that pass the filters, grouped by category.</summary>
     public BulkObservableCollection<GroupRow<TestInstrument>> Groups { get; } = new();
     public HierarchicalTreeDataGridSource<GroupRow<TestInstrument>> Source { get; }
 
-    /// <summary>The status pill's colour class (a <see cref="StatusBadgeCell"/> constant) for an instrument.</summary>
+    /// <summary>The status pill's tone (a <see cref="StatusBadgeCell"/> tone) for an instrument.</summary>
     public static string StatusBadgeClass(TestInstrument instrument)
     {
         if (instrument.IsRetired) return StatusBadgeCell.Neutral;
         return instrument.StateOn(DateTime.Today) switch
         {
-            CalibrationState.Expired => StatusBadgeCell.Fail,
-            CalibrationState.DueSoon => StatusBadgeCell.Warning,
-            CalibrationState.Current => StatusBadgeCell.Pass,
+            CalibrationState.Expired => StatusBadgeCell.Bad,
+            CalibrationState.DueSoon => StatusBadgeCell.Warn,
+            CalibrationState.Current => StatusBadgeCell.Ok,
             _ => StatusBadgeCell.Neutral
         };
     }
@@ -136,41 +112,28 @@ public partial class TestEquipmentViewModel : PageViewModel
     public bool SelectedIsRetired => Selected?.IsRetired == true;
     public string RetireText => SelectedIsRetired ? "Return to Use" : "Retire";
 
-    /// <summary>Also list instruments no longer in use.</summary>
-    [ObservableProperty] private bool _showRetired;
-
-    partial void OnShowRetiredChanged(bool value) => Refresh();
-
-    [ObservableProperty] private string _summary = string.Empty;
-
+    /// <summary>Reload (F5): the instruments, checkouts and bookings, and the open tab of the detail pane.</summary>
     [RelayCommand]
     public void Refresh()
     {
-        var showRetired = ShowRetired;
         _ = Loading.Run("the test equipment",
-            () => (Instruments: InstrumentManager.GetInstruments(showRetired), Bookings: InstrumentBookings.GetActive(DateTime.Today),
+            () => (Instruments: InstrumentManager.GetInstruments(includeRetired: true), Bookings: InstrumentBookings.GetActive(DateTime.Today),
                 Pending: PendingSync.Load()), data =>
         {
             PendingSync.Use(data.Pending);
-            // A scanned label's instrument (Reveal) is selected; a retired one first needs Show retired, which loads again.
-            if (_revealId is { } reveal && data.Instruments.All(i => i.Id != reveal) && !ShowRetired)
-            {
-                ShowRetired = true;
-                return;
-            }
-
             var selectedId = _revealId ?? Selected?.Id;   // read here, not captured: Retry runs this again later
+            var reveal = _revealId;
             _revealId = null;
             _bookings = data.Bookings;
             Items.ReplaceAll(PendingDeletes.Current.Visible(data.Instruments, "TestInstruments", i => i.Id));   // hidden while Undo is offered
+            // A scanned label's retired instrument shows with the Retired chip (no second read).
+            if (reveal is { } id && Items.FirstOrDefault(i => i.Id == id) is { IsRetired: true } && Filters.Chip(RetiredKey) is { IsActive: false } retired)
+                retired.IsActive = true;
+            UpdateChipCounts();
             BuildGroups();
-
-            var today = DateTime.Today;
-            var active = Items.Where(i => !i.IsRetired).ToList();
-            var expired = active.Count(i => i.StateOn(today) == CalibrationState.Expired);
-            var soon = active.Count(i => i.StateOn(today) == CalibrationState.DueSoon);
-            Summary = $"{active.Count} in use · {expired} calibration expired · {soon} due within {TestInstrument.DueSoonDays} days";
+            // The rows are new objects, so the selection changes and the detail pane reads its open tab again.
             Select(Items.FirstOrDefault(i => i.Id == selectedId));
+            RefreshOtherViews();
         });
     }
 
@@ -182,13 +145,6 @@ public partial class TestEquipmentViewModel : PageViewModel
         Selected ??= instrument;
     }
 
-    private void BuildGroups()
-    {
-        Groups.ReplaceAll(GroupedRows.Build(Items.Where(MatchesFilter).ToList(), i => i.Name, i => i.Category, order: TestInstrument.Categories));
-        Source.ExpandAll();
-        OnPropertyChanged(nameof(NoMatches));
-    }
-
     [RelayCommand]
     private void Add() => OpenEditor(null);
 
@@ -198,21 +154,50 @@ public partial class TestEquipmentViewModel : PageViewModel
         if (Selected is { } i) OpenEditor(i);
     }
 
+    /// <summary>Enter on the list (and double-click): opens the selected instrument in the detail pane (the view moves focus there).</summary>
+    [RelayCommand]
+    private void Open()
+    {
+        if (Selected is not null) OpenRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Raised by <see cref="OpenCommand"/>: the view moves keyboard focus into the detail pane.</summary>
+    public event EventHandler? OpenRequested;
+
     /// <summary>The instrument editor, in the side sheet that takes the detail pane's place while it is open.</summary>
     public SideSheetState<InstrumentEditorViewModel> Sheet { get; } = new();
+
+    /// <summary>A side sheet is open (the instrument editor, Record Calibration or a kit): the detail pane gives it its place.</summary>
+    public bool IsSheetOpen => Sheet.IsOpen || CalibrationSheet.IsOpen || KitSheet.IsOpen;
+
+    /// <summary>The open sheet has unsaved changes.</summary>
+    public bool SheetIsDirty => Sheet.Editor?.IsDirty == true || CalibrationSheet.Editor?.IsDirty == true || KitSheet.Editor?.IsDirty == true;
+
+    /// <summary>Another sheet may open: the open one (if any) has nothing unsaved, and is closed.</summary>
+    private bool CanReplaceSheet()
+    {
+        if (SheetIsDirty)
+        {
+            NotifyUser("Test equipment", "Save or cancel the sheet you are editing first.", success: false);
+            return false;
+        }
+
+        CloseSheets();
+        return true;
+    }
+
+    private void CloseSheets()
+    {
+        Sheet.Close(saved: false);
+        CalibrationSheet.Close(saved: false);
+        KitSheet.Close(saved: false);
+    }
 
     private void OpenEditor(TestInstrument? existing)
     {
         if (!CanEdit) return;
-        if (Sheet.Editor is { } open)
-        {
-            if (existing is not null && open.Existing?.Id == existing.Id) return;   // already open
-            if (open.IsDirty)
-            {
-                NotifyUser("Test equipment", "Save or cancel the instrument you are editing first.", success: false);
-                return;
-            }
-        }
+        if (existing is not null && Sheet.Editor?.Existing?.Id == existing.Id) return;   // already open
+        if (!CanReplaceSheet()) return;
 
         var editor = new InstrumentEditorViewModel(Dialog, existing) { Sheet = Sheet };
         Sheet.Open(editor, (closed, saved) =>
@@ -222,6 +207,27 @@ public partial class TestEquipmentViewModel : PageViewModel
             Select(Items.FirstOrDefault(i => i.Id == closed.Result?.Id));
             NotifyUser("Test equipment", existing is null ? "Instrument added" : "Instrument saved");
         });
+    }
+
+    /// <summary>
+    /// Leaving the page with unsaved changes in a side sheet asks first (a foundation follow-up): Discard closes the sheet and
+    /// leaves, Keep Editing stays.
+    /// </summary>
+    public bool TryLeave(Action leave)
+    {
+        if (!SheetIsDirty) return true;
+        Dialog.CreateDialog("Discard your unsaved changes?", "The side sheet has changes that are not saved.")
+            .WithPrimaryButton("Discard", () =>
+                {
+                    Dialog.Close(true);
+                    CloseSheets();
+                    leave();
+                },
+                DialogButtonStyle.Destructive)
+            .WithCancelButton("Keep Editing", () => Dialog.Close(false))
+            .Dismissible()
+            .Show();
+        return false;
     }
 
     /// <summary>Delete in the side sheet's ⋯ menu: the instrument being edited (not the row selected meanwhile).</summary>
@@ -272,6 +278,7 @@ public partial class TestEquipmentViewModel : PageViewModel
                 {
                     Dialog.Close(true);
                     if (Sheet.Editor?.Existing?.Id == id) Sheet.Close(saved: false);
+                    if (CalibrationSheet.Editor?.Instrument.Id == id) CalibrationSheet.Close(saved: false);
                     Selected = null;
                     DeleteWithUndo("Test equipment", "TestInstruments", id, $"\"{instrument.Name}\"",
                         () => InstrumentManager.Delete(id), Refresh, "Could not delete the instrument.");
@@ -281,260 +288,4 @@ public partial class TestEquipmentViewModel : PageViewModel
             .Dismissible()
             .Show();
     }
-}
-
-/// <summary>
-/// Adds or edits a test instrument and its calibration. Check sources also record nuclide, activity and reference
-/// date (with the decay-corrected activity shown live); meters their maximum reading. <see cref="ForCheckSource"/>
-/// opens it as the add/edit check-source dialog (category fixed), e.g. from a shielding verification.
-/// </summary>
-public partial class InstrumentEditorViewModel : ViewModelBase
-{
-    private readonly DialogManager _dialog;
-    private readonly TestInstrument? _existing;
-
-    public InstrumentEditorViewModel(DialogManager dialog, TestInstrument? existing)
-    {
-        _dialog = dialog;
-        _existing = existing;
-        _activityText = string.Empty;
-        _maxReadingText = string.Empty;
-        if (existing is null) return;
-
-        _nuclide = existing.Nuclide;
-        _activityText = NumberText(existing.Activity);
-        _activityUnit = existing.ActivityUnit ?? ActivityUnits.MicroCurie;
-        _activityReferenceDate = existing.ActivityReferenceDate?.Date;
-        _maxReadingText = NumberText(existing.MaxReading);
-        _readingUnit = existing.ReadingUnit ?? ReadingUnits.MicroSievertPerHour;
-
-        _name = existing.Name;
-        _category = existing.Category;
-        _make = existing.Make;
-        _model = existing.Model;
-        _serialNumber = existing.SerialNumber;
-        _calibrationDate = existing.CalibrationDate?.Date;
-        _calibrationDue = existing.CalibrationDue?.Date;
-        _calibratedBy = existing.CalibratedBy;
-        _certificateNumber = existing.CertificateNumber;
-        _notes = existing.Notes;
-    }
-
-    /// <summary>The add/edit check-source dialog: the category is fixed to Check source.</summary>
-    public static InstrumentEditorViewModel ForCheckSource(DialogManager dialog, TestInstrument? existing)
-    {
-        var vm = new InstrumentEditorViewModel(dialog, existing) { IsCheckSourceDialog = true };
-        vm.Category = TestInstrument.CheckSourceCategory;
-        vm.IsDirty = false;   // the fixed category is not a change
-        return vm;
-    }
-
-    public bool IsNew => _existing is null;
-
-    /// <summary>Opened as the check-source dialog (category fixed).</summary>
-    public bool IsCheckSourceDialog { get; private init; }
-
-    public bool CanChooseCategory => !IsCheckSourceDialog;
-
-    public string DialogTitle => IsCheckSourceDialog
-        ? IsNew ? "Add Check Source" : "Edit Check Source"
-        : IsNew ? "Add Test Equipment" : "Edit Test Equipment";
-
-    public string SaveText => IsCheckSourceDialog ? IsNew ? "Add Check Source" : "Save Changes" : IsNew ? "Add Instrument" : "Save Changes";
-    public IReadOnlyList<string> Categories => TestInstrument.Categories;
-    public IReadOnlyList<string> NuclideOptions => RadionuclideDataService.Names;
-    public IReadOnlyList<string> ActivityUnitOptions => ActivityUnits.All;
-    public IReadOnlyList<string> ReadingUnitOptions => ReadingUnits.RateUnits;
-
-    [ObservableProperty] private string? _name;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsCheckSource), nameof(ShowMeterFields))]
-    private string? _category;
-
-    /// <summary>Show the check-source fields (nuclide, activity, reference date).</summary>
-    public bool IsCheckSource => Category == TestInstrument.CheckSourceCategory;
-
-    /// <summary>Show the maximum reading (meters only).</summary>
-    public bool ShowMeterFields => Category is { } c && TestInstrument.ReadingCategories.Contains(c);
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
-    private string? _nuclide;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
-    private string _activityText;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
-    private string? _activityUnit = ActivityUnits.MicroCurie;
-
-    /// <summary>The certificate's reference date for the activity (optional).</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ActivityTodayDisplay))]
-    private DateTime? _activityReferenceDate;
-
-    [ObservableProperty] private string _maxReadingText;
-    [ObservableProperty] private string? _readingUnit = ReadingUnits.MicroSievertPerHour;
-
-    /// <summary>The day the decay-corrected activity is shown for (today; settable for tests).</summary>
-    public DateTime Today { get; set; } = DateTime.Today;
-
-    /// <summary>"Activity today: 9.62 µCi (0.356 MBq)", or what is missing.</summary>
-    public string ActivityTodayDisplay
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(ActivityText)) return "Enter the activity from the source certificate.";
-            if (!TryParseNumber(ActivityText, out var activity) || activity is not > 0) return "Enter the activity as a number.";
-            var reference = ActivityReferenceDate?.Date;
-            var probe = new TestInstrument { Nuclide = Nuclide, Activity = activity, ActivityUnit = ActivityUnit, ActivityReferenceDate = reference };
-            if (reference is null) return "Enter the reference date to correct for decay.";
-            if (RadionuclideDataService.BlockedMessage is { } blocked) return blocked;
-            if (RadionuclideDataService.Get(Nuclide) is null)
-                return string.IsNullOrWhiteSpace(Nuclide) ? "Choose the nuclide to correct for decay." : $"There is no half-life for {Nuclide}.";
-            var now = probe.ActivityOn(Today)!.Value;
-            var mbq = probe.ActivityMBqOn(Today);
-            var text = "Activity today: " + TestInstrument.FormatActivity(now, ActivityUnit);
-            if (mbq is { } m && ActivityUnit != ActivityUnits.MegaBecquerel) text += $" ({TestInstrument.FormatActivity(m, ActivityUnits.MegaBecquerel)})";
-            return text;
-        }
-    }
-
-    [ObservableProperty] private string? _make;
-    [ObservableProperty] private string? _model;
-    [ObservableProperty] private string? _serialNumber;
-    [ObservableProperty] private DateTime? _calibrationDate;
-    [ObservableProperty] private DateTime? _calibrationDue;
-    [ObservableProperty] private string? _calibratedBy;
-    [ObservableProperty] private string? _certificateNumber;
-    [ObservableProperty] private string? _notes;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    private string? _validationMessage;
-
-    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
-
-    // Per-field messages (<Field>Error): the footer message repeated under the field it is about; cleared when the field changes.
-    // The dates have none: the date fields take only dates, and all three are optional.
-    [ObservableProperty] private string? _nameError;
-    [ObservableProperty] private string? _activityError;
-    [ObservableProperty] private string? _maxReadingError;
-
-    partial void OnNameChanged(string? value) => NameError = null;
-    partial void OnActivityTextChanged(string value) => ActivityError = null;
-    partial void OnMaxReadingTextChanged(string value) => MaxReadingError = null;
-
-    /// <summary>Fills the due date one year after the calibration date (the usual cycle) when it is empty.</summary>
-    partial void OnCalibrationDateChanged(DateTime? value)
-    {
-        if (CalibrationDue is null && value is { } d)
-            CalibrationDue = d.Date.AddYears(1);
-    }
-
-    public TestInstrument? Result { get; private set; }
-
-    [RelayCommand]
-    private void Save()
-    {
-        // A message from an earlier attempt no longer applies.
-        ValidationMessage = NameError = ActivityError = MaxReadingError = null;
-        if (string.IsNullOrWhiteSpace(Name))
-        {
-            ValidationMessage = NameError = "Required: Name";
-            return;
-        }
-
-        var calibrated = CalibrationDate?.Date;
-        var due = CalibrationDue?.Date;
-        double? activity = null, maxReading = null;
-        DateTime? activityReference = null;
-        if (IsCheckSource)
-        {
-            if (!string.IsNullOrWhiteSpace(ActivityText))
-            {
-                if (!TryParseNumber(ActivityText, out var a) || a is not > 0)
-                {
-                    ValidationMessage = ActivityError = "Enter the activity as a number greater than zero (or leave it empty).";
-                    return;
-                }
-
-                activity = a;
-            }
-
-            activityReference = ActivityReferenceDate?.Date;
-        }
-
-        if (ShowMeterFields && !string.IsNullOrWhiteSpace(MaxReadingText))
-        {
-            if (!TryParseNumber(MaxReadingText, out var m) || m is not > 0)
-            {
-                ValidationMessage = MaxReadingError = "Enter the maximum reading as a number greater than zero (or leave it empty).";
-                return;
-            }
-
-            maxReading = m;
-        }
-
-        // Work on a copy: the instrument in the list changes only after the save succeeded.
-        var instrument = _existing?.Clone() ?? new TestInstrument();
-        instrument.Name = Name.Trim();
-        instrument.Category = Category.NullIfBlank();
-        instrument.Make = Make.NullIfBlank();
-        instrument.Model = Model.NullIfBlank();
-        instrument.SerialNumber = SerialNumber.NullIfBlank();
-        instrument.CalibrationDate = calibrated;
-        instrument.CalibrationDue = due;
-        instrument.CalibratedBy = CalibratedBy.NullIfBlank();
-        instrument.CertificateNumber = CertificateNumber.NullIfBlank();
-        instrument.Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes;
-        // Check-source and meter fields are kept only for those categories.
-        instrument.Nuclide = IsCheckSource ? Nuclide.NullIfBlank() : null;
-        instrument.Activity = activity;
-        instrument.ActivityUnit = activity is null ? null : ActivityUnit;
-        instrument.ActivityReferenceDate = IsCheckSource ? activityReference : null;
-        instrument.MaxReading = maxReading;
-        instrument.ReadingUnit = maxReading is null ? null : ReadingUnit;
-
-        ValidationMessage = Attempt(() => InstrumentManager.Save(instrument), "Could not save the instrument.");
-        if (ValidationMessage is not null) return;
-
-        _existing?.CopyFrom(instrument);
-        Result = _existing ?? instrument;
-        IsDirty = false;
-        if (Sheet is { } sheet) sheet.Close(saved: true);
-        else _dialog.Close(this, new CloseDialogOptions { Success = true });
-    }
-
-    [RelayCommand]
-    private void Cancel()
-    {
-        if (Sheet is { } sheet) sheet.Close(saved: false);
-        else _dialog.Close(this);
-    }
-
-    /// <summary>Set when the editor is shown in the page's side sheet (Test Equipment) instead of as a dialog.</summary>
-    public SideSheetState<InstrumentEditorViewModel>? Sheet { get; init; }
-
-    /// <summary>The instrument being edited; null for a new one.</summary>
-    public TestInstrument? Existing => _existing;
-
-    /// <summary>A field changed since the editor opened: closing the side sheet asks first.</summary>
-    [ObservableProperty] private bool _isDirty;
-
-    private static readonly HashSet<string> EditableFields =
-    [
-        nameof(Name), nameof(Category), nameof(Make), nameof(Model), nameof(SerialNumber), nameof(CalibrationDate),
-        nameof(CalibrationDue), nameof(CalibratedBy), nameof(CertificateNumber), nameof(Notes), nameof(Nuclide),
-        nameof(ActivityText), nameof(ActivityUnit), nameof(ActivityReferenceDate), nameof(MaxReadingText), nameof(ReadingUnit)
-    ];
-
-    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        base.OnPropertyChanged(e);
-        if (e.PropertyName is { } name && EditableFields.Contains(name)) IsDirty = true;
-    }
-
-    private static string NumberText(double? d) => d?.ToString("0.######", CultureInfo.CurrentCulture) ?? string.Empty;
-
-    /// <summary>A number in the current culture (or invariant, with a point).</summary>
-    internal static bool TryParseNumber(string? text, out double value) =>
-        double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
-        double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
 }

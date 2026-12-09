@@ -11,8 +11,8 @@
     <!-- The instrument editor's fields: the body of the check-source dialog (InstrumentEditorView) and of the
          Test Equipment page's side sheet -->
     <StackPanel Spacing="{DynamicResource SpaceLg}">
-        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                   Text="When it is recalibrated, edit it and enter the new dates. For a check source, record the nuclide and the certificate's activity and reference date; its calibration due date is the next certificate or leak-test date." />
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                   Text="When it is recalibrated, use Record Calibration on the Test Equipment page: past calibrations are kept there. For a check source, record the nuclide and the certificate's activity and reference date; its calibration due date is the next certificate or leak-test date." />
         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
               ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
@@ -36,23 +36,23 @@
             <controls:DateField Grid.Row="3" Grid.Column="1" Label="Calibration Due"
                                 PlaceholderText="yyyy-mm-dd (filled in one year on if left empty)" SelectedDate="{Binding CalibrationDue}" />
 
-            <!-- Check source: nuclide and activity on the certificate's reference date -->
+            <!-- Check source: nuclide and reference date, then activity and unit (two rows: one row was too tight in the side sheet) -->
             <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding IsCheckSource}"
-                  ColumnDefinitions="*,*,Auto,*" RowDefinitions="Auto,Auto"
-                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
+                  ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto"
+                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
                 <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Top" shadUi:ControlAssist.Label="Nuclide"
                           PlaceholderText="Select a nuclide" ItemsSource="{Binding NuclideOptions}" SelectedItem="{Binding Nuclide}" />
-                <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                <controls:DateField Grid.Row="0" Grid.Column="1" Label="Reference Date" PlaceholderText="yyyy-mm-dd (from the certificate)"
+                                    SelectedDate="{Binding ActivityReferenceDate}" />
+                <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                     <TextBox shadUi:ControlAssist.Label="Activity" PlaceholderText="On the reference date" Text="{Binding ActivityText}"
                              Classes.Error="{Binding ActivityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <TextBlock Classes="ErrorText" Text="{Binding ActivityError}"
                                IsVisible="{Binding ActivityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-                <ComboBox Grid.Row="0" Grid.Column="2" MinWidth="110" VerticalAlignment="Top" shadUi:ControlAssist.Label="Unit"
+                <ComboBox Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Top" shadUi:ControlAssist.Label="Unit"
                           ItemsSource="{Binding ActivityUnitOptions}" SelectedItem="{Binding ActivityUnit}" />
-                <controls:DateField Grid.Row="0" Grid.Column="3" Label="Reference Date" PlaceholderText="yyyy-mm-dd (from the certificate)"
-                                    SelectedDate="{Binding ActivityReferenceDate}" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Classes="Hint" TextWrapping="Wrap"
+                <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="Caption" TextWrapping="Wrap"
                            Text="{Binding ActivityTodayDisplay}" />
             </Grid>
 
