@@ -173,11 +173,15 @@ Click **Publish…** (or press **Ctrl+P**) to open **Publish Template Version**.
   Any) or a font that is not installed on this computer (Lato is used instead).
 - The dialog shows the changes since the previous published version, for example "2 added, 1
   removed, 3 changed; page: margins".
+- **Where it is used** names the releases that use the version this draft follows, for example
+  "Version 3 is used by Release 2026-Q4 (CT)". Those releases keep version 3 until you choose the
+  new version for them on the **Releases** tab of Test Suites.
 - Enter a **Change note** and confirm. The version gets the next number and can no longer be
   changed.
 
 **Retire** (in the **⋯** menu of an open published version, then confirm) hides a version from new releases. A
-version that a published release uses cannot be retired. **Compare** shows the differences
+version that a published release uses cannot be retired. The question before retiring names the
+releases that use the version. **Compare** shows the differences
 between the open version and another version of the template, beside the page.
 
 ## Using a template in a release
