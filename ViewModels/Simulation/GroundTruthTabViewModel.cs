@@ -59,7 +59,24 @@ public sealed partial class GroundTruthTabViewModel : ViewModelBase, IDisposable
         _selectedTable = Tables[0];
         _selectedFamily = ProtocolFamilyChoice.All[1];
         _selectedPreset = RoiPresetChoice.All[0];
+        Lines.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(CheckCount));
+            OnPropertyChanged(nameof(FailedCount));
+            OnPropertyChanged(nameof(HasFailures));
+            OnPropertyChanged(nameof(FailedText));
+        };
     }
+
+    /// <summary>The lines judged against a limit (the tab's count, SRD-07).</summary>
+    public int CheckCount => Lines.Count(l => l.HasVerdict);
+
+    /// <summary>The lines that fail their limit: a Bad pill on the tab, so a failure shows before the tab is opened (SRD-07).</summary>
+    public int FailedCount => Lines.Count(l => l.Verdict?.IsFail == true);
+
+    public bool HasFailures => FailedCount > 0;
+
+    public string FailedText => string.Create(System.Globalization.CultureInfo.CurrentCulture, $"{FailedCount} failed");
 
     /// <summary>Makes the noise-free reference volume of a reference request (the pipeline over the disk stage cache by default; tests set their own).</summary>
     public Func<CtAcquisitionRequest, IProgress<PipelineProgress>?, CancellationToken, CtImageVolume> RunReference { get; set; } = DefaultRunReference;

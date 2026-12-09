@@ -144,6 +144,8 @@ public sealed partial class StudyScreenViewModel
         OnPropertyChanged(nameof(Chip));
         OnPropertyChanged(nameof(Primary));
         OnPropertyChanged(nameof(PrimaryLabel));
+        OnPropertyChanged(nameof(PrimaryKeyText));
+        OnPropertyChanged(nameof(PrimaryTip));
         OnPropertyChanged(nameof(HasPrimary));
         ReconstructCommand.NotifyCanExecuteChanged();
         RetryReconstructionCommand.NotifyCanExecuteChanged();

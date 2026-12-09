@@ -220,8 +220,8 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SRD-03 | 6 | Sim Rad | Filter bar with state chips and tab counts | S | done | 56f251e5 | FilterBar on Studies (state chips + Raw data not here), Phantoms and Units (Built-in, Mine; Units Modality) with counts; tabs show counts and a Running pill. No sort or List/Grid switch (lists are short) |
 | SRD-04 | 6 | Sim Rad | Thumbnails decoded small, visible rows first, with skeletons | S | done | 56f251e5 | Bitmap.DecodeToWidth(96) on the thread pool, newest (top) rows first, skeleton tile while pending |
 | SRD-05 | 6 | Sim Rad | Edit simulated units and phantoms in a side sheet | M | todo | |  |
-| SRD-06 | 6 | Sim Rad | Study header in the shared order, with the shortcut on the Primary | S | todo | |  |
-| SRD-07 | 6 | Sim Rad | One tab style inside the console | S | todo | |  |
+| SRD-06 | 6 | Sim Rad | Study header in the shared order, with the shortcut on the Primary | S | done | HASH | Order ⋯ · Workspace · Focus Image · Primary; Primary shows its KeyChip (Ctrl+Enter Acquire, Ctrl+R Reconstruct…; Export DICOM has no key); crumbs Sim Rad / Studies / name replace Back to Studies. Workspace stays a menu (not a segmented switch): it carries a description per workspace |
+| SRD-07 | 6 | Sim Rad | One tab style inside the console | S | done | HASH | Side panel (Ribbon) and drawer (Pipeline) use Tabs.Dense with counts; Ground truth shows a Bad "n failed" pill; verdicts use Pill Ok/Bad/Neutral. Ribbon keeps its Strip tabs as the toolbar |
 | SRD-08 | 6 | Sim Rad | GPU-aware estimate and a visible job queue | M | todo | |  |
 | SRD-09 | 6 | Sim Rad | Acquire a series: one parameter swept over several studies | L | todo | |  |
 | SRD-10 | 6 | Sim Rad | Add to CBT from a study | M | todo | |  |

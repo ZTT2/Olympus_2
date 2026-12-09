@@ -27,15 +27,16 @@
     </UserControl.KeyBindings>
 
     <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
-        <Border x:Name="StudyHeader" Grid.Row="0" Classes="ScreenHeader">
+        <Border x:Name="StudyHeader" Grid.Row="0" Classes="PageBar">
             <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
-                <Button x:Name="BackButton" Classes="Ghost" VerticalAlignment="Top" Command="{Binding BackCommand}"
-                        ToolTip.Tip="Back to the list of studies">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ArrowLeft" />
-                        <TextBlock Text="Back to Studies" />
-                    </StackPanel>
-                </Button>
+                <!-- SRD-06: the crumbs (Sim Rad / Studies /) in place of Back to Studies; Studies goes back to the list -->
+                <StackPanel x:Name="Crumbs" Classes="Breadcrumb" VerticalAlignment="Center">
+                    <TextBlock Classes="CrumbSeparator" Text="Sim Rad" />
+                    <TextBlock Classes="CrumbSeparator" Text="/" />
+                    <Button x:Name="BackButton" Classes="Crumb" Content="Studies" Command="{Binding BackCommand}"
+                            ToolTip.Tip="Back to the list of studies" />
+                    <TextBlock Classes="CrumbSeparator" Text="/" />
+                </StackPanel>
 
                 <!-- Name, status chip and SIMULATED chip (the recipe line is the next row) -->
                 <StackPanel Grid.Column="1" Classes="StackXs" VerticalAlignment="Center">
@@ -49,16 +50,16 @@
                                 <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}" />
                             </TextBox.KeyBindings>
                         </TextBox>
-                        <Border x:Name="StateChip" Classes="StatusBadge" Classes.Neutral="{Binding Chip.IsNeutral}"
-                                Classes.Info="{Binding Chip.IsInfo}" Classes.Pass="{Binding Chip.IsPass}"
-                                Classes.Warning="{Binding Chip.IsWarning}" Classes.Fail="{Binding Chip.IsFail}"
+                        <Border x:Name="StateChip" Classes="Pill" Classes.Neutral="{Binding Chip.IsNeutral}"
+                                Classes.Info="{Binding Chip.IsInfo}" Classes.Ok="{Binding Chip.IsPass}"
+                                Classes.Warn="{Binding Chip.IsWarning}" Classes.Bad="{Binding Chip.IsFail}"
                                 IsVisible="{Binding !IsMissing}" AutomationProperties.Name="{Binding Chip.Label, StringFormat='Status: {0}'}">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <LucideIcon Kind="{Binding Chip.Icon}" />
                                 <TextBlock Text="{Binding Chip.Label}" />
                             </StackPanel>
                         </Border>
-                        <Border x:Name="RawDataChip" Classes="StatusBadge Neutral" IsVisible="{Binding ShowsRawDataChip}"
+                        <Border x:Name="RawDataChip" Classes="Pill Neutral" IsVisible="{Binding ShowsRawDataChip}"
                                 AutomationProperties.Name="Raw data not on this computer"
                                 ToolTip.Tip="The raw data (projections) is not in this computer's simulation cache; the reconstructions still open">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
@@ -66,7 +67,7 @@
                                 <TextBlock Text="Raw data not on this computer" />
                             </StackPanel>
                         </Border>
-                        <Border x:Name="SimulatedChip" Classes="StatusBadge Info" AutomationProperties.Name="Simulated data"
+                        <Border x:Name="SimulatedChip" Classes="Pill Info" AutomationProperties.Name="Simulated data"
                                 ToolTip.Tip="Simulated data: synthetic phantom images, not a clinical image">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                 <LucideIcon Kind="FlaskConical" />
@@ -103,21 +104,29 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- Focus Image · the Primary by state · the Workspace menu · ⋯ -->
+                <!-- SRD-06, the shared order (standards S1): ⋯ · the Workspace menu · Focus Image · the Primary by state -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Spacing="{DynamicResource SpaceSm}">
-                    <ToggleButton x:Name="FocusImageButton" Classes="Outline" IsChecked="{Binding IsFocusImage, Mode=OneWay}"
-                                  Command="{Binding ToggleFocusImageCommand}"
-                                  ToolTip.Tip="Give the image most of the space (Ctrl+Shift+F)">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Maximize2" />
-                            <TextBlock Text="Focus Image" />
-                        </StackPanel>
-                    </ToggleButton>
-                    <Button x:Name="PrimaryButton" Classes="Primary" Content="{Binding PrimaryLabel}"
-                            Command="{Binding RunPrimaryCommand}" IsVisible="{Binding HasPrimary}" />
+                    <Button x:Name="MoreButton" Classes="Secondary IconButton" ToolTip.Tip="More actions"
+                            AutomationProperties.Name="More actions for this study" IsVisible="{Binding HasMoreEntries}">
+                        <LucideIcon Kind="Ellipsis" />
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                <Border Classes="DropdownSurface">
+                                    <ItemsControl x:Name="MoreEntriesList" ItemsSource="{Binding MoreEntries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:StudyMenuEntry">
+                                                <Button Classes="Ghost PresetRow" Classes.Destructive="{Binding IsDestructive}"
+                                                        Command="{Binding Command}" Content="{Binding Header}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
 
                     <!-- The Workspace menu: the four workspaces with a line drawing and a one-line description each -->
-                    <Button x:Name="WorkspaceButton" Classes="Outline" AutomationProperties.Name="Workspace menu"
+                    <Button x:Name="WorkspaceButton" Classes="Secondary" AutomationProperties.Name="Workspace menu"
                             ToolTip.Tip="Workspace: how the study screen is arranged (Ctrl+Shift+L)">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="LayoutGrid" />
@@ -155,23 +164,23 @@
                         </Button.Flyout>
                     </Button>
 
-                    <Button x:Name="MoreButton" Classes="Outline IconButton" ToolTip.Tip="More actions"
-                            AutomationProperties.Name="More actions for this study" IsVisible="{Binding HasMoreEntries}">
-                        <LucideIcon Kind="Ellipsis" />
-                        <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
-                                <Border Classes="DropdownSurface">
-                                    <ItemsControl x:Name="MoreEntriesList" ItemsSource="{Binding MoreEntries}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:StudyMenuEntry">
-                                                <Button Classes="Ghost PresetRow" Classes.Destructive="{Binding IsDestructive}"
-                                                        Command="{Binding Command}" Content="{Binding Header}" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Border>
-                            </Flyout>
-                        </Button.Flyout>
+                    <ToggleButton x:Name="FocusImageButton" Classes="Outline" IsChecked="{Binding IsFocusImage, Mode=OneWay}"
+                                  Command="{Binding ToggleFocusImageCommand}"
+                                  ToolTip.Tip="Give the image most of the space (Ctrl+Shift+F)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Maximize2" />
+                            <TextBlock Text="Focus Image" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <!-- The Primary by state, last, with its key (Ctrl+Enter Acquire, Ctrl+R Reconstruct…) -->
+                    <Button x:Name="PrimaryButton" Classes="Primary" Command="{Binding RunPrimaryCommand}" IsVisible="{Binding HasPrimary}"
+                            ToolTip.Tip="{Binding PrimaryTip}">
+                        <StackPanel Classes="ButtonContent">
+                            <TextBlock x:Name="PrimaryText" Text="{Binding PrimaryLabel}" />
+                            <Border Classes="KeyChip" IsVisible="{Binding PrimaryKeyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding PrimaryKeyText}" />
+                            </Border>
+                        </StackPanel>
                     </Button>
                 </StackPanel>
             </Grid>
@@ -192,7 +201,7 @@
                 <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
                             Foreground="{DynamicResource WarningForegroundColor}" />
                 <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Message}" />
-                <Button x:Name="CopyDetailsButton" Grid.Column="2" Classes="Outline" Command="{Binding CopyDetailsCommand}"
+                <Button x:Name="CopyDetailsButton" Grid.Column="2" Classes="Secondary" Command="{Binding CopyDetailsCommand}"
                         ToolTip.Tip="Copies the error, the study and its recipe, for a support note">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Copy" />
@@ -220,7 +229,7 @@
         <StackPanel Grid.Row="3" Margin="{DynamicResource UnitTabInset}" Spacing="{DynamicResource SpaceSm}">
             <StackPanel x:Name="ExportProgress" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsExporting}">
                 <ProgressBar Minimum="0" Maximum="100" Value="{Binding ExportPercent}" AutomationProperties.Name="Export DICOM progress" />
-                <TextBlock Classes="Hint" Text="{Binding ExportProgressText}" />
+                <TextBlock Classes="Caption" Text="{Binding ExportProgressText}" />
             </StackPanel>
             <TextBox x:Name="NotesBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
                      AutomationProperties.Name="Notes" PlaceholderText="What to look for in this study (saved as you type)"

@@ -197,7 +197,7 @@ public class SimulationPageTests
             Assert.Contains("Fail", view.FindControl<Border>("StateChip")!.Classes);
             Assert.Contains("Info", view.FindControl<Border>("SimulatedChip")!.Classes);
             Assert.Equal(5, view.FindControl<ItemsControl>("RecipeLine")!.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("RecipePart")));
-            Assert.Equal("Retry", view.FindControl<Button>("PrimaryButton")!.Content);
+            Assert.Equal("Retry", view.FindControl<TextBlock>("PrimaryText")!.Text);
             Assert.True(view.FindControl<Border>("StateMessage")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<ToggleButton>("FocusImageButton")!.IsEffectivelyVisible);
             Assert.True(view.FindControl<Button>("WorkspaceButton")!.IsEffectivelyVisible);

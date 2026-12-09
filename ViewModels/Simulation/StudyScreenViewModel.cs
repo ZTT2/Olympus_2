@@ -72,7 +72,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
     public SimulationCommands Commands { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Chip), nameof(Primary), nameof(PrimaryLabel), nameof(HasPrimary), nameof(HasMessage))]
+    [NotifyPropertyChangedFor(nameof(Chip), nameof(Primary), nameof(PrimaryLabel), nameof(PrimaryKeyText), nameof(PrimaryTip), nameof(HasPrimary), nameof(HasMessage))]
     [NotifyPropertyChangedFor(nameof(ShowsPreviewPane), nameof(ShowsJobStrip), nameof(IsSetupLocked), nameof(SetupLockText), nameof(ShowsDuplicateToChange), nameof(IsDraftStudy))]
     [NotifyCanExecuteChangedFor(nameof(AcquireCommand), nameof(PreviewImageCommand), nameof(CopyDetailsCommand))]
     private SimulatedStudyState _state = SimulatedStudyState.Draft;
@@ -86,7 +86,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
 
     /// <summary>True when the study no longer exists (deleted elsewhere).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Primary), nameof(PrimaryLabel), nameof(HasPrimary))]
+    [NotifyPropertyChangedFor(nameof(Primary), nameof(PrimaryLabel), nameof(PrimaryKeyText), nameof(PrimaryTip), nameof(HasPrimary))]
     [NotifyPropertyChangedFor(nameof(ShowsPreviewPane), nameof(ShowsJobStrip), nameof(IsSetupLocked), nameof(IsDraftStudy), nameof(ShowsHeaderNotes))]
     [NotifyCanExecuteChangedFor(nameof(StartRenameCommand), nameof(DuplicateCommand), nameof(DeleteCommand), nameof(AcquireCommand), nameof(PreviewImageCommand))]
     private bool _isMissing;
@@ -109,6 +109,11 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         : StudyStates.PrimaryFor(State);
 
     public string PrimaryLabel => StudyStates.LabelFor(Primary);
+
+    /// <summary>The Primary's key, shown on the button (SRD-06), or null.</summary>
+    public string? PrimaryKeyText => StudyStates.KeyFor(Primary);
+
+    public string PrimaryTip => PrimaryKeyText is { } key ? $"{PrimaryLabel} ({key})" : PrimaryLabel;
 
     public bool HasPrimary => Primary != StudyPrimary.None;
 
