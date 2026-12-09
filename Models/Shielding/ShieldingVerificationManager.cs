@@ -261,6 +261,11 @@ public static partial class ShieldingVerificationManager
         Db.Query($"SELECT {Columns} FROM ShieldingVerifications WHERE DesignID = $d ORDER BY Date DESC, ID DESC", Read, ("$d", designId));
 
     /// <summary>Every verification of a unit's designs (without children), newest survey first.</summary>
+    /// <summary>The verifications of every unit at a site in one read (the Site Workspace, SWS-07), newest first.</summary>
+    public static List<ShieldingVerification> GetForSite(int siteId) =>
+        Db.Query($"SELECT {Columns} FROM ShieldingVerifications WHERE UnitID IN (SELECT ID FROM Units WHERE SiteID = $s) ORDER BY Date DESC, ID DESC",
+            Read, ("$s", siteId));
+
     public static List<ShieldingVerification> GetForUnit(int unitId) =>
         Db.Query($"SELECT {Columns} FROM ShieldingVerifications WHERE UnitID = $u ORDER BY Date DESC, ID DESC", Read, ("$u", unitId));
 

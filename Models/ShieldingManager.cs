@@ -87,6 +87,17 @@ public static partial class ShieldingManager
     public const string NotAvailableToClientMessage = "This shielding design isn't available yet. Clients can see designs once they are approved.";
 
     /// <summary>All designs for a unit (without barriers), newest first. A client gets the Approved ones only.</summary>
+    /// <summary>The designs of every unit at a site in one read (the Site Workspace, SWS-07), with the same approved-only rule.</summary>
+    public static List<ShieldingDesign> GetDesignsForSite(int siteId)
+    {
+        var approvedOnly = ShowsOnlyApproved(GlobalConfig.currentUser);
+        return Olympus_2.Data.Db.Query("""
+                                           SELECT d.* FROM ShieldingDesigns d JOIN Units u ON u.ID = d.UnitID
+                                           WHERE u.SiteID = $site AND ($all = 1 OR d.Status = $approved)
+                                           ORDER BY COALESCE(d.ModifiedDate, d.CreatedDate) DESC, d.ID DESC
+                                       """, ReadDesign, ("$site", siteId), ("$all", approvedOnly ? 0 : 1), ("$approved", ApprovedStatus));
+    }
+
     public static List<ShieldingDesign> GetDesignsForUnit(int? unitId)
     {
         if (unitId is null) return new List<ShieldingDesign>();

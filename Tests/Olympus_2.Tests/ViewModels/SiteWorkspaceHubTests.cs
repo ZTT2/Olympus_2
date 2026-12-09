@@ -261,4 +261,23 @@ public class SiteWorkspaceHubTests
             GlobalConfig.currentUser = null;
         }
     }
+
+    [Fact]
+    public void A_sites_record_reads_its_units_reports_in_one_read()
+    {
+        // SWS-07: reports (and shielding) are read once for the whole site, not once per unit.
+        using var db = TestDatabase.Create();
+        var (site, failing, never) = Seed();
+        var file = Path.Combine(TestEnvironment.Root, $"survey-{Guid.NewGuid():N}.pdf");
+        File.WriteAllText(file, "%PDF-1.4");
+        UnitReportManager.AddReport(new UnitReport { UnitID = failing.id, Title = "Survey A" }, file);
+        UnitReportManager.AddReport(new UnitReport { UnitID = never.id, Title = "Survey B" }, file);
+
+        Assert.Equal(2, UnitReportManager.GetReportsForSite(site).Count);
+        var record = SiteWorkspaceData.ReadRecord(site, null, DateTime.Today)!;
+        Assert.Equal(new[] { "Survey A", "Survey B" }, record.Reports.Select(r => r.Report.Title).Order());
+        Assert.Equal(never.id, record.Reports.Single(r => r.Report.Title == "Survey B").Unit.id);
+        Assert.Single(SiteWorkspaceData.ReadRecord(site, never.id, DateTime.Today)!.Reports);
+        Assert.Empty(ShieldingManager.GetDesignsForSite(site));
+    }
 }

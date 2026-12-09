@@ -137,20 +137,23 @@ public static class SiteWorkspaceData
 
         var followUps = (unit is null ? TestIssues.ForSite(siteId) : TestIssues.Get(unit.id, includeResolved: true))
             .Where(i => unitsById.ContainsKey(i.UnitId)).ToList();
-        var reports = scope.SelectMany(u => UnitReportManager.GetReports(u.id).Select(r => new WorkspaceReport(r, u)))
+        // A report whose delete waits for its Undo time stays hidden (Services/PendingDeletes).
+        var reports = PendingDeletes.Current.Visible(unit is null ? UnitReportManager.GetReportsForSite(siteId) : UnitReportManager.GetReports(unit.id),
+                "UnitReports", r => r.Id)
+            .Where(r => r.UnitID is { } u && unitsById.ContainsKey(u))
+            .Select(r => new WorkspaceReport(r, unitsById[r.UnitID!.Value]))
             .OrderByDescending(r => r.Report.ReportDate ?? r.Report.AddedDate).ToList();
 
         // Dose reports, shielding designs and contacts belong to the site; a unit's record shows none of them (spec C5).
         var doses = unit is null ? DoseReports.ForSites(new[] { siteId }) : new List<DoseReport>();
-        var shielding = unit is null
-            ? siteUnits.SelectMany(u =>
-                {
-                    var verifications = ShieldingVerificationManager.GetForUnit(u.id!.Value);
-                    return ShieldingManager.GetDesignsForUnit(u.id)
-                        .Select(d => new WorkspaceDesign(d, u, verifications.Where(v => v.DesignId == d.DesignID).ToList()));
-                })
-                .ToList()
-            : new List<WorkspaceDesign>();
+        var shielding = new List<WorkspaceDesign>();
+        if (unit is null)
+        {
+            var designs = ShieldingManager.GetDesignsForSite(siteId).Where(d => d.UnitID is { } u && unitsById.ContainsKey(u)).ToList();
+            var verifications = designs.Count == 0 ? new List<ShieldingVerification>() : ShieldingVerificationManager.GetForSite(siteId);
+            shielding.AddRange(designs.Select(d => new WorkspaceDesign(d, unitsById[d.UnitID!.Value],
+                verifications.Where(v => v.DesignId == d.DesignID).ToList())));
+        }
         var contacts = unit is null ? SiteContacts.ForSite(siteId) : new List<SiteContact>();
         // A document whose delete waits for its Undo time stays hidden (Services/PendingDeletes).
         var documents = unit is null

@@ -281,19 +281,30 @@ public static class UnitReportManager
                         FROM UnitReports WHERE UnitID = $unit
                         ORDER BY COALESCE(ReportDate, AddedDate) DESC, ID DESC
                         """,
-            reader => new UnitReport
-            {
-                Id = reader.GetInt32(0),
-                UnitID = reader.GetInt32(1),
-                Title = reader.GetString(2),
-                ReportType = reader.GetString(3),
-                ReportDate = reader.Date(4),
-                FilePath = reader.GetString(5),
-                Notes = reader.Str(6),
-                AddedBy = reader.Str(7),
-                AddedDate = reader.Date(8)
-            }, ("$unit", unitId));
+            ReadReport, ("$unit", unitId));
     }
+
+    /// <summary>The reports of every unit at a site in one read (the Site Workspace, SWS-07), newest first.</summary>
+    public static List<UnitReport> GetReportsForSite(int siteId) =>
+        Db.Query("""
+                 SELECT r.ID, r.UnitID, r.Title, r.ReportType, r.ReportDate, r.FilePath, r.Notes, r.AddedBy, r.AddedDate
+                 FROM UnitReports r JOIN Units u ON u.ID = r.UnitID WHERE u.SiteID = $site
+                 ORDER BY COALESCE(r.ReportDate, r.AddedDate) DESC, r.ID DESC
+                 """,
+            ReadReport, ("$site", siteId));
+
+    private static UnitReport ReadReport(SqliteDataReader reader) => new()
+    {
+        Id = reader.GetInt32(0),
+        UnitID = reader.GetInt32(1),
+        Title = reader.GetString(2),
+        ReportType = reader.GetString(3),
+        ReportDate = reader.Date(4),
+        FilePath = reader.GetString(5),
+        Notes = reader.Str(6),
+        AddedBy = reader.Str(7),
+        AddedDate = reader.Date(8)
+    };
 
     /// <summary>Copies the file into Assets/Reports/&lt;unit&gt;/ and records the report; returns its ID.</summary>
     public static int AddReport(UnitReport report, string sourceFile)
