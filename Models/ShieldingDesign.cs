@@ -235,6 +235,28 @@ public class ShieldingBarrier
     /// <summary>True when no shielding is required, or what exists is enough (the summary shows it as a pass).</summary>
     public bool IsShieldingEnough => RequiredThickness is <= 0 || Additional is { Millimetres: <= 0 };
 
+    /// <summary>The design summary's OK pill (SHD-05): "OK" when what exists is enough, "Add" when shielding must be added.</summary>
+    public string OkText => NeedsMoreShielding ? "Add" : "OK";
+
+    /// <summary>The OK pill's tone: Warn when shielding must be added, Ok otherwise.</summary>
+    public string OkTone => NeedsMoreShielding ? "Warn" : "Ok";
+
+    /// <summary>The barrier's inputs on one line per value (the design summary's row tooltip): distance, T, U, P.</summary>
+    public string InputsText
+    {
+        get
+        {
+            var lines = new List<string>();
+            if (DistanceText is { } d) lines.Add("Distance: " + d);
+            if (OccupancyText is { } t) lines.Add("Occupancy (T): " + t);
+            if (UseText is { } u) lines.Add("Use factor (U): " + u);
+            if (GoalText is { } p) lines.Add("Design goal (P): " + p);
+            if (!string.IsNullOrWhiteSpace(BarrierType)) lines.Add("Barrier type: " + BarrierType);
+            if (AdditionalText is { } add) lines.Add(add);
+            return lines.Count > 0 ? string.Join(Environment.NewLine, lines) : "Not calculated yet: open the design to enter its parameters.";
+        }
+    }
+
     /// <summary>One-line description (reports and lists that have no room for the labelled values).</summary>
     public string SummaryLine
     {

@@ -98,6 +98,20 @@ public static partial class ShieldingManager
                                        """, ReadDesign, ("$unit", unitId), ("$all", approvedOnly ? 0 : 1), ("$approved", ApprovedStatus));
     }
 
+    /// <summary>
+    /// Every design at every site (without barriers), newest first: the Shielding page's cross-site list (SHD-01). A client gets
+    /// the Approved ones only.
+    /// </summary>
+    public static List<ShieldingDesign> GetAllDesigns()
+    {
+        var approvedOnly = ShowsOnlyApproved(GlobalConfig.currentUser);
+        return Olympus_2.Data.Db.Query("""
+                                           SELECT * FROM ShieldingDesigns
+                                           WHERE ($all = 1 OR Status = $approved)
+                                           ORDER BY COALESCE(ModifiedDate, CreatedDate) DESC, ID DESC
+                                       """, ReadDesign, ("$all", approvedOnly ? 0 : 1), ("$approved", ApprovedStatus));
+    }
+
     /// <summary>Number of designs per unit, used for the counts shown next to units (a client's count is of Approved designs).</summary>
     public static Dictionary<int, int> GetDesignCountsByUnit() =>
         Olympus_2.Data.Db.Query("SELECT UnitID, COUNT(*) FROM ShieldingDesigns WHERE ($all = 1 OR Status = $approved) GROUP BY UnitID",

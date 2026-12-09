@@ -195,16 +195,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SET-08 | 8 | Settings | Choose where Olympus starts | S | todo | |  |
 | SET-09 | 8 | Settings | Choose what the bell tells you | M | todo | |  |
 | SET-10 | 8 | Settings | Name sections by what they hold, and give Settings a key | S | todo | |  |
-| SHD-01 | 3 | Shielding | Cross-site lens of designs | M | todo | |  |
-| SHD-02 | 3 | Shielding | One Ctrl+N, one primary | S | todo | |  |
-| SHD-03 | 3 | Shielding | One editor frame for design and verification | M | todo | |  |
-| SHD-04 | 3 | Shielding | Status pills for design and verification | S | todo | |  |
-| SHD-05 | 3 | Shielding | Thumbnail floorplan and compact barrier table | S | todo | |  |
-| SHD-06 | 3 | Shielding | Virtualise the barriers grid in the design editor | M | todo | |  |
-| SHD-07 | 3 | Shielding | Room coverage view for a site | M | todo | |  |
-| SHD-08 | 3 | Shielding | Verifications list and start sheet with instrument check | S | todo | |  |
-| SHD-09 | 3 | Shielding | One banner and a chip for page-level notices | S | todo | |  |
-| SHD-10 | 3 | Shielding | Shielding work in the Site Workspace | M | todo | |  |
+| SHD-01 | 3 | Shielding | Cross-site lens of designs | M | doing | |  |
+| SHD-02 | 3 | Shielding | One Ctrl+N, one primary | S | doing | |  |
+| SHD-03 | 3 | Shielding | One editor frame for design and verification | M | doing | |  |
+| SHD-04 | 3 | Shielding | Status pills for design and verification | S | doing | |  |
+| SHD-05 | 3 | Shielding | Thumbnail floorplan and compact barrier table | S | doing | |  |
+| SHD-06 | 3 | Shielding | Virtualise the barriers grid in the design editor | M | doing | |  |
+| SHD-07 | 3 | Shielding | Room coverage view for a site | M | doing | |  |
+| SHD-08 | 3 | Shielding | Verifications list and start sheet with instrument check | S | doing | |  |
+| SHD-09 | 3 | Shielding | One banner and a chip for page-level notices | S | doing | |  |
+| SHD-10 | 3 | Shielding | Shielding work in the Site Workspace | M | doing | |  |
 | SMD-01 | 6 | Sim Med | One Primary in the console header that follows the run | S | todo | |  |
 | SMD-02 | 6 | Sim Med | Keys for the workspaces and the order bar | S | todo | |  |
 | SMD-03 | 6 | Sim Med | One control per action, one verb per action | M | todo | |  |

@@ -79,6 +79,12 @@ public partial class ShieldingDesignEditorViewModel
 
     private readonly Sites _site;
     private readonly Units _unit;
+
+    /// <summary>The unit (room) the design is for.</summary>
+    public int? UnitId => _unit.id;
+
+    /// <summary>The editor frame's back path (SHD-03): "Site / Room · Modality / Design".</summary>
+    public string PathText => string.Join(" / ", new[] { _site.Name?.Trim(), ShieldingLens.RoomUnit(_unit) }.Where(p => !string.IsNullOrWhiteSpace(p)));
     [ObservableProperty] private string? _cursorText;
 
     public ShieldingDesignEditorViewModel(ShieldingEditorMode mode, Sites site, Units unit,

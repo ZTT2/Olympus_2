@@ -203,7 +203,11 @@ public partial class ShieldingViewModel
         var editor = new ShieldingVerificationEditorViewModel(Dialog, site, unit, design, verification);
         prepare?.Invoke(editor);
         Dialog.CreateDialog(editor)
-            .WithSuccessCallback(_ => RefreshVerifications(design.DesignID, editor.Verification.Id))
+            .WithSuccessCallback(_ =>
+            {
+                RefreshVerifications(design.DesignID, editor.Verification.Id);
+                LoadLens();
+            })
             .Show();
     }
 }

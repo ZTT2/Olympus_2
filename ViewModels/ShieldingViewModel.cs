@@ -84,18 +84,22 @@ public partial class ShieldingViewModel : PageViewModel
 
     /// <summary>The design summary's revision line ("Revision 3").</summary>
     [ObservableProperty] private string? _designRevisionText;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(DesignIsApproved))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(DesignIsApproved), nameof(DesignStatusText), nameof(DesignStatusTone))]
     private string? _designStatus;
 
-    /// <summary>The design status is "Approved" (Accent badge); any other status shows the Neutral badge.</summary>
+    /// <summary>The design status is "Approved".</summary>
     public bool DesignIsApproved => IsApprovedStatus(DesignStatus);
+
+    /// <summary>The design summary's status pill (SHD-04): the same word and tone as the designs list.</summary>
+    public string DesignStatusText => ShieldingPills.DesignWord(DesignStatus);
+
+    public string DesignStatusTone => ShieldingPills.DesignTone(DesignStatus);
 
     /// <summary>The "Approved" rule shared by the details pane and the designs grid.</summary>
     public static bool IsApprovedStatus(string? status) => string.Equals(status, "Approved", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Badge class of a design status: Accent when approved, otherwise Neutral.</summary>
-    public static string DesignStatusBadgeClass(string? status) =>
-        IsApprovedStatus(status) ? StatusBadgeCell.Accent : StatusBadgeCell.Neutral;
+    /// <summary>Pill tone of a design status (SHD-04): Ok when approved, Info in review, otherwise Neutral.</summary>
+    public static string DesignStatusBadgeClass(string? status) => ShieldingPills.DesignTone(status);
     [ObservableProperty] private string? _designType;
     [ObservableProperty] private string? _designDesigner;
     [ObservableProperty] private string? _designWorkloadDistribution;
@@ -257,6 +261,7 @@ public partial class ShieldingViewModel : PageViewModel
                 UpdateSelectedSite(keepUnit);
             });
         RefreshLeadEquivalentReview();
+        LoadLens();
     }
 
     /// <summary>Builds the three grids once; <see cref="LoadSource"/> only replaces the rows behind them.</summary>
@@ -426,7 +431,9 @@ public partial class ShieldingViewModel : PageViewModel
         DesignSelected = SelectedDesign != null;
         RefreshRadionuclideDataNotice();
         LoadDesignDetail();
-        RefreshVerifications(SelectedDesign?.DesignID);
+        var select = _selectVerificationAfterLoad;
+        _selectVerificationAfterLoad = null;
+        RefreshVerifications(SelectedDesign?.DesignID, select);
     }
 
     /// <summary>
@@ -452,17 +459,28 @@ public partial class ShieldingViewModel : PageViewModel
 
         if (designId is null)
         {
+            IsFloorplanLoading = false;
             Loading.Forget("the shielding design");
             return;
         }
 
+        // The floor plan is decoded off the UI thread at the summary's size (and kept for the next visit), so arrowing
+        // through designs stays instant (SHD-05); the summary shows a skeleton meanwhile.
+        IsFloorplanLoading = true;
         _ = Loading.Run("the shielding design", () => ShieldingManager.GetDesign(designId) is { } design
-                ? (Design: design, Barriers: BarriersForDisplay(design))
+                ? (Design: design, Barriers: BarriersForDisplay(design), Floorplan: FloorplanThumbnails.Get(design.FloorplanImagePath))
                 : default,
-            detail => ShowDesign(detail.Design, detail.Barriers));
+            detail =>
+            {
+                IsFloorplanLoading = false;
+                ShowDesign(detail.Design, detail.Barriers, detail.Floorplan);
+            });
     }
 
-    private void ShowDesign(ShieldingDesign? design, IReadOnlyList<LeadEquivalentDisplay>? barriers = null)
+    /// <summary>The summary's floor plan is being read (a skeleton shows in its place).</summary>
+    [ObservableProperty] private bool _isFloorplanLoading;
+
+    private void ShowDesign(ShieldingDesign? design, IReadOnlyList<LeadEquivalentDisplay>? barriers = null, Bitmap? floorplan = null)
     {
         DesignName = design?.Name;
         DesignRevision = design?.RevisionDisplay;
@@ -476,7 +494,7 @@ public partial class ShieldingViewModel : PageViewModel
             : null;
         DesignModified = design?.ModifiedDisplay;
         DesignNotes = design?.Notes;
-        DesignFloorplan = Olympus_2.Services.ImageService.TryLoad(design?.FloorplanImagePath);
+        DesignFloorplan = design is null ? null : floorplan;
         DesignBarriers = design is null ? Array.Empty<LeadEquivalentDisplay>() : barriers ?? BarriersForDisplay(design);
         DesignGoals = DesignGoalSummary.For(design?.CalculationMethod);
     }
@@ -530,6 +548,7 @@ public partial class ShieldingViewModel : PageViewModel
                     .Sum(u => u.id is { } id && _designCounts.TryGetValue(id, out var c) ? c : 0);
         });
         RefreshDesigns();
+        LoadLens();
     }
 
     // ------------------------------------------------------------- commands
@@ -639,7 +658,7 @@ public partial class ShieldingViewModel : PageViewModel
 
         void Show()
         {
-            var summary = VerificationSummary(row.Children.Select(c => c.Verification!).ToList());
+            var summary = VerificationSummary(row.Children.Select(c => c.Verification!).ToList(), row.Design.Status);
             host.Content = StatusBadgeCell.Create(summary.Text, summary.BadgeClass, summary.ToolTip);
         }
 
@@ -656,35 +675,25 @@ public partial class ShieldingViewModel : PageViewModel
     }
 
     private static string? VerificationSortText(ShieldingDocumentRow? row) =>
-        row is null ? null : VerificationSummary(row.Children.Select(c => c.Verification!).ToList()).Text;
+        row is null ? null : VerificationSummary(row.Children.Select(c => c.Verification!).ToList(), row.Design.Status).Text;
 
     /// <summary>
-    /// A design's verification state from its verifications (newest first), as the designs table shows it: the latest
-    /// verification decides ("Verified 9/28/2026", "Verification failed", ...); none, or none with a result yet, is
-    /// "Not verified".
+    /// A design's verification state from its verifications (newest first), as the designs tables show it (SHD-04): the latest
+    /// verification decides ("Pass · 2026-09-28", "Fail · …"); none, or none with a result yet, is "Not verified" (warn once the design
+    /// is approved).
     /// </summary>
-    public static (string Text, string BadgeClass, string? ToolTip) VerificationSummary(IReadOnlyList<ShieldingVerification> newestFirst)
+    public static (string Text, string BadgeClass, string? ToolTip) VerificationSummary(IReadOnlyList<ShieldingVerification> newestFirst,
+        string? designStatus = ShieldingManager.ApprovedStatus)
     {
-        if (newestFirst.Count == 0) return ("Not verified", StatusBadgeCell.Warning, "No shielding verification yet");
-        var latest = newestFirst[0];
-        return latest.Result switch
-        {
-            VerificationResults.Pass => ($"Verified {latest.DateDisplay}", StatusBadgeCell.Pass, latest.ResultReason),
-            VerificationResults.Fail => ("Verification failed", StatusBadgeCell.Fail, latest.ResultReason ?? $"Verification of {latest.DateDisplay}"),
-            VerificationResults.Inconclusive => ("Verification inconclusive", StatusBadgeCell.Warning, latest.ResultReason),
-            VerificationResults.Incomplete => ("Verification incomplete", StatusBadgeCell.Warning, latest.ResultReason),
-            _ => ("Not verified", StatusBadgeCell.Warning, $"The latest verification ({latest.DateDisplay}) has no result yet")
-        };
+        var pill = ShieldingPills.Latest(newestFirst, designStatus);
+        return (pill.Text, pill.Tone, pill.Tip);
     }
 
-    /// <summary>Chip class of a verification result: Pass, Fail, Warning (inconclusive, incomplete), Pending (none yet).</summary>
-    public static string ResultBadgeClass(string? result) => result switch
-    {
-        VerificationResults.Pass => StatusBadgeCell.Pass,
-        VerificationResults.Fail => StatusBadgeCell.Fail,
-        VerificationResults.Inconclusive or VerificationResults.Incomplete => StatusBadgeCell.Warning,
-        _ => StatusBadgeCell.Pending
-    };
+    /// <summary>Pill tone of a verification result: Pass ok, Fail bad, Inconclusive and Incomplete warn, none neutral.</summary>
+    public static string ResultBadgeClass(string? result) => ShieldingPills.ResultTone(result);
+
+    /// <summary>A verification's status pill tone: Ok once complete or signed, Neutral while a draft.</summary>
+    public static readonly IValueConverter FinalTone = new FuncValueConverter<bool, string>(final => final ? StatusBadgeCell.Ok : StatusBadgeCell.Neutral);
 
     /// <summary>The result chip of a verification row in the design summary.</summary>
     public static readonly IValueConverter VerificationResultChip = new FuncValueConverter<VerificationListRow?, Control?>(row =>

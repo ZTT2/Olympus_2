@@ -19,7 +19,7 @@ public partial class ShieldingViewModel
     /// verifications listed under "Radionuclide data file now read" (A14-22), plus the fields listed under "Thickness text
     /// re-read" (A15-02); scanned on page load and reload.
     /// </summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowLeadEquivalentReview), nameof(LeadEquivalentReviewText))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowLeadEquivalentReview), nameof(LeadEquivalentReviewText), nameof(LeadEquivalentReviewBanner))]
     private int _leadEquivalentReviewCount;
 
     /// <summary>The review banner shows for administrators and physicists while the list has barriers; never for a client.</summary>
@@ -29,6 +29,14 @@ public partial class ShieldingViewModel
     public string LeadEquivalentReviewText => LeadEquivalentReviewCount == 1
         ? "1 barrier needs a lead-equivalent review"
         : $"{LeadEquivalentReviewCount.ToString(CultureInfo.CurrentCulture)} barriers need a lead-equivalent review";
+
+    /// <summary>
+    /// The page banner's text (SHD-09); null hides the banner. Show them filters the designs list to the designs on the review list;
+    /// the full review (with Recalculate) is in the page header's ⋯ menu.
+    /// </summary>
+    public string? LeadEquivalentReviewBanner => ShowLeadEquivalentReview
+        ? $"{LeadEquivalentReviewText}. A correction changes saved lead equivalents; a barrier may be under-shielded."
+        : null;
 
     private static bool CanReviewLeadEquivalents => GlobalConfig.currentUser is not { } user || ClientAccess.CanEdit(user);
 
