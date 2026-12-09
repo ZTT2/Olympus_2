@@ -32,6 +32,11 @@ public sealed class IssueRow
     /// <summary>The service call that fixes this follow-up (the corrective action loop), or null.</summary>
     public ServiceCall? ServiceCall { get; }
 
+    /// <summary>The By site view's heading over this row ("North Clinic · 3"): set on the first row of each site, else null.</summary>
+    public string? GroupHeading { get; set; }
+
+    public bool HasGroupHeading => GroupHeading is not null;
+
     /// <summary>The follow-up changed on this computer and is not on the sync service yet (the Not synced badge).</summary>
     public bool NotSynced { get; init; }
 
@@ -132,7 +137,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         Filters.AddToggle(OldChip, "Over 30 days");
         Filters.AddChoice(SeverityChip, "Severity", new[] { TestIssues.Critical, TestIssues.Major, TestIssues.Minor });
         Filters.AddToggle(ResolvedChip, "Resolved");
-        Filters.SetViewModes(ListMode, TimelineMode);
+        Filters.SetViewModes(ListMode, SiteGroupsMode, TimelineMode);
         Filters.SetSortOptions(SortNotToldFirst, SortAge, SortSeverity, SortSite, SortTest);
         Filters.Changed += (_, _) => OnFiltersChanged();
         Filters.PropertyChanged += OnFiltersPropertyChanged;
@@ -246,8 +251,9 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         if (e.PropertyName != nameof(FilterBarState.ViewMode)) return;
         OnPropertyChanged(nameof(IsInbox));
         OnPropertyChanged(nameof(IsTimeline));
+        OnPropertyChanged(nameof(IsBySite));
         if (NeedsResolved && !_loadedResolved) Reload(keepEdits: true);
-        else RebuildTimeline();
+        else ApplyFilter();   // List and By site order the same rows differently; it rebuilds the timeline too
     }
 
     /// <summary>Resolved follow-ups are needed: the Resolved chip, or the timeline with Show Resolved.</summary>
@@ -399,7 +405,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         _replacingItems = true;
         try
         {
-            Items.ReplaceAll(Sorted(rows, resolved));
+            Items.ReplaceAll(Grouped(Sorted(rows, resolved)));
         }
         finally
         {

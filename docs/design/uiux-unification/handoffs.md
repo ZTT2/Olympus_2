@@ -79,9 +79,7 @@ Done in 1a9b7bde plus the build fix commit: header, one filter bar, sortable tab
 
 Left:
 - **FUP-07 rest:** start the retest from the follow-up itself (today Open Failed Test lands on the hub Tests tab, where Retest Failed runs) and offer the retest on the Boards plan. Next step: `FollowUpViewModels.Sheet.cs` hand-off section (~line 285).
-- **FUP-08 rest:** rows are patched in place, but the saves and bulk writes still run on the UI thread. Move them to `Task.Run`/`AttemptAsync` and patch the row back on the UI thread.
-- **Group by site:** the old grouping did not come across to the new table; add it as a FilterBar view option.
-- **Export list:** the old export of the visible list is not on the new page yet; put it in the page header overflow.
+- FUP-08 writes off the UI thread, the By site view and Export List… done in round 2 (uix-r2-misc; `FollowUpViewModels.ListTools.cs`, `WriteWithUndoAsync` in the Sheet partial).
 Traps: tests were not run on this branch (lead runs tools/Run-Tests.ps1); `FollowUpsRedesignTests.cs` was rewritten in the WIP commit and may need fixes.
 
 ## Shielding (uix-shielding, SHD-01..10)

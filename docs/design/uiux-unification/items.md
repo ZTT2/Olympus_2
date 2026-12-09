@@ -152,7 +152,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | FUP-05 | 3 | Follow-ups | One side sheet with one Save | M | done | 1a9b7bde |  |
 | FUP-06 | 3 | Follow-ups | Select several and act once | M | done | 1a9b7bde |  |
 | FUP-07 | 3 | Follow-ups | Start the retest from the follow-up | S | done | 1a9b7bde | Open Failed Test hands off to the hub Tests tab (Retest Failed there); retest from the row and Boards plan left, see handoffs.md |
-| FUP-08 | 3 | Follow-ups | Patch the row instead of reloading everything | M | done | 1a9b7bde | Rows patched in place after edits; the writes still run on the UI thread, see handoffs.md |
+| FUP-08 | 3 | Follow-ups | Patch the row instead of reloading everything | M | done | 1a9b7bde, FUP08HASH | Rows patched in place after edits; round 2: Save, Resolve and the bulk writes (and their Undo) and the row re-read run off the UI thread (Loader.Heavy), then patch on the UI thread. Also round 2: By site view (FilterBar view mode) and Export List… (header ⋯, CSV of the rows shown) |
 | FUP-09 | 3 | Follow-ups | Debounced search and virtualised timeline | S | done | 1a9b7bde |  |
 | FUP-10 | 3 | Follow-ups | Insights as a one-line strip, charts left to the Dashboard | S | done | 1a9b7bde |  |
 | QC-01 | 3 | QC | A cross-site QC list as the page | L | done | 6bfdb987 | Lens replaces the site cards (QcLensView); Enter/double-click hands off to the hub QC tab, row menu Show Floor Plan Here; without the hub (technologist, tests) a row opens the site here; page is IKeptPage |

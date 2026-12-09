@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -148,20 +149,30 @@ public partial class FollowUpsViewModel
 
     /// <summary>*Save* (Ctrl+S): severity, responsible and the date told as they are in the sheet.</summary>
     [RelayCommand]
-    private void Save() => Save("Follow-up saved");
+    private Task Save() => SaveAsync("Follow-up saved");
 
-    /// <summary>Saves the sheet's fields; false when nothing was saved. Patches the row only (FUP-08).</summary>
-    private bool Save(string done)
+    /// <summary>
+    /// Saves the sheet's fields; false when nothing was saved. The write runs off the UI thread and only the row is patched
+    /// (FUP-08).
+    /// </summary>
+    private async Task<bool> SaveAsync(string done)
     {
         if (!CanChange || Selected is not { } row) return false;
         ValidationMessage = null;
-        var notified = NotifiedDate?.Date;
-        ValidationMessage = Attempt(() => TestIssues.Update(row.Issue.Id, Severity, Responsible, notified), "Could not save the follow-up.");
+        var (id, severity, responsible, notified) = (row.Issue.Id, Severity, Responsible, NotifiedDate?.Date);
+        ValidationMessage = await AttemptAsync(() => Write(() => TestIssues.Update(id, severity, responsible, notified)), "Could not save the follow-up.");
         if (ValidationMessage is not null) return false;
         NotifyUser("Follow-ups", done);
-        PatchRows(new[] { row.Issue.Id });
+        await PatchRowsAsync(new[] { id });
         return true;
     }
+
+    /// <summary>A follow-up write, off the UI thread in the app (<see cref="Loader.Heavy{T}"/>; at once in tests) (FUP-08).</summary>
+    private static Task Write(Action write) => Loader.Heavy(() =>
+    {
+        write();
+        return true;
+    });
 
     /// <summary>The rows the row actions work on: the selected rows (several), or the follow-up in the sheet.</summary>
     private IReadOnlyList<IssueRow> TargetRows => SelectedRows.Count > 1 ? SelectedRows : Selected is { } row ? new[] { row } : Array.Empty<IssueRow>();
@@ -171,19 +182,19 @@ public partial class FollowUpsViewModel
     /// In the sheet, the other fields keep what was typed.
     /// </summary>
     [RelayCommand]
-    private void MarkSiteTold()
+    private async Task MarkSiteTold()
     {
         if (!CanMarkSiteTold) return;
         var rows = TargetRows.Where(r => r.IsSiteNotTold).ToList();
         var edits = Edits;
-        ChangeRows(rows, r => (r.Issue.Severity, r.Issue.Responsible, DateTime.Today),
+        await ChangeRowsAsync(rows, r => (r.Issue.Severity, r.Issue.Responsible, DateTime.Today),
             rows.Count == 1 ? "Site told today" : $"Marked {rows.Count} follow-ups site told");
         if (rows.Count == 1 && Selected?.Issue.Id == rows[0].Issue.Id) Edits = edits with { NotifiedDate = DateTime.Today };
     }
 
     /// <summary>*Assign* (several rows, or the sheet's recent names): makes <paramref name="name"/> responsible, in one write with Undo.</summary>
     [RelayCommand]
-    private void Assign(string? name)
+    private async Task Assign(string? name)
     {
         var rows = TargetRows.Where(r => r.Issue.IsOpen).ToList();
         if (!CanEdit || rows.Count == 0) return;
@@ -195,21 +206,25 @@ public partial class FollowUpsViewModel
         }
 
         var edits = Edits;
-        ChangeRows(rows, r => (r.Issue.Severity, who, r.Issue.NotifiedDate), "Responsible: " + who);
+        await ChangeRowsAsync(rows, r => (r.Issue.Severity, who, r.Issue.NotifiedDate), "Responsible: " + who);
         if (rows.Count == 1 && Selected?.Issue.Id == rows[0].Issue.Id) Edits = edits with { Responsible = who };
     }
 
     /// <summary>*Set Severity* (bulk bar): every selected open follow-up gets <paramref name="severity"/>, in one write with Undo.</summary>
     [RelayCommand]
-    private void SetSeverity(string? severity)
+    private async Task SetSeverity(string? severity)
     {
         var rows = TargetRows.Where(r => r.Issue.IsOpen).ToList();
         if (!CanEdit || rows.Count == 0 || severity is null || !TestIssues.Severities.Contains(severity)) return;
-        ChangeRows(rows, r => (severity, r.Issue.Responsible, r.Issue.NotifiedDate), $"Severity {severity}");
+        await ChangeRowsAsync(rows, r => (severity, r.Issue.Responsible, r.Issue.NotifiedDate), $"Severity {severity}");
     }
 
-    /// <summary>One write for several follow-ups, then an Undo toast that writes the old values back; only those rows are patched.</summary>
-    private void ChangeRows(IReadOnlyList<IssueRow> rows, Func<IssueRow, (string Severity, string? Responsible, DateTime? Told)> change, string done)
+    /// <summary>
+    /// One write for several follow-ups (off the UI thread, FUP-08), then an Undo toast that writes the old values back; only those
+    /// rows are patched.
+    /// </summary>
+    private async Task ChangeRowsAsync(IReadOnlyList<IssueRow> rows, Func<IssueRow, (string Severity, string? Responsible, DateTime? Told)> change,
+        string done)
     {
         if (rows.Count == 0) return;
         var after = rows.Select(r =>
@@ -219,15 +234,31 @@ public partial class FollowUpsViewModel
         }).ToList();
         var before = rows.Select(r => (r.Issue.Id, r.Issue.Severity, r.Issue.Responsible, r.Issue.NotifiedDate)).ToList();
         var ids = rows.Select(r => r.Issue.Id).ToList();
-        DoWithUndo("Follow-ups", done, () => TestIssues.UpdateMany(after), () => TestIssues.UpdateMany(before), () => PatchRows(ids),
-            "Could not save the follow-ups.");
+        await WriteWithUndoAsync(done, () => TestIssues.UpdateMany(after), () => TestIssues.UpdateMany(before), ids, "Could not save the follow-ups.");
+    }
+
+    /// <summary>
+    /// <see cref="ViewModelBase.DoWithUndo"/> with the writes off the UI thread (FUP-08): the write, then the rows patched, then
+    /// "<paramref name="done"/> · Undo"; Undo writes <paramref name="undo"/> the same way and patches the rows again.
+    /// </summary>
+    private async Task WriteWithUndoAsync(string done, Action write, Action undo, IReadOnlyCollection<int> ids, string failure)
+    {
+        if (!await TryAsync("Follow-ups", () => Write(write), failure: failure)) return;
+        await PatchRowsAsync(ids);
+        UndoOffers.Offer(new ReversibleAction(done, () => _ = UndoWriteAsync(undo, ids)));
+    }
+
+    private async Task UndoWriteAsync(Action undo, IReadOnlyCollection<int> ids)
+    {
+        await TryAsync("Follow-ups", () => Write(undo), failure: "Could not undo that.");
+        await PatchRowsAsync(ids);
     }
 
     // ------------------------------------------------------------------ Resolve… with Undo
 
     /// <summary>*Resolve…*: closes the follow-up with what was done (asked for in the Resolve flyout). Undo opens it again for 10 s.</summary>
     [RelayCommand]
-    private void Resolve()
+    private async Task Resolve()
     {
         if (!CanChange || Selected is not { } row) return;
         ValidationMessage = null;
@@ -239,23 +270,24 @@ public partial class FollowUpsViewModel
 
         var (severity, responsible, notified, resolution) = (Severity, Responsible, NotifiedDate?.Date, Resolution!);
         var id = row.Issue.Id;
-        DoWithUndo("Follow-ups", "Follow-up resolved", () =>
+        await WriteWithUndoAsync("Follow-up resolved", () =>
         {
             // Resolve keeps what was typed in the sheet too, so nothing is lost.
             TestIssues.Update(id, severity, responsible, notified);
             TestIssues.Resolve(id, resolution, DateTime.UtcNow);
-        }, () => TestIssues.Reopen(id), () => PatchRows(new[] { id }), "Could not resolve the follow-up.");
+        }, () => TestIssues.Reopen(id), new[] { id }, "Could not resolve the follow-up.");
     }
 
     /// <summary>
     /// Reads only the follow-ups <paramref name="ids"/> again and puts them in place (a resolved one leaves the open list, a
-    /// re-opened one comes back), then the counts, insights and list. The rest is not read again (FUP-08).
+    /// re-opened one comes back), then the counts, insights and list. The rest is not read again; the read runs off the UI thread
+    /// (FUP-08).
     /// </summary>
-    private void PatchRows(IReadOnlyCollection<int> ids)
+    private async Task PatchRowsAsync(IReadOnlyCollection<int> ids)
     {
         var keep = Selected?.Issue.Id;
         List<TestIssue> fresh = new();
-        var failure = Attempt(() => fresh = TestIssues.GetByIds(ids), "Could not read the follow-ups again.");
+        var failure = await AttemptAsync(async () => fresh = await Loader.Heavy(() => TestIssues.GetByIds(ids)), "Could not read the follow-ups again.");
         if (failure is not null)
         {
             Refresh();
