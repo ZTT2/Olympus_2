@@ -330,8 +330,16 @@ public partial class TestSessionEditorView : UserControl
             DispatcherPriority.Background);
     }
 
-    private static void ScrollTo(ScrollViewer viewer, ItemsControl list, int index)
+    private static void ScrollTo(ScrollViewer viewer, ItemsControl list, int index, bool retried = false)
     {
+        // The walkthrough builds only the steps in view (EQM-07): bring a step that has no container yet into view first.
+        if (list.ContainerFromIndex(index) is null && !retried && index >= 0 && index < list.ItemCount)
+        {
+            list.ScrollIntoView(index);
+            Dispatcher.UIThread.Post(() => ScrollTo(viewer, list, index, retried: true), DispatcherPriority.Background);
+            return;
+        }
+
         if (list.ContainerFromIndex(index) is not { } container || viewer.Content is not Visual content) return;
         if (container.TranslatePoint(new Point(0, 0), content) is not { } point) return;
         viewer.Offset = new Vector(viewer.Offset.X, Math.Max(0, point.Y - 4));

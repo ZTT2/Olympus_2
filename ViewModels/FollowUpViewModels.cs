@@ -32,6 +32,11 @@ public sealed class IssueRow
     /// <summary>The service call that fixes this follow-up (the corrective action loop), or null.</summary>
     public ServiceCall? ServiceCall { get; }
 
+    /// <summary>The By site view's heading over this row ("North Clinic · 3"): set on the first row of each site, else null.</summary>
+    public string? GroupHeading { get; set; }
+
+    public bool HasGroupHeading => GroupHeading is not null;
+
     /// <summary>The follow-up changed on this computer and is not on the sync service yet (the Not synced badge).</summary>
     public bool NotSynced { get; init; }
 
@@ -132,7 +137,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         Filters.AddToggle(OldChip, "Over 30 days");
         Filters.AddChoice(SeverityChip, "Severity", new[] { TestIssues.Critical, TestIssues.Major, TestIssues.Minor });
         Filters.AddToggle(ResolvedChip, "Resolved");
-        Filters.SetViewModes(ListMode, TimelineMode);
+        Filters.SetViewModes(ListMode, SiteGroupsMode, TimelineMode);
         Filters.SetSortOptions(SortNotToldFirst, SortAge, SortSeverity, SortSite, SortTest);
         Filters.Changed += (_, _) => OnFiltersChanged();
         Filters.PropertyChanged += OnFiltersPropertyChanged;
@@ -246,8 +251,9 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         if (e.PropertyName != nameof(FilterBarState.ViewMode)) return;
         OnPropertyChanged(nameof(IsInbox));
         OnPropertyChanged(nameof(IsTimeline));
+        OnPropertyChanged(nameof(IsBySite));
         if (NeedsResolved && !_loadedResolved) Reload(keepEdits: true);
-        else RebuildTimeline();
+        else ApplyFilter();   // List and By site order the same rows differently; it rebuilds the timeline too
     }
 
     /// <summary>Resolved follow-ups are needed: the Resolved chip, or the timeline with Show Resolved.</summary>
@@ -399,7 +405,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         _replacingItems = true;
         try
         {
-            Items.ReplaceAll(Sorted(rows, resolved));
+            Items.ReplaceAll(Grouped(Sorted(rows, resolved)));
         }
         finally
         {
@@ -488,44 +494,4 @@ public sealed record FollowUpHistoryEntry(string When, string What, string Kind)
     public bool IsRetested => Kind == Retested;
     public bool IsResolved => Kind == ResolvedKind;
     public bool IsService => Kind == Service;
-}
-
-/// <summary>The audit trail (Admin): every recorded change, newest first, with a filter.</summary>
-public partial class AuditLogViewModel : ViewModelBase
-{
-    private readonly DialogManager _dialog;
-    private List<AuditEntry> _all = new();
-
-    public AuditLogViewModel(DialogManager dialog)
-    {
-        _dialog = dialog;
-        Message = Attempt(() => _all = AuditTrail.Recent(2000), "Could not read the audit trail.");
-        ApplyFilter();
-    }
-
-    public BulkObservableCollection<AuditEntry> Entries { get; } = new();
-    public bool HasNoEntries => Entries.Count == 0;
-
-    [ObservableProperty] private string? _filterText;
-    partial void OnFilterTextChanged(string? value) => ApplyFilter();
-
-    [ObservableProperty] private string? _message;
-
-    public string CountText => $"{Entries.Count} of the latest {_all.Count} changes";
-
-    private void ApplyFilter()
-    {
-        var words = (FilterText ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        Entries.ReplaceAll(_all.Where(e =>
-        {
-            var text = $"{e.UserName} {e.Entity} {e.EntityId} {e.Action} {e.Field} {e.OldValue} {e.NewValue}";
-            return words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
-        }));
-
-        OnPropertyChanged(nameof(CountText));
-        OnPropertyChanged(nameof(HasNoEntries));
-    }
-
-    [RelayCommand]
-    private void Close() => _dialog.Close(this);
 }

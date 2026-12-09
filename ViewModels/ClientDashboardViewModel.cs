@@ -271,7 +271,7 @@ public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage
     /// <summary>Shows the picked site's part of what was read (CDB-06: nothing is read again).</summary>
     private void ShowSite()
     {
-        _data = _all.ForSite(SelectedSite?.Id);
+        _data = ClientHeldWrites.Apply(_all.ForSite(SelectedSite?.Id), DateTime.Today);   // held Acknowledge / Withdraw show as done (CDB-09)
         Filters.Chip(OverdueChip)!.Count = _data.Units.Count(r => r.IsOverdue);
         Filters.Chip(DueSoonChip)!.Count = _data.Units.Count(r => r.IsDueSoon);
         Filters.Chip(VisitChip)!.Count = _data.Units.Count(r => r.HasPlannedVisit);

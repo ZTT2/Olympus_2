@@ -16,12 +16,25 @@ public partial class UnitTestingViewModel
     public bool CanClientAcknowledge => IsReadOnly && ClientAccess.IsClient(GlobalConfig.currentUser)
                                         && SelectedSession is { IsSigned: true, Delivery: { AcknowledgedDate: null } };
 
+    /// <summary>Held 10 s with Undo (CDB-09, <see cref="ClientHeldWrites"/>); the row shows as received meanwhile.</summary>
     [RelayCommand]
     private void ClientAcknowledge()
     {
         if (!CanClientAcknowledge || SelectedSession is not { Id: { } id }) return;
-        if (Try("Testing", () => ReportDeliveries.AcknowledgeAsClient(id, DateTime.Today), "Report acknowledged",
-                "Could not acknowledge the report."))
-            Refresh();
+        var today = DateTime.Today;
+        ClientHeldWrites.Hold(ClientHeldWrites.Acknowledgements, id, "The acknowledgement", "Acknowledged the report",
+            commit: () =>
+            {
+                Try("Testing", () => ReportDeliveries.AcknowledgeAsClient(id, today), failure: "Could not acknowledge the report.");
+                ShowAcknowledged();
+            },
+            show: ShowAcknowledged);
+    }
+
+    /// <summary>Reads the rows again and tells the page (its summary changes).</summary>
+    private void ShowAcknowledged()
+    {
+        Refresh();
+        ReportAcknowledged?.Invoke();
     }
 }

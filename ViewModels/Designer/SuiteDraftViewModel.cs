@@ -327,6 +327,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         Select(selectedId == null ? null : Definition.Find(selectedId));
         EditCount++;
         _editedSinceBaseline = true;
+        _samplesForAll = true;
         Revalidate();
         OnPropertyChanged(nameof(Definition));
         OnPropertyChanged(nameof(EquipmentText));
@@ -479,7 +480,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
             try { Outline.SelectedTest = value; }
             finally { _syncingSelection = false; }
         }
-        Editor = value == null ? null : new TestEditorViewModel(value, MarkChanged, null, new TestEditorContext
+        Editor = value == null ? null : new TestEditorViewModel(value, () => MarkTestChanged(value), null, new TestEditorContext
         {
             Definition = Definition,
             Modality = _modality,
@@ -512,6 +513,12 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     /// <summary>As <see cref="MarkChanged"/> for an edit of the named field; a null field (a structure edit) always starts a new Undo step.</summary>
     /// <param name="field">The name of the field that changed, or null for a structure edit.</param>
     public void MarkEdited(string? field)
+    {
+        _samplesForAll = true;   // not one test's edit: the next sample pass works out every test (TST-05)
+        MarkEditedCore(field);
+    }
+
+    private void MarkEditedCore(string? field)
     {
         EditCount++;
         _editedSinceBaseline = true;

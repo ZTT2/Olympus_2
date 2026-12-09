@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="460"
              x:Class="Olympus_2.Views.ShieldingVerificationStartView"
              x:DataType="viewmodel:ShieldingVerificationStartViewModel"
@@ -17,23 +18,7 @@
                                    CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
         </shadUi:Card.Header>
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="{DynamicResource SpaceLg}">
-            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
-                <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Site" />
-                <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" Text="{Binding SiteName}" ToolTip.Tip="{Binding SiteName}" />
-                <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Unit" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Classes="FieldValue" Text="{Binding UnitTitle}" ToolTip.Tip="{Binding UnitTitle}" />
-                <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Design" />
-                <TextBlock Grid.Row="2" Grid.Column="1" Classes="FieldValue" Text="{Binding DesignName}" ToolTip.Tip="{Binding DesignName}" />
-                <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Scope" />
-                <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" Text="{Binding BarrierSummary}" ToolTip.Tip="{Binding BarrierSummary}" />
-            </Grid>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                <controls:DateField Grid.Column="0" Label="Survey date *" SelectedDate="{Binding Date}" Error="{Binding DateError}" />
-                <TextBox Grid.Column="1" VerticalAlignment="Top" shadUi:ControlAssist.Label="Surveyor"
-                         PlaceholderText="Who is surveying" Text="{Binding Surveyor}" />
-            </Grid>
-        </StackPanel>
+            <views:ShieldingVerificationStartFields />
         </ScrollViewer>
         <shadUi:Card.Footer>
             <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"

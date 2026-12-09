@@ -89,9 +89,20 @@
 
             <shadUi:Card.Footer>
                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="{DynamicResource StackGap}">
+                    <!-- A slow check with the sync service offers Cancel (SHL-07) where Exit was. -->
                     <Button Grid.Column="0"
                             Classes="Secondary"
-                            IsVisible="{Binding IsSigningIn}"
+                            IsVisible="{Binding CanCancelSyncCheck}"
+                            Command="{Binding CancelSyncCheckCommand}"
+                            ToolTip.Tip="Stop waiting for the sync service">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="X" />
+                            <TextBlock Text="Cancel" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="0"
+                            Classes="Secondary"
+                            IsVisible="{Binding ShowsExit}"
                             Command="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).ExitCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="LogOut" />

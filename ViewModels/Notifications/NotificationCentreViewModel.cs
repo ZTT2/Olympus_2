@@ -23,6 +23,9 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     /// <summary>How often the notifications are read again while the app runs.</summary>
     public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(5);
 
+    /// <summary>How long after the last audited save the bell reads again (a burst of saves gives one read).</summary>
+    public static readonly TimeSpan SaveRefreshDelay = TimeSpan.FromSeconds(3);
+
     public const string SummaryTitle = "Daily summary";
 
     private readonly Func<User?> _user;
@@ -36,6 +39,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     private int? _userId;
     private int _version;
     private IDraftTimer? _timer;
+    private IDraftTimer? _saveTimer;
 
     /// <summary>The daily summary is shown only once the shell's view has attached the timer (not by a view model a test builds).</summary>
     private bool _showsDailySummary;
@@ -89,9 +93,10 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     /// <summary>
     /// Reads again every <see cref="RefreshInterval"/> on <paramref name="timer"/> (the app's UI-thread timer, attached by the shell's
-    /// view), and from then on shows the daily summary when it is due. A second timer is ignored.
+    /// view), and from then on shows the daily summary when it is due. <paramref name="afterSave"/> waits
+    /// <see cref="SaveRefreshDelay"/> after a save (<see cref="Saved"/>). A second timer is ignored.
     /// </summary>
-    public void AttachTimer(IDraftTimer timer)
+    public void AttachTimer(IDraftTimer timer, IDraftTimer? afterSave = null)
     {
         ArgumentNullException.ThrowIfNull(timer);
         if (_timer is not null) return;
@@ -99,6 +104,24 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         _showsDailySummary = true;
         timer.Tick += () => _ = RefreshAsync();
         timer.Start(RefreshInterval);
+        if (afterSave is null) return;
+        _saveTimer = afterSave;
+        afterSave.Tick += () =>
+        {
+            afterSave.Stop();
+            _ = RefreshAsync();
+        };
+    }
+
+    /// <summary>
+    /// Something was saved (an audit entry was written, SHL-03): the bell reads again <see cref="SaveRefreshDelay"/> after the
+    /// last save, so a save's own notifications (a failed test, a new follow-up) show without opening the bell. Call it on the UI
+    /// thread. Nothing happens before the shell's view has attached its timers or while the bell is not shown.
+    /// </summary>
+    public void Saved()
+    {
+        if (_saveTimer is null || !IsAvailable) return;
+        _saveTimer.Start(SaveRefreshDelay);
     }
 
     /// <summary>

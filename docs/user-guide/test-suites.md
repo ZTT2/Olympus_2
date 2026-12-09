@@ -84,7 +84,8 @@ are, and each crumb returns to that screen.
 The **Tests and Outline** screen has the outline of the draft on the left and the selected test on the right.
 
 - **Outline:** the groups and the tests in each group. Each test shows its **sample result**: the test
-  worked out on sample readings (green Pass, red Fail, grey otherwise). It updates a moment after each edit.
+  worked out on sample readings (green Pass, red Fail, grey otherwise). It updates a moment after each edit;
+  while you edit a test, its result and the results of the tests that read it say **Checking…** until then.
 - **Editor:** click a test to edit it on the right, in one scroll: identity, input, calculation and limits.
   Its walkthrough is on the **Walkthrough** tab. **Full Screen** opens it on the Edit Test screen, with
   **Previous Test** and **Next Test**.

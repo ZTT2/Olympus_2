@@ -221,7 +221,7 @@ public partial class UnitTestingViewModel : ViewModelBase
                 var list = TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete).ToList();
                 foreach (var s in list)
                 {
-                    s.Delivery = s.Id is { } sid && deliveries.TryGetValue(sid, out var d) ? d : null;
+                    s.Delivery = s.Id is { } sid && deliveries.TryGetValue(sid, out var d) ? ClientHeldWrites.Apply(d, sid, DateTime.Today) : null;
                     s.Review = s.Id is { } rid && reviews.TryGetValue(rid, out var r) ? r : ReviewStanding.None;
                 }
                 return (List: list, Rule: rule, Pending: PendingSync.Load());

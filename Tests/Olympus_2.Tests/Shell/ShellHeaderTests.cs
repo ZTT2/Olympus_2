@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Factories;
 using Olympus_2.Models;
+using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Services.Notifications;
 using Olympus_2.Services.Sync;
@@ -44,6 +45,30 @@ public class ShellHeaderTests
         Assert.Equal("Site 7 renamed", state.Pinned.Single().Title);   // a pin shows the newest name
         Assert.False(state.TogglePin(Site(7, "Site 7")));
         Assert.Empty(state.Pinned);
+    }
+
+    [Fact]
+    public async Task A_pinned_unit_shows_its_status_once_the_switcher_opens()
+    {
+        var user = new User { UserId = 7, AccessLevel = AccessLevels.Physicist };
+        IReadOnlyCollection<int>? asked = null;
+        var places = new ShellPlacesViewModel(TempStore(), () => user, readStatus: ids =>
+        {
+            asked = ids;
+            return new Dictionary<int, (string Word, string Tone)> { [42] = (UnitStatusWord.Overdue, UnitStatusWord.Tone.Bad) };
+        });
+        places.Follow();
+        var unit = new ShellPlace { Kind = SearchHit.Unit, Id = 42, SiteId = 3, UnitId = 42, Title = "CT 2", Subtitle = "Cedar Ridge" };
+        places.TogglePinCommand.Execute(new ShellPlaceRow(unit, string.Empty, false));
+        places.TogglePinCommand.Execute(new ShellPlaceRow(Site(3, "Cedar Ridge"), string.Empty, false));
+        Assert.All(places.Pinned, row => Assert.False(row.HasStatus));   // nothing read before the switcher opens
+
+        await places.RefreshPinnedStatusAsync();
+
+        Assert.Equal([42], asked);                                         // units only: a pinned site has no status
+        var row = Assert.Single(places.Pinned, r => r.Place.Kind == SearchHit.Unit);
+        Assert.Equal((true, UnitStatusWord.Overdue, UnitStatusWord.Tone.Bad), (row.HasStatus, row.StatusWord, row.StatusTone));
+        Assert.False(places.Pinned.Single(r => r.Place.Kind == SearchHit.Site).HasStatus);
     }
 
     [Fact]
@@ -132,6 +157,38 @@ public class ShellHeaderTests
         centre.ReadAgainAtNextPage();
         await centre.RefreshForSignInAsync();
         Assert.Equal(3, reads);
+    }
+
+    [Fact]
+    public async Task A_save_reads_the_bell_again_after_a_pause()
+    {
+        var reads = 0;
+        var user = new User { UserId = 6, AccessLevel = AccessLevels.Physicist };
+        var path = Path.Combine(Path.GetTempPath(), "olympus-shell-tests", Guid.NewGuid().ToString("N"), NotificationStateStore.FileName);
+        var centre = new NotificationCentreViewModel(() => user, () => 0, new NotificationStateStore(() => path), () => NotificationBuilderTests.Now,
+            _ =>
+            {
+                reads++;
+                return Task.FromResult(NotificationBuilderTests.Sources());
+            });
+        var every = new FakeTimer();
+        var afterSave = new FakeTimer();
+        centre.AttachTimer(every, afterSave);
+
+        centre.Saved();                                    // the bell is not shown yet: nothing waits
+        Assert.False(afterSave.Running);
+
+        await centre.RefreshForSignInAsync();
+        Assert.Equal(1, reads);
+        centre.Saved();
+        centre.Saved();                                    // a burst of saves restarts the one pause
+        Assert.True(afterSave.Running);
+        Assert.Equal(NotificationCentreViewModel.SaveRefreshDelay, afterSave.Interval);
+        Assert.Equal(1, reads);
+
+        afterSave.Fire();
+        Assert.Equal(2, reads);
+        Assert.False(afterSave.Running);
     }
 
     [Fact]

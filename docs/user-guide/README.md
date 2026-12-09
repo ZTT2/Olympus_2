@@ -10,7 +10,8 @@ can see it, the main tasks step by step, and the messages you may meet. Words fo
    Esc exits). On a computer that has joined a sync service, a password this computer does not accept is
    checked with the sync service; if it is right, it is stored here and works offline from then on (see
    [Multi-user sync](multi-user-sync.md)). While Olympus checks, the button reads **Signing in…**, and
-   **Checking with the sync service…** while the sync service is asked. The last username signed in on this
+   **Checking with the sync service…** while the sync service is asked; if it has not answered after 10 seconds,
+   **Cancel** (in place of **Exit**) stops waiting. The last username signed in on this
    computer is filled in ("Remembered on this computer.") and the cursor starts in **Password**; **Not you?**
    forgets it. A sign-in that fails says why under **Password** ("Incorrect username or password") and the
    message stays until you type. **Caps Lock is on** shows under the password while Caps Lock is on.
@@ -50,7 +51,8 @@ The header reads left to right: where you are, the search box, then the status o
   Ridge Imaging / CT 2": click **Site Workspace** for the site cards, or the site to open the site.
 - **Status**, always in this order: the simulation jobs (while a simulation runs), the sync status (on a
   computer that syncs: "Synced 10:42", "Offline", "Sync problem", with the number of conflicts) and the bell.
-  The bell's count is read when you sign in, when you open the bell, every 5 minutes and after each sync run.
+  The bell's count is read when you sign in, when you open the bell, every 5 minutes, after each sync run and
+  a few seconds after you save a change.
 - Click the sync status for **Sync Now** and your sync conflicts. Each conflict has its actions in place:
   **Keep** (take it off the list; the record stays as it is here), **Use This Version…** for a lost change
   (asks first), **Rename** for a duplicate site or unit (type the new name above it) and **Open in Site
@@ -59,7 +61,8 @@ The header reads left to right: where you are, the search box, then the status o
 
 Under **Site Workspace** in the sidebar, the site switcher shows the site you last opened there. Click it, or
 press **Ctrl+Shift+S**, for your five most recent sites and the sites and units you pinned; each opens in the
-Site Workspace. The pin button beside a recent site pins it or takes the pin away. **All sites…** opens the
+Site Workspace. A pinned unit shows its status as a pill (Overdue, Due in 30 days, Current…), read when the
+switcher opens. The pin button beside a recent site pins it or takes the pin away. **All sites…** opens the
 site cards. Recent places and pins are kept for your account on this computer.
 
 When nothing has been used for a while, Olympus locks (the time is set in Administration). A minute before,

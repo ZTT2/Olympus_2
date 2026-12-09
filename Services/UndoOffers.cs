@@ -5,9 +5,9 @@ namespace Olympus_2.Services;
 
 /// <summary>
 /// Something the user just did that can be taken back (feedback kit, FND-05 / standard S7): the toast says
-/// <see cref="Message"/> and offers Undo. A delete that waits for its Undo time (<see cref="PendingDeletes"/>) is one; an
-/// action that was made at once and has an inverse (<see cref="ReversibleAction"/>, e.g. Acknowledge, Withdraw, a status
-/// change) is the other.
+/// <see cref="Message"/> and offers Undo. A delete or held write that waits for its Undo time (<see cref="PendingDeletes"/>,
+/// e.g. a client's Acknowledge or Withdraw, which cannot be reversed once saved) is one; an action that was made at once and
+/// has an inverse (<see cref="ReversibleAction"/>, e.g. a status change) is the other.
 /// </summary>
 public interface IUndoableAction
 {

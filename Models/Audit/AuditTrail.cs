@@ -77,6 +77,12 @@ public static class AuditTrail
         return serial is [{ Length: > 0 } sn, ..] ? $"S/N {sn}" : "(unit no longer exists)";
     }
 
+    /// <summary>
+    /// Raised after each entry is written, on the writer's thread and before its transaction commits: the shell's bell reads
+    /// again a few seconds later (SHL-03). Handlers must be quick and must not touch the database.
+    /// </summary>
+    public static event Action? EntryWritten;
+
     /// <summary>Writes one entry inside the caller's transaction.</summary>
     public static void Record(SqliteTransaction transaction, string entity, string entityId, string action,
         string? field = null, string? oldValue = null, string? newValue = null, DateTime? at = null, string? user = null)
@@ -103,6 +109,7 @@ public static class AuditTrail
                                          VALUES ($at, $user, $entity, $id, $action, $field, $old, $new,
                                                  (SELECT Uid FROM {table} WHERE ID = CAST($id AS INTEGER) AND CAST(CAST($id AS INTEGER) AS TEXT) = $id))
                                          """, parameters);
+                EntryWritten?.Invoke();
                 return;
             }
             catch (SqliteException e) when (e.Message.Contains("no such", StringComparison.OrdinalIgnoreCase))
@@ -112,6 +119,7 @@ public static class AuditTrail
         }
 
         Db.Execute(transaction, Plain, parameters);
+        EntryWritten?.Invoke();
     }
 
     /// <summary>

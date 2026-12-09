@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Olympus_2.Controls;
 using Olympus_2.ViewModels;
@@ -26,6 +27,8 @@ public partial class HomeView : UserControl
         AddHandler(DragDrop.DropEvent, OnFileDrop);
         DataContextChanged += OnDataContextChanged;
         if (NotificationButton.Flyout is { } bell) bell.Opened += OnBellOpened;
+        // Opening the site switcher reads the pinned units' status (SHL-01).
+        if (SiteSwitcherButton.Flyout is { } switcher) switcher.Opened += (_, _) => _ = ViewModel?.Places.RefreshPinnedStatusAsync();
     }
 
     private Olympus_2.ViewModels.Notifications.NotificationCentreViewModel? _notificationCentre;
@@ -42,6 +45,7 @@ public partial class HomeView : UserControl
             old.SyncStatusRequested -= OnSyncStatusRequested;
             old.ShowRequested -= OnNotificationsShowRequested;
             old.DailySummaryShown -= OnDailySummaryShown;
+            Olympus_2.Models.Audit.AuditTrail.EntryWritten -= OnAuditEntryWritten;
         }
         _notificationCentre = ViewModel?.NotificationCentre;
         if (_notificationCentre is not { } centre) return;
@@ -49,9 +53,26 @@ public partial class HomeView : UserControl
         centre.SyncStatusRequested += OnSyncStatusRequested;
         centre.ShowRequested += OnNotificationsShowRequested;
         centre.DailySummaryShown += OnDailySummaryShown;
-        centre.AttachTimer(new DispatcherDraftTimer());
+        centre.AttachTimer(new DispatcherDraftTimer(), afterSave: new DispatcherDraftTimer());
+        Olympus_2.Models.Audit.AuditTrail.EntryWritten += OnAuditEntryWritten;
         // The search box waits for a pause in typing and searches in the background (SHL-04).
         ViewModel?.UseSearchTimer(new DispatcherDraftTimer());
+    }
+
+    private int _savePosted;
+
+    /// <summary>
+    /// An audit entry was written (any thread, SHL-03): tells the bell on the UI thread, once per burst of entries (a bulk import
+    /// writes thousands), so it reads again a few seconds after the save.
+    /// </summary>
+    private void OnAuditEntryWritten()
+    {
+        if (System.Threading.Interlocked.Exchange(ref _savePosted, 1) == 1) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            System.Threading.Interlocked.Exchange(ref _savePosted, 0);
+            _notificationCentre?.Saved();
+        });
     }
 
     /// <summary>Opening the bell reads the notifications again (SHL-03): a page change no longer does.</summary>

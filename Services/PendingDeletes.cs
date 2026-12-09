@@ -13,6 +13,11 @@ namespace Olympus_2.Services;
 /// closes (<see cref="FlushAll"/>). <see cref="Undo"/> before then drops it and shows the record again. After a crash the
 /// delete never happened, which is safe. One instance for the app (<see cref="Current"/>), used on the UI thread only;
 /// a test makes its own with a fake clock and calls <see cref="Expire"/>.
+/// <para>
+/// A held write uses the same queue (CDB-09): a write the account could not reverse once saved (a client's Acknowledge or
+/// Withdraw, whose inverse the sync rules refuse) waits here instead of a delete. The caller passes <c>done</c> for the toast
+/// ("Acknowledged the report") and shows the record as done while <see cref="IsPending"/> says the write waits.
+/// </para>
 /// </summary>
 public sealed class PendingDeletes
 {
@@ -53,11 +58,15 @@ public sealed class PendingDeletes
     /// <param name="table">The record's table, as the reload filters by (<c>"Units"</c>).</param>
     /// <param name="id">The record's id in that table.</param>
     /// <param name="name">What the toast calls the record ("unit XR-101").</param>
-    public PendingDelete Schedule(string table, long id, string name, Action commit, Action restoreUi)
+    /// <param name="done">
+    /// For a held write (not a delete): the toast's text, in the past tense ("Acknowledged the report"). Null: "Deleted
+    /// <paramref name="name"/>".
+    /// </param>
+    public PendingDelete Schedule(string table, long id, string name, Action commit, Action restoreUi, string? done = null)
     {
         ArgumentNullException.ThrowIfNull(commit);
         ArgumentNullException.ThrowIfNull(restoreUi);
-        var entry = new PendingDelete(table, id, name, _clock() + UndoWindow, commit, restoreUi);
+        var entry = new PendingDelete(table, id, name, _clock() + UndoWindow, commit, restoreUi, done);
         lock (_lock) _pending.Add(entry);
         if (_tick)
         {
@@ -70,7 +79,7 @@ public sealed class PendingDeletes
             _timer.Start();
         }
 
-        UndoOffers.Offer(new PendingDeleteUndo(this, entry));   // "Deleted <name> · Undo", from the main window
+        UndoOffers.Offer(new PendingDeleteUndo(this, entry));   // "Deleted <name> · Undo" (or done), from the main window
         return entry;
     }
 
@@ -140,8 +149,10 @@ public sealed class PendingDeletes
     }
 }
 
-/// <summary>One delete waiting for its Undo time to pass (<see cref="PendingDeletes"/>).</summary>
-public sealed record PendingDelete(string Table, long Id, string Name, DateTime Due, Action Commit, Action RestoreUi);
+/// <summary>
+/// One delete (or held write, when <paramref name="Done"/> is set) waiting for its Undo time to pass (<see cref="PendingDeletes"/>).
+/// </summary>
+public sealed record PendingDelete(string Table, long Id, string Name, DateTime Due, Action Commit, Action RestoreUi, string? Done = null);
 
 /// <summary>The Undo toast's view of a waiting delete (<see cref="UndoOffers"/>): Undo takes it back while it waits.</summary>
 public sealed class PendingDeleteUndo(PendingDeletes owner, PendingDelete entry) : IUndoableAction
@@ -149,9 +160,9 @@ public sealed class PendingDeleteUndo(PendingDeletes owner, PendingDelete entry)
     /// <summary>The waiting delete.</summary>
     public PendingDelete Entry { get; } = entry;
 
-    public string Message => $"Deleted {Entry.Name}";
+    public string Message => Entry.Done ?? $"Deleted {Entry.Name}";
 
-    public string TooLateMessage => $"{Entry.Name} was already deleted.";
+    public string TooLateMessage => Entry.Done is null ? $"{Entry.Name} was already deleted." : $"{Entry.Name} was already saved.";
 
     public bool Undo() => owner.Undo(Entry);
 }

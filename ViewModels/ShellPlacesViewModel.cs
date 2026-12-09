@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
@@ -10,9 +11,12 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One row of the site switcher: a recent site, or a pinned site or unit.</summary>
-public sealed record ShellPlaceRow(ShellPlace Place, string When, bool IsPinned)
+/// <summary>One row of the site switcher: a recent site, or a pinned site or unit (a pinned unit with its status pill).</summary>
+public sealed record ShellPlaceRow(ShellPlace Place, string When, bool IsPinned, string StatusWord = "", string StatusTone = "Neutral")
 {
+    /// <summary>A pinned unit whose status has been read: the row shows it as a pill.</summary>
+    public bool HasStatus => StatusWord.Length > 0;
+
     public string Title => Place.Title;
 
     public string Subtitle => Place.Subtitle;
@@ -39,14 +43,20 @@ public sealed partial class ShellPlacesViewModel : ObservableObject
     private readonly ShellPlacesStore _store;
     private readonly Func<User?> _user;
     private readonly Func<DateTime> _now;
+    private readonly Func<IReadOnlyCollection<int>, IReadOnlyDictionary<int, (string Word, string Tone)>> _readStatus;
     private ShellPlacesState _state = new();
     private int? _loadedFor;
+    private IReadOnlyDictionary<int, (string Word, string Tone)> _unitStatus = new Dictionary<int, (string, string)>();
 
-    public ShellPlacesViewModel(ShellPlacesStore? store = null, Func<User?>? user = null, Func<DateTime>? now = null)
+    /// <param name="readStatus">Reads pinned units' status (<see cref="PinnedUnitStatus.Read"/>); runs on the thread pool in the
+    /// app (<see cref="Loader.Heavy{T}"/>).</param>
+    public ShellPlacesViewModel(ShellPlacesStore? store = null, Func<User?>? user = null, Func<DateTime>? now = null,
+        Func<IReadOnlyCollection<int>, IReadOnlyDictionary<int, (string Word, string Tone)>>? readStatus = null)
     {
         _store = store ?? ShellPlacesStore.Default;
         _user = user ?? (() => GlobalConfig.currentUser);
         _now = now ?? (() => DateTime.Now);
+        _readStatus = readStatus ?? (ids => PinnedUnitStatus.Read(ids, _now().Date));
     }
 
     public BulkObservableCollection<ShellPlaceRow> RecentSites { get; } = new();
@@ -114,16 +124,36 @@ public sealed partial class ShellPlacesViewModel : ObservableObject
     [RelayCommand]
     private void AllSites() => AllSitesRequested?.Invoke();
 
+    /// <summary>
+    /// The switcher opened: reads the pinned units' status (off the UI thread) and shows it as a pill on each pinned unit. A read
+    /// that fails keeps what was shown.
+    /// </summary>
+    public async Task RefreshPinnedStatusAsync()
+    {
+        Follow();
+        var ids = _state.Pinned.Where(p => p.Kind == SearchHit.Unit).Select(p => p.Id).ToList();
+        if (ids.Count == 0) return;
+        var read = await PinnedUnitStatus.TryReadAsync(() => _readStatus(ids), Loader.Heavy);
+        if (read is null) return;
+        _unitStatus = read;
+        Rebuild();
+    }
+
     private void Rebuild()
     {
         var now = _now();
         RecentSites.ReplaceAll(_state.Recent.Where(p => p.Kind == SearchHit.Site).Take(RecentShown)
             .Select(p => new ShellPlaceRow(p, When(p.At, now), _state.IsPinned(p))));
-        Pinned.ReplaceAll(_state.Pinned.Select(p => new ShellPlaceRow(p, string.Empty, true)));
+        Pinned.ReplaceAll(_state.Pinned.Select(PinnedRow));
         HasRecentSites = RecentSites.Count > 0;
         HasPinned = Pinned.Count > 0;
         SwitcherText = _state.Recent.FirstOrDefault(p => p.Kind == SearchHit.Site)?.Title ?? NoSiteText;
     }
+
+    private ShellPlaceRow PinnedRow(ShellPlace place) =>
+        place.Kind == SearchHit.Unit && _unitStatus.TryGetValue(place.Id, out var status)
+            ? new ShellPlaceRow(place, string.Empty, true, status.Word, status.Tone)
+            : new ShellPlaceRow(place, string.Empty, true);
 
     /// <summary>"now" within the hour, the time today, "yesterday", else the date ("5 Dec").</summary>
     public static string When(DateTime at, DateTime now)

@@ -59,7 +59,9 @@ internal sealed class OutlineRow
     public bool IsSampleNeutral => !IsSamplePass && !IsSampleFail;
 
     /// <summary>The chip's tooltip.</summary>
-    public string SampleTip => Sample is null ? string.Empty : $"Sample result: {SampleText} ({Sample.Status}), from the sample readings and the input pages' sample values";
+    public string SampleTip => Sample is null ? string.Empty
+        : Sample.Status == SampleResult.CheckingStatus ? "Working this test's sample result out again after your edit"
+        : $"Sample result: {SampleText} ({Sample.Status}), from the sample readings and the input pages' sample values";
 
     /// <summary>Where the suite test came from in the chosen scope (a <see cref="ResolvedOrigin"/> value); "base" outside an override layer.</summary>
     public string Origin { get; } = ResolvedOrigin.Base;

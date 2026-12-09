@@ -203,22 +203,37 @@ public sealed partial class ClientDashboardViewModel
         OnPropertyChanged(nameof(HasReports));
     }
 
-    /// <summary>Acknowledge a sent report of your site (#18): today's date, once.</summary>
+    /// <summary>
+    /// Acknowledge a sent report of your site (#18): today's date, once. The write waits 10 s with Undo (CDB-09,
+    /// <see cref="ClientHeldWrites"/>); the row shows as acknowledged meanwhile.
+    /// </summary>
     [RelayCommand]
     private void AcknowledgeReport(ClientReport? report)
     {
         if (report is not { CanAcknowledge: true } || !CanRespond) return;
-        if (Try("Reports", () => ReportDeliveries.AcknowledgeAsClient(report.SessionId, DateTime.Today), "Report acknowledged",
-                "Could not acknowledge the report."))
-            Refresh();
+        var today = DateTime.Today;
+        ClientHeldWrites.Hold(ClientHeldWrites.Acknowledgements, report.SessionId, "The acknowledgement",
+            "Acknowledged the report",
+            commit: () =>
+            {
+                Try("Reports", () => ReportDeliveries.AcknowledgeAsClient(report.SessionId, today), failure: "Could not acknowledge the report.");
+                Refresh();
+            },
+            show: ShowSite);
     }
 
-    /// <summary>Withdraw your own open request (#41).</summary>
+    /// <summary>Withdraw your own open request (#41). The write waits 10 s with Undo (CDB-09), the row shows as withdrawn meanwhile.</summary>
     [RelayCommand]
     private void WithdrawRequest(ClientRequestRow? row)
     {
         if (row is not { CanWithdraw: true }) return;
-        if (Try("Requests", () => ClientRequests.Withdraw(row.Request.Id), "Request withdrawn", "Could not withdraw the request."))
-            Refresh();
+        var id = row.Request.Id;
+        ClientHeldWrites.Hold(ClientHeldWrites.Withdrawals, id, "The withdrawal", "Withdrew the request",
+            commit: () =>
+            {
+                Try("Requests", () => ClientRequests.Withdraw(id), failure: "Could not withdraw the request.");
+                Refresh();
+            },
+            show: ShowSite);
     }
 }

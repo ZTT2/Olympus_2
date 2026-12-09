@@ -133,6 +133,30 @@ public class ShellSignInTests
     }
 
     [Fact]
+    public async Task A_slow_check_with_the_sync_service_offers_Cancel_in_place_of_Exit()
+    {
+        using var _ = new OwnLastSignIn();
+        var login = new LoginViewModel { CancelOfferedAfter = TimeSpan.FromMilliseconds(20) };
+        login.IsCheckingPassword = true;
+        var stop = login.BeginSyncCheck();
+        Assert.Equal(LoginViewModel.CheckingWithSyncText, login.SignInButtonText);
+        Assert.False(login.CanCancelSyncCheck);
+        Assert.True(login.ShowsExit);
+
+        for (var i = 0; i < 100 && !login.CanCancelSyncCheck; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.True(login.CanCancelSyncCheck);
+        Assert.False(login.ShowsExit);
+
+        login.CancelSyncCheckCommand.Execute(null);
+        Assert.True(stop.IsCancellationRequested);
+        Assert.False(login.CanCancelSyncCheck);
+
+        login.IsCheckingPassword = false;                  // the sign-in stopped checking: nothing is left waiting
+        Assert.True(login.ShowsExit);
+        Assert.Null(login.BusyText);
+    }
+
+    [Fact]
     public void The_last_username_is_filled_in_and_Not_you_forgets_it()
     {
         using var _ = new OwnLastSignIn();

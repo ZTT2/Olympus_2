@@ -36,7 +36,7 @@ public partial class LoginViewModel : PageViewModel
 
     /// <summary>The account whose password was accepted but must be changed before it can sign in.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPasswordChangeRequired), nameof(IsSigningIn), nameof(Title), nameof(Description))]
+    [NotifyPropertyChangedFor(nameof(IsPasswordChangeRequired), nameof(IsSigningIn), nameof(ShowsExit), nameof(Title), nameof(Description))]
     private User? _pendingAccount;
 
     public bool IsPasswordChangeRequired => PendingAccount is not null;

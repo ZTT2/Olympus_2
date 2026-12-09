@@ -109,6 +109,7 @@ public sealed partial class ClientReportViewerViewModel
     // ------------------------------------------------------------- the site's client states (one read per site)
 
     private ClientDashboardData _siteData = ClientDashboardData.Empty;
+    private ClientDashboardData _siteDataRead = ClientDashboardData.Empty;   // as read, before held writes
     private int _siteDataVersion;
 
     /// <summary>
@@ -133,9 +134,10 @@ public sealed partial class ClientReportViewerViewModel
 
     private void ShowSiteData(ClientDashboardData data)
     {
-        _siteData = data;
+        _siteDataRead = data;
+        _siteData = ClientHeldWrites.Apply(data, DateTime.Today);   // a held Acknowledge shows as done (CDB-09)
         var units = UnitList.Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
-        Requests.ReplaceAll((data.Requests ?? []).Select(r => new SiteRequestRow(r,
+        Requests.ReplaceAll((_siteData.Requests ?? []).Select(r => new SiteRequestRow(r,
             r.UnitId is { } unitId && units.TryGetValue(unitId, out var unit) ? Units.MakeModelLabel(unit) : "Whole site")));
         OnPropertyChanged(nameof(RequestCount));
         OnPropertyChanged(nameof(HasNoRequests));
@@ -269,11 +271,20 @@ public sealed partial class ClientReportViewerViewModel
     private void AcknowledgeReport(int? sessionId)
     {
         if (!IsClient || sessionId is not { } id) return;
-        if (Try("Testing", () => ReportDeliveries.AcknowledgeAsClient(id, DateTime.Today), "Report acknowledged", "Could not acknowledge the report."))
-        {
-            LoadSiteData(_doseReportsSiteId);
-            if (_testsShownForUnit) Testing.Refresh();
-        }
+        var today = DateTime.Today;
+        // Held 10 s with Undo (CDB-09, ClientHeldWrites): the summary line goes at once, the write is saved when the time is up.
+        ClientHeldWrites.Hold(ClientHeldWrites.Acknowledgements, id, "The acknowledgement", "Acknowledged the report",
+            commit: () =>
+            {
+                Try("Testing", () => ReportDeliveries.AcknowledgeAsClient(id, today), failure: "Could not acknowledge the report.");
+                LoadSiteData(_doseReportsSiteId);
+                if (_testsShownForUnit) Testing.Refresh();
+            },
+            show: () =>
+            {
+                ShowSiteData(_siteDataRead);
+                if (_testsShownForUnit) Testing.Refresh();
+            });
     }
 
     /// <summary>The summary's View report: the Test reports tab, where each report row has View report.</summary>

@@ -33,7 +33,8 @@ count every row. **Clear all** turns the filters off.
   unit is never changed: saving a copy (**Save as Mine**) makes your own.
 
 The edit panel keeps the list in view. **Save** (Ctrl+S) saves and closes it; **Cancel** or Esc closes it and asks first if
-you changed something.
+you changed something. Going to another page with unsaved changes in the panel asks first too: **Discard**
+leaves, **Keep Editing** stays.
 
 ## Make a study
 

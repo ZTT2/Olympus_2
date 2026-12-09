@@ -96,6 +96,14 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
             </controls:PageHeader.Scope>
+            <controls:PageHeader.MenuItems>
+                <MenuItem Header="Export List…" Command="{Binding ExportListCommand}"
+                          ToolTip.Tip="Save the follow-ups shown, with the filters and sort on screen, as a spreadsheet (CSV)">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </controls:PageHeader.MenuItems>
             <controls:PageHeader.Secondary>
                 <Button x:Name="InsightsButton" Classes="Secondary" Command="{Binding ToggleInsightsCommand}"
                         ToolTip.Tip="Show or hide the one-line insights; the charts are on the Dashboard">
@@ -220,6 +228,11 @@
                             </ListBox.ContextMenu>
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:IssueRow">
+                                    <StackPanel>
+                                    <!-- By site view: the site's heading over its first row -->
+                                    <Border Classes="GroupBar" IsVisible="{Binding HasGroupHeading}">
+                                        <TextBlock Classes="SectionLabel" Text="{Binding GroupHeading}" />
+                                    </Border>
                                     <Grid ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition SharedSizeGroup="Sev" />
@@ -259,6 +272,7 @@
                                             </Button>
                                         </StackPanel>
                                     </Grid>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
