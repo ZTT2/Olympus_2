@@ -13,14 +13,14 @@ namespace Olympus_2.Services.Dicom;
 /// included): technique and CTDIvol through <see cref="DicomTagMap"/>, study date and description, patient sex, age, size and
 /// weight, body part and CTDI phantom. From a folder it takes the series with the most images holding CTDIvol (else the most
 /// images), so a CT localizer does not win over the axial series; CTDIvol is the mean over that series. A dose structured
-/// report (RDSR) is recognised and gives its study and patient values only: reading its dose totals is not done yet.
+/// report (RDSR, read by <see cref="RdsrReader"/>) gives the CT dose: the highest CTDIvol of its scans, the DLP total (as the
+/// scan length DLP ÷ CTDIvol, so the worksheet's DLP is the total), phantom, kVp, region and KAP, and its per-acquisition
+/// breakdown for the notes. Image values win over the report's where both have one.
 /// </summary>
 public static class DoseHeaderReader
 {
     /// <summary>At most this many files are read from a folder.</summary>
     public const int MaxFiles = 5000;
-
-    private const string RdsrSopClass = "1.2.840.10008.5.1.4.1.1.88.67";
 
     /// <summary>The values, or null with <paramref name="problem"/> set when no DICOM file could be read.</summary>
     public static DoseDicomValues? Read(string path, out string? problem, CancellationToken ct = default)
@@ -56,10 +56,10 @@ public static class DoseHeaderReader
     /// <summary>The values from data sets already read (one exam); exposed for tests.</summary>
     internal static DoseDicomValues FromDatasets(IReadOnlyList<DicomDataset> datasets)
     {
-        var images = datasets.Where(d => !IsRdsr(d)).ToList();
-        var report = datasets.FirstOrDefault(IsRdsr);
-        if (images.Count == 0)
-            return Common(report!) with { IsDoseReport = true };
+        var images = datasets.Where(d => !RdsrReader.IsDoseReport(d)).ToList();
+        var reportSet = datasets.FirstOrDefault(RdsrReader.IsDoseReport);
+        var fromReport = reportSet is null ? null : FromReport(reportSet);
+        if (images.Count == 0) return fromReport!;
 
         var series = images
             .GroupBy(d => DicomFileReader.Text(d, DicomTag.SeriesInstanceUID) ?? string.Empty)
@@ -69,7 +69,7 @@ public static class DoseHeaderReader
             .ToList();
         var first = series[0];
         var ctdi = series.Select(d => DicomTagMap.Read(d, "CTDIvol")).OfType<double>().ToList();
-        return Common(first) with
+        var fromImages = Common(first) with
         {
             Kvp = DicomTagMap.Read(first, "kVp"),
             Mas = DicomTagMap.Read(first, "mAs"),
@@ -78,7 +78,44 @@ public static class DoseHeaderReader
             ScanLengthCm = ScanLengthCm(series),
             BodyPart = DicomFileReader.Text(first, DicomTag.BodyPartExamined),
             PhantomCm = PhantomCm(first),
-            IsDoseReport = report is not null,
+        };
+        if (fromReport is null) return fromImages;
+        return fromImages with
+        {
+            Kvp = fromImages.Kvp ?? fromReport.Kvp,
+            Ctdivol = fromImages.Ctdivol ?? fromReport.Ctdivol,
+            Kap = fromImages.Kap ?? fromReport.Kap,
+            ScanLengthCm = fromImages.ScanLengthCm ?? fromReport.ScanLengthCm,
+            BodyPart = fromImages.BodyPart ?? fromReport.BodyPart,
+            PhantomCm = fromImages.PhantomCm ?? fromReport.PhantomCm,
+            IsDoseReport = true,
+            DlpTotalMgyCm = fromReport.DlpTotalMgyCm,
+            DoseReportNotes = fromReport.DoseReportNotes,
+        };
+    }
+
+    /// <summary>
+    /// A dose report's values: CTDIvol is the highest of its scans (localizers left out), the scan length the DLP total ÷ that
+    /// CTDIvol, phantom and kVp those of the same scan, the region that of the main scan, KAP the projection total.
+    /// </summary>
+    private static DoseDicomValues FromReport(DicomDataset ds)
+    {
+        var common = Common(ds) with { IsDoseReport = true };
+        if (RdsrReader.Read(ds) is not { } report) return common;
+        var peak = report.Peak;
+        var ctdi = report.PeakCtdivolMgy;
+        var dlp = report.TotalDlpMgyCm;
+        return common with
+        {
+            Modality = report.IsCt ? "CT" : common.Modality,   // an SR's own modality is SR
+            Ctdivol = ctdi,
+            DlpTotalMgyCm = dlp,
+            ScanLengthCm = ctdi is > 0 && dlp is { } d ? d / ctdi.Value : null,
+            Kvp = peak?.Kvp ?? report.Main?.Kvp,
+            PhantomCm = peak?.PhantomCm,
+            BodyPart = report.Main?.TargetRegion,
+            Kap = report.KapTotalGyCm2,
+            DoseReportNotes = DoseDicomFill.DoseReportNotesText(report),
         };
     }
 
@@ -117,8 +154,6 @@ public static class DoseHeaderReader
             _ => null,
         };
     }
-
-    private static bool IsRdsr(DicomDataset ds) => DicomFileReader.Text(ds, DicomTag.SOPClassUID) == RdsrSopClass;
 
     private static DicomDataset? Open(string file)
     {
