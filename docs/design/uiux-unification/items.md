@@ -175,16 +175,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | RPT-08 | 5 | Report Templates | Group block properties and put errors at the field | M | todo | |  |
 | RPT-09 | 5 | Report Templates | Hand the previewed test off to the hub, and show where a version is used | S | todo | |  |
 | RPT-10 | 5 | Report Templates | One New template flow, shared with New suite | M | todo | |  |
-| RES-01 | 5 | Resources | An S1 header with one Add action in both views | S | doing | |  |
-| RES-02 | 5 | Resources | One S2 filter bar shared by both views | M | doing | |  |
-| RES-03 | 5 | Resources | Edit records in a side sheet, keep the list and article visible | M | doing | |  |
-| RES-04 | 5 | Resources | Debounce search and filtering | S | doing | |  |
-| RES-05 | 5 | Resources | Virtualise the Library tree and search results | M | doing | |  |
-| RES-06 | 5 | Resources | Show model completeness as status pills and a "Needs specs" filter | S | doing | |  |
-| RES-07 | 5 | Resources | One document viewer toolbar, with page prefetch and a page strip | M | doing | |  |
-| RES-08 | 5 | Resources | Clear, consistent names for reading a document | S | doing | |  |
-| RES-09 | 5 | Resources | Site scope chip and linked units grouped by site | S | doing | |  |
-| RES-10 | 5 | Resources | Same detail sections in both views, as S6 tabs | S | doing | |  |
+| RES-01 | 5 | Resources | An S1 header with one Add action in both views | S | done | f27a598d | Add follows the tab's category; the other categories in a chevron menu beside it (PageHeader has no split button). No Import: Resources has no import today |
+| RES-02 | 5 | Resources | One S2 filter bar shared by both views | M | todo | | Left for the next worker: see handoffs.md (uix-resources) |
+| RES-03 | 5 | Resources | Edit records in a side sheet, keep the list and article visible | M | todo | | Left for the next worker: see handoffs.md (uix-resources) |
+| RES-04 | 5 | Resources | Debounce search and filtering | S | done | f6940feb | Library search and Simple filter debounced; Library matched off the UI thread over a lower-case index |
+| RES-05 | 5 | Resources | Virtualise the Library tree and search results | M | done | 80472056 | Tree is one flat VirtualItemsControl (TreeRows); results virtualised; Skeleton rows on first load |
+| RES-06 | 5 | Resources | Show model completeness as status pills and a "Needs specs" filter | S | done | 477510fd | Specifications pill column, pills in overview and reading view, Needs specs chip with count (rail and Simple row until RES-02) |
+| RES-07 | 5 | Resources | One document viewer toolbar, with page prefetch and a page strip | M | done | aaf74526 | Top toolbar (page box, zoom, Fit Width, Open in Default App), neighbours rendered ahead. Left: the lazy page strip and sharing the toolbar with the Report Templates preview |
+| RES-08 | 5 | Resources | Clear, consistent names for reading a document | S | done | f27a598d | Read, Open in Default App, Show in Folder, Open Web Page in the footer, row menu and viewer |
+| RES-09 | 5 | Resources | Site scope chip and linked units grouped by site | S | done | 05dd1b7f | Site filter is the header scope picker; linked units grouped by site with Open in Site Workspace per site and unit (SiteWorkspaceNavigator). Due-status pill per unit left for the hub's shared sites/units (P4); only Retired shows |
+| RES-10 | 5 | Resources | Same detail sections in both views, as S6 tabs | S | done | 05dd1b7f | Views/ResourceModelTabs.axaml shared by both views; modality tabs show entry counts. Averages tab has no count (never 0 before known) |
 | SET-01 | 8 | Settings | Section list on the left and a settings filter | M | todo | |  |
 | SET-02 | 8 | Settings | Say who each setting belongs to | S | todo | |  |
 | SET-03 | 8 | Settings | One way to save | M | todo | |  |
