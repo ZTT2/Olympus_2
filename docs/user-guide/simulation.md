@@ -240,12 +240,23 @@ stage always reads CPU. A stage taken from the stage cache says "from the stage 
 
 On a Mac use Cmd for Ctrl.
 
+## Add to CBT
+
+On a Complete study, **⋯ › Add to CBT…** (administrators and physicists) opens a panel at the right:
+
+1. Choose the CBT **Section**.
+2. Under **Add as**, choose **Picture** (the slice on screen with its window, stamped SIMULATED; open the images first) or **Exercise** (a CBT exercise whose **Start Exercise** shows this study in Sim Rad).
+3. Check the **Title** and write a **Caption**, then click **Add to CBT**.
+
+A message confirms it; click **Open** on it to go to that section in CBT. A picture is copied into the CBT library and syncs with it. Sim Rad studies stay on the computer that made them, so an exercise opens its study only on this computer.
+
 ## Simulated images stay marked
 
 - The SIMULATED chip is in the study screen's header and on the preview, and the read-only viewer window's title ends with
   SIMULATED.
 - Every simulated DICOM file says so: Synthetic Data (0008,001C) = YES, SIMULATED in Image Type, the patient name
   SIMULATED^PHANTOM and the manufacturer "Olympus simulation".
+- A picture added to CBT carries a SIMULATED stamp in its top-left corner.
 - **Open in DICOM Viewer** opens simulated images in a read-only viewer window. The DICOM Viewer page does not import
   simulated series, and they can't be saved to a unit or picked for a test.
 

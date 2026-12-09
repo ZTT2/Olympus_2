@@ -180,6 +180,7 @@ public sealed partial class StudyScreenViewModel : ViewModelBase, IDisposable
         ApplyReconstructions(study, result.Reconstructions ?? Array.Empty<ReconstructionRow>(), result.HasRawData);
         AcquireCommand.NotifyCanExecuteChanged();
         AcquireSeriesCommand.NotifyCanExecuteChanged();
+        AddToCbtCommand.NotifyCanExecuteChanged();
         PreviewImageCommand.NotifyCanExecuteChanged();
         RefreshJob();
         PreviewOnFirstRead();

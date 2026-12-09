@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Simulation"
+             mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.Simulation.AddToCbtView"
+             x:DataType="vm:AddToCbtViewModel">
+
+    <!-- Add to CBT (SRD-10), the body of the study screen's side sheet: section, Picture or Exercise, title and caption. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <StackPanel Spacing="{DynamicResource SpaceXs}">
+            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Sections}" SelectedItem="{Binding Section}"
+                      PlaceholderText="Choose a section" shadUi:ControlAssist.Label="Section" AutomationProperties.Name="CBT section" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoSections}"
+                       Text="The CBT library has no sections yet. Add one on the CBT page first." />
+        </StackPanel>
+
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="ADD AS" />
+            <Border Classes="Segmented" HorizontalAlignment="Left" AutomationProperties.Name="Add as">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Classes="Segment" GroupName="AddToCbtKind" IsChecked="{Binding AsPicture}" IsEnabled="{Binding CanAddPicture}"
+                                 Content="Picture" ToolTip.Tip="The slice on screen with its window, stamped SIMULATED" />
+                    <RadioButton Classes="Segment" GroupName="AddToCbtKind" IsChecked="{Binding AsExercise}"
+                                 Content="Exercise" ToolTip.Tip="A CBT exercise whose Start Exercise opens this study in Sim Rad" />
+                </StackPanel>
+            </Border>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding KindHint}" />
+            <Border Classes="Panel" HorizontalAlignment="Left" ClipToBounds="True" IsVisible="{Binding AsPicture}">
+                <Image Source="{Binding Preview}" Stretch="Uniform" MaxWidth="{DynamicResource InspectorWidth}" />
+            </Border>
+        </StackPanel>
+
+        <TextBox shadUi:ControlAssist.Label="Title" Text="{Binding Title}" />
+        <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" shadUi:ControlAssist.Label="Caption"
+                 PlaceholderText="What to look at, or what to do" Text="{Binding Caption}" />
+    </StackPanel>
+</UserControl>

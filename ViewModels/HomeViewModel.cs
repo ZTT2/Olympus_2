@@ -30,6 +30,7 @@ public partial class HomeViewModel : PageViewModel
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
         Services.BoardsNavigator.OpenHandler = OpenBoards;
         Services.SimMedNavigator.OpenHandler = OpenSimMedScenario;
+        Services.CbtNavigator.OpenHandler = OpenCbtSection;
         NotificationCentre = CreateNotificationCentre();
         WireShellHeader();
         ShowStartPage();
@@ -427,6 +428,14 @@ public partial class HomeViewModel : PageViewModel
         if (!Models.SimMed.SimMedAccess.CanOpen(GlobalConfig.currentUser)) return;
         if (CurrentView is SimMedViewModel shown) shown.ShowScenario(name);
         else Open<SimMedViewModel>(ApplicationPageNames.SimMed, "Sim Med", page => page.ShowScenario(name));
+    }
+
+    /// <summary>Sim Rad's Add to CBT toast: the CBT page on the section the item went to (SRD-10).</summary>
+    internal void OpenCbtSection(string library, int? sectionId)
+    {
+        if (!CanOpenEducationApplications) return;
+        if (CurrentView is CbtViewModel shown) shown.Navigate(library, sectionId);
+        else Open<CbtViewModel>(ApplicationPageNames.Cbt, "CBT", page => page.Navigate(library, sectionId));
     }
 
     /// <summary>Sim Physics: simulated machine faults and their image artifacts (administrators, physicists and trainees; a placeholder page for now).</summary>
