@@ -21,8 +21,16 @@ public sealed record ProtocolFamilyChoice(ProtocolFamily Family, string Label)
     public static IReadOnlyList<ProtocolFamilyChoice> Mr { get; } =
         [new(ProtocolFamily.MrBelowThreeTesla, "Below 3 T"), new(ProtocolFamily.MrThreeTesla, "3 T")];
 
+    /// <summary>The X-ray families of the flat-field and mammography phantom analyses: the detector's bucky, or mammography.</summary>
+    public static IReadOnlyList<ProtocolFamilyChoice> XRay { get; } =
+        [new(ProtocolFamily.RadiographyTable, "Table bucky"), new(ProtocolFamily.RadiographyWall, "Wall bucky"), new(ProtocolFamily.Mammography, "Mammography")];
+
     /// <summary>The choice of <paramref name="family"/>.</summary>
-    public static ProtocolFamilyChoice Of(ProtocolFamily family) => All.Concat(Mr).First(c => c.Family == family);
+    public static ProtocolFamilyChoice Of(ProtocolFamily family) => All.Concat(Mr).Concat(XRay).First(c => c.Family == family);
+
+    /// <summary>The families a choice of <paramref name="family"/> picks among: the CT, MRI or X-ray ones.</summary>
+    public static IReadOnlyList<ProtocolFamilyChoice> GroupOf(ProtocolFamily family) =>
+        Mr.Any(c => c.Family == family) ? Mr : XRay.Any(c => c.Family == family) ? XRay : All;
 
     /// <summary>The family a scan preset's name stands for (Adult Abdomen when it names none).</summary>
     public static ProtocolFamilyChoice ForPreset(string? presetName) =>

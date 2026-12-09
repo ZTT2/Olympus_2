@@ -4,7 +4,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Olympus.Simulation.Criteria;
 using Olympus_2.Models.Testing.Suites;
 using Olympus_2.ViewModels.Simulation;
 using ShadUI;
@@ -64,8 +63,7 @@ public sealed partial class PhantomFillPreviewViewModel : ViewModelBase
         _plan = plan;
         _extraNotes = notes ?? [];
         foreach (var s in sources)
-            Sources.Add(new PhantomFillSourceRow(s, s.Family is ProtocolFamily.MrBelowThreeTesla or ProtocolFamily.MrThreeTesla ? ProtocolFamilyChoice.Mr : ProtocolFamilyChoice.All,
-                Replan));
+            Sources.Add(new PhantomFillSourceRow(s, ProtocolFamilyChoice.GroupOf(s.Family), Replan));
         Replan();
     }
 

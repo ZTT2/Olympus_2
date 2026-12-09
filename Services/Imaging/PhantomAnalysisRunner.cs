@@ -70,6 +70,8 @@ public static class PhantomAnalysisRunner
         var family = Enum.TryParse<Olympus.Simulation.Criteria.ProtocolFamily>(stored.Family, out var f) ? f
             : stored.AnalyzerId == Olympus.PhantomQa.Ct.AcrCt464Analyzer.AnalyzerId ? Olympus.PhantomQa.Ct.AcrCt464Analyzer.GuessFamily($"{s.ScanSetting} {s.SeriesDescription}")
             : stored.AnalyzerId == Olympus.PhantomQa.Ct.WaterCtAnalyzer.AnalyzerId ? Olympus.Simulation.Criteria.ProtocolFamily.AdultHead
+            : stored.AnalyzerId == Olympus.PhantomQa.Xray.FlatFieldAnalyzer.AnalyzerId ? Olympus.PhantomQa.Xray.FlatFieldAnalyzer.FamilyOf(s.Modality, $"{s.ScanSetting} {s.SeriesDescription}")
+            : stored.AnalyzerId == Olympus.PhantomQa.Xray.AcrMammoAnalyzer.AnalyzerId ? Olympus.Simulation.Criteria.ProtocolFamily.Mammography
             : Olympus.Simulation.Criteria.ProtocolFamily.MrBelowThreeTesla;
         return new Olympus_2.Models.Testing.Suites.PhantomFillSource(name, stored.AnalyzerId, family, stored.Measured, stored.Confirmed,
             stored.Readings ?? new Dictionary<string, double>(), s.SeriesDescription ?? s.ScanSetting);

@@ -33,6 +33,9 @@ public static class QaAttributes
     public const string MagneticFieldStrengthT = "MagneticFieldStrength";
     public const string Kvp = "KVP";
 
+    /// <summary>The exposure, mAs (DICOM Exposure).</summary>
+    public const string ExposureMas = "Exposure";
+
     /// <summary>"true" or "false": whether the recipe of a simulated series added quantum noise (from its fingerprint); absent for a real scan.</summary>
     public const string QuantumNoise = "SimulatedQuantumNoise";
 }
@@ -119,6 +122,9 @@ public static class PhantomReadings
     /// <summary>The header's kVp.</summary>
     public const string Kvp = "header:kvp";
 
+    /// <summary>The header's exposure, mAs (projection images).</summary>
+    public const string ExposureMas = "header:mas";
+
     /// <summary>The header's slice thickness, mm.</summary>
     public const string SliceThicknessMm = "header:slice-thickness";
 
@@ -134,12 +140,13 @@ public static class PhantomReadings
     /// <summary>The pixel SD of ROI <paramref name="roiId"/>, in the series' units.</summary>
     public static string Sd(string roiId) => $"roi:{roiId}:sd";
 
-    /// <summary>The header values every analysis carries into its readings: kVp, slice thickness and echo time, when the series has them.</summary>
+    /// <summary>The header values every analysis carries into its readings: kVp, mAs, slice thickness and echo time, when the series has them.</summary>
     public static Dictionary<string, double> FromHeader(QaSeries series)
     {
         ArgumentNullException.ThrowIfNull(series);
         var readings = new Dictionary<string, double>();
         if (series.Number(QaAttributes.Kvp) is { } kvp) readings[Kvp] = kvp;
+        if (series.Number(QaAttributes.ExposureMas) is { } mas) readings[ExposureMas] = mas;
         if (series.Number(QaAttributes.SliceThicknessMm) is { } t) readings[SliceThicknessMm] = t;
         if (series.Number(QaAttributes.EchoTimeMs) is { } te) readings[EchoTimeMs] = te;
         return readings;
@@ -157,8 +164,11 @@ public interface IPhantomAnalyzer
 {
     string Id { get; }
     string Name { get; }
-    /// <summary>The DICOM modality the analyzer reads ("CT", "MR").</summary>
+    /// <summary>The DICOM modality the analyzer reads ("CT", "MR"); its criteria tables are this modality's.</summary>
     string Modality { get; }
+
+    /// <summary>Whether the analyzer reads series of <paramref name="modality"/>: its own, by default (the flat-field analysis also reads CR and MG).</summary>
+    bool Reads(string? modality) => string.Equals(Modality, modality, StringComparison.OrdinalIgnoreCase);
     IReadOnlyList<InputRole> Inputs { get; }
     IReadOnlyList<StationInfo> Stations { get; }
     IReadOnlyList<QaRoiPreset> RoiPresets { get; }
@@ -184,21 +194,23 @@ public interface IPhantomAnalyzer
 /// <summary>The analyzers the app offers.</summary>
 public static class PhantomAnalyzers
 {
-    public static IReadOnlyList<IPhantomAnalyzer> All { get; } = [new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer()];
+    public static IReadOnlyList<IPhantomAnalyzer> All { get; } =
+        [new Ct.AcrCt464Analyzer(), new Ct.WaterCtAnalyzer(), new Mr.AcrMriLargeAnalyzer(), new Xray.AcrMammoAnalyzer(), new Xray.FlatFieldAnalyzer()];
 
-    /// <summary>The analyzers for a modality, the usual one first (CT: the ACR phantom, then the water phantom).</summary>
-    public static IReadOnlyList<IPhantomAnalyzer> ForModality(string? modality) =>
-        All.Where(a => string.Equals(a.Modality, modality, StringComparison.OrdinalIgnoreCase)).ToList();
+    /// <summary>The analyzers for a modality, the usual one first (CT: the ACR phantom, then the water phantom; MG: the ACR phantom, then the flat field).</summary>
+    public static IReadOnlyList<IPhantomAnalyzer> ForModality(string? modality) => All.Where(a => a.Reads(modality)).ToList();
 
     /// <summary>
     /// The analyzer for a series of <paramref name="modality"/>: the one its kept analysis used (<paramref name="keptId"/>), else the water
     /// phantom for a series kept with a daily QC record or whose text (description, scan setting) names water or daily QC without naming
-    /// the ACR phantom, else the modality's usual one. Null when no analyzer reads the modality.
+    /// the ACR phantom, else the flat-field analysis for a series whose text names a flat field (<see cref="Xray.FlatFieldAnalyzer.LooksLikeFlatField"/>),
+    /// else the modality's usual one. Null when no analyzer reads the modality.
     /// </summary>
     public static IPhantomAnalyzer? Choose(string? modality, string? text, string? keptId = null, bool dailyQc = false)
     {
         var candidates = ForModality(modality);
         if (candidates.FirstOrDefault(a => a.Id == keptId) is { } kept) return kept;
+        if (candidates.FirstOrDefault(a => a.Id == Xray.FlatFieldAnalyzer.AnalyzerId) is { } flat && Xray.FlatFieldAnalyzer.LooksLikeFlatField(text)) return flat;
         var water = candidates.FirstOrDefault(a => a.Id == Ct.WaterCtAnalyzer.AnalyzerId);
         if (water is not null && (dailyQc || LooksLikeWater(text))) return water;
         return candidates.FirstOrDefault();
@@ -215,5 +227,5 @@ public static class PhantomAnalyzers
 
     /// <summary>The analyzers that accept <paramref name="series"/> as their first input.</summary>
     public static IReadOnlyList<IPhantomAnalyzer> For(QaSeries series) =>
-        All.Where(a => string.Equals(a.Modality, series.Modality, StringComparison.OrdinalIgnoreCase) && a.CanAnalyse(series) is null).ToList();
+        All.Where(a => a.Reads(series.Modality) && a.CanAnalyse(series) is null).ToList();
 }

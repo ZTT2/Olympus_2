@@ -36,9 +36,10 @@ public sealed record PhantomFillPlan(IReadOnlyList<PhantomCellFill> Cells, IRead
 /// and table id (<c>geometry.measurements</c>, <c>sliceThickness.protocols</c>, <c>slicePosition.bars</c>, <c>coils.volume</c>): an
 /// echo time under <see cref="T2EchoTimeMs"/> fills the ACR T1 rows, otherwise the ACR T2 rows; geometry comes from the T1 series.
 /// The hole arrays and spoke counts are read per direction and per slice on the pages, so they stay for the physicist to enter.
+/// The X-ray analyses (the ACR digital mammography phantom and the detector flat field) fill their tables in PhantomReadingMap.XRay.cs.
 /// Pass/fail stays with the suite's own formulas.
 /// </summary>
-public static class PhantomReadingMap
+public static partial class PhantomReadingMap
 {
     /// <summary>The CT tables a fill writes, by id.</summary>
     public const string CtNumbersTable = "ctNumbers", ContrastTable = "contrast", ResolutionTable = "resolution", UniformityTable = "uniformity",
@@ -79,7 +80,8 @@ public static class PhantomReadingMap
         var mr = sources.Where(s => s.AnalyzerId == AcrMriLargeAnalyzer.AnalyzerId).OrderBy(IsT2).ToList();
         foreach (var source in mr) planner.Mr(source, ReferenceEquals(source, mr[0]));
         if (mr.Count > 0) planner.MrManualNotes();
-        foreach (var other in sources.Where(s => s.AnalyzerId is not (AcrCt464Analyzer.AnalyzerId or AcrMriLargeAnalyzer.AnalyzerId)))
+        planner.XRay(sources);
+        foreach (var other in sources.Where(s => s.AnalyzerId is not (AcrCt464Analyzer.AnalyzerId or AcrMriLargeAnalyzer.AnalyzerId) && !XRayAnalyzers.Contains(s.AnalyzerId)))
             planner.Notes.Add($"{other.Name}: this suite has no readings that analysis fills yet.");
         if (sources.Count > 0 && planner.Cells.Count == 0 && planner.Notes.Count == 0)
             planner.Notes.Add("Nothing to fill: this test's pages already hold these values, or have no place for them.");
@@ -102,7 +104,7 @@ public static class PhantomReadingMap
 
     private static string Squash(string? s) => new((s ?? string.Empty).Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
-    private sealed class Planner(IReadOnlyList<SuitePage> pages, Func<string, string, string, int, string?> stored, CultureInfo culture)
+    private sealed partial class Planner(IReadOnlyList<SuitePage> pages, Func<string, string, string, int, string?> stored, CultureInfo culture)
     {
         public List<PhantomCellFill> Cells { get; } = new();
         public List<string> Notes { get; } = new();

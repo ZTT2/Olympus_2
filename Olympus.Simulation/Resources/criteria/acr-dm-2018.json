@@ -1,0 +1,12 @@
+{
+  "key": "acr-dm-2018",
+  "version": 1,
+  "name": "ACR DM 2018",
+  "modality": "MG",
+  "source": "ACR 2018 Digital Mammography Quality Control Manual (ACR digital mammography phantom); numbers only",
+  "limits": [
+    { "test": "fibers", "min": 2, "source": "ACR DM QC manual 2018, phantom image quality" },
+    { "test": "specks", "min": 3, "source": "ACR DM QC manual 2018, phantom image quality" },
+    { "test": "masses", "min": 2, "source": "ACR DM QC manual 2018, phantom image quality" }
+  ]
+}
