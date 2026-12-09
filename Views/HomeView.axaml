@@ -246,7 +246,7 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
                     <!-- A site technologist's client account enters Daily QC for its own sites (D305) -->
-                    <shadUi:SidebarItem Content="Daily QC" Route="QualityControl" Command="{Binding GoToQualityControlCommand}"
+                    <shadUi:SidebarItem Content="Daily QC" Route="DailyQc" Command="{Binding GoToDailyQcCommand}"
                                         IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsDailyQcTechnologist}"
                                         ToolTip.Tip="Daily QC" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>

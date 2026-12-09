@@ -237,6 +237,9 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.QualityControl:
                 GoToQualityControlCommand.Execute(null);
                 break;
+            case ApplicationPageNames.DailyQc:
+                GoToDailyQcCommand.Execute(null);
+                break;
             case ApplicationPageNames.FollowUps:
                 GoToFollowUpsCommand.Execute(null);
                 break;
@@ -358,6 +361,17 @@ public partial class HomeViewModel : PageViewModel
         // Staff, and a site technologist's client account for its own sites (D305).
         if (!CanOpenPhysicistApplications && GlobalConfig.currentUser is not { IsDailyQcTechnologist: true }) return;
         Open(ApplicationPageNames.QualityControl, "QC");
+    }
+
+    /// <summary>
+    /// Daily QC (wave 7): a site technologist's Today list of its site's checks. View last 4 weeks opens the QC page. Staff use
+    /// the QC page itself.
+    /// </summary>
+    [RelayCommand]
+    private void GoToDailyQc()
+    {
+        if (GlobalConfig.currentUser is not { IsDailyQcTechnologist: true }) return;
+        Open<DailyQcViewModel>(ApplicationPageNames.DailyQc, DailyQcViewModel.Title, page => page.OpenAllChecks = GoToQualityControl);
     }
 
     [RelayCommand]
@@ -642,6 +656,7 @@ public partial class HomeViewModel : PageViewModel
             case ApplicationPageNames.EquipmentManager: GoToEquipmentManager(); break;
             case ApplicationPageNames.SiteWorkspace: GoToSiteWorkspace(); break;
             case ApplicationPageNames.QualityControl: GoToQualityControl(); break;
+            case ApplicationPageNames.DailyQc: GoToDailyQc(); break;
             case ApplicationPageNames.FollowUps: GoToFollowUps(); break;
             case ApplicationPageNames.TestEquipment: GoToTestEquipment(); break;
             case ApplicationPageNames.Shielding: GoToShielding(); break;

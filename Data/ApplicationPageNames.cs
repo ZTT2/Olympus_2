@@ -25,5 +25,6 @@ public enum ApplicationPageNames
     UnlockDatabase,
     SimPhysics,
     SiteWorkspace,
-    ClientDashboard
+    ClientDashboard,
+    DailyQc
 }
