@@ -57,7 +57,7 @@ public class BoardsPageTests
         Assert.Equal("Today", Card(page, "Annual survey").Chip);
         Assert.Equal("2 open", page.Summary);
         Assert.Equal(1, page.UnscheduledCount);
-        Assert.Equal(7, page.WeekDays.Count);
+        Assert.Equal(BoardsViewModel.LaneDays, page.WeekDays.Count);   // the two-week planning lane (BRD-10)
         Assert.Equal("1", page.WeekDays.Single(d => d.IsToday).CountText);
         Assert.True(Column(page, "To do").HasAdd);
         Assert.False(Column(page, "Done").HasAdd);
@@ -254,13 +254,13 @@ public class BoardsPageTests
         Assert.True(inProgress.LimitReached);
 
         page.FilterText = "mri";
-        Assert.Equal("Retest MRI", Assert.Single(Column(page, "In progress").Cards).Title);
+        Assert.Equal("Retest MRI", Assert.Single(Column(page, "In progress").Cards, c => c.IsShown).Title);   // hidden, not rebuilt (BRD-07)
         Assert.Equal("2 of 2", Column(page, "In progress").CountText);
         Assert.True(page.IsFiltering);
 
         page.ClearFilterCommand.Execute(null);
         page.SelectedAssignee = page.Assignees.Single(a => a.UserId == admin.UserId);
-        Assert.Equal("Calibrate ion chamber", Assert.Single(Column(page, "In progress").Cards).Title);
+        Assert.Equal("Calibrate ion chamber", Assert.Single(Column(page, "In progress").Cards, c => c.IsShown).Title);
     }
 
     [AvaloniaFact]
@@ -485,7 +485,7 @@ public class BoardsPageTests
         var board = window.GetVisualDescendants().OfType<BoardView>().Single();
         Assert.Equal(3, board.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("BoardColumn")));
         Assert.Equal(2, board.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("BoardCard")));
-        Assert.Equal(7, window.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("BoardDay")));
+        Assert.Equal(BoardsViewModel.LaneDays, window.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("BoardDay")));
         // Every card and column says what it is to a screen reader.
         Assert.All(board.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("BoardCard") || b.Classes.Contains("BoardColumn")),
             b => Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(b))));

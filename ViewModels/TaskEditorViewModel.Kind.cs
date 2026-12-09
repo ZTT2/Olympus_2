@@ -149,6 +149,28 @@ public partial class TaskEditorViewModel
         return null;
     }
 
+    /// <summary>The kind's own action in the sheet's header (BRD-04): Start Survey for a visit, Start Test for a retest or a test due.</summary>
+    public string? WorkText => _task.Kind switch
+    {
+        TaskKind.Visit when _task.SiteId is not null || SelectedSite?.Id is not null => "Start Survey",
+        TaskKind.Retest or TaskKind.TestDue when SelectedUnit?.Id is not null => "Start Test",
+        _ => null
+    };
+
+    /// <summary>Shown for a saved task of a kind with work, in an app with the Site Workspace.</summary>
+    public bool HasWork => WorkText is not null && !IsNew && SiteWorkspaceNavigator.IsAvailable;
+
+    /// <summary>Start Survey or Start Test: the hub opens on the visit's site or the unit and starts the work, with the "From Boards" band.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand(CanExecute = nameof(CanOpenWorkspaceNow))]
+    private void StartWork()
+    {
+        if (SelectedSite?.Id is not { } siteId || WorkText is null) return;
+        var request = _task.Kind == TaskKind.Visit ? SiteWorkspaceRequest.Site(siteId)
+            : SelectedUnit?.Id is { } unitId ? SiteWorkspaceRequest.Unit(siteId, unitId) : null;
+        if (request is null) return;
+        SiteWorkspaceNavigator.Open(request with { ReturnLabel = $"Boards · {_task.Name}", BoardTaskId = _task.Id, StartWork = true });
+    }
+
     /// <summary>A name for a new visit or retest left without one: "Visit: Providence Imaging".</summary>
     private string? SuggestedName() => Kind switch
     {

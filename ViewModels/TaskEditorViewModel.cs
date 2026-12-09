@@ -150,8 +150,8 @@ public partial class TaskEditorViewModel : PageViewModel
 
     /// <summary>A field changed since the editor opened: closing the side sheet asks first.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanOpenInWorkspace))]
-    [NotifyCanExecuteChangedFor(nameof(OpenInWorkspaceCommand))]
+    [NotifyPropertyChangedFor(nameof(CanOpenInWorkspace), nameof(HasWork))]
+    [NotifyCanExecuteChangedFor(nameof(OpenInWorkspaceCommand), nameof(StartWorkCommand))]
     private bool _isDirty;
 
     private bool _ready;
@@ -184,7 +184,7 @@ public partial class TaskEditorViewModel : PageViewModel
     {
         if (SelectedSite?.Id is not { } siteId) return;
         var request = SelectedUnit?.Id is { } unitId ? SiteWorkspaceRequest.Unit(siteId, unitId) : SiteWorkspaceRequest.Site(siteId);
-        SiteWorkspaceNavigator.Open(request with { ReturnLabel = $"Boards · {_task.Name}" });
+        SiteWorkspaceNavigator.Open(request with { ReturnLabel = $"Boards · {_task.Name}", BoardTaskId = _task.Id });
     }
 
     private bool CanOpenWorkspaceNow() => !IsDirty;

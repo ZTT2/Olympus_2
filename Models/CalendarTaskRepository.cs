@@ -499,7 +499,7 @@ public static partial class CalendarTaskRepository
                t.IsApproved, t.ApprovedByUserID, t.ApprovedAt,
                t.BoardID, t.ColumnID, t.CardOrder, t.IsScheduled, t.UnitID, t.SiteID, t.FollowUpID,
                b.Name, c.Name, c.ColumnType, b.ArchiveAfterDays,
-               lu.SerialNumber, lu.Modality, COALESCE(ls.SiteName, us.SiteName), fi.TestName, fi.Severity, t.Kind
+               lu.SerialNumber, lu.Modality, COALESCE(ls.SiteName, us.SiteName), fi.TestName, fi.Severity, t.Kind, CAST(lu.SiteID AS INTEGER)
         FROM CalendarTasks t
         LEFT JOIN Users u ON u.ID = t.AssignedUserID
         LEFT JOIN TaskBoards b ON b.ID = t.BoardID
@@ -543,6 +543,7 @@ public static partial class CalendarTaskRepository
         FollowUpName = reader.Str(28),
         FollowUpSeverity = reader.Str(29),
         Kind = TaskKinds.Parse(reader.Str(30)),
+        UnitSiteId = reader.Int(31),
     };
 
     /// <summary>

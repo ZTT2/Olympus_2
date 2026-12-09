@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Lucide.Avalonia;
 using Olympus_2.Models;
 
 namespace Olympus_2.ViewModels.Boards;
@@ -49,6 +50,21 @@ public sealed partial class BoardCardViewModel : ObservableObject
     public bool FlagIsPass => HasFlag && FlagKind == BoardFlagKind.Pass;
     public bool FlagIsNeutral => HasFlag && FlagKind == BoardFlagKind.Neutral;
 
+    /// <summary>The status pill's tone (standards S5): Ok, Warn, Bad or Neutral.</summary>
+    public string FlagTone => FlagKind switch
+    {
+        BoardFlagKind.Pass => "Ok",
+        BoardFlagKind.Warning => "Warn",
+        BoardFlagKind.Fail => "Bad",
+        _ => "Neutral"
+    };
+
+    /// <summary>
+    /// False while a filter hides the card (BRD-07): the card stays in its column and is only hidden, so filtering never
+    /// rebuilds the board.
+    /// </summary>
+    [ObservableProperty] private bool _isShown = true;
+
     /// <summary>The assignee's initials and full name (tooltip); empty for a card nobody is assigned to.</summary>
     public string? Initials { get; init; }
     public string? PersonName { get; init; }
@@ -62,6 +78,18 @@ public sealed partial class BoardCardViewModel : ObservableObject
     public string? ActionText { get; init; }
     public ICommand? ActionCommand { get; init; }
     public bool HasAction => ActionCommand is not null && !string.IsNullOrWhiteSpace(ActionText);
+
+    /// <summary>The icon of the action's button at the card's end (BRD-09).</summary>
+    public LucideIconKind ActionIcon { get; init; } = LucideIconKind.CircleCheck;
+
+    /// <summary>Opens the card's site or unit in the Site Workspace (Ctrl+O); null for a card linked to neither (BRD-04).</summary>
+    public ICommand? WorkspaceCommand { get; init; }
+    public bool HasWorkspace => WorkspaceCommand is not null;
+
+    /// <summary>The kind's own action: Start Survey for a visit, Start Test for a retest or a test due (BRD-04); null for none.</summary>
+    public string? WorkText { get; init; }
+    public ICommand? WorkCommand { get; init; }
+    public bool HasWork => WorkCommand is not null && !string.IsNullOrWhiteSpace(WorkText);
 
     /// <summary>Runs when the card is opened (click, Enter).</summary>
     public ICommand? OpenCommand { get; init; }
@@ -111,7 +139,10 @@ public sealed partial class BoardColumnViewModel : ObservableObject
     [ObservableProperty] private string _countText = "0";
 
     /// <summary>True when the column holds as many cards as its limit or more: the count is shown as a warning.</summary>
-    [ObservableProperty] private bool _limitReached;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CountTone))] private bool _limitReached;
+
+    /// <summary>The count pill's tone: Warn at the task limit, else Neutral (BRD-09).</summary>
+    public string CountTone => LimitReached ? "Warn" : "Neutral";
 
     /// <summary>True while a dragged card is over the column.</summary>
     [ObservableProperty] private bool _isDropTarget;
@@ -127,16 +158,76 @@ public sealed partial class BoardColumnViewModel : ObservableObject
     /// <summary>What the column stands for; only its owner reads it.</summary>
     public object? Tag { get; init; }
 
-    public string AccessibleName => $"{Name}, {CountText} {Cards.Count.PluralWord("card")}";
+    /// <summary>The lane the column belongs to when the board is grouped (BRD-06); null on a board without lanes.</summary>
+    public BoardLaneViewModel? Lane { get; set; }
+
+    public string AccessibleName => (Lane is { } lane ? $"{lane.Title}, " : "") + $"{Name}, {CountText} {Cards.Count.PluralWord("card")}";
+}
+
+/// <summary>
+/// A swimlane (BRD-06): the board's columns again for one site or one person, with the lane's name, a chip and its card
+/// count. Lanes fold to their header.
+/// </summary>
+public sealed partial class BoardLaneViewModel : ObservableObject
+{
+    public BoardLaneViewModel(string key, string title)
+    {
+        Key = key;
+        Title = title;
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+
+    /// <summary>A chip beside the name ("Site", "Person"); null for none.</summary>
+    public string? Chip { get; init; }
+    public bool HasChip => !string.IsNullOrWhiteSpace(Chip);
+
+    /// <summary>"4 cards".</summary>
+    [ObservableProperty] private string _countText = string.Empty;
+
+    /// <summary>False when the lane is folded to its header.</summary>
+    [ObservableProperty] private bool _isOpen = true;
+
+    public BulkObservableCollection<BoardColumnViewModel> Columns { get; } = new();
+
+    /// <summary>What the lane stands for (a site name, an account id); only its owner reads it.</summary>
+    public object? Tag { get; init; }
+
+    public string ToggleTip => IsOpen ? $"Fold {Title}" : $"Show {Title}";
+
+    partial void OnIsOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ToggleTip));
+        Folded?.Invoke(this);
+    }
+
+    /// <summary>Set by the owner: told when the lane is folded or opened, so it can remember it.</summary>
+    public Action<BoardLaneViewModel>? Folded { get; set; }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void Toggle() => IsOpen = !IsOpen;
 }
 
 /// <summary>
 /// A board: columns of cards, and the one thing a board can do, moving a card. It has no reference to the page that
 /// shows it (D52): the page gives it the columns and the <see cref="Move"/> delegate.
 /// </summary>
-public sealed class BoardViewModel
+public sealed partial class BoardViewModel : ObservableObject
 {
     public BulkObservableCollection<BoardColumnViewModel> Columns { get; } = new();
+
+    /// <summary>The swimlanes when the board is grouped (BRD-06); empty for a board without lanes, which shows <see cref="Columns"/>.</summary>
+    public BulkObservableCollection<BoardLaneViewModel> Lanes { get; } = new();
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasNoLanes))] private bool _hasLanes;
+    public bool HasNoLanes => !HasLanes;
+
+    /// <summary>Every column on screen: the lanes' columns when grouped, else <see cref="Columns"/>.</summary>
+    public IEnumerable<BoardColumnViewModel> AllColumns => HasLanes ? Lanes.SelectMany(l => l.Columns) : Columns;
+
+    /// <summary>The columns a card moves sideways among: its own lane's, or the board's.</summary>
+    private IList<BoardColumnViewModel> SiblingsOf(BoardColumnViewModel column) => column.Lane is { } lane ? lane.Columns : Columns;
 
     /// <summary>A read-only board shows cards and opens them, and nothing is dragged.</summary>
     public bool IsReadOnly { get; set; }
@@ -155,25 +246,47 @@ public sealed class BoardViewModel
     public bool Drop(BoardCardViewModel card, BoardColumnViewModel column, int index) =>
         CanDrop(card, column) && Move!(card, column, index);
 
-    public BoardColumnViewModel? ColumnOf(BoardCardViewModel card) => Columns.FirstOrDefault(c => c.Cards.Contains(card));
+    public BoardColumnViewModel? ColumnOf(BoardCardViewModel card) => AllColumns.FirstOrDefault(c => c.Cards.Contains(card));
 
-    public BoardCardViewModel? Find(string key) => Columns.SelectMany(c => c.Cards).FirstOrDefault(c => c.Key == key);
+    public BoardCardViewModel? Find(string key) => AllColumns.SelectMany(c => c.Cards).FirstOrDefault(c => c.Key == key);
 
     /// <summary>Moves a card one column to the left (-1) or right (+1), to the end of that column (Ctrl+Left, Ctrl+Right).</summary>
     public bool MoveSideways(BoardCardViewModel card, int direction)
     {
         var from = ColumnOf(card);
         if (from is null) return false;
-        var index = Columns.IndexOf(from) + Math.Sign(direction);
-        return index >= 0 && index < Columns.Count && Drop(card, Columns[index], -1);
+        var siblings = SiblingsOf(from);
+        var index = siblings.IndexOf(from) + Math.Sign(direction);
+        return index >= 0 && index < siblings.Count && Drop(card, siblings[index], -1);
     }
 
     /// <summary>Clears every column's drop mark (the drag left the board or ended).</summary>
     public void ClearDropTargets()
     {
-        foreach (var column in Columns) column.IsDropTarget = false;
+        foreach (var column in AllColumns) column.IsDropTarget = false;
     }
 
-    /// <summary>Replaces the columns in one notification.</summary>
-    public void Show(IEnumerable<BoardColumnViewModel> columns) => Columns.ReplaceAll(columns);
+    /// <summary>Replaces the columns in one notification; the board has no lanes.</summary>
+    public void Show(IEnumerable<BoardColumnViewModel> columns)
+    {
+        Lanes.ReplaceAll(Array.Empty<BoardLaneViewModel>());
+        HasLanes = false;
+        Columns.ReplaceAll(columns);
+    }
+
+    /// <summary>
+    /// Shows <paramref name="lanes"/> (BRD-06); <see cref="Columns"/> keeps the first lane's columns so the column width
+    /// and the column names stay as on a board without lanes.
+    /// </summary>
+    public void ShowLanes(IReadOnlyList<BoardLaneViewModel> lanes)
+    {
+        foreach (var lane in lanes)
+        foreach (var column in lane.Columns) column.Lane = lane;
+        Columns.ReplaceAll(Array.Empty<BoardColumnViewModel>());
+        Lanes.ReplaceAll(lanes);
+        HasLanes = true;
+    }
+
+    /// <summary>The number of columns side by side (a lane's when grouped).</summary>
+    public int ColumnCount => HasLanes ? Lanes.FirstOrDefault()?.Columns.Count ?? 0 : Columns.Count;
 }

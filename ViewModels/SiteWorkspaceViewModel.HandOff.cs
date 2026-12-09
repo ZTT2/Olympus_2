@@ -28,6 +28,10 @@ public sealed partial class SiteWorkspaceViewModel
     {
         if (request.Tab is { } tab) Show(request.SiteId, request.UnitId, tab, request.Row);
         else Show(request.SiteId, request.UnitId);
+        ShowBoardTask(request.BoardTaskId);
+        if (!request.StartWork) return;
+        if (request.UnitId is null) StartVisit();
+        else StartTest();
     }
 
     /// <summary>

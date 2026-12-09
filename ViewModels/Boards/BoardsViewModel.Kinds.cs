@@ -4,6 +4,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Boards;
+using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels.Boards;
 
@@ -39,6 +40,26 @@ public partial class BoardsViewModel
             AssignedUserId = CurrentUserId,
             AssignedUserName = CurrentUser.DisplayName,
         };
+    }
+
+    /// <summary>A card's Open in Site Workspace (Ctrl+O, BRD-04): its unit, else its site, with the "From Boards" band.</summary>
+    [RelayCommand]
+    private void OpenCardInWorkspace(BoardCardViewModel? card)
+    {
+        if (card?.Tag is not CalendarTask { WorkSiteId: { } siteId } task) return;
+        var request = task.UnitId is { } unitId ? SiteWorkspaceRequest.Unit(siteId, unitId) : SiteWorkspaceRequest.Site(siteId);
+        SiteWorkspaceNavigator.Open(request with { ReturnLabel = $"Boards · {task.Name}", BoardTaskId = task.Id });
+    }
+
+    /// <summary>A card's Start Survey (a visit: the hub's Start Visit on its site) or Start Test (a retest or test due: on its unit).</summary>
+    [RelayCommand]
+    private void StartCardWork(BoardCardViewModel? card)
+    {
+        if (card?.Tag is not CalendarTask { WorkSiteId: { } siteId } task || TaskCards.WorkText(task) is null) return;
+        var request = task.Kind == TaskKind.Visit ? SiteWorkspaceRequest.Site(siteId)
+            : task.UnitId is { } unitId ? SiteWorkspaceRequest.Unit(siteId, unitId) : null;
+        if (request is null) return;
+        SiteWorkspaceNavigator.Open(request with { ReturnLabel = $"Boards · {task.Name}", BoardTaskId = task.Id, StartWork = true });
     }
 
     /// <summary>Reads the visits' units and progress into <paramref name="tasks"/> (off the UI thread, in the board's read).</summary>

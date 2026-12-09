@@ -78,9 +78,18 @@ public partial class BoardView : UserControl
 
     private void Watch(BoardViewModel? board)
     {
-        if (_watched is not null) _watched.Columns.CollectionChanged -= OnColumnsChanged;
+        if (_watched is not null)
+        {
+            _watched.Columns.CollectionChanged -= OnColumnsChanged;
+            _watched.Lanes.CollectionChanged -= OnColumnsChanged;
+        }
+
         _watched = board;
-        if (_watched is not null) _watched.Columns.CollectionChanged += OnColumnsChanged;
+        if (_watched is not null)
+        {
+            _watched.Columns.CollectionChanged += OnColumnsChanged;
+            _watched.Lanes.CollectionChanged += OnColumnsChanged;
+        }
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
@@ -96,7 +105,7 @@ public partial class BoardView : UserControl
 
     private void UpdateColumnWidth()
     {
-        var count = Board?.Columns.Count ?? 0;
+        var count = Board?.ColumnCount ?? 0;
         if (count == 0 || Bounds.Width <= 0) return;
         var gap = Token("SpaceMd", 12);
         var shared = Math.Floor((Bounds.Width - gap * (count - 1)) / count);
@@ -127,6 +136,11 @@ public partial class BoardView : UserControl
         if (e.Key is Key.Enter or Key.Space && e.KeyModifiers == KeyModifiers.None)
         {
             if (card.OpenCommand?.CanExecute(card) == true) card.OpenCommand.Execute(card);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.O && e.KeyModifiers == KeyModifiers.Control && card.WorkspaceCommand is { } workspace)
+        {
+            if (workspace.CanExecute(card)) workspace.Execute(card);
             e.Handled = true;
         }
         else if (e.Key is Key.Left or Key.Right && e.KeyModifiers == KeyModifiers.Control && Board is { } board)
@@ -181,7 +195,7 @@ public partial class BoardView : UserControl
     {
         if (Board is not { } board || BoardCardDrag.TryGet(e.DataTransfer) is not { } card) return;
         var column = ColumnOf(e.Source);
-        foreach (var other in board.Columns) other.IsDropTarget = ReferenceEquals(other, column) && board.CanDrop(card, column);
+        foreach (var other in board.AllColumns) other.IsDropTarget = ReferenceEquals(other, column) && board.CanDrop(card, column);
         e.DragEffects = board.CanDrop(card, column) ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
     }
@@ -210,15 +224,15 @@ public partial class BoardView : UserControl
     }
 
     /// <summary>
-    /// Where a drop at <paramref name="point"/> lands among the column's other cards (the dragged card not counted):
-    /// the position of the first card whose middle is below the point, or -1 (the end) when no card is.
+    /// Where a drop at <paramref name="point"/> lands among the column's other shown cards (the dragged card and the cards a
+    /// filter hides not counted): the position of the first card whose middle is below the point, or -1 (the end) when no card is.
     /// </summary>
     private int InsertionIndex(Border columnBorder, BoardColumnViewModel column, BoardCardViewModel dragged, Point point)
     {
-        var others = column.Cards.Where(c => !ReferenceEquals(c, dragged)).ToList();
+        var others = column.Cards.Where(c => c.IsShown && !ReferenceEquals(c, dragged)).ToList();
         foreach (var item in columnBorder.GetVisualDescendants().OfType<ListBoxItem>())
         {
-            if (item.DataContext is not BoardCardViewModel over || ReferenceEquals(over, dragged)) continue;
+            if (item.DataContext is not BoardCardViewModel { IsShown: true } over || ReferenceEquals(over, dragged)) continue;
             if (item.TranslatePoint(new Point(0, item.Bounds.Height / 2), this) is { } middle && middle.Y > point.Y)
                 return others.IndexOf(over);
         }

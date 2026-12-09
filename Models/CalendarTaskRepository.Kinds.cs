@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -47,6 +48,30 @@ public static partial class CalendarTaskRepository
             visit.VisitUnitIds = byTask[visit.Id].Select(r => r.Unit).ToList();
             visit.VisitUnitsTested = byTask[visit.Id].Count(r => r.Tested);
         }
+    }
+
+    /// <summary>
+    /// The open tasks with no date on open boards that <paramref name="viewer"/> may see (every one for an administrator, else their
+    /// own), oldest first: the Needs planning tray's Undated group (BRD-03).
+    /// </summary>
+    public static List<CalendarTask> GetUndatedTasks(User viewer) =>
+        QueryTasks("WHERE t.IsScheduled = 0 AND t.IsCompleted = 0 AND COALESCE(b.IsClosed, 0) = 0 AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId) ORDER BY t.ID",
+            ("$viewerId", ViewerFilter(viewer)));
+
+    /// <summary>
+    /// The Boards tab counts (BRD-01): open tasks on board <paramref name="boardId"/>, open tasks of <paramref name="userId"/> on open
+    /// boards, and the archived tasks.
+    /// </summary>
+    public static (int Board, int Mine, int Archived) CountForTabs(int? boardId, int userId, DateTime now)
+    {
+        using var connection = Db.Open();
+        int Count(string sql, params (string Name, object? Value)[] parameters) =>
+            (int)Db.Query(connection, sql, r => r.GetInt64(0), parameters).FirstOrDefault();
+        return (
+            boardId is null ? 0 : Count("SELECT COUNT(*) FROM CalendarTasks t WHERE t.BoardID = $b AND t.IsCompleted = 0", ("$b", boardId)),
+            Count("SELECT COUNT(*) FROM CalendarTasks t LEFT JOIN TaskBoards b ON b.ID = t.BoardID WHERE t.AssignedUserID = $u AND t.IsCompleted = 0 AND COALESCE(b.IsClosed, 0) = 0",
+                ("$u", userId)),
+            Count($"SELECT COUNT(*) FROM CalendarTasks t LEFT JOIN TaskBoards b ON b.ID = t.BoardID WHERE {ArchivedSql}", ("$now", Iso(now))));
     }
 
     /// <summary>One visit's units (empty for none).</summary>

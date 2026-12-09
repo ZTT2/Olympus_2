@@ -56,6 +56,7 @@ public partial class CalendarTask : ObservableObject
         FollowUpName = other.FollowUpName;
         FollowUpSeverity = other.FollowUpSeverity;
         Kind = other.Kind;
+        UnitSiteId = other.UnitSiteId;
         VisitUnitIds = other.VisitUnitIds is null ? null : new System.Collections.Generic.List<int>(other.VisitUnitIds);
         VisitUnitsTested = other.VisitUnitsTested;
     }
@@ -110,6 +111,12 @@ public partial class CalendarTask : ObservableObject
     /// <summary>"3 of 5 units tested" for a visit that lists units; null otherwise.</summary>
     public string? VisitProgressText => Kind == TaskKind.Visit && VisitUnitIds is { Count: > 0 } units
         ? TaskKinds.VisitProgressText(VisitUnitsTested, units.Count) : null;
+
+    /// <summary>The site of the linked unit (read with the task, never written).</summary>
+    public int? UnitSiteId { get; set; }
+
+    /// <summary>The site the task is about: its own site link, else its unit's site; null for neither.</summary>
+    public int? WorkSiteId => SiteId ?? UnitSiteId;
 
     /// <summary>The kind in words ("Visit", "Test due").</summary>
     public string KindText => TaskKinds.Text(Kind);
