@@ -7,7 +7,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Tests.ViewModels;
 
-/// <summary>The Dosimetry page's stat tiles, chart, View switch and detail pane (redesign C3, the detail-pane rule, the notification-levels decision).</summary>
+/// <summary>The Dosimetry page's filter chips, chart, view switch and detail pane (redesign C3, the detail-pane rule, the notification-levels decision).</summary>
 public class DosimetryBoardTests
 {
     private static int Save(int siteId, string mrn, string examType, string key, double mgy, DateTime? date = null) =>
@@ -32,51 +32,47 @@ public class DosimetryBoardTests
     }
 
     [AvaloniaFact]
-    public void The_tiles_count_the_sites_reports_against_the_practices_levels()
+    public void The_chips_count_the_reports_against_the_practices_levels()
     {
         using var db = TestDatabase.Create();
         Seed(db);
         var page = new DosimetryViewModel();
 
-        Assert.Equal(new[] { "4", "1", "1" }, page.Tiles.Take(3).Select(t => t.Value));
-        Assert.True(page.Tiles[1].IsWarning);
-        Assert.Equal("Fluoroscopy", page.Tiles[1].Hint);
-        Assert.StartsWith("All below 50", page.Tiles[2].Hint);
-        Assert.StartsWith("812", page.Tiles[3].Value);
-        Assert.Equal("mGy·cm · 1 CT report", page.Tiles[3].Hint);
+        Assert.Equal(1, page.Filters.Chip(DosimetryViewModel.ChipAbove)!.Count);
+        Assert.Equal(1, page.Filters.Chip(DosimetryViewModel.ChipFetal)!.Count);
+        Assert.Equal(4, page.Filters.Chip(DosimetryViewModel.ChipThisYear)!.Count);
+        Assert.Equal("Above level", DosimetryViewModel.LevelWord(page.Items.Single(i => i.Report.PatientMrn == "F-1").Level));
+        Assert.Equal("Below level", DosimetryViewModel.LevelWord(page.Items.Single(i => i.Report.PatientMrn == "F-2").Level));
+        Assert.Equal("No level set", DosimetryViewModel.LevelWord(page.Items.Single(i => i.Report.PatientMrn == "C-1").Level));
         Assert.Equal("Above 1 Gy", page.Items.Single(i => i.Report.PatientMrn == "F-1").Level!.ChipText);
         Assert.Equal("No level set", page.Items.Single(i => i.Report.PatientMrn == "C-1").Level!.ChipText);
         Assert.Equal("5 of 5", page.ShownText);
     }
 
     [AvaloniaFact]
-    public void A_tile_filters_the_list_dims_the_chart_and_a_second_click_shows_everything()
+    public void A_chip_filters_the_list_dims_the_chart_and_clear_filters_shows_everything()
     {
         using var db = TestDatabase.Create();
         Seed(db);
         var page = new DosimetryViewModel();
-        var above = page.Tiles.Single(t => t.Id == DosimetryViewModel.TileAbove);
+        page.IsLevelsView = true;
+        var above = page.Filters.Chip(DosimetryViewModel.ChipAbove)!;
 
-        page.ToggleTileCommand.Execute(above);
-        Assert.True(above.IsActive);
+        above.IsActive = true;
         Assert.Equal("F-1", GroupedRows.Items(page.Groups).Single().Report.PatientMrn);
         Assert.Equal("1 of 5", page.ShownText);
-        Assert.Equal("Above a level", page.ActiveTileLabel);
+        Assert.Equal("1 of 5 reports", page.Filters.ResultText);
         var fluoro = page.ChartSeries.Single(s => s.ExamType == DoseReport.Fluoroscopy);
         Assert.Equal(new[] { false, true }, fluoro.Points.OrderBy(p => p.Report.Report.PatientMrn).Select(p => p.IsDimmed));
         Assert.Contains("dimmed", page.ChartHint);
 
-        // A tile and a filter that leave nothing: "no match", and Clear Filters clears both.
-        page.FilterText = "C-1";
+        // A chip and a search that leave nothing: "no match", and Clear Filters clears both.
+        page.Filters.SearchText = "C-1";
         Assert.True(page.NoMatches);
         page.ClearFilterCommand.Execute(null);
-        Assert.False(page.HasActiveTile);
         Assert.False(above.IsActive);
+        Assert.False(page.Filters.HasActiveFilters);
         Assert.Equal("5 of 5", page.ShownText);
-
-        page.ToggleTileCommand.Execute(above);
-        page.ToggleTileCommand.Execute(above);
-        Assert.False(page.HasActiveTile);
     }
 
     [AvaloniaFact]
@@ -85,7 +81,11 @@ public class DosimetryBoardTests
         using var db = TestDatabase.Create();
         Seed(db);
         var page = new DosimetryViewModel();
+        Assert.Empty(page.ChartSeries);   // List is the default view: no chart is built (DOS-07)
+        Assert.False(page.ShowChart);
 
+        page.IsLevelsView = true;
+        Assert.True(page.ShowChart);
         Assert.Equal(DoseReport.ExamTypes, page.ChartSeries.Select(s => s.ExamType));
         var fluoro = page.ChartSeries.Single(s => s.ExamType == DoseReport.Fluoroscopy);
         Assert.Equal(new[] { 1.0, 3, 5 }, fluoro.Levels);
@@ -127,6 +127,7 @@ public class DosimetryBoardTests
         using var db = TestDatabase.Create();
         Seed(db);
         var page = new DosimetryViewModel();
+        page.IsLevelsView = true;
         Assert.False(page.HasSelected);   // no selection: no detail pane (the detail-pane rule)
 
         var point = page.ChartSeries.Single(s => s.ExamType == DoseReport.Fluoroscopy).Points.Single(p => p.Report.Report.PatientMrn == "F-1");
@@ -134,12 +135,13 @@ public class DosimetryBoardTests
         Assert.True(page.HasSelected);
         Assert.True(page.SelectedIsAbove);
         Assert.Equal("Above 1 Gy", page.SelectedLevelChip);
+        Assert.Equal("Above level", page.SelectedLevelWord);
         Assert.Equal(new[] { 1.0, 3, 5 }, page.SelectedGaugeLevels);
         Assert.NotNull(page.SelectedGaugeScale);
         Assert.Equal("F-1", page.Source.RowSelection!.SelectedItem!.Item!.Report.PatientMrn);
 
-        // A report the tile filter leaves out of the list can still be picked on the chart.
-        page.ToggleTileCommand.Execute(page.Tiles.Single(t => t.Id == DosimetryViewModel.TileCt));
+        // A report the chips leave out of the list can still be picked on the chart.
+        page.Filters.Chip(DosimetryViewModel.ChipExamType)!.Choose(DoseReport.Ct);
         var below = page.ChartSeries.Single(s => s.ExamType == DoseReport.Fluoroscopy).Points.Single(p => p.Report.Report.PatientMrn == "F-2");
         page.SelectReportCommand.Execute(below.Report);
         Assert.Equal("F-2", page.Selected?.Report.PatientMrn);
@@ -202,11 +204,11 @@ public class DosimetryBoardTests
         GroupedRows.Select(page.Source, page.Groups, r => r.Report.PatientMrn == "C-1");
         Assert.Equal("C-1", page.Selected?.Report.PatientMrn);
 
-        page.FilterText = "F-";
+        page.Filters.SearchText = "F-";
         Assert.False(page.HasSelected);   // picked in the list, now hidden by the filter
 
-        page.FilterText = string.Empty;
-        page.ToggleTileCommand.Execute(page.Tiles.Single(t => t.Id == DosimetryViewModel.TileCt));
+        page.Filters.SearchText = string.Empty;
+        page.Filters.Chip(DosimetryViewModel.ChipExamType)!.Choose(DoseReport.Ct);
         Assert.Equal("1 of 5", page.ShownText);
         page.ClearFilterCommand.Execute(null);   // the filter box is already empty
         Assert.Equal("5 of 5", page.ShownText);

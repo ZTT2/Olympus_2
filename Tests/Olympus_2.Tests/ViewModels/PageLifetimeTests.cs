@@ -200,9 +200,9 @@ public class PageLifetimeTests
 
         home.GoToDosimetryCommand.Execute(null);
         var page = Assert.IsType<DosimetryViewModel>(home.CurrentView);
-        var year = page.Tiles.Single(t => t.Id == DosimetryViewModel.TileThisYear);
-        page.ToggleTileCommand.Execute(year);
-        page.FilterText = "M-";
+        page.SelectedSite = page.Sites.Single(s => s.SiteID == siteId);
+        page.Filters.Chip(DosimetryViewModel.ChipThisYear)!.IsActive = true;
+        page.Filters.SearchText = "M-";
         page.Selected = page.Items.Single(i => i.Report.PatientMrn == "M-2");
         home.GoToDashboardCommand.Execute(null);
 
@@ -215,27 +215,28 @@ public class PageLifetimeTests
         Assert.Contains(page.Items, i => i.Report.PatientMrn == "M-3");
         Assert.Contains(page.Sites, s => s.Name == "Another Site");
         Assert.Equal(siteId, page.SelectedSite?.SiteID);
-        Assert.Equal(DosimetryViewModel.TileThisYear, page.ActiveTile);
-        Assert.Equal("M-", page.FilterText);
+        Assert.True(page.Filters.IsOn(DosimetryViewModel.ChipThisYear));
+        Assert.Equal("M-", page.Filters.SearchText);
         Assert.Equal("M-2", page.Selected?.Report.PatientMrn);
         Assert.Equal("3 of 3", page.ShownText);
     }
 
     [AvaloniaFact]
-    public void Dosimetry_returning_with_the_same_sites_keeps_the_site_list_and_its_tile() => SignedIn(() =>
+    public void Dosimetry_returning_with_the_same_sites_keeps_the_site_list_and_its_chips() => SignedIn(() =>
     {
         using var db = TestDatabase.Create();
         var (site, _) = db.AddSiteAndUnit("Dose Site", "SN-D1");
         Save(site.SiteID!.Value, "M-1");
         var page = new DosimetryViewModel();
         var listed = page.Sites[0];
-        page.ToggleTileCommand.Execute(page.Tiles.Single(t => t.Id == DosimetryViewModel.TileThisYear));
+        page.SelectedSite = listed;
+        page.Filters.Chip(DosimetryViewModel.ChipThisYear)!.IsActive = true;
 
         page.RefreshOnReturn();
 
         Assert.Same(listed, page.Sites[0]);
         Assert.Same(listed, page.SelectedSite);
-        Assert.Equal(DosimetryViewModel.TileThisYear, page.ActiveTile);
+        Assert.True(page.Filters.IsOn(DosimetryViewModel.ChipThisYear));
     });
 
     [AvaloniaFact]

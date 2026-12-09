@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:sys="using:System"
              mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="820"
              x:Class="Olympus_2.Views.DoseReportEditorView"
@@ -24,6 +25,20 @@
             <Grid ColumnDefinitions="5*,5*,4*" ColumnSpacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
                 <!-- Patient, exam and units -->
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
+                    <!-- Started in All sites (DOS-01): the site is asked first; choosing it lists its units under Units used -->
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanChooseSite}">
+                        <ComboBox x:Name="SiteBox" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Site *"
+                                  PlaceholderText="Choose the site the exam was performed at"
+                                  ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding Site}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:Sites">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="ErrorText" Text="{Binding SiteError}"
+                                   IsVisible="{Binding SiteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
                     <TextBlock Classes="GroupLabel" Text="PATIENT" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto"
                           RowSpacing="{DynamicResource SpaceLg}">

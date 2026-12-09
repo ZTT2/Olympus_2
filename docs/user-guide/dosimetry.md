@@ -1,6 +1,6 @@
 # Dosimetry
 
-Dosimetry holds patient dose reports for a site. Each report records the patient, the exam, the units used and a worksheet that calculates the dose as you type. The working is saved with the report and printed in the PDF.
+Dosimetry holds patient dose reports for every site, filed by site. Each report records the patient, the exam, the units used and a worksheet that calculates the dose as you type. The working is saved with the report and printed in the PDF.
 
 ## Who can see it
 
@@ -8,15 +8,19 @@ The page is in the sidebar group RADIATION SAFETY and is shown to Administrator 
 
 ## Find a report
 
-1. Open **Dosimetry** and choose a site in the **Choose a site** drop-down. Reports are filed by site. The information button beside the title explains this.
-2. The line in the header says how many reports are shown ("n shown").
-3. Type in **Filter by MRN, name or exam** to narrow the list. The list is grouped by exam type and exam date, with the columns **Patient**, **Result** and **Physicist**. If nothing matches, click **Clear Filter**. The reload button (F5) reloads the list.
-4. The page keeps your place: go to another page and come back, and the site, filter, tile and selected report are as you left them. The list is read again when you come back, so reports added elsewhere meanwhile are there. Beside the report count, a small note says how fresh the list is: **Updating…** while it is read again, then **Updated just now** (later **Updated 5 min ago**).
+1. Open **Dosimetry**. The header says **Dosimetry** with a short line under it, and the scope box beside the title shows **All sites**: the list holds every site's reports. Choose a site in the box to see only that site's reports; choose **All sites** to go back.
+2. The filter bar under the header narrows the list:
+   - Type in **Search MRN, patient, exam or site** (Ctrl+F). The list follows when you pause typing.
+   - Click a chip to show only those reports: **Above notification level**, **Fetal dose** and **This year** (each with its count), or choose one **Exam type**. **Clear all** turns them all off. The count at the end says how many reports are shown ("3 of 64 reports").
+   - The view switch on the right: **List** (the default), **Levels** (each report against the practice's notification levels), **Timeline** (each report on its exam date) and **Dose Monitoring**. The chart shows above the list only in Levels and Timeline; reports the filters leave out are dimmed on it. A thin line runs under the bar while the reports are read.
+3. The list is grouped by exam month, newest first, with the columns **Site**, **Patient**, **MRN**, **Exam type**, **Result** and **Level**. To keep patients private on a shared screen, the list shows only the patient's initials and the last four characters of the MRN; the panel on the right shows them in full. **Level** is a pill: **Above level**, **Below level** or **No level set** (point at it to see the level, for example "Above 1 Gy"). If nothing matches, click **Clear Filters**.
+4. The page keeps your place: go to another page and come back, and the scope, filters, view and selected report are as you left them. The list is read again when you come back, so reports added elsewhere meanwhile are there. Beside the list title, a small note says how fresh the list is: **Updating…** while it is read again, then **Updated just now** (later **Updated 5 min ago**). Reload is in the header's **⋯** menu (F5).
 5. Select a row to read it in the panel on the right. It shows the **Patient**, **MRN**, **Date of birth**, **Exam date**, **Result**, **Exam type**, **Method**, **Site**, **Units** and **Physicist**, then **RESULTS**, **VALUES USED**, **CALCULATION** and **NOTES**.
+6. Press Enter on a row, or choose **Open in Site Workspace** in the row's right-click menu or the panel's **⋯** menu, to open the report's site in the [Site Workspace](site-workspace.md) on its Dosimetry tab with the report selected. **Back to Dosimetry · All sites** there brings you back to the list as you left it.
 
 ## Add a report
 
-1. Choose the site and click **Add Report** (tooltip "New dose report (Ctrl+N)").
+1. Click **New Dose Report** in the header (Ctrl+N). If the page shows **All sites**, choose the **Site** first at the top of the editor; its units are then listed under Units used.
 2. Under PATIENT enter **MRN** (required), and optionally **Date of birth** (pick it from the calendar, or type it as yyyy-mm-dd) and **Name**.
 3. Under EXAM choose **Exam type**: Radiography, Fluoroscopy, CT or Fetal dose. Pick **Exam date** from the calendar (or type it as yyyy-mm-dd), choose the **Method** and check **Physicist** (filled with your name).
 4. Under UNITS USED tick the units at the site that were used.
@@ -37,9 +41,11 @@ Changing the exam type or method keeps any value that is still on the new worksh
 
 ## Edit, export or delete a report
 
-1. Select the report, then click **Edit** (tooltip "Edit the selected report (F2)") in the panel on the right. Double-clicking the row also opens it. Click **Save Report**.
-2. Click **Export PDF…** in the same panel and choose where to save it.
-3. To delete, click the trash button in the header (tooltip "Delete the selected report (Delete)") and confirm with **Delete**. This cannot be undone.
+The panel on the right has one row of actions at the top:
+
+1. **Export PDF…** saves the report as a PDF; choose where to save it.
+2. **Edit** (F2) opens the report in the editor. Click **Save Report**.
+3. **⋯** holds **Duplicate Report** (a new report with the same values and today's exam date), **Open in Site Workspace** and **Delete Report…**. Delete asks first; after **Delete** a message offers **Undo** for 10 seconds. The Delete key also deletes the selected report.
 
 The patient MRN and name are never written to the audit trail; only the exam facts are.
 
@@ -56,8 +62,9 @@ The patient MRN and name are never written to the audit trail; only the exam fac
 | Enter the {field}. | A required worksheet value is missing. | Fill in the field. |
 | The calculation isn't complete. | The worksheet cannot give a result yet. | Complete every field marked *. |
 | This site has no units recorded. | No units to tick. | Add units in the Equipment Manager. |
-| No dose reports for this site yet | The site has none. | Click **Add Report**. |
-| Choose a site to see its dose reports | No site is chosen. | Pick a site. |
+| No dose reports for this site yet / No dose reports yet | The site (or every site) has none. | Click **New Dose Report**. |
+| Choose the site the exam was performed at. | A new report started in All sites has no site yet. | Choose the **Site** at the top of the editor. |
+| No dose reports match these filters | The search or chips hide every report. | Click **Clear Filters**. |
 | Report added / Report saved / Report deleted | Done. | None. |
 | Report saved to {path} | PDF exported. | None. |
 | Could not export the report / load the reports / save the report: … | A file or database error. | Check the folder is writable, then try again. |

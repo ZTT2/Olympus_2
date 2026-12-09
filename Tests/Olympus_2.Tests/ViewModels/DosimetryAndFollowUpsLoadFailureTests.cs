@@ -164,21 +164,23 @@ public class DosimetryAndFollowUpsLoadFailureTests
         using var db = TestDatabase.Create();
         try
         {
-            var (site, _) = db.AddSiteAndUnit();
+            var (site, _) = db.AddSiteAndUnit("First Site", "SN-1");
+            var (other, _) = db.AddSiteAndUnit("Other Site", "SN-2");
             AddReport(site, "MRN-1");
             SignInPhysicist();
             var page = new DosimetryViewModel();
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == site.SiteID);
             Assert.Single(page.Items);
 
             db.RenameTable("DoseReports", "DoseReports_x");
             page.RefreshCommand.Execute(null);
             Assert.True(page.Loading.HasError);
 
-            page.SelectedSite = null;
-            Assert.Empty(page.Items);
-            Assert.False(page.Loading.HasError);     // nothing is selected, so there is nothing left to report
-
             db.RenameTable("DoseReports_x", "DoseReports");
+            page.SelectedSite = page.Sites.Single(s => s.SiteID == other.SiteID);
+            Assert.Empty(page.Items);
+            Assert.False(page.Loading.HasError);     // the other site read well, so there is nothing left to report
+
             page.Loading.RetryCommand.Execute(null);
             Assert.Empty(page.Items);                // and Retry does not bring back the reports of a site no longer chosen
         }

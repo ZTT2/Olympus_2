@@ -29,7 +29,7 @@ public partial class DoseReportEditorViewModel
     public string EditorTitle => _existing is null ? "New Dose Report" : "Edit Dose Report";
 
     /// <summary>Back with the path: the page and the site the report belongs to.</summary>
-    public string BackText => $"Dosimetry · {Site.Name}";
+    public string BackText => $"Dosimetry · {Site?.Name ?? DosimetryViewModel.AllSites}";
 
     /// <summary>The state pill: New until the report is first saved, then Saved.</summary>
     public string StateText => _existing is null ? "New" : "Saved";

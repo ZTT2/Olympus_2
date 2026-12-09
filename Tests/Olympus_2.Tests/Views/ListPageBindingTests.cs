@@ -164,7 +164,7 @@ public class ListPageBindingTests
     }
 
     [AvaloniaFact]
-    public void Dosimetry_follows_the_list_page_pattern_and_every_action_is_still_bound()
+    public void Dosimetry_has_the_page_header_an_action_bar_and_every_action_is_still_bound()
     {
         using var db = TestDatabase.Create();
         SignInPhysicist();
@@ -177,11 +177,15 @@ public class ListPageBindingTests
             var window = Host(view);
             try
             {
-                AssertListPagePattern(view, "Dose Reports");
+                // S1 page header: the title, the scope chip and one primary (New Dose Report); the list panel keeps its title.
+                var header = view.GetVisualDescendants().OfType<PageHeader>().Single();
+                Assert.Equal("Dosimetry", header.Title);
+                Assert.Same(page.NewCommand, header.PrimaryCommand);
+                Assert.Same(page.RefreshCommand, header.RefreshCommand);
+                Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Dose Reports" && t.Classes.Contains("PanelTitle"));
+                Assert.Single(view.GetVisualDescendants().OfType<FilterBar>());
                 AssertBound(BoundCommands(view),
-                    ("Add Report", page.NewCommand), ("Edit", page.EditCommand),
-                    ("Reload", page.RefreshCommand), ("Clear Filters", page.ClearFilterCommand), ("Export PDF…", page.ExportPdfCommand),
-                    ("Close", page.CloseDetailCommand), ("Clear tile", page.ClearTileCommand));
+                    ("Edit", page.EditCommand), ("Export PDF…", page.ExportPdfCommand), ("Close", page.CloseDetailCommand));
                 Assert.Contains(view.GetLogicalDescendants().OfType<Border>(), b => ReferenceEquals(ListShortcuts.GetDeleteCommand(b), page.DeleteCommand));
                 Assert.Contains(view.KeyBindings, k => ReferenceEquals(k.Command, page.NewCommand)); // Ctrl+N
                 Assert.Equal("1 of 1", page.ShownText);
@@ -193,11 +197,13 @@ public class ListPageBindingTests
                 var shown = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
                 Assert.Contains("Exam type", shown);   // the additional details beyond the sample's four values
                 Assert.Contains("Checked twice.", shown);
-                AssertFooterButton(view, "Edit");
-                AssertFooterButton(view, "Export PDF…");
-
-                // Delete Report… and Duplicate Report are in the detail pane's More menu; the Delete key still deletes.
-                var more = view.GetVisualDescendants().OfType<Button>().Single(b => b.Flyout is MenuFlyout && b.IsEffectivelyVisible);
+                // The action bar (DOS-05): Export PDF (primary) and Edit; Duplicate and Delete in its More menu; the Delete key still deletes.
+                var bar = view.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("Tools") && b.IsEffectivelyVisible);
+                var labels = bar.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+                Assert.Contains("Edit", labels);
+                Assert.Contains("Export PDF…", labels);
+                Assert.Contains(bar.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("Primary") && ReferenceEquals(b.Command, page.ExportPdfCommand));
+                var more = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ReportMoreButton");
                 more.Flyout!.ShowAt(more);
                 Dispatcher.UIThread.RunJobs();
                 var menu = ((MenuFlyout)more.Flyout!).Items.OfType<MenuItem>().Select(i => i.Command).ToList();
