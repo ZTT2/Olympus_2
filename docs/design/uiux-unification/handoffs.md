@@ -22,6 +22,22 @@ Stopped at a green commit (f8e1742b) to keep context. State per item is in items
 **For the Equipment Manager page (EQM, later):** once SWS-02 hosts the unit tabs in the hub, EQM can drop its own unit page tabs and Plan Visit (the hub's Start Visit replaces it), and its "Open in Site Workspace" should use `SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Unit(...))`.
 
 **Traps:** tests that write per-account settings need the AppSettings table made first (see `SiteWorkspaceHubTests.The_tree_folds_...`). `SiteWorkspaceNavigator.OpenHandler` is now `Action<SiteWorkspaceRequest>`. Row keys live in `SiteWorkspaceRequest` (`UnitKey`, `IssueKey`, ...): build hub rows with them so hand-offs find their row. The Follow-ups tab lists open follow-ups only, so a hand-off to a resolved one lands on the tab without a selection.
+## Hub round 3 (uix-r3-hub: SWS-04 rest, EQM-04, DCM-04, DOS-06, SWS-07 reads)
+
+**Done:** SWS-04 Choose units + SiteVisitView removed (1f50c92e), EQM-04 (623a84b2), DCM-04 (fe9205bd), DOS-06 (5597a6aa), SWS-07 site-level reports/shielding reads (e52f7f5e). Tests written, not run (Zack's instruction); build 0/0 with -warnaserror.
+
+**Decisions:**
+- Skipped units are not stored (no table, no sync change): unticked due units show Skipped "Not chosen for this visit" in the survey; the Visits tab still lists tested units only.
+- A supervised trainee (D306, no hub) keeps a minimal unit testing view on the Equipment Manager (register → unit → UnitTestingPanel, All Units back).
+- Moved from the EQM site view to the hub: Comparisons unit tab; ⋯ Site Summary, QR Labels, Export Test Results, Delete Site (`SiteWorkspaceViewModel.SiteTools.cs`); Add Report / Delete on a unit's Documents tab.
+- Dose editor is hosted in the record area (`HostInRecord(..., ownBack: true)`, editor `HostClose`/`HostBackText`), not a side sheet: it is a full-size editor frame.
+
+**Left:**
+- `EquipmentManagerViewModel` members only the Client Report Viewer binds now (band, units pane, contacts, exports, unit tabs) stay in the shared base; prune with proof of deadness.
+- SWS-07 `LazyTab<T>` for the list tabs; SWS-08 floor-plan ItemsRepeater (`Controls/RoomFloorPlan`, shared with QC: coordinate with the QC owner).
+- DCM: Save series opened from the hub does not pre-select the unit yet.
+- Hub Delete Site re-reads the record during the Undo window and may still show the site until Undo expires.
+
 ## Hub round 2 (uix-r2-hub: SWS-01..04, 07, 08, FUP-04 hub side)
 
 **Done:** SWS-01 (ee1c86d5), SWS-02 (80284aa6), SWS-03 and the in-hub survey of SWS-04 (b4ec7a61), SWS-07/08 (6afe715a). Tests were written but not run (lead's instruction); build is 0/0 with -warnaserror.
