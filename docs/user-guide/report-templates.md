@@ -58,7 +58,8 @@ The **Design** tab has three columns:
   sample data. The bar above it has the **Sample** select (which modality's sample test and which
   case: Typical, All pass, Nothing recorded or Long text), the view (**Pages**, **Spread** for every
   page side by side, or **Client and internal** for the two copies side by side), **Redline** (the
-  margins and each block's size in points), **Add page**, the page count and the zoom with **Fit
+  margins and each block's size in points), **Add page**, the page you are on ("Page 2 of 3", the
+  sheet at the top of the canvas as you scroll; the page count in **Spread**) and the zoom with **Fit
   Width**. Click a block on the page to
   select it: it is outlined, and its properties show at the right.
 - **Properties** (right): **Duplicate** and **Remove** for the selected block, then its
