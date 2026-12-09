@@ -130,7 +130,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | DOS-03 | 3 | Dosimetry | Edit the report in a wide side sheet | M | skipped | | Conflicts with S11/FND-08: the dose report editor is the EditorFrame worked example, sized to the page in three columns; a 640 px sheet would stack the worksheet and hide the Result. Needs a decision (handoffs.md) |
 | DOS-04 | 3 | Dosimetry | Debounce filtering and stop rebuilding the chart per key | S | done | e05337a0 | |
 | DOS-05 | 3 | Dosimetry | One action bar with a state-driven primary | S | done | 9d8c1d7b | Follow-up plan is its own field (DoseReports.FollowUpPlan, local only, SyncSchema 30) |
-| DOS-06 | 3 | Dosimetry | Dose reports worked on in the Site Workspace | M | todo | | Unblocked: hub sheet and HostInRecord exist (handoffs.md Hub round 2) |
+| DOS-06 | 3 | Dosimetry | Dose reports worked on in the Site Workspace | M | done | r3 | Dosimetry tab: New Dose Report (Ctrl+N), details with Follow-up plan, Edit…/Duplicate… (F2) open the page's editor hosted in the record area (HostInRecord ownBack, editor HostClose/HostBackText); Open in Dosimetry dropped |
 | DOS-07 | 3 | Dosimetry | View switch on the filter bar; chart only when shown | S | done | e05337a0 | |
 | DOS-08 | 3 | Dosimetry | Tiles become filter chips | S | done | e05337a0 | |
 | DOS-09 | 3 | Dosimetry | Level as a pill and patient details masked in lists | S | done | e05337a0 | |

@@ -22,6 +22,9 @@ public sealed partial class SiteWorkspaceViewModel
         nameof(QcContent), nameof(IsHostedUnitTab))]
     private object? _hostedEditor;
 
+    /// <summary>The hosted screen has its own Back (an editor frame, DOS-06): the crumb above it is hidden.</summary>
+    [ObservableProperty] private bool _hostedHasOwnBack;
+
     /// <summary>The crumb above the hosted screen ("Back to GE Revolution").</summary>
     [ObservableProperty] private string _hostedBackText = string.Empty;
 
@@ -38,10 +41,11 @@ public sealed partial class SiteWorkspaceViewModel
     /// "<paramref name="backText"/>" crumb; the crumb runs <paramref name="back"/>, which must end with <see cref="EndHosting"/>
     /// (directly or through the editor's own close). For DOS-06: the dose report editor in its EditorFrame.
     /// </summary>
-    public void HostInRecord(object editor, string backText, Action back)
+    public void HostInRecord(object editor, string backText, Action back, bool ownBack = false)
     {
         _hostedBack = back;
         HostedBackText = backText;
+        HostedHasOwnBack = ownBack;
         HostedEditor = editor;
     }
 

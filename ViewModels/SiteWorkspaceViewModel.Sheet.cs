@@ -247,6 +247,12 @@ public sealed partial class SiteWorkspaceViewModel
             return true;
         }
 
+        if (r.DoseReports.FirstOrDefault(d => DoseKey(d) == key) is { } dose && CanEditDose)
+        {
+            OpenDoseEditor(dose);
+            return true;
+        }
+
         if (r.Contacts.FirstOrDefault(c => "c" + c.Id == key) is { } contact)
         {
             OpenContact(r.Site, contact.Id);
@@ -281,6 +287,9 @@ public sealed partial class SiteWorkspaceViewModel
                 break;
             case WorkspaceTabKind.Documents:
                 OpenDocumentEditor(r.Site, null);
+                break;
+            case WorkspaceTabKind.DoseReports when CanEditDose:
+                OpenDoseEditor(null);
                 break;
             case WorkspaceTabKind.Reports when r.Unit is { } unit && ClientAccess.CanEdit(GlobalConfig.currentUser):
                 AddUnitReport(unit);

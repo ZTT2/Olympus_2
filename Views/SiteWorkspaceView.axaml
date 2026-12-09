@@ -740,7 +740,7 @@
 
                 <!-- The testing screen or the visit survey in the record area (SWS-03, SWS-04): a crumb back, then the screen -->
                 <Grid Grid.Row="2" Grid.RowSpan="2" RowDefinitions="Auto,*" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding IsHostingEditor}">
-                    <Button Grid.Row="0" Classes="Crumb" HorizontalAlignment="Left" Command="{Binding BackFromHostedCommand}"
+                    <Button Grid.Row="0" Classes="Crumb" HorizontalAlignment="Left" Command="{Binding BackFromHostedCommand}" IsVisible="{Binding !HostedHasOwnBack}"
                             ToolTip.Tip="Close this screen (it asks first about unsaved changes) and go back to the record">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="ArrowLeft" />

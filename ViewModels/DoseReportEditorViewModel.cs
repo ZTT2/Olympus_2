@@ -260,9 +260,17 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         ValidationMessage = Attempt(() => SavedId = DoseReports.Save(report), "Could not save the report.");
         if (ValidationMessage is not null) return;
 
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        if (HostClose is { } close) close(true);
+        else _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel()
+    {
+        if (HostClose is { } close) close(false);
+        else _dialog.Close(this);
+    }
+
+    /// <summary>Set when the editor is shown in the Site Workspace's record area (DOS-06) instead of a dialog: Save → true, Cancel → false.</summary>
+    public Action<bool>? HostClose { get; set; }
 }

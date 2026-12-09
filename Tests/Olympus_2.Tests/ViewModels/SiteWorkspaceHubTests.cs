@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Dosimetry;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
@@ -225,5 +226,39 @@ public class SiteWorkspaceHubTests
         Assert.Equal("sh2", SiteWorkspaceRequest.ShieldingDesign(3, 2).Row);
         Assert.Equal("s9", SiteWorkspaceRequest.Test(3, 7, 9).Row);
         Assert.Null(SiteWorkspaceRequest.Unit(3, 7).Tab);
+    }
+
+    [AvaloniaFact]
+    public void A_dose_report_is_edited_in_the_workspace_and_shows_its_follow_up_plan()
+    {
+        // DOS-06: New Dose Report on the tab, Edit… in the details, the editor hosted in the record area with its own Back.
+        using var db = TestDatabase.Create();
+        db.SkipAdminPasswordChange();
+        var (site, unit) = db.AddSiteAndUnit();
+        var id = DoseReports.Save(new DoseReport
+        {
+            SiteId = site.SiteID!.Value, PatientMrn = "MRN-1", PatientName = "Jane Patient", ExamDate = new DateTime(2026, 3, 2),
+            Physicist = "Pat", Method = "Tables", FollowUpPlan = "Call the patient in 6 months", UnitIds = { unit.id!.Value }
+        });
+        SignIn();
+        try
+        {
+            var page = new SiteWorkspaceViewModel();
+            page.Show(site.SiteID!.Value, null, WorkspaceTabKind.DoseReports, SiteWorkspaceRequest.DoseKey(id));
+            Assert.Equal("New Dose Report…", page.ListAction?.Label);
+            Assert.Contains(page.Detail!.Sections, s => s.Title == "Follow-up plan" && s.Lines.Contains("Call the patient in 6 months"));
+            Assert.DoesNotContain(page.Detail.Actions, a => a.Label == "Open in Dosimetry");
+
+            page.Detail.Actions.Single(a => a.Label == "Edit…").Command.Execute(null);
+            var editor = Assert.IsType<DoseReportEditorViewModel>(page.HostedEditor);
+            Assert.True(page.HostedHasOwnBack);
+            Assert.StartsWith("Back to ", editor.BackText);
+            editor.CancelCommand.Execute(null);
+            Assert.Null(page.HostedEditor);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
     }
 }

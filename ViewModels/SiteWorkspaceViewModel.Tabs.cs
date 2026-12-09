@@ -329,8 +329,9 @@ public sealed partial class SiteWorkspaceViewModel
                     new[] { new WorkspaceColumn("Result"), new WorkspaceColumn("Exam type", 150), new WorkspaceColumn("Exam date", 120) },
                     r.DoseReports.Select(d => new WorkspaceRow(DoseKey(d), DoseResult(d), $"{d.PatientName ?? "Patient"} · {d.PatientMrn}",
                         new[] { new WorkspaceCell(d.ExamType), new WorkspaceCell(d.ExamDate.ToIsoDay()) })),
-                    key => DoseDetail(r, key), "No dose reports for this site", "Reports filed for this site on the Dosimetry page appear here.",
-                    "Dose reports are filed by site. The Dosimetry page lists every site.");
+                    key => DoseDetail(r, key), "No dose reports for this site", "Add one with New Dose Report, here or on the Dosimetry page.",
+                    "Dose reports are filed by site. The Dosimetry page lists every site.",
+                    CanEditDose ? WorkspaceAction.Of("New Dose Report…", () => OpenDoseEditor(null), primary: true) : null);
                 break;
 
             case WorkspaceTabKind.Shielding:

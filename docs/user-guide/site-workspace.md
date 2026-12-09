@@ -104,6 +104,9 @@ counts its rows; the Follow-ups count is red while follow-ups are open.
   the last 2 years; a unit shows all of its tests.
 - **Follow-ups** lists the open follow-ups only. Resolved ones stay on the [Follow-ups](follow-ups.md) page.
 - **Shielding**, **Dosimetry** (the site's dose reports) and **Contacts** list the site's records.
+- On **Dosimetry**, **New Dose Report…** (Ctrl+N) starts a report for the site with its units listed; a report's details show its
+  values, results, notes and **Follow-up plan**, with **Edit…** (F2) and **Duplicate…**. The editor opens in place of the
+  tabs; its **Back to …** returns to the site (it asks first about unsaved changes) and **Save Report** selects the report.
 - **Documents** on a site lists the documents of the whole site (certificates, summaries, shielding reports and letters,
   see below) and then the reports attached to its units; the **Unit** column says which. On a unit, **Documents** lists
   the reports attached to it (attach them with **Add Report** on the unit's Documents tab).
@@ -111,7 +114,7 @@ counts its rows; the Follow-ups count is red while follow-ups are open.
 
 Select a row (or press **Enter**) to open its details beside the list. The list gets narrower, so every column stays
 in view. The details end with buttons such as **Open Unit Record**, **Open Test**, **Open Follow-up**, **Edit
-Contact…**, **Open in Dosimetry**, **Open in Shielding** or **Open Report**. Click the X (or press **Esc**) to close the
+Contact…**, **Open in Shielding** or **Open Report**. Click the X (or press **Esc**) to close the
 details. **Open Test** opens the test inside the workspace, like **Start Test**.
 
 ## Edit in place

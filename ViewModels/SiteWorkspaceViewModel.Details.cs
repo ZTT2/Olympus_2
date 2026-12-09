@@ -169,6 +169,11 @@ public sealed partial class SiteWorkspaceViewModel
         if (inputs.Count > 0) sections.Add(new WorkspaceSection("Values used", inputs));
         if (results.Count > 0) sections.Add(new WorkspaceSection("Results", results));
         sections.Add(new WorkspaceSection("Notes", new[] { string.IsNullOrWhiteSpace(d.Notes) ? "No notes." : d.Notes! }));
+        sections.Add(new WorkspaceSection("Follow-up plan", new[] { string.IsNullOrWhiteSpace(d.FollowUpPlan) ? "No follow-up plan." : d.FollowUpPlan! }));
+        // DOS-06: the report is edited here (the Dosimetry page's editor, hosted in the record area).
+        var actions = CanEditDose
+            ? new[] { WorkspaceAction.Of("Edit…", () => OpenDoseEditor(d), primary: true), WorkspaceAction.Of("Duplicate…", () => OpenDoseEditor(d, copy: true)) }
+            : Array.Empty<WorkspaceAction>();
         return new WorkspaceDetail($"{d.PatientName ?? "Patient"} · {d.ExamType}", $"{d.ExamDate.ToIsoDay()} · {d.PatientMrn}",
             new[] { WorkspaceBadge.Of(StatusBadgeCell.Neutral, d.ExamType) },
             new[]
@@ -180,7 +185,7 @@ public sealed partial class SiteWorkspaceViewModel
                 new WorkspaceFact("Physicist", d.Physicist)
             },
             sections,
-            new[] { WorkspaceAction.Of("Open in Dosimetry", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.Dosimetry, r.Site.SiteID)), primary: true) });
+            actions);
     }
 
     private WorkspaceDetail? DesignDetail(WorkspaceRecordData r, string key)
