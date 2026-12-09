@@ -57,6 +57,7 @@ public static class InstrumentManager
         InstrumentKits.CreateTables();
         InstrumentBookings.CreateTables();
         CheckSourceConstancy.CreateTables();
+        InstrumentCalibrations.CreateTables();
     }
 
     private const string Columns =
@@ -81,6 +82,10 @@ public static class InstrumentManager
     public static TestInstrument? GetInstrument(int id) =>
         Db.Query($"SELECT {Columns} FROM TestInstruments WHERE ID = $id", Read, ("$id", id)).FirstOrDefault();
 
+    /// <summary>The instrument, read inside a write (Record Calibration).</summary>
+    internal static TestInstrument? GetInstrument(SqliteTransaction transaction, int id) =>
+        Db.Query(transaction, $"SELECT {Columns} FROM TestInstruments WHERE ID = $id", Read, ("$id", id)).FirstOrDefault();
+
     /// <summary>Check sources in use (not retired), in name order.</summary>
     public static List<TestInstrument> GetCheckSources() =>
         Db.Query($"SELECT {Columns} FROM TestInstruments WHERE Retired = 0 AND Category = $cat ORDER BY Name COLLATE NOCASE, SerialNumber",
@@ -103,12 +108,21 @@ public static class InstrumentManager
     public static void Save(TestInstrument instrument)
     {
         ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        Save(transaction, instrument);
+        transaction.Commit();
+    }
+
+    /// <summary>Adds or updates an instrument inside a write (Record Calibration changes the instrument with its history row).</summary>
+    internal static void Save(SqliteTransaction transaction, TestInstrument instrument)
+    {
         if (string.IsNullOrWhiteSpace(instrument.Name)) throw new ArgumentException("Give the instrument a name.");
         if (instrument.CalibrationDate is { } done && instrument.CalibrationDue is { } due && due.Date < done.Date)
             throw new ArgumentException("The calibration due date is before the calibration date.");
         if (FieldProblem(instrument) is { } problem) throw new ArgumentException(problem);
 
-        var before = instrument.Id is { } existingId ? GetInstrument(existingId) : null;
+        var before = instrument.Id is { } existingId ? GetInstrument(transaction, existingId) : null;
         var now = DateTime.UtcNow;
         instrument.CreatedDate ??= now;
         instrument.ModifiedDate = now;
@@ -124,8 +138,6 @@ public static class InstrumentManager
             ("$atime", ReferenceTimes.Text(instrument.ActivityReferenceTime))
         ];
 
-        using var connection = Db.Open();
-        using var transaction = Db.BeginWrite(connection);
         if (instrument.Id is null)
         {
             instrument.Id = (int)Db.Insert(transaction, """
@@ -173,8 +185,6 @@ public static class InstrumentManager
                     ("ReadingUnit", before.ReadingUnit, instrument.ReadingUnit.NullIfBlank()),
                 });
         }
-
-        transaction.Commit();
     }
 
     /// <summary>The audit trail's name for a test instrument.</summary>
@@ -214,11 +224,13 @@ public static class InstrumentManager
         InstrumentKits.ForgetInstrument(transaction, instrumentId);
         InstrumentBookings.ForgetInstrument(transaction, instrumentId);
         CheckSourceConstancy.ForgetInstrument(transaction, instrumentId);
+        var certificates = InstrumentCalibrations.ForgetInstrument(transaction, instrumentId);
         Db.Execute(transaction, "DELETE FROM TestInstruments WHERE ID = $id", ("$id", instrumentId));
         if (existing is not null)
             AuditTrail.Record(transaction, Entity, instrumentId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "Instrument",
                 $"{existing.Name}{(string.IsNullOrWhiteSpace(existing.SerialNumber) ? "" : ", S/N " + existing.SerialNumber)}", null);
         transaction.Commit();
+        foreach (var file in certificates) InstrumentCalibrations.TryDelete(file);
     }
 
     /// <summary>Active instruments whose calibration is expired, due soon or not recorded, most urgent first.</summary>

@@ -108,6 +108,7 @@ public class CheckSourceConstancyTests
         var page = new TestEquipmentViewModel();
         page.Selected = page.Items.Single(i => i.Id == source.Id);
         Assert.True(page.SelectedIsCheckSource);
+        page.DetailTabIndex = TestEquipmentViewModel.ConstancyTab;   // the Constancy tab is read when it is opened
         var point = Assert.Single(page.ConstancyPoints);
         Assert.Equal(ConstancyState.Warning, point.State);
         Assert.Equal(5, page.ConstancySeries.Length);   // the readings and four limit lines

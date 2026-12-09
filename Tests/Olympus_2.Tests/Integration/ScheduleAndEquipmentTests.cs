@@ -442,8 +442,8 @@ public class TestEquipmentTests
             Assert.Same(page.Items[0], page.Selected);
 
             page.ToggleRetiredCommand.Execute(null);
-            Assert.Empty(page.Items);
-            page.ShowRetired = true;
+            Assert.Empty(page.Groups);   // retired instruments are read, and hidden until the Retired chip is on
+            page.Filters.Chip(TestEquipmentViewModel.RetiredKey)!.IsActive = true;
             Assert.True(Assert.Single(page.Items).IsRetired);
             Assert.True(Assert.Single(page.Groups).Children.Single().Item!.IsRetired);
         }

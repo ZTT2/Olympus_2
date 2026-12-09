@@ -129,12 +129,13 @@ public class RecordLinkTests
         using var db = TestDatabase.Create();
         AddInstrument("Piranha 657");
         var old = AddInstrument("Old chamber", retired: true);
-        var page = new TestEquipmentViewModel { FilterText = "Piranha" };
+        var page = new TestEquipmentViewModel();
+        page.Filters.SearchText = "Piranha";
 
         page.Reveal(old.Id!.Value);
-        Assert.True(page.ShowRetired);
-        Assert.Equal(string.Empty, page.FilterText);
+        Assert.True(page.Filters.IsOn(TestEquipmentViewModel.RetiredKey));   // the Retired chip shows the retired instrument
+        Assert.Equal(string.Empty, page.Filters.SearchText);
         Assert.Equal(old.Id, page.Selected?.Id);
-        Assert.Equal(2, page.ListedInstruments.Count);
+        Assert.Equal("Old chamber", Assert.Single(page.ListedInstruments).Name);
     }
 }

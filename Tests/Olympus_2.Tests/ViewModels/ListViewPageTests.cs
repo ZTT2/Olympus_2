@@ -84,9 +84,10 @@ public class ListViewPageTests : IDisposable
         TestUsers.SignInAsAdmin(db);
         RoundTrip(() => new TestEquipmentViewModel(), page =>
         {
-            page.FilterText = "dosimeter";
-            page.ShowRetired = true;
-        }, new ListViewState().With("ShowRetired", "sometimes"));
+            page.Filters.SearchText = "dosimeter";
+            page.Filters.Chip(TestEquipmentViewModel.RetiredKey)!.IsActive = true;
+            page.Filters.ViewMode = TestEquipmentViewModel.KitsMode;
+        }, new ListViewState().With("Retired", "sometimes"));
     }
 
     [AvaloniaFact]

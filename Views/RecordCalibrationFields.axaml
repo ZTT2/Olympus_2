@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.RecordCalibrationFields"
+             x:DataType="viewmodel:RecordCalibrationViewModel">
+    <!-- Record Calibration (TEQ-04, TEQ-09): the body of Test Equipment's calibration side sheet. Only the calibration's own
+         fields; the status the instrument will have once saved shows above them. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Once saved" />
+            <controls:StatusPill Tone="{Binding ResultTone}" Text="{Binding ResultText}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <controls:DateField Grid.Column="0" Label="Calibrated *" SelectedDate="{Binding CalibrationDate}" />
+            <controls:DateField Grid.Column="1" Label="Calibration Due" PlaceholderText="yyyy-mm-dd (one year on)"
+                                SelectedDate="{Binding CalibrationDue}" />
+        </Grid>
+        <TextBox shadUi:ControlAssist.Label="Laboratory" PlaceholderText="Calibration laboratory" Text="{Binding CalibratedBy}" />
+        <TextBox shadUi:ControlAssist.Label="Certificate Number" PlaceholderText="Certificate or report number" Text="{Binding CertificateNumber}" />
+        <StackPanel Spacing="{DynamicResource SpaceXs}">
+            <TextBlock Classes="FieldLabel" Text="Certificate File" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Text="{Binding CertificateFileName}" ToolTip.Tip="{Binding CertificateFile}" />
+                <Button Grid.Column="1" Classes="Secondary" Command="{Binding BrowseFileCommand}" CommandParameter="{Binding $self}"
+                        ToolTip.Tip="Attach the certificate (PDF or a picture); it is kept with this calibration">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Paperclip" />
+                        <TextBlock Text="Choose File…" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="Ghost IconButton" IsVisible="{Binding HasCertificateFile}" ToolTip.Tip="Remove the file"
+                        Command="{Binding ClearFileCommand}">
+                    <LucideIcon Kind="X" />
+                </Button>
+            </Grid>
+        </StackPanel>
+        <TextBox shadUi:ControlAssist.Label="Notes" PlaceholderText="Correction factors, findings, anything worth knowing"
+                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Notes}" />
+        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                   Text="Past calibrations are kept on the Calibration tab. A calibration older than the instrument's latest goes into the history only." />
+    </StackPanel>
+</UserControl>

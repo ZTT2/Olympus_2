@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.KitEditorFields"
+             x:DataType="vm:KitEditorViewModel">
+    <!-- An equipment kit (TEQ-10): the body of Test Equipment's kit side sheet -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+        <TextBox shadUi:ControlAssist.Label="Name *" PlaceholderText="e.g. CT kit" MaxLength="80" Text="{Binding EditName}" />
+        <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Modality"
+                  ItemsSource="{Binding ModalityOptions}" SelectedItem="{Binding EditModality}" />
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="Instruments *" />
+            <ItemsControl ItemsSource="{Binding Choices}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:KitInstrumentChoice">
+                        <CheckBox IsChecked="{Binding IsSelected}">
+                            <StackPanel Classes="StackXs">
+                                <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                            </StackPanel>
+                        </CheckBox>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap"
+                 MinHeight="{DynamicResource NotesMinHeight}" PlaceholderText="Where the kit is kept, what else to pack"
+                 Text="{Binding EditNotes}" />
+    </StackPanel>
+</UserControl>

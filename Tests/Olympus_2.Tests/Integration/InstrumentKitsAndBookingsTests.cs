@@ -5,6 +5,7 @@ using Olympus_2.Models.Shielding;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.ViewModels;
+using Olympus_2.Tests.TestSupport;
 using ShadUI;
 
 namespace Olympus_2.Tests.Integration;
@@ -167,32 +168,69 @@ public class InstrumentKitsAndBookingsTests
     }
 
     [AvaloniaFact]
-    public void The_kits_dialog_adds_and_deletes_a_kit()
+    public void The_kits_view_adds_a_kit_in_the_side_sheet_and_shows_its_readiness_and_holder()
     {
         using var db = TestDatabase.Create();
-        var piranha = Save("Piranha 657", Visit.AddYears(1));
-        Save("Retired pencil", Visit.AddYears(1), retired: true);
+        TestUsers.SignInAsAdmin(db);
+        try
+        {
+            var piranha = Save("Piranha 657", DateTime.Today.AddYears(1));
+            Save("Retired pencil", DateTime.Today.AddYears(1), retired: true);
+            var page = new TestEquipmentViewModel();
+            page.Filters.ViewMode = TestEquipmentViewModel.KitsMode;
+            Assert.True(page.IsKitsView);
+            Assert.True(page.HasNoKits);
+            Assert.Equal("Add Kit", page.HeaderPrimaryText);
 
-        var dialog = new InstrumentKitsViewModel(new DialogManager());
-        Assert.True(dialog.HasNoKits);
-        Assert.Equal(new[] { "Piranha 657" }, dialog.Choices.Select(c => c.Name));
+            page.HeaderPrimaryCommand.Execute(null);
+            var editor = Assert.IsType<KitEditorViewModel>(page.KitSheet.Editor);
+            Assert.True(page.IsSheetOpen);
+            Assert.Equal(new[] { "Piranha 657" }, editor.Choices.Select(c => c.Name));   // retired instruments are not offered
+            editor.EditName = "CT kit";
+            editor.EditModality = Modalities.CT;
+            editor.SaveCommand.Execute(null);
+            Assert.Equal("Tick at least one instrument for the kit.", editor.ValidationMessage);
+            Assert.True(page.KitSheet.IsOpen);
 
-        dialog.EditName = "CT kit";
-        dialog.EditModality = Modalities.CT;
-        dialog.SaveCommand.Execute(null);
-        Assert.Equal("Tick at least one instrument for the kit.", dialog.ValidationMessage);
+            editor.Choices.Single().IsSelected = true;
+            editor.SaveCommand.Execute(null);
+            Assert.False(page.KitSheet.IsOpen);
+            var row = Assert.Single(page.KitRows);
+            Assert.Equal("CT · 1 instrument", row.Detail);
+            Assert.Equal("Ready", row.Readiness);
+            Assert.Equal("—", row.HeldBy);
+            Assert.Equal(new[] { piranha.Id!.Value }, Assert.Single(InstrumentKits.GetAll()).InstrumentIds);
 
-        dialog.Choices.Single().IsSelected = true;
-        dialog.SaveCommand.Execute(null);
-        Assert.Null(dialog.ValidationMessage);
-        var row = Assert.Single(dialog.Rows);
-        Assert.Equal("CT · 1 instrument", row.Detail);
-        Assert.Equal(new[] { piranha.Id!.Value }, Assert.Single(InstrumentKits.GetAll()).InstrumentIds);
-        Assert.False(dialog.IsNew);
+            // A checked-out, expired instrument: the kit is not ready and names its holder.
+            InstrumentBookings.CheckOut(piranha.Id!.Value, DateTime.Today, 4, "Ann Lee");
+            piranha.CalibrationDue = DateTime.Today.AddDays(-1);
+            InstrumentManager.Save(piranha);
+            page.Refresh();
+            row = Assert.Single(page.KitRows);
+            Assert.Equal("Not ready", row.Readiness);
+            Assert.Equal("Ann Lee", row.HeldBy);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 
-        dialog.DeleteCommand.Execute(null);
-        Assert.Empty(InstrumentKits.GetAll());
-        Assert.True(dialog.IsNew);
+    [AvaloniaFact]
+    public void The_bookings_view_lists_the_next_two_weeks_across_instruments()
+    {
+        using var db = TestDatabase.Create();
+        var piranha = Save("Piranha 657", DateTime.Today.AddYears(1));
+        var farmer = Save("Farmer chamber", DateTime.Today.AddYears(1));
+        InstrumentBookings.Book(piranha.Id!.Value, DateTime.Today.AddDays(3), DateTime.Today.AddDays(4), 4, "Ann Lee", "Northside");
+        InstrumentBookings.Book(farmer.Id!.Value, DateTime.Today.AddDays(30), DateTime.Today.AddDays(31), 4, "Ann Lee", null);
+        InstrumentBookings.CheckOut(farmer.Id!.Value, DateTime.Today, 4, "Bo Chen");
+
+        var page = new TestEquipmentViewModel();
+        page.Filters.ViewMode = TestEquipmentViewModel.BookingsMode;
+
+        Assert.Equal(new[] { "Farmer chamber Checked out", "Piranha 657 Booked" },
+            page.BookingRows.Select(r => $"{r.InstrumentName} {r.KindText}"));
     }
 
     [AvaloniaFact]
