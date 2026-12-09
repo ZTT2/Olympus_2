@@ -39,7 +39,7 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
     private static DialogManager NewDialog()
     {
         var dialog = new DialogManager();
-        dialog.Register<ClientRequestView, ClientRequestViewModel>();
+        dialog.Register<ClientRequestDialogView, ClientRequestDialogViewModel>();
         return dialog;
     }
 
@@ -169,12 +169,10 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
     {
         if (row?.Latest is not { } record || !CanAsk || _data.Site?.SiteID is not { } siteId) return;
         var unit = Groups.FirstOrDefault(g => g.Rows.Contains(row))?.Unit;
-        var request = new ClientRequestViewModel(Dialog, siteId, SiteName, unit)
-        {
-            PreferredFrom = DateTime.Today,
-            Note = $"Daily QC: {row.Name} on {record.Performed.ToString("d MMM yyyy", CultureInfo.CurrentCulture)} read " +
-                   $"{DailyQcWords.Value(record, row.Check)} (allowed {row.RangeText}, QC record {record.Id})."
-        };
+        var request = new ClientRequestDialogViewModel(Dialog, siteId, SiteName, unit);
+        request.Request.PreferredFrom = DateTime.Today;
+        request.Request.Note = $"Daily QC: {row.Name} on {record.Performed.ToString("d MMM yyyy", CultureInfo.CurrentCulture)} read " +
+                   $"{DailyQcWords.Value(record, row.Check)} (allowed {row.RangeText}, QC record {record.Id}).";
         Dialog.CreateDialog(request)
             .WithSuccessCallback(_ => NotifyUser(Title, "Your request was sent to your medical physicist."))
             .Dismissible()
@@ -186,10 +184,8 @@ public sealed partial class DailyQcViewModel : PageViewModel, IKeptPage
     private void AskForChecks(DailyQcUnitGroup? group)
     {
         if (group is null || !CanAsk || _data.Site?.SiteID is not { } siteId) return;
-        var request = new ClientRequestViewModel(Dialog, siteId, SiteName, null)
-        {
-            Note = $"Please set up daily QC for {Units.MakeModelLabel(group.Unit)}."
-        };
+        var request = new ClientRequestDialogViewModel(Dialog, siteId, SiteName, null);
+        request.Request.Note = $"Please set up daily QC for {Units.MakeModelLabel(group.Unit)}.";
         Dialog.CreateDialog(request)
             .WithSuccessCallback(_ => NotifyUser(Title, "Your request was sent to your medical physicist."))
             .Dismissible()

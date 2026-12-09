@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.ClientRequestDialogView"
+             x:DataType="vm:ClientRequestDialogViewModel"
+             controls:DialogKeys.SaveCommand="{Binding Request.SendCommand}"
+             controls:DialogKeys.CancelCommand="{Binding Request.CancelCommand}">
+    <!-- Request a visit / Request a retest as a dialog (Client Dashboard, Daily QC): the side sheet's body in a card. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Request.SheetTitle}" CloseCommand="{Binding Request.CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <views:ClientRequestView DataContext="{Binding Request}" />
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding Request.ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding Request.CancelCommand}"
+                                   PrimaryText="Send request" PrimaryIcon="Send" PrimaryCommand="{Binding Request.SendCommand}"
+                                   ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

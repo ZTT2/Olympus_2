@@ -75,7 +75,7 @@ public sealed partial class ClientDashboardViewModel
     private static DialogManager NewDialog()
     {
         var dialog = new DialogManager();
-        dialog.Register<ClientRequestView, ClientRequestViewModel>();
+        dialog.Register<ClientRequestDialogView, ClientRequestDialogViewModel>();
         return dialog;
     }
 
@@ -136,7 +136,7 @@ public sealed partial class ClientDashboardViewModel
     {
         if (!CanRespond || siteId is not { } id) return;
         var name = _all.Sites.FirstOrDefault(s => s.SiteID == id)?.Name ?? string.Empty;
-        Dialog.CreateDialog(new ClientRequestViewModel(Dialog, id, name, unit))
+        Dialog.CreateDialog(new ClientRequestDialogViewModel(Dialog, id, name, unit))
             .WithSuccessCallback(_ =>
             {
                 NotifyUser("Requests", "Request sent. Your medical physicist will schedule it or tell you why not.");
