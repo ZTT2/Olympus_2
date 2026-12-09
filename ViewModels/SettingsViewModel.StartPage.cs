@@ -32,6 +32,7 @@ public partial class SettingsViewModel
     private void LoadStartPage()
     {
         if (GlobalConfig.currentUser is { UserId: { } id }) StartOn = StartStore.StartOn(id);
+        LoadPins();
     }
 
     /// <summary>The Start on segments: saved at once, with Undo.</summary>

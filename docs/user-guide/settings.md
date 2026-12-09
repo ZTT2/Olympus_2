@@ -89,6 +89,8 @@ If your account is using a default or temporary password, a warning across the t
 
 Open **Start page** and choose **Start on**: **Dashboard** (the default), **Boards** or **Site Workspace**. Olympus opens that page each time you sign in on this computer.
 
+Under it, **Pinned in the sidebar** lists the sites and units you pinned in the site switcher under **Site Workspace** in the sidebar, in the order the switcher shows them. Use the up and down arrows to change the order, or **Unpin** to take one off. Each change applies at once, with **Undo** for a few seconds; the switcher shows the new order on the next page you open. To pin a site or unit, use the pin in the site switcher.
+
 ## Choose what the bell tells you
 
 Open **Notifications**.

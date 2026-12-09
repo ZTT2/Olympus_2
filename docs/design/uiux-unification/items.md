@@ -159,7 +159,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | QC-02 | 3 | QC | A QC tab in the Site Workspace | L | done | 6bfdb987 | Hub QC tab (site and unit) hosts QualityControlViewModel.ForSite: band, overview, floor plan, details bar, Record and checklist set-up; hub edits: enum value, two tab entries, ShowTab case, a ContentControl (SiteWorkspaceViewModel.Qc.cs); no count on the tab yet |
 | QC-03 | 3 | QC | An Awaiting review queue across sites | M | done | 6bfdb987 | Awaiting review tab with tab count, tick + Mark Reviewed / Reject… (one note) via QualityControl.ReviewAll; no undo (needs an inverse review op); sidebar badge not added |
 | QC-04 | 3 | QC | Record a unit's due checks in one pass | M | done | 2f7ee3d5 | Record due checks (single-unit view) opens a side sheet of the unit's due and missed checks: Enter records one and moves on, Record all writes the rest in one go; live Pass/Fail/Logged pill per box |
-| QC-05 | 3 | QC | Out of limit can open a follow-up | M | done | HASH_QC05 | Zack approved the synced link: TestIssues.QcRecordID, SyncSchema 34, QC-record path in the TestIssues site rule (client rows unchanged; sync service needs redeploying). Log follow-up on a Fail history row; Follow-ups sheet shows "From QC: check value on date" linking to the unit's QC tab. Hub details not changed (other worker) |
+| QC-05 | 3 | QC | Out of limit can open a follow-up | M | done | 9efeaadf | Zack approved the synced link: TestIssues.QcRecordID, SyncSchema 34, QC-record path in the TestIssues site rule (client rows unchanged; sync service needs redeploying). Log follow-up on a Fail history row; Follow-ups sheet shows "From QC: check value on date" linking to the unit's QC tab. Hub details not changed (other worker) |
 | QC-06 | 3 | QC | Checks are added and edited in a side sheet | S | done | 07f2ddf6 | Add check and Edit check open a SideSheet (QcCheckEditorFields) beside the page; Retire check is in its menu; the dialog is gone |
 | QC-07 | 3 | QC | One tab style and one view switch | S | done | 1a8d0f79 | Overview Health/Week/Month is a Tabs TabControl; Floor plan/Model families one ViewSwitch; the mark key is a line of pills under the grid; past day shown as an Info chip with × |
 | QC-08 | 3 | QC | Record without re-reading the site | M | done | 24513e35 | Record and Mark Reviewed write off the UI thread and re-read only the unit (QualityControlViewModel.RefreshUnitAsync); rows kept, so focus stays |
@@ -192,7 +192,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SET-05 | 8 | Settings | Show the contrast of each look | S | done | 72b62952 |  |
 | SET-06 | 8 | Settings | Load each section only when it is shown | S | done | 72b62952 |  |
 | SET-07 | 8 | Settings | Password checks while you type | S | done | 72b62952 |  |
-| SET-08 | 8 | Settings | Choose where Olympus starts | S | done | 72b62952 | pins list left to SHL-01 (handoffs) |
+| SET-08 | 8 | Settings | Choose where Olympus starts | S | done | 72b62952, HASH_SET08 | Start on choice; pins list (Pinned in the sidebar: move up/down, unpin, with Undo) from ShellPlacesStore in round 3 |
 | SET-09 | 8 | Settings | Choose what the bell tells you | M | done | 72b62952 |  |
 | SET-10 | 8 | Settings | Name sections by what they hold, and give Settings a key | S | done | 72b62952 |  |
 | SHD-01 | 3 | Shielding | Cross-site lens of designs | M | done | 9706ec2b | Lens: all designs at all sites grouped by site, standard filter bar; site view kept behind Show Units and Designs |
