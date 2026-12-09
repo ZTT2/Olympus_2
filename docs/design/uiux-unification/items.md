@@ -14,7 +14,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | FND-05 | 1 | Shared | Feedback kit: Undo toast for any reversible action, page banner, skeleton, empty state (S7) | M | todo | | |
 | FND-06 | 1 | Shared | Keep pages alive between visits, load tabs on first open, virtualised list helpers (= SHL-02, P1-P3) | M | done | 4d68984b | Opt-in `IKeptPage` (Dosimetry is the proof), `LazyTab<T>`/`LazyTabs`, `VirtualItemsControl`; pages adopt in their own wave. Not built: the "Updated just now" note and sign-in skeleton (FND-05 / SHL wave 8). |
 | FND-07 | 1 | Shared | One key map (S10) and one verb per action in glossary.md (S12) | S | done | 0f7b3f4f | KeyMap + KeyMapTests (conflicts in the map and per view); verbs in glossary.md. Fixed Shielding Ctrl+N x2 (Start Verification is Ctrl+Shift+N) and the Test Suites Ctrl+P label; EQM Ctrl+N x4 waits for EQM-10 (listed in KeyMapTests.KnownPageClashes). |
-| FND-08 | 1 | Shared | Shared editor frame for large editors: back, title, state pill, save state, stage primary (S11) | M | done | | Controls/EditorFrame.cs; proof: dose report editor |
+| FND-08 | 1 | Shared | Shared editor frame for large editors: back, title, state pill, save state, stage primary (S11) | M | done | 02b1fe80 | Controls/EditorFrame.cs; proof: dose report editor |
 | ADM-01 | 8 | Administration | Tabs grouped by job, with a page header | S | todo | |  |
 | ADM-02 | 8 | Administration | Edit accounts in a side sheet | M | todo | |  |
 | ADM-03 | 8 | Administration | One toolbar and row actions like every list | S | todo | |  |
