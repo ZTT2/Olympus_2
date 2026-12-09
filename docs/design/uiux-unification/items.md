@@ -55,16 +55,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | CBT-08 | 6 | CBT | Kind and availability as pills with words | S | done | 9d81f062 | Neutral kind pill with icon and word (Text · Typst, File · PDF) + Warn Not on this computer yet on Page rows, Cards rows and addenda; durations/page counts not shown (not stored) |
 | CBT-09 | 6 | CBT | Done marks and progress for trainees | M | todo | | Left: needs a synced per-account table (SyncSchema 30) and a product call on New and video 90 %; see handoffs.md |
 | CBT-10 | 6 | CBT | Exercise items that open Sim Rad and Sim Med | M | todo | | Left: new Exercise kind pairs with SRD-10 and SMD-09 (other pages); see handoffs.md |
-| CDB-01 | 7 | Client Dashboard | "My site" page header with one primary action | S | todo | |  |
-| CDB-02 | 7 | Client Dashboard | "Waiting on you" list at the top | M | todo | |  |
-| CDB-03 | 7 | Client Dashboard | Tiles become S2 filter chips | S | todo | |  |
-| CDB-04 | 7 | Client Dashboard | One tab set instead of five stacked panels | M | todo | |  |
-| CDB-05 | 7 | Client Dashboard | Virtualise the lists and load charts when shown | M | todo | |  |
-| CDB-06 | 7 | Client Dashboard | Change site without reading the database again, with skeletons | S | todo | |  |
-| CDB-07 | 7 | Client Dashboard | Plain-language status pills that say what happens next | S | todo | |  |
-| CDB-08 | 7 | Client Dashboard | Answer a follow-up in a side sheet | M | todo | |  |
-| CDB-09 | 7 | Client Dashboard | Undo after Acknowledge and Withdraw | S | todo | |  |
-| CDB-10 | 7 | Client Dashboard | "Preview as" for staff | M | todo | |  |
+| CDB-01 | 7 | Client Dashboard | "My site" page header with one primary action | S | done | d5312f0f | PageHeader: Request a Visit (Ctrl+N), Request a Retest (selected unit), site chip or site name as Scope, UpdatedNote |
+| CDB-02 | 7 | Client Dashboard | "Waiting on you" list at the top | M | done | d5312f0f | Follow-ups to answer and sent reports to acknowledge. QC checks due today left to DQC-10 (Daily QC worker) |
+| CDB-03 | 7 | Client Dashboard | Tiles become S2 filter chips | S | done | d5312f0f | FilterBar: Overdue, Due in 30 days, Visit booked, Open follow-up chips with counts; search Ctrl+F |
+| CDB-04 | 7 | Client Dashboard | One tab set instead of five stacked panels | M | done | d5312f0f | Tabs Units, Visits, Follow-ups, Reports, Requests, At a glance with counts; Open buttons gone (Enter or double-click); Respond, Acknowledge, Withdraw always shown at row end |
+| CDB-05 | 7 | Client Dashboard | Virtualise the lists and load charts when shown | M | done | d5312f0f | Virtualising ListBoxes; units flat, site named per row when several sites (no group headers); charts via LazyTab and ClientDashboard.LoadCharts |
+| CDB-06 | 7 | Client Dashboard | Change site without reading the database again, with skeletons | S | done | d5312f0f | One read per load, ClientDashboardData.ForSite filters in memory; skeleton on first load only (LoadState), UpdatedNote on reload |
+| CDB-07 | 7 | Client Dashboard | Plain-language status pills that say what happens next | S | done | d5312f0f | StatusPill on every row; Visit booked pill; requests Waiting for your physicist (Info), Declined: see note (Warn) |
+| CDB-08 | 7 | Client Dashboard | Answer a follow-up in a side sheet | M | done | 22a52682 | SideSheet with the follow-up at the top (no recommendation: not part of the client read) |
+| CDB-09 | 7 | Client Dashboard | Undo after Acknowledge and Withdraw | S | blocked |  | Needs an inverse write that the sync allow-list (ClientWrites.Rules) refuses for clients, or a deferred write in shared PendingDeletes (edit denied to this worker); see handoffs.md |
+| CDB-10 | 7 | Client Dashboard | "Preview as" for staff | M | done | d5312f0f | Preview as drop-down of client accounts; buttons disabled, tooltip Preview only; no access change |
 | CRV-01 | 7 | Client Report Viewer | Same "my site" header as the Client Dashboard | S | todo | |  |
 | CRV-02 | 7 | Client Report Viewer | Open "my site" straight away | S | todo | |  |
 | CRV-03 | 7 | Client Report Viewer | Site-level S6 tabs replace the Units / Dose reports drop-down | S | todo | |  |

@@ -86,6 +86,7 @@ width, and click a header to sort by it.
 | CBT | [cbt.md](cbt.md) — the Medical and Physics training library: sections, text, videos, pictures, files and links | Administrator, Physicist, Trainee (read-only) |
 | Test Equipment | [test-equipment.md](test-equipment.md) — instruments, calibrations, check sources | Administrator, Physicist |
 | Resources | [resources.md](resources.md) — reference models and resources | Administrator, Physicist |
+| Client Dashboard | [client-dashboard.md](client-dashboard.md) - what is overdue, booked and waiting on your site | Everyone (clients: assigned sites only) |
 | Client Report Viewer | [client-report-viewer.md](client-report-viewer.md) — read-only view of sites and units | Everyone (clients: assigned sites only) |
 | Test Suites | [test-suites.md](test-suites.md) — suites, drafts, the test designer, walkthroughs, the test library, trial runs, releases (export and import as release bundles) and pinning users to a release | Administrator |
 | Report Templates | [report-templates.md](report-templates.md) — the report designer: building, previewing and publishing test report templates, page markers, exporting and importing template files | Administrator |

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,70 +9,49 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>What a Client Dashboard tile counts; a click on it filters Your units to the units it counts.</summary>
-public enum ClientTileKind { Overdue, DueSoon, Visits, FollowUps }
-
-/// <summary>One of the Client Dashboard's four tiles (looks like the Dashboard's attention tiles).</summary>
-public sealed partial class ClientTile(ClientTileKind kind, string label) : ObservableObject
-{
-    public ClientTileKind Kind { get; } = kind;
-    public string Label { get; } = label;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsUrgent), nameof(IsWarning), nameof(AccessibleName))]
-    private int _count;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))]
-    private string _hint = string.Empty;
-
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))]
-    private bool _isActive;
-
-    /// <summary>Overdue units: the count in the error colour.</summary>
-    public bool IsUrgent => Count > 0 && Kind == ClientTileKind.Overdue;
-
-    /// <summary>Due soon and follow-ups: the count in the warning colour. A planned visit is good news, so it stays plain.</summary>
-    public bool IsWarning => Count > 0 && Kind is ClientTileKind.DueSoon or ClientTileKind.FollowUps;
-
-    public string AccessibleName =>
-        $"{Label}: {Count}. {Hint}. " + (IsActive ? "Click to show every unit again." : "Click to show only these units.");
-}
-
-/// <summary>A site in the Client Dashboard's site picker; a null id is every site the account sees.</summary>
+/// <summary>A site in the Client Dashboard's site chip; a null id is every site the account sees.</summary>
 public sealed record SiteFilterChoice(int? Id, string Name)
 {
     public override string ToString() => Name;
-}
-
-/// <summary>A site's units in Your units: "Main Hospital (4)" over its rows.</summary>
-public sealed record ClientUnitGroup(string SiteName, IReadOnlyList<ClientUnitRow> Items)
-{
-    public string Header => $"{SiteName} ({Items.Count})";
 }
 
 /// <summary>Where a Client Dashboard row opens: a site and unit in the Client Report Viewer, on a unit tab (null: Details).</summary>
 public sealed record ClientDashboardDestination(int SiteId, int? UnitId, int? UnitTab);
 
 /// <summary>
-/// The Client Dashboard (the client-dashboard decision): the start page of client accounts. Their units with what is overdue
-/// and due, the planned visits, the follow-ups their sites were told about, the signed reports and a few charts, all limited
-/// to their assigned sites (<see cref="ClientAccess.VisibleSiteIds"/>). Read-only: every row opens the Client Report Viewer.
-/// Administrators and physicists see every site, to check what clients see.
+/// The Client Dashboard (the client-dashboard decision; UI/UX wave 7, CDB-01..10): the start page of client accounts. A
+/// "Waiting on you" list (follow-ups to answer, sent reports to acknowledge), then one tab set: Units (filter chips: overdue, due
+/// soon, visit booked, open follow-up), Visits, Follow-ups, Reports, Requests and At a glance (the charts, read when the tab
+/// opens). Everything is limited to the account's assigned sites (<see cref="ClientAccess.VisibleSiteIds"/>), read once per
+/// load; the site chip filters in memory. A row opens the Client Report Viewer (Enter or a double-click). Staff (administrators
+/// and physicists) see every site, or preview one client account's sites with the client's buttons disabled (CDB-10).
 /// </summary>
-public sealed partial class ClientDashboardViewModel : PageViewModel
+public sealed partial class ClientDashboardViewModel : PageViewModel, IKeptPage
 {
     /// <summary>The Test Results tab of the Client Report Viewer's unit tabs.</summary>
     public const int TestResultsTab = 1;
 
+    /// <summary>The page's tabs, in order.</summary>
+    public const int UnitsTab = 0, VisitsTab = 1, FollowUpsTab = 2, ReportsTab = 3, RequestsTab = 4, GlanceTab = 5;
+
+    /// <summary>The filter chips' keys over Units (CDB-03).</summary>
+    public const string OverdueChip = "Overdue", DueSoonChip = "DueSoon", VisitChip = "Visit", FollowUpChip = "FollowUp";
+
+    public const string Lead = "Your units, visits and reports from your medical physicist";
+
+    private readonly LazyTab<IReadOnlyList<DashboardChart>> _chartsTab;
+    private readonly LazyTabs _tabs;
+
     public ClientDashboardViewModel()
     {
-        Tiles = new[]
-        {
-            new ClientTile(ClientTileKind.Overdue, "Overdue"),
-            new ClientTile(ClientTileKind.DueSoon, $"Due in the next {Models.Testing.TestSchedule.DueSoonDays} days"),
-            new ClientTile(ClientTileKind.Visits, "Planned visits"),
-            new ClientTile(ClientTileKind.FollowUps, "Open follow-ups")
-        };
+        Filters.AddToggle(OverdueChip, "Overdue", FilterChip.Bad);
+        Filters.AddToggle(DueSoonChip, $"Due in {Models.Testing.TestSchedule.DueSoonDays} days", FilterChip.Warn);
+        Filters.AddToggle(VisitChip, "Visit booked");
+        Filters.AddToggle(FollowUpChip, "Open follow-up", FilterChip.Warn);
+        Filters.Changed += (_, _) => ShowUnits();
+        _chartsTab = new LazyTab<IReadOnlyList<DashboardChart>>(Loading, "the charts",
+            () => ClientDashboard.LoadCharts(VisibleSites(), SelectedSite?.Id, DateTime.Today), Charts.Load);
+        _tabs = new LazyTabs(null, null, null, null, null, _chartsTab);
         _ = new WeakThemeSubscription<ClientDashboardViewModel>(this, vm => vm.Charts.Redraw());
         Refresh();
     }
@@ -84,158 +62,191 @@ public sealed partial class ClientDashboardViewModel : PageViewModel
     /// <summary>True for client accounts (whose sites are limited); false for physicists and administrators.</summary>
     public static bool IsClient => GlobalConfig.currentUser is { CanUsePhysicistApplications: false };
 
+    /// <summary>Staff: the Preview as chip shows (CDB-10).</summary>
+    public bool IsStaff => !IsClient;
+
+    /// <summary>Everything read for the account (all its sites); the site chip shows a part of it.</summary>
+    private ClientDashboardData _all = ClientDashboardData.Empty;
+
+    /// <summary>What the page shows now: <see cref="_all"/> for the picked site.</summary>
     private ClientDashboardData _data = ClientDashboardData.Empty;
 
-    public IReadOnlyList<ClientTile> Tiles { get; }
+    public FilterBarState Filters { get; } = new();
 
     public ChartCarousel Charts { get; } = new();
+
+    /// <summary>At a glance: skeleton until the charts are read.</summary>
+    public LazyTab<IReadOnlyList<DashboardChart>> ChartsTab => _chartsTab;
+
+    [ObservableProperty] private int _selectedTabIndex;
+
+    partial void OnSelectedTabIndexChanged(int value) => _ = _tabs.OpenAsync(value);
+
+    // ------------------------------------------------------------------ scope: the site chip, Preview as
 
     public IReadOnlyList<SiteFilterChoice> SiteChoices { get; private set; } = Array.Empty<SiteFilterChoice>();
 
     [ObservableProperty] private SiteFilterChoice? _selectedSite;
 
-    /// <summary>True while a load puts the picker back on its site: that is no pick, so nothing is read again.</summary>
+    /// <summary>True while a load puts the chip back on its site: that is no pick.</summary>
     private bool _showing;
 
     partial void OnSelectedSiteChanged(SiteFilterChoice? oldValue, SiteFilterChoice? newValue)
     {
-        if (!_showing && newValue is not null && oldValue?.Id != newValue.Id) Refresh();
+        if (_showing || newValue is null || oldValue?.Id == newValue.Id) return;
+        ShowSite();
+        _chartsTab.Invalidate();
+        if (_tabs.OpenIndex == GlanceTab) _ = _tabs.OpenAsync(GlanceTab);
     }
 
-    /// <summary>The site picker shows only when there is more than one site to pick from.</summary>
+    /// <summary>The site chip is a menu only when there is more than one site to pick from.</summary>
     public bool CanPickSite => SiteChoices.Count > 2;
 
-    /// <summary>What this page shows (the Client Report Viewer's wording).</summary>
-    public string ScopeText => (IsClient, _data.Sites.Count) switch
+    /// <summary>Limited to one account's sites: a client, or staff previewing one.</summary>
+    private bool IsLimited => IsClient || PreviewAs?.User is not null;
+
+    /// <summary>The scope beside the title when there is no menu: the one site's name, or why there is none.</summary>
+    public string ScopeText => (_all.Sites.Count, IsLimited) switch
     {
-        (true, 0) => "No sites have been assigned to your account yet. Please contact your medical physicist.",
-        (true, 1) => "Showing the site assigned to your account.",
-        (true, var n) => $"Showing the {n} sites assigned to your account.",
-        _ => "You're seeing every site. Client accounts see only the sites assigned to them on the Admin page."
+        (0, true) => "No sites assigned",
+        (1, _) => _all.Sites[0].Name ?? string.Empty,
+        (_, false) => "All sites",
+        _ => string.Empty
     };
 
-    [ObservableProperty] private string _lastUpdated = string.Empty;
+    public bool ShowsScopeText => !CanPickSite && ScopeText.Length > 0;
 
-    // ------------------------------------------------------------------ your units
+    /// <summary>The one line under the header for an account with no sites, or null.</summary>
+    public string? Notice => _all.Sites.Count == 0 && IsLimited
+        ? "No sites have been assigned to this account yet. Please contact your medical physicist."
+        : null;
 
-    public IReadOnlyList<ClientUnitGroup> UnitGroups { get; private set; } = Array.Empty<ClientUnitGroup>();
-    public bool HasUnitRows => UnitGroups.Count > 0;
+    /// <summary>Several sites shown at once: each unit row names its site.</summary>
+    public bool ShowsSiteNames => SelectedSite?.Id is null && _all.Sites.Count > 1;
 
-    /// <summary>The tile the unit list is filtered to, or null.</summary>
-    public ClientTile? ActiveTile => Tiles.FirstOrDefault(t => t.IsActive);
-    public bool IsFiltered => ActiveTile is not null;
+    /// <summary>The sites of the account (or of the previewed account) this page reads.</summary>
+    private IReadOnlySet<int>? VisibleSites() => ClientAccess.VisibleSiteIds(PreviewAs?.User ?? GlobalConfig.currentUser);
 
-    /// <summary>"Your units", or the filtered tile's name.</summary>
-    public string UnitsTitle => ActiveTile is { } tile ? $"Your units: {tile.Label.ToLower(CultureInfo.CurrentCulture)}" : "Your units";
+    // ------------------------------------------------------------------ units
 
-    public string UnitsHint => $"{_data.Units.Count.Plural("unit")} · overdue first";
+    public IReadOnlyList<ClientUnitRow> UnitRows { get; private set; } = Array.Empty<ClientUnitRow>();
+    public bool HasUnitRows => UnitRows.Count > 0;
 
-    public string UnitsEmptyTitle => IsFiltered ? "No units in this group" : "No units yet";
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RequestRetestCommand))]
+    private ClientUnitRow? _selectedUnitRow;
+
+    public int UnitCount => _data.Units.Count;
+
+    public bool IsFiltered => Filters.HasActiveFilters;
+
+    public string UnitsEmptyTitle => IsFiltered ? "No units match the filters" : "No units yet";
 
     public string UnitsEmptyHint => IsFiltered
-        ? "Clear the filter to see every unit."
-        : _data.Sites.Count == 0 ? ScopeText : "Your medical physicist adds your units in Olympus.";
+        ? "Clear the filters to see every unit."
+        : Notice ?? "Your medical physicist adds your units in Olympus.";
 
-    [RelayCommand]
-    private void ToggleTile(ClientTile? tile)
-    {
-        if (tile is null) return;
-        var on = !tile.IsActive;
-        foreach (var t in Tiles) t.IsActive = on && ReferenceEquals(t, tile);
-        ShowUnits();
-    }
+    private static bool Keep(ClientUnitRow row, FilterQuery q) =>
+        q.Matches(row.Title, row.Detail, row.SiteName, row.StateText)
+        && (!q.IsOn(OverdueChip) || row.IsOverdue)
+        && (!q.IsOn(DueSoonChip) || row.IsDueSoon)
+        && (!q.IsOn(VisitChip) || row.HasPlannedVisit)
+        && (!q.IsOn(FollowUpChip) || row.OpenFollowUps > 0);
 
-    [RelayCommand]
-    private void ClearFilter()
-    {
-        foreach (var t in Tiles) t.IsActive = false;
-        ShowUnits();
-    }
-
-    private static bool Matches(ClientUnitRow row, ClientTileKind? kind) => kind switch
-    {
-        ClientTileKind.Overdue => row.IsOverdue,
-        ClientTileKind.DueSoon => row.IsDueSoon,
-        ClientTileKind.Visits => row.HasPlannedVisit,
-        ClientTileKind.FollowUps => row.OpenFollowUps > 0,
-        _ => true
-    };
-
+    /// <summary>Filters the units in memory (a client has a handful): by site, then the schedule's order (overdue first).</summary>
     private void ShowUnits()
     {
-        var kind = ActiveTile?.Kind;
-        UnitGroups = _data.Units.Where(r => Matches(r, kind))
-            .GroupBy(r => r.Due.SiteName ?? string.Empty)
-            .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
-            .Select(g => new ClientUnitGroup(g.Key, g.ToList()))   // the schedule's order: overdue first
+        var q = Filters.Query;
+        var selected = SelectedUnitRow?.Unit.id;
+        UnitRows = _data.Units.Where(r => Keep(r, q))
+            .OrderBy(r => r.SiteName, StringComparer.CurrentCultureIgnoreCase)   // stable: the schedule's order within a site
             .ToList();
-        foreach (var name in new[]
-                 {
-                     nameof(UnitGroups), nameof(HasUnitRows), nameof(ActiveTile), nameof(IsFiltered), nameof(UnitsTitle), nameof(UnitsHint),
-                     nameof(UnitsEmptyTitle), nameof(UnitsEmptyHint)
-                 })
+        SelectedUnitRow = UnitRows.FirstOrDefault(r => r.Unit.id == selected);
+        foreach (var name in new[] { nameof(UnitRows), nameof(HasUnitRows), nameof(IsFiltered), nameof(UnitsEmptyTitle), nameof(UnitsEmptyHint) })
             OnPropertyChanged(name);
     }
+
+    [RelayCommand]
+    private void ClearFilter() => Filters.ClearAll();
 
     // ------------------------------------------------------------------ visits, follow-ups, reports
 
     public IReadOnlyList<PlannedVisit> Visits => _data.Visits;
     public bool HasVisits => Visits.Count > 0;
-    public string VisitsHint => $"Next {ClientDashboard.VisitDays} days";
+    public string VisitsHint => $"Planned visits in the next {ClientDashboard.VisitDays} days";
 
     public IReadOnlyList<ClientFollowUp> FollowUps => _data.FollowUps;
     public bool HasFollowUps => FollowUps.Count > 0;
 
-    public IReadOnlyList<ClientReport> Reports => _data.Reports;
+    public IReadOnlyList<ClientReport> Reports { get; private set; } = Array.Empty<ClientReport>();
     public bool HasReports => Reports.Count > 0;
-    public string ReportsHint => $"Signed, last {ClientDashboard.ReportMonths} months";
+    public string ReportsHint => $"Signed reports of the last {ClientDashboard.ReportMonths} months";
 
-    /// <summary>Opens a unit's Details in the Client Report Viewer.</summary>
+    [ObservableProperty] private PlannedVisit? _selectedVisit;
+    [ObservableProperty] private ClientFollowUp? _selectedFollowUp;
+    [ObservableProperty] private ClientReport? _selectedReport;
+
+    /// <summary>Opens a unit's Details in the Client Report Viewer (the selected one when no row is given: Enter).</summary>
     [RelayCommand]
     private void OpenUnit(ClientUnitRow? row)
     {
-        if (row?.Unit is { id: { } unitId, SiteID: { } siteId }) OpenRequested?.Invoke(new(siteId, unitId, null));
+        if ((row ?? SelectedUnitRow)?.Unit is { id: { } unitId, SiteID: { } siteId }) OpenRequested?.Invoke(new(siteId, unitId, null));
     }
 
     /// <summary>Opens the site of a visit, or its one unit, in the Client Report Viewer.</summary>
     [RelayCommand]
     private void OpenVisit(PlannedVisit? visit)
     {
-        if (visit is null) return;
-        OpenRequested?.Invoke(new(visit.SiteId, visit.Units.Count == 1 ? visit.Units[0].id : null, null));
+        if ((visit ?? SelectedVisit) is not { } v) return;
+        OpenRequested?.Invoke(new(v.SiteId, v.Units.Count == 1 ? v.Units[0].id : null, null));
     }
 
     /// <summary>Opens the unit of a follow-up on its Test Results tab.</summary>
     [RelayCommand]
     private void OpenFollowUp(ClientFollowUp? followUp)
     {
-        if (followUp?.Unit is { id: { } unitId, SiteID: { } siteId }) OpenRequested?.Invoke(new(siteId, unitId, TestResultsTab));
+        if ((followUp ?? SelectedFollowUp)?.Unit is { id: { } unitId, SiteID: { } siteId })
+            OpenRequested?.Invoke(new(siteId, unitId, TestResultsTab));
     }
 
     /// <summary>Opens the unit of a report on its Test Results tab.</summary>
     [RelayCommand]
     private void OpenReport(ClientReport? report)
     {
-        if (report?.Unit is { id: { } unitId, SiteID: { } siteId }) OpenRequested?.Invoke(new(siteId, unitId, TestResultsTab));
+        if ((report ?? SelectedReport)?.Unit is { id: { } unitId, SiteID: { } siteId })
+            OpenRequested?.Invoke(new(siteId, unitId, TestResultsTab));
     }
 
     // ------------------------------------------------------------------ loading
 
-    /// <summary>Reads everything again (Reload, and a change of site).</summary>
+    /// <summary>Reads everything again for every site of the account (Reload F5, coming back to the page, Preview as).</summary>
     [RelayCommand]
     private void Refresh()
     {
-        var user = GlobalConfig.currentUser;
-        var siteId = SelectedSite?.Id;
-        _ = Loading.Run("the client dashboard", () => ClientDashboard.Load(ClientAccess.VisibleSiteIds(user), siteId, DateTime.Today), Show);
+        var preview = PreviewAs?.User;
+        var staff = IsStaff;
+        _ = Loading.Run("the client dashboard", () =>
+        {
+            var visible = ClientAccess.VisibleSiteIds(preview ?? GlobalConfig.currentUser);
+            return (Data: ClientDashboard.Load(visible, null, DateTime.Today), Previews: staff ? ReadPreviewChoices() : null);
+        }, read =>
+        {
+            if (read.Previews is { } previews) SetPreviewChoices(previews);
+            Show(read.Data);
+        });
+        _chartsTab.Invalidate();
+        if (_tabs.OpenIndex == GlanceTab) _ = _tabs.OpenAsync(GlanceTab);
     }
+
+    /// <inheritdoc />
+    public void RefreshOnReturn() => Refresh();
 
     private void Show(ClientDashboardData data)
     {
-        _data = data;
-        var all = new SiteFilterChoice(null, IsClient ? "All my sites" : "All sites");
+        _all = data;
+        var all = new SiteFilterChoice(null, IsLimited ? "All my sites" : "All sites");
         var choices = data.Sites.Select(s => new SiteFilterChoice(s.SiteID, s.Name ?? string.Empty)).Prepend(all).ToList();
-        if (!SiteChoices.Select(c => c.Id).SequenceEqual(choices.Select(c => c.Id)))
+        if (!SiteChoices.Select(c => (c.Id, c.Name)).SequenceEqual(choices.Select(c => (c.Id, c.Name))))
         {
             SiteChoices = choices;
             OnPropertyChanged(nameof(SiteChoices));
@@ -251,30 +262,27 @@ public sealed partial class ClientDashboardViewModel : PageViewModel
             _showing = false;
         }
 
-        Tile(ClientTileKind.Overdue).Count = data.Units.Count(r => r.IsOverdue);
-        Tile(ClientTileKind.Overdue).Hint = "Overdue or never tested";
-        Tile(ClientTileKind.DueSoon).Count = data.Units.Count(r => r.IsDueSoon);
-        Tile(ClientTileKind.DueSoon).Hint = "Units whose test is due soon";
-        Tile(ClientTileKind.Visits).Count = data.Visits.Count;
-        Tile(ClientTileKind.Visits).Hint = data.Visits.FirstOrDefault() is { } next
-            ? $"Next: {next.Day.ToString("ddd d MMM", CultureInfo.CurrentCulture)} · {next.SiteName}"
-            : $"None in the next {ClientDashboard.VisitDays} days";
-        Tile(ClientTileKind.FollowUps).Count = data.FollowUps.Count;
-        Tile(ClientTileKind.FollowUps).Hint = data.FollowUps.Count(f => f.Severity == Models.Testing.TestIssues.Critical) is var critical and > 0
-            ? $"{critical} critical"
-            : "Faults found in testing";
-
-        Charts.Load(data.Charts);
-        LastUpdated = "Last updated " + DateTime.Now.ToString("g", CultureInfo.CurrentCulture);
-        ShowUnits();
-        foreach (var name in new[]
-                 {
-                     nameof(ScopeText), nameof(Visits), nameof(HasVisits), nameof(FollowUps), nameof(HasFollowUps), nameof(Reports),
-                     nameof(HasReports)
-                 })
-            OnPropertyChanged(name);
-        ShowRequests(data);
+        ShowSite();
     }
 
-    private ClientTile Tile(ClientTileKind kind) => Tiles.First(t => t.Kind == kind);
+    /// <summary>Shows the picked site's part of what was read (CDB-06: nothing is read again).</summary>
+    private void ShowSite()
+    {
+        _data = _all.ForSite(SelectedSite?.Id);
+        Filters.Chip(OverdueChip)!.Count = _data.Units.Count(r => r.IsOverdue);
+        Filters.Chip(DueSoonChip)!.Count = _data.Units.Count(r => r.IsDueSoon);
+        Filters.Chip(VisitChip)!.Count = _data.Units.Count(r => r.HasPlannedVisit);
+        Filters.Chip(FollowUpChip)!.Count = _data.Units.Count(r => r.OpenFollowUps > 0);
+        ShowUnits();
+        ShowReports();
+        foreach (var name in new[]
+                 {
+                     nameof(ScopeText), nameof(ShowsScopeText), nameof(Notice), nameof(ShowsSiteNames), nameof(UnitCount), nameof(Visits),
+                     nameof(HasVisits), nameof(FollowUps), nameof(HasFollowUps)
+                 })
+            OnPropertyChanged(name);
+        ShowRequests(_data);
+        ShowWaiting();
+        RequestVisitCommand.NotifyCanExecuteChanged();
+    }
 }

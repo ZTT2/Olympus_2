@@ -56,59 +56,6 @@ public partial class ClientRequestViewModel : ViewModelBase
 }
 
 /// <summary>
-/// Respond to a follow-up (#40, D305), from the Client Dashboard: Service booked or Fixed, the date and a note. The follow-up
-/// stays open; the physicist sees the answer and resolves it (<see cref="TestIssues.RespondAsClient"/>).
-/// </summary>
-public partial class FollowUpResponseViewModel : ViewModelBase
-{
-    private readonly DialogManager _dialog;
-    private readonly int _issueId;
-
-    public FollowUpResponseViewModel(DialogManager dialog, ClientFollowUp followUp)
-    {
-        _dialog = dialog;
-        _issueId = followUp.Id;
-        Subtitle = $"{followUp.TestName} · {followUp.Detail}";
-        if (followUp.Response is { } given)
-        {
-            Response = given.Kind;
-            Date = given.Date;
-            Note = given.Note;
-        }
-    }
-
-    public string Subtitle { get; }
-    public IReadOnlyList<string> Responses => TestIssues.ClientResponses;
-
-    [ObservableProperty] private string _response = ClientWrites.ServiceBooked;
-    [ObservableProperty] private DateTime? _date = DateTime.Today;
-    [ObservableProperty] private string? _note;
-    [ObservableProperty] private string? _validationMessage;
-
-    [RelayCommand]
-    private void Send()
-    {
-        ValidationMessage = null;
-        if (Date is not { } day)
-        {
-            ValidationMessage = "Enter the date.";
-            return;
-        }
-
-        if (Attempt(() => TestIssues.RespondAsClient(_issueId, Response, day, Note), "Could not send the answer.") is { } problem)
-        {
-            ValidationMessage = problem;
-            return;
-        }
-
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
-    }
-
-    [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
-}
-
-/// <summary>
 /// A note given with a decision (Decline a client request, Reject a technologist's QC record; D305): the note is required and
 /// <paramref name="apply"/> does the write, returning a problem to show or null.
 /// </summary>

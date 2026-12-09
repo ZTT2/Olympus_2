@@ -42,11 +42,11 @@ public static class TourSteps
     public static readonly IReadOnlyList<TourStep> Client = new TourStep[]
     {
         new("SidebarClientDashboard", "HomeView", ApplicationPageNames.ClientDashboard, "Client Dashboard",
-            "Your sites' units: what is overdue and due, planned visits and open follow-ups. Open on a row shows it in the Client Report Viewer."),
-        new("RecentReportsPanel", "ClientDashboardView", ApplicationPageNames.ClientDashboard, "Recent reports",
-            "The signed reports of your sites from the last 12 months. Acknowledge records the day your site received one."),
-        new("RequestsPanel", "ClientDashboardView", ApplicationPageNames.ClientDashboard, "Requests",
-            "The visits and retests your sites asked for, and where they stand. Ask for one in the Client Report Viewer."),
+            "Your sites' units: what is overdue and due, planned visits and open follow-ups. Double-click a row to see it in the Client Report Viewer."),
+        new("WaitingPanel", "ClientDashboardView", ApplicationPageNames.ClientDashboard, "Waiting on you",
+            "Follow-ups to answer and reports to acknowledge, each with its one button. Nothing here means nothing needs you."),
+        new("Tabs", "ClientDashboardView", ApplicationPageNames.ClientDashboard, "Units, visits, reports and requests",
+            "One tab each, with a count. Ask for a visit with Request a Visit at the top, or select a unit and use Request a Retest."),
     };
 
     /// <summary>The tour for an account: the physicist tour for administrators and physicists, the client tour for client accounts, none for trainees.</summary>
