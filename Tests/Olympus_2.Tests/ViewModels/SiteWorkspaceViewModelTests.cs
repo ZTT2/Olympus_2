@@ -70,7 +70,7 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal("Start Visit", page.PrimaryAction?.Label);
             Assert.Equal("Add Unit…", page.SecondaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
-            Assert.Equal(new[] { "Edit Site…", "Contacts…", "Annual Summary…", "Regulatory Pack…", "Open in Equipment Manager" },
+            Assert.Equal(new[] { "Edit Site…", "Add Contact…", "Annual Summary…", "Regulatory Pack…", "Open in Equipment Manager" },
                 page.MoreActions.Select(x => x.Label));
 
             // Units sit under unit-type group lines (not records) with each group's unit count, in name order.
@@ -122,7 +122,7 @@ public class SiteWorkspaceViewModelTests
             page.SelectedRow = row;
             Assert.True(page.HasDetail);
             Assert.Equal("The site has not been told about this failed result yet.", page.Detail!.Callout);
-            Assert.Contains(page.Detail.Actions, a => a.Label == "Open in Follow-ups");
+            Assert.Contains(page.Detail.Actions, a => a.Label == "Open Follow-up");
             page.CloseDetailCommand.Execute(null);
             Assert.False(page.HasDetail);
 
@@ -153,11 +153,13 @@ public class SiteWorkspaceViewModelTests
             page.Show(site, failing.id);
             Assert.True(page.IsUnitRecord);
             Assert.Equal("Cedar Ridge", page.CrumbSiteName);
-            Assert.Equal(new[] { "Overview", "Tests", "QC", "Follow-ups", "Documents", "Reference Model" }, page.Tabs.Select(t => t.Label));
+            // Every unit tab of the Equipment Manager, in one row (SWS-02); Components only when the modality has them.
+            Assert.Equal(new[] { "Overview", "Tests", "QC", "Follow-ups", "Performance", "Images", "Service Log" }, page.Tabs.Take(7).Select(t => t.Label));
+            Assert.Equal(new[] { "Documents", "Tasks", "Reference Model" }, page.Tabs.Select(t => t.Label).Where(l => l is "Documents" or "Tasks" or "Reference Model"));
+            Assert.Equal("Reference Model", page.Tabs[^1].Label);
 
-            page.PrimaryAction!.Command.Execute(null);   // Start Test: the testing dialog on a new test, over the unit's Test Results tab
-            Assert.Equal(new DashboardDestination(ApplicationPageNames.EquipmentManager, site, failing.id, DashboardDestination.TestResultsTab,
-                StartsNewTest: true), asked);
+            page.PrimaryAction!.Command.Execute(null);   // Start Test: the testing screen in the hub's record area (SWS-03), not another page
+            Assert.Null(asked);
 
             page.GoTo(WorkspaceTabKind.ReferenceModel);
             Assert.False(page.HasReferenceModel);

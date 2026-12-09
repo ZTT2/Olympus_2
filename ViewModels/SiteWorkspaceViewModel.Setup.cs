@@ -21,7 +21,7 @@ public sealed partial class SiteWorkspaceViewModel
         {
             ("Add units", "Add the site's units one by one, or import them from a CSV file on the Equipment Manager.", false,
                 () => OpenUnitEditor(site, null)),
-            ("Add a primary contact", "The person to call about this site.", r.Contacts.Any(c => c.IsPrimary), () => OpenContacts(site)),
+            ("Add a primary contact", "The person to call about this site.", r.Contacts.Any(c => c.IsPrimary), () => OpenContact(site, null)),
             ("Add the registration certificate", "Keep it on the Documents tab, with its expiry date.",
                 r.Documents.Any(d => string.Equals(d.DocumentType, SiteDocumentTypes.All[0], StringComparison.OrdinalIgnoreCase)),
                 () => OpenDocumentEditor(site, null)),

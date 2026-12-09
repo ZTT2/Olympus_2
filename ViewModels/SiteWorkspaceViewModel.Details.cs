@@ -96,17 +96,12 @@ public sealed partial class SiteWorkspaceViewModel
             actions);
     }
 
-    /// <summary>Open Test (the session in Equipment Manager's Testing tab) and View Report (the client-copy PDF in the document viewer), on a Tests row and in its details pane.</summary>
+    /// <summary>Open Test (the testing screen in the hub's record area, SWS-03) and View Report (the client-copy PDF in the document viewer), on a Tests row and in its details pane.</summary>
     private WorkspaceAction[] SessionActions(WorkspaceRecordData r, WorkspaceSession s, bool primary = false) => new[]
     {
         WorkspaceAction.Of("Open Test", () => OpenTest(s), primary),
         WorkspaceAction.Of("View Report", () => _ = ViewReport(r.Site, s))
     };
-
-    private void OpenTest(WorkspaceSession s)
-    {
-        if (s.Session.Id is { } sessionId) OpenElsewhere?.Invoke(DashboardDestination.ExistingTest(s.Unit.SiteID, s.Unit.id, sessionId));
-    }
 
     /// <summary>True while View Report builds a PDF, so a double click makes one report, not two.</summary>
     private bool _buildingReport;
@@ -147,7 +142,8 @@ public sealed partial class SiteWorkspaceViewModel
         var unit = r.UnitById(issue.UnitId);
         var actions = new List<WorkspaceAction>
         {
-            WorkspaceAction.Of("Open in Follow-ups", () => OpenElsewhere?.Invoke(new DashboardDestination(ApplicationPageNames.FollowUps, r.Site.SiteID, issue.UnitId)), primary: true)
+            // The Follow-ups page's own sheet, in the hub (SWS-01, FUP-04): Save, Resolve… with Undo, Mark Site Told.
+            WorkspaceAction.Of("Open Follow-up", () => OpenFollowUp(issue.Id), primary: true)
         };
         if (r.Unit is null && unit is not null) actions.Add(OpenUnitRecordAction(unit));
         return new WorkspaceDetail(issue.TestName, UnitTitle(r, issue.UnitId),
@@ -239,7 +235,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (r.Documents.FirstOrDefault(d => DocumentKey(d) == key) is not { } document) return null;
         var actions = new List<WorkspaceAction>();
         if (!document.FileMissing) actions.Add(WorkspaceAction.Of("Open Document", () => OpenSiteDocument(document), primary: true));
-        actions.Add(WorkspaceAction.Of("Edit…", () => OpenDocumentEditor(r.Site, document)));
+        actions.Add(WorkspaceAction.Of("Edit Document…", () => OpenDocumentEditor(r.Site, document)));
         actions.Add(WorkspaceAction.Of("Delete…", () => ConfirmDeleteDocument(document)));
         return new WorkspaceDetail(document.Title ?? "Document", r.Site.Name ?? "Site",
             new[] { WorkspaceBadge.Of(StatusBadgeCell.Neutral, document.DocumentType), WorkspaceBadge.Of(StatusBadgeCell.Neutral, document.FileType) },
@@ -267,6 +263,6 @@ public sealed partial class SiteWorkspaceViewModel
             c.IsPrimary ? new[] { WorkspaceBadge.Of(StatusBadgeCell.Accent, "Primary contact") } : Array.Empty<WorkspaceBadge>(),
             new[] { new WorkspaceFact("Phone", c.Phone), new WorkspaceFact("Email", c.Email), new WorkspaceFact("Site", r.Site.Name) },
             new[] { new WorkspaceSection("Notes", new[] { string.IsNullOrWhiteSpace(c.Notes) ? "No notes." : c.Notes! }) },
-            new[] { WorkspaceAction.Of("Contacts…", () => OpenContacts(r.Site), primary: true) });
+            new[] { WorkspaceAction.Of("Edit Contact…", () => OpenContact(r.Site, c.Id), primary: true) });
     }
 }

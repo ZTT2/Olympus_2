@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Dosimetry;
@@ -28,6 +29,17 @@ public sealed record WorkspaceDesign(ShieldingDesign Design, Units Unit, IReadOn
         Verifications.Where(v => v.Status == VerificationStatuses.Signed).OrderByDescending(v => v.Date).FirstOrDefault();
 }
 
+/// <summary>A unit's test still in Draft (SWS-03, the unit Overview's "Draft in progress" strip): who started it and how far it is.</summary>
+public sealed record WorkspaceDraft(int SessionId, int UnitId, DateTime TestDate, string? Physicist, int Done, int Total)
+{
+    /// <summary>"Started 2026-12-01 by Dana Reyes · 12 / 30 done".</summary>
+    public string Text => string.Join(" · ", new[]
+    {
+        $"Started {TestDate.ToIsoDay()}" + (string.IsNullOrWhiteSpace(Physicist) ? string.Empty : $" by {Physicist.Trim()}"),
+        Total == 0 ? null : string.Create(System.Globalization.CultureInfo.CurrentCulture, $"{Done} / {Total} done")
+    }.Where(s => !string.IsNullOrWhiteSpace(s)));
+}
+
 /// <summary>An attached report and the unit it is attached to.</summary>
 public sealed record WorkspaceReport(UnitReport Report, Units Unit);
 
@@ -50,8 +62,12 @@ public sealed record WorkspaceRecordData(
     IReadOnlyList<Units>? SiteUnits = null,
     IReadOnlyList<ServiceCall>? UnitServiceCalls = null,
     IReadOnlyDictionary<int, ReportDelivery>? SessionDeliveries = null,
-    IReadOnlyList<AuditEntry>? UnitAudit = null)
+    IReadOnlyList<AuditEntry>? UnitAudit = null,
+    IReadOnlyList<WorkspaceDraft>? UnitDrafts = null)
 {
+    /// <summary>A unit record's tests still in Draft, newest first (the Overview's "Draft in progress" strip); empty for a site.</summary>
+    public IReadOnlyList<WorkspaceDraft> Drafts => UnitDrafts ?? Array.Empty<WorkspaceDraft>();
+
     /// <summary>The service calls of the units in the record (the unit timeline and the Activity card).</summary>
     public IReadOnlyList<ServiceCall> ServiceCalls => UnitServiceCalls ?? Array.Empty<ServiceCall>();
 
@@ -105,9 +121,12 @@ public static class SiteWorkspaceData
         var intervals = TestSchedule.GetIntervals();
         var due = scope.Select(u => TestSchedule.Evaluate(u, intervals, today, site.Name)).ToList();
 
+        // A site's record reads each kind once for the whole site, not once per unit (SWS-07).
+        var unitsById = scope.Where(u => u.id is not null).ToDictionary(u => u.id!.Value);
         var from = unit is null ? today.Date.AddYears(-SiteTestYears) : DateTime.MinValue;
-        var sessions = scope
-            .SelectMany(u => TestManager.GetSessions(u.id!.Value).Select(s => (Session: s, Unit: u)))
+        var sessions = (unit is null ? TestManager.GetSessionsForSite(siteId) : TestManager.GetSessions(unit.id!.Value))
+            .Where(s => unitsById.ContainsKey(s.UnitId))
+            .Select(s => (Session: s, Unit: unitsById[s.UnitId]))
             .Where(x => x.Session.IsComplete && x.Session.TestDate >= from)
             .OrderByDescending(x => x.Session.TestDate).ThenByDescending(x => x.Session.Id)
             .ToList();
@@ -116,7 +135,8 @@ public static class SiteWorkspaceData
             .Select(x => new WorkspaceSession(x.Session, x.Unit, counts.TryGetValue(x.Session.Id!.Value, out var c) ? c : null))
             .ToList();
 
-        var followUps = scope.SelectMany(u => TestIssues.Get(u.id, includeResolved: true)).ToList();
+        var followUps = (unit is null ? TestIssues.ForSite(siteId) : TestIssues.Get(unit.id, includeResolved: true))
+            .Where(i => unitsById.ContainsKey(i.UnitId)).ToList();
         var reports = scope.SelectMany(u => UnitReportManager.GetReports(u.id).Select(r => new WorkspaceReport(r, u)))
             .OrderByDescending(r => r.Report.ReportDate ?? r.Report.AddedDate).ToList();
 
@@ -149,12 +169,25 @@ public static class SiteWorkspaceData
         // The unit timeline's other sources (the Activity card shows the newest of them): service calls, report deliveries and,
         // for a unit, its audited changes.
         var calls = ServiceCalls.ForUnits(scope.Select(u => u.id!.Value));
-        var deliveries = scope.SelectMany(u => ReportDeliveries.ForUnit(u.id!.Value))
-            .GroupBy(d => d.Key).ToDictionary(g => g.Key, g => g.First().Value);
+        var deliveries = unit is null ? ReportDeliveries.ForSite(siteId) : ReportDeliveries.ForUnit(unit.id!.Value);
         var unitAudit = unit is null ? new List<AuditEntry>() : AuditTrail.For("Unit", unit.id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        var drafts = unit is null ? new List<WorkspaceDraft>() : ReadDrafts(unit.id!.Value);
 
         return new WorkspaceRecordData(site, unit, due, workspaceSessions, followUps, doses, shielding, reports, contacts,
             documents, model, sameModel, today.Date,
-            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit);
+            model is null ? null : UnitSpecs.ModelSections(model, UnitSpecs.DatabaseLinkName), siteUnits, calls, deliveries, unitAudit, drafts);
     }
+
+    /// <summary>A unit's tests in Draft, newest first, with how many of their stored results have a result (as My open drafts counts).</summary>
+    internal static List<WorkspaceDraft> ReadDrafts(int unitId) => Db.Query($"""
+        SELECT s.ID, s.TestDate, s.Physicist,
+               (SELECT COUNT(*) FROM TestResults r WHERE r.SessionID = s.ID AND r.Status <> $incomplete AND {TestManager.NotLeftOutByRules}),
+               (SELECT COUNT(*) FROM TestResults r WHERE r.SessionID = s.ID AND {TestManager.NotLeftOutByRules})
+        FROM TestSessions s
+        WHERE s.UnitID = $u AND s.Status = $draft
+        ORDER BY s.TestDate DESC, s.ID DESC
+        """,
+        r => new WorkspaceDraft(r.Int(0) ?? 0, unitId, r.Date(1) ?? DateTime.Today, r.Str(2), r.Int(3) ?? 0, r.Int(4) ?? 0),
+        ("$u", unitId), ("$draft", TestSession.Draft), ("$incomplete", TestStatus.Incomplete));
 }

@@ -285,7 +285,7 @@ public partial class FollowUpsViewModel
     // ------------------------------------------------------------------ Hand-off to the Site Workspace (FUP-04) and the retest (FUP-07)
 
     /// <summary>The row (or the sheet's follow-up) opens in the Site Workspace only while the shell offers it.</summary>
-    public bool CanOpenInSiteWorkspace => SiteWorkspaceNavigator.IsAvailable && Selected?.SiteId is > 0;
+    public bool CanOpenInSiteWorkspace => !IsHostedInHub && SiteWorkspaceNavigator.IsAvailable && Selected?.SiteId is > 0;
 
     /// <summary>
     /// *Open in Site Workspace* (Enter, Ctrl+Enter, double-click, row action, sheet header): the unit's Follow-ups tab in the hub
@@ -301,7 +301,7 @@ public partial class FollowUpsViewModel
     }
 
     /// <summary>The failed test can be opened (a test session's follow-up, not a shielding verification's).</summary>
-    public bool CanOpenFailedTest => CanOpenInSiteWorkspace && Selected is { HasSession: true, Unit.id: not null };
+    public bool CanOpenFailedTest => SiteWorkspaceNavigator.IsAvailable && Selected is { SiteId: > 0, HasSession: true, Unit.id: not null };
 
     /// <summary>
     /// *Open Failed Test* (FUP-07): the failed test session in the hub, on its unit's Tests tab, where Retest Failed starts the

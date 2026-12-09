@@ -60,20 +60,42 @@ public partial class UnitTestingViewModel
             Refresh();
             _notify("Testing", message, true);
         };
-        _dialog.CreateDialog(editor)
-            .WithSuccessCallback(_ =>
+        void Saved()
+        {
+            Refresh();
+            var failed = editor.Result?.CountedResults.Count(r => r.Status == TestStatus.Fail) ?? 0;
+            _notify("Testing", editor.Result switch
             {
-                Refresh();
-                var failed = editor.Result?.CountedResults.Count(r => r.Status == TestStatus.Fail) ?? 0;
-                _notify("Testing", editor.Result switch
-                {
-                    { IsSigned: true } => "Amendment saved",
-                    { IsComplete: true } when failed > 0 => $"Test completed: {failed.Plural("failed item")} added to Follow-ups",
-                    { IsComplete: true } => "Test completed",
-                    _ => "Test saved as a draft"
-                }, true);
-            })
+                { IsSigned: true } => "Amendment saved",
+                { IsComplete: true } when failed > 0 => $"Test completed: {failed.Plural("failed item")} added to Follow-ups",
+                { IsComplete: true } => "Test completed",
+                _ => "Test saved as a draft"
+            }, true);
+        }
+
+        // A page that shows the testing screen in its own area (the Site Workspace, SWS-03) instead of as a dialog.
+        if (EditorHost is { } host)
+        {
+            editor.ShowInPage(saved =>
+            {
+                if (editor.IsReplaced) return;   // its replacement is shown in its place
+                host(null);
+                if (saved) Saved();
+                else EditorCancelled?.Invoke();
+            });
+            host(editor);
+            return;
+        }
+
+        _dialog.CreateDialog(editor)
+            .WithSuccessCallback(_ => Saved())
             .WithCancelCallback(() => { if (!editor.IsReplaced) EditorCancelled?.Invoke(); })
             .Show();
     }
+
+    /// <summary>
+    /// Set by a page that shows the testing screen in its own area instead of as a dialog (the Site Workspace's record area, SWS-03):
+    /// called with the editor to show, and with null once it has closed.
+    /// </summary>
+    public Action<TestSessionEditorViewModel?>? EditorHost { get; set; }
 }

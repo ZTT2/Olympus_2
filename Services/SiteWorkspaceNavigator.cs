@@ -16,6 +16,9 @@ public sealed record SiteWorkspaceRequest(int SiteId, int? UnitId = null, Worksp
     /// <summary>The return chip's text after "Back to" (the source page and its state); null uses the source page's title.</summary>
     public string? ReturnLabel { get; init; }
 
+    /// <summary>The row opens in the hub's side sheet (SWS-01), not only selected: a follow-up's or a document's sheet.</summary>
+    public bool OpensSheet { get; init; }
+
     public static SiteWorkspaceRequest Site(int siteId, WorkspaceTabKind? tab = null) => new(siteId, null, tab);
 
     /// <summary>A unit's own record, on a tab (Overview when null).</summary>
@@ -25,7 +28,7 @@ public sealed record SiteWorkspaceRequest(int SiteId, int? UnitId = null, Worksp
     public static SiteWorkspaceRequest UnitRow(int siteId, int unitId) => new(siteId, null, WorkspaceTabKind.Units, UnitKey(unitId));
 
     /// <summary>A follow-up: on its unit's Follow-ups tab when the unit is known, else on the site's.</summary>
-    public static SiteWorkspaceRequest FollowUp(int siteId, int? unitId, int issueId) => new(siteId, unitId, WorkspaceTabKind.FollowUps, IssueKey(issueId));
+    public static SiteWorkspaceRequest FollowUp(int siteId, int? unitId, int issueId) => new(siteId, unitId, WorkspaceTabKind.FollowUps, IssueKey(issueId)) { OpensSheet = true };
 
     /// <summary>A completed test session on its unit's Tests tab.</summary>
     public static SiteWorkspaceRequest Test(int siteId, int unitId, int sessionId) => new(siteId, unitId, WorkspaceTabKind.Tests, SessionKey(sessionId));
@@ -34,7 +37,7 @@ public sealed record SiteWorkspaceRequest(int SiteId, int? UnitId = null, Worksp
 
     public static SiteWorkspaceRequest ShieldingDesign(int siteId, int designId) => new(siteId, null, WorkspaceTabKind.Shielding, DesignKey(designId));
 
-    public static SiteWorkspaceRequest Document(int siteId, int documentId) => new(siteId, null, WorkspaceTabKind.Documents, DocumentKey(documentId));
+    public static SiteWorkspaceRequest Document(int siteId, int documentId) => new(siteId, null, WorkspaceTabKind.Documents, DocumentKey(documentId)) { OpensSheet = true };
 
     /// <summary>A unit's attached report on the unit's Attached Reports tab.</summary>
     public static SiteWorkspaceRequest AttachedReport(int siteId, int unitId, int reportId) => new(siteId, unitId, WorkspaceTabKind.Reports, ReportKey(reportId));

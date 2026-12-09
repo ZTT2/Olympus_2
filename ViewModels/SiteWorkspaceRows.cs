@@ -28,7 +28,15 @@ public enum WorkspaceTabKind
     Visits,
 
     /// <summary>The site's or unit's routine QC: the QC page's floor plan, day grid and check details for this site (QC-02).</summary>
-    Qc
+    Qc,
+
+    // A unit's tabs hosted from the Equipment Manager's tab view models (SWS-02, SiteWorkspaceUnitTabs).
+    Performance,
+    Images,
+    ServiceLog,
+    Components,
+    Tasks,
+    Protocols
 }
 
 /// <summary>A status chip (StatusBadge kind and text), optionally a button that opens a tab or a row.</summary>

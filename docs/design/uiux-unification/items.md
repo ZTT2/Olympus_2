@@ -130,7 +130,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | DOS-03 | 3 | Dosimetry | Edit the report in a wide side sheet | M | skipped | | Conflicts with S11/FND-08: the dose report editor is the EditorFrame worked example, sized to the page in three columns; a 640 px sheet would stack the worksheet and hide the Result. Needs a decision (handoffs.md) |
 | DOS-04 | 3 | Dosimetry | Debounce filtering and stop rebuilding the chart per key | S | done | e05337a0 | |
 | DOS-05 | 3 | Dosimetry | One action bar with a state-driven primary | S | done | 9d8c1d7b | Follow-up plan is its own field (DoseReports.FollowUpPlan, local only, SyncSchema 30) |
-| DOS-06 | 3 | Dosimetry | Dose reports worked on in the Site Workspace | M | blocked | | Needs the hub side sheet (SWS-01, not started); see handoffs.md |
+| DOS-06 | 3 | Dosimetry | Dose reports worked on in the Site Workspace | M | todo | | Unblocked: hub sheet and HostInRecord exist (handoffs.md Hub round 2) |
 | DOS-07 | 3 | Dosimetry | View switch on the filter bar; chart only when shown | S | done | e05337a0 | |
 | DOS-08 | 3 | Dosimetry | Tiles become filter chips | S | done | e05337a0 | |
 | DOS-09 | 3 | Dosimetry | Level as a pill and patient details masked in lists | S | done | e05337a0 | |
@@ -138,7 +138,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | EQM-01 | 2 | Equipment Manager | One register of all units | L | done | 2092749a | Unit register replaces the site picker on the Equipment Manager (Client Report Viewer keeps it); Show Unit Tabs keeps the older site view reachable |
 | EQM-02 | 2 | Equipment Manager | The standard filter bar | M | done | 2092749a | FilterBar: search + chips Overdue, Open follow-ups, Site, Modality, Status, Service status, Primary physicist; List / By site; sort Site, Next due, Unit; saved views use the bar |
 | EQM-03 | 2 | Equipment Manager | Rows open in the hub | S | done | 2092749a | Enter/double-click = SiteWorkspaceNavigator.Open(site, unit); Open Site in Site Workspace in the row menu. F2 still opens the unit editor dialog (the hub's unit side sheet is SWS work). Ctrl+Enter not bound (OpenInHubOrConfirm still reserved in KeyMap) |
-| EQM-04 | 2 | Equipment Manager | Remove the duplicate site and unit actions | M | blocked | | Register has only cross-unit actions; the older site view (band, Plan Visit, unit tabs, testing dialog) stays until the hub has SWS-02..04, then delete it and the site-view guide sections |
+| EQM-04 | 2 | Equipment Manager | Remove the duplicate site and unit actions | M | todo | | Register has only cross-unit actions; the older site view (band, Plan Visit, unit tabs, testing dialog) can go now the hub has SWS-02..03 (handoffs.md Hub round 2): delete it and the site-view guide sections |
 | EQM-05 | 2 | Equipment Manager | Bulk changes to many units | M | done | 2092749a | Set Primary Physicist / Test Interval / Service Status (not Retired) / Export Selected; one transaction, audit row per changed unit, toast with count. Add to a visit waits for the hub's visits |
 | EQM-06 | 2 | Equipment Manager | Fast first paint for the register | M | done | 2092749a | Virtualised TreeDataGrid, filter off the UI thread with 200 ms debounce, skeleton rows, no site photos in the register. Not one SQL query: rows built from the page's sites/units + TestIssues counts |
 | EQM-07 | 2 | Equipment Manager | Faster testing screen | M | todo | | Not started (testing screen virtualisation; TestSessionEditorView) |
@@ -148,7 +148,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | FUP-01 | 3 | Follow-ups | Page header with scope chip and one primary | S | done | 1a9b7bde |  |
 | FUP-02 | 3 | Follow-ups | One filter bar instead of three filter systems | M | done | 1a9b7bde | Group by site and Export list not carried over to the filter bar yet, see handoffs.md |
 | FUP-03 | 3 | Follow-ups | A sortable table in the shared list style | M | done | 1a9b7bde |  |
-| FUP-04 | 3 | Follow-ups | Rows open in the Site Workspace, with the same sheet | M | done | 1a9b7bde |  |
+| FUP-04 | 3 | Follow-ups | Rows open in the Site Workspace, with the same sheet | M | done | 1a9b7bde, ee1c86d5 | Hub side: the hub hosts the same follow-up sheet (FollowUpsViewModel.ForHub) |
 | FUP-05 | 3 | Follow-ups | One side sheet with one Save | M | done | 1a9b7bde |  |
 | FUP-06 | 3 | Follow-ups | Select several and act once | M | done | 1a9b7bde |  |
 | FUP-07 | 3 | Follow-ups | Start the retest from the follow-up | S | done | 1a9b7bde | Open Failed Test hands off to the hub Tests tab (Retest Failed there); retest from the row and Boards plan left, see handoffs.md |
@@ -225,14 +225,14 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SRD-08 | 6 | Sim Rad | GPU-aware estimate and a visible job queue | M | todo |  | Left: see handoffs.md (uix-sim-rad) |
 | SRD-09 | 6 | Sim Rad | Acquire a series: one parameter swept over several studies | L | todo |  | Left: see handoffs.md (uix-sim-rad) |
 | SRD-10 | 6 | Sim Rad | Add to CBT from a study | M | blocked |  | Needs CBT-10 (Exercise items that open Sim Rad) and CBT side sheets; see handoffs.md (uix-sim-rad) |
-| SWS-01 | 2 | Site Workspace | Edit in place with side sheets | L | todo |  | Not started: needs SideSheet editors for site, unit, contact, document, follow-up, service call (see handoffs.md) |
-| SWS-02 | 2 | Site Workspace | A complete unit page | L | todo |  | Not started: host the EQM unit tabs by reference (see handoffs.md) |
-| SWS-03 | 2 | Site Workspace | Tests run inside the hub | M | doing | 809173da | Part: Start Test on Ctrl+T in the hub header; the testing dialog still opens over EQM (in-hub host and draft strip left) |
-| SWS-04 | 2 | Site Workspace | One visit flow on the site | M | doing | 809173da | Part: Start Visit (Ctrl+Shift+V) is the site primary and opens the survey (still over EQM); Visits tab = completed tests by day. Left: in-hub survey, Choose units step, skipped units |
+| SWS-01 | 2 | Site Workspace | Edit in place with side sheets | L | done | ee1c86d5 | Site, unit, contact, document, service call and follow-up open in a right-hand sheet over the list (F2 edits the row, Ctrl+N adds on the tab); one editor VM per record (SheetClose hook), dialog views kept for EQM |
+| SWS-02 | 2 | Site Workspace | A complete unit page | L | done | 80284aa6 | Unit tabs Performance, Images, Service Log, Components, Tasks, Protocols hosted by reference (SiteWorkspaceUnitTabs); Service Log/Components/Tasks panels copied into Views/Unit*Panel (EQM keeps its inline copy until EQM-04). Open in Equipment Manager left the unit menu |
+| SWS-03 | 2 | Site Workspace | Tests run inside the hub | M | done | b4ec7a61 | Testing editor hosted in the record area under a Back crumb (tree disabled while open); Draft in progress strip with Continue on a unit Overview; Tests rows open the editor in place |
+| SWS-04 | 2 | Site Workspace | One visit flow on the site | M | doing | b4ec7a61 | Part: Start Visit hosts the survey in the hub. Left: Choose units step, skipped units, then remove SiteVisitView (EQM owns it; see handoffs.md Hub round 2) |
 | SWS-05 | 2 | Site Workspace | Hand-off from every other page | M | done | 809173da | SiteWorkspaceRequest + SiteWorkspaceNavigator.Open(request), return chip; foundation-usage.md Hub hand-off. The hub details panes keep Open in Follow-ups/Dosimetry/Shielding until SWS-01 sheets replace them |
 | SWS-06 | 2 | Site Workspace | One row of tabs with QC and Visits | M | done | 809173da | One row, fixed order, scrolls sideways instead of a More tab; Attached Reports in Documents with a Unit column (no Site/Unit chip yet); Dose Reports tab named Dosimetry; QC tab left for the QC wave (no site-scoped QC view to host) |
-| SWS-07 | 2 | Site Workspace | Read only the tab on screen | M | doing | 809173da | Part: 150 ms selection pause, newest read wins, P4 sites/units read once and reused during tree moves. Left: per-tab lazy reads (LazyTab) and one query per kind for the whole site |
-| SWS-08 | 2 | Site Workspace | Virtualise the long lists | S | doing | 809173da | Part: 200 ms tree filter pause (tree and row lists are ListBoxes, already virtualising). Left: drop Grid.IsSharedSizeScope for a fixed row-action column; floor plan ItemsRepeater |
+| SWS-07 | 2 | Site Workspace | Read only the tab on screen | M | done | 809173da, 6afe715a | 150 ms pause, newest read wins, one query per kind for a site (sessions, follow-ups, deliveries); hosted unit tabs read only when shown. Left: LazyTab for the list tabs, reports and shielding still per unit |
+| SWS-08 | 2 | Site Workspace | Virtualise the long lists | S | done | 809173da, 6afe715a | Filter pause; fixed-width row-action column replaces Grid.IsSharedSizeScope. Floor plan ItemsRepeater left (RoomFloorPlan shared with QC) |
 | SWS-09 | 2 | Site Workspace | Keep your place while editing | S | done | 809173da | Tree never hides; Ctrl+B folds it to a rail of site initials with state dots, kept per account. Side sheet floating over the list comes with SWS-01 |
 | SWS-10 | 2 | Site Workspace | A new site sets itself up | S | done | f8e1742b | Setup card on a site with no units; skeleton while the first record loads. Empty tabs keep their one-line hint (no action buttons yet) |
 | TEQ-01 | 3 | Test Equipment | S1 page header with one primary | S | done | 258cd384 |  |

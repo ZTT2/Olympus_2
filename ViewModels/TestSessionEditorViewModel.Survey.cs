@@ -27,8 +27,26 @@ public partial class TestSessionEditorViewModel
         _surveySaved = saved;
         _surveyLeave = leave;
         OnPropertyChanged(nameof(InSurvey));
+        OnPropertyChanged(nameof(IsEmbedded));
         OnPropertyChanged(nameof(CompleteText));
         OnPropertyChanged(nameof(ShowExportPdf));
+        LeaveFocusModeForSurvey();
+    }
+
+    /// <summary>The page's "the testing screen closed" (saved or not) when a page shows it in place (the Site Workspace, SWS-03); null otherwise.</summary>
+    private Action<bool>? _pageClosed;
+
+    /// <summary>Shown inside a page or the survey instead of as a dialog: the card fills the space it is given.</summary>
+    public bool IsEmbedded => InSurvey || _pageClosed is not null;
+
+    /// <summary>
+    /// Shows this testing dialog inside a page's own area (the Site Workspace's record area, SWS-03) instead of as a dialog:
+    /// Save Draft, Complete and Close call <paramref name="closed"/> (true after a save) instead of closing a dialog.
+    /// </summary>
+    public void ShowInPage(Action<bool> closed)
+    {
+        _pageClosed = closed;
+        OnPropertyChanged(nameof(IsEmbedded));
         LeaveFocusModeForSurvey();
     }
 
@@ -45,6 +63,12 @@ public partial class TestSessionEditorViewModel
             return;
         }
 
+        if (_pageClosed is { } page)
+        {
+            page(saved);
+            return;
+        }
+
         if (saved) _dialog.Close(this, new CloseDialogOptions { Success = true });
         else _dialog.Close(this);
     }
@@ -52,7 +76,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>Closes the dialog for the one raised by <see cref="Replaced"/>; in the survey that one takes this one's place.</summary>
     private void CloseForReplacement()
     {
-        if (!InSurvey) _dialog.Close(this);
+        if (!IsEmbedded) _dialog.Close(this);
     }
 
     /// <summary>

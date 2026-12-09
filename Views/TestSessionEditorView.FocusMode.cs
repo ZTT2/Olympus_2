@@ -22,7 +22,7 @@ public partial class TestSessionEditorView
     /// </summary>
     private void ApplyFocusMode()
     {
-        var on = _viewModel is { IsFocusMode: true, InSurvey: false } && _window is not null;
+        var on = _viewModel is { IsFocusMode: true, IsEmbedded: false } && _window is not null;
         if (on) _focus.Enter(_window);
         else _focus.Exit();
         double? margin = on ? 0 : null;

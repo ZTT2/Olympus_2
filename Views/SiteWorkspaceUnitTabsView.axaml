@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:Class="Olympus_2.Views.SiteWorkspaceUnitTabsView"
+             x:DataType="vm:SiteWorkspaceUnitTabs">
+    <!-- A unit's Equipment Manager tabs in the Site Workspace (SWS-02): the same panels and view models, one shown at a time
+         (each reads its rows when its tab is first shown for the unit). -->
+    <Panel>
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsPerformance}">
+            <controls:LoadErrorBanner DataContext="{Binding Testing.Loading}" />
+            <views:UnitPerformancePanel Grid.Row="1" DataContext="{Binding Testing}" />
+        </Grid>
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsImages}">
+            <controls:LoadErrorBanner DataContext="{Binding Images.Loading}" />
+            <views:UnitImagesPanel Grid.Row="1" DataContext="{Binding Images}" />
+        </Grid>
+        <Panel IsVisible="{Binding IsServiceLog}">
+            <views:UnitServiceLogPanel DataContext="{Binding ServiceLog}" />
+        </Panel>
+        <Panel IsVisible="{Binding IsComponents}">
+            <views:UnitComponentsPanel DataContext="{Binding Components}" />
+        </Panel>
+        <Panel IsVisible="{Binding IsTasks}">
+            <views:UnitTasksPanel DataContext="{Binding Tasks}" />
+        </Panel>
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsProtocols}">
+            <controls:LoadErrorBanner DataContext="{Binding Protocols.Loading}" />
+            <views:UnitProtocolsPanel Grid.Row="1" DataContext="{Binding Protocols}" />
+        </Grid>
+    </Panel>
+</UserControl>

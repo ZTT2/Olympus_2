@@ -227,7 +227,7 @@ public partial class TestSessionEditorView : UserControl
     {
         // In the survey the footer is narrower (the units are beside it): the key hints give way to the buttons.
         KeyHints.IsVisible = _viewModel?.InSurvey != true;
-        if (_viewModel?.InSurvey == true)
+        if (_viewModel?.IsEmbedded == true)
         {
             _fill.Detach();
             EditorCard.Width = double.NaN;
@@ -243,7 +243,7 @@ public partial class TestSessionEditorView : UserControl
     private void OnClosing()
     {
         _focus.Exit();
-        if (_viewModel?.InSurvey != true) _fill.Closing();
+        if (_viewModel?.IsEmbedded != true) _fill.Closing();
     }
 
     /// <summary>How long the host stays stretched after the dialog starts closing (<see cref="WindowFill.RestoreDelay"/>).</summary>

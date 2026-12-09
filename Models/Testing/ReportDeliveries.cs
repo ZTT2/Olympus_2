@@ -38,6 +38,12 @@ public static class ReportDeliveries
         "SELECT d.SessionID, d.SentDate, d.AcknowledgedDate FROM ReportDeliveries d JOIN TestSessions s ON s.ID = d.SessionID WHERE s.UnitID = $u",
         ("$u", unitId));
 
+    /// <summary>The deliveries of the test sessions of every unit of a site, by session ID (SWS-07); empty when the table does not exist yet.</summary>
+    public static Dictionary<int, ReportDelivery> ForSite(int siteId) => Read(
+        "SELECT d.SessionID, d.SentDate, d.AcknowledgedDate FROM ReportDeliveries d JOIN TestSessions s ON s.ID = d.SessionID " +
+        "WHERE s.UnitID IN (SELECT ID FROM Units WHERE SiteID = $s)",
+        ("$s", siteId));
+
     /// <summary>Every delivery, by session ID; empty when the table does not exist yet.</summary>
     public static Dictionary<int, ReportDelivery> All() =>
         Read("SELECT SessionID, SentDate, AcknowledgedDate FROM ReportDeliveries");

@@ -152,6 +152,17 @@ public static class TestIssues
         r.FieldCount > 12 ? r.Int(12) : null, ReadResponse(r, 13));
 
     /// <summary>Open issues, or every issue when <paramref name="includeResolved"/> is true; for one unit or all units.</summary>
+    /// <summary>The follow-ups of every unit of a site (open and resolved): one query for the Site Workspace (SWS-07).</summary>
+    public static List<TestIssue> ForSite(int siteId) => Db.Query($"""
+        SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
+               i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID), i.ServiceCallID, {ResponseColumns}
+        FROM TestIssues i
+        LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
+        LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
+        WHERE (s.ID IS NOT NULL OR v.ID IS NOT NULL) AND COALESCE(s.UnitID, v.UnitID) IN (SELECT ID FROM Units WHERE SiteID = $site)
+        ORDER BY i.OpenedDate, i.ID
+        """, Read, ("$site", siteId));
+
     public static List<TestIssue> Get(int? unitId = null, bool includeResolved = false)
     {
         var unit = unitId is null ? "" : " AND COALESCE(s.UnitID, v.UnitID) = $u";

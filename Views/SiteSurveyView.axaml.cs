@@ -17,6 +17,16 @@ public partial class SiteSurveyView : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        if (DataContext is Olympus_2.ViewModels.SiteSurveyViewModel { IsEmbedded: true })
+        {
+            // Inside a page (the Site Workspace, SWS-04): the card fills the page's area instead of the window.
+            SurveyCard.Width = double.NaN;
+            SurveyCard.Height = double.NaN;
+            SurveyCard.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+            SurveyCard.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch;
+            return;
+        }
+
         _fill.Attach();
     }
 

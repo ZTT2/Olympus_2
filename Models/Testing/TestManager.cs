@@ -174,6 +174,15 @@ public static class TestManager
             ReadSession, ("$u", unitId));
     }
 
+    /// <summary>The sessions of every unit of a site, newest first (without their results): one query for the Site Workspace (SWS-07).</summary>
+    public static List<TestSession> GetSessionsForSite(int siteId)
+    {
+        using var connection = Db.Open();
+        return Db.Query(connection,
+            $"SELECT {SessionColumns(connection)} FROM TestSessions WHERE UnitID IN (SELECT ID FROM Units WHERE SiteID = $s) ORDER BY TestDate DESC, ID DESC",
+            ReadSession, ("$s", siteId));
+    }
+
     /// <summary>The unit's newest completed session with its results, or null when it has none.</summary>
     public static TestSession? GetLatestCompleted(int unitId)
     {

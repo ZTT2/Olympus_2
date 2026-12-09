@@ -236,9 +236,19 @@ public sealed partial class SiteSurveyViewModel : ViewModelBase
     private void Close()
     {
         if (!LeaveEditor()) return;
-        _dialog.Close(this);
+        if (PageClose is { } page) page();
+        else _dialog.Close(this);
         _closed?.Invoke();
     }
+
+    /// <summary>
+    /// Set when a page shows the survey in its own area (the Site Workspace's record area, SWS-04) instead of as a dialog: Close
+    /// calls it instead of closing a dialog.
+    /// </summary>
+    public Action? PageClose { get; set; }
+
+    /// <summary>Shown inside a page: the survey fills the space it is given instead of the window.</summary>
+    public bool IsEmbedded => PageClose is not null;
 
     // ------------------------------------------------------------------ the test on screen
 

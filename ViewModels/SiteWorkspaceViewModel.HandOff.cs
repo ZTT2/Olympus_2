@@ -26,6 +26,8 @@ public sealed partial class SiteWorkspaceViewModel
     /// <summary>Opens the workspace where a hand-off asks: its site or unit, on its tab, with its row selected.</summary>
     public void Show(SiteWorkspaceRequest request)
     {
+        // A follow-up or a document hand-off opens the row's side sheet once the row is on screen (SWS-01).
+        _sheetRow = request.OpensSheet ? request.Row : null;
         if (request.Tab is { } tab) Show(request.SiteId, request.UnitId, tab, request.Row);
         else Show(request.SiteId, request.UnitId);
     }
@@ -38,26 +40,6 @@ public sealed partial class SiteWorkspaceViewModel
     {
         _goBack = string.IsNullOrWhiteSpace(label) ? null : goBack;
         ReturnText = _goBack is null ? null : "Back to " + label!.Trim();
-    }
-
-    /// <summary>
-    /// Ctrl+T and a unit's primary: Start Test on the unit on screen (not a retired one). The testing dialog still opens over the
-    /// Equipment Manager's Test Results tab (running it inside the hub is SWS-03).
-    /// </summary>
-    [RelayCommand]
-    private void StartTest()
-    {
-        if (_record?.Unit is { IsRetired: false } unit) OpenElsewhere?.Invoke(DashboardDestination.NewTest(unit.SiteID, unit.id));
-    }
-
-    /// <summary>
-    /// Ctrl+Shift+V and a site's primary: Start Visit, the survey of the site's due units (it replaces Start Survey; the survey
-    /// still opens over the Equipment Manager until SWS-04 runs it inside the hub).
-    /// </summary>
-    [RelayCommand]
-    private void StartVisit()
-    {
-        if (_record is { Unit: null } record) OpenElsewhere?.Invoke(DashboardDestination.Survey(record.Site.SiteID));
     }
 
     /// <summary>The return chip: back to the page the hand-off came from (its filters are kept by the shell).</summary>

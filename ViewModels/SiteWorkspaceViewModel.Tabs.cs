@@ -21,12 +21,17 @@ public sealed partial class SiteWorkspaceViewModel
     public BulkObservableCollection<WorkspaceTab> Tabs { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch), nameof(IsQc), nameof(QcContent))]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch), nameof(IsQc), nameof(QcContent), nameof(IsHostedUnitTab))]
     private WorkspaceTab? _selectedTab;
 
-    public bool IsOverview => SelectedTab?.Kind == WorkspaceTabKind.Overview;
-    public bool IsReferenceModel => SelectedTab?.Kind == WorkspaceTabKind.ReferenceModel;
-    public bool IsList => SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel or WorkspaceTabKind.Qc) };
+    // While a screen is hosted in the record area (SWS-03/04) no tab's content is shown.
+    public bool IsOverview => !IsHostingEditor && SelectedTab?.Kind == WorkspaceTabKind.Overview;
+    public bool IsReferenceModel => !IsHostingEditor && SelectedTab?.Kind == WorkspaceTabKind.ReferenceModel;
+    public bool IsList => !IsHostingEditor && SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel or WorkspaceTabKind.Qc) } tab
+                          && !SiteWorkspaceUnitTabs.IsHosted(tab.Kind);
+
+    /// <summary>A unit tab hosted from the Equipment Manager's view models is on screen (SWS-02).</summary>
+    public bool IsHostedUnitTab => !IsHostingEditor && SelectedTab is { } tab && SiteWorkspaceUnitTabs.IsHosted(tab.Kind);
 
     partial void OnSelectedTabChanged(WorkspaceTab? value)
     {
@@ -61,23 +66,33 @@ public sealed partial class SiteWorkspaceViewModel
 
     /// <summary>
     /// The record's tabs, one row in a fixed order (SWS-06, the hub standard). A site: Overview, Units, Visits, Tests, QC,
-    /// Follow-ups, Shielding, Dosimetry, Documents (its documents and its units' attached reports), Contacts. A unit: Overview,
-    /// Tests, QC, Follow-ups, Documents (its attached reports), Reference Model. The Equipment Manager's other unit tabs
-    /// come with SWS-02 (docs/design/uiux-unification/handoffs.md).
+    /// Follow-ups, Shielding, Dosimetry, Documents (its documents and its units' attached reports), Contacts. A unit (SWS-02, every
+    /// tab the Equipment Manager has): Overview, Tests, QC, Follow-ups, Performance, Images, Service Log, Components (when the
+    /// modality has them), Documents (its attached reports), Tasks, Protocols (CT and MR), Reference Model.
     /// </summary>
     private IReadOnlyList<WorkspaceTab> BuildTabs(WorkspaceRecordData r)
     {
         var open = r.OpenFollowUps.Count();
         if (r.Unit is not null)
-            return new[]
+        {
+            var tabs = new List<WorkspaceTab>
             {
-                new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
-                new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
-                new WorkspaceTab(WorkspaceTabKind.Qc, "QC"),
-                new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
-                new WorkspaceTab(WorkspaceTabKind.Reports, "Documents", r.Reports.Count),
-                new WorkspaceTab(WorkspaceTabKind.ReferenceModel, "Reference Model")
+                new(WorkspaceTabKind.Overview, "Overview"),
+                new(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
+                new(WorkspaceTabKind.Qc, "QC"),
+                new(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
+                new(WorkspaceTabKind.Performance, "Performance"),
+                new(WorkspaceTabKind.Images, "Images"),
+                new(WorkspaceTabKind.ServiceLog, "Service Log")
             };
+            if (UnitTabs.Components.IsAvailable) tabs.Add(new(WorkspaceTabKind.Components, "Components"));
+            tabs.Add(new(WorkspaceTabKind.Reports, "Documents", r.Reports.Count));
+            tabs.Add(new(WorkspaceTabKind.Tasks, "Tasks"));
+            if (UnitTabs.Protocols.IsAvailable) tabs.Add(new(WorkspaceTabKind.Protocols, "Protocols"));
+            tabs.Add(new(WorkspaceTabKind.ReferenceModel, "Reference Model"));
+            return tabs;
+        }
+
         return new[]
         {
             new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
@@ -115,10 +130,22 @@ public sealed partial class SiteWorkspaceViewModel
 
     public BulkObservableCollection<WorkspaceRow> Rows { get; } = new();
 
+    /// <summary>
+    /// The width of the rows' button column (a test row's Open Test and View Report): fixed for the whole list, 0 when no row has
+    /// buttons, so the header and every row line up without a shared size scope measuring each row (SWS-08).
+    /// </summary>
+    [ObservableProperty] private double _rowActionsWidth;
+
+    internal const double RowActionsColumnWidth = 232;
+
     public bool HasNoRows => IsList && Rows.Count == 0;
     public bool HasDetail => Detail is not null;
 
-    partial void OnDetailChanged(WorkspaceDetail? value) => OnPropertyChanged(nameof(HasDetail));
+    partial void OnDetailChanged(WorkspaceDetail? value)
+    {
+        OnPropertyChanged(nameof(HasDetail));
+        OnPropertyChanged(nameof(ShowsDetail));
+    }
 
     // A group heading line is not a record: it opens no details pane.
     partial void OnSelectedRowChanged(WorkspaceRow? value)
@@ -190,8 +217,12 @@ public sealed partial class SiteWorkspaceViewModel
         var kind = SelectedTab?.Kind ?? WorkspaceTabKind.Overview;
         SelectedRow = null;
         if (record is null) return;
+        UnitTabs.Show(kind);
         switch (kind)
         {
+            case WorkspaceTabKind.Performance or WorkspaceTabKind.Images or WorkspaceTabKind.ServiceLog or WorkspaceTabKind.Components
+                or WorkspaceTabKind.Tasks or WorkspaceTabKind.Protocols:
+                break;
             case WorkspaceTabKind.Overview:
                 BuildOverview(record);
                 break;
@@ -209,6 +240,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (kind != WorkspaceTabKind.Units || record.Unit is not null) ClearUnitTiles();
         NotifyRowsShown();
         if (row is not null) SelectedRow = Rows.FirstOrDefault(x => x.Key == row);
+        OpenPendingSheet(row);
     }
 
     private void SetList(string title, string summary, IReadOnlyList<WorkspaceColumn> columns, IEnumerable<WorkspaceRow> rows,
@@ -220,6 +252,7 @@ public sealed partial class SiteWorkspaceViewModel
         Columns = columns;
         _detailFor = detailFor;
         Rows.ReplaceAll(rows.Select(r => WithPendingSync(r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() })));
+        RowActionsWidth = Rows.Any(r => r.HasRowActions) ? RowActionsColumnWidth : 0;
         ListEmptyTitle = emptyTitle;
         ListEmptyHint = emptyHint;
         ListFoot = foot;
@@ -362,7 +395,8 @@ public sealed partial class SiteWorkspaceViewModel
                     r.Contacts.Select(c => new WorkspaceRow("c" + c.Id, c.Name, (c.Role ?? "") + (c.IsPrimary ? " · primary contact" : ""),
                         new[] { new WorkspaceCell(c.Phone ?? "—"), new WorkspaceCell(c.Email ?? "—") })),
                     key => ContactDetail(r, key), "No contacts", "Add the people to call about this site.",
-                    "The primary contact is the one shown first.");
+                    "The primary contact is the one shown first.",
+                    WorkspaceAction.Of("Add Contact…", () => OpenContact(r.Site, null), primary: true));
                 break;
         }
     }

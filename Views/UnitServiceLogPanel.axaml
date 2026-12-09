@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Views.UnitServiceLogPanel"
+             x:DataType="vm:UnitServiceLogViewModel">
+    <!-- A unit's Service Log tab (the Equipment Manager's UnitServiceLogViewModel), shown by the Site Workspace (SWS-02). Same layout as the Equipment Manager's Service Log tab, which moves here when EQM-04 removes its old site view. -->
+    <Grid RowDefinitions="Auto,*">
+        <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource UnitTabInset}">
+            <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource SpaceXs}"
+                  IsVisible="{Binding UnitSelected}">
+                <TextBlock Grid.Row="0" Classes="Hint" TextWrapping="Wrap"
+                           Text="While a service call has no closed date, the unit's work state is Awaiting service." />
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                            IsVisible="{Binding CanEdit}">
+                    <Button Classes="Primary" ToolTip.Tip="Add a service call to this unit"
+                            Command="{Binding AddCallCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add Service Call" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Outline" IsEnabled="{Binding CanChangeCall}"
+                            ToolTip.Tip="Edit the selected service call, or close it with a closed date"
+                            Command="{Binding EditCallCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Pencil" />
+                            <TextBlock Text="Edit" />
+                        </StackPanel>
+                    </Button>
+                    <Rectangle Classes="VDivider Toolbar" />
+                    <Button Classes="Destructive IconButton" ToolTip.Tip="Delete the selected service call (Delete)"
+                            IsEnabled="{Binding CanChangeCall}"
+                            Command="{Binding DeleteCallCommand}">
+                        <LucideIcon Kind="Trash" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <TreeDataGrid Grid.Row="1" Source="{Binding CallSource}" SelectionMode="Row"
+                                                controls:ListShortcuts.DeleteCommand="{Binding DeleteCallCommand}"
+                          controls:ListShortcuts.OpenCommand="{Binding EditCallCommand}"
+                          controls:ListContextMenu.SelectsRow="True"
+                          IsVisible="{Binding UnitSelected}">
+                <TreeDataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Edit" InputGesture="Enter" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanChangeCall}" Command="{Binding EditCallCommand}">
+                            <MenuItem.Icon>
+                                <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Add Service Call" IsVisible="{Binding CanEdit}" Command="{Binding AddCallCommand}">
+                            <MenuItem.Icon>
+                                <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator IsVisible="{Binding CanEdit}" />
+                        <MenuItem Header="Delete Service Call" Classes="Destructive" InputGesture="Delete" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanChangeCall}" Command="{Binding DeleteCallCommand}">
+                            <MenuItem.Icon>
+                                <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </ContextMenu>
+                </TreeDataGrid.ContextMenu>
+            </TreeDataGrid>
+            <StackPanel Grid.Row="1" Classes="EmptyState" IsVisible="{Binding !UnitSelected}">
+                <LucideIcon Kind="Wrench" />
+                <TextBlock Text="Select a unit to see its service log" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Classes="EmptyState">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="ShowNoCalls" />
+                        <Binding Path="!Loading.HasError" />
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <LucideIcon Kind="Wrench" />
+                <TextBlock Text="No service calls yet" />
+                <Button Classes="Outline" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
+                        Command="{Binding AddCallCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="Add Service Call" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

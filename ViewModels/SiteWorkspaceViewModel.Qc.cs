@@ -11,7 +11,7 @@ public partial class SiteWorkspaceViewModel
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(QcContent))]
     private QualityControlViewModel? _qcHost;
 
-    public bool IsQc => SelectedTab?.Kind == WorkspaceTabKind.Qc;
+    public bool IsQc => !IsHostingEditor && SelectedTab?.Kind == WorkspaceTabKind.Qc;
 
     /// <summary>What the QC tab shows: the site's QC while the tab is selected, nothing otherwise.</summary>
     public QualityControlViewModel? QcContent => IsQc ? QcHost : null;

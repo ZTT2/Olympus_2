@@ -80,18 +80,32 @@ public sealed partial class UnitServiceLogViewModel : UnitTabViewModel<List<Serv
         ShowEditor(new ServiceCallEditorViewModel(Dialog, unit, call), unit, "Service call saved");
     }
 
+    /// <summary>
+    /// Set by a page that shows the service call editor in its own side sheet (the Site Workspace, SWS-01): it shows the editor and
+    /// calls back with true after a save. Null: the editor opens as a dialog.
+    /// </summary>
+    public Action<ServiceCallEditorViewModel, Action<bool>>? EditorHost { get; set; }
+
     private void ShowEditor(ServiceCallEditorViewModel editor, Units unit, string done)
     {
+        void Saved()
+        {
+            Load(unit);
+            Changed?.Invoke();
+            NotifyUser("Service Log", done);
+            // The corrective action loop: a closed call that fixes follow-ups offers Book retest.
+            if (editor.OfferRetest) RetestOffer.Show(Dialog, unit, () => BookRetest(unit, editor.SavedCall));
+        }
+
+        if (EditorHost is { } host)
+        {
+            host(editor, saved => { if (saved) Saved(); });
+            return;
+        }
+
         Dialog.CreateDialog(editor)
             .Dismissible()
-            .WithSuccessCallback(_ =>
-            {
-                Load(unit);
-                Changed?.Invoke();
-                NotifyUser("Service Log", done);
-                // The corrective action loop: a closed call that fixes follow-ups offers Book retest.
-                if (editor.OfferRetest) RetestOffer.Show(Dialog, unit, () => BookRetest(unit, editor.SavedCall));
-            })
+            .WithSuccessCallback(_ => Saved())
             .Show();
     }
 
@@ -230,9 +244,20 @@ public partial class ServiceCallEditorViewModel : ViewModelBase
         SavedCall = new ServiceCall(id, _unit.id!.Value, opened.Date, ClosedDate?.Date, Vendor.Trim(), Description.NullIfBlank());
         OfferRetest = _existing?.ClosedDate is null && RetestBooking.ShouldOffer(ClosedDate, fixes?.Count ?? 0);
 
-        _dialog.Close(this, new CloseDialogOptions { Success = true });
+        if (SheetClose is { } close) close(true);
+        else _dialog.Close(this, new CloseDialogOptions { Success = true });
     }
 
     [RelayCommand]
-    private void Cancel() => _dialog.Close(this);
+    private void Cancel()
+    {
+        if (SheetClose is { } close) close(false);
+        else _dialog.Close(this);
+    }
+
+    /// <summary>
+    /// Set when the editor is shown in the Site Workspace's side sheet (SWS-01) instead of as a dialog: it closes the sheet, true
+    /// after a save.
+    /// </summary>
+    public Action<bool>? SheetClose { get; set; }
 }
