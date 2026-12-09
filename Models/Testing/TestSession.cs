@@ -115,6 +115,18 @@ public sealed class TestSession
     /// <summary>When the signed test's report was sent and acknowledged (table <c>ReportDeliveries</c>). Not stored on the session.</summary>
     public ReportDelivery? Delivery { get; set; }
 
+    /// <summary>The session's peer review (table <c>TestReviews</c>, D306), as the Test Results tab loaded it; null when not loaded.</summary>
+    public ReviewStanding? Review { get; set; }
+
+    /// <summary>The Review column of the Test Results tab: Waiting, Returned or Approved, or blank.</summary>
+    public string ReviewDisplay => Review?.Latest switch
+    {
+        { IsRequested: true } r => $"Waiting for {r.RequestedToName}",
+        { IsReturned: true } => "Returned",
+        { IsApproved: true } => "Approved",
+        _ => ""
+    };
+
     /// <summary>The report column of the Test Results tab: Sent or Acknowledged with its date, or blank.</summary>
     public string DeliveryDisplay => Delivery switch
     {

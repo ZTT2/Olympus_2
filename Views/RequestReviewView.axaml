@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="320"
+             x:Class="Olympus_2.Views.RequestReviewView"
+             x:DataType="vm:RequestReviewViewModel"
+             controls:DialogKeys.SaveCommand="{Binding RequestCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Request Review… (D306): the physicist who reviews a completed test before it is signed -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Request Review" Lead="Another physicist checks this test before it is signed. They approve it, or return it with comments."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Summary}" />
+                <ComboBox shadUi:ControlAssist.Label="Reviewer *" HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="Reviewer"
+                          ItemsSource="{Binding Reviewers}" SelectedItem="{Binding SelectedReviewer}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:User">
+                            <TextBlock Text="{Binding DisplayName}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoReviewers}"
+                           Text="There is no other physicist account to ask. An administrator adds accounts on the Admin page." />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Request Review" PrimaryIcon="Send" PrimaryCommand="{Binding RequestCommand}"
+                                   ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

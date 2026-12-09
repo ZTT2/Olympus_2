@@ -125,6 +125,32 @@ public static class ClientAccess
     public const string TraineeMessage = "Trainee accounts can't change this. They can change only their own Sim Rad and Sim Med work.";
 
     /// <summary>
+    /// True when the account may create and change Draft and Complete test sessions (D306): administrators and physicists, and a
+    /// trainee with a supervisor. Only <see cref="CanEdit"/> accounts sign, email, mark sent or delete.
+    /// </summary>
+    public static bool CanTest(User? user) => CanEdit(user) || user?.IsSupervisedTrainee == true;
+
+    /// <summary>
+    /// The guard of test session saves (D306): <see cref="EnsureCanEdit()"/>, except that a supervised trainee may also save. What a
+    /// trainee may not do (sign, amend a signed test, delete) is refused by the caller. Nobody signed in may write.
+    /// </summary>
+    public static void EnsureCanTest()
+    {
+        var user = GlobalConfig.currentUser;
+        if (user is null || CanTest(user)) return;
+        throw new UnauthorizedAccessException(user.IsTrainee ? UnsupervisedTraineeMessage : ClientMessage);
+    }
+
+    /// <summary>The refusal for a trainee with no supervisor (D306).</summary>
+    public const string UnsupervisedTraineeMessage = "Trainee accounts test units only under a supervisor. Ask an administrator to set your supervisor.";
+
+    /// <summary>The refusal for a trainee that tries to change a test another account started, or to move one to another unit (D306).</summary>
+    public const string TraineeOwnTestsMessage = "Trainee accounts change only the tests they started, on the unit they started them on.";
+
+    /// <summary>The refusal for a trainee that tries to change a signed test (D306).</summary>
+    public const string TraineeSignedMessage = "Trainee accounts can't sign tests or change a signed test. Your supervisor reviews and signs it.";
+
+    /// <summary>
     /// Stops anyone but an administrator from managing accounts. Nobody being signed in means start-up,
     /// the test suite or a forced password change before sign-in completes, which may write.
     /// </summary>

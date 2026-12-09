@@ -19,6 +19,8 @@ public static class ReportTokenNames
         "session.testDate", "session.testDateLong", "session.testMonthYear", "session.testYear", "session.testType", "session.status", "session.overall",
         "session.physicist", "session.version", "session.signedBy", "session.signedCredentials", "session.signedDate",
         "session.amendmentReason", "session.signedEmail", "session.physicistEmail", "session.passCount", "session.failCount", "session.recordedCount", "session.notDoneCount",
+        // Peer review (D306)
+        "review.by", "review.date",
         // Suite
         "suite.name", "suite.version", "release.name",
         // Other

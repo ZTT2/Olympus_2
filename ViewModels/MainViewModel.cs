@@ -20,7 +20,7 @@ public partial class MainViewModel : PageViewModel
 
     /// <summary>The signed-in account; null on the login screen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsersName), nameof(AccessLevelName), nameof(AccountTooltip), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(CanUseEducationApplications), nameof(IsTrainee), nameof(IsSignedIn), nameof(IsDailyQcTechnologist))]
+    [NotifyPropertyChangedFor(nameof(UsersName), nameof(AccessLevelName), nameof(AccountTooltip), nameof(IsAdministrator), nameof(CanUsePhysicistApplications), nameof(CanUseEducationApplications), nameof(IsTrainee), nameof(IsSupervisedTrainee), nameof(IsSignedIn), nameof(IsDailyQcTechnologist))]
     private User? _currentUser;
 
 
@@ -124,6 +124,9 @@ public partial class MainViewModel : PageViewModel
 
     /// <summary>A trainee account: hides the client applications and the site search (D163).</summary>
     public bool IsTrainee => CurrentUser?.IsTrainee == true;
+
+    /// <summary>A trainee with a supervisor: shows the Equipment Manager in its sidebar, where it tests units (D306).</summary>
+    public bool IsSupervisedTrainee => CurrentUser?.IsSupervisedTrainee == true;
 
     /// <summary>A client account marked "Can enter Daily QC" (D305): shows Daily QC under the client applications.</summary>
     public bool IsDailyQcTechnologist => CurrentUser?.IsDailyQcTechnologist == true;

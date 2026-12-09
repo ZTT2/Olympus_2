@@ -48,6 +48,15 @@
                           Content="Make them choose a new password when they next sign in" />
             </StackPanel>
 
+            <!-- Trainee accounts: the supervisor who reviews and signs their tests (D306) -->
+            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsTrainee}">
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Supervisor"
+                          AutomationProperties.Name="Supervisor"
+                          ItemsSource="{Binding SupervisorChoices}" SelectedItem="{Binding SelectedSupervisor}" />
+                <TextBlock Classes="Hint" TextWrapping="Wrap"
+                           Text="With a supervisor, the trainee tests units on the Equipment Manager: it saves and completes tests but never signs them. Each completed test goes to the supervisor for review, and only a physicist signs it." />
+            </StackPanel>
+
             <!-- Client accounts: which sites they can view, and whether they enter Daily QC (a site technologist, D305) -->
             <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsClient}">
                 <CheckBox IsChecked="{Binding CanEnterDailyQc}" Content="Can enter Daily QC"

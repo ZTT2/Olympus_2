@@ -110,12 +110,25 @@ public static class ReportContextBuilder
             Letterhead = Optional("the letterhead", PracticeBrandManager.LoadLetterhead) ?? ReportLetterhead.None,
             SignatureImage = signer is null ? null : Optional("the signature picture", () => UserSignatures.Default.Get(signer.UserId)),
             SignedEmail = signer?.EMail,
+            Review = session.Id is { } reviewed ? Optional("the peer review", () => ReviewOf(reviewed)) : null,
             PhysicistEmail = UserNamed(accounts, session.Physicist)?.EMail,
             UserName = user?.DisplayName,
             UserCredentials = user?.Title,
             Now = DateTime.Now,
             Bitmaps = bitmaps
         };
+    }
+
+    /// <summary>
+    /// The session's approved peer review (D306), or null: the newest review row when it is an approval, with the trainee who
+    /// tested it when a supervised trainee asked for it.
+    /// </summary>
+    internal static ReportReview? ReviewOf(int sessionId)
+    {
+        var standing = TestReviews.Standing(sessionId);
+        return standing.Latest is { IsApproved: true } approved
+            ? new ReportReview(approved.RequestedToName, approved.When, approved.Comment, standing.Supervised ? standing.TestedBy : null)
+            : null;
     }
 
     // ------------------------------------------------------------------ blocks

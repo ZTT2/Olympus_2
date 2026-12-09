@@ -37,6 +37,15 @@ public class User
     /// </summary>
     public bool CanEnterDailyQc { get; set; }
 
+    /// <summary>
+    /// A trainee's supervisor (D306): the physicist or administrator account that reviews and signs the trainee's tests. Set by
+    /// administrators only; null for other access levels. A trainee without one tests nothing.
+    /// </summary>
+    public int? SupervisorId { get; set; }
+
+    /// <summary>A trainee account with a supervisor (D306): it may test units (Draft and Complete), never sign.</summary>
+    public bool IsSupervisedTrainee => IsTrainee && SupervisorId is not null;
+
     /// <summary>A client account that may enter Daily QC (<see cref="CanEnterDailyQc"/>): it sees the Daily QC page.</summary>
     public bool IsDailyQcTechnologist => AccessLevel == AccessLevels.Client && CanEnterDailyQc;
 

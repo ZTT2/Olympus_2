@@ -12,6 +12,12 @@ namespace Olympus_2.Services.Reporting;
 /// <summary>A follow-up listed in a test report.</summary>
 public sealed record ReportFollowUp(string Title, string? Severity, bool IsOpen);
 
+/// <summary>
+/// The approved peer review of a test session (D306): who approved it, when, with what comment, and the trainee who tested it
+/// when it was a supervised trainee's test (null otherwise).
+/// </summary>
+public sealed record ReportReview(string ReviewedBy, DateTime ReviewedDate, string? Comment, string? TestedBy);
+
 /// <summary>One point of a reading's history for a chart in a test report.</summary>
 public sealed record ReportHistoryPoint(DateTime Date, double? Value, string? Status);
 
@@ -102,6 +108,9 @@ public sealed record ReportContext
     /// and the signer has uploaded one, so it never prints on an unsigned draft.
     /// </summary>
     public byte[]? SignatureImage { get; init; }
+
+    /// <summary>The approved peer review of the session (<c>{review.by}</c>, <c>{review.date}</c>, the supervised line); null when none.</summary>
+    public ReportReview? Review { get; init; }
 
     /// <summary>The email of the user who signed the session (<c>{session.signedEmail}</c>).</summary>
     public string? SignedEmail { get; init; }

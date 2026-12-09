@@ -85,8 +85,9 @@ public sealed class SyncDriver(ServiceFixture service, Session session)
             ("Photopath", photoSha is null ? null : new JsonObject { ["file"] = new JsonObject { ["sha256"] = photoSha } })), baseSeq, at);
 
     public static PushChange TestSession(string uid, string unitUid, string status = "Draft", string? signedDate = null, long version = 1,
-        long? baseSeq = null, DateTimeOffset? at = null, string notes = "") =>
-        Up("TestSessions", uid, Row(("UnitID", Link(unitUid)), ("Status", status), ("SignedDate", signedDate), ("Version", version), ("Notes", notes)),
+        long? baseSeq = null, DateTimeOffset? at = null, string notes = "", string? createdBy = null) =>
+        Up("TestSessions", uid, Row(("UnitID", Link(unitUid)), ("Status", status), ("SignedDate", signedDate), ("Version", version), ("Notes", notes),
+                ("CreatedByUserID", createdBy is null ? null : Link(createdBy))),
             baseSeq, at, new JsonObject { ["TestResults"] = new JsonArray(), ["TestSessionInstruments"] = new JsonArray() });
 
     public static PushChange Design(string uid, string unitUid, string status, long version = 1, long? baseSeq = null, DateTimeOffset? at = null,

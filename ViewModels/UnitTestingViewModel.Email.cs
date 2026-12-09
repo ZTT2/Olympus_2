@@ -25,7 +25,7 @@ public partial class UnitTestingViewModel
     internal ReportEmailViewModel? Composer { get; private set; }
 
     /// <summary>A signed test, or a completed one this account can sign first (Sign and Email).</summary>
-    public bool CanEmailReport => CanEdit && SelectedSession is { IsComplete: true } s && (s.IsSigned || !s.HasNewerRules);
+    public bool CanEmailReport => CanManage && SelectedSession is { IsComplete: true } s && (s.IsSigned || (!s.HasNewerRules && ReviewAllowsSigning(s)));
 
     /// <summary>Opens the Email Report dialog for the selected test; Sign and Email when it is not signed yet.</summary>
     [RelayCommand]

@@ -11,7 +11,11 @@ namespace Olympus.SyncService.Sync;
 /// release pins); client accounts only their own <c>Users</c> record (as a physicist) and the rows they own of a table client
 /// accounts may push. The password never travels (Q20). The practice settings in <see cref="AdministratorTables"/>, and taking
 /// a locked record back to an unlocked state, are administrators' only (D297), as they are on the desktop. A client account
-/// may also write what <see cref="ClientWrites"/> allows (D305), within its own sites (<see cref="ClientWriteCheck"/>).
+/// may also write what <see cref="ClientWrites"/> allows (D305), within its own sites (<see cref="ClientWriteCheck"/>). A trainee
+/// account with a supervisor may also write test sessions and its own review requests (<see cref="TraineeWrites"/>, D306), never a
+/// signature and never a delete (<see cref="TraineeWriteCheck"/>). Peer review rows (<c>TestReviews</c>) are only added, under
+/// <see cref="ReviewWrites"/> (<see cref="ReviewWriteCheck"/>), and deleted only with their test session; an administrator writes
+/// any, except a decision on its own request.
 /// </summary>
 public static class AccessRules
 {
@@ -22,14 +26,22 @@ public static class AccessRules
     public static bool CanUpsert(Account account, TableDef table, string uid, JsonObject merged, StoredRow? stored, JsonObject? storedPayload,
         IRowWriter? rows = null, DateTimeOffset? now = null)
     {
-        if (account.AccessLevel == AccessLevel.Administrator) return true;
+        var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
+        if (account.AccessLevel == AccessLevel.Administrator) return !isReview || !ReviewWrites.IsSelfDecision(SyncPayload.Row(merged), account.UserUid);
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
         // Administrator-only settings (D297): another account may only send back what the service already holds (an
         // installation's copy of a built-in seed), which changes nothing.
         if (AdministratorTables.Covers(table, uid))
             return stored is { Deleted: false } && storedPayload is not null && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload);
         if (AdministratorTables.Unlocks(table, merged, storedPayload)) return false;
+        // Peer review rows (D306): added only, by the rules of ReviewWrites; a trainee's also by its own rules below.
+        if (isReview && (account.AccessLevel is not (AccessLevel.Physicist or AccessLevel.Trainee) || rows is null
+                         || !ReviewWriteCheck.Allows(account, merged, stored, storedPayload, rows, now ?? DateTimeOffset.UtcNow)))
+            return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
+        // A supervised trainee's testing (D306): test sessions without a signature, and its own review requests.
+        if (TraineeWrites.Covers(table.Name))
+            return account.AccessLevel == AccessLevel.Trainee && rows is not null && TraineeWriteCheck.Allows(account, table, merged, storedPayload, rows);
         // The client writes of D305: only under a rule, within the account's own sites; never anything else of these tables.
         if (ClientWrites.Covers(table.Name))
             return account.AccessLevel == AccessLevel.Client && rows is not null
@@ -37,7 +49,8 @@ public static class AccessRules
         return OwnsRow(account, table, OwnerOf(table, uid, SyncPayload.Row(merged)), stored);
     }
 
-    public static bool CanDelete(Account account, TableDef table, StoredRow? stored)
+    /// <param name="deletedWith">The Uids the same delete group removes: a review row goes only with its test session (D306).</param>
+    public static bool CanDelete(Account account, TableDef table, StoredRow? stored, IReadOnlySet<string>? deletedWith = null)
     {
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
@@ -46,8 +59,12 @@ public static class AccessRules
         // desktop refuses it (D127), and delete-then-recreate would get round the unlock rule above (D297).
         if (table.Lock is not null && stored is { Deleted: false } && ConflictResolver.IsLocked(table, JsonNode.Parse(stored.Payload)!.AsObject()))
             return false;
+        // A peer review row is never deleted on its own, only with its test session (a staff account's delete of the session).
+        if (string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false })
+            return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } session && deletedWith?.Contains(session) == true;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         if (ClientWrites.Covers(table.Name)) return false;   // a client account never deletes what it may write (D305)
+        if (TraineeWrites.Covers(table.Name)) return false;  // nor a trainee what it may write (D306)
         return OwnsRow(account, table, stored?.OwnerUid ?? account.UserUid, stored);
     }
 

@@ -20,6 +20,14 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
+/// <summary>A choice of the account editor's Supervisor picker (D306): an account that may sign tests, or none.</summary>
+public sealed record SupervisorChoice(int? UserId, string Label)
+{
+    public static readonly SupervisorChoice None = new(null, "None (the trainee tests nothing)");
+
+    public override string ToString() => Label;
+}
+
 /// <summary>Create or edit a user account.</summary>
 public partial class UserEditorViewModel : ViewModelBase
 {
@@ -41,6 +49,7 @@ public partial class UserEditorViewModel : ViewModelBase
         _accessLevelName = AccessLevels.Name(existing?.AccessLevel ?? AccessLevels.Default);
         _canEnterDailyQc = existing?.IsDailyQcTechnologist == true;
         LoadSiteChoices(existing?.UserId);
+        LoadSupervisorChoices(existing);
         LoadReleasePin(existing?.UserId);
         Signature = existing?.UserId is { } id ? new SignatureEditorViewModel(id) : null;
     }
@@ -69,7 +78,38 @@ public partial class UserEditorViewModel : ViewModelBase
     /// </summary>
     [ObservableProperty] private bool _canEnterDailyQc;
 
-    partial void OnAccessLevelNameChanged(string value) => OnPropertyChanged(nameof(IsClient));
+    partial void OnAccessLevelNameChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsClient));
+        OnPropertyChanged(nameof(IsTrainee));
+    }
+
+    // ------------------------------------------------------------- a trainee's supervisor (D306)
+
+    public bool IsTrainee => AccessLevels.FromName(AccessLevelName) == AccessLevels.Trainee;
+
+    /// <summary>"None", then every other account that may sign tests (physicists and administrators), by name.</summary>
+    public BulkObservableCollection<SupervisorChoice> SupervisorChoices { get; } = new() { SupervisorChoice.None };
+
+    /// <summary>
+    /// The trainee's supervisor: it reviews and signs the trainee's tests. With a supervisor a trainee tests units on the
+    /// Equipment Manager (Draft and Complete, never sign); with none it tests nothing.
+    /// </summary>
+    [ObservableProperty] private SupervisorChoice? _selectedSupervisor = SupervisorChoice.None;
+
+    private void LoadSupervisorChoices(User? existing)
+    {
+        _ = Loading.Run("the physicists' accounts",
+            () => UserManager.GetUsers().Where(u => u.CanUsePhysicistApplications && u.UserId is not null && u.UserId != existing?.UserId)
+                .OrderBy(u => u.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+                .Select(u => new SupervisorChoice(u.UserId, u.DisplayName)).ToList(),
+            choices =>
+            {
+                SupervisorChoices.ReplaceAll(choices.Prepend(SupervisorChoice.None));
+                SelectedSupervisor = SupervisorChoices.FirstOrDefault(c => c.UserId is not null && c.UserId == existing?.SupervisorId)
+                                     ?? SupervisorChoice.None;
+            });
+    }
 
     // False until the site choices have loaded: saving a client account before then would write an empty site list.
     private bool _siteChoicesLoaded;
@@ -232,6 +272,7 @@ public partial class UserEditorViewModel : ViewModelBase
         user.OfficeNumber = Office.NullIfBlank();
         user.AccessLevel = AccessLevels.FromName(AccessLevelName);
         user.CanEnterDailyQc = IsClient && CanEnterDailyQc;
+        user.SupervisorId = IsTrainee ? SelectedSupervisor?.UserId : null;
 
         if (IsNew) user.PasswordResetRequired = RequirePasswordChange;
         // Only client accounts are limited to sites; other accounts see everything, so clear any old list.

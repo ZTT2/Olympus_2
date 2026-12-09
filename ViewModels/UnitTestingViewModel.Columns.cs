@@ -22,6 +22,7 @@ public partial class UnitTestingViewModel
         AddChipColumn(source, "Signed", SignedCell, s => s.IsSigned ? s.SignedBy : string.Empty);
         source
             .WithTextColumn("Retest", s => s.RetestOfSessionId == null ? "" : "Retest", o => { o.CanUserResize = false; o.IsReadOnly = true; })
+            .WithTrimmedText("Review", s => s.ReviewDisplay, TrimmedGridColumns.Share())
             .WithTrimmedText("Report", s => s.DeliveryDisplay, TrimmedGridColumns.Share());
         return source;
     }

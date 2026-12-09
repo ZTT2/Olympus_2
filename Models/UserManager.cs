@@ -21,7 +21,7 @@ public static class UserManager
 {
     private const string Columns =
         "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
-        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc";
+        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID";
 
     public static List<User> GetUsers() =>
         Olympus_2.Data.Db.Query($"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE", Read);
@@ -183,10 +183,11 @@ public static class UserManager
     /// <summary>Inserts the account and its audit row in the caller's transaction; sets <see cref="User.UserId"/> and returns it.</summary>
     private static int InsertUser(SqliteTransaction transaction, User user, string password)
     {
+        EnsureValidSupervisor(transaction, user);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
                                                             INSERT INTO Users (Username, Password, PasswordResetFlag, AccessLevel, FirstName, LastName, Title, Role,
-                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc)
-                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc)
+                                                                               OfficeNumber, Email, Phone, CanEnterDailyQc, SupervisorID)
+                                                            VALUES ($username, $password, $reset, $level, $first, $last, $title, $role, $office, $email, $phone, $qc, $supervisor)
                                                             """,
             [.. ProfileParameters(user), ("$password", PasswordHasher.Hash(password)), ("$reset", user.PasswordResetRequired ? 1 : 0)]);
         user.UserId = id;
@@ -198,10 +199,11 @@ public static class UserManager
     /// <summary>Updates the profile and access level and records the changes against <paramref name="before"/>; returns the rows updated.</summary>
     private static int UpdateProfile(SqliteTransaction transaction, User user, User? before)
     {
+        EnsureValidSupervisor(transaction, user);
         var updated = Olympus_2.Data.Db.Execute(transaction, """
                                                              UPDATE Users SET Username = $username, AccessLevel = $level, FirstName = $first, LastName = $last,
                                                                  Title = $title, Role = $role, OfficeNumber = $office, Email = $email, Phone = $phone,
-                                                                 CanEnterDailyQc = $qc
+                                                                 CanEnterDailyQc = $qc, SupervisorID = $supervisor
                                                              WHERE ID = $id
                                                              """, [.. ProfileParameters(user), ("$id", user.UserId)]);
         if (before is not null)
@@ -218,6 +220,7 @@ public static class UserManager
                     ("Email", before.EMail, user.EMail),
                     ("Phone", before.PhoneNumber, user.PhoneNumber),
                     ("CanEnterDailyQc", YesNo(before.IsDailyQcTechnologist), YesNo(user.IsDailyQcTechnologist)),
+                    ("SupervisorID", SupervisorText(before), SupervisorText(user)),
                 });
         return updated;
     }
@@ -324,6 +327,8 @@ public static class UserManager
         ReleaseManager.DeletePin(transaction, userId.Value);
         ReleaseManager.DeleteNotice(transaction, userId.Value);
         ClientAccess.ForgetUser(transaction, userId);
+        // Trainees it supervised have no supervisor now (D306): they test nothing until an administrator names another.
+        Olympus_2.Data.Db.Execute(transaction, "UPDATE Users SET SupervisorID = NULL WHERE SupervisorID = $id", ("$id", userId));
         if (stored.Count > 0)
             Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", userId.Value.ToString(CultureInfo.InvariantCulture),
                 Olympus_2.Models.Audit.AuditTrail.Deleted, "Username", stored[0].Username, null);
@@ -357,6 +362,8 @@ public static class UserManager
             throw new UnauthorizedAccessException("Only an administrator can change a username or access level.");
         if (stored is not null && stored.IsDailyQcTechnologist != user.IsDailyQcTechnologist)
             throw new UnauthorizedAccessException("Only an administrator can change whether an account can enter Daily QC.");
+        if (stored is not null && SupervisorText(stored) != SupervisorText(user))
+            throw new UnauthorizedAccessException("Only an administrator can change a trainee's supervisor.");
     }
 
     // Compared against when the username doesn't exist (see Authenticate); made once, on first use.
@@ -441,8 +448,23 @@ public static class UserManager
         ("$username", user.Username!.Trim()), ("$level", user.AccessLevel ?? AccessLevels.Default),
         ("$first", user.FirstName.NullIfBlank()), ("$last", user.LastName.NullIfBlank()), ("$title", user.Title.NullIfBlank()), ("$role", user.Role.NullIfBlank()),
         ("$office", user.OfficeNumber.NullIfBlank()), ("$email", user.EMail.NullIfBlank()), ("$phone", user.PhoneNumber.NullIfBlank()),
-        ("$qc", user.IsDailyQcTechnologist ? 1 : 0)   // only a client account is ever a site technologist (D305)
+        ("$qc", user.IsDailyQcTechnologist ? 1 : 0),   // only a client account is ever a site technologist (D305)
+        ("$supervisor", user.IsTrainee ? user.SupervisorId : null)   // only a trainee has a supervisor (D306)
     ];
+
+    private static string? SupervisorText(User user) =>
+        user.IsTrainee ? user.SupervisorId?.ToString(CultureInfo.InvariantCulture) : null;
+
+    public const string SupervisorRefusal = "A trainee's supervisor must be another account with physicist rights (a physicist or an administrator).";
+
+    /// <summary>A trainee's supervisor is another account that may sign tests (D306); read in the save's transaction.</summary>
+    private static void EnsureValidSupervisor(SqliteTransaction transaction, User user)
+    {
+        if (!user.IsTrainee || user.SupervisorId is not { } supervisor) return;
+        if (supervisor == user.UserId) throw new ArgumentException(SupervisorRefusal);
+        var level = Olympus_2.Data.Db.Query(transaction, "SELECT AccessLevel FROM Users WHERE ID = $id", r => r.Int(0), ("$id", supervisor)).FirstOrDefault();
+        if (!AccessLevels.CanUsePhysicistApplications(level)) throw new ArgumentException(SupervisorRefusal);
+    }
 
     private static string YesNo(bool value) => value ? "Yes" : "No";
 
@@ -466,7 +488,8 @@ public static class UserManager
         EMail = r.Str(15),
         PhoneNumber = r.Str(16),
         LastLogin = r.Date(17),
-        CanEnterDailyQc = r.FieldCount > 18 && r.Bool(18) == true
+        CanEnterDailyQc = r.FieldCount > 18 && r.Bool(18) == true,
+        SupervisorId = r.FieldCount > 19 ? r.Int(19) : null
     };
 
 }

@@ -126,14 +126,15 @@ public partial class UnitTestingViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelectedSession), nameof(CanDeleteSession), nameof(OpenText), nameof(CanSign),
         nameof(CanRetest), nameof(RetestTip), nameof(OpenTip), nameof(CanMarkSent), nameof(CanMarkAcknowledged),
-        nameof(CanEmailReport), nameof(CanClientAcknowledge), nameof(CanCompareVersions))]
+        nameof(CanEmailReport), nameof(CanClientAcknowledge), nameof(CanCompareVersions), nameof(CanRequestReview), nameof(ShowSign),
+        nameof(SignTip), nameof(ReviewText), nameof(HasReviewText))]
     private TestSession? _selectedSession;
 
     /// <summary>A signed test whose report has not been marked as sent.</summary>
-    public bool CanMarkSent => CanEdit && SelectedSession is { IsSigned: true, Delivery: null };
+    public bool CanMarkSent => CanManage && SelectedSession is { IsSigned: true, Delivery: null };
 
     /// <summary>A sent report the site has not acknowledged yet.</summary>
-    public bool CanMarkAcknowledged => CanEdit && SelectedSession is { Delivery.AcknowledgedDate: null };
+    public bool CanMarkAcknowledged => CanManage && SelectedSession is { Delivery.AcknowledgedDate: null };
 
     /// <summary>Records today as the date the selected signed test's report was sent (work state Report sent).</summary>
     [RelayCommand]
@@ -154,18 +155,22 @@ public partial class UnitTestingViewModel : ViewModelBase
             Refresh();
     }
 
-    /// <summary>A completed test that nobody has signed yet (and that a newer Olympus did not evaluate with newer formula rules).</summary>
-    public bool CanSign => CanEdit && !IsUnitRetired && SelectedSession is { IsComplete: true, IsSigned: false, HasNewerRules: false };
+    /// <summary>
+    /// A completed test that nobody has signed yet (and that a newer Olympus did not evaluate with newer formula rules), whose peer
+    /// review (D306) lets it be signed. Never for a trainee.
+    /// </summary>
+    public bool CanSign => CanManage && !IsUnitRetired && SelectedSession is { IsComplete: true, IsSigned: false, HasNewerRules: false } s
+                           && ReviewAllowsSigning(s);
 
     /// <summary>A completed test with failed items can be retested (only those items).</summary>
-    public bool CanRetest => CanEdit && !SuitesNotSetUp && !IsUnitRetired && SelectedSession is { IsComplete: true, OverallResult: TestStatus.Fail };
+    public bool CanRetest => CanManage && !SuitesNotSetUp && !IsUnitRetired && SelectedSession is { IsComplete: true, OverallResult: TestStatus.Fail };
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowNoSessions))]
     private int _sessionCount;
 
     public bool HasSelectedSession => SelectedSession is not null;
     /// <summary>Signed tests are the record of what was measured, so they can't be deleted.</summary>
-    public bool CanDeleteSession => HasSelectedSession && CanEdit && !IsUnitRetired && SelectedSession?.IsSigned != true;
+    public bool CanDeleteSession => HasSelectedSession && CanManage && !IsUnitRetired && SelectedSession?.IsSigned != true;
     public bool ShowNoSessions => HasUnit && SessionCount == 0;
     public string OpenText => CanEdit && !SuitesNotSetUp && SelectedSession is { IsComplete: false } ? "Continue"
         : CanEdit && !SuitesNotSetUp && SelectedSession is { IsSigned: true } ? "Open / Amend" : "Open";
@@ -210,15 +215,22 @@ public partial class UnitTestingViewModel : ViewModelBase
         _ = Loading.Run("test sessions", () =>
             {
                 var deliveries = ReportDeliveries.ForUnit(id);
+                // Reviews are staff work (D306): a client's read-only list never reads them.
+                var reviews = CanEdit ? TestReviews.StandingsForUnit(id) : new Dictionary<int, ReviewStanding>();
+                var rule = CanEdit ? TestReviews.ReadRule() : PeerReviewRule.Off;
                 var list = TestManager.GetSessions(id).Where(s => CanEdit || s.IsComplete).ToList();
                 foreach (var s in list)
+                {
                     s.Delivery = s.Id is { } sid && deliveries.TryGetValue(sid, out var d) ? d : null;
-                return (List: list, Pending: PendingSync.Load());
+                    s.Review = s.Id is { } rid && reviews.TryGetValue(rid, out var r) ? r : ReviewStanding.None;
+                }
+                return (List: list, Rule: rule, Pending: PendingSync.Load());
             },
-            read =>
+            loaded =>
             {
-                PendingSync.Use(read.Pending);
-                Sessions.ReplaceAll(read.List);
+                _reviewRule = loaded.Rule;
+                PendingSync.Use(loaded.Pending);
+                Sessions.ReplaceAll(loaded.List);
                 SessionCount = Sessions.Count;
                 OnPropertyChanged(nameof(CanMarkAllSent));
                 SelectedSession = null;
@@ -251,6 +263,7 @@ public partial class UnitTestingViewModel : ViewModelBase
             return;
         }
 
+        session.Review = SelectedSession?.Review;   // as the list loaded it (D306): the dialog shows it
         OpenEditor(session);
     }
 
@@ -361,12 +374,17 @@ public partial class UnitTestingViewModel : ViewModelBase
         {
             ProtocolProblem = TestProtocolService.ProblemFor(protocol.UnitType)
         };
+        AttachReview(editor, session);
         ShowEditor(editor);
     }
 
     /// <summary>Opens the testing dialog on a resolved suite.</summary>
-    private void OpenSuiteEditor(TestSession session, SuiteAssignment assignment, bool readOnly = false) =>
-        ShowEditor(new TestSessionEditorViewModel(_dialog, _site!, _unit!, assignment.Resolved!, session, IsReadOnly || readOnly));
+    private void OpenSuiteEditor(TestSession session, SuiteAssignment assignment, bool readOnly = false)
+    {
+        var editor = new TestSessionEditorViewModel(_dialog, _site!, _unit!, assignment.Resolved!, session, IsReadOnly || readOnly);
+        AttachReview(editor, session);
+        ShowEditor(editor);
+    }
 
     /// <summary>Test seam: raised when the testing dialog is shown (New Test, Open, Start test from another page).</summary>
     internal event Action<TestSessionEditorViewModel>? EditorShown;

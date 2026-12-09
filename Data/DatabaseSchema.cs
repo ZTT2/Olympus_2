@@ -135,6 +135,8 @@ public static class DatabaseSchema
 
             // A client account marked as a site technologist enters Daily QC for its sites (D305; administrators set it).
             Db.EnsureColumns(connection, "Users", ("CanEnterDailyQc", "INTEGER NOT NULL DEFAULT 0"));
+            // A trainee's supervisor, the physicist who reviews and signs its tests (D306; administrators set it).
+            Db.EnsureColumns(connection, "Users", ("SupervisorID", "INTEGER"));
 
             SeedDefaultAdministrator(connection);
         }
@@ -155,6 +157,7 @@ public static class DatabaseSchema
         ClientAccess.CreateTables();
         UnitReportManager.CreateTables();
         TestManager.CreateTables();
+        TestReviews.CreateTables();
         ReportDeliveries.CreateTables();
         ClientRequests.CreateTables();
         ServiceCalls.CreateTables();

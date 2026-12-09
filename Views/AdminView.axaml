@@ -487,6 +487,25 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
+
+                        <!-- Peer review before signing (D306): practice-wide, synced; a trainee's test is always reviewed -->
+                        <Border Classes="Panel FormCard">
+                            <Grid RowDefinitions="Auto,Auto">
+                                <Border Grid.Row="0" Classes="PanelHeader">
+                                    <TextBlock Classes="PanelTitle" Text="Peer Review" />
+                                </Border>
+                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Which completed tests another physicist must approve before they are signed. The author asks with Request Review…; the reviewer approves or returns the test with comments, and any later change needs a new review. A trainee's test always goes to its supervisor. This setting applies to every computer of the practice." />
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                        <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Peer review before signing" />
+                                        <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
+                                                  AutomationProperties.Name="Peer review before signing"
+                                                  ItemsSource="{Binding PeerReviewChoices}" SelectedItem="{Binding SelectedPeerReviewChoice}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
