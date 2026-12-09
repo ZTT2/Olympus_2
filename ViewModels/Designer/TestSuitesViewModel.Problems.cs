@@ -24,6 +24,12 @@ public sealed record ProblemRow(SuiteProblem Problem, string Where, LucideIconKi
     public string? LayerText => Problem.Scope is { Length: > 0 } scope && scope != "base" ? "Layer: " + scope : null;
 }
 
+/// <summary>A group heading in the Problems list (TST-04): Errors or Warnings, with its pill.</summary>
+/// <param name="Title">"Errors" or "Warnings".</param>
+/// <param name="PillText">What the group means for publishing.</param>
+/// <param name="Tone">The pill's tone (Bad for errors, Warn for warnings).</param>
+public sealed record ProblemGroup(string Title, string PillText, string Tone);
+
 /// <summary>The Problems screen of the Test Suites page: errors and warnings of the open draft, each with Go To Fix.</summary>
 public partial class TestSuitesViewModel
 {
@@ -32,6 +38,12 @@ public partial class TestSuitesViewModel
 
     /// <summary>The warnings of the open draft (they must be acknowledged on the Publish screen).</summary>
     [ObservableProperty] private IReadOnlyList<ProblemRow> _problemWarnings = new List<ProblemRow>();
+
+    /// <summary>
+    /// The Problems screen's one list (TST-04, P3): the Errors heading and its rows, then the Warnings heading and its rows, shown in
+    /// a virtualised list so a long list costs only the rows on screen.
+    /// </summary>
+    [ObservableProperty] private IReadOnlyList<object> _problemList = new List<object>();
 
     /// <summary>True when the draft has at least one error.</summary>
     public bool HasProblemErrors => ProblemErrors.Count > 0;
@@ -61,12 +73,25 @@ public partial class TestSuitesViewModel
         {
             ProblemErrors = new List<ProblemRow>();
             ProblemWarnings = new List<ProblemRow>();
+            ProblemList = new List<object>();
             return;
         }
         draft.Revalidate();
         var rows = draft.Problems.Select(p => ToRow(p, draft.Definition)).ToList();
         ProblemErrors = rows.Where(r => r.Problem.IsError).ToList();
         ProblemWarnings = rows.Where(r => r.Problem.Severity == ProblemSeverity.Warning).ToList();
+        var list = new List<object>();
+        if (ProblemErrors.Count > 0)
+        {
+            list.Add(new ProblemGroup("Errors", "Block publishing", Controls.StatusBadgeCell.Bad));
+            list.AddRange(ProblemErrors);
+        }
+        if (ProblemWarnings.Count > 0)
+        {
+            list.Add(new ProblemGroup("Warnings", "Acknowledge when you publish", Controls.StatusBadgeCell.Warn));
+            list.AddRange(ProblemWarnings);
+        }
+        ProblemList = list;
     }
 
     private static ProblemRow ToRow(SuiteProblem problem, SuiteDefinition definition)

@@ -12,7 +12,8 @@
             <ListBox x:Name="RowList" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel />
+                        <!-- Only the rows in view are built (TST-04, P3); the drop line is drawn over the list, not by the panel -->
+                        <VirtualizingStackPanel />
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
                 <ListBox.Styles>

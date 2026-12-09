@@ -77,6 +77,27 @@ public sealed class ProblemsScreenTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_problems_are_one_list_with_Errors_then_Warnings_as_headings()
+    {
+        var page = await OpenDraftWithBrokenTest();
+        await page.ShowScreenCommand.ExecuteAsync(SuiteScreen.Problems);
+
+        var list = page.ProblemList;
+        var errors = Assert.IsType<ProblemGroup>(list[0]);
+        Assert.Equal("Errors", errors.Title);
+        Assert.Equal("Bad", errors.Tone);
+        Assert.Equal(page.ProblemErrors, list.Skip(1).Take(page.ProblemErrors.Count).Cast<ProblemRow>());
+        if (page.HasProblemWarnings)
+        {
+            var warnings = Assert.IsType<ProblemGroup>(list[1 + page.ProblemErrors.Count]);
+            Assert.Equal("Warnings", warnings.Title);
+            Assert.Equal(page.ProblemWarnings, list.Skip(2 + page.ProblemErrors.Count).Cast<ProblemRow>());
+        }
+        else Assert.Equal(1 + page.ProblemErrors.Count, list.Count);
+        page.Dispose();
+    }
+
+    [AvaloniaFact]
     public async Task A_problem_whose_test_was_removed_opens_Tests_and_Outline()
     {
         var page = await OpenDraftWithBrokenTest();
