@@ -17,7 +17,7 @@ namespace Olympus_2.Models.Testing.Suites;
 /// with no walkthrough steps, and S412 is a walkthrough step with neither text nor a step image.
 /// W503 (a test id removed in an earlier suite version returns) is computed when the version history is passed in.
 /// </summary>
-public static class SuiteValidator
+public static partial class SuiteValidator
 {
     private static readonly JsonSerializerOptions Json = new()
     {

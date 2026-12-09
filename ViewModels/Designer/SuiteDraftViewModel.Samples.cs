@@ -58,8 +58,16 @@ public partial class SuiteDraftViewModel
     private void MarkTestChanged(SuiteTest test)
     {
         var field = Editor?.LastEditedField;
-        if (field is null or "Id" or "OwnedPage" or "ForEach") _samplesForAll = true;
-        else if (_touchedTests.Add(test.Id)) _affected = null;
+        if (field is null or "Id" or "OwnedPage" or "ForEach")
+        {
+            _samplesForAll = true;
+            _fullAtPause = true;
+        }
+        else
+        {
+            if (_touchedTests.Add(test.Id)) _affected = null;
+            _testsToCheck.Add(test.Id);
+        }
         MarkEditedCore(field);
         Outline.RebuildIfChanged();
         ShowChecking();

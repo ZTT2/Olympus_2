@@ -141,8 +141,8 @@ Each group can be collapsed by clicking its heading.
 - **Live preview**: the test as the tester will see it, with sample readings you type in. Results of
   other tests used in a formula appear in the **other results** table. Enter sample values for the
   unit details the test depends on to check which tests apply.
-- **Problems**: the errors and warnings for the test. They are checked again about 300 ms after you
-  stop typing.
+- **Problems**: the errors and warnings for the test. About 300 ms after you stop typing, Olympus checks
+  this test and the tests that read it. The whole suite is checked again when you change screen, save or publish.
 
 Each formula box (Condition, Formula, and the minimum, maximum and pass limits) has an **Edit in a
 Larger Window** button beside it. It opens the **Edit Formula** window with the formula in a large
