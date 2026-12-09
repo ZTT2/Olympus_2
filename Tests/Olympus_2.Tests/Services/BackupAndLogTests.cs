@@ -297,6 +297,7 @@ public class BackupAndLogTests
         try
         {
             var admin = new AdminViewModel();
+            admin.SelectedTab = AdminViewModel.BackupsTab;   // read when the tab opens (ADM-09)
             Assert.False(admin.HasBackups);
             Assert.Contains("No automatic backup yet", admin.BackupSummary);
 
@@ -307,6 +308,7 @@ public class BackupAndLogTests
             admin.KeepCount = 20;
             BackupService.ReloadSettings();
             Assert.Equal(20, BackupService.Settings.KeepCount);
+            admin.SelectedTab = AdminViewModel.PracticeTab;
             Assert.Equal(Modalities.All.Length, admin.Intervals.Count);
         }
         finally

@@ -82,8 +82,29 @@ public sealed partial class PracticeBrandViewModel : ViewModelBase, IDisposable
                 BrandLine3 = data.Brand.ContactLines.ElementAtOrDefault(2) ?? string.Empty;
                 ShowLogo(data.Logo);
                 _brandLoaded = true;
+                _savedBrand = BrandText();
+                OnPropertyChanged(nameof(HasBrandChanges));
             });
     }
+
+    // What is saved, to tell whether the form has changed (ADM-08: Save and Cancel show only while it has).
+    private string? _savedBrand;
+
+    private string BrandText() => string.Join("\n", new[] { BrandName.Trim() }.Concat(BrandLines()));
+
+    /// <summary>The name or a contact line differs from what is saved: the form's Save and Cancel footer shows.</summary>
+    public bool HasBrandChanges => _brandLoaded && _savedBrand != BrandText();
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(BrandName) or nameof(BrandLine1) or nameof(BrandLine2) or nameof(BrandLine3))
+            OnPropertyChanged(nameof(HasBrandChanges));
+    }
+
+    /// <summary>Cancel in the brand footer: puts back what is saved.</summary>
+    [RelayCommand]
+    private void DiscardBrandChanges() => Load();
 
     // The form shows the stored brand only once its read has worked; saving before that would write a blank brand over it.
     private bool _brandLoaded;
@@ -117,8 +138,11 @@ public sealed partial class PracticeBrandViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        _ = Try("Practice brand", () => PracticeBrandManager.Save(BrandName, BrandLines()),
-            "Practice brand saved", "Could not save the practice brand.");
+        if (!Try("Practice brand", () => PracticeBrandManager.Save(BrandName, BrandLines()),
+                "Practice brand saved", "Could not save the practice brand."))
+            return;
+        _savedBrand = BrandText();
+        OnPropertyChanged(nameof(HasBrandChanges));
     }
 
     /// <summary>*Choose logo…*: the picker runs on the UI thread, the checks and the resize on a pool thread.</summary>

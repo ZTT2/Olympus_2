@@ -22,21 +22,19 @@ public partial class AdminViewModel
 
     private bool _loadingIdleLock;
 
-    private void LoadIdleLock()
+    /// <summary>Shows the stored setting (the Security tab's content, read when the tab opens).</summary>
+    private void ApplyIdleLock(int? minutes)
     {
-        _ = Loading.Run("the idle lock setting", IdleLock.ReadSetting, minutes =>
+        _loadingIdleLock = true;
+        try
         {
-            _loadingIdleLock = true;
-            try
-            {
-                SelectedIdleLockChoice = IdleLockChoices.FirstOrDefault(c => c.Minutes == minutes)
-                                         ?? IdleLockChoices.First(c => c.Minutes == IdleLock.DefaultMinutes);
-            }
-            finally
-            {
-                _loadingIdleLock = false;
-            }
-        });
+            SelectedIdleLockChoice = IdleLockChoices.FirstOrDefault(c => c.Minutes == minutes)
+                                     ?? IdleLockChoices.First(c => c.Minutes == IdleLock.DefaultMinutes);
+        }
+        finally
+        {
+            _loadingIdleLock = false;
+        }
     }
 
     // A new choice is saved at once, as the test intervals are.

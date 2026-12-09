@@ -1,0 +1,226 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="1300"
+             x:DataType="vm:AdminViewModel"
+             x:Class="Olympus_2.Views.AdminBackupsTab">
+    <!-- Administration › Backups and recovery: the protection summary (ADM-06), automatic backups and copies, the Backups folder,
+         the asset backup, then one Danger zone with every action that replaces data (ADM-10). Back Up Now is the page header's
+         Primary while this tab is open. -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+            <controls:Banner Tone="Warn" Text="{Binding IntegrityWarning}" />
+
+            <!-- Protection summary: database backup, asset backup, recovery key, sync; each with its one action -->
+            <ItemsControl ItemsSource="{Binding ProtectionTiles}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProtectionTile">
+                        <Border Classes="Panel" Margin="{DynamicResource ListRowMargin}" ToolTip.Tip="{Binding Tip}">
+                            <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="Caption" Text="{Binding Title}" />
+                                <controls:StatusPill HorizontalAlignment="Left" Tone="{Binding Tone}" Text="{Binding Value}" />
+                                <Button Classes="Secondary" HorizontalAlignment="Left" Content="{Binding ActionText}" Command="{Binding Command}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Database Backups" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Grid.IsSharedSizeScope="True" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <!-- 1. Automatic backups (Back Up Now is in the page header) -->
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="ItemTitle" Text="Automatic backups" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding BackupSummary}" />
+                        </StackPanel>
+                        <CheckBox Content="Back up automatically when Olympus starts" IsChecked="{Binding AutomaticBackups}" />
+                        <CheckBox Content="Also back up when Olympus closes, if anything changed"
+                                  IsEnabled="{Binding AutomaticBackups}" IsChecked="{Binding BackupOnExit}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="At most every (hours)"
+                                      IsEnabled="{Binding AutomaticBackups}"
+                                      ItemsSource="{Binding IntervalOptions}" SelectedItem="{Binding IntervalHours}" />
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Automatic backups to keep"
+                                      IsEnabled="{Binding AutomaticBackups}"
+                                      ItemsSource="{Binding KeepCountOptions}" SelectedItem="{Binding KeepCount}" />
+                        </Grid>
+
+                        <Rectangle Classes="HDivider" />
+
+                        <!-- 2. Export a copy -->
+                        <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="BackupAction" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="ItemTitle" Text="Export a copy" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="Save the database to a file and folder you choose, such as a USB drive. The copy is encrypted: another computer needs the recovery key to open it." />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Secondary" Command="{Binding BackupDatabaseCommand}"
+                                    CommandParameter="{Binding $self}" VerticalAlignment="Center"
+                                    ToolTip.Tip="Save a copy of the database to a file you choose">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="DatabaseBackup" />
+                                    <TextBlock Text="Export Database Copy…" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Rectangle Classes="HDivider" />
+
+                        <!-- 2b. Pilot copy (D236): for the sync pilot, without dose reports -->
+                        <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="BackupAction" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                <TextBlock Classes="ItemTitle" Text="Pilot copy" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="For the multi-user sync pilot: a copy of the database with every dose report and artifact image series taken out, to restore on the pilot computer. This database is not changed." />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Secondary" Command="{Binding SavePilotCopyCommand}"
+                                    CommandParameter="{Binding $self}" VerticalAlignment="Center"
+                                    ToolTip.Tip="Save a copy of the database without dose reports to a file you choose">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FlaskConical" />
+                                    <TextBlock Text="Save Pilot Copy…" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- The backups in the Backups folder (pick one, then Restore Selected in the danger zone) -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Backups in the Backups folder" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Open the Backups folder"
+                                    Command="{Binding OpenBackupFolderCommand}" CommandParameter="{Binding $self}">
+                                <LucideIcon Kind="FolderOpen" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}"
+                                 MaxHeight="{DynamicResource ListHeightMd}" IsVisible="{Binding HasBackups}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="services:BackupInfo">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="Body" Text="{Binding CreatedDisplay}" />
+                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding FileName}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Right">
+                                            <TextBlock Classes="Caption" HorizontalAlignment="Right" Text="{Binding Kind}" />
+                                            <TextBlock Classes="Caption" HorizontalAlignment="Right" Text="{Binding SizeDisplay}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <controls:EmptyState IsVisible="{Binding !HasBackups}" Icon="DatabaseBackup" Title="No backups in the Backups folder yet"
+                                             Hint="Back Up Now makes one; automatic backups are made when Olympus starts." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Asset backup: incremental copy of the asset folder (photos, attached reports, image series) -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Asset Backup" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="The backups above hold the database and verification photos. The asset backup copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive, encrypted so only this practice's Olympus can open them. Nothing in that folder is ever deleted." />
+                        <controls:Banner Tone="Warn" Text="{Binding AssetBackup.DriveEncryptionWarning}" IsVisible="{Binding AssetBackup.HasDriveEncryptionWarning}" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding AssetBackup.AssetBackupFolderText}" ToolTip.Tip="{Binding AssetBackup.AssetBackupFolder}" />
+                            <Button Grid.Column="1" Classes="Secondary" Command="{Binding AssetBackup.ChooseAssetBackupFolderCommand}"
+                                    CommandParameter="{Binding $self}" ToolTip.Tip="Choose where the asset backup goes">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOpen" />
+                                    <TextBlock Text="Choose Folder…" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <CheckBox Content="Also back up the assets after each automatic backup" IsChecked="{Binding AssetBackup.AssetBackupAfterAutomatic}"
+                                  IsEnabled="{Binding AssetBackup.HasAssetBackupFolder}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding AssetBackup.AssetBackupSummary}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding AssetBackup.AssetStorageText}" />
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding AssetBackup.IsAssetBackupRunning}">
+                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding AssetBackup.AssetBackupProgress}" />
+                            <TextBlock Classes="Caption" Text="{Binding AssetBackup.AssetBackupProgressText}" />
+                        </StackPanel>
+                        <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding AssetBackup.BackUpAssetsNowCommand}"
+                                ToolTip.Tip="Copy new and changed asset files to the asset backup folder now">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="HardDriveDownload" />
+                                <TextBlock Text="Back up assets now" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Danger zone (ADM-10): everything that replaces data, Destructive, each asking first -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Danger Zone" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="A restore replaces the current database or asset files. Olympus says what will be lost and saves a copy of the current database in the Backups folder first; everyone is signed out afterwards." />
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Destructive" IsEnabled="{Binding HasSelectedBackup}"
+                                    Command="{Binding RestoreSelectedBackupCommand}"
+                                    ToolTip.Tip="Replace the current database with the backup selected in the list above">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ArchiveRestore" />
+                                    <TextBlock Text="Restore Selected" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Destructive" Command="{Binding RestoreFromFileCommand}"
+                                    CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Restore from a backup file somewhere else (it is checked first)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOpen" />
+                                    <TextBlock Text="Restore From File…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Destructive" Command="{Binding AssetBackup.RestoreAssetsCommand}" CommandParameter="{Binding $self}"
+                                    ToolTip.Tip="Put the files of an asset backup back into the asset folder, replacing files with the same name">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ArchiveRestore" />
+                                    <TextBlock Text="Restore Assets…" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

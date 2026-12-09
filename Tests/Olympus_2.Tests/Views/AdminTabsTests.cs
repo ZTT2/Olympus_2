@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Olympus_2.Controls;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
@@ -15,8 +16,8 @@ using Olympus_2.Tests.TestSupport;
 namespace Olympus_2.Tests.Views;
 
 /// <summary>
-///     Administration as four tabs (UI redesign step 4.6): Accounts, Backups, Practice and Data hold what the six stacked
-///     panels held, nothing was dropped, and Settings shows Mode as segments, Colours as swatch cards and one Text size slider.
+///     Administration as six tabs grouped by job (ADM-01): Accounts, Practice, Backups and recovery, Security, Multi-user Sync
+///     and Maintenance hold what the old tabs held, nothing was dropped, and Settings shows Mode as segments, Colours as swatch cards and one Text size slider.
 /// </summary>
 public class AdminTabsTests
 {
@@ -32,8 +33,12 @@ public class AdminTabsTests
     private static IEnumerable<string?> Labels(Control root) =>
         root.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text);
 
+    // A tab's name: the header text, or the first text of a header with a count (Accounts 14).
+    private static string? HeaderText(TabItem tab) =>
+        tab.Header as string ?? (tab.Header as Panel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text;
+
     [AvaloniaFact]
-    public void Administration_has_exactly_the_five_tabs_Accounts_Backups_Practice_Multi_user_Sync_and_Data()
+    public void Administration_has_the_six_tabs_grouped_by_job()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -43,9 +48,10 @@ public class AdminTabsTests
             var (window, tabs) = Show(new AdminViewModel());
             try
             {
-                Assert.Equal(new[] { "Accounts", "Backups", "Practice", "Multi-user Sync", "Data" },
-                    TabItems(tabs).Select(t => t.Header as string));
+                Assert.Equal(new[] { "Accounts", "Practice", "Backups and recovery", "Security", "Multi-user Sync", "Maintenance" },
+                    TabItems(tabs).Select(HeaderText));
                 Assert.True(tabs.IsEffectivelyVisible);
+                Assert.Contains("Tabs", tabs.Classes);
             }
             finally { window.Close(); }
         }
@@ -64,7 +70,7 @@ public class AdminTabsTests
             var (window, tabs) = Show(admin);
             try
             {
-                tabs.SelectedIndex = 3;
+                tabs.SelectedIndex = AdminViewModel.SyncTab;
                 Dispatcher.UIThread.RunJobs();
                 var labels = Labels(window).ToList();
                 Assert.Contains("Connect to a Sync Service", labels);
@@ -83,7 +89,7 @@ public class AdminTabsTests
     }
 
     [AvaloniaFact]
-    public void Every_command_the_old_page_bound_is_still_bound_to_a_button_in_some_tab()
+    public void Every_action_of_the_old_page_is_still_on_a_button_in_some_tab()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -94,64 +100,46 @@ public class AdminTabsTests
             var (window, tabs) = Show(admin);
             try
             {
-                // Only the selected tab's content is built, so visit each tab and collect its buttons.
-                var bound = new List<object?>();
+                // Only the selected tab's content is built, so visit each tab and collect its buttons (the header's Primary included).
                 var perTab = new Dictionary<string, List<object?>>();
                 var items = TabItems(tabs);
                 for (var i = 0; i < items.Count; i++)
                 {
                     tabs.SelectedIndex = i;
                     Dispatcher.UIThread.RunJobs();
-                    var commands = window.GetVisualDescendants().OfType<Button>().Select(b => (object?)b.Command).ToList();
-                    perTab[(string)items[i].Header!] = commands;
-                    bound.AddRange(commands);
+                    perTab[HeaderText(items[i])!] = window.GetVisualDescendants().OfType<Button>().Select(b => (object?)b.Command).ToList();
                 }
 
-                // The commands the old single-column page bound (grep of Command="{Binding in the old AdminView.axaml),
-                // minus ApplyCustomCommand, which belongs to each row of the Test Intervals list (checked below).
-                var old = new (string Name, object Command)[]
-                {
-                    ("AddDemoDataCommand", admin.AddDemoDataCommand),
-                    ("AddUserCommand", admin.AddUserCommand),
-                    ("BackUpAssetsNowCommand", admin.AssetBackup.BackUpAssetsNowCommand),
-                    ("BackupDatabaseCommand", admin.BackupDatabaseCommand),
-                    ("BackupNowCommand", admin.BackupNowCommand),
-                    ("ChooseAssetBackupFolderCommand", admin.AssetBackup.ChooseAssetBackupFolderCommand),
-                    ("ChooseLogoCommand", admin.PracticeBrand.ChooseLogoCommand),
-                    ("DeleteUserCommand", admin.DeleteUserCommand),
-                    ("EditUserCommand", admin.EditUserCommand),
-                    ("OpenBackupFolderCommand", admin.OpenBackupFolderCommand),
-                    ("OpenDataFolderCommand", admin.OpenDataFolderCommand),
-                    ("OpenLogFolderCommand", admin.OpenLogFolderCommand),
-                    ("RefreshCommand", admin.RefreshCommand),
-                    ("RemoveDemoDataCommand", admin.RemoveDemoDataCommand),
-                    ("RemoveLogoCommand", admin.PracticeBrand.RemoveLogoCommand),
-                    ("ResetPasswordCommand", admin.ResetPasswordCommand),
-                    ("RestoreFromFileCommand", admin.RestoreFromFileCommand),
-                    ("RestoreSelectedBackupCommand", admin.RestoreSelectedBackupCommand),
-                    ("SavePracticeBrandCommand", admin.PracticeBrand.SavePracticeBrandCommand),
-                    ("ShowAuditTrailCommand", admin.ShowAuditTrailCommand),
-                };
-                foreach (var (name, command) in old)
-                    Assert.True(bound.Any(b => ReferenceEquals(b, command)), $"{name} is no longer bound to a button");
-
-                // Where they went.
                 bool In(string tab, object command) => perTab[tab].Any(b => ReferenceEquals(b, command));
-                Assert.True(In("Accounts", admin.AddUserCommand));
-                Assert.True(In("Accounts", admin.DeleteUserCommand));
-                Assert.True(In("Backups", admin.BackupNowCommand));
-                Assert.True(In("Backups", admin.BackupDatabaseCommand)); // labelled "Export Database Copy…"
-                Assert.True(In("Backups", admin.RestoreFromFileCommand));
-                Assert.True(In("Backups", admin.AssetBackup.BackUpAssetsNowCommand));
-                Assert.True(In("Practice", admin.PracticeBrand.SavePracticeBrandCommand));
-                Assert.True(In("Data", admin.ShowAuditTrailCommand));
-                Assert.True(In("Data", admin.AddDemoDataCommand));
+                Assert.True(In("Accounts", admin.AddUserCommand));          // the page header's Primary on this tab
+                Assert.True(In("Accounts", admin.EditUserCommand));         // each row's pencil
+                Assert.True(In("Accounts", admin.ResetPasswordCommand));    // each row's key
+                Assert.True(In("Practice", admin.PracticeBrand.ChooseLogoCommand));
+                Assert.True(In("Practice", admin.PracticeBrand.RemoveLogoCommand));
+                Assert.True(In("Backups and recovery", admin.BackupNowCommand));   // the page header's Primary on this tab
+                Assert.True(In("Backups and recovery", admin.BackupDatabaseCommand));
+                Assert.True(In("Backups and recovery", admin.SavePilotCopyCommand));
+                Assert.True(In("Backups and recovery", admin.OpenBackupFolderCommand));
+                Assert.True(In("Backups and recovery", admin.RestoreSelectedBackupCommand));
+                Assert.True(In("Backups and recovery", admin.RestoreFromFileCommand));
+                Assert.True(In("Backups and recovery", admin.AssetBackup.BackUpAssetsNowCommand));
+                Assert.True(In("Backups and recovery", admin.AssetBackup.ChooseAssetBackupFolderCommand));
+                Assert.True(In("Backups and recovery", admin.AssetBackup.RestoreAssetsCommand));
+                Assert.True(In("Security", admin.ShowRecoveryKeyCommand));
+                Assert.True(In("Maintenance", admin.OpenDataFolderCommand));
+                Assert.True(In("Maintenance", admin.OpenLogFolderCommand));
+                Assert.True(In("Maintenance", admin.AddDemoDataCommand));
+                Assert.True(In("Maintenance", admin.RemoveDemoDataCommand));
+                Assert.False(In("Practice", admin.AddUserCommand));          // one Primary, and it follows the tab
 
-                // The test-interval rows (and their Apply buttons) are in the Practice tab.
-                tabs.SelectedIndex = 2;
+                // The test-interval and dose level tables are in the Practice tab, the audit trail in Security.
+                tabs.SelectedIndex = AdminViewModel.PracticeTab;
                 Dispatcher.UIThread.RunJobs();
-                Assert.Contains(window.GetVisualDescendants().OfType<ItemsControl>(),
-                    c => ReferenceEquals(c.ItemsSource, admin.Intervals));
+                Assert.Contains(window.GetVisualDescendants().OfType<ItemsControl>(), c => ReferenceEquals(c.ItemsSource, admin.Intervals));
+                Assert.Contains(window.GetVisualDescendants().OfType<ItemsControl>(), c => ReferenceEquals(c.ItemsSource, admin.NotificationLevels));
+                tabs.SelectedIndex = AdminViewModel.SecurityTab;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains(window.GetVisualDescendants().OfType<ItemsControl>(), c => ReferenceEquals(c.ItemsSource, admin.AuditTrail.Entries));
             }
             finally { window.Close(); }
         }
@@ -159,7 +147,7 @@ public class AdminTabsTests
     }
 
     [AvaloniaFact]
-    public void The_backup_bands_say_what_they_do()
+    public void The_backup_bands_say_what_they_do_and_every_restore_is_in_the_danger_zone()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -170,20 +158,21 @@ public class AdminTabsTests
             var (window, tabs) = Show(admin);
             try
             {
-                tabs.SelectedIndex = 1;
+                tabs.SelectedIndex = AdminViewModel.BackupsTab;
                 Dispatcher.UIThread.RunJobs();
                 var labels = Labels(window).ToList();
-                Assert.Contains("Back Up Now", labels);
-                Assert.Contains("Export Database Copy…", labels);
-                Assert.Contains("Restore From File…", labels);
-                Assert.Contains("Restore Selected", labels);
-                Assert.DoesNotContain("Save a Copy…", labels);
-                Assert.DoesNotContain("Back Up Database", labels);
-                Assert.Contains("Automatic backups", labels);
-                Assert.Contains("Export a copy", labels);
-                Assert.Contains("Restore", labels);
-                Assert.Contains("Backups in the Backups folder", labels);
-                Assert.Contains("Asset Backup", labels);
+                foreach (var label in new[] { "Back Up Now", "Export Database Copy…", "Restore From File…", "Restore Selected", "Restore Assets…",
+                             "Automatic backups", "Export a copy", "Backups in the Backups folder", "Asset Backup", "Danger Zone",
+                             "Database backup", "Asset backup", "Recovery key", "Sync" })
+                    Assert.Contains(label, labels);
+                Assert.Equal(4, admin.ProtectionTiles.Count);
+
+                // Every restore is Destructive; nothing else on the tab is.
+                var destructive = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Destructive")).Select(b => b.Command).ToList();
+                Assert.Equal(3, destructive.Count);
+                Assert.Contains(admin.RestoreSelectedBackupCommand, destructive);
+                Assert.Contains(admin.RestoreFromFileCommand, destructive);
+                Assert.Contains(admin.AssetBackup.RestoreAssetsCommand, destructive);
             }
             finally { window.Close(); }
         }
@@ -204,7 +193,7 @@ public class AdminTabsTests
     }
 
     [AvaloniaFact]
-    public void Administration_has_no_title_block_and_the_accounts_toolbar_is_labelled()
+    public void Administration_has_a_page_header_whose_one_primary_follows_the_tab()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -215,12 +204,19 @@ public class AdminTabsTests
             var (window, tabs) = Show(admin);
             try
             {
-                var labels = Labels(window).ToList();
-                Assert.DoesNotContain("Administration", labels);
+                var header = window.GetVisualDescendants().OfType<PageHeader>().Single();
+                Assert.Equal("Administration", header.Title);
+                Assert.Same(admin.AddUserCommand, header.PrimaryCommand);
+                Assert.Equal("Add Account", header.PrimaryText);
+
+                tabs.SelectedIndex = AdminViewModel.BackupsTab;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Same(admin.BackupNowCommand, header.PrimaryCommand);
+
+                tabs.SelectedIndex = AdminViewModel.SecurityTab;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Null(header.PrimaryCommand);
                 Assert.DoesNotContain(window.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("ScreenHeader"));
-                foreach (var label in new[] { "Add Account", "Edit", "Reset Password", "Delete" })
-                    Assert.Contains(label, labels);
-                Assert.Contains(window.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("HelpTip"));
             }
             finally { window.Close(); }
         }

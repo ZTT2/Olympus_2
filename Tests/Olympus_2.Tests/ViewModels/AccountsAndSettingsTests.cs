@@ -469,6 +469,7 @@ public class AdminPageTests
         var admin = new AdminViewModel();
         Assert.Equal(2, admin.Users.Count);
         Assert.Equal("2 accounts · 1 administrator", admin.UserSummary);
+        admin.SelectedTab = AdminViewModel.MaintenanceTab;   // the counts are read when the tab opens (ADM-09)
         Assert.Contains(admin.Counts, c => c.Label == "Sites" && c.Value == "1");
         Assert.Contains(admin.Counts, c => c.Label == "User accounts" && c.Value == "2");
         Assert.NotEqual("—", admin.DatabaseSize);

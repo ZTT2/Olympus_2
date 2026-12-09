@@ -175,6 +175,7 @@ public class DosimetryBoardTests
         try
         {
             var admin = new AdminViewModel();
+            admin.SelectedTab = AdminViewModel.PracticeTab;   // read when the tab opens (ADM-09)
             Assert.Equal(DoseReport.ExamTypes, admin.NotificationLevels.Select(r => r.ExamType));
             var fluoro = admin.NotificationLevels.Single(r => r.ExamType == DoseReport.Fluoroscopy);
             Assert.Equal("Estimated skin dose (Gy)", fluoro.QuantityLabel);

@@ -168,3 +168,10 @@ Done at 660e3e8a: a new technologist page (`DailyQcViewModel`, `Views/DailyQcVie
 - Left: SET-08 pins. The "Pinned in the sidebar" list (reorder, unpin, Pin a site or unit) belongs with the sidebar site switcher (SHL-01, App shell); add it as a list under Settings › Start page once SHL-01 stores pins. "Site Workspace" as a start page opens the hub as the sidebar does (no "last site you had open" yet: the hub would need to remember it).
 - Shared files touched (small, for the lead to merge): `ViewModels/HomeViewModel.cs` (`ShowStartPage` → `GoToChosenStartPage`), `Views/HomeView.axaml` + `.axaml.cs` (Ctrl+, on the account menu's Settings), `ViewModels/KeyMap.cs` + `KeyboardShortcuts.cs` (`OpenSettings`, "," parses as OemComma), `ViewModels/Notifications/NotificationCentreViewModel.cs` + `Services/Notifications/NotificationStateStore.cs` (per-kind bell and summary filter), `Services/UiStyleService.cs` (`IsTonedDown`).
 - Product choices: Notifications, Start page and the sync connection carry the chip "Your account, this computer" (they are kept per account in the data folder, not synced); notification choices reach the bell on its next read (a page opening). The live preview is real controls in the app's current look, scaled by the pending Text size.
+
+## uix-administration (Administration, ADM-01..10)
+
+- Tests written (AdminRedesignTests plus updated admin tests) but not run, per Zack; the lead's full run may surface failures.
+- AuditLogView/AuditLogViewModel are no longer opened (the Audit trail tab replaced them). Delete them together with their DialogAnatomyTests entry.
+- Choices: header Primary is Add Account on Accounts and Back Up Now on Backups, none elsewhere; recovery key on Security plus a tile; restore question has no computer name (not stored with backups); 90+ days unsigned-in and backups older than 7 days are warnings; audit trail opens only Site and Unit entries.
+- The page is not an IKeptPage; tabs reload on open.

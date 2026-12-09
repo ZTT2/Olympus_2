@@ -28,6 +28,7 @@ public class AdminAssetBackupAndBrandFailureTests
 
             db.RenameTable("PracticeBrand", "PracticeBrand_x");
             var page = new AdminViewModel();
+            page.SelectedTab = AdminViewModel.PracticeTab;   // read when the tab opens (ADM-09)
 
             Assert.True(page.Loading.HasError);
             Assert.Equal(string.Empty, page.PracticeBrand.BrandName);
@@ -55,6 +56,7 @@ public class AdminAssetBackupAndBrandFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
+            page.SelectedTab = AdminViewModel.BackupsTab;   // read when the tab opens (ADM-09)
             await page.AssetBackup.AssetStorageRefresh;   // the refresh the page started on its own finishes first
             await page.AssetBackup.RefreshAssetStorageAsync();
             Assert.False(page.Loading.HasError);
@@ -90,6 +92,7 @@ public class AdminAssetBackupAndBrandFailureTests
             SignInAsAdmin(db);
             PracticeBrandManager.Save("Provident Physics", Array.Empty<string>());
             var page = new AdminViewModel();
+            page.SelectedTab = AdminViewModel.PracticeTab;   // read when the tab opens (ADM-09)
             page.PracticeBrand.BrandName = "Changed by a physicist";
 
             GlobalConfig.currentUser = AddPhysicist();
@@ -112,6 +115,7 @@ public class AdminAssetBackupAndBrandFailureTests
             SignInAsAdmin(db);
             PracticeBrandManager.Save("Provident Physics", Array.Empty<string>());
             var page = new AdminViewModel();
+            page.SelectedTab = AdminViewModel.PracticeTab;   // read when the tab opens (ADM-09)
             page.PracticeBrand.BrandName = new string('x', PracticeBrandManager.MaxNameLength + 1);
 
             page.PracticeBrand.SavePracticeBrandCommand.Execute(null);
@@ -133,6 +137,7 @@ public class AdminAssetBackupAndBrandFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
+            page.SelectedTab = AdminViewModel.BackupsTab;   // read when the tab opens (ADM-09)
             page.AssetBackup.AssetBackupFolder = dest.Path;
             var client = UserManager.GetUser(UserManager.AddUser(new User { Username = "client.assets", FirstName = "Clara", AccessLevel = AccessLevels.Client }, "client-pass"))!;
             GlobalConfig.currentUser = client;

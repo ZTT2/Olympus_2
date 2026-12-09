@@ -6,508 +6,148 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
-             xmlns:services="clr-namespace:Olympus_2.Services"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:AdminViewModel"
              x:Class="Olympus_2.Views.AdminView">
+    <UserControl.Styles>
+        <!-- An account row's Edit, Reset Password and ⋯ show on the hovered or selected row (ADM-03) -->
+        <Style Selector="TreeDataGridRow StackPanel.AccountRowActions">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="TreeDataGridRow:pointerover StackPanel.AccountRowActions, TreeDataGridRow:selected StackPanel.AccountRowActions, TreeDataGridRow StackPanel.AccountRowActions:focus-within">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="StackPanel.AccountStates">
+            <Setter Property="Spacing" Value="{DynamicResource SpaceXs}" />
+        </Style>
+    </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <StackPanel Grid.Row="0">
             <controls:LoadErrorBanner DataContext="{Binding Loading}" />
             <views:SuiteSeedBanner DataContext="{Binding SeedBanner}" />
         </StackPanel>
         <!-- Shown only if someone without administrator access reaches this page -->
-        <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceMd}" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceMd}" HorizontalAlignment="Center" VerticalAlignment="Center"
                     IsVisible="{Binding !IsAuthorised}">
             <LucideIcon Kind="Lock" Size="40" HorizontalAlignment="Center"
                         Foreground="{DynamicResource MutedColor}" />
-            <TextBlock Classes="Secondary" HorizontalAlignment="Center"
+            <TextBlock Classes="Body" HorizontalAlignment="Center"
                        Text="Administration is only available to administrator accounts." />
         </StackPanel>
 
-        <!-- Four tabs, the first thing on the page (the shell's top bar names the page). Every tab belongs to
-             administrators, like the page: the whole page is hidden for anyone else. -->
-        <TabControl Grid.Row="1" Classes="SubTabs" IsVisible="{Binding IsAuthorised}">
+        <!-- Page header (ADM-01): the one Primary button follows the open tab (Add Account, Back Up Now) -->
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="1" IsVisible="{Binding IsAuthorised}"
+                             Title="Administration" Lead="{x:Static vm:AdminViewModel.Lead}"
+                             PrimaryText="{Binding HeaderPrimaryText}" PrimaryIcon="{Binding HeaderPrimaryIcon}"
+                             PrimaryCommand="{Binding HeaderPrimaryCommand}" PrimaryKey="{Binding HeaderPrimaryKey}"
+                             PrimaryTip="{Binding HeaderPrimaryTip}"
+                             RefreshCommand="{Binding RefreshCommand}" />
 
-            <!-- ================= Accounts: one full-width table under a labelled toolbar ================= -->
-            <TabItem Header="Accounts">
-                <Border Classes="Panel" Margin="{DynamicResource UnitTabInset}">
-                    <Grid RowDefinitions="Auto,Auto,Auto,*">
-                        <Border Grid.Row="0" Classes="PanelHeader">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                <TextBlock Classes="PanelTitle" Text="User Accounts" VerticalAlignment="Center" />
-                                <Border Classes="HelpTip" VerticalAlignment="Center" AutomationProperties.Name="About account roles"
-                                        ToolTip.Tip="Administrator: everything, including this page: accounts, passwords and database backups.&#10;Physicist: all physicist and client applications, and their own settings.&#10;Client: the Client Report Viewer only, read-only and limited to the sites assigned to them (Edit account › Sites), and their own settings.">
-                                    <LucideIcon Kind="Info" />
-                                </Border>
-                                <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding UserSummary}" />
-                            </StackPanel>
-                        </Border>
+        <!-- Six tabs grouped by job (ADM-01); each is read the first time it opens (ADM-09) -->
+        <TabControl x:Name="AdminTabs" Grid.Row="2" Classes="Tabs" IsVisible="{Binding IsAuthorised}"
+                    SelectedIndex="{Binding SelectedTab}"
+                    controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}">
 
-                        <Border Grid.Row="1" Classes="PanelHeader">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <Button Classes="Primary" Command="{Binding AddUserCommand}"
-                                            ToolTip.Tip="Add an account">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="Plus" />
-                                            <TextBlock Text="Add Account" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Classes="Outline" IsEnabled="{Binding HasSelectedUser}"
-                                            Command="{Binding EditUserCommand}"
-                                            ToolTip.Tip="Edit the selected account">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="Pencil" />
-                                            <TextBlock Text="Edit" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Classes="Outline" IsEnabled="{Binding HasSelectedUser}"
-                                            Command="{Binding ResetPasswordCommand}"
-                                            ToolTip.Tip="Reset the selected account's password">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="KeyRound" />
-                                            <TextBlock Text="Reset Password" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Rectangle Classes="VDivider Toolbar" />
-                                    <Button Classes="Destructive" IsEnabled="{Binding CanDeleteSelected}"
-                                            Command="{Binding DeleteUserCommand}"
-                                            ToolTip.Tip="Delete the selected account">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="Trash" />
-                                            <TextBlock Text="Delete" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <TextBox MinWidth="{DynamicResource FilterBoxMinWidth}"
-                                             VerticalContentAlignment="Center"
-                                             Text="{Binding UserFilter, Mode=TwoWay}"
-                                             PlaceholderText="Filter accounts">
-                                        <TextBox.InnerRightContent>
-                                            <PathIcon Data="{x:Static shadUi:Icons.Search}"
-                                                      Opacity="0.6" Width="14" Margin="0,0,12,0" />
-                                        </TextBox.InnerRightContent>
-                                    </TextBox>
-                                    <Button Classes="Ghost IconButton" ToolTip.Tip="Reload"
-                                            Command="{Binding RefreshCommand}">
-                                        <LucideIcon Kind="RefreshCw" />
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <TreeDataGrid Grid.Row="3" Source="{Binding UserSource}" SelectionMode="Row" />
-
-                        <TextBlock Grid.Row="2" Classes="Hint" TextWrapping="Wrap" Margin="{DynamicResource PanelPadding}"
-                                   Text="There must always be at least one administrator. You can't delete the account you're signed in with." />
-                    </Grid>
-                </Border>
-            </TabItem>
-
-            <!-- ================= Backups: one column of bands, then the real features the sample omits ================= -->
-            <TabItem Header="Backups">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
-                    <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
-
-                        <Border Classes="Panel FormCard">
-                            <StackPanel Grid.IsSharedSizeScope="True" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
-                                <Border Classes="Callout Warning" IsVisible="{Binding HasIntegrityWarning}">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                        <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
-                                        <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
-                                                   Text="{Binding IntegrityWarning}" />
-                                    </Grid>
-                                </Border>
-
-                                <!-- 1. Automatic backups -->
-                                <Grid ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BackupAction" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                        <TextBlock Classes="FieldValue" Text="Automatic backups" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BackupSummary}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Classes="Primary" Command="{Binding BackupNowCommand}"
-                                            VerticalAlignment="Center"
-                                            ToolTip.Tip="Save a copy in the Backups folder now (kept until you delete it)">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="DatabaseBackup" />
-                                            <TextBlock Text="Back Up Now" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
-                                <CheckBox Content="Back up automatically when Olympus starts" IsChecked="{Binding AutomaticBackups}" />
-                                <CheckBox Content="Also back up when Olympus closes, if anything changed"
-                                          IsEnabled="{Binding AutomaticBackups}" IsChecked="{Binding BackupOnExit}" />
-                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="At most every (hours)"
-                                              IsEnabled="{Binding AutomaticBackups}"
-                                              ItemsSource="{Binding IntervalOptions}" SelectedItem="{Binding IntervalHours}" />
-                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Automatic backups to keep"
-                                              IsEnabled="{Binding AutomaticBackups}"
-                                              ItemsSource="{Binding KeepCountOptions}" SelectedItem="{Binding KeepCount}" />
-                                </Grid>
-
-                                <Rectangle Classes="HDivider" />
-
-                                <!-- 2. Export a copy -->
-                                <Grid ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BackupAction" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                        <TextBlock Classes="FieldValue" Text="Export a copy" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="Save the database to a file and folder you choose, such as a USB drive. The copy is encrypted: another computer needs the recovery key to open it." />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Classes="Outline" Command="{Binding BackupDatabaseCommand}"
-                                            CommandParameter="{Binding $self}" VerticalAlignment="Center"
-                                            ToolTip.Tip="Save a copy of the database to a file you choose">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="DatabaseBackup" />
-                                            <TextBlock Text="Export Database Copy…" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
-
-                                <Rectangle Classes="HDivider" />
-
-                                <!-- 2b. Pilot copy (D236): for the sync pilot, without dose reports -->
-                                <Grid ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BackupAction" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                        <TextBlock Classes="FieldValue" Text="Pilot copy" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="For the multi-user sync pilot: a copy of the database with every dose report and artifact image series taken out, to restore on the pilot computer. This database is not changed." />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Classes="Outline" Command="{Binding SavePilotCopyCommand}"
-                                            CommandParameter="{Binding $self}" VerticalAlignment="Center"
-                                            ToolTip.Tip="Save a copy of the database without dose reports to a file you choose">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="FlaskConical" />
-                                            <TextBlock Text="Save Pilot Copy…" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
-
-                                <Rectangle Classes="HDivider" />
-
-                                <!-- 3. Restore -->
-                                <Grid ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BackupAction" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                        <TextBlock Classes="FieldValue" Text="Restore" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="Replaces the current database. Olympus backs up first." />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Classes="Outline" Command="{Binding RestoreFromFileCommand}"
-                                            CommandParameter="{Binding $self}" VerticalAlignment="Center"
-                                            ToolTip.Tip="Restore from a backup file somewhere else (it is checked first)">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="FolderOpen" />
-                                            <TextBlock Text="Restore From File…" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
-
-                                <Rectangle Classes="HDivider" />
-
-                                <!-- 4. Recovery key (D148) -->
-                                <Grid ColumnSpacing="{DynamicResource SpaceMd}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="BackupAction" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                        <TextBlock Classes="FieldValue" Text="Recovery key" />
-                                        <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                                   Text="Opens this computer's encrypted database and backups anywhere else. Keep a copy away from this computer." />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Classes="Outline" Command="{Binding ShowRecoveryKeyCommand}"
-                                            VerticalAlignment="Center"
-                                            ToolTip.Tip="Show the recovery key after your password">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="KeyRound" />
-                                            <TextBlock Text="Show Recovery Key…" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Further section: the backups in the Backups folder -->
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Backups in the Backups folder" VerticalAlignment="Center" />
-                                        <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Open the Backups folder"
-                                                Command="{Binding OpenBackupFolderCommand}" CommandParameter="{Binding $self}">
-                                            <LucideIcon Kind="FolderOpen" />
-                                        </Button>
-                                    </Grid>
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
-                                    <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}"
-                                             MaxHeight="{DynamicResource ListHeightMd}" IsVisible="{Binding HasBackups}">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate x:DataType="services:BackupInfo">
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                                                        <TextBlock Classes="FieldValue" Text="{Binding CreatedDisplay}" />
-                                                        <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" Text="{Binding FileName}" />
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Right">
-                                                        <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding Kind}" />
-                                                        <TextBlock Classes="Hint" HorizontalAlignment="Right" Text="{Binding SizeDisplay}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                    <TextBlock Classes="Hint" IsVisible="{Binding !HasBackups}" Text="No backups in the Backups folder yet." />
-                                    <Button Classes="Destructive" HorizontalAlignment="Left" IsEnabled="{Binding HasSelectedBackup}"
-                                            Command="{Binding RestoreSelectedBackupCommand}"
-                                            ToolTip.Tip="Replace the current database with the selected backup">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="ArchiveRestore" />
-                                            <TextBlock Text="Restore Selected" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- Further section: asset backup, incremental copy of the asset folder (photos, attached reports, image series) -->
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Asset Backup" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="The backups above hold the database and verification photos. The asset backup copies new and changed files of the asset folder (photos, attached reports, image series) to a folder you choose, such as a backup drive, encrypted so only this practice's Olympus can open them. Nothing in that folder is ever deleted." />
-                                    <Border Classes="Callout Warning" IsVisible="{Binding AssetBackup.HasDriveEncryptionWarning}">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                            <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
-                                            <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
-                                                       Text="{Binding AssetBackup.DriveEncryptionWarning}" />
-                                        </Grid>
-                                    </Border>
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                   Text="{Binding AssetBackup.AssetBackupFolderText}" ToolTip.Tip="{Binding AssetBackup.AssetBackupFolder}" />
-                                        <Button Grid.Column="1" Classes="Outline" Command="{Binding AssetBackup.ChooseAssetBackupFolderCommand}"
-                                                CommandParameter="{Binding $self}" ToolTip.Tip="Choose where the asset backup goes">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="FolderOpen" />
-                                                <TextBlock Text="Choose Folder…" />
-                                            </StackPanel>
-                                        </Button>
-                                    </Grid>
-                                    <CheckBox Content="Also back up the assets after each automatic backup" IsChecked="{Binding AssetBackup.AssetBackupAfterAutomatic}"
-                                              IsEnabled="{Binding AssetBackup.HasAssetBackupFolder}" />
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AssetBackup.AssetBackupSummary}" />
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding AssetBackup.AssetStorageText}" />
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding AssetBackup.IsAssetBackupRunning}">
-                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding AssetBackup.AssetBackupProgress}" />
-                                        <TextBlock Classes="Hint" Text="{Binding AssetBackup.AssetBackupProgressText}" />
-                                    </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <Button Classes="Outline" Command="{Binding AssetBackup.BackUpAssetsNowCommand}"
-                                                ToolTip.Tip="Copy new and changed asset files to the asset backup folder now">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="HardDriveDownload" />
-                                                <TextBlock Text="Back up assets now" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Classes="Outline" Command="{Binding AssetBackup.RestoreAssetsCommand}" CommandParameter="{Binding $self}"
-                                                ToolTip.Tip="Put the files of an asset backup back into the asset folder, replacing files with the same name">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="ArchiveRestore" />
-                                                <TextBlock Text="Restore Assets…" />
-                                            </StackPanel>
-                                        </Button>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+            <!-- ================= Accounts: filter bar, the table with row actions, the editor in a side sheet ================= -->
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Accounts" />
+                        <Border Classes="TabCount"><TextBlock Text="{Binding AccountCount}" /></Border>
                     </StackPanel>
-                </ScrollViewer>
+                </TabItem.Header>
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,*" Margin="{DynamicResource UnitTabInset}"
+                      RowSpacing="{DynamicResource SpaceMd}" ColumnSpacing="{DynamicResource SpaceMd}"
+                      controls:ListShortcuts.AddCommand="{Binding AddUserCommand}">
+                    <controls:FilterBar x:Name="AccountFilters" Grid.Row="0" Grid.Column="0" State="{Binding Filters}"
+                                        Watermark="Filter accounts"
+                                        SearchTip="Filter by username, name, title, role or access (Ctrl+F)" />
+                    <Border Grid.Row="1" Grid.Column="0" Classes="Panel"
+                            controls:ListShortcuts.EditCommand="{Binding EditUserCommand}"
+                            controls:ListShortcuts.OpenCommand="{Binding EditUserCommand}"
+                            controls:ListShortcuts.DeleteCommand="{Binding DeleteUserCommand}"
+                            controls:ListShortcuts.FilterBox="{Binding #AccountFilters}">
+                        <Grid RowDefinitions="*,Auto">
+                            <TreeDataGrid x:Name="AccountsGrid" Grid.Row="0" Source="{Binding UserSource}" SelectionMode="Row"
+                                          controls:ListContextMenu.SelectsRow="True" DoubleTapped="OnAccountDoubleTapped">
+                                <TreeDataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Edit" InputGesture="F2" IsEnabled="{Binding HasSelectedUser}" Command="{Binding EditUserCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Reset Password…" IsEnabled="{Binding HasSelectedUser}" Command="{Binding ResetPasswordCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="KeyRound" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Add Account" InputGesture="Ctrl+N" Command="{Binding AddUserCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Delete" Classes="Destructive" InputGesture="Delete" IsEnabled="{Binding CanDeleteSelected}"
+                                                  Command="{Binding DeleteUserCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                    </ContextMenu>
+                                </TreeDataGrid.ContextMenu>
+                            </TreeDataGrid>
+                            <TextBlock Grid.Row="1" Classes="Caption" TextWrapping="Wrap" Margin="{DynamicResource PanelPadding}"
+                                       Text="Administrator: everything, including this page. Physicist: all physicist and client applications. Client: the Client Report Viewer only, for the sites assigned to them. There must always be at least one administrator, and you can't delete the account you're signed in with." />
+                        </Grid>
+                    </Border>
+
+                    <!-- Side sheet (ADM-02): Add Account and Edit open the account editor beside the table -->
+                    <controls:SideSheet Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
+                                        IsOpen="{Binding Sheet.IsOpen}" Title="{Binding Sheet.Editor.DialogTitle}"
+                                        Lead="{Binding Sheet.Editor.Subtitle}"
+                                        Message="{Binding Sheet.Editor.ValidationMessage}" IsDirty="{Binding Sheet.Editor.IsDirty}"
+                                        CancelCommand="{Binding Sheet.Editor.CancelCommand}"
+                                        PrimaryText="Save" PrimaryCommand="{Binding Sheet.Editor.SaveCommand}">
+                        <controls:SideSheet.MenuItems>
+                            <MenuItem Header="Reset Password…" IsEnabled="{Binding Sheet.Editor.Existing, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                      Command="{Binding ResetPasswordCommand}" CommandParameter="{Binding Sheet.Editor.Existing}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="KeyRound" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Delete" Classes="Destructive" IsEnabled="{Binding Sheet.Editor.Existing, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                      Command="{Binding DeleteEditedCommand}">
+                                <MenuItem.Icon>
+                                    <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </controls:SideSheet.MenuItems>
+                        <views:UserEditorFields DataContext="{Binding Sheet.Editor}" />
+                    </controls:SideSheet>
+                </Grid>
             </TabItem>
 
-            <!-- ================= Practice: name, contact lines, Save; then logo, preview and Test Intervals ================= -->
+            <!-- ================= Practice: brand (Save footer while changed), then the interval and dose level tables ================= -->
             <TabItem Header="Practice">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
-                    <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Practice Brand" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="Shown at the top of test, visit, shielding and dose reports. Leave empty to print reports without a letterhead." />
-                                    <TextBox shadUi:ControlAssist.Label="Practice name" PlaceholderText="Shown at the top of reports"
-                                             MaxLength="120" Text="{Binding PracticeBrand.BrandName}" />
-                                    <TextBox shadUi:ControlAssist.Label="Contact line 1" PlaceholderText="Address, phone, e-mail, web"
-                                             MaxLength="100" Text="{Binding PracticeBrand.BrandLine1}" />
-                                    <TextBox shadUi:ControlAssist.Label="Contact line 2"
-                                             MaxLength="100" Text="{Binding PracticeBrand.BrandLine2}" />
-                                    <TextBox shadUi:ControlAssist.Label="Contact line 3"
-                                             MaxLength="100" Text="{Binding PracticeBrand.BrandLine3}" />
-                                    <Button Classes="Primary" HorizontalAlignment="Left" Command="{Binding PracticeBrand.SavePracticeBrandCommand}">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="Save" />
-                                            <TextBlock Text="Save" />
-                                        </StackPanel>
-                                    </Button>
+                <controls:Skeleton IsActive="{Binding PracticeContent.ShowsSkeleton}" Rows="8" Margin="{DynamicResource UnitTabInset}">
+                    <views:AdminPracticeTab />
+                </controls:Skeleton>
+            </TabItem>
 
-                                    <Rectangle Classes="HDivider" />
+            <!-- ================= Backups and recovery: protection summary, backups, asset backup, danger zone ================= -->
+            <TabItem Header="Backups and recovery">
+                <controls:Skeleton IsActive="{Binding BackupsContent.ShowsSkeleton}" Rows="8" Margin="{DynamicResource UnitTabInset}">
+                    <views:AdminBackupsTab />
+                </controls:Skeleton>
+            </TabItem>
 
-                                    <!-- Logo and letterhead preview (the build's extras) -->
-                                    <TextBlock Classes="SectionLabel" Text="LOGO" />
-                                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
-                                               LineSpacing="{DynamicResource SpaceSm}">
-                                        <Button Classes="Outline" Command="{Binding PracticeBrand.ChooseLogoCommand}" CommandParameter="{Binding $self}"
-                                                ToolTip.Tip="PNG or JPEG, at most 2 MB. At least 600 px wide, with a transparent or white background. A new logo is saved at once.">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="ImagePlus" />
-                                                <TextBlock Text="Choose logo…" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Classes="Outline" Command="{Binding PracticeBrand.RemoveLogoCommand}">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="Trash" />
-                                                <TextBlock Text="Remove logo" />
-                                            </StackPanel>
-                                        </Button>
-                                    </WrapPanel>
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Classes="SectionLabel" Text="PREVIEW" />
-                                        <!-- Paper preview: the literal white, grey rule, ink colours and point sizes below are on purpose.
-                                             This previews the printed letterhead (always dark ink on white paper), so it must not follow
-                                             the app's colours, mode or text size. -->
-                                        <Border Background="White" BorderBrush="#D4D4D8" BorderThickness="0,0,0,1" Padding="12,8"
-                                                IsVisible="{Binding PracticeBrand.HasPreview}">
-                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                                                <Image Source="{Binding PracticeBrand.BrandLogo}" IsVisible="{Binding PracticeBrand.HasLogo}"
-                                                       MaxHeight="36" MaxWidth="144" Stretch="Uniform" />
-                                                <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding PracticeBrand.PreviewName}" Foreground="#111113" FontSize="14" FontWeight="SemiBold" />
-                                                    <TextBlock Text="{Binding PracticeBrand.PreviewContact}" Foreground="#5F5F66" FontSize="10"
-                                                               IsVisible="{Binding PracticeBrand.HasPreviewContact}" />
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
-                                        <TextBlock Classes="Hint" Text="No letterhead: reports print without one." IsVisible="{Binding !PracticeBrand.HasPreview}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Test Intervals" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="How often each modality is due for testing, counted from its latest completed test. A unit can have its own interval instead (Edit unit › Test interval). Units due within 30 days or overdue are listed on the Dashboard." />
-                                    <ItemsControl ItemsSource="{Binding Intervals}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:ModalityIntervalRow">
-                                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto"
-                                                      ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
-                                                    <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Modality}" />
-                                                    <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
-                                                              ItemsSource="{Binding Options}" SelectedItem="{Binding Choice}" />
-                                                    <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto"
-                                                          ColumnSpacing="{DynamicResource SpaceSm}" Width="{DynamicResource FormFieldWidth}"
-                                                          IsVisible="{Binding IsCustom}">
-                                                        <TextBox Grid.Column="0" PlaceholderText="Months, for example 14"
-                                                                 Text="{Binding CustomMonths}" />
-                                                        <Button Grid.Column="1" Classes="Outline" Content="Apply"
-                                                                Command="{Binding ApplyCustomCommand}" />
-                                                    </Grid>
-                                                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="ErrorText" TextWrapping="Wrap"
-                                                               Width="{DynamicResource FormFieldWidth}"
-                                                               IsVisible="{Binding HasCustomProblem}" Text="{Binding CustomProblem}" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- Dose notification levels (the notification-levels decision): one list per exam type, empty by default -->
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Dose Notification Levels" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="The practice's own levels that the Dosimetry page draws and flags dose reports against, for every user. Enter up to 5 values per exam type, separated by semicolons (for example 1; 3; 5). Leave a field empty for no level. A report's stored values never change." />
-                                    <ItemsControl ItemsSource="{Binding NotificationLevels}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:NotificationLevelsRow">
-                                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
-                                                      ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
-                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                        <TextBlock Classes="FieldLabel" Margin="0" Text="{Binding ExamType}" />
-                                                        <TextBlock Classes="Hint" Text="{Binding QuantityLabel}" />
-                                                    </StackPanel>
-                                                    <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
-                                                          Width="{DynamicResource FormFieldWidth}">
-                                                        <TextBox Grid.Column="0" PlaceholderText="No level set"
-                                                                 AutomationProperties.Name="{Binding ExamType, StringFormat='{}{0} notification levels'}"
-                                                                 Text="{Binding Text}" />
-                                                        <Button Grid.Column="1" Classes="Outline" Content="Apply" Command="{Binding ApplyCommand}" />
-                                                    </Grid>
-                                                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="ErrorText" TextWrapping="Wrap"
-                                                               Width="{DynamicResource FormFieldWidth}"
-                                                               IsVisible="{Binding HasProblem}" Text="{Binding Problem}" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- Peer review before signing (D306): practice-wide, synced; a trainee's test is always reviewed -->
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Peer Review" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="Which completed tests another physicist must approve before they are signed. The author asks with Request Review…; the reviewer approves or returns the test with comments, and any later change needs a new review. A trainee's test always goes to its supervisor. This setting applies to every computer of the practice." />
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                        <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Peer review before signing" />
-                                        <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
-                                                  AutomationProperties.Name="Peer review before signing"
-                                                  ItemsSource="{Binding PeerReviewChoices}" SelectedItem="{Binding SelectedPeerReviewChoice}" />
-                                    </Grid>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+            <!-- ================= Security: idle lock, recovery key, audit trail ================= -->
+            <TabItem Header="Security">
+                <controls:Skeleton IsActive="{Binding SecurityContent.ShowsSkeleton}" Rows="8" Margin="{DynamicResource UnitTabInset}">
+                    <views:AdminSecurityTab />
+                </controls:Skeleton>
             </TabItem>
 
             <!-- ================= Multi-user Sync: connect, status, devices (its own view and child view model, 3b) ================= -->
@@ -517,124 +157,15 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- ================= Data: database facts, Audit Trail, Add Demonstration Data; then the extras ================= -->
-            <TabItem Header="Data">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
-                    <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Database" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
-                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                        <TextBlock Classes="GroupLabel" Text="{Binding DatabaseLabel}" />
-                                        <TextBlock Classes="Body" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding DatabasePath}" ToolTip.Tip="{Binding DatabasePath}" />
-                                        <TextBlock Classes="Hint" Text="{Binding DatabaseSize, StringFormat='Size {0}'}" />
-                                    </StackPanel>
-
-                                    <ItemsControl ItemsSource="{Binding Counts}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:SystemCount">
-                                                <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource ListRowMargin}">
-                                                    <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" />
-                                                    <TextBlock Grid.Column="1" Classes="FieldValue" Text="{Binding Value}" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-
-                                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
-                                               LineSpacing="{DynamicResource SpaceSm}">
-                                        <Button Classes="Outline" Command="{Binding ShowAuditTrailCommand}"
-                                                ToolTip.Tip="Who changed what and when">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="ScrollText" />
-                                                <TextBlock Text="Audit Trail" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Classes="Outline" Command="{Binding ValidatePhantomAnalysisCommand}"
-                                                CommandParameter="{Binding $self}" IsEnabled="{Binding CanValidatePhantomAnalysis}"
-                                                ToolTip.Tip="Runs the phantom analysis over every signed test's images and saves how its readings compare with the typed ones">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="ScanSearch" />
-                                                <TextBlock Text="Check Phantom Analysis…" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Classes="Outline" Command="{Binding AddDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="Plus" />
-                                                <TextBlock Text="Add Demonstration Data" />
-                                            </StackPanel>
-                                        </Button>
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <!-- Idle lock (D227): this computer's setting, not synced -->
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Idle Lock" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
-                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                               Text="Locks Olympus on this computer after a time without keyboard or mouse use. Nothing is lost: the open page and unsaved work wait until the person unlocks with their password, or someone signs out. A running Sim Med scenario never locks, and the patient monitor is never covered. This setting is for this computer only." />
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
-                                        <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Lock Olympus" />
-                                        <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}"
-                                                  AutomationProperties.Name="Lock Olympus"
-                                                  ItemsSource="{Binding IdleLockChoices}" SelectedItem="{Binding SelectedIdleLockChoice}" />
-                                    </Grid>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <Border Classes="Panel FormCard">
-                            <Grid RowDefinitions="Auto,Auto">
-                                <Border Grid.Row="0" Classes="PanelHeader">
-                                    <TextBlock Classes="PanelTitle" Text="Folders and Demonstration Data" />
-                                </Border>
-                                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceLg}">
-                                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
-                                               LineSpacing="{DynamicResource SpaceSm}">
-                                        <Button Classes="Outline" Command="{Binding OpenDataFolderCommand}"
-                                                CommandParameter="{Binding $self}">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="FolderOpen" />
-                                                <TextBlock Text="Open Data Folder" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button Classes="Outline" Command="{Binding OpenLogFolderCommand}"
-                                                CommandParameter="{Binding $self}"
-                                                ToolTip.Tip="Daily log files, including the details of any errors">
-                                            <StackPanel Classes="ButtonContent">
-                                                <LucideIcon Kind="FileText" />
-                                                <TextBlock Text="Open Log Folder" />
-                                            </StackPanel>
-                                        </Button>
-                                    </WrapPanel>
-
-                                    <Rectangle Classes="HDivider" />
-
-                                    <TextBlock Classes="Body" TextWrapping="Wrap"
-                                               Text="Demonstration data adds five made-up facilities with about 200 units of every modality, with pictures, reference models and up to three years of tests on the practice suites, to try out testing, reports, performance charts and comparisons. Demonstration units have serial numbers starting DEMO- and can be removed again, with their facilities." />
-                                    <Button Classes="Destructive" HorizontalAlignment="Left" Command="{Binding RemoveDemoDataCommand}" IsEnabled="{Binding CanChangeDemoData}">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="Trash" />
-                                            <TextBlock Text="Remove Demonstration Data" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+            <!-- ================= Maintenance: database counts, folders, phantom check, demonstration data ================= -->
+            <TabItem Header="Maintenance">
+                <controls:Skeleton IsActive="{Binding MaintenanceContent.ShowsSkeleton}" Rows="8" Margin="{DynamicResource UnitTabInset}">
+                    <views:AdminMaintenanceTab />
+                </controls:Skeleton>
             </TabItem>
         </TabControl>
 
-        <shadUi:DialogHost Grid.RowSpan="2" Manager="{Binding Dialog}" />
-        <shadUi:ToastHost Grid.RowSpan="2" Manager="{Binding Toast}" />
+        <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />
+        <shadUi:ToastHost Grid.RowSpan="3" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

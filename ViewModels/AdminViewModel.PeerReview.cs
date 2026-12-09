@@ -28,20 +28,18 @@ public partial class AdminViewModel
 
     private bool _loadingPeerReview;
 
-    private void LoadPeerReview()
+    /// <summary>Shows the stored rule (part of the Practice tab's content).</summary>
+    private void ApplyPeerReview(PeerReviewRule rule)
     {
-        _ = Loading.Run("the peer review setting", TestReviews.ReadRule, rule =>
+        _loadingPeerReview = true;
+        try
         {
-            _loadingPeerReview = true;
-            try
-            {
-                SelectedPeerReviewChoice = PeerReviewChoices.First(c => c.Rule == rule);
-            }
-            finally
-            {
-                _loadingPeerReview = false;
-            }
-        });
+            SelectedPeerReviewChoice = PeerReviewChoices.First(c => c.Rule == rule);
+        }
+        finally
+        {
+            _loadingPeerReview = false;
+        }
     }
 
     // A new choice is saved at once, as the idle lock is.

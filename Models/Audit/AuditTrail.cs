@@ -177,6 +177,49 @@ public static class AuditTrail
                  FROM AuditLog ORDER BY ID DESC LIMIT $n
                  """, Read, ("$n", limit));
 
+    /// <summary>
+    /// One page of the whole trail for Administration › Security (ADM-05), newest first: entries older than
+    /// <paramref name="beforeId"/> (null for the newest), by <paramref name="user"/> and about <paramref name="entity"/> when
+    /// given, written at or after <paramref name="sinceUtc"/> when given, and containing every one of <paramref name="terms"/>
+    /// (case ignored) in its user, record, action, field or values. The ID order keeps the primary key in use.
+    /// </summary>
+    public static List<AuditEntry> Page(long? beforeId, int limit, string? user = null, string? entity = null,
+        DateTime? sinceUtc = null, IReadOnlyList<string>? terms = null)
+    {
+        var sql = new System.Text.StringBuilder("""
+                                                SELECT ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue
+                                                FROM AuditLog WHERE ($before IS NULL OR ID < $before)
+                                                  AND ($user IS NULL OR UserName = $user) AND ($entity IS NULL OR Entity = $entity)
+                                                  AND ($since IS NULL OR At >= $since)
+                                                """);
+        var parameters = new List<(string, object?)>
+        {
+            ("$before", beforeId), ("$user", user), ("$entity", entity), ("$since", sinceUtc?.ToUniversalTime().ToString("O")), ("$n", limit)
+        };
+        for (var i = 0; i < (terms?.Count ?? 0); i++)
+        {
+            sql.Append(System.Globalization.CultureInfo.InvariantCulture,
+                $" AND (UserName || ' ' || Entity || ' ' || EntityID || ' ' || Action || ' ' || IFNULL(Field, '') || ' ' || IFNULL(OldValue, '') || ' ' || IFNULL(NewValue, '')) LIKE $t{i} ESCAPE '\\'");
+            parameters.Add(($"$t{i}", "%" + terms![i].Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%"));
+        }
+
+        sql.Append(" ORDER BY ID DESC LIMIT $n");
+        return Db.Query(sql.ToString(), Read, parameters.ToArray());
+    }
+
+    /// <summary>The user names and record kinds that appear in the trail, for its filter chips.</summary>
+    public static (List<string> Users, List<string> Entities) Names() =>
+        (Db.Query("SELECT DISTINCT UserName FROM AuditLog ORDER BY UserName", r => r.Str(0) ?? string.Empty),
+         Db.Query("SELECT DISTINCT Entity FROM AuditLog ORDER BY Entity", r => r.Str(0) ?? string.Empty));
+
+    /// <summary>
+    /// The records changed at or after <paramref name="sinceUtc"/>: each distinct (entity, record id) once. Restoring a backup
+    /// made at that time loses these changes (ADM-07).
+    /// </summary>
+    public static List<(string Entity, string EntityId)> ChangedSince(DateTime sinceUtc) =>
+        Db.Query("SELECT DISTINCT Entity, EntityID FROM AuditLog WHERE At >= $since",
+            r => (r.Str(0) ?? string.Empty, r.Str(1) ?? string.Empty), ("$since", sinceUtc.ToUniversalTime().ToString("O")));
+
     private static AuditEntry Read(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Date(1) ?? DateTime.MinValue, r.Str(2) ?? string.Empty, r.Str(3) ?? string.Empty,
         r.Str(4) ?? string.Empty, r.Str(5) ?? string.Empty, r.Str(6), r.Str(7), r.Str(8));

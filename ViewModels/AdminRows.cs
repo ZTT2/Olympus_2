@@ -31,16 +31,23 @@ public partial class SiteChoice : ObservableObject
     [ObservableProperty] private bool _isSelected;
 }
 
-/// <summary>A modality and its standard test interval on the Admin page (saved as soon as it changes).</summary>
+/// <summary>
+/// A modality and its standard test interval on Administration › Practice (ADM-08): a picked interval is saved at once; a
+/// custom one is saved when its months field is left or Enter is pressed. Both offer Undo.
+/// </summary>
 public partial class ModalityIntervalRow : ObservableObject
 {
-    private readonly Action<ModalityIntervalRow, int> _changed;
+    private readonly Func<ModalityIntervalRow, int, int, bool> _changed;
     private bool _loading;
+    private int _months;
 
-    public ModalityIntervalRow(string modality, int months, Action<ModalityIntervalRow, int> changed)
+    /// <param name="changed">Saves (row, old months, new months); false when the save failed.</param>
+    public ModalityIntervalRow(string modality, int months, int unitCount, Func<ModalityIntervalRow, int, int, bool> changed)
     {
         _changed = changed;
+        _months = months;
         Modality = modality;
+        UnitCount = unitCount;
         _options = TestSchedule.ModalityChoices(months);
         _loading = true;
         Choice = Options.FirstOrDefault(o => o.Months == months);
@@ -49,16 +56,22 @@ public partial class ModalityIntervalRow : ObservableObject
 
     public string Modality { get; }
 
+    /// <summary>In-service units of the modality that follow this interval (no interval of their own).</summary>
+    public int UnitCount { get; }
+
+    /// <summary>"14 units" / "No units".</summary>
+    public string UnitCountText => UnitCount == 0 ? "No units" : UnitCount.Plural("unit");
+
     [ObservableProperty] private IReadOnlyList<IntervalChoice> _options;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustom))]
     private IntervalChoice? _choice;
 
-    /// <summary>"Custom…" is chosen: the months field and Apply are shown, and nothing is saved until Apply.</summary>
+    /// <summary>"Custom…" is chosen: the months field is shown, and nothing is saved until it is filled in.</summary>
     public bool IsCustom => Choice?.IsCustom == true;
 
-    /// <summary>The months typed for a custom interval.</summary>
+    /// <summary>The months typed for a custom interval (updated when the field is left or Enter is pressed, which saves it).</summary>
     [ObservableProperty] private string? _customMonths;
 
     [ObservableProperty]
@@ -70,25 +83,32 @@ public partial class ModalityIntervalRow : ObservableObject
     partial void OnChoiceChanged(IntervalChoice? value)
     {
         CustomProblem = null;
-        if (_loading || value is null || value.IsCustom || value.Months is not { } months) return;
-        _changed(this, months);
+        if (_loading || value is null || value.IsCustom || value.Months is not { } months || months == _months) return;
+        if (_changed(this, _months, months)) _months = months;
+    }
+
+    partial void OnCustomMonthsChanged(string? value)
+    {
+        if (!_loading && !string.IsNullOrWhiteSpace(value)) ApplyCustom();
     }
 
     /// <summary>Saves the typed custom interval and shows it as the row's choice.</summary>
     [RelayCommand]
     private void ApplyCustom()
     {
+        if (string.IsNullOrWhiteSpace(CustomMonths)) return;   // already saved (the field empties), or nothing typed yet
         if (!TestSchedule.TryParseCustom(CustomMonths, out var months))
         {
             CustomProblem = TestSchedule.CustomProblem;
             return;
         }
 
-        _changed(this, months);
+        if (months != _months && !_changed(this, _months, months)) return;
+        _months = months;
         _loading = true;
         Options = TestSchedule.ModalityChoices(months);
         Choice = Options.First(o => o.Months == months);
-        _loading = false;
         CustomMonths = null;
+        _loading = false;
     }
 }

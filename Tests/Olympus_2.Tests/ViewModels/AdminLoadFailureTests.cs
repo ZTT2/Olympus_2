@@ -76,6 +76,7 @@ public class AdminLoadFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
+            page.SelectedTab = AdminViewModel.PracticeTab;   // read when the tab opens (ADM-09)
             var count = page.Intervals.Count;
             Assert.True(count > 0);
 
@@ -105,6 +106,7 @@ public class AdminLoadFailureTests
         {
             SignInAsAdmin(db);
             var page = new AdminViewModel();
+            page.SelectedTab = AdminViewModel.MaintenanceTab;
             Assert.Contains(page.Counts, c => c.Label == "Reference models");
             Assert.DoesNotContain(page.Counts, c => c.Label == "Reference unit models");
         }

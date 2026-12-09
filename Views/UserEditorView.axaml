@@ -11,6 +11,7 @@
              x:DataType="vm:UserEditorViewModel"
              controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- The account editor as a dialog. Administration edits accounts in its side sheet (ADM-02) with the same fields. -->
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
 
         <shadUi:Card.Header>
@@ -19,112 +20,7 @@
         </shadUi:Card.Header>
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
-            <controls:LoadErrorBanner DataContext="{Binding Loading}" />
-            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="GroupLabel" Text="SIGN-IN" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
-                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Username *"
-                             PlaceholderText="e.g. jdoe" Text="{Binding Username}" />
-                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Access level *"
-                              ItemsSource="{Binding AccessLevelOptions}"
-                              SelectedItem="{Binding AccessLevelName}" />
-                </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsNew}">
-                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                        <TextBox PasswordChar="•" shadUi:ControlAssist.Label="Password *" Text="{Binding Password}"
-                                 Classes.Error="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="ErrorText" Text="{Binding PasswordError}"
-                                   IsVisible="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
-                        <TextBox PasswordChar="•" shadUi:ControlAssist.Label="Confirm password *" Text="{Binding ConfirmPassword}"
-                                 Classes.Error="{Binding ConfirmPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <TextBlock Classes="ErrorText" Text="{Binding ConfirmPasswordError}"
-                                   IsVisible="{Binding ConfirmPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                    </StackPanel>
-                </Grid>
-                <CheckBox IsVisible="{Binding IsNew}" IsChecked="{Binding RequirePasswordChange}"
-                          Content="Make them choose a new password when they next sign in" />
-            </StackPanel>
-
-            <!-- Trainee accounts: the supervisor who reviews and signs their tests (D306) -->
-            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsTrainee}">
-                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Supervisor"
-                          AutomationProperties.Name="Supervisor"
-                          ItemsSource="{Binding SupervisorChoices}" SelectedItem="{Binding SelectedSupervisor}" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap"
-                           Text="With a supervisor, the trainee tests units on the Equipment Manager: it saves and completes tests but never signs them. Each completed test goes to the supervisor for review, and only a physicist signs it." />
-            </StackPanel>
-
-            <!-- Client accounts: which sites they can view, and whether they enter Daily QC (a site technologist, D305) -->
-            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsClient}">
-                <CheckBox IsChecked="{Binding CanEnterDailyQc}" Content="Can enter Daily QC"
-                          ToolTip.Tip="A site technologist: adds Daily QC records for these sites' units; a physicist reviews each one" />
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
-                    <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="SITES THIS CLIENT CAN VIEW" />
-                    <Button Grid.Column="1" Classes="Ghost" FontSize="{DynamicResource FontSizeSmall}" MinHeight="0"
-                            IsVisible="{Binding HasSiteChoices}"
-                            Command="{Binding SelectAllSitesCommand}" Content="Select all" />
-                    <Button Grid.Column="2" Classes="Ghost" FontSize="{DynamicResource FontSizeSmall}" MinHeight="0"
-                            IsVisible="{Binding HasSiteChoices}"
-                            Command="{Binding SelectNoSitesCommand}" Content="Clear" />
-                </Grid>
-                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" IsVisible="{Binding HasSiteChoices}">
-                    <ScrollViewer MaxHeight="200" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{Binding SiteChoices}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="2" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:SiteChoice">
-                                    <CheckBox IsChecked="{Binding IsSelected}" Margin="0,4,12,4">
-                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="FieldValue" Text="{Binding Name}" />
-                                            <TextBlock Classes="Hint" Text="{Binding Detail}" />
-                                        </StackPanel>
-                                    </CheckBox>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Border>
-                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SitesHint}" />
-            </StackPanel>
-
-            <!-- Release pin (administrators only) -->
-            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanPinRelease}">
-                <TextBlock Classes="GroupLabel" Text="TEST SUITE RELEASE" />
-                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Pinned release"
-                          ItemsSource="{Binding ReleasePinOptions}"
-                          SelectedItem="{Binding ReleasePinName}" />
-                <TextBlock Classes="Hint" TextWrapping="Wrap"
-                           Text="A pinned user tests with that release's suites. None follows the practice default release." />
-            </StackPanel>
-
-            <StackPanel Spacing="{DynamicResource SpaceSm}">
-                <TextBlock Classes="GroupLabel" Text="PERSON" />
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}"
-                      RowSpacing="{DynamicResource SpaceLg}">
-                    <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="First name" Text="{Binding FirstName}" />
-                    <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Last name" Text="{Binding LastName}" />
-                    <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Title" PlaceholderText="e.g. MS, DABR"
-                             Text="{Binding UserTitle}" />
-                    <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Role" PlaceholderText="e.g. Medical Physicist"
-                             Text="{Binding Role}" />
-                    <TextBox Grid.Row="2" Grid.Column="0" shadUi:ControlAssist.Label="Email" Text="{Binding Email}" />
-                    <TextBox Grid.Row="2" Grid.Column="1" shadUi:ControlAssist.Label="Phone" Text="{Binding Phone}" />
-                </Grid>
-            </StackPanel>
-
-            <!-- The handwritten signature printed on reports this person signs -->
-            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSignatureEditor}">
-                <TextBlock Classes="GroupLabel" Text="SIGNATURE" />
-                <views:SignatureEditorView DataContext="{Binding Signature}" />
-            </StackPanel>
-        </StackPanel>
+            <views:UserEditorFields Margin="{DynamicResource ScrollGutterMargin}" />
         </ScrollViewer>
 
         <shadUi:Card.Footer>
