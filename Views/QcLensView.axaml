@@ -1,0 +1,163 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
+             x:DataType="vm:QcLensViewModel"
+             x:Class="Olympus_2.Views.QcLensView">
+
+    <!-- The QC page's cross-site list (QC-01, QC-03, QC-10): page header with the scope chip, the standard filter bar (its chips
+         carry counts), then two tabs: Units (one row per unit at every site, worst first; Enter or double-click opens the unit in
+         the Site Workspace's QC tab) and Awaiting review (technologists' records, ticked and reviewed several at a time). -->
+    <UserControl.Styles>
+        <!-- A row of either list and its column heads: the same gaps, tokens only -->
+        <Style Selector="Grid.QcLensRow">
+            <Setter Property="ColumnSpacing" Value="{DynamicResource SpaceMd}" />
+            <Setter Property="Margin" Value="{DynamicResource InsetRowPadding}" />
+        </Style>
+        <Style Selector="Grid.QcLensRow > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
+          controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
+        <controls:PageHeader x:Name="LensHeader" Grid.Row="0" Title="QC" Lead="{x:Static vm:QcLensViewModel.Lead}"
+                             ScopeText="{Binding ScopeText}" RefreshCommand="{Binding ReloadCommand}" />
+
+        <controls:FilterBar x:Name="Filters" Grid.Row="1" State="{Binding Filters}"
+                            Watermark="Filter by unit, site, modality, room or serial"
+                            SearchTip="Filter by unit, site, modality, room, serial or status (Ctrl+F)" />
+
+        <TabControl x:Name="LensTabs" Grid.Row="2" Classes="Tabs" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}"
+                    AutomationProperties.Name="QC sections">
+            <TabItem x:Name="UnitsTab">
+                <TabItem.Header>
+                    <TextBlock Text="Units" />
+                </TabItem.Header>
+                <Border Classes="Panel" Margin="{DynamicResource StackGapSm}"
+                        controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
+                        controls:ListShortcuts.FilterBox="{Binding #Filters}">
+                    <Grid RowDefinitions="Auto,*">
+                        <!-- Column heads; the rows below use the same proportions -->
+                        <Grid Grid.Row="0" Classes="QcLensRow" ColumnDefinitions="3*,2*,*,*,*,*,*,1.5*,1.5*">
+                            <TextBlock Grid.Column="0" Classes="SectionLabel" Text="Unit" />
+                            <TextBlock Grid.Column="1" Classes="SectionLabel" Text="Site" />
+                            <TextBlock Grid.Column="2" Classes="SectionLabel" Text="Modality" />
+                            <TextBlock Grid.Column="3" Classes="SectionLabel" Text="Due" />
+                            <TextBlock Grid.Column="4" Classes="SectionLabel" Text="Missed" />
+                            <TextBlock Grid.Column="5" Classes="SectionLabel" Text="Out of limit" />
+                            <TextBlock Grid.Column="6" Classes="SectionLabel" Text="To review" />
+                            <TextBlock Grid.Column="7" Classes="SectionLabel" Text="Last recorded" />
+                            <TextBlock Grid.Column="8" Classes="SectionLabel" Text="Status" />
+                        </Grid>
+                        <controls:Skeleton Grid.Row="1" IsActive="{Binding ShowsSkeleton}" Rows="8">
+                            <ListBox x:Name="UnitsList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                                     Background="Transparent" AutomationProperties.Name="Units"
+                                     controls:ListContextMenu.SelectsRow="True"
+                                     DoubleTapped="OnUnitsDoubleTapped">
+                                <ListBox.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Open in Site Workspace" InputGesture="Enter" IsEnabled="{Binding HasSelection}" Command="{Binding OpenCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Hospital" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Show Floor Plan Here" IsEnabled="{Binding HasSelection}" Command="{Binding ShowHereCommand}"
+                                                  ToolTip.Tip="The site's rooms on this page, with this unit open" />
+                                    </ContextMenu>
+                                </ListBox.ContextMenu>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:QcLensRow">
+                                        <Grid Classes="QcLensRow" ColumnDefinitions="3*,2*,*,*,*,*,*,1.5*,1.5*"
+                                              AutomationProperties.Name="{Binding AccessibleText}">
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Classes="ItemTitle" Text="{Binding UnitText}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="Caption" Text="{Binding Room}" IsVisible="{Binding Room, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding SiteName}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Modality}" />
+                                            <TextBlock Grid.Column="3" Classes="Body" Text="{Binding DueText}" />
+                                            <TextBlock Grid.Column="4" Classes="Body" Classes.Warn="{Binding HasMissed}" Text="{Binding MissedText}" />
+                                            <TextBlock Grid.Column="5" Classes="Body" Classes.Bad="{Binding HasOutOfLimit}" Text="{Binding OutOfLimitText}" />
+                                            <TextBlock Grid.Column="6" Classes="Body" Text="{Binding ReviewText}" />
+                                            <TextBlock Grid.Column="7" Classes="Body" Text="{Binding LastRecordedText}" />
+                                            <controls:StatusPill Grid.Column="8" HorizontalAlignment="Left" Tone="{Binding StatusTone}" Text="{Binding StatusWord}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </controls:Skeleton>
+                        <controls:EmptyState Grid.Row="1" IsVisible="{Binding HasNoUnits}" Icon="Monitor" Title="No units yet"
+                                             Hint="Add sites and units in the Equipment Manager to record their QC." />
+                        <controls:EmptyState Grid.Row="1" IsVisible="{Binding NoUnitsMatch}" Icon="Search" Title="No units match the filters"
+                                             ActionText="Clear all" ActionCommand="{Binding ClearFiltersCommand}" />
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <TabItem x:Name="ReviewTab">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Text="Awaiting review" VerticalAlignment="Center" />
+                        <Border Classes="TabCount" IsVisible="{Binding HasReviewCount}">
+                            <TextBlock Text="{Binding ReviewCountText}" />
+                        </Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <Border Classes="Panel" Margin="{DynamicResource StackGapSm}" controls:ListShortcuts.FilterBox="{Binding #Filters}">
+                    <Grid RowDefinitions="Auto,Auto,*">
+                        <!-- Mark Reviewed and Reject… act on the ticked records -->
+                        <Border Grid.Row="0" Classes="PanelBar Tools" IsVisible="{Binding CanReview}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button x:Name="ToggleAllReviewButton" Classes="Ghost" Content="Select All" Command="{Binding ToggleAllReviewCommand}"
+                                        ToolTip.Tip="Tick every record shown, or clear the ticks" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CheckedText}" />
+                                <Button x:Name="MarkReviewedButton" Classes="Primary" Content="Mark Reviewed" IsEnabled="{Binding HasChecked}"
+                                        Command="{Binding MarkReviewedCommand}" ToolTip.Tip="Mark the ticked records reviewed" />
+                                <Button x:Name="RejectButton" Classes="Secondary" Content="Reject…" IsEnabled="{Binding HasChecked}"
+                                        Command="{Binding RejectCommand}" ToolTip.Tip="Reject the ticked records with a note" />
+                            </StackPanel>
+                        </Border>
+                        <Grid Grid.Row="1" Classes="QcLensRow" ColumnDefinitions="Auto,2*,2*,2*,*,1.5*,1.5*,1.5*,*,Auto">
+                            <TextBlock Grid.Column="1" Classes="SectionLabel" Text="Unit" />
+                            <TextBlock Grid.Column="2" Classes="SectionLabel" Text="Site" />
+                            <TextBlock Grid.Column="3" Classes="SectionLabel" Text="Check" />
+                            <TextBlock Grid.Column="4" Classes="SectionLabel" Text="Value" />
+                            <TextBlock Grid.Column="5" Classes="SectionLabel" Text="Limits" />
+                            <TextBlock Grid.Column="6" Classes="SectionLabel" Text="Result" />
+                            <TextBlock Grid.Column="7" Classes="SectionLabel" Text="Entered by" />
+                            <TextBlock Grid.Column="8" Classes="SectionLabel" Text="When" />
+                        </Grid>
+                        <ListBox x:Name="ReviewList" Grid.Row="2" ItemsSource="{Binding ReviewRows}" Background="Transparent"
+                                 AutomationProperties.Name="Records awaiting review">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:QcReviewRow">
+                                    <Grid Classes="QcLensRow" ColumnDefinitions="Auto,2*,2*,2*,*,1.5*,1.5*,1.5*,*,Auto">
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" AutomationProperties.Name="Select"
+                                                  IsVisible="{Binding $parent[UserControl].((vm:QcLensViewModel)DataContext).CanReview}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding UnitText}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" Classes="Body" Text="{Binding SiteName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding CheckName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="4" Classes="Body" Text="{Binding ValueText}" />
+                                        <TextBlock Grid.Column="5" Classes="Caption" Text="{Binding LimitText}" TextTrimming="CharacterEllipsis" />
+                                        <controls:StatusPill Grid.Column="6" HorizontalAlignment="Left" Tone="{Binding ResultTone}" Text="{Binding ResultWord}" />
+                                        <TextBlock Grid.Column="7" Classes="Body" Text="{Binding EnteredBy}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="8" Classes="Body" Text="{Binding WhenText}" />
+                                        <Button Grid.Column="9" Classes="Link" Content="Open Unit" ToolTip.Tip="The unit's QC in the Site Workspace"
+                                                Command="{Binding $parent[UserControl].((vm:QcLensViewModel)DataContext).OpenReviewUnitCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <controls:EmptyState Grid.Row="2" IsVisible="{Binding HasNoReview}" Icon="CircleCheck" Title="Nothing awaiting review"
+                                             Hint="Values a site technologist records on Daily QC wait here for your review." />
+                    </Grid>
+                </Border>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

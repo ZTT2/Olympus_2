@@ -155,16 +155,16 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | FUP-08 | 3 | Follow-ups | Patch the row instead of reloading everything | M | todo | |  |
 | FUP-09 | 3 | Follow-ups | Debounced search and virtualised timeline | S | todo | |  |
 | FUP-10 | 3 | Follow-ups | Insights as a one-line strip, charts left to the Dashboard | S | todo | |  |
-| QC-01 | 3 | QC | A cross-site QC list as the page | L | todo | |  |
-| QC-02 | 3 | QC | A QC tab in the Site Workspace | L | todo | |  |
-| QC-03 | 3 | QC | An Awaiting review queue across sites | M | todo | |  |
-| QC-04 | 3 | QC | Record a unit's due checks in one pass | M | todo | |  |
-| QC-05 | 3 | QC | Out of limit can open a follow-up | M | todo | |  |
-| QC-06 | 3 | QC | Checks are added and edited in a side sheet | S | todo | |  |
-| QC-07 | 3 | QC | One tab style and one view switch | S | todo | |  |
-| QC-08 | 3 | QC | Record without re-reading the site | M | todo | |  |
-| QC-09 | 3 | QC | Query by site and virtualise | M | todo | |  |
-| QC-10 | 3 | QC | Status totals become filter chips | S | todo | |  |
+| QC-01 | 3 | QC | A cross-site QC list as the page | L | done | 6bfdb987 | Lens replaces the site cards (QcLensView); Enter/double-click hands off to the hub QC tab, row menu Show Floor Plan Here; without the hub (technologist, tests) a row opens the site here; page is IKeptPage |
+| QC-02 | 3 | QC | A QC tab in the Site Workspace | L | done | 6bfdb987 | Hub QC tab (site and unit) hosts QualityControlViewModel.ForSite: band, overview, floor plan, details bar, Record and checklist set-up; hub edits: enum value, two tab entries, ShowTab case, a ContentControl (SiteWorkspaceViewModel.Qc.cs); no count on the tab yet |
+| QC-03 | 3 | QC | An Awaiting review queue across sites | M | done | 6bfdb987 | Awaiting review tab with tab count, tick + Mark Reviewed / Reject… (one note) via QualityControl.ReviewAll; no undo (needs an inverse review op); sidebar badge not added |
+| QC-04 | 3 | QC | Record a unit's due checks in one pass | M | todo |  | See handoffs.md |
+| QC-05 | 3 | QC | Out of limit can open a follow-up | M | todo |  | See handoffs.md |
+| QC-06 | 3 | QC | Checks are added and edited in a side sheet | S | todo |  | See handoffs.md |
+| QC-07 | 3 | QC | One tab style and one view switch | S | todo |  | See handoffs.md |
+| QC-08 | 3 | QC | Record without re-reading the site | M | todo |  | See handoffs.md |
+| QC-09 | 3 | QC | Query by site and virtualise | M | doing | 6bfdb987 | Done: one standing read for list + cards, site read asks for its units only (EquipmentManager.GetUnitsOfSite), list virtualised (ListBox). Left: virtualise the floor plan/day grid, lazy Week/Month, skeleton rows on the site view |
+| QC-10 | 3 | QC | Status totals become filter chips | S | done | 6bfdb987 | Chips with counts on the lens (Due today, Missed, Out of limit, Awaiting review, No checklist; Site, Modality; any-of for state chips). Left: the same chips on the hub floor plan |
 | RPT-01 | 5 | Report Templates | Use the shared designer frame | M | done | 93c5e2ab | Designer in EditorFrame; Ctrl+P stays bound by the page (KeyMap.Publish still reserved, shared with Test Suites) |
 | RPT-02 | 5 | Report Templates | Templates and versions as one grouped S3 list | M | done | 93c5e2ab | Grouped list; no search box yet |
 | RPT-03 | 5 | Report Templates | Messages as toasts and banners, not text lines over the canvas | S | done | 93c5e2ab | Toasts and read-only banner; no Undo on draft delete (not reversible) |

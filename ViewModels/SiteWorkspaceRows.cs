@@ -25,7 +25,10 @@ public enum WorkspaceTabKind
     ReferenceModel,
 
     /// <summary>A site's past visits: its completed tests by day (SWS-04).</summary>
-    Visits
+    Visits,
+
+    /// <summary>The site's or unit's routine QC: the QC page's floor plan, day grid and check details for this site (QC-02).</summary>
+    Qc
 }
 
 /// <summary>A status chip (StatusBadge kind and text), optionally a button that opens a tab or a row.</summary>

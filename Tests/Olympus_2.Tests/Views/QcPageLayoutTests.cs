@@ -95,7 +95,7 @@ public class QcPageLayoutTests
             var (view, window) = Show(page, width, height);
             try
             {
-                Assert.False(Named<SitePicker>(view, "SiteCardsPicker").IsVisible, "one site opens straight away");
+                Assert.False(Named<Panel>(view, "LensArea").IsVisible, "one site opens straight away");
                 AssertFits(view, window, "Band", "OverviewPanel", "PlanScroll");
                 Assert.True(page.TileColumns >= 2, $"{page.TileColumns} tiles per row at {width}");
                 var tiles = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("RoomTile")).ToList();

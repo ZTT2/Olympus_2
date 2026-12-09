@@ -8,9 +8,26 @@ The page shows two weeks at a glance: every check of every unit at the site, wit
 
 The page is **QC** in the sidebar section PHYSICS TESTING. It is shown to Administrator and Physicist accounts only. Client accounts never see it. Everything on the page is available to the accounts that can open it; there is no separate read-only mode.
 
+## The QC list
+
+**QC** opens on one list of every unit at every site (with only one site, the page opens that site straight away). Each row shows the unit, its site and modality, how many checks are **Due** today, **Missed** and **Out of limit**, how many technologist records wait **To review**, when it was **Last recorded**, and one status word. The worst come first: **Out of limit**, **Missed**, **Awaiting review**, **Due today**, **Up to date**, then **No checklist**.
+
+1. Type in the filter box (Ctrl+F) to find a unit by name, site, modality, room or serial number.
+2. Use the chips to narrow the list: **Due today**, **Missed**, **Out of limit**, **Awaiting review** and **No checklist** each show how many units they match; turn on two and you see units in either state. **Site** and **Modality** pick one value. **Clear all** removes every filter. The scope chip in the header says **All sites** or the site you picked.
+3. Press Enter or double-click a row to open that unit's QC in the **Site Workspace**, on its **QC** tab. **Back to QC** at the top of the Site Workspace brings you back to the list as you left it.
+4. Right-click a row and choose **Show Floor Plan Here** to open the site's floor plan on this page instead. **All Sites** in the site's band brings you back to the list.
+
+### Awaiting review
+
+The **Awaiting review** tab lists every value a site technologist recorded on Daily QC that has not been reviewed yet, from every site, newest first: unit, site, check, value, limits, result, who entered it and when. Its count shows on the tab. Tick the records (or **Select All**), then **Mark Reviewed**, or **Reject…** and type the reason once for all of them. **Open Unit** opens the record's unit in the Site Workspace. The search box and the **Site** and **Modality** chips filter this tab too.
+
+## QC in the Site Workspace
+
+A site or a unit in the **Site Workspace** has a **QC** tab. It shows the same site view as below (the band with its totals, the overview, the floor plan and a unit's details bar with its day grid and checks), for that site only. Opened from a unit, the unit's details bar is already open.
+
 ## Read the page
 
-1. Open **QC** and choose a site from the **Site** drop-down at the top left.
+1. Open a site from the QC list (**Show Floor Plan Here**) or open its **QC** tab in the Site Workspace. On this page the **Site** drop-down in the band changes site.
 2. Beside it are the site's totals: **Due** (daily checks due today and weekly checks due this week), **Missed** (daily checks missed on their last working day and weekly checks missed last week) and **Out of limit this week**.
 3. The legend on the right explains the marks used in the grid.
 4. The main panel, **Last week and this week**, lists the units of the site. Each unit has a bar with its name, modality, room and serial number, and its status: **Up to date**, a count of due, missed and out-of-limit checks, or **No checklist**.

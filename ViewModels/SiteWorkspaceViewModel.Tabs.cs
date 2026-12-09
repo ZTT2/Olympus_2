@@ -21,12 +21,12 @@ public sealed partial class SiteWorkspaceViewModel
     public BulkObservableCollection<WorkspaceTab> Tabs { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch))]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch), nameof(IsQc), nameof(QcContent))]
     private WorkspaceTab? _selectedTab;
 
     public bool IsOverview => SelectedTab?.Kind == WorkspaceTabKind.Overview;
     public bool IsReferenceModel => SelectedTab?.Kind == WorkspaceTabKind.ReferenceModel;
-    public bool IsList => SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel) };
+    public bool IsList => SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel or WorkspaceTabKind.Qc) };
 
     partial void OnSelectedTabChanged(WorkspaceTab? value)
     {
@@ -60,10 +60,10 @@ public sealed partial class SiteWorkspaceViewModel
     }
 
     /// <summary>
-    /// The record's tabs, one row in a fixed order (SWS-06, the hub standard). A site: Overview, Units, Visits, Tests,
+    /// The record's tabs, one row in a fixed order (SWS-06, the hub standard). A site: Overview, Units, Visits, Tests, QC,
     /// Follow-ups, Shielding, Dosimetry, Documents (its documents and its units' attached reports), Contacts. A unit: Overview,
-    /// Tests, Follow-ups, Documents (its attached reports), Reference Model. QC and the Equipment Manager's other unit tabs
-    /// come with SWS-02 and the QC page's wave (docs/design/uiux-unification/handoffs.md).
+    /// Tests, QC, Follow-ups, Documents (its attached reports), Reference Model. The Equipment Manager's other unit tabs
+    /// come with SWS-02 (docs/design/uiux-unification/handoffs.md).
     /// </summary>
     private IReadOnlyList<WorkspaceTab> BuildTabs(WorkspaceRecordData r)
     {
@@ -73,6 +73,7 @@ public sealed partial class SiteWorkspaceViewModel
             {
                 new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
                 new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
+                new WorkspaceTab(WorkspaceTabKind.Qc, "QC"),
                 new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
                 new WorkspaceTab(WorkspaceTabKind.Reports, "Documents", r.Reports.Count),
                 new WorkspaceTab(WorkspaceTabKind.ReferenceModel, "Reference Model")
@@ -83,6 +84,7 @@ public sealed partial class SiteWorkspaceViewModel
             new WorkspaceTab(WorkspaceTabKind.Units, "Units", r.Units.Count),
             new WorkspaceTab(WorkspaceTabKind.Visits, "Visits", Visits(r).Count),
             new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
+            new WorkspaceTab(WorkspaceTabKind.Qc, "QC"),
             new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
             new WorkspaceTab(WorkspaceTabKind.Shielding, "Shielding", r.Shielding.Count),
             new WorkspaceTab(WorkspaceTabKind.DoseReports, "Dosimetry", r.DoseReports.Count),
@@ -195,6 +197,9 @@ public sealed partial class SiteWorkspaceViewModel
                 break;
             case WorkspaceTabKind.ReferenceModel:
                 BuildReferenceModel(record);
+                break;
+            case WorkspaceTabKind.Qc:
+                ShowQc(record);
                 break;
             default:
                 BuildList(record, kind);

@@ -111,44 +111,39 @@ public partial class QualityControlViewModel
             s.FacilityName, s.Shortcode, photo, count, chip, kind);
     }
 
-    /// <summary>
-    /// Every site's QC for the cards: the units of each site, how many have active checks, and their checks due, missed and
-    /// out of limit on <paramref name="today"/> (Q18's rule). The units, then <see cref="QualityControl.StandingFor"/> for all
-    /// of them (three queries), with only the checks' records.
-    /// </summary>
-    internal static Dictionary<int, QcSiteTally> ReadSiteTallies(DateTime today)
-    {
-        var day = today.Date;
-        var units = EquipmentManager.GetUnits().Where(u => u.SiteID is not null && u.id is not null).ToList();
-        var standing = QualityControl.StandingFor(units.Select(u => u.id!.Value).ToList(), day, day, withUnitRecords: false);
-        var byCheck = standing.Records.ToLookup(r => r.CheckId);
-        return units.GroupBy(u => u.SiteID!.Value).ToDictionary(g => g.Key, g =>
-        {
-            var items = g.Select(u => standing.Items[u.id!.Value]).ToList();
-            var all = items.SelectMany(i => i).ToList();
-            return new QcSiteTally(g.Count(), items.Count(i => i.Count > 0), all.Count(i => i.State == QcDueState.Due),
-                all.Count(i => i.State == QcDueState.Missed), all.Count(i => QcStanding.IsOutOfLimit(i, byCheck[i.Check.Id ?? 0], day)));
-        });
-    }
-
-    /// <summary>Reads the sites and their QC, shows the cards, and opens the only site straight away.</summary>
+    /// <summary>Reads the sites (their QC comes with the list, <see cref="LoadLens"/>), shows the list, and opens the only site straight away.</summary>
     [RelayCommand]
     private void LoadSites()
     {
+        if (_hostedSiteId is { } hosted)
+        {
+            LoadHostedSite(hosted);
+            return;
+        }
+
+        LoadLens();
         _ = Loading.Run("the sites",
-            () => (Sites: EquipmentManager.GetSites().Where(s => VisibleSiteIds() is not { } visible || s.SiteID is { } id && visible.Contains(id))
+            () => EquipmentManager.GetSites().Where(s => VisibleSiteIds() is not { } visible || s.SiteID is { } id && visible.Contains(id))
                     .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
-                Tallies: ReadSiteTallies(DateTime.Today)),
             loaded =>
             {
                 var keep = SelectedSite?.SiteID;   // read here, not captured: Retry runs this again later
-                _siteTallies = loaded.Tallies;
-                Sites.ReplaceAll(loaded.Sites);
+                Sites.ReplaceAll(loaded);
                 RebuildSiteCards();
                 SelectedSite = Sites.FirstOrDefault(s => s.SiteID == keep) ?? Sites.FirstOrDefault();
                 if (keep is null) IsSitePickerOpen = Sites.Count != 1;   // no sites: the cards' empty state says what to do
             });
     }
+
+    /// <summary>The Site Workspace's QC tab: reads its one site and opens it (no list, no cards).</summary>
+    private void LoadHostedSite(int siteId) =>
+        _ = Loading.Run("the site", () => EquipmentManager.GetSites().Where(s => s.SiteID == siteId).ToList(), sites =>
+        {
+            Sites.ReplaceAll(sites);
+            IsSitePickerOpen = false;
+            if (SelectedSite?.SiteID == siteId) LoadUnits();
+            else SelectedSite = sites.FirstOrDefault();
+        });
 
     /// <summary>Opens the site of a card (the card's click, Enter or Space).</summary>
     [RelayCommand]

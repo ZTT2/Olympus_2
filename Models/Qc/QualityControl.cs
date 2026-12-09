@@ -392,21 +392,28 @@ public static class QualityControl
     /// A physicist reviews a site technologist's QC record (D305): Reviewed, or Rejected with a note. Each review is its own row
     /// (a QC record is append-only); the newest counts. Only a record that came from a technologist is reviewed.
     /// </summary>
-    public static void Review(int recordId, string decision, string? note, DateTime now)
+    public static void Review(int recordId, string decision, string? note, DateTime now) => ReviewAll([recordId], decision, note, now);
+
+    /// <summary>Reviews several technologists' records at once with the same decision and note (the QC page's Awaiting review tab, QC-03): all or none.</summary>
+    public static void ReviewAll(IReadOnlyCollection<int> recordIds, string decision, string? note, DateTime now)
     {
         ClientAccess.EnsureCanEdit();
         if (decision is not (Reviewed or Rejected)) throw new ArgumentException("Choose Reviewed or Rejected.", nameof(decision));
         if (decision == Rejected && string.IsNullOrWhiteSpace(note)) throw new ArgumentException("Say why the record is rejected.", nameof(note));
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
-        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM QcRecords WHERE ID = $id AND ReviewState IS NOT NULL", ("$id", recordId)) == 0)
-            throw new InvalidOperationException("Only a QC record a site technologist entered is reviewed.");
-        Db.Insert(transaction, """
-                               INSERT INTO QcRecordReviews (RecordID, Decision, Note, ReviewedBy, ReviewedDate) VALUES ($r, $d, $n, $by, $at)
-                               """, ("$r", recordId), ("$d", decision), ("$n", note.NullIfBlank()), ("$by", AuditTrail.CurrentUserName),
-            ("$at", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
-        AuditTrail.Record(transaction, "QcRecord", recordId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Review", null,
-            string.IsNullOrWhiteSpace(note) ? decision : $"{decision}: {note.Trim()}");
+        foreach (var recordId in recordIds)
+        {
+            if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM QcRecords WHERE ID = $id AND ReviewState IS NOT NULL", ("$id", recordId)) == 0)
+                throw new InvalidOperationException("Only a QC record a site technologist entered is reviewed.");
+            Db.Insert(transaction, """
+                                   INSERT INTO QcRecordReviews (RecordID, Decision, Note, ReviewedBy, ReviewedDate) VALUES ($r, $d, $n, $by, $at)
+                                   """, ("$r", recordId), ("$d", decision), ("$n", note.NullIfBlank()), ("$by", AuditTrail.CurrentUserName),
+                ("$at", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
+            AuditTrail.Record(transaction, "QcRecord", recordId.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, "Review", null,
+                string.IsNullOrWhiteSpace(note) ? decision : $"{decision}: {note.Trim()}");
+        }
+
         transaction.Commit();
     }
 

@@ -164,6 +164,10 @@ public static partial class EquipmentManager
 
     public static List<Units> GetUnits() => Db.Query($"SELECT {UnitColumns} FROM Units", ReadUnit);
 
+    /// <summary>The units of one site (the QC page's site read asks the database for them, QC-09).</summary>
+    public static List<Units> GetUnitsOfSite(int siteId) =>
+        Db.Query($"SELECT {UnitColumns} FROM Units WHERE CAST(SiteID AS INTEGER) = $s", ReadUnit, ("$s", siteId));
+
     public static Units? GetUnit(int unitId) =>
         Db.Query($"SELECT {UnitColumns} FROM Units WHERE ID = $id", ReadUnit, ("$id", unitId)) is [var u, ..] ? u : null;
 
