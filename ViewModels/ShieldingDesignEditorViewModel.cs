@@ -63,7 +63,8 @@ public partial class ShieldingDesignEditorViewModel : PageViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NewSourceKind), nameof(IsCtMethod), nameof(IsRadiographicMethod), nameof(IsNmMethod),
         nameof(DesignGoalHeader), nameof(IsOutsideMethod), nameof(MethodColumnHeader), nameof(RequiredColumnHeader),
-        nameof(BarrierMethodNote), nameof(HeaderLine))]
+        nameof(BarrierMethodNote), nameof(HeaderLine), nameof(CtSection), nameof(OutsideSection), nameof(NmSection),
+        nameof(RadiographicSection))]
     private string? _calculationMethod;
 
     // ----- Tabs / floorplan image

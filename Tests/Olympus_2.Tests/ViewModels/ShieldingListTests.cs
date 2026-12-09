@@ -93,12 +93,14 @@ public class ShieldingListTests
     }
 
     [Theory]
-    [InlineData("Approved", StatusBadgeCell.Accent)]
-    [InlineData("approved", StatusBadgeCell.Accent)]
+    [InlineData("Approved", StatusBadgeCell.Ok)]
+    [InlineData("approved", StatusBadgeCell.Ok)]
+    [InlineData("In Review", StatusBadgeCell.Info)]
+    [InlineData("Archived", StatusBadgeCell.Neutral)]
     [InlineData("Draft", StatusBadgeCell.Neutral)]
     [InlineData("", StatusBadgeCell.Neutral)]
     [InlineData(null, StatusBadgeCell.Neutral)]
-    public void Design_status_badge_is_accent_only_when_approved(string? status, string expected)
+    public void Design_status_pill_is_ok_when_approved_and_info_in_review(string? status, string expected)
     {
         Assert.Equal(expected, ShieldingViewModel.DesignStatusBadgeClass(status));
         Assert.Equal(status == "Approved" || status == "approved", ShieldingViewModel.IsApprovedStatus(status));

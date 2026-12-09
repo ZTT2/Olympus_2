@@ -12,11 +12,9 @@
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
 
     <!-- A full page inside the Shielding page (sample shieldEditor): it replaces the site band and the three panes while a
-         design is open. Header: Back To Designs, the design's name with its revision line and status chip, then Export
-         PDF, Cancel and the one Primary button (Save / Create Design, Edit in View mode). The editor opens on the
+         design is open. Header: the shared editor frame (below). The editor opens on the
          Floorplan tab (Draw · Insert · View toolbar, the plan, the properties pane); the Details tab is the long form.
-         Keys: Ctrl+S saves, Esc runs Cancel (the same command as Back To Designs and Cancel, which asks first when there
-         are unsaved changes). Esc first leaves a temporary floorplan tool (Insert, the drawing tools, Pan, Set Scale) for
+         Keys: Ctrl+S saves, Esc runs Cancel (the frame's Back, which asks first when there are unsaved changes). Esc first leaves a temporary floorplan tool (Insert, the drawing tools, Pan, Set Scale) for
          Select: a key binding on EditorPage (code-behind), which is seen before the root's. Plain Enter never saves:
          there is no DialogFooter PrimaryCommand and Save / Edit are plain Primary buttons. In the Real distance box Enter
          applies the scale (code-behind). -->
@@ -56,102 +54,68 @@
         </Style>
     </UserControl.Styles>
 
-    <Border Name="EditorPage" Classes="Panel">
-      <Grid RowDefinitions="Auto,Auto,*">
-
-        <!-- Page header: the way back, the design, then its actions (one Primary) -->
-        <StackPanel Grid.Row="0">
-        <Border Name="EditorHeader" Classes="PanelHeader">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
-                <Button Grid.Column="0" Name="BackButton" Classes="Outline" VerticalAlignment="Center"
-                        ToolTip.Tip="Back to the designs of this unit (Esc); asks first when there are unsaved changes"
-                        Command="{Binding CancelCommand}">
+    <!-- The shared editor frame (SHD-03, standards S11): Back with the path (Shielding · site · unit), the design's name
+         with its status pill, the revision line as the save-state line ("saved <time>"), the validation message, then
+         Export PDF and the one Primary for the stage: Edit (View mode), New Revision (an approved, locked design) or
+         Create Design / Save. Back, Esc and leaving the page run Cancel, which asks Save, Discard or Cancel itself. -->
+    <controls:EditorFrame Name="Frame" Padding="0"
+                          BackText="{Binding FrameBackText}" BackCommand="{Binding CancelCommand}"
+                          Title="{Binding HeaderTitle}" StateText="{Binding FrameStateText}" StateTone="{Binding FrameStateTone}"
+                          CleanText="{Binding HeaderLine}" Message="{Binding ValidationMessage}"
+                          SaveCommand="{Binding SaveCommand}">
+        <controls:EditorFrame.Secondary>
+            <StackPanel Name="EditorActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <!-- Report (any mode; uses what is currently entered) -->
+                <Button Name="ExportPdfButton" Classes="Secondary"
+                        ToolTip.Tip="Save a PDF shielding report of the current design (floorplan without grid lines)"
+                        IsEnabled="{Binding !IsExporting}"
+                        Command="{Binding GenerateReportCommand}"
+                        CommandParameter="{Binding $self}">
                     <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ArrowLeft" />
-                        <TextBlock Text="Back To Designs" />
+                        <LucideIcon Kind="FileDown" />
+                        <TextBlock Text="Export PDF" />
                     </StackPanel>
                 </Button>
+                <!-- View mode; an approved design is locked and offers New Revision instead (D127) -->
+                <Button Name="EditButton" Classes="Primary"
+                        IsVisible="{Binding ShowEditButton}"
+                        Command="{Binding SwitchToEditCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Pencil" />
+                        <TextBlock Text="Edit" />
+                    </StackPanel>
+                </Button>
+                <Button Name="NewRevisionButton" Classes="Primary" IsVisible="{Binding IsLocked}"
+                        ToolTip.Tip="Copy this approved design to a new draft revision and open it"
+                        Command="{Binding NewRevisionCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="CopyPlus" />
+                        <TextBlock Text="New Revision" />
+                    </StackPanel>
+                </Button>
+                <!-- Create / edit mode -->
+                <Button Name="SaveButton" Classes="Primary"
+                        IsVisible="{Binding IsEditable}"
+                        ToolTip.Tip="Save the design (Ctrl+S)"
+                        Command="{Binding SaveCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Save" />
+                        <TextBlock Text="{Binding PrimaryButtonText}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </controls:EditorFrame.Secondary>
 
-                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" HorizontalAlignment="Left">
-                        <TextBlock Grid.Column="0" Name="EditorTitle" Classes="PanelTitle" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding HeaderTitle}" Text="{Binding HeaderTitle}" />
-                        <Border Grid.Column="1" Name="EditorStatusChip" Classes="StatusBadge Neutral"
-                                Classes.Accent="{Binding IsStatusApproved}" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Status, TargetNullValue='No status'}" />
-                        </Border>
-                    </Grid>
-                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding HeaderLine}" Text="{Binding HeaderLine}" />
-                    <TextBlock Classes="Hint" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UnitDisplay}" Text="{Binding UnitDisplay}" />
-                </StackPanel>
+      <Grid Name="EditorPage" RowDefinitions="Auto,Auto,*">
 
-                <StackPanel Grid.Column="2" Name="EditorActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
-                            VerticalAlignment="Center">
-                    <!-- Report (any mode; uses what is currently entered) -->
-                    <Button Classes="Outline"
-                            ToolTip.Tip="Save a PDF shielding report of the current design (floorplan without grid lines)"
-                            IsEnabled="{Binding !IsExporting}"
-                            Command="{Binding GenerateReportCommand}"
-                            CommandParameter="{Binding $self}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="FileDown" />
-                            <TextBlock Text="Export PDF" />
-                        </StackPanel>
-                    </Button>
-                    <Button Name="CancelButton" Classes="Outline"
-                            ToolTip.Tip="Back to the designs (Esc); asks first when there are unsaved changes"
-                            Command="{Binding CancelCommand}">
-                        <TextBlock Text="{Binding CancelButtonText}" />
-                    </Button>
-                    <!-- View mode; an approved design is locked and offers New Revision instead (D127) -->
-                    <Button Classes="Primary"
-                            IsVisible="{Binding ShowEditButton}"
-                            Command="{Binding SwitchToEditCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Pencil" />
-                            <TextBlock Text="Edit" />
-                        </StackPanel>
-                    </Button>
-                    <Button Name="NewRevisionButton" Classes="Primary" IsVisible="{Binding IsLocked}"
-                            ToolTip.Tip="Copy this approved design to a new draft revision and open it"
-                            Command="{Binding NewRevisionCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="CopyPlus" />
-                            <TextBlock Text="New Revision" />
-                        </StackPanel>
-                    </Button>
-                    <!-- Create / edit mode -->
-                    <Button Name="SaveButton" Classes="Primary"
-                            IsVisible="{Binding IsEditable}"
-                            ToolTip.Tip="Save the design (Ctrl+S)"
-                            Command="{Binding SaveCommand}">
-                        <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="Save" />
-                            <TextBlock Text="{Binding PrimaryButtonText}" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
         <!-- This design changed on another computer while open (3b W6) -->
-        <controls:RecordChangedBanner DataContext="{Binding ChangedBanner}" />
-        </StackPanel>
+        <controls:RecordChangedBanner Grid.Row="0" DataContext="{Binding ChangedBanner}" />
 
-        <!-- The validation message and the export confirmation, under the header -->
-        <StackPanel Grid.Row="1" Name="EditorMessages" Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource PanelPadding}">
-            <StackPanel.IsVisible>
-                <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                    <Binding Path="HasValidationMessage" />
-                    <Binding Path="HasInfoMessage" />
-                </MultiBinding>
-            </StackPanel.IsVisible>
-            <TextBlock Name="ValidationText" Classes="ErrorText" TextWrapping="Wrap"
-                       IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-            <SelectableTextBlock TextWrapping="Wrap"
-                                 FontSize="{DynamicResource FontSizeBody}"
-                                 IsVisible="{Binding HasInfoMessage}"
-                                 Text="{Binding InfoMessage}" />
-        </StackPanel>
+        <!-- The export confirmation and other notes (the validation message is the frame's) -->
+        <SelectableTextBlock Grid.Row="1" Name="EditorMessages" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
+                             FontSize="{DynamicResource FontSizeBody}"
+                             IsVisible="{Binding HasInfoMessage}"
+                             Text="{Binding InfoMessage}" />
 
         <TabControl Grid.Row="2" Name="EditorTabs" Margin="{DynamicResource UnitTabInset}" SelectedIndex="{Binding SelectedTabIndex}">
 
@@ -879,13 +843,21 @@
 
             <!-- =============================== TAB 2: DETAILS (the long form) =============================== -->
             <TabItem Header="Details">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="{DynamicResource UnitTabInset}">
-                    <StackPanel Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
-                        <!-- The "* required" legend the dialog header showed while editing -->
-                        <TextBlock Classes="Hint" Text="* required" IsVisible="{Binding IsEditable}" />
+                <Grid RowDefinitions="Auto,*" Margin="{DynamicResource UnitTabInset}">
+                <!-- Section links (SHD-06): each jumps to its part of the form; "* required" while editing -->
+                <StackPanel Grid.Row="0" Name="SectionLinks" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                    <Button Classes="Link" Content="Design" Tag="Design" Click="OnSectionLink" />
+                    <Button Classes="Link" Content="Workload" Tag="Workload" Click="OnSectionLink" />
+                    <Button Classes="Link" Content="Floorplan" Tag="Floorplan" Click="OnSectionLink" />
+                    <Button Classes="Link" Content="Barriers" Tag="Barriers" Click="OnSectionLink" />
+                    <Button Classes="Link" Content="Notes" Tag="Notes" Click="OnSectionLink" />
+                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="* required" IsVisible="{Binding IsEditable}" />
+                </StackPanel>
+                <ScrollViewer Grid.Row="1" Name="DetailsScroll" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Name="DetailsBody" Spacing="{DynamicResource SpaceXl}" Margin="{DynamicResource ScrollGutterMargin}">
 
                         <!-- ============ Design ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <StackPanel Name="DesignSection" Spacing="{DynamicResource SpaceMd}">
                             <TextBlock Classes="GroupLabel" Text="DESIGN" />
                             <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto"
                                   ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
@@ -931,7 +903,11 @@
                         </StackPanel>
 
                         <!-- ============ CT workload (NCRP 147 DLP method) ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsCtMethod}">
+                        <!-- Created only for the chosen calculation method (SHD-06) -->
+                        <ContentControl Name="CtSection" Content="{Binding CtSection}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="vm:ShieldingDesignEditorViewModel">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
                             <TextBlock Classes="GroupLabel" Text="CT WORKLOAD (NCRP 147 DLP METHOD)" />
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. 40"
@@ -967,9 +943,16 @@
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="K¹sec = κ·DLP per procedure (κ_head 9×10⁻⁵ cm⁻¹; κ_body 3×10⁻⁴ cm⁻¹ × 1.2). Distances run from the CT isocentre. Lead and concrete use the NCRP 147 CT-scatter fits." />
                         </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
 
                         <!-- ============ Outside design ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsOutsideMethod}">
+                        <!-- Created only for the chosen calculation method (SHD-06) -->
+                        <ContentControl Name="OutsideSection" Content="{Binding OutsideSection}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="vm:ShieldingDesignEditorViewModel">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
                             <TextBlock Classes="GroupLabel" Text="OUTSIDE DESIGN (NO CALCULATION)" />
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. J. Smith, DABR"
@@ -985,9 +968,16 @@
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
                                        Text="Record each barrier's Specified shielding and the Required shielding from the outside report. Nothing is calculated; Additional compares Required with Existing." />
                         </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
 
                         <!-- ============ Nuclear medicine (TG-108) ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsNmMethod}">
+                        <!-- Created only for the chosen calculation method (SHD-06) -->
+                        <ContentControl Name="NmSection" Content="{Binding NmSection}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="vm:ShieldingDesignEditorViewModel">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
                             <TextBlock Classes="GroupLabel" Text="NUCLEAR MEDICINE (AAPM TG-108 METHOD)" />
                             <!-- radionuclide-data.json: the block, the nuclides it now changes and its problems (A14-22). -->
                             <Border Classes="Callout Warning" IsVisible="{Binding HasRadionuclideDataNotice}">
@@ -1003,9 +993,16 @@
                                       Content="Also limit uncontrolled areas to 0.02 mSv in any one hour"
                                       ToolTip.Tip="Each source location's busiest hour (its first hour, one patient at a time), summed, must stay under 0.02 mSv behind the barrier. No occupancy factor is applied." />
                         </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
 
                         <!-- ============ Workload ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsRadiographicMethod}">
+                        <!-- Created only for the chosen calculation method (SHD-06) -->
+                        <ContentControl Name="RadiographicSection" Content="{Binding RadiographicSection}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="vm:ShieldingDesignEditorViewModel">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}">
                             <TextBlock Classes="GroupLabel" Text="WORKLOAD" />
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <ComboBox Grid.Column="0"
@@ -1052,9 +1049,12 @@
                                 </StackPanel>
                             </Grid>
                         </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
 
                         <!-- ============ Floorplan image ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <StackPanel Name="FloorplanSection" Spacing="{DynamicResource SpaceMd}">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Margin="0"
                                            Text="FLOORPLAN" />
@@ -1108,7 +1108,7 @@
                         </StackPanel>
 
                         <!-- ============ Barriers ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <StackPanel Name="BarriersSection" Spacing="{DynamicResource SpaceMd}">
                             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                 <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Margin="0"
                                            Text="BARRIERS" />
@@ -1160,8 +1160,11 @@
                                     <TextBlock Grid.Column="11" Text="ADDITIONAL" ToolTip.Tip="Shielding still to be added: max(0, required − existing)" />
                                 </Grid>
 
-                                <ItemsControl ItemsSource="{Binding Barriers}">
-                                    <ItemsControl.ItemTemplate>
+                                <!-- Virtualised (SHD-06): only the rows in view are built; the headings above stay put -->
+                                <ScrollViewer Name="BarrierRows" MaxHeight="{DynamicResource BarrierGridMaxHeight}"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                <controls:VirtualItemsControl ItemsSource="{Binding Barriers}">
+                                    <controls:VirtualItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:BarrierRowViewModel">
                                             <Grid Classes="BarrierRow"
                                                   ColumnSpacing="{DynamicResource SpaceSm}"
@@ -1264,8 +1267,9 @@
                                                             IsVisible="{Binding IsLinked}" />
                                             </Grid>
                                         </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                    </controls:VirtualItemsControl.ItemTemplate>
+                                </controls:VirtualItemsControl>
+                                </ScrollViewer>
 
                                 <TextBlock Classes="ErrorText"
                                            IsVisible="{Binding HasCalculationStatus}"
@@ -1290,7 +1294,7 @@
                         </StackPanel>
 
                         <!-- ============ Notes ============ -->
-                        <StackPanel Spacing="{DynamicResource SpaceMd}">
+                        <StackPanel Name="NotesSection" Spacing="{DynamicResource SpaceMd}">
                             <TextBlock Classes="GroupLabel" Text="NOTES" />
                             <TextBox PlaceholderText="Assumptions, drawings referenced, construction details…"
                                      AcceptsReturn="True"
@@ -1301,9 +1305,10 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+                </Grid>
             </TabItem>
         </TabControl>
 
       </Grid>
-    </Border>
+    </controls:EditorFrame>
 </UserControl>

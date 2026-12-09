@@ -128,7 +128,7 @@ public class ShieldingPageLayoutTests
 
             var (open, menu, row) = VerificationRow(view, page);
             Assert.Equal("Open", open.Content);
-            Assert.Contains("Outline", open.Classes);
+            Assert.Contains("Secondary", open.Classes);
             Assert.Same(row, open.CommandParameter);
             Assert.True(open.IsEffectivelyEnabled);   // a row's own action needs no other selection
 
@@ -203,18 +203,20 @@ public class ShieldingPageLayoutTests
 
             // The verification chip follows the design's verifications (newest first).
             Assert.Equal("Not verified", ShieldingViewModel.VerificationSummary(System.Array.Empty<ShieldingVerification>()).Text);
+            Assert.Equal(StatusBadgeCell.Neutral, ShieldingViewModel.VerificationSummary(System.Array.Empty<ShieldingVerification>(), "Draft").BadgeClass);
             var passed = new ShieldingVerification { Date = new System.DateTime(2026, 9, 28), Result = VerificationResults.Pass };
             var failed = new ShieldingVerification { Date = new System.DateTime(2026, 10, 1), Result = VerificationResults.Fail };
-            Assert.StartsWith("Verified ", ShieldingViewModel.VerificationSummary(new[] { passed }).Text);
-            Assert.Equal("Verification failed", ShieldingViewModel.VerificationSummary(new[] { failed, passed }).Text);
+            Assert.Equal("Pass · 2026-09-28", ShieldingViewModel.VerificationSummary(new[] { passed }).Text);
+            Assert.Equal("Fail · 2026-10-01", ShieldingViewModel.VerificationSummary(new[] { failed, passed }).Text);
+            Assert.Equal(StatusBadgeCell.Bad, ShieldingViewModel.VerificationSummary(new[] { failed, passed }).BadgeClass);
 
             // Summary: the floor plan or its placeholder first, then the verifications (one row with Open), then Start Verification.
             var summary = view.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "DesignSummaryScroller");
             Assert.True(summary.IsEffectivelyVisible);
             var (open, _, _) = VerificationRow(view, page);
             Assert.True(open.IsEffectivelyVisible);
-            var start = view.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.Command, page.NewVerificationCommand));
-            Assert.Contains("Outline", start.Classes);
+            var start = view.GetVisualDescendants().OfType<Button>().Single(b => ReferenceEquals(b.Command, page.NewVerificationCommand) && b.IsEffectivelyVisible);
+            Assert.Contains("Secondary", start.Classes);
             Assert.Equal("Revision 1", page.DesignRevisionText);
         }
         finally
@@ -360,7 +362,7 @@ public class ShieldingPageLayoutTests
         var window = Show(view);
         try
         {
-            var picker = view.GetVisualDescendants().OfType<SitePicker>().Single();   // the shared site cards
+            var picker = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "LensPanel");   // the designs at every site (SHD-01)
             var band = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ShieldingSiteBand");
             Assert.True(picker.IsEffectivelyVisible);
             Assert.False(band.IsEffectivelyVisible);
@@ -401,13 +403,13 @@ public class ShieldingPageLayoutTests
             bool Bound(object command) => commands.Any(c => ReferenceEquals(c, command));
 
             // Every command bound in ShieldingView.axaml before the redesign (grep of Command="{Binding ...}").
-            Assert.True(Bound(page.ClearSiteFilterCommand), "Clear Filter");
             Assert.True(Bound(page.DeleteDesignCommand), "Delete design");
             Assert.True(Bound(page.DeleteVerificationCommand), "Delete verification");
             Assert.True(Bound(page.EditDesignCommand), "Edit design");
             Assert.True(Bound(page.GenerateReportCommand), "Export PDF (design)");
             Assert.True(Bound(page.GenerateVerificationReportCommand), "Save as PDF (verification)");
-            Assert.True(Bound(page.LoadSourceCommand), "Reload");
+            var header = view.GetVisualDescendants().OfType<PageHeader>().Single();
+            Assert.Same(page.LoadSourceCommand, header.RefreshCommand);   // Reload: the page header's ⋯ menu (F5)
             Assert.True(Bound(page.NewDesignCommand), "New Design");
             Assert.True(Bound(page.NewVerificationCommand), "Start Verification");
             Assert.True(Bound(page.OpenVerificationCommand), "Open verification");
@@ -415,12 +417,15 @@ public class ShieldingPageLayoutTests
             Assert.True(Bound(page.ViewDesignReportCommand), "View report (design)");
             Assert.True(Bound(page.ViewVerificationReportCommand), "View report (verification)");
             // The new flow.
-            Assert.True(Bound(page.OpenSiteCommand), "Open site (a site card)");
+            Assert.True(Bound(page.Lens.NewDesignCommand), "New Design (the page header, Ctrl+N)");
             Assert.True(Bound(page.ShowSitePickerCommand), "All sites");
 
-            // One Primary action in the design summary (Open Design); create buttons are labelled, never a bare "+".
+            // One Primary on screen (SHD-02): New Design; Open Design is the row's Enter and a Secondary button in the summary.
+            // Create buttons are labelled, never a bare "+".
             var open = buttons.Single(b => ReferenceEquals(b.Command, page.ViewDesignCommand));
-            Assert.Contains("Primary", open.Classes);
+            Assert.Contains("Secondary", open.Classes);
+            Assert.Equal("New Design", Assert.Single(buttons, b => b.Classes.Contains("Primary") && b.IsEffectivelyVisible)
+                .GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Last());
             Assert.DoesNotContain(buttons, b => b.Content is Lucide.Avalonia.LucideIcon
                                                 && (ReferenceEquals(b.Command, page.NewDesignCommand) || ReferenceEquals(b.Command, page.NewVerificationCommand)));
         }
