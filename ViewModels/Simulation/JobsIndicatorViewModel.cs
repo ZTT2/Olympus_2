@@ -43,6 +43,16 @@ public sealed record JobRow(SimulationJobInfo Info, IReadOnlyList<StageStep> Ste
     /// <summary>A running job that can't report progress reads "working…" (F2), never "0 %".</summary>
     public bool ShowsWorking => Info.State == SimulationJobState.Running && JobsIndicatorViewModel.IsIndeterminate(Info);
 
+    /// <summary>Move to Top (SRD-08): set by the indicator; offered for a waiting acquisition or reconstruction that is not next.</summary>
+    public IRelayCommand<JobRow>? MoveToTopCommand { get; init; }
+
+    /// <summary>Move to Top is offered: an acquisition or reconstruction waiting behind another.</summary>
+    public bool CanMoveToTop => MoveToTopCommand is not null && Info.State == SimulationJobState.Queued && Info.QueuePosition is > 1
+        && Info.Kind is SimulationJobKind.Acquisition or SimulationJobKind.Reconstruction;
+
+    /// <summary>"Move ACR CT 120 kV to the top of the queue" (the button's accessible name).</summary>
+    public string MoveToTopName => $"Move {Info.StudyName} to the top of the queue";
+
     /// <summary>What a screen reader hears for the row: kind, name and stage.</summary>
     public string AccessibleName => $"{KindLabel}: {Info.StudyName}, {StageText}";
 }
@@ -91,11 +101,20 @@ public sealed partial class JobsIndicatorViewModel : ObservableObject, IDisposab
         // shows its own; its background work (the Ground truth tab's reference image) is listed, queued too (checkpoint B, F3).
         var jobs = SimulationJobs.Jobs.Where(j => j.StudyUid.Length == 0 || j.StudyUid != onScreen || SimulationJobs.IsBackground(j.Kind)).ToList();
         Jobs.ReplaceAll(jobs.Select(j => new JobRow(j, StudyScreenViewModel.StepsFor(j.State == SimulationJobState.Queued ? null : j.Stage, j.Progress),
-            StudyScreenViewModel.StageText(j), StudyScreenViewModel.TimeText(j, null, now), CancelCommand, OpenCommand)).ToList());
+            StudyScreenViewModel.StageText(j), RowTimeText(j, now), CancelCommand, OpenCommand) { MoveToTopCommand = MoveToTopCommand }).ToList());
         HasJobs = jobs.Count > 0;
         IndicatorText = TextFor(jobs);
         IndicatorTip = HasJobs ? $"Simulation jobs: {IndicatorText}. Open the list of jobs." : string.Empty;
     }
+
+    /// <summary>
+    /// The row's time (SRD-08): "Takes about 2 min once it starts" for a waiting job with a set-up estimate, else elapsed and time left
+    /// (the measured rate, or the estimate early on).
+    /// </summary>
+    internal static string RowTimeText(SimulationJobInfo job, DateTime nowUtc) =>
+        job.StartedUtc is null && job.EstimateSeconds is { } seconds
+            ? $"Takes {SimulationEstimates.DurationText(seconds)} once it starts"
+            : StudyScreenViewModel.TimeText(job, job.EstimateSeconds, nowUtc);
 
     /// <summary>True for a job that can't report its progress (a dose table's single dose run): shown as "working", never "0 %" (F2).</summary>
     public static bool IsIndeterminate(SimulationJobInfo job) => job.Kind == SimulationJobKind.DoseTable;
@@ -121,6 +140,14 @@ public sealed partial class JobsIndicatorViewModel : ObservableObject, IDisposab
     {
         if (row is null) return;
         SimulationJobs.Cancel(row.Info.Id);
+    }
+
+    /// <summary>Move to Top: the waiting job runs next, after the one running now (SRD-08).</summary>
+    [RelayCommand]
+    private void MoveToTop(JobRow? row)
+    {
+        if (row is not { CanMoveToTop: true }) return;
+        SimulationJobs.MoveToTop(row.Info.Id);
     }
 
     /// <summary>Open: the Simulation page with the job's study on screen.</summary>

@@ -152,6 +152,23 @@ public static class SimulationEstimates
         return new SetupEstimate(seconds, RawBytes(request), ComputeText());
     }
 
+    /// <summary>
+    /// The time of <paramref name="request"/> on this computer (SRD-08): at the measured rate of the device the next job uses
+    /// (<see cref="SimulationRates"/>) when a job has run on it, else at the CPU benchmark's rate. <c>Measured</c> says which.
+    /// </summary>
+    public static (double Seconds, ComputeBackend Device, bool Measured) TimeOnThisComputer(CtAcquisitionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var device = SimulationRates.ExpectedBackend();
+        var measured = SimulationRates.RateFor(device);
+        var rate = measured ?? SecondsPerWork ?? FallbackSecondsPerWork;
+        return (Work(request) * rate * ScatterFactor(request.Recipe.Scatter), device, measured is not null);
+    }
+
+    /// <summary>"about 2 min on GPU" from a measured rate, "about 2 min" from the CPU benchmark (pure, for tests).</summary>
+    public static string DurationOnDeviceText(double seconds, ComputeBackend device, bool measured) =>
+        measured ? DurationText(seconds) + " on " + SimulationRates.DeviceWord(device) : DurationText(seconds);
+
     /// <summary>The raw data file's size: views × slices (ADMIRE-style: sub-slices) × channels × 4 bytes (float32), as the job writes it.</summary>
     public static long RawBytes(CtAcquisitionRequest request)
     {

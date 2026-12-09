@@ -32,6 +32,14 @@
                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding StageText}" />
                         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TimeText}" />
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button x:Name="MoveToTopButton" Classes="Secondary" Command="{Binding MoveToTopCommand}" CommandParameter="{Binding}"
+                                    IsVisible="{Binding CanMoveToTop}" AutomationProperties.Name="{Binding MoveToTopName}"
+                                    ToolTip.Tip="Runs this job next, after the one running now">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ArrowUpToLine" />
+                                    <TextBlock Text="Move to Top" />
+                                </StackPanel>
+                            </Button>
                             <Button Classes="Outline" Command="{Binding OpenCommand}" CommandParameter="{Binding}" IsVisible="{Binding CanOpen}"
                                     AutomationProperties.Name="{Binding OpenName}" ToolTip.Tip="Show the study on the Sim Rad page">
                                 <StackPanel Classes="ButtonContent">

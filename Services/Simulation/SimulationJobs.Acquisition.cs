@@ -76,6 +76,7 @@ public static partial class SimulationJobs
             store.EnsureFreeSpace(EstimatedBytes(job.Request));
             var result = job.Runner.Run(job.Request, job.PipelineProgress(PipelineShare), token);
             token.ThrowIfCancellationRequested();
+            RecordRate(job, clock.Elapsed.TotalSeconds);
             var raw = result.NoiseFreeProjections ?? throw new InvalidOperationException("The acquisition gave no raw data.");
 
             var dose = ReadDose(job, token);
@@ -113,6 +114,13 @@ public static partial class SimulationJobs
             else TryWrite(job, "mark the study Failed", () => SimulationManager.Fail(job.StudyId, failed.ErrorText, job.By));
             return failed;
         }
+    }
+
+    /// <summary>The pipeline's measured rate on the device it ran on, for the next estimates (SRD-08, <see cref="SimulationRates"/>).</summary>
+    private static void RecordRate(Job job, double pipelineSeconds)
+    {
+        var work = SimulationEstimates.Work(job.Request) * SimulationEstimates.ScatterFactor(job.Request.Recipe.Scatter);
+        SimulationRates.Record(job.Runner.Backend, pipelineSeconds, work);
     }
 
     /// <summary>Moves the staged files into place after the rows committed; on failure undoes the rows (null when it worked).</summary>

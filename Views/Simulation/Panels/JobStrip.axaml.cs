@@ -84,6 +84,7 @@ public partial class JobStrip : UserControl
         StripGrid.ColumnDefinitions = new ColumnDefinitions(compact ? "*,2*,*,Auto" : "Auto,*,Auto,Auto");
         JobStageText.TextTrimming = compact ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         Grid.SetRowSpan(CancelJobButton, compact ? 1 : 3);
+        DevicePillHost.IsVisible = !compact;
     }
 
     private static void Place(Control control, int row, int column, int columnSpan)

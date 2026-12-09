@@ -117,7 +117,8 @@ sub-slices).
 
 Click **Acquire** (Ctrl+Enter). Olympus checks there is room for the raw data first. The job strip under the image shows
 each stage as it runs, with **Cancel**: a cancelled study keeps nothing of the run and goes back to Draft. You can leave the
-study or the page: the jobs indicator in the top bar shows the work in progress and opens a list with Cancel and Open, and a
+study or the page: the jobs indicator in the top bar shows the work in progress and opens the queue in order, each job with
+its place in line, how long it takes, Cancel and Open; **Move to Top** runs a waiting job next (after the one running now). A
 message with **Open** appears when a study is ready. When the study is Complete, its first reconstruction opens in the
 viewer.
 
@@ -180,7 +181,10 @@ Under the choice, Settings shows the GPU's state: "The GPU is checked the first 
 GPU.", the GPU's name once it is ready (for example "GPU: NVIDIA GeForce RTX 5080 (D3D12)"), or why it is not used; the
 line changes by itself while Settings is open (a GPU lost by a running job shows at once). **Try the GPU Again** checks it
 again. The choice belongs to this computer, not to your account. The set-up's estimate names the GPU when the job will use
-it; its time is the CPU's, so with a GPU the job is usually quicker than it says.
+it. Its time comes from this computer's own past runs on that GPU or CPU ("about 2 min on GPU"); until a job has run there
+it comes from a short CPU benchmark, so with a GPU the first job is usually quicker than it says. The job strip shows a
+**GPU** or **CPU** pill while the job runs; "CPU (GPU not used)" in amber means a working GPU was expected but the job ran on
+the CPU.
 
 | Part of the job | Where it runs under Auto |
 |---|---|
