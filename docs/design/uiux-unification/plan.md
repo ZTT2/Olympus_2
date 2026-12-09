@@ -115,5 +115,8 @@ Track per item in `items.md`; per wave here:
 | 6 | merged | 2.68.0 | claude/uix-final |
 | 7 | merged | 2.68.0 | claude/uix-final |
 | 8 | merged | 2.68.0 | claude/uix-final |
+| Leftovers round 2 | merged | 2.69.0 | claude/uix-r2-final |
+| Leftovers round 3 | merged | 2.70.0 | claude/uix-r2-final (with round 2; full test run green) |
 
-All 22 pages are built. What each page left undone is in `handoffs.md` (per page) and `items.md` (per item).
+All 22 pages are built and every item in `items.md` is done, except DOS-03 (skipped: the dose report editor stays in the
+EditorFrame, S11). Smaller follow-ups each page noted are in `handoffs.md`.

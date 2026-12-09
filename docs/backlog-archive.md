@@ -4,6 +4,19 @@ Fixed-and-merged, verified or won't-do entries moved from [backlog.md](backlog.m
 same entry format. Agents: do not read this file unless asked or checking whether a
 problem was seen before (`grep -n` first).
 
+### CHG-016 · Whole app: unify the UI and UX, Site Workspace as the work hub
+- Kind: CHG
+- Status: fixed (2.70.0, claude/uix-r2-final)
+- Archived: 2026-12-09, fixed and on master (UI/UX leftovers rounds 2 and 3 merged, full test run green).
+- Priority: P2
+- Area: Whole app
+- Where: every sidebar page, Settings, Administration, the app shell
+- Expected: Build the 240 improvements from the 2026-12-08 page-by-page review so the app reads as one product: Dashboard for visuals, Boards for planning, the Site Workspace for all other physics work, other physics pages as cross-site lists that open into it, and one header, filter bar, list, tab, pill, side-sheet, feedback and key-map pattern everywhere. Keep the report designer's WYSIWYG page canvas.
+- Evidence: docs/design/uiux-unification/ (plan.md, items.md, standards.md, findings/, mockups/); gallery https://claude.ai/artifact/QjLTRFcxbhaQhSbw6NWUsn
+- Acceptance: every row of docs/design/uiux-unification/items.md is done or skipped with a reason; each wave merged green.
+- Size: large
+- Notes: Zack 2026-12-08: "make it happen", with a plan that allows handoffs to other agents. Waves and the handoff protocol are in plan.md; per-item status in items.md. 2026-12-09: all 22 pages built and merged (2.68.0, claude/uix-final, full test run green); leftovers per page in docs/design/uiux-unification/handoffs.md, so it stays in-progress until those rows are done or skipped. 2026-12-09 (2.70.0): leftovers rounds 2 and 3 merged (hub side sheets, unit tabs, tests and survey in the hub, the old Equipment Manager site view removed, QC follow-ups with SyncSchema 34, Resources filter bar, Sim Rad / Sim Med / CBT hand-offs); every items.md row is done except DOS-03, skipped by decision (the dose report editor stays in the EditorFrame, S11). Small per-page follow-ups remain in handoffs.md. The sync service must be redeployed with the new Olympus.Sync.Contracts (SyncSchema 34) before 2.70 installations push QC follow-ups.
+
 ### ADD-018 · DICOM Viewer: multiplanar reformat (MPR), including oblique planes
 - Kind: ADD
 - Status: fixed (2.33.0, D251: Layout › MPR — axial, coronal, sagittal with a linked crosshair, oblique and double-oblique handles, slab average/MIP/MinIP, and a coronal MIP)
