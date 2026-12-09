@@ -180,10 +180,12 @@ public static class UnitTimeline
     {
         foreach (var e in changes)
         {
+            // The audit trail stores UTC; every other event of the timeline is local time (compared with today's local date).
+            var at = e.At.Kind == DateTimeKind.Utc ? e.At.ToLocalTime() : e.At;
             if (e.Action == AuditTrail.Created)
-                events.Add(new TimelineEvent(e.At, TimelineStep.Added, "Added to Olympus", "by " + e.UserName));
+                events.Add(new TimelineEvent(at, TimelineStep.Added, "Added to Olympus", "by " + e.UserName));
             else if (e.Action == AuditTrail.Changed && e.Field is { } field && AuditedFields.TryGetValue(field, out var what))
-                events.Add(new TimelineEvent(e.At, TimelineStep.Changed, what,
+                events.Add(new TimelineEvent(at, TimelineStep.Changed, what,
                     $"{e.OldValue ?? "(blank)"} → {e.NewValue ?? "(blank)"} · by {e.UserName}"));
         }
     }

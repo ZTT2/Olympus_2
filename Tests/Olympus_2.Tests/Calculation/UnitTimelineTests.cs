@@ -132,4 +132,17 @@ public class UnitTimelineTests
         Assert.Equal(new[] { "c", "a" }, years[1].Events.Select(e => e.What));
         Assert.Equal("Follow-ups", UnitTimeline.LabelOf(TimelineKind.FollowUp));
     }
+
+    [Fact]
+    public void An_audited_change_is_placed_at_local_time_like_every_other_event()
+    {
+        // The audit trail stores UTC; near midnight its UTC date differs from today's local date the Activity card compares with.
+        var utc = new DateTime(2025, 3, 1, 23, 30, 0, DateTimeKind.Utc);
+        var audit = new[] { new AuditEntry(1, utc, "admin", "Unit", "2", AuditTrail.Created, null, null, "S/N NEW-2") };
+
+        var added = UnitTimeline.Build(History(Unit(), Array.Empty<TestSession>(), audit: audit)).Single(e => e.Step == TimelineStep.Added);
+
+        Assert.Equal(utc.ToLocalTime(), added.When);
+        Assert.Equal(DateTimeKind.Local, added.When.Kind);
+    }
 }

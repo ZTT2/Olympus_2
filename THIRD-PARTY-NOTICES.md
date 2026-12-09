@@ -91,6 +91,35 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## QRCoder (phone companion QR code)
+
+The testing dialog draws the phone companion's QR code with the NuGet package `QRCoder` 1.7.0 (https://github.com/Shane32/QRCoder), licensed under the MIT licence (package licence expression `MIT`, https://licenses.nuget.org/MIT). Copyright (c) 2013-2025 Raffael Herrmann, Copyright (c) 2024-2025 Shane Krueger.
+
+```
+MIT License
+
+Copyright (c) 2013-2025 Raffael Herrmann
+Copyright (c) 2024-2025 Shane Krueger
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## WebGPUSharp (WebGPU bindings for the simulation's GPU back end)
 
 Olympus.Simulation.Gpu uses WebGPUSharp 0.5.8 by Emil Vad (https://github.com/EmilSV/WebGPUSharp, commit 92efeb053e7d6e73bb65bfc81e4c75acfdab6766), from NuGet, which is distributed under the MIT licence (package licence expression `MIT`). The text below is the repository's LICENSE at that commit (https://raw.githubusercontent.com/EmilSV/WebGPUSharp/92efeb053e7d6e73bb65bfc81e4c75acfdab6766/LICENSE, retrieved 2026-11-16):
