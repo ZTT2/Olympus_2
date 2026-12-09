@@ -435,13 +435,14 @@
                                 </StackPanel>
                             </Border>
 
-                            <ItemsControl Name="WalkthroughList" ItemsSource="{Binding Walkthrough}">
+                            <!-- EQM-07: only the steps in view are built (a CT suite has dozens, each with pictures) -->
+                            <controls:VirtualItemsControl Name="WalkthroughList" ItemsSource="{Binding Walkthrough}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:WalkthroughEntryViewModel">
                                         <views:WalkthroughEntryView />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            </controls:VirtualItemsControl>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
@@ -497,7 +498,8 @@
                                     <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Limits" />
                                     <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Status" />
                                 </Grid>
-                                <ItemsControl ItemsSource="{Binding Tests}">
+                                <!-- EQM-07: only the rows in view are built -->
+                                <controls:VirtualItemsControl ItemsSource="{Binding Tests}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:TestEntryViewModel">
                                             <StackPanel>
@@ -536,7 +538,7 @@
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                </controls:VirtualItemsControl>
                             </StackPanel>
 
                             <TextBox Classes="VoiceNotes" shadUi:ControlAssist.Label="Session notes" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
