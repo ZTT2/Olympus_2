@@ -47,6 +47,27 @@ public sealed class SuiteFormulaGraph
     /// <summary>The nodes that read <paramref name="id"/> directly.</summary>
     public IEnumerable<GraphNode> UsedBy(string id) => Edges.Where(e => e.From == id).Select(e => Node(e.To)).OfType<GraphNode>();
 
+    /// <summary>The tests that read <paramref name="id"/>, directly or through other tests and page values (TST-05: whose samples an edit changes).</summary>
+    public IReadOnlySet<string> TestsReading(string id) => TestsReached(id, UsedBy);
+
+    /// <summary>The tests <paramref name="id"/> reads, directly or through other tests and page values (TST-05: what a partial pass needs).</summary>
+    public IReadOnlySet<string> TestsReadBy(string id) => TestsReached(id, ReadsFrom);
+
+    private static HashSet<string> TestsReached(string start, Func<string, IEnumerable<GraphNode>> next)
+    {
+        var tests = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal) { start };
+        var queue = new Queue<string>([start]);
+        while (queue.TryDequeue(out var id))
+            foreach (var node in next(id))
+            {
+                if (!seen.Add(node.Id)) continue;   // a cycle ends here
+                if (node.Kind == GraphNodeKind.Test) tests.Add(node.Id);
+                queue.Enqueue(node.Id);
+            }
+        return tests;
+    }
+
     /// <summary>The node with this id, or null.</summary>
     public GraphNode? Node(string id) => Nodes.FirstOrDefault(n => n.Id == id);
 
