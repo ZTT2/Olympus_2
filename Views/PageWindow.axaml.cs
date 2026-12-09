@@ -36,7 +36,7 @@ public partial class PageWindow : ShadUI.Window
     /// <summary>Ctrl+W (Cmd+W) closes the window.</summary>
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.W || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0) return;
+        if (!KeyMap.CloseWindow.Matches(e.Key, e.KeyModifiers)) return;
         Close();
         e.Handled = true;
     }

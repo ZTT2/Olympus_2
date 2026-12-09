@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Olympus_2.ViewModels;
 
 namespace Olympus_2.Controls;
 
@@ -12,8 +13,9 @@ namespace Olympus_2.Controls;
 ///     List shortcuts: the keys and the double-click that act on a list, the same on every page. Attach the
 ///     commands to the panel that holds the list (or to the list itself) and they work while the focus is
 ///     anywhere inside it:
-///     Ctrl+N add, F2 edit, Delete delete, F5 reload, Enter or a double-click on a row open, Ctrl+F go to the
-///     filter box. A command runs only if its <c>CanExecute</c> allows it, with a null parameter.
+///     Ctrl+N add, Ctrl+Shift+N the second add, F2 edit, Delete delete, F5 reload, Enter or a double-click on a row
+///     open, Ctrl+F go to the filter box. The keys are the key map's (<see cref="KeyMap"/>: Create, CreateSecondary, Edit,
+///     Delete, Refresh, Open, Filter). A command runs only if its <c>CanExecute</c> allows it, with a null parameter.
 ///     Keys typed in a text box, button, check box or combo box keep their usual meaning (Delete, Enter and F2
 ///     are left to the focused control: Enter presses the button or opens the combo), and a double-click on a
 ///     button, check box or text box inside a row is left to that control.
@@ -24,6 +26,10 @@ public sealed class ListShortcuts : AvaloniaObject
 {
     public static readonly AttachedProperty<ICommand?> AddCommandProperty =
         AvaloniaProperty.RegisterAttached<ListShortcuts, Control, ICommand?>("AddCommand");
+
+    /// <summary>The page's second add (Ctrl+Shift+N), such as Start Verification beside New Design.</summary>
+    public static readonly AttachedProperty<ICommand?> SecondaryAddCommandProperty =
+        AvaloniaProperty.RegisterAttached<ListShortcuts, Control, ICommand?>("SecondaryAddCommand");
 
     public static readonly AttachedProperty<ICommand?> EditCommandProperty =
         AvaloniaProperty.RegisterAttached<ListShortcuts, Control, ICommand?>("EditCommand");
@@ -49,7 +55,7 @@ public sealed class ListShortcuts : AvaloniaObject
     {
         foreach (var property in new AvaloniaProperty[]
                  {
-                     AddCommandProperty, EditCommandProperty, DeleteCommandProperty, ReloadCommandProperty,
+                     AddCommandProperty, SecondaryAddCommandProperty, EditCommandProperty, DeleteCommandProperty, ReloadCommandProperty,
                      OpenCommandProperty, FilterBoxProperty
                  })
             property.Changed.AddClassHandler<Control>((owner, _) => Hook(owner));
@@ -61,6 +67,8 @@ public sealed class ListShortcuts : AvaloniaObject
 
     public static ICommand? GetAddCommand(Control owner) => owner.GetValue(AddCommandProperty);
     public static void SetAddCommand(Control owner, ICommand? value) => owner.SetValue(AddCommandProperty, value);
+    public static ICommand? GetSecondaryAddCommand(Control owner) => owner.GetValue(SecondaryAddCommandProperty);
+    public static void SetSecondaryAddCommand(Control owner, ICommand? value) => owner.SetValue(SecondaryAddCommandProperty, value);
     public static ICommand? GetEditCommand(Control owner) => owner.GetValue(EditCommandProperty);
     public static void SetEditCommand(Control owner, ICommand? value) => owner.SetValue(EditCommandProperty, value);
     public static ICommand? GetDeleteCommand(Control owner) => owner.GetValue(DeleteCommandProperty);
@@ -96,8 +104,7 @@ public sealed class ListShortcuts : AvaloniaObject
     /// <summary>Runs the shortcut for a key pressed inside <paramref name="owner" />. True if it did something.</summary>
     internal static bool HandleKey(Control owner, Key key, KeyModifiers modifiers, Visual? source)
     {
-        var command = modifiers is KeyModifiers.Control or KeyModifiers.Meta;
-        if (command && key == Key.F)
+        if (KeyMap.Filter.Matches(key, modifiers))
         {
             if (IsSetCloser(FilterBoxProperty, owner, source)) return false;
             if (GetFilterBox(owner) is not { IsEffectivelyEnabled: true, IsEffectivelyVisible: true } box) return false;
@@ -107,17 +114,15 @@ public sealed class ListShortcuts : AvaloniaObject
         }
 
         AvaloniaProperty? action = null;
-        if (command && key == Key.N) action = AddCommandProperty;
-        else if (modifiers == KeyModifiers.None && key == Key.F5) action = ReloadCommandProperty;
-        else if (modifiers == KeyModifiers.None && !TakesEditingKeys(source, owner))
+        if (KeyMap.Create.Matches(key, modifiers)) action = AddCommandProperty;
+        else if (KeyMap.CreateSecondary.Matches(key, modifiers)) action = SecondaryAddCommandProperty;
+        else if (KeyMap.Refresh.Matches(key, modifiers)) action = ReloadCommandProperty;
+        else if (!TakesEditingKeys(source, owner))
             // Editing keys: on a text box, button, check box or combo box they belong to that control.
-            action = key switch
-            {
-                Key.F2 => EditCommandProperty,
-                Key.Delete => DeleteCommandProperty,
-                Key.Enter => OpenCommandProperty,
-                _ => null
-            };
+            action = KeyMap.Edit.Matches(key, modifiers) ? EditCommandProperty
+                : KeyMap.Delete.Matches(key, modifiers) ? DeleteCommandProperty
+                : KeyMap.Open.Matches(key, modifiers) ? OpenCommandProperty
+                : null;
 
         return action is not null && !IsSetCloser(action, owner, source) && Run(owner.GetValue(action) as ICommand);
     }

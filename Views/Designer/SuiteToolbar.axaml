@@ -59,7 +59,7 @@
                         <TextBlock Text="Save Draft" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="PublishButton" Classes="Outline" ToolTip.Tip="Review the problems and changes, then publish the draft as the next version"
+                <Button x:Name="PublishButton" Classes="Outline" ToolTip.Tip="Review the problems and changes, then publish the draft as the next version (Ctrl+P)"
                         Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Publish}">
                     <StackPanel Classes="ButtonContent">
                         <LucideIcon Kind="Send" />
@@ -109,7 +109,7 @@
                             <MenuItem Header="Scope" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Scope}">
                                 <MenuItem.Icon><LucideIcon Kind="Layers" /></MenuItem.Icon>
                             </MenuItem>
-                            <MenuItem Header="Preview and try" InputGesture="Ctrl+P" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Preview}">
+                            <MenuItem Header="Preview and try" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Preview}">
                                 <MenuItem.Icon><LucideIcon Kind="Eye" /></MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Header="Versions" Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Versions}">

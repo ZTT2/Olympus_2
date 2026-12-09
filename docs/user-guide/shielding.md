@@ -50,7 +50,7 @@ Select a design, click the **...** button and choose **Export PDF…**, or click
 
 ## Start a shielding verification
 
-1. Select a design that has barriers. In **Verifications**, click **Start Verification** (Ctrl+N).
+1. Select a design that has barriers. In **Verifications**, click **Start Verification** (Ctrl+Shift+N; Ctrl+N is always **New Design** on this page).
 2. In the **New shielding verification** dialog check the site, unit, design and scope, set the **Survey date \*** and **Surveyor** (your name by default), then choose **Start verification**.
 3. The editor opens. Nothing is saved until you save in the editor.
 

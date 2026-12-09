@@ -700,6 +700,7 @@ use the **canonical term**.
 | List shortcuts | The keys and the double-click shared by the lists of the list pages: Ctrl+N add, F2 edit, Delete delete, F5 reload, Enter or double-click open, Ctrl+F filter box. *Avoid:* hotkeys, accelerators. | key in the button's tooltip, e.g. "Reload (F5)" | `Controls/ListShortcuts.cs` (attached properties) |
 | User guide | The guides of docs/user-guide (one per page), shipped inside the app. F1 opens the guide of the page on screen in the user guide viewer, or the section of an open dialog that has one (the testing dialog: Start a test); also User Guide in the account menu. *Avoid:* help topic, manual, help page. | User guide: {page}; User Guide (account menu) | `Models/Help/UserGuide.cs` (`UserGuide.Pages`, `UserGuide.Dialogs`, `UserGuideLink`), `UserGuideViewModel`, `UserGuideView`; `HomeViewModel.ShowUserGuide`; embedded as `UserGuide.<file>` |
 | Keyboard shortcuts | The list of every keyboard shortcut grouped by area (Everywhere, Dialogs, Lists, Testing dialog, Input pages, DICOM Viewer, …), opened with Ctrl+/ or Keyboard Shortcuts in the account menu. Built from one catalogue, which every gesture declared in a view's markup must be in. *Avoid:* hotkeys, cheat sheet (on screen). | Keyboard shortcuts | `ViewModels/KeyboardShortcuts.cs` (`KeyboardShortcuts.All`, `KeyboardShortcut`), `KeyboardShortcutsViewModel`, `KeyboardShortcutsView` |
+| Key map | The app-wide set of standard keys (S10), one named entry each: Ctrl+N the page's main create, Ctrl+Shift+N its second create, F2 edit, Delete, Enter open, Ctrl+Enter open in the Site Workspace or confirm, Ctrl+S save, Ctrl+P publish, F5 reload, Ctrl+F filter, Esc close, Ctrl+1 to 9 tabs; reserved keys for later pages (Start Visit Ctrl+Shift+V, Start or Continue Test Ctrl+T, Ctrl+B sites tree, Open Site Workspace Ctrl+Shift+W). A page key means one thing per page; a key that works everywhere is used nowhere else. *Avoid:* keymap, hotkey map. | | `ViewModels/KeyMap.cs` (`KeyMap`, `KeyScope`, `KeyMap.Conflicts`, `KeyMap.Tip`), `KeyboardShortcuts.Map`, `Controls/KeyTip.cs`, `ListShortcuts.SecondaryAddCommand`; `KeyMapTests` |
 | List context menu | The menu a right click opens on a list row: the row is selected first, then the menu offers the commands of that page's buttons for the row, with the buttons' labels, enabled and shown by the same rules, and the list shortcut key beside each (F2, Delete, Enter, Ctrl+N). Not the viewer context menu. *Avoid:* popup, right-click menu. | the buttons' labels, e.g. Edit Unit · Add Unit · Delete Unit; Show in Folder, Open Web Address (document buttons that have only an icon) | `Controls/ListContextMenu.cs` (`SelectsRow`); `ContextMenu` on each list in the views; `SitePicker.EditCommand` / `AddUnitCommand` / `DeleteCommand` (site card menu) |
 | Grouped list | A list whose grid shows group header rows with a count over their item rows ("MRI (6)"), expanded on open; selecting a group header row selects no item. *Avoid:* tree (alone), hierarchy, category rows. | group header text, e.g. "MRI (6)" | `GroupRow<T>`, `GroupedRows`, `GridColumns.Grouped`; `Controls/GroupHeaderCell` |
 | Toast | A short notification shown on a page. | | ShadUI `ToastManager`; `ViewModelBase.NotifyUser` |
@@ -1156,6 +1157,35 @@ Planned in `claude/phantom-simulation-implementation-plan*.md` (project docs); r
 | Raw-data loop | One iterative step that projects the image, compares it with the measured projections and adds the filtered difference back (2 per reconstruction). | | `SiemensStyleIrSettings.RawLoops`, `IrLoopPlan.RawLoops` |
 | Image loop | One iterative step that smooths noise with the edge-preserving prior without going back to the projections; the count depends on kernel and pixel size, never on strength. | | `SiemensStyleIr.ImageLoopsFor`, `IrLoopPlan.ImageLoops` |
 | Sub-slice | One of the thin 1.25 mm slices ADMIRE-style projects, adds noise to and smooths in 3D before averaging them into the reconstructed slice; the slice must be a whole number of them. Not a detector row. | | `SiemensStyleIr.AdmireSubSliceMm`, `IterativeFingerprint.SubSlicesPerSlice` |
+
+## Verbs (one per action)
+
+The verb a button, menu item or tooltip uses for each kind of action (S12). A page that uses another verb for the same
+action changes to this one when it is next built.
+
+| Action | Verb | *Avoid* |
+|---|---|---|
+| Put a new record into a list (unit, report, service call, contact, instrument) | Add (Ctrl+N) | Create, Insert, New (for a list row) |
+| Start a new document that opens in an editor (design, study, dose report, template) | New (Ctrl+N) | Create, Add (for a document) |
+| Show a record, or go into it | Open (Enter) | View, Show, Go to |
+| Change a record in its editor or side sheet | Edit (F2) | Modify, Change, Update |
+| Remove a record for good (with Undo) | Delete (Delete) | Erase, Remove (for a record) |
+| Take an item out of something without deleting it (a component from a unit, a test from a draft) | Remove | Delete (for an item kept elsewhere) |
+| Store changes now | Save (Ctrl+S) | Apply, Store, Commit |
+| Make a draft the live version | Publish (Ctrl+P) | Release, Activate |
+| Record an event that already happened (service call, team decision) | Log | Record, Note, Set |
+| Enter a measured result (QC check, calibration, reading) | Record | Log, Enter, Set |
+| Make a change reach the simulated patient (Sim Med vitals, drugs, rhythm) | Send to Patient | Apply, Set, Use |
+| Begin a test, visit, verification or exam | Start (Ctrl+T test, Ctrl+Shift+V visit) | Begin, Run, Launch |
+| Carry on with a draft in progress | Continue | Resume, Open (for a draft) |
+| Hand a row from a cross-site page to the hub | Open in Site Workspace (Ctrl+Enter) | Go to site, Open in Equipment Manager |
+| Read the data again | Reload (F5) | Refresh, Update |
+| Leave a sheet or dialog with nothing to save | Close (Esc) | Exit, Dismiss |
+| Leave a sheet or dialog and drop the changes | Cancel (Esc) | Discard, Abort |
+| Write records to a file | Export | Download, Save as (for data) |
+| Ask the practice for something (client pages) | Request | Ask, Book (Book is a retest task or an instrument booking) |
+
+---
 
 ## Overloaded words
 

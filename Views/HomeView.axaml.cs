@@ -106,34 +106,36 @@ public partial class HomeView : UserControl
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
-        // Ctrl+Shift+Q (Cmd+Shift+Q on macOS) signs out: the same command as the account menu's Sign out.
-        if (e.Key == Key.Q && (e.KeyModifiers & KeyModifiers.Shift) != 0 && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+        // The shell's keys come from the key map (KeyMap, Everywhere). Ctrl+Shift+Q (Cmd+Shift+Q on macOS) signs out: the same
+        // command as the account menu's Sign out.
+        if (KeyMap.SignOut.Matches(e.Key, e.KeyModifiers))
         {
             Main?.LogoutCommand.Execute(null);
             e.Handled = true;
             return;
         }
         // F1 opens the user guide of the page, or of the open dialog that has a section (the testing dialog); Ctrl+/ the keyboard shortcuts.
-        if (e.Key == Key.F1 && e.KeyModifiers == KeyModifiers.None)
+        if (KeyMap.UserGuide.Matches(e.Key, e.KeyModifiers))
         {
             ViewModel?.ShowUserGuide(DialogsAround(e.Source));
             e.Handled = true;
             return;
         }
-        if (e.Key is Key.OemQuestion or Key.Divide && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+        // Ctrl+/ with Shift too (some layouts need Shift for "/"), or the keypad's "/".
+        if (KeyMap.ShowShortcuts.Matches(e.Key is Key.Divide ? Key.OemQuestion : e.Key, e.KeyModifiers & ~KeyModifiers.Shift))
         {
             ViewModel?.ShowKeyboardShortcuts();
             e.Handled = true;
             return;
         }
         // Ctrl+Shift+O (Cmd+Shift+O on macOS) pops the page out: the same command as the header's Pop out button.
-        if (e.Key == Key.O && (e.KeyModifiers & KeyModifiers.Shift) != 0 && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
+        if (KeyMap.PopOut.Matches(e.Key, e.KeyModifiers))
         {
             if (ViewModel is { CanPopOut: true } vm) vm.PopOutCommand.Execute(null);
             e.Handled = true;
             return;
         }
-        if (e.Key != Key.K || (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) == 0) return;
+        if (!KeyMap.Search.Matches(e.Key, e.KeyModifiers)) return;
         SearchBox.Focus();
         SearchBox.SelectAll();
         e.Handled = true;
