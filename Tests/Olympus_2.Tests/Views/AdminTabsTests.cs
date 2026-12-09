@@ -236,8 +236,8 @@ public class AdminTabsTests
             try
             {
                 var labels = Labels(window).ToList();
-                Assert.DoesNotContain("Settings", labels);
-                foreach (var label in new[] { "Mode", "Colours", "Text size", "Appearance", "Your profile", "Password", "About Olympus" })
+                Assert.Single(labels, l => l == "Settings");   // the page header's title (SET-01), once
+                foreach (var label in new[] { "Mode", "Colours", "Text size", "Appearance", "Profile and signature", "Password", "About Olympus" })
                     Assert.Contains(label, labels);
                 var buttons = window.GetVisualDescendants().OfType<Button>().ToList();
                 foreach (var segment in new[] { "Dark", "Light", "System" })
@@ -246,17 +246,15 @@ public class AdminTabsTests
                 Assert.Single(window.GetVisualDescendants().OfType<Slider>());
 
                 var commands = buttons.Select(b => (object?)b.Command).ToList();
-                Assert.Contains(settings.ApplyDisplayCommand, commands);
+                // One footer Save (SET) applies the display, saves the profile or changes the password, by the section shown.
+                Assert.Contains(settings.SaveSectionCommand, commands);
                 Assert.Contains(settings.ResetDisplayCommand, commands);
-                Assert.Contains(settings.SaveProfileCommand, commands);
-                Assert.Contains(settings.ChangePasswordCommand, commands);
 
-                // Advanced holds the scale mode and Full screen.
-                var advanced = window.GetVisualDescendants().OfType<Expander>().Single(e => e.Header as string == "Advanced");
-                Assert.False(advanced.IsExpanded);
-                advanced.IsExpanded = true;
+                // The scale mode is in the Text size and window section (SET: no Advanced expander any more).
+                settings.ShowSection(SettingsViewModel.DisplaySection);
                 Dispatcher.UIThread.RunJobs();
-                Assert.Contains(window.GetVisualDescendants().OfType<ComboBox>(), c => ReferenceEquals(c.ItemsSource, settings.ScaleModes));
+                Assert.Contains(window.GetVisualDescendants().OfType<ComboBox>(),
+                    c => ReferenceEquals(c.ItemsSource, settings.ScaleModes) && c.IsEffectivelyVisible);
             }
             finally { window.Close(); }
         }

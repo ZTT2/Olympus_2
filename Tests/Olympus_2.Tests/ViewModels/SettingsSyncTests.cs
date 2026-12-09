@@ -31,6 +31,7 @@ public sealed class SettingsSyncTests
 
         GlobalConfig.currentUser = new User { UserId = 98, Username = "dana", AccessLevel = AccessLevels.Physicist };
         using var physicist = new SettingsViewModel();
+        physicist.ShowSection(SettingsViewModel.SyncSection);   // the section is read when it is first shown (SET-06)
         Assert.True(physicist.CanUseMultiUserSync);
         Assert.False(physicist.MultiUserSync!.IsAdministrator);
         Assert.True(physicist.MultiUserSync.IsNotConnected);

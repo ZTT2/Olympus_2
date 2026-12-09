@@ -69,31 +69,30 @@ public class ShieldingDesignEditorDialogTests
             Assert.Empty(view.GetVisualDescendants().OfType<DialogFooter>());
             Assert.Empty(view.GetVisualDescendants().OfType<Card>());
 
-            var header = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "EditorHeader");
+            // The shared editor frame (SHD-03, S11): Back with the path, then Export PDF and the one Primary (Create Design / Save).
+            var frame = view.GetVisualDescendants().OfType<EditorFrame>().Single();
+            var header = frame.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("PanelHeader"));
             var buttons = header.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
-
-            // Back To Designs first (Outline, back arrow), then Export PDF, Cancel and the one Primary: Create Design / Save.
             var back = buttons.First();
-            Assert.Equal("Back To Designs", ButtonText(back));
-            Assert.Contains("Outline", back.Classes);
-            Assert.Same(vm.CancelCommand, back.Command);
-            Assert.Equal(new[] { "Back To Designs", "Export PDF", "Cancel", "Create Design" }, buttons.Select(ButtonText));
+            Assert.Equal("PART_BackButton", back.Name);
+            Assert.Equal("Shielding · S · " + Modalities.XRayRoom, ButtonText(back));
+            Assert.Same(vm.CancelCommand, frame.BackCommand);   // Back runs Cancel, which asks about unsaved changes itself
+            Assert.Equal(new[] { "Shielding · S · " + Modalities.XRayRoom, "Export PDF", "Create Design" }, buttons.Select(ButtonText));
             Assert.Same(vm.GenerateReportCommand, buttons[1].Command);
-            Assert.Same(vm.CancelCommand, buttons[2].Command);
             var save = Assert.Single(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Classes.Contains("Primary"));
             Assert.Same(vm.SaveCommand, save.Command);
             Assert.Same(buttons[^1], save);
 
-            // The title, the revision line and the status chip.
-            Assert.Equal("New Shielding Design", view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "EditorTitle").Text);
+            // The title, the revision line (the save-state line) and the status pill.
+            TextBlock Part(string name) => frame.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == name);
+            Assert.Equal("New Shielding Design", Part("PART_Title").Text);
             vm.Name = "Room 5 CT suite";
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal("Room 5 CT suite", view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "EditorTitle").Text);
+            Assert.Equal("Room 5 CT suite", Part("PART_Title").Text);
             Assert.StartsWith("Revision 1 · ", vm.HeaderLine);
             Assert.DoesNotContain("saved", vm.HeaderLine);   // never saved yet
-            var chip = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "EditorStatusChip");
-            Assert.Contains("StatusBadge", chip.Classes);
-            Assert.Equal("Draft", chip.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            var chip = frame.GetVisualDescendants().OfType<StatusPill>().Single(p => p.Name == "PART_StatePill");
+            Assert.Equal("Draft", chip.Text);
 
             // Ctrl+S saves and Esc runs Cancel (Back), the same command as the buttons, so the unsaved check is never skipped.
             Assert.Same(vm.CancelCommand, DialogKeys.GetCancelCommand(view));
@@ -139,8 +138,8 @@ public class ShieldingDesignEditorDialogTests
         var (window, view) = Show(vm);
         try
         {
-            var cancel = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CancelButton");
-            Assert.Equal("Close", ButtonText(cancel));
+            // Back (the frame's, with the path) closes: in View mode there is nothing to cancel.
+            Assert.Same(vm.CancelCommand, view.GetVisualDescendants().OfType<EditorFrame>().Single().BackCommand);
             var primary = Assert.Single(view.GetVisualDescendants().OfType<Button>(),
                 b => b.IsEffectivelyVisible && b.Classes.Contains("Primary"));
             Assert.Same(vm.SwitchToEditCommand, primary.Command);
@@ -398,7 +397,8 @@ public class ShieldingDesignEditorDialogTests
             Assert.Same(vm.CancelCommand, DialogKeys.GetCancelCommand(view));
 
             vm.SetToolCommand.Execute("Wall");
-            view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "BackButton").Focus();
+            // Focus in the editor page (the floor plan's toolbar), where the tool's Esc binding lives.
+            view.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "FloorplanToolbar").GetVisualDescendants().OfType<Button>().First().Focus();
             Dispatcher.UIThread.RunJobs();
             Press(window, PhysicalKey.Escape);
             Assert.Equal(FloorplanTool.Select, vm.Tool); // the first Esc only leaves the tool

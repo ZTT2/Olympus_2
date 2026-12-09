@@ -141,7 +141,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanLinkArtifact}">
-                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ArtifactCandidates}"
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ArtifactCandidates}" AutomationProperties.Name="Item to link"
                           SelectedItem="{Binding SelectedArtifactCandidate}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="img:ImageSeries">

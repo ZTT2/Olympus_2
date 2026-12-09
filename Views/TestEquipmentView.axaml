@@ -114,7 +114,7 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator IsVisible="{Binding CanEdit}" />
-                                <MenuItem Header="Add Instrument" InputGesture="Ctrl+N" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
+                                <MenuItem Header="Add Instrument" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>

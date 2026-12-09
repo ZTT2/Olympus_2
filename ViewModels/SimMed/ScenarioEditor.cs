@@ -56,6 +56,7 @@ public sealed partial class ScenarioEditor : ObservableObject
         Phases.CollectionChanged += (_, _) => PhasesChanged();
         _ready = true;
         PhasesChanged();
+        IsDirty = false;   // the first check above is part of building the editor, not a change
     }
 
     /// <summary>The saved scenario's id; 0 for a new one (or a copy).</summary>

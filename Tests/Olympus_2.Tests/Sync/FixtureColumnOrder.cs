@@ -12,7 +12,7 @@ internal static class FixtureColumnOrder
     public const string NewDatabase = """
 AuditLog: ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue, EntityUid, Uid
 CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt, IsCompleted, CompletedAt, IsApproved, ApprovedByUserID, ApprovedAt, BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName, Uid
-DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, Uid
+DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, Lut, CreatedBy, CreatedAt
 ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
 QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Uid
@@ -31,7 +31,7 @@ Units: ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, De
     private const string From640dd9b = """
 AuditLog: ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue, EntityUid, Uid
 CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt, IsCompleted, CompletedAt, IsApproved, ApprovedByUserID, ApprovedAt, BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName, Uid
-DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, Uid
+DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, CreatedBy, CreatedAt, Lut
 ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
 QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Uid
@@ -50,7 +50,7 @@ Units: ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, De
     private const string FromPostOly17 = """
 AuditLog: ID, At, UserName, Entity, EntityID, Action, Field, OldValue, NewValue, EntityUid, Uid
 CalendarTasks: ID, Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt, IsCompleted, CompletedAt, IsApproved, ApprovedByUserID, ApprovedAt, BoardID, ColumnID, CardOrder, IsScheduled, UnitID, SiteID, FollowUpID, AssignedUserName, Uid
-DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, Uid
+DoseReports: ID, SiteID, PatientMRN, PatientName, ExamType, ExamDate, Physicist, InputsJson, ResultsJson, Method, Notes, CreatedDate, ModifiedDate, PatientDOB, FollowUpPlan, Uid
 ImageAnnotations: ID, Uid, ImageSeriesID, SliceIndex, Kind, GeometryJson, Label, WindowCentre, WindowWidth, IsKeyImage, ShowInReport, CreatedBy, CreatedAt, Lut
 ImageSeriesFiles: ID, Uid, ImageSeriesID, FileIndex, RelativePath, Sha256, SizeBytes, FrameCount
 QcChecks: ID, UnitID, Frequency, Name, LowLimit, HighLimit, Units, CreatedDate, Active, WorkingDays, Uid

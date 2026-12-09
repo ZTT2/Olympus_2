@@ -295,7 +295,7 @@ public class ShieldingPageLayoutTests
             Assert.Equal("Rad room", editor.HeaderTitle);
 
             // Back To Designs: the panes again, with the same site, unit and design selected.
-            editorView.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "BackButton").Command!.Execute(null);
+            editorView.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_BackButton").Command!.Execute(null);
             Dispatcher.UIThread.RunJobs();
             Assert.Null(page.DesignEditor);
             Assert.True(panes.IsEffectivelyVisible);

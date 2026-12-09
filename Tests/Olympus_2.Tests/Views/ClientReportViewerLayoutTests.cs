@@ -148,8 +148,8 @@ public class ClientReportViewerLayoutTests
 
                 bool Bound(object command) => commands.Any(c => ReferenceEquals(c, command));
                 Assert.True(Bound(page.ExportDoseReportCommand), "Export PDF (dose report)");
-                Assert.True(Bound(page.ShowContactsTabCommand), "Contacts");
-                Assert.True(Bound(page.ShowSitePickerCommand), "All my sites");
+                Assert.Contains(header.MenuItems.OfType<MenuItem>(), m => Equals(m.Header, "Contacts"));   // the header menu's; its command binds when the menu opens
+                Assert.Contains(header.MenuItems.OfType<MenuItem>(), m => Equals(m.Header, "All my sites"));   // the header menu's; its command binds when the menu opens
                 Assert.True(Bound(page.DesignsTab.ViewDesignReportCommand), "View design report");
                 Assert.True(Bound(page.ReportsTab.ViewReportCommand), "View report");
                 Assert.True(Bound(page.RequestRetestCommand), "Request a retest");

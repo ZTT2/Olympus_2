@@ -190,7 +190,7 @@
 
         <!-- Failed and Interrupted: the study's message under the header, the same in every workspace -->
         <!-- (Focus Image gives the image this room: the status chip still says Failed or Interrupted) -->
-        <Border x:Name="StateMessage" Grid.Row="2" Classes="Callout Warning" Margin="{DynamicResource UnitTabInset}">
+        <Border x:Name="StateMessage" Grid.Row="2" Classes="Callout Warning">
             <Border.IsVisible>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                     <Binding Path="HasMessage" />

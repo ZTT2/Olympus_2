@@ -52,6 +52,18 @@ public class AdminRedesignTests
         finally { GlobalConfig.currentUser = null; }
     }
 
+    // The chips filter off the UI thread (FilterBar.FilterAsync): pump the dispatcher until the list settles on the one expected account.
+    private static IEnumerable<string?> Filtered(AdminViewModel page, string expected)
+    {
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (!page.VisibleUsers.Select(u => u.Username).SequenceEqual(new[] { expected }) && DateTime.UtcNow < until)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            System.Threading.Thread.Sleep(5);
+        }
+        return page.VisibleUsers.Select(u => u.Username).ToList();
+    }
+
     [AvaloniaFact]
     public void Accounts_show_their_state_and_the_chips_keep_who_needs_attention_or_one_access_level()
     {
@@ -70,12 +82,12 @@ public class AdminRedesignTests
             Assert.Equal(3, page.AccountCount);
 
             page.Filters.Chip(AdminViewModel.AttentionKey)!.IsActive = true;
-            Assert.Equal(new[] { "acme" }, page.VisibleUsers.Select(u => u.Username));
+            Assert.Equal(new[] { "acme" }, Filtered(page, "acme"));
 
             page.Filters.Chip(AdminViewModel.AttentionKey)!.IsActive = false;
             page.Filters.Chip(AdminViewModel.AccessKey)!.Value = "Physicists";
             page.Filters.Chip(AdminViewModel.AccessKey)!.IsActive = true;
-            Assert.Equal(new[] { "jdoe" }, page.VisibleUsers.Select(u => u.Username));
+            Assert.Equal(new[] { "jdoe" }, Filtered(page, "jdoe"));
 
             var dormant = new User { Username = "old", AccessLevel = AccessLevels.Physicist, LastLogin = DateTime.UtcNow.AddDays(-120) };
             Assert.Contains(page.StatesOf(dormant, DateTime.Now), s => s.Text == "Not signed in for 90+ days");
@@ -188,7 +200,7 @@ public class AdminRedesignTests
     [Fact]
     public void A_restore_names_what_changed_since_the_backup_in_words()
     {
-        Assert.Equal("Since this backup: 2 tests, 1 unit and 1 account were changed. These changes will be lost.",
+        Assert.Equal("Since this backup: 2 tests, 1 account and 1 unit were changed. These changes will be lost.",   // most first, then by name
             AdminViewModel.LostChanges(new[] { ("TestSession", "4"), ("TestResult", "5/2"), ("TestResult", "4/1"), ("Unit", "1"), ("User", "2") }));
         Assert.Equal("Since this backup: 1 site document was changed. These changes will be lost.",
             AdminViewModel.LostChanges(new[] { ("SiteDocument", "9") }));
@@ -206,7 +218,11 @@ public class AdminRedesignTests
             Write("Unit", "1", AuditTrail.Changed, DateTime.UtcNow, "Room");
             Write("Unit", "2", AuditTrail.Changed, DateTime.UtcNow.AddDays(-30), "Room");
             var page = new AdminViewModel();
-            page.AskToRestore("x.db", "the manual backup from yesterday", DateTime.Now.AddDays(-1), "3 sites", null).GetAwaiter().GetResult();
+            // The count is read off the UI thread and the question is asked back on it: pump the dispatcher, never block it.
+            var asked = page.AskToRestore("x.db", "the manual backup from yesterday", DateTime.Now.AddDays(-1), "3 sites", null);
+            var until = DateTime.UtcNow.AddSeconds(30);
+            while (!asked.IsCompleted && DateTime.UtcNow < until) Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.True(asked.IsCompletedSuccessfully);
             Assert.Contains("the manual backup from yesterday", page.RestoreQuestion);
             Assert.Contains("1 unit was changed", page.RestoreQuestion);
             Assert.Contains("signed out", page.RestoreQuestion);

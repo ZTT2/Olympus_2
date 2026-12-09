@@ -61,13 +61,15 @@
                                     IsVisible="{Binding HasDate}" />
                 <ComboBox Grid.Row="2" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                           IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
-                          ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding StartTimeOption}" />
+                          ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding StartTimeOption}"
+                          AutomationProperties.Name="Start time" />
 
                 <controls:DateField Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Label="Ends" SelectedDate="{Binding EndDate}"
                                     IsVisible="{Binding HasDate}" />
                 <ComboBox Grid.Row="3" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                           IsVisible="{Binding ShowTimes}" MaxDropDownHeight="280"
-                          ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding EndTimeOption}" />
+                          ItemsSource="{Binding TimeOptions}" SelectedItem="{Binding EndTimeOption}"
+                          AutomationProperties.Name="End time" />
             </Grid>
         </Border>
 

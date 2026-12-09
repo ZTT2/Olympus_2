@@ -365,6 +365,7 @@ public class AccessibleNameTests
         var built = 0;
         var iconButtonsWithoutTip = 0;
         var unnamedInputs = 0;
+        var unnamedWhere = new List<string>();
 
         foreach (var type in types)
         {
@@ -407,7 +408,10 @@ public class AccessibleNameTests
                         if (AdjacentFieldLabel(control) is { } fieldLabel)
                             failures.Add($"{type.Name}: {control.GetType().Name} after the field label \"{fieldLabel}\"");
                         else
+                        {
                             unnamedInputs++;
+                            unnamedWhere.Add($"{type.Name}: {control.GetType().Name} {control.Name}");
+                        }
                     }
                 }
             }
@@ -427,6 +431,6 @@ public class AccessibleNameTests
         Assert.True(built > types.Count / 2, $"Only {built} of {types.Count} views could be built:\n" + string.Join("\n", notBuilt));
         Assert.True(failures.Count == 0, "Controls without an accessible name:\n" + string.Join("\n", failures));
         Assert.True(unnamedInputs <= UnlabelledInputsBaseline,
-            $"{unnamedInputs} inputs have no label, placeholder or name (baseline {UnlabelledInputsBaseline}); give the new ones a label.");
+            $"{unnamedInputs} inputs have no label, placeholder or name (baseline {UnlabelledInputsBaseline}); give the new ones a label:\n" + string.Join("\n", unnamedWhere));
     }
 }

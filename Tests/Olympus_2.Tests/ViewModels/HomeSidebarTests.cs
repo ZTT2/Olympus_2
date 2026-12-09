@@ -333,7 +333,7 @@ public class HomeSidebarTests
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]
         {
-            "Dashboard", "Boards", "Equipment Manager", "Site Workspace", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
+            "Dashboard", "Boards", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
             "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Dashboard", "Client Report Viewer",
         }, shown.Select(i => i.Content as string));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);

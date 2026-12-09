@@ -145,7 +145,8 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(HasComputerSections));
         OnPropertyChanged(nameof(HasNoSectionMatch));
         // The shown section stays while it still matches; otherwise the first match is shown.
-        if (CurrentSection is { } shown && shown.Matches(SectionFilter)) return;
+        // Before the first section is shown (while the list is built) nothing is shown or read here: the constructor picks it.
+        if (CurrentSection is not { } shown || shown.Matches(SectionFilter)) return;
         if (AccountSections.Concat(ComputerSections).FirstOrDefault() is { } first) ShowSection(first.Key);
     }
 

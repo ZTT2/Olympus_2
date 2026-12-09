@@ -105,7 +105,7 @@ public class TestEquipmentSheetTests
             try
             {
                 Dispatcher.UIThread.RunJobs();
-                var sheet = window.GetVisualDescendants().OfType<SideSheet>().Single();
+                var sheet = window.GetVisualDescendants().OfType<SideSheet>().First();   // the instrument sheet; Record Calibration and the kit have their own (TEQ)
                 Assert.False(sheet.IsVisible);
 
                 page.AddCommand.Execute(null);

@@ -113,9 +113,9 @@ public class TestEquipmentListTests
     }
 
     [Theory]
-    [InlineData(-5, StatusBadgeCell.Fail)]
-    [InlineData(10, StatusBadgeCell.Warning)]
-    [InlineData(200, StatusBadgeCell.Pass)]
+    [InlineData(-5, StatusBadgeCell.Bad)]
+    [InlineData(10, StatusBadgeCell.Warn)]
+    [InlineData(200, StatusBadgeCell.Ok)]
     public void The_status_badge_follows_the_calibration_state(int dueInDays, string expected)
     {
         var instrument = new TestInstrument { Name = "Meter", CalibrationDue = DateTime.Today.AddDays(dueInDays) };

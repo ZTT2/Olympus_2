@@ -32,11 +32,6 @@ public partial class FollowUpsView : UserControl
     private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
         Page?.SetSelectedRows(FollowUpList.SelectedItems?.OfType<IssueRow>() ?? Enumerable.Empty<IssueRow>());
 
-    private void OnListDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (Page is { } page && page.OpenInSiteWorkspaceCommand.CanExecute(null)) page.OpenInSiteWorkspaceCommand.Execute(null);
-    }
-
     /// <summary>Ctrl+Enter (KeyMap.OpenInHubOrConfirm) on the list: the row in the Site Workspace. In the sheet the sheet takes it.</summary>
     private void OnPageKeyDown(object? sender, KeyEventArgs e)
     {

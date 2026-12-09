@@ -42,8 +42,9 @@ public static class UserGuide
         [ApplicationPageNames.SimPhysics] = new(IndexFile, "pages"),
         [ApplicationPageNames.SimMed] = new("sim-med.md"),
         [ApplicationPageNames.Cbt] = new("cbt.md"),
-        [ApplicationPageNames.ClientDashboard] = new("client-report-viewer.md"),
+        [ApplicationPageNames.ClientDashboard] = new("client-dashboard.md"),
         [ApplicationPageNames.ClientReportViewer] = new("client-report-viewer.md"),
+        [ApplicationPageNames.DailyQc] = new("daily-qc.md", "daily-qc-for-site-technologists"),
         [ApplicationPageNames.Settings] = new("settings.md"),
         [ApplicationPageNames.Admin] = new("admin.md"),
     };

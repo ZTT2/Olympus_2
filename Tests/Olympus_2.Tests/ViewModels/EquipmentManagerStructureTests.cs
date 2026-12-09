@@ -24,7 +24,7 @@ public class EquipmentManagerStructureTests
     // The unit tabs: Equipment Manager (Details, Test Results, Performance, Reference Comparisons, Reports, Images);
     // Client Report Viewer (… Reference Comparisons, Shielding Designs, Reports, Images).
     private const int ManagerReportsTab = 4;
-    private const int ViewerDesignsTab = 4;
+    private const int ViewerDesignsTab = ClientReportViewerViewModel.DocumentsTab;   // Documents holds designs and reports (CRV)
 
     /// <summary>The Equipment Manager with the toasts it shows recorded.</summary>
     private sealed class RecordingPage : EquipmentManagerViewModel
@@ -384,7 +384,7 @@ public class EquipmentManagerStructureTests
 
     // ------------------------------------------------------------------ the selected unit's details and tabs
 
-    private const int ViewerReportsTab = 5;
+    private const int ViewerReportsTab = ClientReportViewerViewModel.DocumentsTab;
 
     private static Units AddUnit(Sites site, string serial, string modality = Modalities.CT)
     {
@@ -524,7 +524,7 @@ public class EquipmentManagerStructureTests
             Assert.Equal("Room 3", Assert.Single(page.DesignsTab.Designs).Name);
             Assert.Equal(1, page.DesignsTab.DesignCount);
             Assert.False(page.DesignsTab.ShowNoDesigns);
-            Assert.False(page.ReportsTab.IsLoaded);
+            Assert.True(page.ReportsTab.IsLoaded);   // Documents shows the designs and the reports together (CRV)
         }
         finally
         {
@@ -555,10 +555,10 @@ public class EquipmentManagerStructureTests
 
             SelectUnit(page, second.id);
 
-            Assert.True(page.ReportsTab.IsLoaded);                       // the tab on show is read for the new unit
+            Assert.True(page.ReportsTab.IsLoaded);                       // the tab on show (Documents) is read for the new unit
             Assert.Equal("Second survey", Assert.Single(page.ReportsTab.Reports).Title);
-            Assert.False(page.DesignsTab.IsLoaded);                      // the other is read when next shown
-            Assert.Empty(page.DesignsTab.Designs);                       // and never shows the first unit's rows
+            Assert.True(page.DesignsTab.IsLoaded);                       // Documents holds the designs too (CRV)
+            Assert.Equal("Second room", Assert.Single(page.DesignsTab.Designs).Name);   // never the first unit's rows
 
             page.SelectedUnitTabIndex = ViewerDesignsTab;
             Assert.Equal("Second room", Assert.Single(page.DesignsTab.Designs).Name);

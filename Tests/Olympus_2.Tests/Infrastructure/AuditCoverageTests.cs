@@ -87,6 +87,7 @@ public class AuditCoverageTests
             new Dictionary<string, string>
             {
                 ["Notes"] = "not audited verbatim, because free text may hold patient details: a change is recorded as \"changed\" only",
+                ["FollowUpPlan"] = "not audited verbatim, because free text may hold patient details: a change is recorded as \"changed\" only",
                 ["PatientMRN"] = "patient identifier: never written to the audit trail",
                 ["PatientName"] = "patient identifier: never written to the audit trail",
                 ["PatientDOB"] = "patient identifier: never written to the audit trail",

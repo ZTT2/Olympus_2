@@ -519,8 +519,8 @@ public class ShieldingVerificationEditorTests
         var (view, window) = ShowEditor(vm);
         try
         {
-            // The footer never has a PrimaryCommand: DialogKeys would run it on plain Enter.
-            Assert.Null(Assert.Single(view.GetVisualDescendants().OfType<DialogFooter>()).PrimaryCommand);
+            // The editor frame (SHD-03) never has a PrimaryCommand: the stage's one Primary is in its own row, so plain Enter runs nothing.
+            Assert.Null(Assert.Single(view.GetVisualDescendants().OfType<EditorFrame>()).PrimaryCommand);
 
             Assert.Equal("SaveDraftButton", Assert.Single(VisiblePrimaries(view)).Name);
 
@@ -580,8 +580,8 @@ public class ShieldingVerificationEditorTests
         try
         {
             Assert.Same(vm.CloseCommand, DialogKeys.GetCancelCommand(view));
-            Assert.Same(vm.CloseCommand, Assert.Single(view.GetVisualDescendants().OfType<DialogHeader>()).CloseCommand);
-            Assert.Same(vm.CloseCommand, Assert.Single(view.GetVisualDescendants().OfType<DialogFooter>()).CancelCommand);
+            // The editor frame's Back (SHD-03) is the one Close button now: it runs Close, as Esc does.
+            Assert.Same(vm.CloseCommand, Assert.Single(view.GetVisualDescendants().OfType<EditorFrame>()).BackCommand);
             Assert.Same(vm.SaveShortcutCommand, DialogKeys.GetSaveCommand(view));
 
             Assert.True(vm.IsDirty);

@@ -272,6 +272,7 @@ public class EquipmentManagerLoadFailureTests
             Olympus_2.Models.Dosimetry.DoseReports.Save(new Olympus_2.Models.Dosimetry.DoseReport { SiteId = alpha.SiteID!.Value, PatientMrn = "MRN-A" });
             Olympus_2.Models.Dosimetry.DoseReports.Save(new Olympus_2.Models.Dosimetry.DoseReport { SiteId = beta.SiteID!.Value, PatientMrn = "MRN-B" });
             var page = new ClientReportViewerViewModel();
+            page.SiteTabIndex = ClientReportViewerViewModel.DoseReportsSiteTab;   // the dose reports are read when their tab opens (CRV-06)
             SelectSite(page, "Alpha Clinic");
             Assert.Equal("MRN-A", Assert.Single(page.DoseReports).Report.PatientMrn);
 
@@ -303,9 +304,9 @@ public class EquipmentManagerLoadFailureTests
         {
             var (alpha, _) = db.AddSiteAndUnit("Alpha Clinic", "SN-A");
             Olympus_2.Models.Dosimetry.DoseReports.Save(new Olympus_2.Models.Dosimetry.DoseReport { SiteId = alpha.SiteID!.Value, PatientMrn = "MRN-A" });
-            var page = new ClientReportViewerViewModel();
-
             db.RenameTable("DoseReports", "DoseReports_x");
+            var page = new ClientReportViewerViewModel();   // the only site opens at once (CRV-02)
+            page.SiteTabIndex = ClientReportViewerViewModel.DoseReportsSiteTab;   // the dose reports are read when their tab opens (CRV-06)
             SelectSite(page, "Alpha Clinic");
             Assert.True(page.Loading.HasError);
 

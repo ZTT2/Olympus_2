@@ -196,7 +196,7 @@
                         <ListBox x:Name="FollowUpList" Classes="FollowUpList" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ItemsSource="{Binding Items}" SelectedItem="{Binding InboxSelected}" SelectionMode="Multiple"
                                  AutomationProperties.Name="Follow-ups" controls:ListContextMenu.SelectsRow="True"
-                                 SelectionChanged="OnListSelectionChanged" DoubleTapped="OnListDoubleTapped">
+                                 SelectionChanged="OnListSelectionChanged">
                             <ListBox.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="Open in Site Workspace" InputGesture="Enter" IsVisible="{Binding CanOpenInSiteWorkspace}"

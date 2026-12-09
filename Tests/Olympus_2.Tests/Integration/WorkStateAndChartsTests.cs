@@ -176,7 +176,8 @@ public class WorkStateAndChartsTests
 
         var dashboard = new DashboardViewModel();
 
-        Assert.Equal(DashboardChartTitles, dashboard.LoadedCharts.Select(c => c.Title));
+        // The modality chart is not built for a card (its own Units by modality card reads the units, DSH-23).
+        Assert.Equal(DashboardChartTitles.Skip(1), dashboard.LoadedCharts.Select(c => c.Title));
         Assert.True(dashboard.LoadedCharts.Count >= 20);
 
         // Every chart but the modality one (shown by due state in its own card) is a card on the page (DSH-08).
