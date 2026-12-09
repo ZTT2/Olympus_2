@@ -20,6 +20,8 @@
                 <ResourceInclude Source="avares://Olympus_2/Controls/FormulaEditor.axaml" />
                 <!-- SideSheet control theme (Controls/SideSheet.cs): the docked editing sheet, standards S4 -->
                 <ResourceInclude Source="avares://Olympus_2/Controls/SideSheet.axaml" />
+                <!-- PageHeader control theme (Controls/PageHeader.cs): the header every page starts with, standards S1 -->
+                <ResourceInclude Source="avares://Olympus_2/Controls/PageHeader.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
@@ -32,5 +34,7 @@
         <themes:ShadTheme />
         <StyleInclude Source="avares://TreeDataGrid.Avalonia/Themes/Fluent.axaml" />
         <StyleInclude Source="avares://Olympus_2/Styles/Controls.axaml" />
+        <!-- FND-01: the three header bars (PageBar, PanelBar, GroupBar) and the old header-bar names as aliases -->
+        <StyleInclude Source="avares://Olympus_2/Styles/HeaderBars.axaml" />
     </Application.Styles>
 </Application>

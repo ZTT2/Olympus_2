@@ -1,0 +1,55 @@
+<!-- Theme for Controls/PageHeader.cs (FND-01, standards S1): the header every page starts with, on the PageBar header bar.
+     Left: the title (PageTitle) with the scope chip or scope picker beside it, the one-line lead (ScreenLead), then the
+     optional row under the lead (Content). Right, in this order: the ⋯ overflow (PART_OverflowButton, filled in code with
+     Refresh and MenuItems), the secondary buttons, the one Primary button. Built from shared classes and tokens only. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Olympus_2.Controls">
+
+    <ControlTheme x:Key="{x:Type controls:PageHeader}" TargetType="controls:PageHeader">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="controls:PageHeader">
+                <Border Name="PART_Bar" Classes="PageBar">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <StackPanel Grid.Column="0" Classes="StackSm" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Name="PART_Title" Classes="PageTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Text="{TemplateBinding Title}" />
+                                <Border Name="PART_ScopeChip" Classes="ScopeChip" VerticalAlignment="Center"
+                                        IsVisible="{TemplateBinding ScopeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Text="{TemplateBinding ScopeText}" />
+                                </Border>
+                                <ContentPresenter Name="PART_Scope" VerticalAlignment="Center" Content="{TemplateBinding Scope}"
+                                                  IsVisible="{TemplateBinding Scope, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+                            <TextBlock Name="PART_Lead" Classes="ScreenLead" Text="{TemplateBinding Lead}"
+                                       IsVisible="{TemplateBinding Lead, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+
+                        <StackPanel Name="PART_Actions" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                    VerticalAlignment="Top">
+                            <Button Name="PART_OverflowButton" Classes="Ghost IconButton" VerticalAlignment="Center"
+                                    ToolTip.Tip="More actions" IsVisible="{TemplateBinding HasOverflow}">
+                                <LucideIcon Kind="Ellipsis" />
+                            </Button>
+                            <ContentPresenter Name="PART_Secondary" VerticalAlignment="Center" Content="{TemplateBinding Secondary}"
+                                              IsVisible="{TemplateBinding Secondary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <Button Name="PART_PrimaryButton" Classes="Primary" VerticalAlignment="Center"
+                                    Command="{TemplateBinding PrimaryCommand}" ToolTip.Tip="{TemplateBinding PrimaryToolTip}"
+                                    IsVisible="{TemplateBinding PrimaryCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="{TemplateBinding PrimaryIcon}" />
+                                    <TextBlock Text="{TemplateBinding PrimaryText}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+</ResourceDictionary>

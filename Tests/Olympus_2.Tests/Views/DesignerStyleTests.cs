@@ -134,12 +134,13 @@ public class DesignerStyleTests
                 .Where(key => !(border.TryFindResource(key, border.ActualThemeVariant, out var value) && value is double))
                 .ToList();
 
-            var styles = File.ReadAllText(Path.Combine(RepoRoot.Find(), "Styles", "Controls.axaml"));
+            var styles = File.ReadAllText(Path.Combine(RepoRoot.Find(), "Styles", "Controls.axaml"))
+                         + File.ReadAllText(Path.Combine(RepoRoot.Find(), "Styles", "HeaderBars.axaml"));
             var missingClasses = Classes.Where(name => !styles.Contains(name, StringComparison.Ordinal)).ToList();
 
             Assert.True(missingTokens.Count == 0 && missingClasses.Count == 0,
                 $"tokens not resolved as double: {string.Join(", ", missingTokens)}; "
-                + $"selectors not in Styles/Controls.axaml: {string.Join(", ", missingClasses)}");
+                + $"selectors not in Styles/Controls.axaml or HeaderBars.axaml: {string.Join(", ", missingClasses)}");
         }
         finally
         {

@@ -7,7 +7,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 
 | Id | Wave | Page | Improvement | Size | Status | Commit | Notes |
 |---|---|---|---|---|---|---|---|
-| FND-01 | 1 | Shared | Shared PageHeader control and three header bars instead of nine (= SHL-08) | M | todo | | |
+| FND-01 | 1 | Shared | Shared PageHeader control and three header bars instead of nine (= SHL-08) | M | done | 04f5a866 | Bars: PageBar, PanelBar (.Tools), GroupBar (.Accent) in Styles/HeaderBars.axaml; old names are aliases that draw as before; Grid.TableHeader/BarrierHeader (Shielding, view-local) become GroupBar in wave 3. Proof: Sim Physics |
 | FND-02 | 1 | Shared | One type ramp, five button roles, one tab style, one status pill (= SHL-09) | L | done | 99212ee9 | Ships as aliases: Outline = Secondary, SubTabs = Tabs, StatusBadge = Pill/StatusPill, RowTitle = ItemTitle, Hint = Caption; pages drop the old names in their wave |
 | FND-03 | 1 | Shared | Docked SideSheet host: edit a record beside its list (S4) | M | done | 22469807 | Proof: Test Equipment's instrument editor (sheet takes the detail pane's place) |
 | FND-04 | 1 | Shared | FilterBar control: search with 200 ms debounce, chips, Clear all, view switch, bulk-action bar (S2, S3) | M | todo | | |
@@ -32,7 +32,7 @@ Details of each page item: `findings/<page>.md`. Foundation items are defined in
 | SHL-05 | 8 | App shell | Header: where you are, then search, then status | S | todo | |  |
 | SHL-06 | 8 | App shell | Resolve sync conflicts from the flyout | S | todo | |  |
 | SHL-07 | 8 | App shell | Sign-in errors where you are looking | S | todo | |  |
-| SHL-08 | 1 | App shell | A shared PageHeader and three header bars instead of nine | M | todo | | built as FND-01 |
+| SHL-08 | 1 | App shell | A shared PageHeader and three header bars instead of nine | M | done | 04f5a866 | built as FND-01 |
 | SHL-09 | 1 | App shell | One type ramp, five button roles, one tab style, one badge | L | done | 99212ee9 | built as FND-02 |
 | SHL-10 | 8 | App shell | Warn before the idle lock and say what is held | S | todo | |  |
 | BRD-01 | 4 | Boards | A real page header, and tabs only for views | S | todo | |  |

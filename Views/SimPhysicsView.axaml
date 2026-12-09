@@ -3,18 +3,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="using:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:SimPhysicsViewModel"
              x:Class="Olympus_2.Views.SimPhysicsView">
 
     <!-- The Sim Physics page: a header (title and lead) and an empty state until the page is built (backlog ADD-017). -->
     <Grid RowDefinitions="Auto,*">
-        <Border Grid.Row="0" Classes="ScreenHeader Large">
-            <StackPanel Classes="StackSm">
-                <TextBlock Classes="PageTitle" Text="Sim Physics" />
-                <TextBlock Classes="ScreenLead" Text="{x:Static vm:SimPhysicsViewModel.Lead}" />
-            </StackPanel>
-        </Border>
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Sim Physics" Lead="{x:Static vm:SimPhysicsViewModel.Lead}" />
 
         <StackPanel Grid.Row="1" Classes="EmptyState">
             <LucideIcon Kind="Wrench" />

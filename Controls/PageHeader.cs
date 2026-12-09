@@ -1,0 +1,208 @@
+using System.Linq;
+using System.Windows.Input;
+using Avalonia;
+using Avalonia.Collections;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Lucide.Avalonia;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Controls;
+
+/// <summary>
+/// Page header (FND-01, standards S1): the one header every page starts with. The look is the control theme in
+/// <c>Controls/PageHeader.axaml</c>, drawn on the <c>Border.PageBar</c> header bar (<c>Styles/HeaderBars.axaml</c>).
+/// <para>Left: the <see cref="Title"/> (PageTitle), an optional scope chip beside it (standards S8: <see cref="ScopeText"/> for a
+/// fixed scope such as "All sites", or <see cref="Scope"/> for a picker), the one-line <see cref="Lead"/> under it, and an
+/// optional row under the lead (<c>Content</c>: the open record's name and state pill, a save-state line).</para>
+/// <para>Right, in the fixed order: the ⋯ overflow (<see cref="MenuItems"/>, with Refresh (F5) first when
+/// <see cref="RefreshCommand"/> is set), the <see cref="Secondary"/> buttons, then exactly one Primary button
+/// (<see cref="PrimaryText"/>, <see cref="PrimaryIcon"/>, <see cref="PrimaryCommand"/>) whose tooltip names its key
+/// (<see cref="PrimaryKey"/>, a <see cref="KeyMap"/> entry such as "Create" for Ctrl+N).</para>
+/// <para>The header shows keys; it does not bind them. The page binds them where they work across the page, usually
+/// <c>ListShortcuts.AddCommand</c> (the primary's Ctrl+N) and <c>ListShortcuts.ReloadCommand</c> (F5) on its root.</para>
+/// </summary>
+public class PageHeader : ContentControl
+{
+    public static readonly StyledProperty<string?> TitleProperty =
+        AvaloniaProperty.Register<PageHeader, string?>(nameof(Title));
+
+    public static readonly StyledProperty<string?> LeadProperty =
+        AvaloniaProperty.Register<PageHeader, string?>(nameof(Lead));
+
+    public static readonly StyledProperty<string?> ScopeTextProperty =
+        AvaloniaProperty.Register<PageHeader, string?>(nameof(ScopeText));
+
+    public static readonly StyledProperty<object?> ScopeProperty =
+        AvaloniaProperty.Register<PageHeader, object?>(nameof(Scope));
+
+    public static readonly StyledProperty<object?> SecondaryProperty =
+        AvaloniaProperty.Register<PageHeader, object?>(nameof(Secondary));
+
+    public static readonly StyledProperty<ICommand?> RefreshCommandProperty =
+        AvaloniaProperty.Register<PageHeader, ICommand?>(nameof(RefreshCommand));
+
+    public static readonly StyledProperty<string?> PrimaryTextProperty =
+        AvaloniaProperty.Register<PageHeader, string?>(nameof(PrimaryText));
+
+    public static readonly StyledProperty<LucideIconKind> PrimaryIconProperty =
+        AvaloniaProperty.Register<PageHeader, LucideIconKind>(nameof(PrimaryIcon), LucideIconKind.Plus);
+
+    public static readonly StyledProperty<ICommand?> PrimaryCommandProperty =
+        AvaloniaProperty.Register<PageHeader, ICommand?>(nameof(PrimaryCommand));
+
+    public static readonly StyledProperty<string?> PrimaryKeyProperty =
+        AvaloniaProperty.Register<PageHeader, string?>(nameof(PrimaryKey));
+
+    public static readonly StyledProperty<string?> PrimaryTipProperty =
+        AvaloniaProperty.Register<PageHeader, string?>(nameof(PrimaryTip));
+
+    public static readonly DirectProperty<PageHeader, bool> HasOverflowProperty =
+        AvaloniaProperty.RegisterDirect<PageHeader, bool>(nameof(HasOverflow), h => h.HasOverflow);
+
+    public static readonly DirectProperty<PageHeader, string?> PrimaryToolTipProperty =
+        AvaloniaProperty.RegisterDirect<PageHeader, string?>(nameof(PrimaryToolTip), h => h.PrimaryToolTip);
+
+    private readonly MenuItem _refreshItem;
+    private readonly Separator _refreshSeparator = new();
+    private bool _hasOverflow;
+    private string? _primaryToolTip;
+
+    public PageHeader()
+    {
+        _refreshItem = new MenuItem
+        {
+            Name = "PART_RefreshItem",
+            Header = "Refresh",
+            Icon = new LucideIcon { Kind = LucideIconKind.RefreshCw },
+            InputGesture = KeyGesture.Parse(KeyMap.Refresh.Keys[0])
+        };
+        MenuItems.CollectionChanged += (_, _) => RebuildOverflow();
+    }
+
+    /// <summary>The page's name, as in the sidebar ("Test Equipment").</summary>
+    public string? Title
+    {
+        get => GetValue(TitleProperty);
+        set => SetValue(TitleProperty, value);
+    }
+
+    /// <summary>One line under the title: what the page is for.</summary>
+    public string? Lead
+    {
+        get => GetValue(LeadProperty);
+        set => SetValue(LeadProperty, value);
+    }
+
+    /// <summary>A fixed scope, drawn as a chip beside the title (S8: "All sites", "Your account"). Hidden when empty.</summary>
+    public string? ScopeText
+    {
+        get => GetValue(ScopeTextProperty);
+        set => SetValue(ScopeTextProperty, value);
+    }
+
+    /// <summary>A scope the user can change (a site or physicist picker), beside the title in place of the chip.</summary>
+    public object? Scope
+    {
+        get => GetValue(ScopeProperty);
+        set => SetValue(ScopeProperty, value);
+    }
+
+    /// <summary>Secondary buttons (Button.Secondary), between the ⋯ overflow and the Primary button.</summary>
+    public object? Secondary
+    {
+        get => GetValue(SecondaryProperty);
+        set => SetValue(SecondaryProperty, value);
+    }
+
+    /// <summary>Reloads the page: the first entry of the ⋯ overflow, "Refresh" with F5 beside it.</summary>
+    public ICommand? RefreshCommand
+    {
+        get => GetValue(RefreshCommandProperty);
+        set => SetValue(RefreshCommandProperty, value);
+    }
+
+    /// <summary>The Primary button's label: the page's one main action ("Add Instrument").</summary>
+    public string? PrimaryText
+    {
+        get => GetValue(PrimaryTextProperty);
+        set => SetValue(PrimaryTextProperty, value);
+    }
+
+    public LucideIconKind PrimaryIcon
+    {
+        get => GetValue(PrimaryIconProperty);
+        set => SetValue(PrimaryIconProperty, value);
+    }
+
+    /// <summary>What the Primary button runs; with none the button is hidden (a page with nothing to create).</summary>
+    public ICommand? PrimaryCommand
+    {
+        get => GetValue(PrimaryCommandProperty);
+        set => SetValue(PrimaryCommandProperty, value);
+    }
+
+    /// <summary>The <see cref="KeyMap"/> entry of the primary's key ("Create" gives Ctrl+N); an unknown name throws.</summary>
+    public string? PrimaryKey
+    {
+        get => GetValue(PrimaryKeyProperty);
+        set => SetValue(PrimaryKeyProperty, value);
+    }
+
+    /// <summary>The Primary button's tooltip without the key; the label when not set.</summary>
+    public string? PrimaryTip
+    {
+        get => GetValue(PrimaryTipProperty);
+        set => SetValue(PrimaryTipProperty, value);
+    }
+
+    /// <summary>The ⋯ overflow's page entries (MenuItem, Separator): rare and destructive page actions.</summary>
+    public AvaloniaList<object> MenuItems { get; } = new();
+
+    /// <summary>What the ⋯ overflow lists: Refresh first (when set), then <see cref="MenuItems"/>.</summary>
+    public AvaloniaList<object> OverflowItems { get; } = new();
+
+    /// <summary>The ⋯ button shows: there is a Refresh or at least one page entry.</summary>
+    public bool HasOverflow => _hasOverflow;
+
+    /// <summary>The Primary button's tooltip: "Add Instrument (Ctrl+N)".</summary>
+    public string? PrimaryToolTip => _primaryToolTip;
+
+    /// <summary>The ⋯ overflow is made here, not in the template, so its items keep the page's data context.</summary>
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        if (e.NameScope.Find<Button>("PART_OverflowButton") is { } overflow)
+            overflow.Flyout = new MenuFlyout { ItemsSource = OverflowItems, Placement = PlacementMode.BottomEdgeAlignedRight };
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == RefreshCommandProperty)
+        {
+            _refreshItem.Command = RefreshCommand;
+            RebuildOverflow();
+        }
+        else if (change.Property == PrimaryTextProperty || change.Property == PrimaryKeyProperty || change.Property == PrimaryTipProperty)
+        {
+            var text = string.IsNullOrWhiteSpace(PrimaryTip) ? PrimaryText : PrimaryTip;
+            var tip = string.IsNullOrWhiteSpace(PrimaryKey) || string.IsNullOrWhiteSpace(text) ? text : KeyMap.Tip(text, KeyMap.Named(PrimaryKey));
+            SetAndRaise(PrimaryToolTipProperty, ref _primaryToolTip, tip);
+        }
+    }
+
+    private void RebuildOverflow()
+    {
+        OverflowItems.Clear();
+        if (RefreshCommand is not null)
+        {
+            OverflowItems.Add(_refreshItem);
+            if (MenuItems.Count > 0) OverflowItems.Add(_refreshSeparator);
+        }
+
+        OverflowItems.AddRange(MenuItems.ToList());
+        SetAndRaise(HasOverflowProperty, ref _hasOverflow, OverflowItems.Count > 0);
+    }
+}
