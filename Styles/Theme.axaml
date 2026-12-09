@@ -465,6 +465,11 @@
     <Thickness x:Key="BadgePadding">8,2</Thickness>
     <Thickness x:Key="BadgePaddingLg">14,4</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
+    <!-- Underline tabs (TabControl that is not a Strip): a tab's padding; the count pill after a tab's name (Border.TabCount) -->
+    <Thickness x:Key="TabItemPadding">16,8</Thickness>
+    <Thickness x:Key="TabBodyGap">0,8,0,0</Thickness>
+    <Thickness x:Key="TabCountPadding">8,1</Thickness>
+    <x:Double x:Key="TabCountMinWidth">28</x:Double>
     <!-- ===== Simulation (design task, steps 6.0a-6.0b) ===== -->
     <!-- Thumbnail of a simulation worklist row (Border.WorklistThumbnail): about 40 px at the laptop size (0.6 scale), the mockup's 40 px -->
     <x:Double x:Key="WorklistThumbnailSize">64</x:Double>

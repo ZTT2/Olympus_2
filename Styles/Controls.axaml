@@ -51,13 +51,15 @@
     <!-- ShadUI's button theme lists its variants in this order: Primary, Secondary, Destructive, Outline, Ghost, Icon,
          DestructiveIcon, and the last class a button has wins there. A style here would beat all of them, so each
          selector leaves out the variants that come later ("Outline Icon" stays an icon button). -->
-    <Style Selector="Button.Outline:not(.Ghost):not(.Icon):not(.DestructiveIcon)">
+    <!-- Secondary is drawn exactly as Outline (FND-02: one secondary button, two names). ShadUI's own Secondary is a
+         filled grey face; the Secondary rules here and under "Button variants" turn it into the outlined face. -->
+    <Style Selector="Button.Outline:not(.Ghost):not(.Icon):not(.DestructiveIcon), Button.Secondary:not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon)">
         <Setter Property="Background" Value="{DynamicResource ButtonFaceBrush}" />
     </Style>
     <Style Selector="Button.Primary:not(.Secondary):not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon)">
         <Setter Property="Background" Value="{DynamicResource PrimaryFaceBrush}" />
     </Style>
-    <Style Selector="Button.Outline:not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ Border#BaseBackground, Button.Primary:not(.Secondary):not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ Border#BaseBackground">
+    <Style Selector="Button.Outline:not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ Border#BaseBackground, Button.Secondary:not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ Border#BaseBackground, Button.Primary:not(.Secondary):not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ Border#BaseBackground">
         <Setter Property="BoxShadow" Value="{DynamicResource ControlShadow}" />
     </Style>
     <!-- Text boxes of their own, not the ones inside another input's template (a number box, a date box, an
@@ -172,8 +174,10 @@
     </Style>
 
     <!-- ===== Text roles ===== -->
-    <!-- Text classes: PageTitle, PanelTitle, DialogTitle, Body, Secondary, Hint, FieldLabel, SectionLabel, ErrorText,
-         TileValue (plus the list and form helpers below) -->
+    <!-- Type ramp (FND-02), largest first: PageTitle, PanelTitle, ItemTitle, Body, FieldLabel, Caption. Caps labels
+         only as SectionLabel (Caption size, spaced). Old names that draw the same: RowTitle = ItemTitle,
+         Secondary = FieldLabel's text, Hint = Caption. FormLabel is the label stacked above a field. Also:
+         DialogTitle, ErrorText, TileValue, StatValue (plus the list and form helpers below) -->
     <Style Selector=":is(TextBlock).PageTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -223,13 +227,12 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector=":is(TextBlock).Secondary">
+    <!-- Secondary text and a field's label share one look; FieldLabel adds its place beside the value -->
+    <Style Selector=":is(TextBlock).Secondary, :is(TextBlock).FieldLabel">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
     <Style Selector=":is(TextBlock).FieldLabel">
-        <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,0,12,0" />
     </Style>
@@ -241,6 +244,13 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <!-- FormLabel: the label stacked above a field inside a spaced StackPanel (the StackPanel sets the gap), so the
+         look of FieldLabel Stacked without its bottom margin -->
+    <Style Selector=":is(TextBlock).FormLabel">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
     <Style Selector=":is(TextBlock).FieldValue">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
@@ -254,7 +264,8 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
-    <Style Selector=":is(TextBlock).Hint">
+    <!-- Caption: the smallest text (a hint, a time, a count under a value). Hint is its old name. -->
+    <Style Selector=":is(TextBlock).Hint, :is(TextBlock).Caption">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
     </Style>
@@ -265,8 +276,8 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
-    <!-- Title of a list item (Body size, trimmed) -->
-    <Style Selector=":is(TextBlock).ItemTitle">
+    <!-- Title of a list item or row (Body size, trimmed). RowTitle is its old name. -->
+    <Style Selector=":is(TextBlock).ItemTitle, :is(TextBlock).RowTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
@@ -503,28 +514,103 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
 
-    <!-- SubTabs: underline tabs. Unselected tabs are muted; the selected tab has the text colour and a 2 px accent
-         underline -->
-    <Style Selector="TabControl.SubTabs TabItem">
+    <!-- ===== Tabs (FND-02): one underline tab style for every TabControl that is not a Strip =====
+         Sections of a page or a record are tabs; a Segmented control is only for view modes (Border.Segmented.ViewSwitch).
+         Tabs is the class to write; SubTabs (its old name) and a TabControl with no class draw the same. The strip is one
+         row with a divider under it; tabs are muted text, the text colour under the pointer, and the selected tab has the
+         text colour and a 2 px accent underline that sits on the divider. ShadUI's sliding pill and its tray are off.
+         A count goes in the header after the name as Border.TabCount (a TextBlock inside):
+         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"><TextBlock Text="Units" />
+         <Border Classes="TabCount"><TextBlock Text="{Binding UnitCount}" /></Border></StackPanel> -->
+    <Style Selector="TabControl:not(.Strip)">
+        <Setter Property="(shadUi:TabControlBehaviors.UseSlidingPill)" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalAlignment}">
+                    <DockPanel>
+                        <Border Name="PART_TabStrip" DockPanel.Dock="Top"
+                                BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                            <ItemsPresenter Name="PART_ItemsPresenter" Margin="0,0,0,-1"
+                                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </Border>
+                        <Panel ClipToBounds="True" Margin="{DynamicResource TabBodyGap}">
+                            <ContentPresenter Name="PART_SelectedContentHost2"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              IsVisible="False" />
+                            <ContentPresenter Name="PART_SelectedContentHost"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Panel>
+                    </DockPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TabControl:not(.Strip) > TabItem">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
+        <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0,0,0,2" />
         <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource TabItemPadding}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="PART_TabUnderline"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Header}"
+                                      ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      RecognizesAccessKey="True" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
     </Style>
-    <!-- ShadUI's TabItem theme fades the header of unselected tabs to 0.75 ([IsSelected=False] trigger on
-         ContentPresenter#ContentPresenter), which drops MutedColor below 4.5:1. Disabled tabs keep ShadUI's 0.5. -->
-    <Style Selector="TabControl.SubTabs TabItem:not(:selected):not(:disabled) /template/ ContentPresenter#ContentPresenter">
-        <Setter Property="Opacity" Value="1" />
-    </Style>
-    <Style Selector="TabControl.SubTabs TabItem:pointerover">
+    <Style Selector="TabControl:not(.Strip) > TabItem:pointerover">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
-    <Style Selector="TabControl.SubTabs TabItem:selected">
+    <Style Selector="TabControl:not(.Strip) > TabItem:selected">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
-        <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="TabControl:not(.Strip) > TabItem:disabled">
+        <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <!-- TabCount: the count pill after a tab's name (any tab style). The raised surface; the accent tint on the selected tab. -->
+    <Style Selector="Border.TabCount">
+        <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
+        <Setter Property="Padding" Value="{DynamicResource TabCountPadding}" />
+        <Setter Property="MinWidth" Value="{DynamicResource TabCountMinWidth}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+    <Style Selector="Border.TabCount > TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TabItem:selected Border.TabCount">
+        <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
+    </Style>
+    <Style Selector="TabItem:selected Border.TabCount > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
 
     <!-- Strip: a TabControl whose tab strip is one row that scrolls sideways (DICOM Viewer ribbon and side panel,
@@ -850,10 +936,14 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
 
-    <!-- StatusBadge: status chip. A pill with a solid status background, an optional 12 px LucideIcon first in a
-         horizontal StackPanel, then the word. Pass, Warning and Fail take the status pairs; Accent the accent;
-         Pending, Neutral and a badge with no state the raised surface. -->
-    <Style Selector="Border.StatusBadge">
+    <!-- Status pill (FND-02, standard S5): status is always a pill with a word, in one of five tones. Write
+         Border.Pill with Ok, Warn, Bad, Info or Neutral, or the controls:StatusPill control with Tone. Fixed meanings:
+         overdue or failed = Bad, due soon = Warn, open request or waiting = Info, current or done = Ok, anything else
+         (draft, retired, not set) = Neutral. An optional 12 px LucideIcon goes first in a horizontal StackPanel.
+         Old names, kept as aliases until the page waves remove them: Border.StatusBadge and controls:StatusBadge, and
+         the tones Pass (= Ok), Warning (= Warn), Fail (= Bad). Pending (raised surface, clock icon) and Accent (accent
+         tint) are not tones: use Neutral or Info for new work. -->
+    <Style Selector="Border.StatusBadge, Border.Pill">
         <Setter Property="CornerRadius" Value="{DynamicResource FullCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -861,47 +951,67 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge TextBlock">
+    <Style Selector="Border.StatusBadge TextBlock, Border.Pill TextBlock">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge LucideIcon">
+    <Style Selector="Border.StatusBadge LucideIcon, Border.Pill LucideIcon">
         <Setter Property="Size" Value="{DynamicResource BadgeIconSize}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Pass">
+    <Style Selector="Border.StatusBadge.Pass, Border.StatusBadge.Ok, Border.Pill.Ok">
         <Setter Property="Background" Value="{DynamicResource SuccessBackgroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Pass TextBlock">
+    <Style Selector="Border.StatusBadge.Pass TextBlock, Border.StatusBadge.Ok TextBlock, Border.Pill.Ok TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Pass LucideIcon">
+    <Style Selector="Border.StatusBadge.Pass LucideIcon, Border.StatusBadge.Ok LucideIcon, Border.Pill.Ok LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Warning">
+    <Style Selector="Border.StatusBadge.Warning, Border.StatusBadge.Warn, Border.Pill.Warn">
         <Setter Property="Background" Value="{DynamicResource WarningBackgroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Warning TextBlock">
+    <Style Selector="Border.StatusBadge.Warning TextBlock, Border.StatusBadge.Warn TextBlock, Border.Pill.Warn TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Warning LucideIcon">
+    <Style Selector="Border.StatusBadge.Warning LucideIcon, Border.StatusBadge.Warn LucideIcon, Border.Pill.Warn LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Fail">
+    <Style Selector="Border.StatusBadge.Fail, Border.StatusBadge.Bad, Border.Pill.Bad">
         <Setter Property="Background" Value="{DynamicResource ErrorBackgroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Fail TextBlock">
+    <Style Selector="Border.StatusBadge.Fail TextBlock, Border.StatusBadge.Bad TextBlock, Border.Pill.Bad TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
     </Style>
-    <Style Selector="Border.StatusBadge.Fail LucideIcon">
+    <Style Selector="Border.StatusBadge.Fail LucideIcon, Border.StatusBadge.Bad LucideIcon, Border.Pill.Bad LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
     </Style>
+    <!-- Info: InfoForegroundColor on InfoBackgroundColor is >= 4.5:1 in every theme (ThemeContrastTests); also the SIMULATED chip -->
+    <Style Selector="Border.StatusBadge.Info, Border.Pill.Info">
+        <Setter Property="Background" Value="{DynamicResource InfoBackgroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Info TextBlock, Border.Pill.Info TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Info LucideIcon, Border.Pill.Info LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Neutral, Border.Pill.Neutral">
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Neutral TextBlock, Border.Pill.Neutral TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <Style Selector="Border.StatusBadge.Neutral LucideIcon, Border.Pill.Neutral LucideIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
+    </Style>
+    <!-- Legacy states that are not tones -->
+    <!-- Text in ForegroundColor: AccentColor on AccentColor20 falls below 4.5:1 in several themes; the icon keeps
+         the accent -->
     <Style Selector="Border.StatusBadge.Accent">
         <Setter Property="Background" Value="{DynamicResource AccentColor20}" />
     </Style>
-    <!-- Text in ForegroundColor: AccentColor on AccentColor20 falls below 4.5:1 in several themes; the icon keeps
-         the accent -->
     <Style Selector="Border.StatusBadge.Accent TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
@@ -915,15 +1025,6 @@
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
     <Style Selector="Border.StatusBadge.Pending LucideIcon">
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Neutral">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Neutral TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Neutral LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundLeadColor}" />
     </Style>
 
@@ -977,9 +1078,55 @@
     <Style Selector="shadUi|SidebarItem:checked Viewbox > LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
     </Style>
-    <!-- Button variants (ShadUI classes). Outline is the default button: its edge is InputBorderColor, like inputs. -->
+    <!-- Button roles (FND-02): Primary (one per page or sheet), Secondary (every other labelled action), Ghost (quiet
+         actions in rows and toolbars), Destructive (delete, remove) and Link (inline text action); IconButton for
+         icon-only buttons. Outline is the old name of Secondary and looks the same: its edge is InputBorderColor,
+         like inputs. -->
     <Style Selector="Button.Outline">
         <Setter Property="BorderBrush" Value="{DynamicResource ButtonEdgeBrush}" />
+    </Style>
+    <!-- Secondary: ShadUI's Outline face (ShadUI 0.2.4 Button theme), so the two names draw one button -->
+    <Style Selector="Button.Secondary:not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon)">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ButtonEdgeBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Button.Secondary:not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Button.Secondary:not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Button.Secondary:not(.Destructive):not(.Outline):not(.Ghost):not(.Icon):not(.DestructiveIcon) /template/ Border#HoverBackground">
+        <Setter Property="Background" Value="{DynamicResource GhostColor}" />
+    </Style>
+    <!-- Link: an action that reads as text in a sentence or a row ("Open in Site Workspace", "Show all"). Accent text,
+         no face, no edge, no padding; the body text colour under the pointer. -->
+    <Style Selector="Button.Link">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.Link /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="Button.Link /template/ TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+    </Style>
+    <Style Selector="Button.Link /template/ Border#HoverBackground">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.Link:pointerover /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+    </Style>
+    <Style Selector="Button.Link:pointerover /template/ TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
     </Style>
     <!-- Text of a labelled button: the app's small size (as a hint or a tab), not ShadUI's fixed 14, which read as
          much smaller than the segments, tabs and text beside it once the app's text sizes grew. Custom rows built on
@@ -1173,7 +1320,8 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Row title that is bold (replaces an inline FontWeight) -->
+    <!-- RowTitle: the old name of ItemTitle (see Text roles). Repeated here, the same setters, so its place in the
+         cascade (after the row and band styles above) stays what it was -->
     <Style Selector=":is(TextBlock).RowTitle">
         <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -1909,17 +2057,7 @@
          Nothing here is smaller than FontSizeCaption; long labels wrap (to a second line) or collapse to an icon with a
          tooltip, never trim. Nothing animates. Each class renders in SimulationClassesRenderTests. -->
 
-    <!-- StatusBadge.Info: the SIMULATED chip (FlaskConical + "SIMULATED") and the Running state chip. The Info pair, no own
-         token: InfoForegroundColor on InfoBackgroundColor is >= 4.5:1 in every theme (ThemeContrastTests). -->
-    <Style Selector="Border.StatusBadge.Info">
-        <Setter Property="Background" Value="{DynamicResource InfoBackgroundColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Info TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
-    </Style>
-    <Style Selector="Border.StatusBadge.Info LucideIcon">
-        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundColor}" />
-    </Style>
+    <!-- StatusBadge.Info: see the Status pill styles (the SIMULATED chip and the Running state chip use the Info tone) -->
 
     <!-- Segmented control: a Border.Segmented around a horizontal StackPanel of RadioButton.Segment of one GroupName
          (Physics quality "Preview | Realistic", Studies' modality chips). The checked segment takes the selected-row look

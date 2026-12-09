@@ -24,7 +24,7 @@ public class StatusBadge : TemplatedControl
     /// <summary>The word in the chip.</summary>
     public string? Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
 
-    /// <summary>The style class: Pass, Fail, Warning, Pending, Neutral or Accent.</summary>
+    /// <summary>The style class: a tone (Ok, Warn, Bad, Info, Neutral) or an old name (Pass, Fail, Warning, Pending, Accent).</summary>
     public string? Kind { get => GetValue(KindProperty); set => SetValue(KindProperty, value); }
 
     /// <summary>The icon; null takes the class's own icon (none for Neutral and Accent).</summary>

@@ -6,8 +6,10 @@ namespace Olympus_2.Controls;
 
 /// <summary>
 ///     Builds the <c>Border.StatusBadge</c> pill (Styles/Controls.axaml) for a grid cell, so every grid shows a
-///     state the same way as the details panes: Pass, Fail, Warning and Pending carry their icon; Neutral and
-///     Accent are text only.
+///     state the same way as the details panes. The five tones (FND-02, standard S5) are <see cref="Ok" />,
+///     <see cref="Warn" />, <see cref="Bad" />, <see cref="Info" /> and <see cref="Neutral" />; Pass, Warning and Fail are
+///     their old names and draw the same. Ok, Warn, Bad (and Pass, Warning, Fail, Pending) carry an icon; Info, Neutral
+///     and Accent are text only.
 /// </summary>
 public static class StatusBadgeCell
 {
@@ -17,6 +19,18 @@ public static class StatusBadgeCell
     public const string Pending = "Pending";
     public const string Neutral = "Neutral";
     public const string Accent = "Accent";
+
+    /// <summary>Tone: current, done, in date (the old name is <see cref="Pass" />).</summary>
+    public const string Ok = "Ok";
+
+    /// <summary>Tone: due soon, needs a look (the old name is <see cref="Warning" />).</summary>
+    public const string Warn = "Warn";
+
+    /// <summary>Tone: overdue, failed, expired (the old name is <see cref="Fail" />).</summary>
+    public const string Bad = "Bad";
+
+    /// <summary>Tone: an open request, waiting on someone, running.</summary>
+    public const string Info = "Info";
 
     /// <summary>A badge showing <paramref name="text" />; an empty cell when there is no text.</summary>
     /// <param name="badgeClass">One of the constants above; anything else is shown as <see cref="Neutral" />.</param>
@@ -49,15 +63,15 @@ public static class StatusBadgeCell
 
     internal static string Normalize(string? badgeClass) => badgeClass switch
     {
-        Pass or Fail or Warning or Pending or Accent => badgeClass,
+        Pass or Fail or Warning or Pending or Accent or Ok or Warn or Bad or Info => badgeClass,
         _ => Neutral
     };
 
     internal static LucideIconKind? IconFor(string state) => state switch
     {
-        Pass => LucideIconKind.CircleCheck,
-        Fail => LucideIconKind.CircleX,
-        Warning => LucideIconKind.TriangleAlert,
+        Pass or Ok => LucideIconKind.CircleCheck,
+        Fail or Bad => LucideIconKind.CircleX,
+        Warning or Warn => LucideIconKind.TriangleAlert,
         Pending => LucideIconKind.Clock,
         _ => null
     };
