@@ -82,7 +82,7 @@ Thumbnails in the series list follow the colour table of the pane that shows the
 4. Under SERIES tick the series to save and enter a **Scan setting** for each. Tick **Mark as baseline** if it should become the baseline for that scan setting. Select **Black out…** if the images have burned-in text (see below).
 5. Optionally, under LINKS, choose a **Test session** or **Follow-up**. If the test is already signed, enter an **Amendment reason**.
 6. Read the ANONYMISATION PREVIEW. Patient details, institution and private tags are removed; dates, technique and device are kept.
-7. Click **Save** (Ctrl+S). **Cancel** or Esc closes the panel. A message "Saved N series to the unit." confirms the save.
+7. Click **Save** (Ctrl+S). **Cancel** or Esc closes the panel. A message "Saved N series to the unit." confirms the save; click **Open in Site Workspace** on it to see the series on its unit's **Images** tab in the [Site Workspace](site-workspace.md).
 
 ## Black out burned-in text
 
@@ -94,7 +94,7 @@ Pixels are blacked out in the saved copy only.
 
 ## Open a saved series
 
-Saved image series open in a viewer window titled "<unit> · <scan setting>" from the unit's **Images** tab and from test and follow-up pages. Above the ribbon the window names the site, unit and scan setting of the series in the active pane. While a series downloads from the sync service or its images are read, the pane shows the progress with **Cancel**; a series opened before in the same session opens again without reading its folder again. For Physicists and Administrators it also offers **Key image** (the slice, its window/level and its colour table go into the test report, and a key image keeps the colour table it was marked with), **Set as baseline** and **Compare with baseline**, which opens the unit's baseline beside this series. For Clients the window is read-only: no import, **Save series…**, key image or baseline buttons.
+Saved image series open in a viewer window titled "<unit> · <scan setting>" from the unit's **Images** tab and from test and follow-up pages. Above the ribbon the window names the site, unit and scan setting of the series in the active pane, with **Open in Site Workspace** (Physicists and Administrators), which opens the unit's **Images** tab there with the series selected. While a series downloads from the sync service or its images are read, the pane shows the progress with **Cancel**; a series opened before in the same session opens again without reading its folder again. For Physicists and Administrators it also offers **Key image** (the slice, its window/level and its colour table go into the test report, and a key image keeps the colour table it was marked with), **Set as baseline** and **Compare with baseline**, which opens the unit's baseline beside this series. For Clients the window is read-only: no import, **Save series…**, key image or baseline buttons.
 
 When it is on a saved series, the **Image** tab shows **Key image** (K), **Set as baseline** (B) and **Compare with baseline**.
 

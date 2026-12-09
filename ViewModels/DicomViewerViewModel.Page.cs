@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Imaging;
+using Olympus_2.Services;
 using Olympus_2.Services.Dicom;
 using Olympus_2.Services.Imaging;
 using ShadUI;
@@ -51,11 +52,30 @@ public sealed partial class DicomViewerViewModel
         if (ActivePane.SavedSeries is not { } s)
         {
             SavedScope = null;
+            SavedRequest = null;
             return;
         }
         var unit = EquipmentManager.GetUnits().FirstOrDefault(u => u.id == s.UnitId);
         var site = unit is null ? null : EquipmentManager.GetSites().FirstOrDefault(x => x.SiteID == unit.SiteID)?.Name;
         SavedScope = ScopeText(site, unit is null ? $"Unit {s.UnitId}" : UnitLabel(unit.Modality, unit.Make, unit.Model), s.ScanSetting);
+        SavedRequest = unit?.SiteID is { } siteId ? SiteWorkspaceRequest.ImageSeries(siteId, s.UnitId, s.Id) : null;
+    }
+
+    /// <summary>
+    /// Where the active pane's saved series lives in the Site Workspace (DCM-04): its unit's Images tab with the series selected; null
+    /// for an imported series or a unit without a site.
+    /// </summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanOpenInSiteWorkspace))]
+    private SiteWorkspaceRequest? _savedRequest;
+
+    /// <summary>The header's Open in Site Workspace shows: a saved series, and a shell that has the hub (not for a client).</summary>
+    public bool CanOpenInSiteWorkspace => SavedRequest is not null && SiteWorkspaceNavigator.IsAvailable;
+
+    /// <summary>Open in Site Workspace (DCM-04): the hub opens on the series' unit, Images tab, with the series selected.</summary>
+    [RelayCommand]
+    private void OpenInSiteWorkspace()
+    {
+        if (SavedRequest is { } request) SiteWorkspaceNavigator.Open(request);
     }
 
     /// <summary>"Cedar Ridge Imaging · CT · SOMATOM go.Up · ACR 120 kV": the parts that are known, joined.</summary>
@@ -79,6 +99,9 @@ public sealed partial class DicomViewerViewModel
 
     protected override ToastManager? Toasts => Toast;
 
+    /// <summary>The next success toast's action (Open in Site Workspace after Save series), used once.</summary>
+    private (string Label, Action Run)? _doneAction;
+
     /// <summary>The banner over the panes: a problem or notice from the last action, null when there is none (DCM-02).</summary>
     [ObservableProperty] private string? _notice;
 
@@ -98,7 +121,9 @@ public sealed partial class DicomViewerViewModel
         if (kind == ViewerNoticeKind.Done)
         {
             Notice = null;
-            NotifyUser("DICOM Viewer", value!);
+            if (_doneAction is { } act) NotifyUser("DICOM Viewer", value!, act.Label, act.Run);
+            else NotifyUser("DICOM Viewer", value!);
+            _doneAction = null;
             return;
         }
         if (kind is ViewerNoticeKind.None or ViewerNoticeKind.Progress && !ViewerNotices.IsBannerProgress(value))
@@ -215,7 +240,14 @@ public sealed partial class DicomViewerViewModel
         var editor = new SaveSeriesViewModel(Dialog, all, chosen: chosen) { Sheet = SaveSheet, ShowSeries = ShowInActivePane };
         SaveSheet.Open(editor, (closed, saved) =>
         {
-            if (saved && closed.Result.Count > 0) StatusText = $"Saved {closed.Result.Count} series to the unit.";
+            if (!saved || closed.Result.Count == 0) return;
+            // DCM-04: the toast offers the saved series in the Site Workspace (its unit's Images tab, the first series selected).
+            if (closed.SelectedUnit is { id: { } unitId, SiteID: { } siteId } && SiteWorkspaceNavigator.IsAvailable)
+            {
+                var request = SiteWorkspaceRequest.ImageSeries(siteId, unitId, closed.Result[0]);
+                _doneAction = ("Open in Site Workspace", () => SiteWorkspaceNavigator.Open(request));
+            }
+            StatusText = $"Saved {closed.Result.Count} series to the unit.";
         });
     }
 

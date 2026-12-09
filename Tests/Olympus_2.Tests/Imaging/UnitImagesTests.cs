@@ -391,4 +391,33 @@ public class UnitImagesTests
             Assert.Single(grids.Select(g => Math.Round(g.ColumnDefinitions[col].ActualWidth, 1)).Distinct());
         window.Close();
     }
+
+    [AvaloniaFact]
+    public async Task A_saved_series_opens_in_the_Site_Workspace_with_the_series_selected()
+    {
+        // DCM-04: the header's Open in Site Workspace hands off to the unit's Images tab, which selects the series.
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        await SaveCt(unit.id!.Value);
+        var s = await SaveCt(unit.id!.Value, "Daily water");
+        var previous = Olympus_2.Services.SiteWorkspaceNavigator.OpenHandler;
+        Olympus_2.Services.SiteWorkspaceRequest? opened = null;
+        Olympus_2.Services.SiteWorkspaceNavigator.OpenHandler = r => opened = r;
+        try
+        {
+            var vm = await Opened(s);
+            Assert.True(vm.CanOpenInSiteWorkspace);
+            vm.OpenInSiteWorkspaceCommand.Execute(null);
+        }
+        finally
+        {
+            Olympus_2.Services.SiteWorkspaceNavigator.OpenHandler = previous;
+        }
+
+        Assert.Equal(Olympus_2.Services.SiteWorkspaceRequest.ImageSeries(site.SiteID!.Value, unit.id!.Value, s.Id), opened);
+        var tabs = new SiteWorkspaceUnitTabs(new DialogManager(), (_, _, _) => { });
+        tabs.SetUnit(unit, site);
+        tabs.Show(WorkspaceTabKind.Images, Olympus_2.Services.SiteWorkspaceRequest.SeriesIdOf(opened!.Row));
+        Assert.Equal(s.Id, tabs.Images.Selected?.Series.Id);
+    }
 }

@@ -218,7 +218,7 @@ public sealed partial class SiteWorkspaceViewModel
         var kind = SelectedTab?.Kind ?? WorkspaceTabKind.Overview;
         SelectedRow = null;
         if (record is null) return;
-        UnitTabs.Show(kind);
+        UnitTabs.Show(kind, kind == WorkspaceTabKind.Images ? Services.SiteWorkspaceRequest.SeriesIdOf(row) : null);
         switch (kind)
         {
             case WorkspaceTabKind.Performance or WorkspaceTabKind.Comparisons or WorkspaceTabKind.Images or WorkspaceTabKind.ServiceLog or WorkspaceTabKind.Components

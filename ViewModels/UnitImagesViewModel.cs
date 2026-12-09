@@ -120,6 +120,13 @@ public sealed partial class UnitImagesViewModel : ViewModelBase
         Reload(null);
     }
 
+    /// <summary>Reloads the list and selects the series <paramref name="seriesId"/> (a hand-off from the DICOM Viewer, DCM-04).</summary>
+    public void ShowSeries(Units? unit, int seriesId)
+    {
+        _unit = unit;
+        Reload(seriesId);
+    }
+
     /// <summary>Reloads the list, keeping the selection.</summary>
     public void Refresh() => Reload(null, keepSelection: true);
 

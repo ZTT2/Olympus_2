@@ -73,8 +73,11 @@ public sealed partial class SiteWorkspaceUnitTabs : ObservableObject
         if (Shown is { } shown) Show(shown);
     }
 
-    /// <summary>Shows a tab (null: none of these), reading its rows the first time for the unit.</summary>
-    public void Show(WorkspaceTabKind? kind)
+    /// <summary>
+    /// Shows a tab (null: none of these), reading its rows the first time for the unit. <paramref name="seriesId"/> selects an
+    /// image series on the Images tab (DCM-04).
+    /// </summary>
+    public void Show(WorkspaceTabKind? kind, int? seriesId = null)
     {
         Shown = kind is { } k && IsHosted(k) ? k : null;
         switch (Shown)
@@ -86,6 +89,10 @@ public sealed partial class SiteWorkspaceUnitTabs : ObservableObject
             case WorkspaceTabKind.Comparisons:
                 EnsureTesting();
                 Testing.ActiveTab = UnitTestingViewModel.ComparisonTab;
+                break;
+            case WorkspaceTabKind.Images when seriesId is { } series:
+                _imagesRead = true;
+                Images.ShowSeries(_unit, series);
                 break;
             case WorkspaceTabKind.Images:
                 if (!_imagesRead)

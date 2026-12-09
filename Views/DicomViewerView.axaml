@@ -20,13 +20,23 @@
                              PrimaryText="Import…" PrimaryIcon="Upload" PrimaryKey="ViewerImport" PrimaryTip="Import DICOM files, a DICOMDIR or a ZIP"
                              PrimaryCommand="{Binding HeaderImportCommand}">
             <controls:PageHeader.Secondary>
-                <Button x:Name="SaveSeriesButton" Classes="Secondary" IsVisible="{Binding !IsHosted}" Command="{Binding SaveToUnitCommand}"
-                        ToolTip.Tip="{controls:KeyTip 'Save the series in the active pane, anonymised, to the image library of a unit', ViewerSaveSeries}">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="Save" />
-                        <TextBlock Text="Save series…" />
-                    </StackPanel>
-                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                    <Button x:Name="OpenInSiteWorkspaceButton" Classes="Secondary" IsVisible="{Binding CanOpenInSiteWorkspace}"
+                            Command="{Binding OpenInSiteWorkspaceCommand}"
+                            ToolTip.Tip="Open this series on its unit's Images tab in the Site Workspace">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ExternalLink" />
+                            <TextBlock Text="Open in Site Workspace" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SaveSeriesButton" Classes="Secondary" IsVisible="{Binding !IsHosted}" Command="{Binding SaveToUnitCommand}"
+                            ToolTip.Tip="{controls:KeyTip 'Save the series in the active pane, anonymised, to the image library of a unit', ViewerSaveSeries}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Save" />
+                            <TextBlock Text="Save series…" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
                 <MenuItem Header="Import a folder…" IsVisible="{Binding !IsHosted}" Command="{Binding ImportFolderCommand}"
