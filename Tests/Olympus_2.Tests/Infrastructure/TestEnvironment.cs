@@ -74,6 +74,9 @@ public static class TestEnvironment
         Olympus_2.Models.Testing.Suites.PracticeDefaults.Enabled = false;
         // The document search index is refreshed by the tests that need it, never by a background pass that outlives its test.
         Olympus_2.Services.DocumentIndex.BackgroundEnabled = false;
+        // No remembered list filters: test databases reuse account IDs, so one test's filters would open the next test's page;
+        // ListViewTests give it their own store.
+        Olympus_2.Services.ListViewMemory.Store = null;
 
         // Demonstration Data adds only its original 17 units (what most tests check), not the whole fleet of 200 and more;
         // DemoDataFleetTests turn the fleet on.

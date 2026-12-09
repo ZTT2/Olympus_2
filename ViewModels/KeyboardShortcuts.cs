@@ -44,6 +44,7 @@ public static class KeyboardShortcuts
             S(Everywhere, "Open the user guide for this page (or for the testing dialog)", "F1"),
             S(Everywhere, "Show these keyboard shortcuts", "Ctrl+/"),
             S(Everywhere, "Go to the search box", "Ctrl+K"),
+            S(Everywhere, "Pop out this page into a window of its own (not on every page)", "Ctrl+Shift+O"),
             S(Everywhere, "Sign out", "Ctrl+Shift+Q"),
             S(Everywhere, "Exit Olympus (asks first)", "Alt+F4"),
 

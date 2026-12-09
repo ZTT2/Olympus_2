@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d"
+             x:DataType="vm:SavedViewsViewModel"
+             x:Class="Olympus_2.Views.SavedViewsMenu">
+
+    <!-- Saved views (the header's Views menu, on pages that keep filters): the account's named filter sets of the page, each
+         put back with a click and deleted with its bin; Save view keeps the filters on screen under the typed name. -->
+    <Panel IsVisible="{Binding IsAvailable}">
+        <Button x:Name="ViewsButton" Classes="Outline" AutomationProperties.Name="Views"
+                ToolTip.Tip="Saved views: keep the filters on this page under a name and put them back later">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="Bookmark" />
+                <TextBlock Text="Views" />
+            </StackPanel>
+            <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                    <Border Classes="DropdownSurface">
+                        <StackPanel Spacing="{DynamicResource SpaceMd}" Width="{DynamicResource SearchBoxWidth}">
+                            <TextBlock Classes="PanelTitle" Text="Saved views" />
+                            <TextBlock x:Name="NoViewsText" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasViews}"
+                                       Text="No saved views yet. Set the filters, then save them here under a name." />
+                            <ItemsControl x:Name="ViewList" ItemsSource="{Binding Views}" IsVisible="{Binding HasViews}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SavedViewRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                            <Button Grid.Column="0" Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                                    ToolTip.Tip="Put these filters back on the page"
+                                                    Command="{Binding Apply}" CommandParameter="{Binding Name}" Click="OnViewChosen">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            </Button>
+                                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this saved view"
+                                                    AutomationProperties.Name="Delete saved view"
+                                                    Command="{Binding Delete}" CommandParameter="{Binding Name}">
+                                                <LucideIcon Kind="Trash" Size="{DynamicResource IconSizeSm}" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Rectangle Classes="HDivider" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBox x:Name="NewNameBox" Grid.Column="0" Text="{Binding NewName}" PlaceholderText="View name"
+                                         AutomationProperties.Name="View name" KeyDown="OnNameKeyDown" />
+                                <Button Grid.Column="1" Classes="Outline" Command="{Binding SaveViewCommand}"
+                                        ToolTip.Tip="Save the filters on this page under this name (a view of the same name is replaced)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Save" />
+                                        <TextBlock Text="Save view" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Flyout>
+            </Button.Flyout>
+        </Button>
+    </Panel>
+</UserControl>

@@ -1,0 +1,31 @@
+<shadUi:Window xmlns="https://github.com/avaloniaui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+               xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+               xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+               xmlns:views="clr-namespace:Olympus_2.Views"
+               xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+               mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+               x:Class="Olympus_2.Views.PageWindow"
+               x:DataType="vm:PageWindowViewModel"
+               Title="{Binding WindowTitle}"
+               Icon="/Assets/Icons/Olympus Icon.ico"
+               Background="{DynamicResource WindowBackdropBrush}"
+               WindowStartupLocation="CenterOwner">
+    <!-- A page popped out (Pop out, Ctrl+Shift+O): the main window's header row with the page name and the Views menu, then the
+         page itself, which hosts its own dialogs and toasts. Scaled like the main window (UiScaleService.FollowScale). -->
+    <LayoutTransformControl x:Name="ScaleHost">
+        <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="0,0,0,1"
+                    Padding="{DynamicResource HeaderPadding}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Title}" />
+                    <views:SavedViewsMenu Grid.Column="1" DataContext="{Binding ListViews}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+            <ContentControl x:Name="PageHost" Grid.Row="1" Margin="{DynamicResource PagePadding}" Content="{Binding Page}" />
+        </Grid>
+    </LayoutTransformControl>
+</shadUi:Window>
