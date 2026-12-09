@@ -1,9 +1,10 @@
 # Site Workspace
 
 The Site Workspace shows everything Olympus stores about one site, or one unit of it, in one place: its units and when
-they are due, its completed tests, open follow-ups, dose reports, shielding designs, attached reports, site documents and contacts. Apart
-from site documents (kept on its Documents tab) it only reads: to change something, its buttons open the same dialogs as the Equipment Manager, or the page that owns the
-record. The [Equipment Manager](equipment-manager.md) stays the place to add, edit and delete sites and units.
+they are due, its completed tests, open follow-ups, dose reports, shielding designs, attached reports, site documents and contacts. You
+edit them in place: a site, unit, contact, document, service call or follow-up opens in a panel on the right (see
+[Edit in place](#edit-in-place)), and tests and site surveys run inside the workspace. The
+[Equipment Manager](equipment-manager.md) keeps the register of all units and the actions across many units.
 
 ## Who can see it
 
@@ -40,17 +41,25 @@ takes you back to that page.
 The header names the record (a unit shows its site above the name; click the site to go back to it) and shows chips
 such as "2 overdue", "1 due in 30 days", "1 open follow-up" or "All tests current". Click a chip to see what it counts.
 
-- A site's main button is **Start Visit** (**Ctrl+Shift+V**). It opens the survey of the site's visit over the
-  Equipment Manager (see [Survey a site](equipment-manager.md#survey-a-site-one-screen-for-the-whole-visit)). Beside it,
-  **Add Unit…** opens the unit editor. The **...** menu has **Edit Site…**, **Contacts…** and **Open in Equipment Manager**.
-- A unit's main button is **Start Test** (**Ctrl+T**), which opens the testing dialog on a new test of the unit, over its Test Results tab in the Equipment Manager (**Cancel** leaves you on that tab). The **...**
-  menu has **Edit Unit…** and **Open in Equipment Manager**.
+- A site's main button is **Start Visit** (**Ctrl+Shift+V**). It opens the survey of the site's visit inside the
+  workspace (see [Survey a site](equipment-manager.md#survey-a-site-one-screen-for-the-whole-visit)); **Back to …** above
+  it returns to the site. Beside it, **Add Unit…** opens the unit panel. The **...** menu has **Edit Site…** and
+  **Add Contact…**.
+- A unit's main button is **Start Test** (**Ctrl+T**). The testing screen opens in place of the tabs, with
+  **Back to …** above it; when you save or cancel, you are back on the unit. The **...** menu has **Edit Unit…**.
+
+While a test or survey is open, the sites and units list is greyed out: finish or go back first.
+
+If a unit has a test that was started and not finished, its Overview shows a **Draft in progress** strip with the date,
+the physicist and how many tests are done. Click **Continue** to open it.
 
 ## Tabs
 
 The tabs sit in one row, always in the same order; in a narrow window the row scrolls sideways. A site has
 **Overview**, **Units**, **Visits**, **Tests**, **Follow-ups**, **Shielding**, **Dosimetry**, **Documents** and **Contacts**.
-A unit has **Overview**, **Tests**, **Follow-ups**, **Documents** and **Reference Model**. The number after a tab's name
+A unit has **Overview**, **Tests**, **QC**, **Follow-ups**, **Performance**, **Images**, **Service Log**, **Components**
+(units that have them), **Documents**, **Tasks**, **Protocols** (CT units) and **Reference Model**: the same tabs as the
+unit page of the Equipment Manager. The number after a tab's name
 counts its rows; the Follow-ups count is red while follow-ups are open.
 
 - **Overview** shows cards: the next due tests, recent dose reports, open follow-ups, shielding, the primary contact and
@@ -71,9 +80,25 @@ counts its rows; the Follow-ups count is red while follow-ups are open.
   the reports attached to it (attach them on the unit's Reports tab in the Equipment Manager).
 - **Reference Model** shows the unit's reference model, its core fields and the other units that use it.
 
-Select a row to open its details beside the list. The list gets narrower, so every column stays in view. The details
-end with buttons such as **Open Unit Record**, **Open in Follow-ups**, **Open in Dosimetry**, **Open in Shielding** or
-**Open Report**. Click the X to close the details.
+Select a row (or press **Enter**) to open its details beside the list. The list gets narrower, so every column stays
+in view. The details end with buttons such as **Open Unit Record**, **Open Test**, **Open Follow-up**, **Edit
+Contact…**, **Open in Dosimetry**, **Open in Shielding** or **Open Report**. Click the X (or press **Esc**) to close the
+details. **Open Test** opens the test inside the workspace, like **Start Test**.
+
+## Edit in place
+
+Editing happens in a panel on the right, over the list, so the record stays in view:
+
+- **Edit Site…**, **Edit Unit…** and **Add Unit…** from the header;
+- **Add Contact…** and **Edit Contact…** (its **...** menu has **Delete Contact…**);
+- **Add Document…** and **Edit Document…** (its **...** menu has **Delete Document…**);
+- a service call on a unit's **Service Log** tab;
+- **Open Follow-up**: the same panel as on the Follow-ups page, with **Resolve**.
+
+Press **F2** on a selected row to edit it, and **Ctrl+N** to add a row on the Units, Documents, Contacts, Service Log
+and Tasks tabs. Click the main button to save, or **Cancel** to close. If you made changes and open another record or
+another panel, Olympus asks whether to discard them. When another page sends you to a follow-up or document, its panel
+opens by itself.
 
 ## The Activity card
 
@@ -98,7 +123,7 @@ report of that unit.
    report, Correspondence or Other) and, if you know it, the **Document date**. Add **Notes** if they help.
 4. Click **Add Document**.
 
-Select a document to see its details. **Open Document** shows the file, **Edit…** changes the title, type, date and
+Select a document to see its details. **Open Document** shows the file, **Edit Document…** changes the title, type, date and
 notes (to replace the file, add the new one and delete the old one), and **Delete…** removes the document and its file
 after you confirm. Every change is written to the audit trail. Client accounts do not see site documents.
 

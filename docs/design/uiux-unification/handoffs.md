@@ -22,6 +22,26 @@ Stopped at a green commit (f8e1742b) to keep context. State per item is in items
 **For the Equipment Manager page (EQM, later):** once SWS-02 hosts the unit tabs in the hub, EQM can drop its own unit page tabs and Plan Visit (the hub's Start Visit replaces it), and its "Open in Site Workspace" should use `SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Unit(...))`.
 
 **Traps:** tests that write per-account settings need the AppSettings table made first (see `SiteWorkspaceHubTests.The_tree_folds_...`). `SiteWorkspaceNavigator.OpenHandler` is now `Action<SiteWorkspaceRequest>`. Row keys live in `SiteWorkspaceRequest` (`UnitKey`, `IssueKey`, ...): build hub rows with them so hand-offs find their row. The Follow-ups tab lists open follow-ups only, so a hand-off to a resolved one lands on the tab without a selection.
+## Hub round 2 (uix-r2-hub: SWS-01..04, 07, 08, FUP-04 hub side)
+
+**Done:** SWS-01 (ee1c86d5), SWS-02 (80284aa6), SWS-03 and the in-hub survey of SWS-04 (b4ec7a61), SWS-07/08 (6afe715a). Tests were written but not run (lead's instruction); build is 0/0 with -warnaserror.
+
+**For DOS-06 (dose sheet):**
+- A side sheet: build a `WorkspaceSheet(editor, title, lead, primaryText, primary, cancel, fields, message, menu)` (`ViewModels/SiteWorkspaceSheet.cs`) and call `OpenSheet(...)` from a partial of `SiteWorkspaceViewModel` (see `SiteWorkspaceViewModel.Sheet.cs`, e.g. `OpenDocumentEditor`). Add a DataTemplate for the editor type in `Views/SiteWorkspaceSheetBody.axaml`. The editor closes through a `public Action<bool>? SheetClose` hook (Save → true, Cancel → false); `fields` are the property names that make the sheet dirty. `WhenSheetFree` asks Discard/Keep Editing before replacing a dirty sheet. `OpenRowSheet(key)` maps a row key to its sheet: add the dose row there and F2 / hand-off `OpensSheet` work for it.
+- A full-size screen in the record area: `SiteWorkspaceViewModel.HostInRecord(editor, backText, back)` shows any view model (ViewLocator picks the view) under a Back crumb, hides the tabs and disables the tree; call `EndHosting()` when it closes. The Dosimetry details pane still has **Open in Dosimetry**; drop it when the sheet exists.
+
+**For EQM-04 (remove the old site view):** the hub now has every unit tab (`SiteWorkspaceUnitTabs` builds Testing, Images, Service Log, Components, Tasks, Protocols for one unit), runs tests in place (`UnitTestingViewModel.EditorHost`, `TestSessionEditorViewModel.ShowInPage`) and the survey (`SiteSurveyViewModel.PageClose`). Delete the old site view and its guide sections; replace EQM's inline Service Log / Components / Tasks XAML with `Views/UnitServiceLogPanel`, `UnitComponentsPanel`, `UnitTasksPanel` (copies made for the hub). F2 in the register can open the hub on the unit with `SiteWorkspaceRequest.Unit(...)`; the unit editor sheet opens with F2 there. `UnitServiceLogViewModel.EditorHost` and the editors' `SheetClose` are null in EQM, so its dialogs are unchanged.
+
+**For DCM-04 (pre-select an image series):** no factory yet. Add a `SiteWorkspaceRequest` with `Tab = Images` and a row key for the series, then in `SiteWorkspaceViewModel.ShowTab` pass it to `UnitTabs.Images` (UnitImagesViewModel needs a select-by-id).
+
+**Left:**
+- SWS-04: the survey's Choose units step and skipped units; then remove `SiteVisitView` (EQM owns that dialog).
+- SWS-07: `LazyTab<T>` for the list tabs; reports and shielding are still read per unit in `SiteWorkspaceData.ReadRecord`.
+- SWS-08: floor plan ItemsRepeater (`Controls/RoomFloorPlan`, shared with QC).
+- Shielding and dose details panes keep **Open in Shielding** / **Open in Dosimetry** until their sheets exist.
+
+**Traps:** Enter on a row opens the details pane; F2 opens the sheet. Esc closes the details pane only when no sheet or hosted screen is open. `IsOverview`/`IsList`/`IsQc`/... are all false while `IsHostingEditor`. The row-actions column width is `RowActionsWidth` (0 when no row has actions), bound from the rows through `$parent[ListBox]`.
+
 ## Equipment Manager (uix-equipment-manager)
 - Done: EQM-01/02/03/05/06/08/09/10 (unit register, filter bar, bulk changes, status words, footer order, Ctrl+N). Left: EQM-07 (testing screen virtualisation), EQM-04 blocked on the hub.
 - Hand-off: register rows call the existing `SiteWorkspaceNavigator.Open(siteId, unitId)` (no stub). The lead rewires it to the hub's "Open in Site Workspace" API (tab/row/sheet + return chip) in one place: `IEquipmentRegisterHost.OpenInSiteWorkspace` in `ViewModels/EquipmentManagerViewModel.Register.cs`.
