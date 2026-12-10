@@ -7,7 +7,7 @@
 
 <p align="center">
   <b>The desktop workbench for a diagnostic medical physics practice.</b><br>
-  Equipment, testing, QC, shielding, dosimetry, DICOM and teaching simulators in one app.
+  Equipment tracking, in-app testing and report generation, QC management, shielding design, dosimetry, DICOM viewer, and teaching simulators in one app.
 </p>
 
 <p align="center">
