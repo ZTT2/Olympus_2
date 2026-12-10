@@ -44,6 +44,18 @@ between several.
   fluoroscopy, mammography, MR, cabinet and more) and a drag-and-drop report layout
   editor.
 - **QC.** Daily and weekly checklists per room, with missed and out-of-limit tracking.
+
+  Built-in practice suites ([PracticeSuites](PracticeSuites/README.md)) cover:
+
+  | Modality / equipment | Coverage |
+  |---|---|
+  | Radiography | Fixed and portable X-ray |
+  | Fluoroscopy | Rooms, C-arms, cath labs and mini C-arms |
+  | CT · MR · Ultrasound | CT, MRI, ultrasound |
+  | Breast imaging | Mammography, stereotactic and mammography monitors |
+  | Nuclear medicine | Gamma camera and PET |
+  | Bone densitometry · Dental | DEXA; intraoral, panoramic and CBCT |
+  | Other | Cabinet X-ray |
 - **Follow-ups and Test Equipment.** Open findings through to "site told" and resolved,
   and calibration due dates for meters and phantoms.
 - **Dashboard and Boards.** Overdue units, things due in 30 days, open follow-ups,
@@ -109,8 +121,9 @@ between several.
 
 ## Getting started
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download). Then, from the
-repository root:
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on
+Windows 10+, macOS 13+ or Ubuntu 22.04+ ([CROSS_PLATFORM.md](CROSS_PLATFORM.md) has the
+architecture and native-dependency details). Then, from the repository root:
 
 ```bash
 dotnet build Olympus_2.sln
@@ -151,8 +164,9 @@ pwsh -NoProfile -File tools/Run-Tests.ps1
 
 ### Packaging
 
-`Packaging/publish.sh` (macOS, Linux) and `Packaging/publish.ps1` (Windows) produce
-self-contained builds.
+`Packaging/publish.sh` (macOS, Linux) and `Packaging/publish.ps1` (Windows, e.g.
+`.\Packaging\publish.ps1 win-x64`) produce self-contained builds. Read
+[CROSS_PLATFORM.md](CROSS_PLATFORM.md) before making a distributable.
 
 ## Repository layout
 
@@ -175,8 +189,16 @@ Olympus_2/
 
 Deeper docs: [CODEBASE.md](CODEBASE.md) (classes, data, pages),
 [architecture.md](architecture.md) (layers, access, decisions),
-[glossary.md](glossary.md) (one name per concept) and
+[glossary.md](glossary.md) (one name per concept),
+[Olympus.SyncService/README.md](Olympus.SyncService/README.md) (sync setup) and
 [AGENTS.md](AGENTS.md) (rules for AI agents working in this repo).
+
+## Clinical note
+
+Olympus supports medical physics work; it does not replace professional judgement,
+regulations, manufacturer instructions or independent verification. Review
+calculations, measurements, protocols and reports before relying on them clinically
+or for compliance.
 
 ## Data, licences and distribution
 
