@@ -70,6 +70,11 @@
     <Style Selector=":is(TextBox):not(#PART_TextBox):not(#PART_MonthTextBox):not(#PART_DayTextBox):not(#PART_YearTextBox)">
         <Setter Property="Background" Value="{DynamicResource InputWellBrush}" />
     </Style>
+    <!-- Their edge is one pixel of the screen at any UI scale (UiScaleService.ApplyScale sets InputBorderThickness): a 1 px
+         edge scaled down to 0.66 or 0.83 drew faint and partly missing. -->
+    <Style Selector=":is(TextBox):not(#PART_TextBox):not(#PART_MonthTextBox):not(#PART_DayTextBox):not(#PART_YearTextBox)">
+        <Setter Property="BorderThickness" Value="{DynamicResource InputBorderThickness}" />
+    </Style>
     <Style Selector=":is(TextBox):not(#PART_TextBox):not(#PART_MonthTextBox):not(#PART_DayTextBox):not(#PART_YearTextBox) /template/ Border#Border">
         <Setter Property="BoxShadow" Value="{DynamicResource InputShadow}" />
     </Style>

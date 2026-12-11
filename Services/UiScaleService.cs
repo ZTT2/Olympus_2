@@ -209,8 +209,28 @@ public static class UiScaleService
     }
 
     /// <summary>Scales everything inside <paramref name="host"/> (laid out against the reference canvas) by <paramref name="scale"/>.</summary>
-    public static void ApplyScale(LayoutTransformControl host, double scale) =>
+    public static void ApplyScale(LayoutTransformControl host, double scale)
+    {
         host.LayoutTransform = new ScaleTransform(scale, scale);
+        ApplyInputEdge(scale);
+    }
+
+    /// <summary>Resource key of the edge thickness of a text box (Styles/Controls.axaml), set by <see cref="ApplyScale"/>.</summary>
+    public const string InputBorderThicknessKey = "InputBorderThickness";
+
+    /// <summary>
+    /// The width of an input's edge on the reference canvas at <paramref name="scale"/>: one pixel of the screen, so the edge stays a
+    /// whole line when the UI is scaled down (a 1 px edge at 0.66 drew as a faint, partly missing line on the sign-in screen); never
+    /// thinner than 1 and never thicker than 2.
+    /// </summary>
+    public static double InputEdgeWidth(double scale) => scale > 0 ? Math.Clamp(1 / scale, 1, 2) : 1;
+
+    /// <summary>Sets the app's <see cref="InputBorderThicknessKey"/> resource for <paramref name="scale"/>.</summary>
+    internal static void ApplyInputEdge(double scale)
+    {
+        if (Application.Current is not { } app) return;
+        app.Resources[InputBorderThicknessKey] = new Thickness(InputEdgeWidth(scale));
+    }
 
     /// <summary>
     /// For a secondary window (the DICOM viewer window, the side panel window): applies the main window's current scale
