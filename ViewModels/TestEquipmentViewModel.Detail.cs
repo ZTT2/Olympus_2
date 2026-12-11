@@ -122,6 +122,9 @@ public partial class TestEquipmentViewModel : IKeptPage
     /// <summary>Check Out / Return shows on the bar as a secondary when the primary is Record Calibration.</summary>
     public bool ShowsCheckoutSecondary => NextStep == NextStepKind.RecordCalibration;
 
+    /// <summary>Record Calibration shows on the bar as a secondary when it is not the primary (it was only in the ⋯ menu before).</summary>
+    public bool ShowsRecordCalibrationSecondary => NextStep is NextStepKind.Return or NextStepKind.CheckOut;
+
     private enum NextStepKind { None, RecordCalibration, Return, CheckOut }
 
     private NextStepKind NextStep
@@ -141,6 +144,7 @@ public partial class TestEquipmentViewModel : IKeptPage
         OnPropertyChanged(nameof(NextStepIcon));
         OnPropertyChanged(nameof(HasNextStep));
         OnPropertyChanged(nameof(ShowsCheckoutSecondary));
+        OnPropertyChanged(nameof(ShowsRecordCalibrationSecondary));
     }
 
     /// <summary>Runs the action bar's primary.</summary>

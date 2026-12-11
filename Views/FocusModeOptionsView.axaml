@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.FocusModeOptionsView"
+             x:DataType="vm:FocusModeOptionsViewModel">
+    <!-- Focus mode options (glossary: Focus mode): the layout, then the features of the step layouts. Kept per account. -->
+    <StackPanel Classes="StackSm" MaxWidth="{DynamicResource SideSheetWidth}">
+        <Border Classes="GroupHeading"><TextBlock Classes="GroupLabel" Text="Layout" /></Border>
+        <RadioButton GroupName="FocusModeLayout" Name="WholePageOption" Content="Whole page" IsChecked="{Binding IsWholePage}"
+                     ToolTip.Tip="The whole dialog, full screen" />
+        <RadioButton GroupName="FocusModeLayout" Name="TablePagesOption" Content="Table pages" IsChecked="{Binding IsTablePages}"
+                     ToolTip.Tip="One step per page table, page's cells or test card" />
+        <RadioButton GroupName="FocusModeLayout" Name="RowByRowOption" Content="Row by row" IsChecked="{Binding IsRowByRow}"
+                     ToolTip.Tip="One step per row of a table (one exposure: read every value)" />
+        <RadioButton GroupName="FocusModeLayout" Name="OneReadingOption" Content="One reading at a time" IsChecked="{Binding IsOneReading}"
+                     ToolTip.Tip="One large box per reading, in Enter order" />
+        <Border Classes="GroupHeading"><TextBlock Classes="GroupLabel" Text="Features" /></Border>
+        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsWholePage}" Text="Choose a step layout to use these." />
+        <CheckBox Content="Progress map" IsChecked="{Binding ProgressMap}" IsEnabled="{Binding CanChooseFeatures}"
+                  ToolTip.Tip="The pages and tables at the left, each with its state; click one to go to it" />
+        <CheckBox Content="Moves on by itself" IsChecked="{Binding AutoAdvance}" IsEnabled="{Binding CanChooseFeatures}"
+                  ToolTip.Tip="Enter goes to the next empty box, and to the next step when the step is full" />
+        <CheckBox Content="Review at the end" IsChecked="{Binding ReviewPage}" IsEnabled="{Binding CanChooseFeatures}"
+                  ToolTip.Tip="A last step lists every table with its count, result and problems" />
+        <CheckBox Content="Skip and come back" IsChecked="{Binding SkipQueue}" IsEnabled="{Binding CanChooseFeatures}"
+                  ToolTip.Tip="Skip reading (Alt+S) puts a reading on a list that gets its own step at the end" />
+        <CheckBox Content="Keyboard rhythm" IsChecked="{Binding KeyboardRhythm}" IsEnabled="{Binding CanChooseFeatures}"
+                  ToolTip.Tip="A Now / Next line; = repeats the reading above, Backspace in an empty box goes back" />
+        <CheckBox Content="Live result" IsChecked="{Binding LiveResult}" IsEnabled="{Binding CanChooseFeatures}"
+                  ToolTip.Tip="The results of the tests that read the table, at the right" />
+        <CheckBox Content="Walkthrough" IsChecked="{Binding Walkthrough}" IsEnabled="{Binding CanChooseFeatures}"
+                  ToolTip.Tip="The walkthrough of the test that reads the table, at the left" />
+        <CheckBox Content="Tolerance gauge" IsChecked="{Binding ToleranceGauge}" IsEnabled="{Binding CanChooseFeatures}"
+                  ToolTip.Tip="A gauge for readings with a limit: the band, your reading and the previous test" />
+        <CheckBox Name="VoiceFirstOption" Content="Voice first" IsChecked="{Binding VoiceFirst}" IsEnabled="{Binding CanUseVoice}"
+                  ToolTip.Tip="{Binding VoiceTip}" ToolTip.ShowOnDisabled="True" />
+        <CheckBox Name="PhoneDrivesOption" Content="Phone drives" IsChecked="{Binding PhoneDrives}" IsEnabled="{Binding CanUsePhone}"
+                  ToolTip.Tip="{Binding PhoneTip}" ToolTip.ShowOnDisabled="True" />
+    </StackPanel>
+</UserControl>

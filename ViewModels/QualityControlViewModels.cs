@@ -174,6 +174,7 @@ public partial class QualityControlViewModel : PageViewModel
     private QualityControlViewModel(int? hostedSiteId, int? unitId)
     {
         _hostedSiteId = hostedSiteId;
+        _hostedUnitId = hostedSiteId is null ? null : unitId;
         _openUnitAfterLoad = unitId;
         History.CollectionChanged += (_, _) =>
         {
@@ -281,8 +282,9 @@ public partial class QualityControlViewModel : PageViewModel
             return;
         }
 
-        _ = Loading.Run("the units", () => ReadUnits(siteId, DateTime.Today), loaded =>
+        _ = Loading.Run("the units", () => ReadUnits(siteId, DateTime.Today), read =>
         {
+            var loaded = ScopedToHostedUnit(read);   // read here: the hub may have moved to another unit since
             var keep = SelectedUnit?.Unit.id;   // read here, not captured: Retry runs this again later
             _keepCheckId = SelectedCheck?.Check.Id;
             _applyingSiteRead = true;

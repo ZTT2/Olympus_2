@@ -59,11 +59,14 @@
                                                 <Button Classes="Ghost" Command="{Binding EditCommand}" ToolTip.Tip="Edit your unit, or edit a copy of a built-in (Enter, F2)">
                                                     <TextBlock Text="{Binding EditLabel}" />
                                                 </Button>
+                                                <!-- New Study on the row itself (it was only in the ⋯ menu) -->
+                                                <Button Classes="Ghost" Command="{Binding NewStudyCommand}" ToolTip.Tip="Start a new study on this unit">
+                                                    <TextBlock Text="New Study" />
+                                                </Button>
                                                 <Button Classes="Ghost IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
                                                     <LucideIcon Kind="Ellipsis" />
                                                     <Button.Flyout>
                                                         <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                                <MenuItem Header="New Study" Command="{Binding NewStudyCommand}" />
                                                                 <MenuItem Header="Delete" Command="{Binding DeleteCommand}" Classes="Destructive" />
                                                         </MenuFlyout>
                                                     </Button.Flyout>

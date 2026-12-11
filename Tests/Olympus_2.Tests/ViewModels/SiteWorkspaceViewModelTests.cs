@@ -70,7 +70,8 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal("Start Visit", page.PrimaryAction?.Label);
             Assert.Equal("Add Unit…", page.SecondaryAction?.Label);
             Assert.Contains(page.HeaderBadges, b => b.Text == "2 overdue");
-            Assert.Equal(new[] { "Edit Site…", "Add Contact…", "Annual Summary…", "Regulatory Pack…", "Site Summary…", "QR Labels…", "Export Test Results…", "Delete Site…" },
+            Assert.Equal("Edit Site…", Assert.Single(page.HeaderActions).Label);   // a button of its own, not in the ⋯ menu
+            Assert.Equal(new[] { "Add Contact…", "Annual Summary…", "Regulatory Pack…", "Site Summary…", "QR Labels…", "Export Test Results…", "Delete Site…" },
                 page.MoreActions.Select(x => x.Label));
 
             // Units sit under unit-type group lines (not records) with each group's unit count, in name order.
@@ -78,6 +79,16 @@ public class SiteWorkspaceViewModelTests
             Assert.Equal(new[] { Modalities.CT, Modalities.XRayRoom }.OrderBy(m => m, StringComparer.CurrentCultureIgnoreCase), groups.Select(g => g.Title));
             Assert.All(groups, g => { Assert.Equal(1, g.Count); Assert.False(g.IsSite); });
             Assert.Contains(groups.Single(g => g.Title == Modalities.XRayRoom).Badges, b => b.Text == "1 overdue");
+
+            // The tree starts folded: no unit line until its group is opened; opening a unit opens its group.
+            Assert.All(groups, g => Assert.False(g.IsExpanded));
+            Assert.DoesNotContain(page.Nodes, n => n.IsUnit);
+            groups.Single(g => g.Title == Modalities.CT).ToggleCommand!.Execute(null);
+            Assert.Equal("GE Revolution", Assert.Single(page.Nodes, n => n.IsUnit).Title);
+            page.Show(site, failing.id);
+            Assert.Contains(page.Nodes, n => n.IsUnit && n.UnitId == failing.id);
+            Assert.Equal((site, failing.id), page.SelectedNode?.Key);
+            page.Show(site);
 
             // The filter keeps the matching unit under its site and group; a filter with no match shows the "no match" state.
             page.FilterText = "SN-FAIL";

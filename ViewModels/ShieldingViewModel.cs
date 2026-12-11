@@ -169,6 +169,7 @@ public partial class ShieldingViewModel : PageViewModel
         Dialog.Register<ShieldingVerificationEditorView, ShieldingVerificationEditorViewModel>();
         Dialog.Register<ShieldingVerificationStartView, ShieldingVerificationStartViewModel>();
         Dialog.Register<ShieldingLeadEquivalentReviewView, ShieldingLeadEquivalentReviewViewModel>();
+        Dialog.Register<ShieldingNewDesignView, ShieldingNewDesignViewModel>();
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Toast = new ToastManager();
         BuildSources();
@@ -553,11 +554,24 @@ public partial class ShieldingViewModel : PageViewModel
 
     // ------------------------------------------------------------- commands
 
+    /// <summary>New Design in the site view: the selected unit's room; with no unit selected, the New Design dialog (site filled in).</summary>
     [RelayCommand]
     private void NewDesign()
     {
-        if (SelectedSite is not { } site || SelectedUnit is not { } unit) return;
-        OpenEditor(ShieldingEditorMode.Create, site, unit, null, "Shielding design created");
+        if (SelectedSite is { } site && SelectedUnit is { } unit)
+            OpenEditor(ShieldingEditorMode.Create, site, unit, null, "Shielding design created");
+        else
+            ChooseRoomForNewDesign(SelectedSite);
+    }
+
+    /// <summary>The New Design dialog shown last (for tests); null until one is shown.</summary>
+    internal ShieldingNewDesignViewModel? NewDesignChooser { get; private set; }
+
+    /// <summary>The New Design dialog: asks for the site and the room (filled in when given), then opens the design editor.</summary>
+    internal void ChooseRoomForNewDesign(Sites? site, Units? unit = null)
+    {
+        NewDesignChooser = new ShieldingNewDesignViewModel(Dialog, SiteList, UnitList, site, unit, NewDesignFor);
+        Dialog.CreateDialog(NewDesignChooser).Dismissible().Show();
     }
 
     [RelayCommand]

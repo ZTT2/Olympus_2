@@ -147,7 +147,7 @@ public class ShieldingLensTests
 
         var page = await OpenPage();
         var lens = page.Lens;
-        lens.NewDesignCommand.Execute(null);   // nothing selected: Rooms, which needs a site
+        lens.Filters.ViewMode = ShieldingLensViewModel.RoomsMode;   // Rooms needs a site
         Assert.True(lens.IsRoomsView);
         Assert.True(lens.ShowRoomsHint);
 
@@ -163,6 +163,55 @@ public class ShieldingLensTests
         lens.OpenRoomCommand.Execute(empty);
         Assert.True(page.IsDesignEditorOpen);
         Assert.Equal(ct.id, page.DesignEditor!.UnitId);
+    }
+
+    [AvaloniaFact]
+    public async Task New_Design_with_no_site_chosen_asks_for_the_site_and_room_then_opens_the_editor()
+    {
+        using var db = TestDatabase.Create();
+        var (site, xray) = db.AddSiteAndUnit("Alpha Clinic", "SN-A");
+        var ct = AddUnit(site, "SN-CT", Modalities.CT, "CT 2");
+        AddUnit(site, "SN-US", Modalities.Ultrasound, "US 1");   // not shielded: not offered
+        db.AddSiteAndUnit("Beta Clinic", "SN-B");
+
+        var page = await OpenPage();
+        page.Lens.NewDesignCommand.Execute(null);   // no design selected, no Site chip: the dialog, not silence
+
+        var chooser = page.NewDesignChooser;
+        Assert.NotNull(chooser);
+        Assert.Null(chooser.SelectedSite);
+        Assert.Equal(2, chooser.SiteChoices.Count);
+        Assert.False(page.IsDesignEditorOpen);
+
+        chooser.ConfirmCommand.Execute(null);   // nothing chosen: said, not ignored
+        Assert.Equal("Choose a site.", chooser.SiteError);
+
+        chooser.SelectedSite = chooser.SiteChoices.Single(s => s.SiteID == site.SiteID);
+        Assert.Equal(2, chooser.Rooms.Count);   // the X-ray and CT rooms
+        Assert.DoesNotContain(chooser.Rooms, r => r.Unit.Modality == Modalities.Ultrasound);
+        chooser.SelectedRoom = chooser.Rooms.Single(r => r.Unit.id == ct.id);
+        chooser.ConfirmCommand.Execute(null);
+
+        Assert.True(page.IsDesignEditorOpen);
+        Assert.Equal(ct.id, page.DesignEditor!.UnitId);
+        Assert.NotEqual(xray.id, page.DesignEditor.UnitId);
+    }
+
+    [AvaloniaFact]
+    public async Task New_Design_fills_in_the_Site_chip_site()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit("Alpha Clinic", "SN-A");
+        db.AddSiteAndUnit("Beta Clinic", "SN-B");
+
+        var page = await OpenPage();
+        page.Lens.Filters.Chip(ShieldingLensViewModel.SiteKey)!.Choose("Alpha Clinic");
+        await page.Lens.ApplyFilters();
+        page.Lens.NewDesignCommand.Execute(null);
+
+        var chooser = page.NewDesignChooser!;
+        Assert.Equal(site.SiteID, chooser.SelectedSite?.SiteID);
+        Assert.NotNull(chooser.SelectedRoom);   // the site's only shielded room is chosen for you
     }
 
     [AvaloniaFact]

@@ -2,6 +2,7 @@
   "name": "Nord Dark",
   "description": "Nord palette on Polar Night backgrounds with Frost accents.",
   "baseVariant": "Dark",
+  "hues": { "saturation": 0.55, "hueShift": 4 },
   "colors": {
     "WindowBackgroundColor": "#FF2E3440",
     "SidebarBackgroundColor": "#FF323845",

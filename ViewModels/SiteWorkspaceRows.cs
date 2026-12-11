@@ -148,8 +148,23 @@ public sealed record WorkspaceRow(string Key, string Title, string Subtitle, IRe
     public bool IsGroupHeader { get; init; }
     public bool IsRecord => !IsGroupHeader;
 
-    public static WorkspaceRow GroupHeader(string title, string countText) =>
-        new("g:" + title, title, countText, Array.Empty<WorkspaceCell>()) { IsGroupHeader = true };
+    /// <summary>A group heading that folds (the Units tab): its units show while it is open.</summary>
+    public bool IsExpanded { get; init; } = true;
+
+    /// <summary>Folds or opens the group (null: a heading that does not fold).</summary>
+    public IRelayCommand? ToggleCommand { get; init; }
+
+    public bool CanToggle => ToggleCommand is not null;
+    public string ToggleTip => (IsExpanded ? "Collapse " : "Expand ") + Title;
+
+    /// <summary>The line takes clicks: a record, or a heading that folds (its button; the line itself is never selected).</summary>
+    public bool TakesPointer => IsRecord || CanToggle;
+
+    public static WorkspaceRow GroupHeader(string title, string countText, bool isExpanded = true, Action? toggle = null) =>
+        new("g:" + title, title, countText, Array.Empty<WorkspaceCell>())
+        {
+            IsGroupHeader = true, IsExpanded = isExpanded, ToggleCommand = toggle is null ? null : new RelayCommand(toggle)
+        };
 }
 
 /// <summary>A label and value in a details pane or a card ("Serial number", "11042"); an empty value reads "Not set".</summary>

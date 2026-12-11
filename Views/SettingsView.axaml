@@ -6,6 +6,7 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:services="clr-namespace:Olympus_2.Services"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
              x:DataType="vm:SettingsViewModel"
              x:Class="Olympus_2.Views.SettingsView">
@@ -57,11 +58,11 @@
                         <ItemsControl ItemsSource="{Binding AccountSections}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SettingsSection">
-                                    <Button Classes="Ghost Segment" Classes.Active="{Binding IsSelected}"
+                                    <Button Classes="Ghost Segment StretchRow" Classes.Active="{Binding IsSelected}"
                                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                             Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ShowSectionCommand}"
                                             CommandParameter="{Binding Key}" AutomationProperties.Name="{Binding Title}">
-                                        <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
                                     </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -70,11 +71,11 @@
                         <ItemsControl ItemsSource="{Binding ComputerSections}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SettingsSection">
-                                    <Button Classes="Ghost Segment" Classes.Active="{Binding IsSelected}"
+                                    <Button Classes="Ghost Segment StretchRow" Classes.Active="{Binding IsSelected}"
                                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                             Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ShowSectionCommand}"
                                             CommandParameter="{Binding Key}" AutomationProperties.Name="{Binding Title}">
-                                        <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
                                     </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -180,7 +181,7 @@
                                             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
                                                 <controls:StatusPill Grid.Column="0" Tone="Neutral" Text="{Binding KindText}" VerticalAlignment="Center" />
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
                                                     <TextBlock Classes="Caption" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                                 <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up"
@@ -293,6 +294,60 @@
                                         <!-- The folder on its own line, so a long path never breaks the sentence -->
                                         <TextBlock Classes="Caption" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                                    Text="{Binding ThemeFolderPath}" ToolTip.Tip="{Binding ThemeFolderPath}" />
+                                    </StackPanel>
+
+                                    <!-- Colour coding (item 9): how much colour marks places, status and modalities; per account -->
+                                    <StackPanel x:Name="ColourCodingChoice" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="FieldLabel" Text="Colour coding" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button Classes="Secondary Segment" Classes.Active="{Binding IsColourCodingOff}" Content="Off"
+                                                    ToolTip.Tip="No colour coding: teal is the only accent" Command="{Binding SetColourCodingCommand}" CommandParameter="Off" />
+                                            <Button Classes="Secondary Segment" Classes.Active="{Binding IsColourCodingQuiet}" Content="Quiet"
+                                                    ToolTip.Tip="Page colours on icons and a thin line over the page header; soft status pills"
+                                                    Command="{Binding SetColourCodingCommand}" CommandParameter="Quiet" />
+                                            <Button Classes="Secondary Segment" Classes.Active="{Binding IsColourCodingBalanced}" Content="Balanced"
+                                                    ToolTip.Tip="Icon chips, illustrated page headers, filled status tiles and solid status pills"
+                                                    Command="{Binding SetColourCodingCommand}" CommandParameter="Balanced" />
+                                            <Button Classes="Secondary Segment" Classes.Active="{Binding IsColourCodingBold}" Content="Bold"
+                                                    ToolTip.Tip="Balanced, and the current page and panel headers in the page colour, filled modality tags"
+                                                    Command="{Binding SetColourCodingCommand}" CommandParameter="Bold" />
+                                        </StackPanel>
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ColourCodingHint}" />
+                                        <!-- The key: section hues, status pills and modality tags as they look now -->
+                                        <ItemsControl ItemsSource="{Binding ColourCodingSections}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="services:SectionHue">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                        <Border Classes="SectionSwatch" controls:ColourCoding.Section="{Binding Key}" />
+                                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Name}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                                            <controls:StatusPill Tone="Ok" Text="Ok" />
+                                            <controls:StatusPill Tone="Warn" Text="Warn" />
+                                            <controls:StatusPill Tone="Bad" Text="Bad" />
+                                            <controls:StatusPill Tone="Info" Text="Info" />
+                                            <controls:StatusPill Tone="Neutral" Text="Neutral" />
+                                        </WrapPanel>
+                                        <ItemsControl ItemsSource="{Binding ColourCodingModalities}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="services:ModalityHue">
+                                                    <controls:ModalityTag Modality="{Binding Code}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </StackPanel>
 
                                     <!-- Style: one card per style, with a small picture of it in the colours in use -->

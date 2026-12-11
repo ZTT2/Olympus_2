@@ -136,10 +136,10 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
     private void Refresh()
     {
         // Staged (DSH-22): the overview (tiles, headline, site rows) first; it starts the charts when it lands. Then the
-        // calibrations tile, the week strip, drafts and reviews.
+        // calibrations tile, the calendar, drafts and reviews.
         LoadOverview();
         LoadDueCalibrations();
-        LoadAgenda();
+        LoadCalendar();
         LoadMyOpenDrafts();
         LoadReviewsForMe();
     }

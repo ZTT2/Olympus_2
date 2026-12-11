@@ -2,6 +2,7 @@
   "name": "Synthwave Dark",
   "description": "Vice City night: near-black indigo with neon pink, electric cyan, violet and sunset orange.",
   "baseVariant": "Dark",
+  "hues": { "saturation": 1.3, "hueShift": 6 },
   "colors": {
     "WindowBackgroundColor": "#FF0B0618",
     "SidebarBackgroundColor": "#FF110A26",

@@ -2,6 +2,7 @@
   "name": "Neutral Dark",
   "description": "Olympus's original neutral dark grayscale.",
   "baseVariant": "Dark",
+  "hues": { "saturation": 0.45 },
   "colors": {
     "WindowBackgroundColor": "#FF0C0C0D",
     "SidebarBackgroundColor": "#FF111112",

@@ -2,6 +2,7 @@
   "name": "Reading Room Dark",
   "description": "Reading room: Olympus dark at low brightness, for dim rooms. Dark only; in Light mode the Olympus light colours are used.",
   "baseVariant": "Dark",
+  "hues": { "saturation": 0.5, "tintLightness": 14 },
   "colors": {
     "WindowBackgroundColor": "#FF070A0B",
     "SidebarBackgroundColor": "#FF090D0E",

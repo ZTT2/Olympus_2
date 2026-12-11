@@ -47,7 +47,7 @@
                         controls:ListShortcuts.FilterBox="{Binding #Filters}">
                     <Grid RowDefinitions="Auto,*">
                         <!-- Column heads; the rows below use the same proportions -->
-                        <Grid Grid.Row="0" Classes="QcLensRow" ColumnDefinitions="3*,2*,*,*,*,*,*,1.5*,1.5*">
+                        <Grid Grid.Row="0" Classes="QcLensRow" ColumnDefinitions="2.6*,2.2*,1.8*,60,75,100,90,125,130">
                             <TextBlock Grid.Column="0" Classes="SectionLabel" Text="Unit" />
                             <TextBlock Grid.Column="1" Classes="SectionLabel" Text="Site" />
                             <TextBlock Grid.Column="2" Classes="SectionLabel" Text="Modality" />
@@ -59,7 +59,7 @@
                             <TextBlock Grid.Column="8" Classes="SectionLabel" Text="Status" />
                         </Grid>
                         <controls:Skeleton Grid.Row="1" IsActive="{Binding ShowsSkeleton}" Rows="8">
-                            <ListBox x:Name="UnitsList" Classes="QcLensList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                            <ListBox x:Name="UnitsList" Classes="QcLensList Zebra" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                                      Background="Transparent" AutomationProperties.Name="Units"
                                      controls:ListContextMenu.SelectsRow="True"
                                      DoubleTapped="OnUnitsDoubleTapped">
@@ -76,14 +76,14 @@
                                 </ListBox.ContextMenu>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:QcLensRow">
-                                        <Grid Classes="QcLensRow" ColumnDefinitions="3*,2*,*,*,*,*,*,1.5*,1.5*"
+                                        <Grid Classes="QcLensRow" ColumnDefinitions="2.6*,2.2*,1.8*,60,75,100,90,125,130"
                                               AutomationProperties.Name="{Binding AccessibleText}">
                                             <StackPanel Grid.Column="0">
-                                                <TextBlock Classes="ItemTitle" Text="{Binding UnitText}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="ItemTitle" Text="{Binding UnitText}" TextWrapping="Wrap" />
                                                 <TextBlock Classes="Caption" Text="{Binding Room}" IsVisible="{Binding Room, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding SiteName}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Modality}" />
+                                            <TextBlock Grid.Column="1" Classes="Body" Text="{Binding SiteName}" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="2" Classes="Body" Text="{Binding Modality}" TextWrapping="Wrap" />
                                             <TextBlock Grid.Column="3" Classes="Body" Text="{Binding DueText}" />
                                             <TextBlock Grid.Column="4" Classes="Body" Classes.Warn="{Binding HasMissed}" Text="{Binding MissedText}" />
                                             <TextBlock Grid.Column="5" Classes="Body" Classes.Bad="{Binding HasOutOfLimit}" Text="{Binding OutOfLimitText}" />
@@ -137,7 +137,7 @@
                             <TextBlock Grid.Column="7" Classes="SectionLabel" Text="Entered by" />
                             <TextBlock Grid.Column="8" Classes="SectionLabel" Text="When" />
                         </Grid>
-                        <ListBox x:Name="ReviewList" Grid.Row="2" Classes="QcLensList" ItemsSource="{Binding ReviewRows}" Background="Transparent"
+                        <ListBox x:Name="ReviewList" Grid.Row="2" Classes="QcLensList Zebra" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding ReviewRows}" Background="Transparent"
                                  AutomationProperties.Name="Records awaiting review">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:QcReviewRow">
@@ -145,9 +145,9 @@
 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="QcReviewTick" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="1.5*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" SharedSizeGroup="QcReviewOpen" /></Grid.ColumnDefinitions>
                                         <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}" AutomationProperties.Name="Select"
                                                   IsVisible="{Binding $parent[UserControl].((vm:QcLensViewModel)DataContext).CanReview}" />
-                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding UnitText}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="2" Classes="Body" Text="{Binding SiteName}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding CheckName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding UnitText}" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="2" Classes="Body" Text="{Binding SiteName}" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding CheckName}" TextWrapping="Wrap" />
                                         <TextBlock Grid.Column="4" Classes="Body" Text="{Binding ValueText}" />
                                         <TextBlock Grid.Column="5" Classes="Caption" Text="{Binding LimitText}" TextTrimming="CharacterEllipsis" />
                                         <controls:StatusPill Grid.Column="6" HorizontalAlignment="Left" Tone="{Binding ResultTone}" Text="{Binding ResultWord}" />

@@ -129,4 +129,10 @@ public partial class ShieldingViewModel : IKeptPage
     }
 
     internal void Notify(string title, string message) => NotifyUser(title, message, success: false);
+
+    /// <summary>The New Design dialog from the lens: the site the Site chip names (null for none) is filled in.</summary>
+    internal void ChooseRoomForNewDesign(string? siteName) =>
+        ChooseRoomForNewDesign(siteName is null
+            ? null
+            : SiteList.FirstOrDefault(s => string.Equals(s.Name?.Trim(), siteName, System.StringComparison.CurrentCultureIgnoreCase)));
 }

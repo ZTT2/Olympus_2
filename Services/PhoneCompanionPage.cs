@@ -37,6 +37,13 @@ internal static class PhoneCompanionPage
   .field { margin-top:8px; }
   .field span { display:block; font-size:14px; color:var(--dim); margin-bottom:4px; }
   .boxes { display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:8px; }
+  .boxes .field { margin-top:0; }
+  .field.wide { grid-column:1 / -1; }
+  h2.section { margin:20px 0 0; }
+  h3 { font-size:15px; font-weight:600; margin:12px 0 4px; }
+  .tablerow { border-top:1px solid var(--line); padding:8px 0; }
+  .rowlabel { font-size:14px; font-weight:600; margin-bottom:4px; }
+  .calc { min-height:44px; padding:8px 12px; color:var(--dim); }
   label.photo input { display:none; }
   #message { min-height:1.4em; color:var(--text); }
   [hidden] { display:none !important; }
@@ -63,6 +70,9 @@ internal static class PhoneCompanionPage
     </div>
     <p>Keep patient details out of photos: they are saved as taken.</p>
     <p id="message" role="status"></p>
+    <h2 id="pagesHead" class="section" hidden>Data Entry</h2>
+    <div id="pages"></div>
+    <h2 id="testsHead" class="section" hidden>Tests</h2>
     <div id="tests"></div>
   </section>
 </main>
@@ -154,13 +164,87 @@ function replaceTest(t) {
   if (old && !old.contains(document.activeElement)) old.replaceWith(testCard(t));
 }
 
+async function fillCell(key, value, box) {
+  const r = await call("POST", "/api/cell", { key, value });
+  if (!handle(r)) return;
+  say(r.data.message || r.data.error);
+  if (r.data.page) replacePage(r.data.page);
+  if (r.status !== 200 && box) box.classList.add("invalid");
+}
+
+function cellBox(cell, label) {
+  let box;
+  if (!cell.editable || cell.kind === "calculated") {
+    box = document.createElement("div"); box.className = "calc"; box.textContent = cell.value || "—";
+    return box;
+  }
+  if (cell.choices.length) {
+    box = document.createElement("select");
+    for (const c of ["", ...cell.choices]) { const o = document.createElement("option"); o.value = c; o.textContent = c || "—"; box.append(o); }
+    box.value = cell.value || "";
+    box.addEventListener("change", () => fillCell(cell.key, box.value, box));
+  } else {
+    box = document.createElement("input");
+    box.autocomplete = "off"; box.value = cell.value || "";
+    if (cell.kind === "reading") box.inputMode = "decimal";
+    box.dataset.sent = box.value;
+    const send = () => { if (box.value !== box.dataset.sent) { box.dataset.sent = box.value; fillCell(cell.key, box.value, box); } };
+    box.addEventListener("change", send);
+    box.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); send(); } });
+    if (cell.error) box.classList.add("invalid");
+  }
+  box.setAttribute("aria-label", label);
+  return box;
+}
+
+function cellField(cell, label) {
+  const f = document.createElement("div"); f.className = "field" + (cell.kind === "text" ? " wide" : "");
+  const l = document.createElement("span"); l.textContent = label + (cell.unit && label.indexOf("(") < 0 ? " (" + cell.unit + ")" : "");
+  f.append(l, cellBox(cell, label));
+  return f;
+}
+
+function pageCard(p) {
+  const card = document.createElement("div"); card.className = "test page"; card.dataset.page = p.id;
+  const head = document.createElement("div"); head.className = "head";
+  const h = document.createElement("h2"); h.textContent = p.name;
+  const s = document.createElement("span"); s.className = "status"; s.textContent = p.locked ? "Locked" : "Data Entry";
+  head.append(h, s); card.append(head);
+  for (const t of p.tables) {
+    const h3 = document.createElement("h3"); h3.textContent = t.label; card.append(h3);
+    for (const row of t.rows) {
+      const block = document.createElement("div"); block.className = "tablerow";
+      if (row.label) { const rl = document.createElement("div"); rl.className = "rowlabel"; rl.textContent = (t.rowLabel ? t.rowLabel + " " : "") + row.label; block.append(rl); }
+      const boxes = document.createElement("div"); boxes.className = "boxes";
+      row.cells.forEach((c, i) => boxes.append(cellField(c, t.columns[i] || c.label)));
+      block.append(boxes); card.append(block);
+    }
+  }
+  if (p.cells.length) {
+    const boxes = document.createElement("div"); boxes.className = "boxes";
+    for (const c of p.cells) boxes.append(cellField(c, c.label));
+    card.append(boxes);
+  }
+  return card;
+}
+
+function replacePage(p) {
+  const old = document.querySelector('.page[data-page="' + CSS.escape(p.id) + '"]');
+  if (old && !old.contains(document.activeElement)) old.replaceWith(pageCard(p));
+}
+
 function render(s) {
   $("title").textContent = s.title; $("unit").textContent = s.unit;
-  const key = JSON.stringify(s.tests);
-  if (key === shown || document.querySelector("#tests :focus")) return;
+  const pages = s.pages || [];
+  const key = JSON.stringify([pages, s.tests]);
+  if (key === shown || document.querySelector("#tests :focus, #pages :focus")) return;
   shown = key;
+  const pageList = $("pages"); pageList.textContent = "";
+  for (const p of pages) pageList.append(pageCard(p));
+  $("pagesHead").hidden = pages.length === 0;
+  $("testsHead").hidden = pages.length === 0;
   const list = $("tests"); list.textContent = "";
-  for (const t of s.tests) list.append(testCard(t));
+  for (const t of s.tests) if (t.inputs.length || !pages.length) list.append(testCard(t));
 }
 
 async function load() {

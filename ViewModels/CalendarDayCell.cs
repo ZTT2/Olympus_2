@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One day in the dashboard's month grid.</summary>
+/// <summary>One day of the Dashboard's calendar (a month grid of calendar tasks).</summary>
 public partial class CalendarDayCell : ObservableObject
 {
     public CalendarDayCell(DateTime date, bool isCurrentMonth)
@@ -22,7 +22,11 @@ public partial class CalendarDayCell : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasTasks))]
     [NotifyPropertyChangedFor(nameof(HasManyTasks))]
     [NotifyPropertyChangedFor(nameof(ToolTipText))]
+    [NotifyPropertyChangedFor(nameof(CountText))]
     private int _taskCount;
+
+    /// <summary>The day's task count as a badge ("3"); empty with none.</summary>
+    public string CountText => TaskCount > 0 ? TaskCount.ToString(CultureInfo.CurrentCulture) : string.Empty;
 
     [ObservableProperty] private bool _isSelected;
 
