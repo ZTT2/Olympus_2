@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Olympus.Sync.Contracts;
 using Olympus_2.Controls;
 using Olympus_2.Models;
@@ -61,6 +62,10 @@ public sealed class DailyQcUnitGroup(QcTodayUnit unit, IReadOnlyList<DailyQcRow>
     public IReadOnlyList<DailyQcRow> Rows => rows;
     public bool HasChecks => rows.Count > 0;
     public string EmptyTitle => $"No checks set up for {Units.MakeModelLabel(unit.Unit)} yet";
+
+    /// <summary>The unit's QC hold (QC.14), read-only here: only staff set or clear it.</summary>
+    public bool HasHold => unit.Hold is not null;
+    public string HoldText => unit.Hold?.Text ?? string.Empty;
 }
 
 /// <summary>
@@ -74,8 +79,39 @@ public sealed partial class DailyQcRow : ObservableObject
         Check = item.Check;
         State = item.State;
         UnitLabel = unitLabel;
+        Previous = item.Previous;
         Show(item.Latest);
     }
+
+    /// <summary>QC.16: the last record before this period (yesterday's value for a daily check), or null.</summary>
+    public QcRecord? Previous { get; }
+
+    /// <summary>The last value as the box takes it: the number, or the note of a check recorded without one.</summary>
+    public string? PreviousInput => Previous is { } p
+        ? p.Value?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? (Check.HasLimits ? null : p.Notes.NullIfBlank())
+        : null;
+
+    /// <summary>Quick fill shows while the row takes a value, the box is empty and there is a last value to copy.</summary>
+    public bool CanQuickFill => NeedsValue && string.IsNullOrWhiteSpace(Input) && PreviousInput is not null;
+
+    /// <summary>"Same as last: 0.4".</summary>
+    public string QuickFillText => $"Same as last: {PreviousInput}";
+
+    /// <summary>Copies the last value into the box (Enter then records it). False when there is none.</summary>
+    public bool QuickFill()
+    {
+        if (PreviousInput is not { } last || !NeedsValue) return false;
+        Input = last;
+        return true;
+    }
+
+    [RelayCommand]
+    private void QuickFillValue() => QuickFill();
+
+
+    partial void OnInputChanged(string? value) => OnPropertyChanged(nameof(CanQuickFill));
+
+    partial void OnLatestChanged(QcRecord? value) => OnPropertyChanged(nameof(CanQuickFill));
 
     public QcCheck Check { get; }
     public QcDueState State { get; }

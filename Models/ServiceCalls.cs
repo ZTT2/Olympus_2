@@ -120,6 +120,7 @@ public static class ServiceCalls
         AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
             null, null, $"Unit {AuditTrail.UnitLabel(transaction, unitId)}, {who}, opened {Day(opened)}");
         if (fixes is not null) LinkIssues(transaction, id, unitId, fixes, $"{who}, opened {Day(opened)}");
+        if (closed is { } closedDay) Qc.QcServiceCalls.ResolveFollowUps(transaction, id, closedDay.Date);   // QC.19
         transaction.Commit();
         return id;
     }
@@ -149,6 +150,8 @@ public static class ServiceCalls
             ("Description", old.Description, what),
         });
         if (fixes is not null) LinkIssues(transaction, id, old.UnitId, fixes, $"{who}, opened {Day(opened)}");
+        // QC.19: closing the call resolves the QC follow-ups it fixes.
+        if (closed is { } closedDay && old.ClosedDate is null) Qc.QcServiceCalls.ResolveFollowUps(transaction, id, closedDay.Date);
         transaction.Commit();
     }
 

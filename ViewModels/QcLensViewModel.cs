@@ -32,6 +32,9 @@ public interface IQcLensHost
     void Reject(IReadOnlyList<QcReviewRow> rows);
 
     void Reload();
+
+    /// <summary>QC.12: saves last week's digest as a PDF: every site, or the one site given.</summary>
+    void SaveWeeklyDigest(int? siteId) { }
 }
 
 /// <summary>
@@ -78,7 +81,7 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
 
     public bool HasSelection => SelectedRow is not null;
 
-    /// <summary>0: Units, 1: Awaiting review.</summary>
+    /// <summary>0: Units, 1: Awaiting review, 2: Fleet heat map (QC.17).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsUnitsTab), nameof(IsReviewTab))]
     private int _selectedTab;
 
@@ -200,13 +203,50 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
 
         var query = Filters.Query;
         var modality = _all.ToDictionary(r => r.UnitId, r => r.Modality);
-        ReviewRows.ReplaceAll(_allReview.Where(r => KeepReview(r, modality.GetValueOrDefault(r.UnitId) ?? string.Empty, query)));
+        var review = _allReview.Where(r => KeepReview(r, modality.GetValueOrDefault(r.UnitId) ?? string.Empty, query)).ToList();
+        _passingShown = review.Where(r => !r.IsException).ToList();
+        ReviewRows.ReplaceAll(ReviewByException(review, ExceptionsOnly));
 
         Filters.ResultText = $"{Rows.Count} of {_all.Count.Plural("unit")}";
         IsLoaded = true;
         foreach (var name in new[] { nameof(HasNoUnits), nameof(NoUnitsMatch), nameof(HasNoReview), nameof(ReviewCount), nameof(ReviewCountText),
-                     nameof(HasReviewCount), nameof(ScopeText), nameof(CheckedCount), nameof(HasChecked), nameof(CheckedText) })
+                     nameof(HasReviewCount), nameof(ScopeText), nameof(CheckedCount), nameof(HasChecked), nameof(CheckedText),
+                     nameof(PassingCount), nameof(HasPassing), nameof(PassingText), nameof(ReviewEmptyTitle) })
             OnPropertyChanged(name);
+        MarkAllPassingReviewedCommand.NotifyCanExecuteChanged();
+        if (IsHeatmapTab) _ = LoadHeatmapAsync();
+    }
+
+    // QC.11 review by exception: the Awaiting review tab shows failures and notes first and, by default, hides passing values
+    // with no note; Mark All Passing Reviewed reviews those in one go.
+
+    /// <summary>Hide passing values with no note (on by default).</summary>
+    [ObservableProperty] private bool _exceptionsOnly = true;
+
+    partial void OnExceptionsOnlyChanged(bool value) => _ = ApplyFilters();
+
+    private List<QcReviewRow> _passingShown = [];
+
+    /// <summary>The passing values with no note that the filters keep (hidden or not).</summary>
+    public int PassingCount => _passingShown.Count;
+
+    /// <summary>The Awaiting review empty state: "No exceptions to review" when only passing values wait (QC.11).</summary>
+    public string ReviewEmptyTitle => PassingCount > 0 && ExceptionsOnly ? "No exceptions to review" : "Nothing awaiting review";
+
+    public bool HasPassing => CanReview && PassingCount > 0;
+
+    public string PassingText => PassingCount == 0 ? string.Empty
+        : ExceptionsOnly ? $"{PassingCount.Plural("passing value")} with no note hidden" : $"{PassingCount.Plural("passing value")} with no note";
+
+    /// <summary>The review rows in review-by-exception order (failures, notes, the rest; oldest first in each), without the passing ones when asked.</summary>
+    public static IEnumerable<QcReviewRow> ReviewByException(IEnumerable<QcReviewRow> rows, bool exceptionsOnly) =>
+        rows.Where(r => !exceptionsOnly || r.IsException).OrderBy(r => r.ExceptionRank).ThenBy(r => r.Performed).ThenBy(r => r.RecordId);
+
+    /// <summary>Marks every passing value with no note (that the filters keep) reviewed.</summary>
+    [RelayCommand(CanExecute = nameof(HasPassing))]
+    private void MarkAllPassingReviewed()
+    {
+        if (HasPassing) _host.MarkReviewed(_passingShown.ToList());
     }
 
     /// <summary>Enter or double-click: the unit's QC in the Site Workspace.</summary>
@@ -255,6 +295,11 @@ public sealed partial class QcLensViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void Reload() => _host.Reload();
+
+    /// <summary>QC.12: last week's digest as a PDF, for the site the Site chip picks or every site.</summary>
+    [RelayCommand]
+    private void SaveWeeklyDigest() =>
+        _host.SaveWeeklyDigest(Filters.ValueOf(SiteKey) is { } site ? _all.FirstOrDefault(r => string.Equals(r.SiteName, site, StringComparison.CurrentCultureIgnoreCase))?.SiteId : null);
 
     [RelayCommand]
     private void ClearFilters() => Filters.ClearAll();

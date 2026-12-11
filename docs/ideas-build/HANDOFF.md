@@ -52,12 +52,12 @@ SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
 | Wave | Area | Code | Branch | Status | Merged as |
 |---|---|---|---|---|---|
 | 1 | Boards | BRD | claude/ideas-boards | running (started 2026-12-11 20:30 UTC) | |
-| 1 | Equipment Manager | EQM | claude/ideas-equipment | all 17 built | 2.79.1, SyncSchema 38 |
-| 1 | Quality Control | QC | claude/ideas-qc | running | |
+| 1 | Equipment Manager | EQM | claude/ideas-equipment | all 17 built | 2.79.1 (d4695287), SyncSchema 38 |
+| 1 | Quality Control | QC | claude/ideas-qc | 14 built; QC.06, 13, 15 not done; QC.10 deferred; QC.18 wave 6 | 2.79.2, D312, SyncSchema 39 |
 | 1 | Follow-ups | FUP | claude/ideas-followups | built; FUP.10 not done | 2.79.0 (7f10a4ce), D311, SyncSchema 37 |
 | 2 | Test Equipment | TEQ | claude/ideas-test-equipment | running (TEQ.07 deferred until BRD merges) | |
 | 2 | Testing dialog and Focus mode | TST | | waiting (after TEQ: TST.07 uses TEQ.03 factors) | |
-| 2 | Shielding | SHD | | waiting | |
+| 2 | Shielding | SHD | claude/ideas-shielding | running | |
 | 2 | Dosimetry | DOS | | waiting | |
 | 3 | DICOM Viewer | DCM | | waiting | |
 | 3 | Resources | RES | | waiting | |
@@ -80,6 +80,7 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 
 - **FUP:** FUP.10 review meeting mode not done (time) → give to a later worker. Partial: FUP.01 severity defaults only (no per-site setting); FUP.08 impact not on unit pages; FUP.11 move by menu, no drag. Later (sync review, LOW): validate staff pushes to RecordAttachments in ClientWrites/PushService; tie attachments to the record lock before testing/QC reuse them on signed records; test that client pulls never get RecordAttachments or the hidden TestIssues columns.
 - **EQM:** all built. EQM.10/11 extended existing import/replacement. Block #17 (import) NOT made generic: EquipmentImport stays the base; QC.10/SHD.13/ADM.12 must generalise it. EQM.02 heat cell uses own HeatCell styles. Insights panels shown are not saved with the view. Needs a visual check (no screenshots taken).
+- **QC:** not done (time): QC.06 checklist library with versions (use VersionedStore), QC.13 procedure cards (use RecordAttachments for the photo), QC.15 QC trend beside annual results. QC.10 waits on a generic import (block 17). QC.03 notice goes to all staff (no physicist per unit in the model). QC.07 repeat is inferred (same check, same day, after a fail). QC.12 digest = PDF + weekly bell, email later. Later: sync tests that a client push to QcHolds is refused and a client pulls only its own sites' holds; screenshot review of the new flyouts, heat-map tab, Daily QC hold callout.
 
 ## 6. Traps
 

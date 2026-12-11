@@ -161,6 +161,7 @@ public partial class QualityControlViewModel
     private void ApplyGridData(QcSiteData loaded)
     {
         GridToday = loaded.Today;
+        RefreshUnitStatus();
         var keep = SelectedUnitChoice?.Unit?.Unit.id;   // read here: Retry runs the load again later
         _replacingChoices = true;
         try
@@ -204,7 +205,7 @@ public partial class QualityControlViewModel
         {
             var records = _siteRecords[item.Check.Id ?? 0].ToList();
             var outOfLimit = QcStanding.IsOutOfLimit(item, records, today);
-            return new QcGridRow(item, outOfLimit, QcDayGrid.Cells(item.Check, item.State, records, today, days), today, SelectFromGrid);
+            return new QcGridRow(item, outOfLimit, QcDayGrid.Cells(item.Check, item.State, records, today, days, _site?.Closed[item.Check.UnitId]), today, SelectFromGrid);
         }).ToList();
         var canAddStandard = CanEdit && rows.Count == 0 && QualityControl.StandardChecks(unit.Unit.Modality).Count > 0;
         return new QcGridUnit(unit, rows, showsBar, CanEdit, canAddStandard, OpenUnit, AddCheckFor, AddStandardChecksFor)

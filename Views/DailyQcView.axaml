@@ -99,6 +99,13 @@
                                                 <Border Classes="GroupBar">
                                                     <TextBlock Classes="ItemTitle" Text="{Binding Label}" />
                                                 </Border>
+                                                <!-- QC.14: the physicist's QC hold on this unit (read-only) -->
+                                                <Border Classes="Callout Warning" IsVisible="{Binding HasHold}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <LucideIcon Kind="OctagonPause" />
+                                                        <TextBlock TextWrapping="Wrap" Text="{Binding HoldText}" />
+                                                    </StackPanel>
+                                                </Border>
                                                 <!-- No dead ends (DQC-09): the one thing a technologist can do is ask -->
                                                 <controls:EmptyState Icon="ClipboardList" IsVisible="{Binding !HasChecks}"
                                                                      Title="{Binding EmptyTitle}"
@@ -125,7 +132,11 @@
                                                                         <StackPanel IsVisible="{Binding NeedsValue}">
                                                                             <TextBox Classes="QcValue" Text="{Binding Input}" PlaceholderText="{Binding Placeholder}"
                                                                                      KeyDown="OnValueKeyDown"
-                                                                                     ToolTip.Tip="Type the value and press Enter to record it" />
+                                                                                     ToolTip.Tip="Type the value and press Enter to record it. Ctrl+D copies the last value." />
+                                                                            <!-- QC.16: quick fill from the last value -->
+                                                                            <Button Classes="Link" HorizontalAlignment="Left" IsVisible="{Binding CanQuickFill}"
+                                                                                    Content="{Binding QuickFillText}" Command="{Binding QuickFillValueCommand}"
+                                                                                    ToolTip.Tip="Copy the last value into the box (Ctrl+D), then press Enter to record it" />
                                                                             <TextBlock Classes="ErrorText" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                                         </StackPanel>
                                                                         <TextBlock Classes="Body" IsVisible="{Binding !NeedsValue}" Text="{Binding ValueText}" />

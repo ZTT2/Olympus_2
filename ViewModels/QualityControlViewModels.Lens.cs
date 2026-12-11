@@ -175,6 +175,23 @@ public partial class QualityControlViewModel : IQcLensHost, IKeptPage
 
     void IQcLensHost.Reload() => LoadSites();
 
+    /// <summary>QC.12: last week's digest of one site or every site, saved as a PDF (one page per site).</summary>
+    void IQcLensHost.SaveWeeklyDigest(int? siteId) => _ = TryAsync("Weekly QC digest", async () =>
+    {
+        var week = Olympus_2.Models.Qc.QcWeeklyDigest.LastWeek(DateTime.Today);
+        var digests = await Loader.Heavy(() => Olympus_2.Models.Qc.QcWeeklyDigest.Read(week, DateTime.Today, siteId));
+        if (digests.Count == 0)
+        {
+            NotifyUser("Weekly QC digest", "No site has QC checks for last week.", false);
+            return;
+        }
+
+        var name = digests.Count == 1 ? digests[0].SiteName : "All sites";
+        var saved = await ExportService.SaveAsync(null, "Save the weekly QC digest", QcDigestPdfService.FileName(name, week), ExportService.PdfFile,
+            () => System.Threading.Tasks.Task.Run(() => QcDigestPdfService.GeneratePdf(digests)));
+        if (saved is not null) NotifyUser("Weekly QC digest", $"{digests.Count.Plural("site")} saved: {saved}");
+    }, failure: "Could not make the weekly QC digest.");
+
     /// <summary>Back on the page: the list (and the open site) read again; filters, selection and ticks stay.</summary>
     public void RefreshOnReturn()
     {

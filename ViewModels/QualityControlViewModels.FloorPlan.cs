@@ -214,7 +214,7 @@ public partial class QualityControlViewModel
             var first = QcDayGrid.FirstDay(site.Today, QcDayGrid.FourWeeks);
             foreach (var (unitId, items) in _unitItems)
                 _unitCells[unitId] = items.Select(item => new QcCheckCells(item.Check,
-                    QcDayGrid.Cells(item.Check, item.State, _siteRecords[item.Check.Id ?? 0], site.Today, QcDayGrid.FourWeeks), first)).ToList();
+                    QcDayGrid.Cells(item.Check, item.State, _siteRecords[item.Check.Id ?? 0], site.Today, QcDayGrid.FourWeeks, site.Closed[item.Check.UnitId]), first)).ToList();
         }
 
         if (FocusDay is { } focus && (_site is null || focus.Date >= GridToday.Date || focus.Date < QcDayGrid.FirstDay(GridToday, QcDayGrid.FourWeeks)))

@@ -89,6 +89,13 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
+                        <!-- QC.07: today's value failed, so the next one is its repeat; the reason goes in its note -->
+                        <StackPanel x:Name="RepeatArea" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding SelectedCheck.IsRepeat, FallbackValue=False}">
+                            <TextBlock Classes="FieldLabel Stacked" Text="Reason for the repeat" />
+                            <TextBox x:Name="RepeatReasonBox" PlaceholderText="For example: phantom repositioned" AutomationProperties.Name="Reason for the repeat"
+                                     ToolTip.Tip="Today's value failed. The next value is recorded as its repeat; a passing repeat shows as a recovered failure."
+                                     Text="{Binding SelectedCheck.RepeatReason}" />
+                        </StackPanel>
                         <TextBlock Classes="Hint" TextWrapping="Wrap" Margin="{DynamicResource StackGapSm}" Text="{Binding SelectedCheck.RecordHint}" />
                         <Button x:Name="FillFromWaterScanButton" Classes="Secondary" HorizontalAlignment="Left" Margin="{DynamicResource StackGapSm}"
                                 IsVisible="{Binding CanFillFromWaterScan}"
@@ -125,6 +132,44 @@
                             <TextBlock Grid.Row="4" Grid.Column="0" Classes="FieldLabel" Text="Last recorded" />
                             <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" Text="{Binding SelectedCheck.LastRecordedText}" />
                         </Grid>
+
+                        <!-- QC.01: early drift warning, before the check fails -->
+                        <Border x:Name="DriftCallout" Classes="Callout Warning" Margin="{DynamicResource StackGap}" IsVisible="{Binding HasDrift}">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Kind="TrendingUp" IsVisible="{Binding Drift.Up, FallbackValue=False}" />
+                                    <LucideIcon Kind="TrendingDown" IsVisible="{Binding !Drift.Up, FallbackValue=False}" />
+                                    <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="{Binding Drift.Title}" />
+                                </StackPanel>
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Drift.Text}" />
+                                <Button Classes="Ghost" HorizontalAlignment="Left" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN"
+                                        Content="Dismiss" Command="{Binding DismissDriftCommand}"
+                                        ToolTip.Tip="Hide this warning until the check gets a new value" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- QC.02: a check with no limits and enough values gets limits suggested from its baseline -->
+                        <Border x:Name="BaselineCallout" Classes="Callout" Margin="{DynamicResource StackGap}" IsVisible="{Binding HasBaseline}">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="SectionLabel" Text="Set limits from baseline" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BaselineText}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Classes="FieldLabel Stacked" Text="Lower limit" />
+                                        <TextBox x:Name="BaselineLowBox" Text="{Binding BaselineLow}" AutomationProperties.Name="Suggested lower limit" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Classes="FieldLabel Stacked" Text="Upper limit" />
+                                        <TextBox x:Name="BaselineHighBox" Text="{Binding BaselineHigh}" AutomationProperties.Name="Suggested upper limit" />
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Button x:Name="AcceptLimitsButton" Classes="Secondary" Content="Accept Limits" Command="{Binding AcceptLimitsCommand}"
+                                            ToolTip.Tip="Give the check these limits. Values already recorded keep their result." />
+                                    <Button Classes="Ghost" Content="Not Now" Command="{Binding PutOffLimitsCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <!-- Trend of the last 30 values, with the limits -->
@@ -138,8 +183,16 @@
                             <controls:QcTrendChart x:Name="TrendChart" IsVisible="{Binding !HasNoTrend}" Records="{Binding TrendRecords}"
                                                    LowLimit="{Binding SelectedCheck.Check.LowLimit}"
                                                    HighLimit="{Binding SelectedCheck.Check.HighLimit}"
-                                                   SelectedDay="{Binding SelectedDay}" />
+                                                   SelectedDay="{Binding SelectedDay}"
+                                                   LimitPeriods="{Binding LimitPeriods}"
+                                                   CompareSeries="{Binding CompareSeries}" />
                             <TextBlock Classes="Hint" IsVisible="{Binding HasNoTrend}" Text="No numbers recorded yet." />
+                            <!-- QC.04: the same check on units of the same make and model; QC.09: the limit changes -->
+                            <CheckBox x:Name="CompareFamilyBox" IsVisible="{Binding !HasNoTrend}" IsChecked="{Binding CompareFamily}"
+                                      Content="Compare with the model family"
+                                      ToolTip.Tip="Draw the same check on other units of this make and model (every site) behind this unit's values" />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCompareText}" Text="{Binding CompareText}" />
+                            <TextBlock x:Name="LimitChanges" Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasLimitChanges}" Text="{Binding LimitChangesText}" />
                         </StackPanel>
                     </Border>
 
@@ -164,7 +217,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:QcHistoryRow">
                                     <Border Classes="QcHistoryRow" Classes.Highlighted="{Binding IsHighlighted}">
-                                        <Grid ColumnSpacing="{DynamicResource SpaceMd}" RowDefinitions="Auto,Auto,Auto">
+                                        <Grid ColumnSpacing="{DynamicResource SpaceMd}" RowDefinitions="Auto,Auto,Auto,Auto">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" SharedSizeGroup="QcHistoryDate" />
                                                 <ColumnDefinition Width="*" />
@@ -236,6 +289,23 @@
                                                         <TextBlock Text="Follow-up logged" />
                                                     </StackPanel>
                                                 </Button>
+                                                <!-- QC.19: a service call on the unit's service log, linked through the follow-up -->
+                                                <Button x:Name="OpenServiceCallButton" Classes="Ghost" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN"
+                                                        IsVisible="{Binding CanOpenServiceCall}" Command="{Binding OpenServiceCallCommand}"
+                                                        ToolTip.Tip="Open a service call with this check and value, linked to its follow-up. Closing the call resolves the follow-up.">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="Wrench" />
+                                                        <TextBlock Text="Open Service Call" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <controls:StatusPill IsVisible="{Binding HasServiceCall}" Tone="Info" Icon="Wrench" VerticalAlignment="Center"
+                                                                     Text="Service call linked" ToolTip.Tip="The unit's service log has a call for this value" />
+                                            </StackPanel>
+                                            <!-- QC.07: a repeat measurement and the failure it recovers -->
+                                            <StackPanel Grid.Row="3" Grid.ColumnSpan="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                                        IsVisible="{Binding HasRepeat}">
+                                                <controls:StatusPill Tone="{Binding RepeatTone}" Icon="RotateCcw" VerticalAlignment="Center" Text="{Binding RepeatText}" />
+                                                <TextBlock Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Record.Notes}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>

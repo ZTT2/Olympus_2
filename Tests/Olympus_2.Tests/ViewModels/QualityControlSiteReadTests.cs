@@ -58,7 +58,7 @@ public class QualityControlSiteReadTests
     // ------------------------------------------------------------------ query count (WP-23)
 
     [Fact]
-    public void The_site_read_is_the_units_read_and_three_queries_whatever_the_number_of_units()
+    public void The_site_read_is_the_units_read_and_four_queries_whatever_the_number_of_units()
     {
         using var db = TestDatabase.Create();
         var (site, unit) = db.AddSiteAndUnit();
@@ -72,7 +72,7 @@ public class QualityControlSiteReadTests
 
         AddChecks(unit.id!.Value);
         var one = Statements(() => QualityControlViewModel.ReadUnits(siteId, Wednesday));
-        Assert.Equal(3, Statements(() => QualityControl.StandingFor(ids, Wednesday, Wednesday)));
+        Assert.Equal(4, Statements(() => QualityControl.StandingFor(ids, Wednesday, Wednesday)));   // checks, records, last days, closed days (QC.08)
 
         for (var i = 2; i <= 5; i++)
         {
@@ -82,7 +82,7 @@ public class QualityControlSiteReadTests
         }
 
         Assert.Equal(one, Statements(() => QualityControlViewModel.ReadUnits(siteId, Wednesday)));
-        Assert.Equal(3, Statements(() => QualityControl.StandingFor(ids, Wednesday, Wednesday)));
+        Assert.Equal(4, Statements(() => QualityControl.StandingFor(ids, Wednesday, Wednesday)));   // checks, records, last days, closed days (QC.08)
         Assert.Equal(0, Statements(() => QualityControl.StandingFor(Array.Empty<int>(), Wednesday, Wednesday)));
     }
 

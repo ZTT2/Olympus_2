@@ -183,6 +183,9 @@ public class ClientWritesTests
         Assert.Throws<UnauthorizedAccessException>(() => QualityControl.Record(south, Today, 2, null));
         Assert.Throws<UnauthorizedAccessException>(() => QualityControl.Review(record.Id, QualityControl.Reviewed, null, DateTime.Now));
         Assert.Throws<UnauthorizedAccessException>(() => QualityControl.AddCheck(new QcCheck { UnitId = seed.NorthUnit.id!.Value, Name = "Extra" }));
+        // QC.08 / QC.14: closed days and holds are staff writes; a client only reads them.
+        Assert.Throws<UnauthorizedAccessException>(() => QcUnitStatus.SetHold(seed.NorthUnit.id!.Value, "Hold", "tech", Today));
+        Assert.Throws<UnauthorizedAccessException>(() => QcUnitStatus.AddClosed(seed.NorthUnit.id!.Value, Today, Today, QcClosedRange.Holiday, null, "tech"));
 
         GlobalConfig.currentUser = plain;
         Assert.Throws<UnauthorizedAccessException>(() => QualityControl.Record(north, Today, 2, null));

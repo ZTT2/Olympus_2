@@ -162,7 +162,9 @@ public partial class QualityControlViewModel
         try
         {
             var by = GlobalConfig.currentUser?.DisplayName;
-            if (!await TryAsync("QC", async () => record = await Loader.Heavy(() => QualityControl.Record(id, DateTime.Today, value, by)),
+            // QC.07: a value recorded after today's failed one is its repeat, noted with the reason.
+            var repeatNote = row.IsRepeat ? QcRepeats.Note(row.RepeatReason) : null;
+            if (!await TryAsync("QC", async () => record = await Loader.Heavy(() => QualityControl.Record(id, DateTime.Today, value, by, repeatNote)),
                     failure: "Could not record the check.")) return false;
         }
         finally
@@ -172,6 +174,7 @@ public partial class QualityControlViewModel
 
         LinkWaterScan(id, record!.Id);
         row.Value = null;
+        row.RepeatReason = null;
         var outOfLimit = record.Status == QualityControl.Fail;
         var review = record.IsAwaitingReview ? " It waits for your medical physicist's review." : string.Empty;
         NotifyUser("QC", outOfLimit

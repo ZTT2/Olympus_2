@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Qc;
 using Olympus_2.Services;
 using Olympus_2.Services.Notifications;
 
@@ -51,6 +52,19 @@ public static class NotificationBuilder
             return new NotificationItem(NotificationKind.QcOutOfLimit, $"qc:{f.Record.Id}", f.CheckName, detail, "Out of limit", true,
                 f.Record.Performed, new DashboardDestination(ApplicationPageNames.QualityControl));
         }));
+        // QC.03: a daily check missed three working days running; a new missed day makes it unread again.
+        items.AddRange(sources.QcStreaks.Select(s =>
+        {
+            var unit = sources.Units.GetValueOrDefault(s.UnitId);
+            var text = QcMissedStreaks.Text(s);
+            return new NotificationItem(NotificationKind.QcMissedStreak, $"qcstreak:{s.CheckId}:{s.Days}:{Day(s.Since)}", s.CheckName,
+                unit is null ? text : $"{ExportService.UnitLabel(unit)} · {text}", "Missed", false, today,
+                new DashboardDestination(ApplicationPageNames.QualityControl));
+        }));
+        // QC.12: last week's digest of each site, once a week; Open shows the QC page, where Weekly Digest… prints it.
+        items.AddRange(sources.QcDigests.Select(d => new NotificationItem(NotificationKind.QcWeeklyDigest,
+            $"qcdigest:{d.SiteId}:{Day(d.WeekStart)}", $"Weekly QC digest · {d.SiteName}", d.Summary, "Ready to print",
+            false, d.WeekEnd, new DashboardDestination(ApplicationPageNames.QualityControl))));
         if (sources.SyncConflicts > 0)
             items.Add(new NotificationItem(NotificationKind.SyncConflict, $"sync:{sources.SyncConflicts}",
                 sources.SyncConflicts.Plural("sync conflict"), "Review them in the sync status at the foot of the sidebar",
