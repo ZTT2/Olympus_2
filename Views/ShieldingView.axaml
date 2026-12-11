@@ -594,6 +594,15 @@
                                                                         <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                                                     </MenuItem.Icon>
                                                                 </MenuItem>
+                                                                <MenuItem Header="Re-verify failed barriers…"
+                                                                          ToolTip.Tip="Start a new verification that copies the passing barriers and reopens only the failed ones"
+                                                                          IsVisible="{Binding HasFailedBarriers}"
+                                                                          Command="{Binding #VerificationRows.((vm:ShieldingViewModel)DataContext).ReverifyFailedCommand}"
+                                                                          CommandParameter="{Binding}">
+                                                                    <MenuItem.Icon>
+                                                                        <LucideIcon Kind="RotateCcw" Size="{DynamicResource IconSizeSm}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
                                                                 <Separator />
                                                                 <MenuItem Header="Delete verification…" Classes="Destructive" InputGesture="Delete"
                                                                           ToolTip.Tip="Delete this verification (not when signed)"

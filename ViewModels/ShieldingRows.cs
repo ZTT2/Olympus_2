@@ -30,6 +30,9 @@ public sealed class VerificationListRow : ObservableObject
     public Avalonia.Media.IBrush ResultBrush => Controls.FloorplanMarkerRenderer.BrushFor(State);
     public string? Surveyor => Verification.Surveyor;
 
+    /// <summary>The survey failed: "Re-verify failed barriers…" shows (SHD.10).</summary>
+    public bool HasFailedBarriers => Verification.Result == VerificationResults.Fail;
+
     /// <summary>The theme changed: the result colour is read again.</summary>
     public void RefreshThemeBrushes() => OnPropertyChanged(nameof(ResultBrush));
 }

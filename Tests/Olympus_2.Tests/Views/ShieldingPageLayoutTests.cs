@@ -145,10 +145,10 @@ public class ShieldingPageLayoutTests
             Dispatcher.UIThread.RunJobs();
             var entries = menu.Items.OfType<Control>().ToList();
             var items = entries.OfType<MenuItem>().ToList();
-            Assert.Equal(new[] { "View report", "Save as PDF…", "Delete verification…" }, items.Select(m => m.Header as string));
+            Assert.Equal(new[] { "View report", "Save as PDF…", "Re-verify failed barriers…", "Delete verification…" }, items.Select(m => m.Header as string));
             Assert.Same(page.ViewVerificationReportCommand, items[0].Command);
             Assert.Same(page.GenerateVerificationReportCommand, items[1].Command);
-            Assert.Same(page.DeleteVerificationCommand, items[2].Command);
+            Assert.Same(page.DeleteVerificationCommand, items[^1].Command);
             Assert.All(items, m => Assert.Same(row, m.CommandParameter));
             Assert.All(items, m => Assert.NotNull(m.Icon));
             Assert.IsType<Separator>(entries[^2]);
