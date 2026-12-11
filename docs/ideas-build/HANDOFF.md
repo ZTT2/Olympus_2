@@ -9,6 +9,7 @@ merge or status change (commit it to `master`, docs-only, no build needed).
   (https://claude.ai/artifact/MyT9az3LPX2keoy9CzhxkD). The ids are in `picked-ids.txt`.
 - The task is to build all of them. Each page area has a file `<CODE>.md` in this folder with the
   picked ideas, their descriptions and their HTML mock-ups (yellow dashed = the new part).
+- **Shared building blocks** and their owners: `SHARED.md` (Zack asked for no duplicate code). Fill its "Built as" column at every merge.
 - Workers follow `BRIEF-BUILD.md` (this folder). Paths in it are relative to the repo root.
 - Project thread in Claude: "Build the picked improvement ideas" (Olympus project).
 

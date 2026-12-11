@@ -1,0 +1,58 @@
+# Shared building blocks across the 348 picked ideas
+
+Zack (2026-12-11): "Several intended features seem to overlap and we want to avoid code duplication and
+rewriting the same thing as much as possible."
+
+Rules for every worker:
+1. Before you build an idea, find its row below. If another area **owns** the block, reuse that block
+   (it is on master once merged). If it is not merged yet, build only your page's part on top of a thin
+   interface and say so in your report; do not write a second version.
+2. If **you own** a block, build it generic (no page-specific names or types in it), in the shared place
+   that architecture.md §13 gives (`Models/`, `Services/`, `Controls/`), with tests, and name its
+   class and file in your report. The lead records it in the "Built as" column.
+3. **Existing code first.** Many blocks already exist; the "Existing" column lists what to extend.
+4. If you find a new overlap, add a row here in your branch.
+
+| # | Block | Ideas that use it | Owner (wave) | Existing code to extend | Built as |
+|---|---|---|---|---|---|
+| 1 | Record attachments (photos, files on any record) | FUP.12, TST.02, TEQ.17, QC.13, MSG.15 (preview), SHD.12 | FUP (1) | `CalendarTaskAttachments`, `MessageAttachments`, `AttachableFileTypes`, `PhotoLoader`, `ImageService` | |
+| 2 | Comment thread with mentions on any record (kinds: comment, pinned note, private note) | BRD.12, CBT.11, TST.15, SWS.03, CBT.07, RES.11 notes, MSG.02 | BRD (1) | `ViewModels/Notifications/NotificationBuilder` for mention notices | |
+| 3 | Tags / labels on any record | BRD.10, RES.03, CBT.15 | BRD (1) | | |
+| 4 | Bulk selection, bulk edit and one-step undo journal | EQM.03, EQM.04, BRD.11, FUP.18, SUI.09, RES.07, SHL.12 | EQM (1) | `Services/UndoOffers`, `Services/PendingDeletes`, `EquipmentManager.Bulk` | |
+| 5 | Side-by-side compare table (items as columns, changed fields highlighted) | EQM.16, QC.04, SWS.06, DOS.13, RES.02, SMD.05, SHD.02, SUI.15, RPT.09 | EQM (1) | `ProtocolReviewComparison` | |
+| 6 | Trend statistics: drift / out-of-trend detection + sparkline | QC.01, QC.09, TST.08, TST.09, TST.16, SWS.10, DCM.07, TEQ.04, TEQ.06, DOS.04, SPH.05 | QC (1) | `Controls/Sparkline`, `QcTrendChart`, `DashboardTrend`, `TestStatistics` | |
+| 7 | Heat-map grid control (rows × columns of coloured cells) | QC.17, EQM.02 colour, FUP.14, SUI.05 | QC (1) | `ColourCoding`, `ColourCodingService` | |
+| 8 | Notices: every new notice goes through the existing notification builder with a kind key. No new notification mechanism. SET.03 adds channels, SET.02 quiet hours, MSG.13 mute later | QC.03, BRD.12, SWS.13, SWS.14, QC.12, ADM.15, CBT.11, MSG.* | existing; SET (5) adds routing | `ViewModels/Notifications/*`, `Services/Notifications/*`, `UserNotices` | |
+| 9 | Client letters and notices: token-filled text → editable draft → PDF / copy / mail-app draft (email sending added in wave 6) | FUP.02, SWS.12, DOS.01, SHD.11, TST.10, MSG.16, RPT.07 snippets | FUP (1) | report designer tokens (`Services/Reporting`), `StandardFindings`, `EmailDraftFile`, `ReportLetterhead` | |
+| 10 | Unit context summary (last QC trend, open follow-ups, service calls, earlier failures, next visit, last report) | FUP.16, MSG.01, SWS.01, DSH.02, TST.14 | FUP (1) | `UnitTimeline`, `UnitServiceStatus`, `ServiceCalls` | |
+| 11 | "Waiting on" reason (Client, Service engineer, Parts, Internal, Other + note) | FUP.03, BRD.07, BRD.13, DSH.16 | FUP (1) defines; BRD uses the same values | | |
+| 12 | Due forecast (units due per month, per physicist, per site) | EQM.07, SWS.08, DSH.04, DSH.14 | EQM (1) | `Models/Testing/TestSchedule` | |
+| 13 | Hours / load estimate per task and person | BRD.05, DSH.04, DSH.15, SUI.16 refines minutes | BRD (1) | | |
+| 14 | Visit packing list from units (instruments, phantoms, kits) | BRD.04 = TEQ.07, DSH.01, SWS.01, SWS.16, RES.17 | BRD (1); TEQ.07 reuses | `InstrumentKits`, `InstrumentBookings` | |
+| 15 | Route order and distance between sites | BRD.06, SWS.17, DSH.01 | BRD (1) | `Models/SiteMap`, `SiteLocation`, `VisitTravel`, `Services/Maps` | |
+| 16 | Versions with history, compare and restore | QC.06, CBT.10, SHD.02, SUI.15, SET.20, RPT.18 | existing | `Data/VersionedStore`, `ShieldingManager.Revisions` | |
+| 17 | CSV / spreadsheet import with column mapping and preview | EQM.10, QC.10, SHD.13, ADM.12, TEQ | EQM (1) | `EquipmentImport`, `TableImportTypes`, `CsvReader`, `MeterImport` | |
+| 18 | Analytics workspace with pluggable panels | EQM.18, FUP.14, QC.17, SUI.05, SUI.06, RES.12, BRD.16, DOS.10 | EQM (1) | `DashboardCharts`, `DataChartView` | |
+| 19 | Map / floor view of sites and units | EQM.17, SWS.17, SHD.17, SHD.18, SPH.19 | existing | `SiteMap`, `FloorMaps`, `FloorMapCanvas`, `RoomFloorPlan` | |
+| 20 | Time entries (timer per test / section / visit) | TST.03, SHL.13, SUI.16, DSH.13, SMD.13 | TST (2) | `VisitTravel` | |
+| 21 | Instrument correction factors and calibrated range | TEQ.03, TEQ.09, TST.07, DOS.12, DOS.17 | TEQ (2); TST after TEQ | `TestInstrument`, `InstrumentCalibrations` | |
+| 22 | Formula / pass-fail evaluation trace | TST.09, SUI.07, SUI.01 | TST (2) | formula engine `Models/Testing/Suites/Formulas` | |
+| 23 | Document page reference (document + page) and citations | RES.10, RES.18, SUI.03, SUI.04, QC.13, TST.17, CBT.12 | RES (3); **SUI starts after RES merges** | `DocumentIndex`, `DocumentReaders`, `ReferenceUsage` | |
+| 24 | Offline pack (cache a site's data and files before travel) | SWS.20, RES.17, CBT.18, SET.18 prefetch, SHL.16 | SWS (4); RES.17 and CBT.18 add providers after SWS.20 merges | sync attachment cache, `AssetBackupService` | |
+| 25 | Image difference and blink compare | DCM.03, DCM.11, SRD.18 | DCM (3) | `DicomImageCanvas` | |
+| 26 | Change feed since a time (what changed since X) | DSH.03, RPT.13, SWS.06, MSG.01 | DSH (5) builds the feed; RPT.13 uses report data only | `AuditLog` | |
+| 27 | QR labels and record links | QC.18, RPT.04, TEQ.17 | existing | `RecordLinks`, `QrCodes`, `LabelSheetService` (USB scanner types into Ctrl+K search) | |
+| 28 | Peer review / approval steps | TST.15, SUI.13, BRD.18 | existing | `TestReviews` (D306) | |
+| 29 | Global search providers | MSG.09, SHL.08, SHL.09, CBT.13, SHL.20 | existing | `Models/GlobalSearch`, `SearchActions` | |
+| 30 | Dictation | MSG.17, TST.11 | existing voice entry of the testing dialog | | |
+| 31 | Calendar export / feed | BRD.19 one-way feed | existing | `IcsWriter`, `CalendarExport` | |
+| 32 | PDF output (packs, sheets, books) | FUP.09, SWS.01, SWS.18, RES.16, SUI.17, CBT.17, SMD.19, DCM.18, SHD.14, SHD.15 | existing | QuestPDF services, `AnnualSiteSummaryService`, `RegulatoryPack` | |
+| 33 | Client-visible items and client writes (D305 allow-list; Zack approved) | QC.14, BRD.17, MSG.04, RES.14 | per area | `ClientAccess`, `SyncSchema` client filters | |
+
+## Order changes made for reuse
+
+- QC.10 (QC history import) waits for block 17 from EQM; the lead hands it to QC wave follow-up.
+- SUI starts after RES merges (block 23).
+- RES.17, CBT.18, SET.18 prefetch and SHL.16 come after SWS.20 (block 24).
+- TEQ.07 is BRD.04's packing list shown on the Test Equipment page.
+- TST runs after TEQ (blocks 21, 22).
