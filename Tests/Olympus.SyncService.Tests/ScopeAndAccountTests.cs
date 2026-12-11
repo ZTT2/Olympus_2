@@ -358,7 +358,8 @@ public sealed class ScopeAndAccountTests : IDisposable
     public void Client_accounts_pull_only_the_tables_the_Client_Report_Viewer_shows_and_the_reference_data()
     {
         // CalendarTasks and TestIssues: the Client Dashboard's planned visits and told follow-ups (ADD-014), their hidden columns stripped.
-        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "DoseReports", "ImageAnnotations", "ImageSeries", "QcChecks", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
+        // Conversations, Messages, MessageReads and MessageAttachments: the Messages page of the account's sites (D???).
+        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
             "TestIssues", "TestSessions", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
