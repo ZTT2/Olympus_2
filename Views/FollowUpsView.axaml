@@ -96,22 +96,24 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
             </controls:PageHeader.Scope>
-            <controls:PageHeader.MenuItems>
-                <MenuItem Header="Export List…" Command="{Binding ExportListCommand}"
-                          ToolTip.Tip="Save the follow-ups shown, with the filters and sort on screen, as a spreadsheet (CSV)">
-                    <MenuItem.Icon>
-                        <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
-                    </MenuItem.Icon>
-                </MenuItem>
-            </controls:PageHeader.MenuItems>
             <controls:PageHeader.Secondary>
-                <Button x:Name="InsightsButton" Classes="Secondary" Command="{Binding ToggleInsightsCommand}"
-                        ToolTip.Tip="Show or hide the one-line insights; the charts are on the Dashboard">
-                    <StackPanel Classes="ButtonContent">
-                        <LucideIcon Kind="ChartColumn" />
-                        <TextBlock Text="{Binding InsightsToggleLabel}" />
-                    </StackPanel>
-                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button x:Name="InsightsButton" Classes="Secondary" Command="{Binding ToggleInsightsCommand}"
+                            ToolTip.Tip="Show or hide the one-line insights; the charts are on the Dashboard">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ChartColumn" />
+                            <TextBlock Text="{Binding InsightsToggleLabel}" />
+                        </StackPanel>
+                    </Button>
+                    <!-- Export List… is a button of its own (it was the only item of the ⋯ menu) -->
+                    <Button x:Name="ExportListButton" Classes="Secondary" Command="{Binding ExportListCommand}"
+                            ToolTip.Tip="Save the follow-ups shown, with the filters and sort on screen, as a spreadsheet (CSV)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileDown" />
+                            <TextBlock Text="Export List…" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </controls:PageHeader.Secondary>
             <!-- FUP-10: one line of pills that are filters themselves -->
             <ItemsControl x:Name="InsightStrip" ItemsSource="{Binding Insights}" IsVisible="{Binding ShowsInsights}"

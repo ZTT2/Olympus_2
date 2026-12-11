@@ -87,15 +87,17 @@
                         <TextBlock Text="Plan Week…" />
                     </StackPanel>
                 </Button>
+                <!-- Workload (administrators): a button of its own, not only in the ⋯ menu -->
+                <Button x:Name="WorkloadButton" Classes="Secondary" IsVisible="{Binding IsAdmin}" Command="{Binding ShowWorkloadCommand}"
+                        ToolTip.Tip="Each physicist's sites and units due, with Reassign">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ChartBar" />
+                        <TextBlock Text="Workload…" />
+                    </StackPanel>
+                </Button>
                 </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
-                <MenuItem Header="Workload…" IsVisible="{Binding IsAdmin}" Command="{Binding ShowWorkloadCommand}"
-                          ToolTip.Tip="Each physicist's sites and units due, with Reassign">
-                    <MenuItem.Icon>
-                        <LucideIcon Kind="ChartBar" Size="{DynamicResource IconSizeSm}" />
-                    </MenuItem.Icon>
-                </MenuItem>
                 <MenuItem Header="Edit columns…" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"
                           ToolTip.Tip="Rename the board, and add, rename, reorder and limit its columns">
                     <MenuItem.Icon>
