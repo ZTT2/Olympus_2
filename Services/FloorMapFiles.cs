@@ -20,11 +20,30 @@ public static class FloorMapFiles
     public static bool IsPicture(string path) =>
         Array.Exists(PictureExtensions, e => string.Equals(e, Path.GetExtension(path), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>A picture file's pixels; null when it is not a picture that can be read.</summary>
+    /// <summary>The longest side a drawing or photo may have, in pixels.</summary>
+    public const int MaxSide = 12_000;
+
+    /// <summary>The most pixels a drawing or photo may have (100 megapixels).</summary>
+    public const long MaxPixels = 100_000_000;
+
+    /// <summary>The refusal for a picture that is too large, or null when its size is allowed. Long maths: no overflow.</summary>
+    public static string? SizeProblem(int width, int height) =>
+        width <= 0 || height <= 0 ? "That picture could not be read."
+        : width > MaxSide || height > MaxSide || (long)width * height > MaxPixels
+            ? $"That picture is too large ({width:N0} × {height:N0} pixels). Use one at most {MaxSide:N0} pixels a side and {MaxPixels / 1_000_000} megapixels."
+            : null;
+
+    /// <summary>The size problem of an encoded picture read from its header (nothing decoded), or "could not be read".</summary>
+    private static string? HeaderProblem(SKCodec? codec) =>
+        codec is null ? "That picture could not be read." : SizeProblem(codec.Info.Width, codec.Info.Height);
+
+    /// <summary>A picture file's pixels; null when it is not a picture that can be read or it is too large.</summary>
     public static MapBitmap? Read(string path)
     {
         try
         {
+            using (var codec = SKCodec.Create(path))
+                if (HeaderProblem(codec) is not null) return null;
             using var decoded = SKBitmap.Decode(path);
             return decoded is null ? null : FromSkia(decoded);
         }
@@ -38,6 +57,9 @@ public static class FloorMapFiles
     /// <summary>The pixels of an encoded picture (a PNG or JPEG in memory); null when unreadable.</summary>
     public static MapBitmap? Read(byte[] encoded)
     {
+        using (var data = SKData.CreateCopy(encoded))
+        using (var codec = SKCodec.Create(data))
+            if (HeaderProblem(codec) is not null) return null;
         using var decoded = SKBitmap.Decode(encoded);
         return decoded is null ? null : FromSkia(decoded);
     }
@@ -99,6 +121,7 @@ public static class FloorMapFiles
 
             if (pdfPage < 1 || pdfPage > pages) throw new ArgumentException($"The PDF has {pages} page{(pages == 1 ? "" : "s")}. Choose a page from 1 to {pages}.");
             var page = PdfDrawingImporter.RenderPage(bytes, pdfPage - 1);
+            if (SizeProblem(page.Width, page.Height) is { } tooLarge) throw new ArgumentException(tooLarge);
             var png = Path.Combine(Path.GetTempPath(), $"olympus-floor-{Guid.NewGuid():N}.png");
             File.WriteAllBytes(png, Png(new MapBitmap(page.Bgra, page.Width, page.Height)));
             return (png, page.Width, page.Height, true);
@@ -106,6 +129,25 @@ public static class FloorMapFiles
 
         if (!IsPicture(path)) throw new ArgumentException("Choose a picture (PNG, JPEG, BMP, GIF or WebP) or a PDF drawing.");
         using var codec = SKCodec.Create(path) ?? throw new ArgumentException("That picture could not be read.");
+        if (SizeProblem(codec.Info.Width, codec.Info.Height) is { } problem) throw new ArgumentException(problem);
         return (path, codec.Info.Width, codec.Info.Height, false);
+    }
+
+    /// <summary>
+    /// A room note's photo as it is kept: decoded, turned upright, scaled to fit <see cref="Imaging.PhonePhoto.MaxSide"/> and
+    /// written as a new JPEG, so no camera metadata (EXIF: place, time, device) travels with it. Throws
+    /// <see cref="ArgumentException"/> when it is not a picture or is too large.
+    /// </summary>
+    public static byte[] NotePhoto(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        using (var data = SKData.CreateCopy(bytes))
+        using (var codec = SKCodec.Create(data))
+            if (HeaderProblem(codec) is { } problem) throw new ArgumentException(problem);
+
+        using var bitmap = Imaging.PhonePhoto.Decode(bytes) ?? throw new ArgumentException("That photo could not be read. Choose a JPEG or PNG picture.");
+        using var image = SKImage.FromBitmap(bitmap);
+        using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, 85) ?? throw new ArgumentException("The photo could not be saved.");
+        return encoded.ToArray();
     }
 }

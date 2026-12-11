@@ -204,4 +204,54 @@ public class FloorMapManagerTests
             Directory.Delete(Path.GetDirectoryName(photo)!, recursive: true);
         }
     }
+
+    [Fact]
+    public void A_note_photo_is_re_encoded_as_a_new_jpeg_without_metadata_and_scaled_to_fit()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        var map = AddFloor(site.SiteID!.Value);
+        var photo = DrawingFile(3000, 1000);
+        try
+        {
+            FloorMapManager.AddNote(new FloorMapNote { FloorMapId = map, Text = "Control room" }, photo);
+            var stored = Assert.Single(FloorMapManager.ForSite(site.SiteID!.Value).Notes).ResolvedPhoto!;
+            Assert.EndsWith(".jpg", stored, StringComparison.OrdinalIgnoreCase);
+            var bytes = File.ReadAllBytes(stored);
+            Assert.Equal(new byte[] { 0xFF, 0xD8 }, bytes[..2]);
+            Assert.DoesNotContain("Exif", System.Text.Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
+            using var codec = SkiaSharp.SKCodec.Create(stored);
+            Assert.Equal(2048, codec.Info.Width);
+            Assert.InRange(codec.Info.Height, 682, 683);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(photo)!, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Oversized_drawings_are_refused_before_decoding()
+    {
+        Assert.Null(FloorMapFiles.SizeProblem(12_000, 8_000));
+        Assert.NotNull(FloorMapFiles.SizeProblem(12_001, 10));
+        Assert.NotNull(FloorMapFiles.SizeProblem(11_000, 11_000));    // 121 MP
+        Assert.NotNull(FloorMapFiles.SizeProblem(int.MaxValue, int.MaxValue));   // no overflow
+        Assert.NotNull(FloorMapFiles.SizeProblem(0, 10));
+    }
+
+    [Fact]
+    public void A_marker_left_on_a_map_of_the_units_old_site_is_not_shown()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        var map = AddFloor(siteId);
+        FloorMapManager.PlaceMarker(unit.id!.Value, map, new MapPoint(0.4, 0.5));
+        Assert.Single(FloorMapManager.ForSite(siteId).Markers);
+
+        // A synced site move that arrived before the marker's removal: the marker still names the old site's map.
+        Db.Execute("UPDATE Units SET SiteID = $s WHERE ID = $u", ("$s", siteId + 1000), ("$u", unit.id.Value));
+        Assert.Empty(FloorMapManager.ForSite(siteId).Markers);
+    }
 }

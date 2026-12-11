@@ -414,6 +414,8 @@
                             </StackPanel>
                         </Button>
                         <TextBlock Classes="Hint" Text="{Binding NotePhotoName}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                   Text="No patients, patient details or screens with patient data in the photo. It syncs to every device." />
                         <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding NoteMessage}"
                                    IsVisible="{Binding NoteMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">

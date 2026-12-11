@@ -88,8 +88,8 @@ public static class FloorMapManager
         var maps = Db.Query(connection, $"SELECT {MapColumns} FROM SiteFloorMaps WHERE SiteID = $s", ReadMap, ("$s", siteId));
         var markers = Db.Query(connection, """
                                            SELECT m.ID, m.UnitID, m.FloorMapID, m.X, m.Y, m.Outline, m.ModifiedDate
-                                           FROM UnitMapMarkers m JOIN SiteFloorMaps f ON f.ID = m.FloorMapID
-                                           WHERE f.SiteID = $s ORDER BY m.ModifiedDate DESC, m.ID DESC
+                                           FROM UnitMapMarkers m JOIN SiteFloorMaps f ON f.ID = m.FloorMapID JOIN Units u ON u.ID = m.UnitID
+                                           WHERE f.SiteID = $s AND CAST(u.SiteID AS INTEGER) = CAST(f.SiteID AS INTEGER) ORDER BY m.ModifiedDate DESC, m.ID DESC
                                            """, ReadMarker, ("$s", siteId))
             // Two installations can each place a unit before syncing: the marker moved last counts.
             .GroupBy(m => m.UnitId).Select(g => g.First()).ToList();
@@ -364,11 +364,13 @@ public static class FloorMapManager
         string? target = null;
         if (photoFile is not null)
         {
+            // Re-encoded, never copied: drops EXIF (place, time, device) and caps the size before it syncs (D28).
+            var jpeg = FloorMapFiles.NotePhoto(photoFile);
             var folder = NotesFolder(note.FloorMapId);
             Directory.CreateDirectory(folder);
-            target = FreeFile(folder, Path.GetFileNameWithoutExtension(photoFile), Path.GetExtension(photoFile),
+            target = FreeFile(folder, Path.GetFileNameWithoutExtension(photoFile), ".jpg",
                 Db.Query("SELECT PhotoPath FROM FloorMapNotes WHERE FloorMapID = $m", r => r.Str(0), ("$m", note.FloorMapId)));
-            File.Copy(photoFile, target);
+            File.WriteAllBytes(target, jpeg);
             note.PhotoPath = GlobalConfig.ToStoredAssetPath(target);
         }
 
