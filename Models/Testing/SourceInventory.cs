@@ -51,16 +51,22 @@ public static class SourceLicenceLimits
         using var transaction = Db.BeginWrite(connection);
         var before = Db.Query(transaction, "SELECT MaxActivity || ' ' || ActivityUnit FROM SourceLicenceLimits WHERE Nuclide = $n", r => r.Str(0),
             ("$n", nuclide.Trim())).FirstOrDefault();
-        Db.Execute(transaction, "DELETE FROM SourceLicenceLimits WHERE Nuclide = $n", ("$n", nuclide.Trim()));
+        // One row per nuclide (the sync natural key): a change updates it in place, so its Uid stays and two devices meet as a conflict.
         string? after = null;
-        if (maxActivity is { } max)
+        if (maxActivity is not { } max)
+            Db.Execute(transaction, "DELETE FROM SourceLicenceLimits WHERE Nuclide = $n", ("$n", nuclide.Trim()));
+        else
         {
-            Db.Insert(transaction, "INSERT INTO SourceLicenceLimits (Nuclide, MaxActivity, ActivityUnit, CreatedDate) VALUES ($n, $m, $u, $c)",
-                ("$n", nuclide.Trim()), ("$m", max), ("$u", unit), ("$c", DateTime.UtcNow));
+            if (before is null)
+                Db.Insert(transaction, "INSERT INTO SourceLicenceLimits (Nuclide, MaxActivity, ActivityUnit, CreatedDate) VALUES ($n, $m, $u, $c)",
+                    ("$n", nuclide.Trim()), ("$m", max), ("$u", unit), ("$c", DateTime.UtcNow));
+            else
+                Db.Execute(transaction, "UPDATE SourceLicenceLimits SET MaxActivity = $m, ActivityUnit = $u WHERE Nuclide = $n",
+                    ("$n", nuclide.Trim()), ("$m", max), ("$u", unit));
             after = $"{max.ToString(CultureInfo.InvariantCulture)} {unit}";
         }
 
-        if (before != after) AuditTrail.Record(transaction, Entity, nuclide.Trim(), before is null ? AuditTrail.Created : AuditTrail.Changed, "MaxActivity", before, after);
+        if (before != after) AuditTrail.Record(transaction, Entity, nuclide.Trim(), before is null ? AuditTrail.Created : AuditTrail.Changed, $"MaxActivity ({nuclide.Trim()})", before, after); // the nuclide is in the field: other devices rebuild no EntityID for it
         transaction.Commit();
     }
 }

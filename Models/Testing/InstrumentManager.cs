@@ -222,6 +222,10 @@ public static class InstrumentManager
         transaction.Commit();
     }
 
+    /// <summary>The paired instrument as its label (name and serial number): a local row ID would point at another instrument on other devices.</summary>
+    private static string? PartnerLabel(SqliteTransaction transaction, int? id) =>
+        id is { } partner ? GetInstrument(transaction, partner)?.Label ?? $"#{partner}" : null;
+
     /// <summary>Adds or updates an instrument inside a write (Record Calibration changes the instrument with its history row).</summary>
     internal static void Save(SqliteTransaction transaction, TestInstrument instrument)
     {
@@ -311,7 +315,7 @@ public static class InstrumentManager
                     ("CalibrationLeadDays", Num(before.CalibrationLeadDays), Num(instrument.CalibrationLeadDays)),
                     ("LabSentDate", DateText(before.LabSentDate), DateText(instrument.LabSentDate)),
                     ("LabReturnDue", DateText(before.LabReturnDue), DateText(instrument.LabReturnDue)),
-                    ("PairedInstrumentID", Num(before.PairedInstrumentId), Num(instrument.PairedInstrumentId)),
+                    ("PairedInstrumentID", PartnerLabel(transaction, before.PairedInstrumentId), PartnerLabel(transaction, instrument.PairedInstrumentId)),
                     ("CalibrationCoefficient", Num(before.CalibrationCoefficient), Num(instrument.CalibrationCoefficient)),
                     ("CoefficientUnit", before.CoefficientUnit, instrument.CoefficientUnit.NullIfBlank()),
                     ("ReferenceTemperature", Num(before.ReferenceTemperature), Num(instrument.ReferenceTemperature)),

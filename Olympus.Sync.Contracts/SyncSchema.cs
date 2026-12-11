@@ -268,7 +268,7 @@ public static class SyncSchema
         ["Phantom"] = "Phantoms", ["SimulatedUnit"] = "SimulatedUnits", ["SimulatedStudy"] = "SimulatedStudies",
         ["SimMedScenario"] = "SimMedScenarios", ["SimMedDrug"] = "SimMedDrugs", ["SimMedComorbidity"] = "SimMedComorbidities", ["SimMedRun"] = "SimMedRuns", ["CbtNode"] = "CbtNodes",
         ["StandardFinding"] = "StandardFindings", ["ClientRequest"] = "ClientRequests", ["Conversation"] = "Conversations",
-        ["Message"] = "Messages", ["QuickReply"] = "QuickReplies", ["SiteFloorMap"] = "SiteFloorMaps", ["FloorMapNote"] = "FloorMapNotes"
+        ["Message"] = "Messages", ["QuickReply"] = "QuickReplies", ["SiteFloorMap"] = "SiteFloorMaps", ["FloorMapNote"] = "FloorMapNotes", ["InstrumentLogEntry"] = "InstrumentLogEntries"
     }.ToFrozenDictionary();
 
     // ------------------------------------------------------------------ the catalogue
@@ -467,7 +467,7 @@ public static class SyncSchema
                 "TolerancePercent Passed NextDue Notes RecordedBy CreatedDate",
                 note: "An instrument's log apart from calibration: maintenance (battery change, zero check, leak test, service) with a next-due date, " +
                       "cross-checks against a second instrument and constancy readings against its reference (TEQ.05, TEQ.06, TEQ.10). Staff only."),
-            Root("SourceLicenceLimits", B, "ID# Nuclide MaxActivity ActivityUnit CreatedDate",
+            Root("SourceLicenceLimits", B, "ID# Nuclide MaxActivity ActivityUnit CreatedDate", natural: new[] { "Nuclide" },
                 note: "The practice's licence limit per nuclide, compared with the decay-corrected total of its check sources (TEQ.13). Staff only."),
             Root("ReferenceUnitModels", B, "ID# Modality Make Model UnitType Data Notes CreatedDate ModifiedDate",
                 natural: new[] { "Make", "Model", "Modality" }, clientRows: "1 = 1"),
