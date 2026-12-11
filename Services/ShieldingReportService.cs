@@ -22,6 +22,9 @@ public sealed record ShieldingReportData(
 {
     /// <summary>The practice brand printed at the top of the first page (glossary: report letterhead); none by default.</summary>
     public ReportLetterhead Letterhead { get; init; } = ReportLetterhead.None;
+
+    /// <summary>Print the plain-language summary as the first page (SHD.14); on by default.</summary>
+    public bool IncludePlainSummary { get; init; } = true;
 }
 
 /// <summary>
@@ -113,6 +116,14 @@ public static partial class ShieldingReportService
                 page.Content().PaddingVertical(10).Column(col =>
                 {
                     col.Spacing(14);
+                    if (data.IncludePlainSummary)
+                    {
+                        var plain = ShieldingPlainSummary.ForDesign(lines.Select(l => ShieldingPlainSummary.From(l.Barrier, l.Result, l.Additional)).ToList());
+                        col.Item().Element(c => PlainSummaryPdf.Compose(c, plain, data.Design.Name ?? "Shielding design",
+                            $"{data.Site.Name} · {ExportService.UnitLabel(data.Unit)}"));
+                        col.Item().PageBreak();
+                    }
+
                     col.Item().Element(c => TitleBlock(c, data));
                     col.Item().Element(c => InfoPanels(c, data));
                     col.Item().Element(c => ResultsTable(c, lines, data.Design, corrections));

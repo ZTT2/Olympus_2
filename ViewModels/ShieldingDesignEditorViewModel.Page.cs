@@ -110,6 +110,8 @@ public partial class ShieldingDesignEditorViewModel
         OnPropertyChanged(nameof(IsSelectedWallSufficient));
         OnPropertyChanged(nameof(HasSelectedWallVerdict));
         OnPropertyChanged(nameof(SelectedWallVerdict));
+        RefreshReadiness();
+        NotifyZoneSuggestion();
     }
 
     // ------------------------------------------------------------- leaving with unsaved changes

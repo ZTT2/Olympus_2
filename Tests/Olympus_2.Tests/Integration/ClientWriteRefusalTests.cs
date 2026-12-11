@@ -52,6 +52,7 @@ public class ClientWriteRefusalTests
             ["ShieldingManager.NewRevision"] = () => ShieldingManager.NewRevision(f.DesignId),
             ["ShieldingManager.ReturnToDraft"] = () => ShieldingManager.ReturnToDraft(f.DesignId, "Client reason"),
             ["ShieldingManager.ArchiveDesign"] = () => ShieldingManager.ArchiveDesign(f.DesignId),
+            ["ShieldingManager.DuplicateDesign"] = () => ShieldingManager.DuplicateDesign(f.DesignId, f.UnitId, null, new DuplicateDesignOptions()),
             ["DoseReports.Save"] = () => DoseReports.Save(new DoseReport { SiteId = f.SiteId, PatientMrn = "MRN-CLIENT" }),
             ["DoseReports.Delete"] = () => DoseReports.Delete(f.ReportId),
             ["TestManager.SaveSession"] = () => TestManager.SaveSession(new TestSession { UnitId = f.UnitId, UnitType = Modalities.XRayRoom }),

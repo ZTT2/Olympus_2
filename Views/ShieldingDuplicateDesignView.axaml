@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="420"
+             x:Class="Olympus_2.Views.ShieldingDuplicateDesignView"
+             x:DataType="vm:ShieldingDuplicateDesignViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ConfirmCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Duplicate Design (SHD.01): the design copied to another room, with what comes along. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Duplicate Design" Lead="{Binding SourceLabel, StringFormat='From: {0}'}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <ComboBox shadUi:ControlAssist.Label="Site *" HorizontalAlignment="Stretch" PlaceholderText="Choose a site"
+                          ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding SelectedSite}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:Sites">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox shadUi:ControlAssist.Label="To room *" HorizontalAlignment="Stretch" PlaceholderText="Choose a room"
+                          ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ShieldingRoomChoice">
+                            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBox shadUi:ControlAssist.Label="Design name" PlaceholderText="Same name as the source" Text="{Binding Name}" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="FormLabel" Text="Copy" />
+                    <CheckBox Content="Floor plan (walls, sources, symbols, imported drawing)" IsChecked="{Binding CopyFloorplan}" />
+                    <CheckBox Content="Workload (patients, procedures, DLP, tube output)" IsChecked="{Binding CopyWorkload}" />
+                    <CheckBox Content="Areas (occupancy and design goal of each room around)" IsChecked="{Binding CopyAreas}"
+                              IsEnabled="{Binding CanCopyAreas}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="Barriers are always copied. The copy is a new Draft, Revision 1, and opens for editing." />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Create Copy" PrimaryIcon="Copy" PrimaryCommand="{Binding ConfirmCommand}"
+                                   ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

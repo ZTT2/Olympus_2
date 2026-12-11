@@ -229,6 +229,15 @@ public class ShieldingBarrier
             : "Add " + add.Millimetres.ToString("0.##", CultureInfo.CurrentCulture) + " mm " + (add.InLead ? "Pb" : Material)
         : null;
 
+    /// <summary>
+    /// The thinnest commercial lead sheet meeting the requirement in lead (SHD.08), with its weight per area: "Stock lead: 1/16 in
+    /// (1.58 mm) · 4 lb/ft² · 17.9 kg/m²"; null before it is calculated or when nothing is required.
+    /// </summary>
+    public string? StockSheetText =>
+        Services.LeadSheetStock.SuggestionFor(ShieldingMaterials.IsLead(Material) ? RequiredThickness : RequiredLeadEquivalent) is { } s
+            ? "Stock lead: " + s
+            : null;
+
     /// <summary>True when shielding must be added (the summary shows it as a warning).</summary>
     public bool NeedsMoreShielding => Additional is { Millimetres: > 0 };
 

@@ -219,7 +219,7 @@ public class ShieldingVerificationSectionsStorageTests
         v.Points[0].ShieldedReading = 90;                                             // thickness fails too
         ShieldingVerificationCalculator.Evaluate(v, design);
         ShieldingVerificationManager.Save(v);
-        Assert.Contains(TestIssues.Get(unitId), i => i.TestName == "Shielding verification · North");
+        Assert.Contains(TestIssues.Get(unitId), i => i.TestName.StartsWith("Shielding verification · North · short", StringComparison.Ordinal));
     }
 
     [Fact]

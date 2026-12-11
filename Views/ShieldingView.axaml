@@ -456,6 +456,23 @@
                                                     <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                                 </MenuItem.Icon>
                                             </MenuItem>
+                                            <MenuItem Header="Duplicate design…"
+                                                      ToolTip.Tip="Copy this design with its barriers, floor plan and workload to another room"
+                                                      IsVisible="{Binding CanDuplicateDesign}"
+                                                      IsEnabled="{Binding DesignSelected}"
+                                                      Command="{Binding DuplicateDesignCommand}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Copy" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Revision history…"
+                                                      ToolTip.Tip="List this design's revisions and compare two of them"
+                                                      IsEnabled="{Binding DesignSelected}"
+                                                      Command="{Binding ShowRevisionHistoryCommand}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="GitCompare" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
                                             <MenuItem Header="Archive design…"
                                                       ToolTip.Tip="Set this approved design's status to Archived (it stays locked)"
                                                       IsVisible="{Binding CanArchiveDesign}"
@@ -662,6 +679,9 @@
                                                                              ToolTip.Tip="{Binding AdditionalText}"
                                                                              Text="{Binding OkText}" Tone="{Binding OkTone}" />
                                                     </Grid>
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                                               IsVisible="{Binding Barrier.StockSheetText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                               Text="{Binding Barrier.StockSheetText}" />
                                                     <TextBlock Classes="Caption" TextWrapping="Wrap"
                                                                IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                                Text="{Binding Note}" />

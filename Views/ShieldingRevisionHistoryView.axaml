@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:services="clr-namespace:Olympus_2.Services"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="520"
+             x:Class="Olympus_2.Views.ShieldingRevisionHistoryView"
+             x:DataType="vm:ShieldingRevisionHistoryViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Revision history with compare (SHD.02): two revisions side by side, changed fields marked. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Revision History" Lead="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <ComboBox Grid.Column="0" shadUi:ControlAssist.Label="Compare" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Revisions}" SelectedItem="{Binding Left}" IsEnabled="{Binding HasSeveral}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RevisionChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Grid.Column="1" shadUi:ControlAssist.Label="With" HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Revisions}" SelectedItem="{Binding Right}" IsEnabled="{Binding HasSeveral}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RevisionChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" Text="{Binding Summary}" />
+                    <CheckBox Grid.Column="1" Content="Only changes" IsChecked="{Binding OnlyChanges}" />
+                </Grid>
+                <Border Classes="GroupBar">
+                    <Grid ColumnDefinitions="2*,2*,3*,3*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Column="0" Text="Barrier / part" />
+                        <TextBlock Grid.Column="1" Text="Field" />
+                        <TextBlock Grid.Column="2" Text="Earlier" />
+                        <TextBlock Grid.Column="3" Text="Later" />
+                        <TextBlock Grid.Column="4" Text="" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="services:RevisionDiffRow">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <Grid ColumnDefinitions="2*,2*,3*,3*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Grid.Column="0" Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Group}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Field}" />
+                                    <TextBlock Grid.Column="2" Classes="Body" TextWrapping="Wrap" Text="{Binding Left}" />
+                                    <TextBlock Grid.Column="3" Classes="Body" TextWrapping="Wrap" Text="{Binding Right}" />
+                                    <controls:StatusPill Grid.Column="4" VerticalAlignment="Center" Text="{Binding State}" Tone="{Binding Tone}" />
+                                </Grid>
+                                <Rectangle Classes="HDivider Subtle" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

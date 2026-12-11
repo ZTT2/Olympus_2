@@ -227,6 +227,7 @@ public partial class BarrierRowViewModel : ObservableObject
         _result = result;
         HasCalculationProblem = !result.Ok;
         RequiredDetail = WithCorrectionNote(result.Detail);
+        OnPropertyChanged(nameof(StockSheetText));
         if (!result.Ok || result.RequiredThickness is not { } x)
         {
             RequiredDisplay = "—";
@@ -250,6 +251,46 @@ public partial class BarrierRowViewModel : ObservableObject
         if (!ShieldingMaterials.IsLead(Material) && result.RequiredLeadEquivalent is { } pb2)
             RequiredDisplay += " (" + pb2.ToString("0.##", c) + " Pb)";
     }
+
+    // ---- SHD.07: an occupancy factor suggested from the adjacent area's name (hand-entered rows; drawn rows take the area's T)
+
+    /// <summary>The NCRP 147 Table 4.1 suggestion for the adjacent area's name; null for a drawn row or an unknown name.</summary>
+    public OccupancySuggestion? OccupancySuggestion => IsLinked ? null : OccupancySuggestions.For(AdjacentArea);
+
+    /// <summary>The suggestion line shows while it differs from the T typed in an editable row.</summary>
+    public bool ShowOccupancySuggestion => !IsReadOnly && OccupancySuggestion is { } s && !OccupancySuggestions.Agrees(s, Occupancy);
+
+    public string? OccupancySuggestionText => OccupancySuggestion?.Display;
+
+    /// <summary>Apply on the suggestion line: types the suggested T into the box.</summary>
+    [RelayCommand]
+    private void ApplySuggestedOccupancy()
+    {
+        if (IsReadOnly || OccupancySuggestion is not { } s) return;
+        OccupancyText = s.OccupancyText;
+    }
+
+    partial void OnAdjacentAreaChanged(string? value) => NotifySuggestion();
+    partial void OnOccupancyTextChanged(string? value) => NotifySuggestion();
+    partial void OnIsReadOnlyChanged(bool value) => NotifySuggestion();
+    partial void OnWallIdChanged(string? value) => NotifySuggestion();
+
+    private void NotifySuggestion()
+    {
+        OnPropertyChanged(nameof(OccupancySuggestion));
+        OnPropertyChanged(nameof(ShowOccupancySuggestion));
+        OnPropertyChanged(nameof(OccupancySuggestionText));
+    }
+
+    // ---- SHD.08: the stock lead sheet that meets the requirement
+
+    /// <summary>
+    /// The thinnest commercial lead sheet meeting the calculated requirement in lead (the required thickness of a lead barrier, else
+    /// its lead equivalent), with its weight per area; null before it is calculated or when nothing is required.
+    /// </summary>
+    public string? StockSheetText => _result is { Ok: true } r
+        ? LeadSheetStock.SuggestionFor(ShieldingMaterials.IsLead(Material) ? r.RequiredThickness : r.RequiredLeadEquivalent)
+        : null;
 
     public string[] BarrierTypeOptions => ShieldingOptions.BarrierTypes;
     public string[] MaterialOptions => ShieldingOptions.Materials;

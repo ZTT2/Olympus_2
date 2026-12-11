@@ -59,6 +59,14 @@ public partial class FloorplanModel : ObservableObject
     [ObservableProperty] private double _underlayWidth = 20;
     [ObservableProperty] private double _underlayOpacity = 0.45;
 
+    /// <summary>
+    /// True once Set Scale has been applied to this plan (SHD.06, the approval readiness check): a traced drawing whose scale was
+    /// never set is a gap. Older plans read as false.
+    /// </summary>
+    [ObservableProperty]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    private bool _scaleSet;
+
     [JsonIgnore]
     public bool IsEmpty => Walls.Count == 0 && Zones.Count == 0 && Items.Count == 0 && Sources.Count == 0;
 
@@ -167,6 +175,7 @@ public partial class FloorplanModel : ObservableObject
         // Positions are rounded to 0.1 mm so the panels don't show long fractions after a rescale.
         static double R(double v) => Math.Round(v, 4);
         UnderlayWidth = R(UnderlayWidth * factor);
+        ScaleSet = true;
         foreach (var w in Walls)
         {
             w.X1 = R(w.X1 * factor);

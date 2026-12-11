@@ -269,7 +269,10 @@ public static partial class TestIssues
             var onlyVoids = voids.Count > 0 && barrier.ThicknessResult != Shielding.VerificationResults.Fail &&
                             barrier.InspectionResult != Shielding.VerificationResults.Fail;
             if (onlyVoids) continue;
-            if (Open(VerificationTestId(verificationId, barrier.BarrierKey), $"Shielding verification · {barrier.Label}")) opened++;
+            // SHD.11: the name states the shortfall so the follow-up list and the client notice say how much lead is missing.
+            var shortfall = Services.ShieldingShortfall.For(verification, barrier);
+            var name = $"Shielding verification · {barrier.Label}" + (shortfall is null ? "" : $" · {shortfall.ShortText}");
+            if (Open(VerificationTestId(verificationId, barrier.BarrierKey), name)) opened++;
         }
 
         return opened;

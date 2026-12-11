@@ -246,6 +246,24 @@ public static partial class TestIssues
         .FirstOrDefault();
 
     /// <summary>
+    /// The shortfall sentence of a failed shielding verification barrier's follow-up (SHD.11): what was measured against what was
+    /// specified and the stock lead sheet that covers it; null for any other follow-up, a void's, or when the numbers are missing.
+    /// </summary>
+    public static string? VerificationShortfall(int issueId)
+    {
+        var row = Db.Query("SELECT VerificationID, TestID FROM TestIssues WHERE ID = $id AND VerificationID IS NOT NULL",
+            r => (Verification: r.Int(0), TestId: r.Str(1)), ("$id", issueId)).FirstOrDefault();
+        if (row.Verification is not { } verificationId || row.TestId is not { } testId) return null;
+        var prefix = VerificationTestId(verificationId, string.Empty);
+        if (!testId.StartsWith(prefix, StringComparison.Ordinal) || testId.Contains(":void:", StringComparison.Ordinal)) return null;
+        var key = testId[prefix.Length..];
+        if (Shielding.ShieldingVerificationManager.Get(verificationId) is not { } verification) return null;
+        if (verification.Barriers.FirstOrDefault(b => b.BarrierKey == key) is not { } barrier) return null;
+        var energy = Services.ShieldingVerificationCalculator.EnergyFor(verification, out _);
+        return Services.ShieldingShortfall.For(verification, barrier)?.NoticeText(barrier.Label, energy?.Label);
+    }
+
+    /// <summary>
     /// How often each test fails (FUP.14): every test follow-up ever opened (open and resolved), counted per modality, make and model
     /// and test, with how many units and sites and the last day one opened; most failures first.
     /// </summary>
