@@ -43,6 +43,31 @@ public partial class InputPageEntryView : UserControl
         return Math.Max(min, Math.Ceiling(longest * 1.1 + 6));
     }
 
+    /// <summary>
+    /// The narrowest a free-text cell is drawn: wide enough for a typical entry ("11 in x 10 in Cu") on one line, where a reading's
+    /// width would show each word on its own line.
+    /// </summary>
+    public const double TextCellMinWidth = 340;
+
+    /// <summary>The widest a free-text cell outside a table grows to while text is typed (then it wraps).</summary>
+    public const double TextCellMaxWidth = 560;
+
+    /// <summary>A text column's width: its title's width (<see cref="PageColumnWidth"/>), at least <see cref="TextCellMinWidth"/>.</summary>
+    internal static double PageTextColumnWidth(string? title) => Math.Max(TextCellMinWidth, PageColumnWidth(title));
+
+    /// <summary>A table header's width: a text column is wider than a reading column (<see cref="PageTextColumnWidth"/>).</summary>
+    public static readonly IValueConverter HeaderWidth = new FuncValueConverter<PageColumn?, double>(c =>
+        c?.Kind == PageColumn.Text ? PageTextColumnWidth(c.Label) : PageColumnWidth(c?.Label));
+
+    /// <summary>A text cell's width: a table's text cell keeps its column's width; a page cell (outside a table) grows with its text.</summary>
+    public static readonly IValueConverter TextCellWidth = new FuncValueConverter<PageCellViewModel?, double>(c =>
+        c is null || !IsTableCell(c) ? double.NaN : PageTextColumnWidth(c.Label));
+
+    /// <summary>The narrowest a text cell is drawn (its column's text width).</summary>
+    public static readonly IValueConverter TextCellMin = new FuncValueConverter<string?, double>(PageTextColumnWidth);
+
+    internal static bool IsTableCell(PageCellViewModel cell) => PageKeys.TryParse(cell.Key, out var key) && key.Table is not null;
+
     private PageCellViewModel? _typedChoice;
     private string _choicePrefix = string.Empty;
     private long _choiceInputTime;
@@ -141,6 +166,25 @@ public partial class InputPageEntryView : UserControl
             page.Toast = "Could not paste from the clipboard.";
         }
     }
+    /// <summary>Paste in the right-click menu of a page cell: the same paste as Ctrl+V. False when <paramref name="field"/> is not a cell of this page.</summary>
+    internal bool PasteFromMenu(Control field)
+    {
+        if (DataContext is not InputPageViewModel { IsReadOnly: false } page || Field(field) is not { DataContext: PageCellViewModel cell }) return false;
+        var (table, row, column) = Locate(page, cell);
+        _ = PasteAsync(page, table, row, column);
+        return true;
+    }
+
+    /// <summary>The cell's table (null for a page cell), row and column number (from 1).</summary>
+    private static (PageTableViewModel? Table, int? Row, int Column) Locate(InputPageViewModel page, PageCellViewModel cell)
+    {
+        PageKeys.TryParse(cell.Key, out var key);
+        var tableIndex = key is null ? -1 : page.Definition.Tables.FindIndex(t => t.Id == key.Table);
+        var table = tableIndex < 0 ? null : page.Tables[tableIndex];
+        var column = table is null ? page.Cells.ToList().IndexOf(cell) + 1 : table.Definition.Columns.FindIndex(c => c.Id == key!.Column) + 1;
+        return (table, key?.Row, column);
+    }
+
     private void OnCellKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not InputPageViewModel { IsReadOnly: false } page || Field(e.Source) is not { } field ||

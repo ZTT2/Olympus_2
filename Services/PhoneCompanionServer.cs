@@ -16,8 +16,26 @@ public sealed record PhoneInput(string Id, string Label, string? Unit, IReadOnly
 /// <summary>One test of the session as the phone companion shows it.</summary>
 public sealed record PhoneTest(string Id, string Number, string Name, string Status, IReadOnlyList<PhoneInput> Inputs);
 
-/// <summary>What the phone companion's page shows: the session's tests and their readings.</summary>
-public sealed record PhoneSessionView(string Title, string Unit, IReadOnlyList<PhoneTest> Tests);
+/// <summary>What the phone companion's page shows: the session's tests and their readings, and its input pages (Data Entry).</summary>
+public sealed record PhoneSessionView(string Title, string Unit, IReadOnlyList<PhoneTest> Tests, IReadOnlyList<PhonePage>? Pages = null);
+
+/// <summary>One cell of an input page as the phone shows it: its page key, kind (reading, text, choice, calculated) and value.</summary>
+public sealed record PhoneCell(string Key, string Label, string Kind, string? Unit, string? Value, string? Error, IReadOnlyList<string> Choices, bool Editable);
+
+/// <summary>One row of an input page's table: its label and a cell per column.</summary>
+public sealed record PhoneTableRow(string Label, IReadOnlyList<PhoneCell> Cells);
+
+/// <summary>One table of an input page: its title, column titles and rows.</summary>
+public sealed record PhoneTable(string Label, string RowLabel, IReadOnlyList<string> Columns, IReadOnlyList<PhoneTableRow> Rows);
+
+/// <summary>One input page (the Data Entry tab) as the phone shows it: its tables, then its cells outside a table.</summary>
+public sealed record PhonePage(string Id, string Name, bool Locked, IReadOnlyList<PhoneTable> Tables, IReadOnlyList<PhoneCell> Cells);
+
+/// <summary>A value typed on the phone for the input page cell <paramref name="Key"/>.</summary>
+public sealed record PhoneCellFill(string? Key, string? Value);
+
+/// <summary>What filling a page cell did: whether it was filled, what to show, and the page as it is now.</summary>
+public sealed record PhoneCellFillResult(bool Filled, string Message, PhonePage? Page);
 
 /// <summary>A value typed on the phone for reading <paramref name="Reading"/> (from 1) of an input of a test.</summary>
 public sealed record PhoneFill(string? Test, string? Input, int Reading, string? Value);
@@ -31,6 +49,10 @@ public interface IPhoneCompanionHost
     Task<PhoneSessionView> SnapshotAsync();
 
     Task<PhoneFillResult> FillAsync(PhoneFill fill);
+
+    /// <summary>Puts a value typed on the phone in an input page cell (item 23: Data Entry from the phone).</summary>
+    Task<PhoneCellFillResult> FillCellAsync(PhoneCellFill fill) =>
+        Task.FromResult(new PhoneCellFillResult(false, "This test session has no input pages.", null));
 
     /// <summary>Saves a photo (linked to <paramref name="testId"/> when given); null when saved, else what went wrong.</summary>
     Task<string?> AddPhotoAsync(byte[] image, string? testId);
@@ -50,6 +72,10 @@ public sealed class PhoneCompanionServer : IDisposable
 
     public const int MaxConnections = 8;
     public const int MaxValueLength = 64;
+
+    /// <summary>The longest page cell key and the longest text for a text cell (a phantom's name, a note) the phone may send.</summary>
+    public const int MaxKeyLength = 200;
+    public const int MaxTextLength = 500;
     public static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(60);
 
     public const string ClosedMessage = "The testing dialog was closed. Pair again from Olympus.";
@@ -123,6 +149,15 @@ public sealed class PhoneCompanionServer : IDisposable
                     || fill.Value?.Length > MaxValueLength)
                     return JsonResponse(400, new { error = "Send a test, an input, a reading and a value." });
                 var result = await _host.FillAsync(fill).ConfigureAwait(false);
+                return JsonResponse(result.Filled ? 200 : 400, result);
+            }
+            case "/api/cell":
+            {
+                if (r.Method != "POST") return NotAllowed();
+                var fill = Read<PhoneCellFill>(r.Body);
+                if (fill is null || string.IsNullOrWhiteSpace(fill.Key) || fill.Key.Length > MaxKeyLength || fill.Value?.Length > MaxTextLength)
+                    return JsonResponse(400, new { error = "Send a cell and a value." });
+                var result = await _host.FillCellAsync(fill).ConfigureAwait(false);
                 return JsonResponse(result.Filled ? 200 : 400, result);
             }
             case "/api/photo":

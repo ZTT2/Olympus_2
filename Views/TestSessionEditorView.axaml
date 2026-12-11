@@ -212,7 +212,7 @@
                     <!-- The band under the tabs: the tab strip at the left (the Data Entry tab with its table count, then one tab
                          per section with its tests done); at the right the layout toggle (Tabs | Side by side), the Report preview
                          switch and Focus mode, the drop-down to jump to a test of the section shown, then the Data menu -->
-                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <WrapPanel Grid.Column="0" Name="TabStrip" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding ShowTabStrip}">
                             <Button Name="DataEntryTab" Classes="Outline Segment" Classes.Active="{Binding IsDataEntrySelected}"
@@ -292,7 +292,28 @@
                         </ComboBox>
                         <!-- One menu for the dialog's data actions (not the Primary): the time-savers (copy the previous readings, import a meter file), the input-page export and adding image series. Import meter file gets the Data button as
                              its anchor in code-behind (the item itself is in a popup). -->
-                        <Button Grid.Column="4" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
+                        <!-- Undo and Redo of what is entered (Ctrl+Z, Ctrl+Y), and Copy previous readings (also in the Data menu)
+                             as a visible button: the most used time-saver should not hide in a menu. -->
+                        <StackPanel Grid.Column="4" Name="EditActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top"
+                                    IsVisible="{Binding CanEdit}">
+                            <Button Name="UndoButton" Classes="Ghost IconButton" Command="{Binding UndoCommand}"
+                                    ToolTip.Tip="Undo the last change (Ctrl+Z)" AutomationProperties.Name="Undo">
+                                <LucideIcon Kind="Undo2" />
+                            </Button>
+                            <Button Name="RedoButton" Classes="Ghost IconButton" Command="{Binding RedoCommand}"
+                                    ToolTip.Tip="Redo (Ctrl+Y or Ctrl+Shift+Z)" AutomationProperties.Name="Redo">
+                                <LucideIcon Kind="Redo2" />
+                            </Button>
+                            <Button Name="CopyPreviousButton" Classes="Outline" IsVisible="{Binding CanFillFromPrevious}"
+                                    Command="{Binding FillFromPreviousCommand}"
+                                    ToolTip.Tip="Copy the previous test's readings into every empty field (nothing you've typed is replaced), and tick the instruments it used">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="CopyPlus" />
+                                    <TextBlock Text="Copy previous readings" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Button Grid.Column="5" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
                             <Button.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.Or}">
                                     <Binding Path="CanEdit" />
