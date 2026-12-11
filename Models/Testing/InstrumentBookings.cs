@@ -133,6 +133,7 @@ public static class InstrumentBookings
         using var transaction = Db.BeginWrite(connection);
         var existing = Db.Query(transaction, $"SELECT {Columns} FROM InstrumentBookings WHERE InstrumentID = $id", Read, ("$id", instrumentId));
         if (BookingProblem(existing, instrumentId, from, to) is { } problem) throw new InvalidOperationException(problem);
+        if (LabProblem(transaction, instrumentId, from, to) is { } atLab) throw new InvalidOperationException(atLab);
         var booking = new InstrumentBooking
         {
             InstrumentId = instrumentId, Kind = InstrumentBooking.BookingKind, StartDate = from.Date, EndDate = to.Date, UserId = userId,
@@ -152,6 +153,7 @@ public static class InstrumentBookings
         var existing = Db.Query(transaction, $"SELECT {Columns} FROM InstrumentBookings WHERE InstrumentID = $id", Read, ("$id", instrumentId));
         if (CheckoutOf(existing, instrumentId) is { } open)
             throw new InvalidOperationException($"Already checked out to {open.HolderName} since {open.StartDate.ToIsoDay()}. Return it first.");
+        if (LabProblem(transaction, instrumentId, day, day) is { } atLab) throw new InvalidOperationException(atLab);
         var checkout = new InstrumentBooking
         {
             InstrumentId = instrumentId, Kind = InstrumentBooking.CheckoutKind, StartDate = day.Date, UserId = userId,
@@ -183,6 +185,21 @@ public static class InstrumentBookings
         using var transaction = Db.BeginWrite(connection);
         Db.Execute(transaction, "DELETE FROM InstrumentBookings WHERE ID = $id", ("$id", bookingId));
         transaction.Commit();
+    }
+
+    /// <summary>
+    /// Why the instrument can't be booked or checked out from <paramref name="from"/> to <paramref name="to"/> because it is at the
+    /// calibration lab then (TEQ.02), or null.
+    /// </summary>
+    private static string? LabProblem(SqliteTransaction transaction, int instrumentId, DateTime from, DateTime to)
+    {
+        if (InstrumentManager.GetInstrument(transaction, instrumentId) is not { IsAtLab: true } instrument) return null;
+        var today = DateTime.Today;
+        for (var day = from.Date; day <= to.Date; day = day.AddDays(1))
+            if (instrument.IsAtLabOn(day, today))
+                return $"{instrument.Name} is at the calibration lab" +
+                       (instrument.LabReturnDue is { } back ? $" until {back.ToIsoDay()}" : string.Empty) + ". Choose other dates or mark it returned.";
+        return null;
     }
 
     /// <summary>Removes a deleted instrument's checkouts and bookings (inside the instrument's delete transaction).</summary>

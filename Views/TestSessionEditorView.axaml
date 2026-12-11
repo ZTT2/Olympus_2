@@ -603,6 +603,10 @@
                                            Text="{Binding SessionEquipment.KitNote}" />
                             </StackPanel>
                             <TextBlock Classes="FieldLabel" Text="{Binding SessionEquipment.InstrumentsSummary}" />
+                            <!-- A chamber and electrometer calibrated together, used apart (TEQ.08) -->
+                            <Border Classes="Callout Warning" IsVisible="{Binding SessionEquipment.HasPairingWarning}">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SessionEquipment.PairingWarning}" />
+                            </Border>
                             <TextBlock Classes="Hint" IsVisible="{Binding !SessionEquipment.HasInstruments}" TextWrapping="Wrap"
                                        Text="No test equipment recorded yet. Add your meters, chambers and phantoms on the Test Equipment page." />
                             <ItemsControl ItemsSource="{Binding SessionEquipment.Instruments}">

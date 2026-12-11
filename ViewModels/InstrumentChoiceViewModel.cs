@@ -32,6 +32,9 @@ public sealed partial class InstrumentChoiceViewModel : ObservableObject
     private SessionInstrument Snapshot =>
         _recorded is not null && _keepRecorded ? _recorded : _instrument?.ToSessionInstrument() ?? _recorded!;
 
+    /// <summary>The instrument as it is now (null when deleted since).</summary>
+    public TestInstrument? Instrument => _instrument;
+
     public int InstrumentId => Snapshot.InstrumentId;
     public string Name => Snapshot.Name;
     public string Detail => string.Join(" · ", new[]

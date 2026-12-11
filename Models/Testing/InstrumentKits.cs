@@ -159,6 +159,9 @@ public static class InstrumentKits
 
                 if (instrument.IsRetired)
                     warnings.Add($"Kit '{kit.Name}': {instrument.Name} is retired");
+                else if (instrument.IsAtLabOn(day, DateTime.Today))
+                    warnings.Add($"Kit '{kit.Name}': {instrument.Name} is at the calibration lab" +
+                                 (instrument.LabReturnDue is { } back ? $" until {back.ToIsoDay()}" : string.Empty));
                 else if (instrument.CalibrationDue is { } due && due.Date < day)
                     warnings.Add($"Kit '{kit.Name}': {instrument.Name} calibration due {due.ToIsoDay()}, before the visit");
                 if (InstrumentBookings.HeldOn(bookingList, id, day, currentUserId) is { } held)
@@ -168,4 +171,54 @@ public static class InstrumentKits
 
         return warnings;
     }
+
+    /// <summary>
+    /// Who is free (TEQ.12): each kit for <paramref name="modality"/> (every kit when null) on <paramref name="day"/>, ready kits
+    /// first. The state is the first that applies: Not ready (an instrument retired, missing or out of calibration that day), At the lab, Booked (by someone other than
+    /// <paramref name="currentUserId"/>), Due soon, or Ready.
+    /// </summary>
+    public static List<KitAvailability> AvailabilityOn(IEnumerable<InstrumentKit> kits, IEnumerable<TestInstrument> instruments,
+        IEnumerable<InstrumentBooking> bookings, DateTime day, string? modality, DateTime today, int? currentUserId)
+    {
+        var byId = instruments.Where(i => i.Id is not null).ToDictionary(i => i.Id!.Value);
+        var bookingList = bookings.ToList();
+        var rows = new List<KitAvailability>();
+        foreach (var kit in kits.Where(k => modality is null || k.IsFor(modality)))
+        {
+            var members = kit.InstrumentIds.Select(id => byId.GetValueOrDefault(id)).ToList();
+            var notReady = members.Where(i => i is null || i.IsRetired || i.StateOn(day) == CalibrationState.Expired).ToList();
+            var atLab = members.OfType<TestInstrument>().Where(i => i.IsAtLabOn(day, today)).ToList();
+            var held = kit.InstrumentIds.Select(id => InstrumentBookings.HeldOn(bookingList, id, day, currentUserId)).OfType<InstrumentBooking>().ToList();
+            var dueSoon = members.OfType<TestInstrument>().Where(i => i.StateOn(day) == CalibrationState.DueSoon).ToList();
+            KitAvailability row;
+            if (members.Count == 0) row = new(kit, KitAvailability.NotReady, "No instruments in the kit");
+            else if (notReady.Count > 0)
+                row = new(kit, KitAvailability.NotReady, "Out of calibration: " +
+                                                         string.Join(", ", notReady.Select(i => i is null ? "a deleted instrument" : i.IsRetired ? $"{i.Name} (retired)" : i.Name)));
+            else if (atLab.Count > 0) row = new(kit, KitAvailability.AtLab, "At the lab: " + string.Join(", ", atLab.Select(i => i.Name)));
+            else if (held.Count > 0)
+                row = new(kit, KitAvailability.Booked, $"Booked by {string.Join(", ", held.Select(b => b.HolderName).Distinct())}");
+            else if (dueSoon.Count > 0)
+                row = new(kit, KitAvailability.DueSoon, string.Join(", ", dueSoon.Select(i => $"{i.Name} due {i.CalibrationDue!.Value.ToIsoDay()}")));
+            else row = new(kit, KitAvailability.Ready, "Every instrument is free and in calibration");
+            rows.Add(row);
+        }
+
+        return rows.OrderBy(r => r.Rank).ThenBy(r => r.Kit.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+}
+
+/// <summary>A kit's state on a chosen day (the Kits view's "Who is free", TEQ.12).</summary>
+public sealed record KitAvailability(InstrumentKit Kit, string State, string Detail)
+{
+    public const string Ready = "Ready";
+    public const string DueSoon = "Due soon";
+    public const string Booked = "Booked";
+    public const string AtLab = "At the lab";
+    public const string NotReady = "Not ready";
+
+    public string Name => Kit.Name;
+
+    /// <summary>Ready first.</summary>
+    public int Rank => State switch { Ready => 0, DueSoon => 1, Booked => 2, AtLab => 3, _ => 4 };
 }

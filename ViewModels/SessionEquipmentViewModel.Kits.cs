@@ -69,6 +69,7 @@ public sealed partial class SessionEquipmentViewModel
         var expired = new List<string>();
         var missing = 0;
         var held = new List<string>();
+        var atLab = new List<string>();
         foreach (var id in kit.InstrumentIds)
         {
             var choice = Instruments.FirstOrDefault(i => i.InstrumentId == id);
@@ -84,6 +85,13 @@ public sealed partial class SessionEquipmentViewModel
                 continue;
             }
 
+            // At the calibration lab on the test date (TEQ.02): not ticked.
+            if (choice.Instrument is { } instrument && instrument.IsAtLabOn(_testDate, DateTime.Today) && !choice.IsSelected)
+            {
+                atLab.Add(choice.Name);
+                continue;
+            }
+
             if (!choice.IsSelected)
             {
                 choice.IsSelected = true;
@@ -96,6 +104,7 @@ public sealed partial class SessionEquipmentViewModel
 
         var parts = new List<string> { $"{kit.Name}: ticked {ticked.Plural("instrument")}." };
         if (expired.Count > 0) parts.Add($"Skipped (calibration expired by the test date): {string.Join(", ", expired)}.");
+        if (atLab.Count > 0) parts.Add($"Skipped (at the calibration lab): {string.Join(", ", atLab)}.");
         if (missing > 0) parts.Add($"Skipped {missing.Plural("instrument")} no longer in the equipment list.");
         parts.AddRange(held);
         return string.Join(" ", parts);

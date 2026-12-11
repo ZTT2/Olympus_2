@@ -29,6 +29,15 @@ public sealed record InstrumentCalibration
     public string? Notes { get; init; }
     public string? RecordedBy { get; init; }
 
+    /// <summary>The calibration factor or coefficient the certificate gives (TEQ.04: charted over the calibrations); null when not recorded.</summary>
+    public double? CalibrationFactor { get; init; }
+
+    /// <summary>What the calibration cost (TEQ.11), in the practice's currency.</summary>
+    public decimal? Cost { get; init; }
+
+    /// <summary>Days from sending the instrument to the lab to having it back (TEQ.11).</summary>
+    public int? TurnaroundDays { get; init; }
+
     /// <summary>
     /// The instrument's calibration as recorded on the instrument before the history was kept (no row of its own): shown in the
     /// history, never stored.
@@ -50,9 +59,24 @@ public sealed record InstrumentCalibration
         {
             var parts = new[] { CalibratedBy, string.IsNullOrWhiteSpace(CertificateNumber) ? null : "Cert " + CertificateNumber }
                 .Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+            if (CalibrationFactor is { } f) parts.Add("Factor " + InstrumentCorrections.FormatFactor(f));
+            if (Cost is { } cost) parts.Add(cost.ToString("C", System.Globalization.CultureInfo.CurrentCulture));
+            if (TurnaroundDays is { } days) parts.Add(days.Plural("day") + " at the lab");
             return parts.Count == 0 ? "No laboratory recorded" : string.Join(" · ", parts);
         }
     }
+}
+
+/// <summary>An instrument's calibration factor over its calibrations (TEQ.04); see <see cref="InstrumentCalibrations.FactorTrend"/>.</summary>
+public sealed record CalibrationFactorTrend(IReadOnlyList<double> Values, string Text, double? LastChangePercent)
+{
+    public bool HasTrend => Values.Count >= 2;
+
+    /// <summary>The latest change is above <see cref="InstrumentCalibrations.FactorChangeLimitPercent"/>: possible chamber damage.</summary>
+    public bool IsFlagged => LastChangePercent is { } c && Math.Abs(c) > InstrumentCalibrations.FactorChangeLimitPercent;
+
+    /// <summary>"+2.4 %" (the pill), or null.</summary>
+    public string? ChangeText => LastChangePercent is { } c ? CheckSourceConstancy.FormatPercent(c) : null;
 }
 
 /// <summary>Reads and records instrument calibrations (<see cref="InstrumentCalibration"/>). Recording one also updates the instrument.</summary>
@@ -81,20 +105,31 @@ public static class InstrumentCalibrations
                                    RecordedBy  TEXT,
                                    CreatedDate  TEXT);
                                """);
+        // Calibration factor, cost and lab turnaround (TEQ.04, TEQ.11).
+        Db.EnsureColumns(connection, "InstrumentCalibrations", ("CalibrationFactor", "REAL"), ("Cost", "REAL"), ("TurnaroundDays", "INTEGER"));
     }
 
     private static InstrumentCalibration Read(SqliteDataReader r) => new()
     {
         Id = r.Int(0), InstrumentId = r.Int(1) ?? 0, CalibrationDate = r.Date(2) ?? DateTime.MinValue, CalibrationDue = r.Date(3),
-        CalibratedBy = r.Str(4), CertificateNumber = r.Str(5), FilePath = r.Str(6), Notes = r.Str(7), RecordedBy = r.Str(8)
+        CalibratedBy = r.Str(4), CertificateNumber = r.Str(5), FilePath = r.Str(6), Notes = r.Str(7), RecordedBy = r.Str(8),
+        CalibrationFactor = r.Real(9), Cost = r.Real(10) is { } cost ? (decimal)cost : null, TurnaroundDays = r.Int(11)
     };
+
+    private const string Columns =
+        "ID, InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, FilePath, Notes, RecordedBy, CalibrationFactor, Cost, TurnaroundDays";
 
     /// <summary>The instrument's recorded calibrations, newest first.</summary>
     public static List<InstrumentCalibration> Of(int instrumentId) =>
         Db.Query("""
-                 SELECT ID, InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, FilePath, Notes, RecordedBy
+                 SELECT ID, InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, FilePath, Notes, RecordedBy,
+                     CalibrationFactor, Cost, TurnaroundDays
                  FROM InstrumentCalibrations WHERE InstrumentID = $id ORDER BY CalibrationDate DESC, ID DESC
                  """, Read, ("$id", instrumentId));
+
+    /// <summary>Every recorded calibration (the cost export), oldest first.</summary>
+    public static List<InstrumentCalibration> All() =>
+        Db.Query($"SELECT {Columns} FROM InstrumentCalibrations ORDER BY CalibrationDate, ID", Read);
 
     /// <summary>
     /// The history the Calibration tab shows: the recorded calibrations, newest first, and the instrument's own calibration when no
@@ -112,12 +147,47 @@ public static class InstrumentCalibrations
         return history.OrderByDescending(c => c.CalibrationDate).ThenByDescending(c => c.Id ?? int.MaxValue).ToList();
     }
 
+    /// <summary>A change of the calibration factor between two calibrations above this (percent) may mean chamber damage (TEQ.04).</summary>
+    public const double FactorChangeLimitPercent = 2;
+
+    /// <summary>
+    /// The calibration factor over the calibrations that recorded one, oldest first (TEQ.04): the values for the sparkline, the
+    /// "2024 1.004 · 2025 1.028" line, and the change of the latest from the one before in percent.
+    /// </summary>
+    public static CalibrationFactorTrend FactorTrend(IEnumerable<InstrumentCalibration> history)
+    {
+        var points = history.Where(c => c.CalibrationFactor is not null).OrderBy(c => c.CalibrationDate).ThenBy(c => c.Id ?? int.MaxValue).ToList();
+        var values = points.Select(c => c.CalibrationFactor!.Value).ToList();
+        double? change = values.Count >= 2 && values[^2] != 0 ? (values[^1] - values[^2]) / values[^2] * 100 : null;
+        var text = string.Join(" · ", points.Select(c => $"{c.CalibrationDate.ToIsoDay()} {InstrumentCorrections.FormatFactor(c.CalibrationFactor!.Value)}"));
+        return new CalibrationFactorTrend(values, text, change);
+    }
+
+    /// <summary>The calibrations as a cost list (TEQ.11): year, date, instrument, serial number, laboratory, certificate, cost, turnaround.</summary>
+    public static string CostCsv(IEnumerable<InstrumentCalibration> calibrations, IReadOnlyDictionary<int, TestInstrument> instruments, int? year = null) =>
+        Services.CsvWriter.Build(new[] { "Year", "Calibration date", "Instrument", "Serial number", "Laboratory", "Certificate", "Cost", "Turnaround (days)" },
+            calibrations.Where(c => year is null || c.CalibrationDate.Year == year)
+                .OrderBy(c => c.CalibrationDate)
+                .Select(c =>
+                {
+                    instruments.TryGetValue(c.InstrumentId, out var i);
+                    return new[]
+                    {
+                        c.CalibrationDate.Year.ToString(CultureInfo.InvariantCulture), c.CalibrationDate.ToIsoDay(), i?.Name ?? "Deleted instrument",
+                        i?.SerialNumber, c.CalibratedBy, c.CertificateNumber, c.Cost?.ToString("0.00", CultureInfo.InvariantCulture),
+                        c.TurnaroundDays?.ToString(CultureInfo.InvariantCulture)
+                    };
+                }));
+
     /// <summary>What is wrong with a calibration before it is recorded, or null.</summary>
     public static string? Problem(InstrumentCalibration calibration)
     {
         if (calibration.CalibrationDate == default) return "Enter the calibration date.";
         if (calibration.CalibrationDue is { } due && due.Date < calibration.CalibrationDate.Date)
             return "The calibration due date is before the calibration date.";
+        if (calibration.CalibrationFactor is { } f && f <= 0) return "The calibration factor must be greater than zero.";
+        if (calibration.Cost is { } cost && cost < 0) return "The cost can't be negative.";
+        if (calibration.TurnaroundDays is { } days && days is < 0 or > 365) return "The lab turnaround must be from 0 to 365 days.";
         return null;
     }
 
@@ -126,7 +196,7 @@ public static class InstrumentCalibrations
     /// history row, and gives the instrument the new dates, laboratory and certificate number when it is its latest calibration
     /// (audited through <see cref="InstrumentManager"/>), all in one write. Returns the stored calibration.
     /// </summary>
-    public static InstrumentCalibration Record(InstrumentCalibration calibration, string? sourceFile)
+    public static InstrumentCalibration Record(InstrumentCalibration calibration, string? sourceFile, bool markReturned = false)
     {
         ClientAccess.EnsureCanEdit();
         if (Problem(calibration) is { } problem) throw new ArgumentException(problem);
@@ -161,23 +231,33 @@ public static class InstrumentCalibrations
                              ?? throw new InvalidOperationException("This instrument no longer exists, so the calibration was not recorded.");
             var id = (int)Db.Insert(transaction, """
                                     INSERT INTO InstrumentCalibrations (InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber,
-                                        FilePath, Notes, RecordedBy, CreatedDate)
-                                    VALUES ($instrument, $date, $due, $by, $cert, $path, $notes, $recorded, $created)
+                                        FilePath, Notes, RecordedBy, CreatedDate, CalibrationFactor, Cost, TurnaroundDays)
+                                    VALUES ($instrument, $date, $due, $by, $cert, $path, $notes, $recorded, $created, $factor, $cost, $turnaround)
                                     """,
+                ("$factor", stored.CalibrationFactor), ("$cost", stored.Cost is { } c ? (double)c : null), ("$turnaround", stored.TurnaroundDays),
                 ("$instrument", stored.InstrumentId), ("$date", stored.CalibrationDate.Date), ("$due", stored.CalibrationDue?.Date),
                 ("$by", stored.CalibratedBy), ("$cert", stored.CertificateNumber), ("$path", stored.FilePath), ("$notes", stored.Notes),
                 ("$recorded", stored.RecordedBy), ("$created", DateTime.UtcNow));
 
             // An older certificate typed in later goes into the history only; the latest calibration is the instrument's.
-            if (instrument.CalibrationDate is not { } current || stored.CalibrationDate.Date >= current.Date)
+            var latest = instrument.CalibrationDate is not { } current || stored.CalibrationDate.Date >= current.Date;
+            if (markReturned && instrument.IsAtLab)
             {
+                instrument.LabSentDate = null;
+                instrument.LabReturnDue = null;
+            }
+
+            if (latest)
+            {
+                // The certificate's factor becomes the instrument's calibration coefficient (TEQ.03).
+                if (stored.CalibrationFactor is { } factor) instrument.CalibrationCoefficient = factor;
                 instrument.CalibrationDate = stored.CalibrationDate.Date;
                 instrument.CalibrationDue = stored.CalibrationDue?.Date;
                 instrument.CalibratedBy = stored.CalibratedBy;
                 instrument.CertificateNumber = stored.CertificateNumber;
-                InstrumentManager.Save(transaction, instrument);
             }
 
+            if (latest || markReturned) InstrumentManager.Save(transaction, instrument);
             transaction.Commit();
             return stored with { Id = id };
         }
@@ -191,8 +271,7 @@ public static class InstrumentCalibrations
     /// <summary>Removes an instrument's calibrations (it is being deleted); returns their files, to delete once the write is committed.</summary>
     internal static List<string> ForgetInstrument(SqliteTransaction transaction, int instrumentId)
     {
-        var files = Db.Query(transaction, "SELECT ID, InstrumentID, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, FilePath, Notes, RecordedBy " +
-                                          "FROM InstrumentCalibrations WHERE InstrumentID = $id", Read, ("$id", instrumentId))
+        var files = Db.Query(transaction, $"SELECT {Columns} FROM InstrumentCalibrations WHERE InstrumentID = $id", Read, ("$id", instrumentId))
             .Select(c => c.ResolvedFile).OfType<string>().ToList();
         Db.Execute(transaction, "DELETE FROM InstrumentCalibrations WHERE InstrumentID = $id", ("$id", instrumentId));
         return files;
