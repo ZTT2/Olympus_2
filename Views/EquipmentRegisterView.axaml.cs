@@ -13,6 +13,8 @@ public partial class EquipmentRegisterView : UserControl
     public EquipmentRegisterView()
     {
         InitializeComponent();
+        // The Map view (EQM.17) fits the shown sites once the map has a size, as the Site Map does.
+        RegisterMap.SizeChanged += (_, e) => (DataContext as EquipmentRegisterViewModel)?.SetMapSize(e.NewSize.Width, e.NewSize.Height);
     }
 
     /// <summary>A double-click on a unit row opens it in the Site Workspace (a site heading only expands).</summary>

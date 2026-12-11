@@ -69,7 +69,7 @@ public class EquipmentRegisterTests
         register.Filters.ClearAll();
         register.Filters.ViewMode = EquipmentRegisterViewModel.BySiteMode;
         await register.ApplyFilters();
-        Assert.Equal(["Alpha Clinic (1)", "Beta Clinic (2)"], register.Rows.Select(r => r.Label));
+        Assert.Equal(["Alpha Clinic (1) · 1 overdue", "Beta Clinic (2) · 1 overdue"], register.Rows.Select(r => r.Label));   // EQM.09: overdue count per heading
 
         // Search matches site, unit, room and serial words.
         register.Filters.SearchText = "beta revolution";

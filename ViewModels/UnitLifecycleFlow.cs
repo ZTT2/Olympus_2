@@ -20,9 +20,10 @@ public static class UnitLifecycleFlow
     /// for the replacement (site, modality and room filled in), and the retired unit names it once it is added.
     /// </summary>
     public static void Retire(DialogManager dialog, Sites site, Units unit, IEnumerable<Units> siteUnits,
-        Action<string, string, bool> notify, Action refresh)
+        Action<string, string, bool> notify, Action refresh, bool addReplacement = false)
     {
         var retire = new RetireUnitViewModel(dialog, unit, siteUnits);
+        if (addReplacement) retire.SelectedReplacement = retire.ReplacementOptions[^1];   // Replace Unit… (EQM.11)
         dialog.CreateDialog(retire)
             .Dismissible()
             .WithSuccessCallback(_ =>

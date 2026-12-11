@@ -159,7 +159,7 @@
                     <!-- Service and testing -->
                     <StackPanel Spacing="{DynamicResource SpaceMd}">
                         <TextBlock Classes="GroupLabel" Text="SERVICE AND TESTING" />
-                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto"
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto"
                               ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
                             <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch"
                                       shadUi:ControlAssist.Label="Service Status"
@@ -200,6 +200,11 @@
                                      PlaceholderText="Contract number"
                                      shadUi:ControlAssist.Label="Service Contract"
                                      Text="{Binding ServiceContract}" />
+                            <!-- EQM.13: who pays for a service call: the warranty and the service contract's last days -->
+                            <controls:DateField Grid.Row="3" Grid.Column="0" Label="Warranty Ends" SelectedDate="{Binding WarrantyEndDate}"
+                                                ToolTip.Tip="The last day of the unit's warranty. The unit register can show the units whose warranty ends soon." />
+                            <controls:DateField Grid.Row="3" Grid.Column="1" Label="Contract Ends" SelectedDate="{Binding ServiceContractEndDate}"
+                                                ToolTip.Tip="The last day of the unit's service contract. The unit register can show the units whose contract ends soon." />
                         </Grid>
                     </StackPanel>
                 </StackPanel>

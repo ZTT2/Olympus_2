@@ -10,7 +10,7 @@ public partial class EquipmentManagerViewModel : IListViewPage
     public string ListViewKey => IsReadOnly ? "ClientReportViewer" : "EquipmentManager";
 
     public ListViewState CaptureListView() => Register is { } register
-        ? register.Filters.CaptureInto(new ListViewState())   // the unit register's filter bar (EQM-02)
+        ? register.CaptureOptions(register.Filters.CaptureInto(new ListViewState()))   // the unit register's filter bar (EQM-02) and view options (EQM.01)
         : new ListViewState()
         .With("SiteFilter", SiteFilterString)
         .With("SiteState", SelectedSiteState)
@@ -21,6 +21,8 @@ public partial class EquipmentManagerViewModel : IListViewPage
     {
         if (Register is { } register)
         {
+            state = EquipmentRegisterViewModel.Upgrade(state);
+            register.ApplyOptions(state);
             register.Filters.ApplyFrom(state);
             return;
         }

@@ -128,6 +128,8 @@ public static class DatabaseSchema
                 ("ServiceStatus", "TEXT"), ("InstallDate", "DATETIME"), ("AcceptanceTestDate", "DATETIME"), ("SoftwareVersion", "TEXT"),
                 ("Location", "TEXT"), ("ServiceContact", "TEXT"), ("ServiceContract", "TEXT"),
                 ("RetiredDate", "DATETIME"), ("RetiredReason", "TEXT"), ("ReplacedByUnitID", "INTEGER"));
+            // EQM.13: the warranty and service contract end dates (staff only in sync).
+            Db.EnsureColumns(connection, "Units", ("WarrantyEndDate", "DATETIME"), ("ServiceContractEndDate", "DATETIME"));
             Db.Execute(connection, IndexesSql);
 
             // 2.61: a site's coordinates for the Site Map (degrees, WGS 84; synced like the other Sites columns).

@@ -86,11 +86,11 @@ public partial class UnitEditorViewModel : ViewModelBase
     /// retired unit names it as its replacement.
     /// </summary>
     public static UnitEditorViewModel ForReplacement(DialogManager dialog, Sites site, Units retired) =>
-        new(dialog, site, template: new Units { SiteID = retired.SiteID, Modality = retired.Modality, Room = retired.Room })
+        new(dialog, site, template: Units.ReplacementOf(retired))
         {
             _replaces = retired.id,
             _title = "Add Replacement Unit",
-            _lead = $"The unit that replaces the {Units.LabelWithSerial(retired)}. Choose its make and model and enter its serial number."
+            _lead = $"The unit that replaces the {Units.LabelWithSerial(retired)}. Its room, location, department, primary physicist, test interval and service contact are copied; choose its make and model and enter its serial number."
         };
 
     /// <summary>"Changed on another computer by …. Reload" while this unit is open (3b W6).</summary>
@@ -116,6 +116,8 @@ public partial class UnitEditorViewModel : ViewModelBase
         Location = existing.Location;
         ServiceContact = existing.ServiceContact;
         ServiceContract = existing.ServiceContract;
+        WarrantyEndDate = existing.WarrantyEndDate;
+        ServiceContractEndDate = existing.ServiceContractEndDate;
         var previous = Photo;
         Photo = ImageService.TryLoad(existing.PhotoPath);
         _photoChanged = false;
@@ -219,6 +221,12 @@ public partial class UnitEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _location;
     [ObservableProperty] private string? _serviceContact;
     [ObservableProperty] private string? _serviceContract;
+
+    /// <summary>The last day of the warranty (EQM.13).</summary>
+    [ObservableProperty] private DateTime? _warrantyEndDate;
+
+    /// <summary>The last day of the service contract (EQM.13).</summary>
+    [ObservableProperty] private DateTime? _serviceContractEndDate;
 
     /// <summary>In service and Out of service; Retired only for a retired unit (Retire Unit… retires one, with its date and reason).</summary>
     public IReadOnlyList<string> ServiceStatusOptions => IsRetiredUnit
@@ -415,6 +423,8 @@ public partial class UnitEditorViewModel : ViewModelBase
         unit.Location = Blank(Location);
         unit.ServiceContact = Blank(ServiceContact);
         unit.ServiceContract = Blank(ServiceContract);
+        unit.WarrantyEndDate = WarrantyEndDate?.Date;
+        unit.ServiceContractEndDate = ServiceContractEndDate?.Date;
 
         // A new file name for each new photo: a save that fails (a duplicate serial number) or a unit sharing another
         // unit's serial number never replaces another unit's photo file.

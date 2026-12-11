@@ -19,10 +19,13 @@ public partial class EquipmentManagerViewModel
     partial void OnShowRetiredChanged(bool value) => ApplyUnitFilter();
 
     [RelayCommand]
-    private void RetireSelectedUnit()
+    private void RetireSelectedUnit() => RetireSelectedUnitOrReplace(addReplacement: false);
+
+    /// <summary>Retire Unit…; Replace Unit… (EQM.11) opens it with "Add replacement unit now…" chosen.</summary>
+    private void RetireSelectedUnitOrReplace(bool addReplacement)
     {
         if (IsReadOnly || SelectedSite is not { } site || SelectedUnitItem is not { } unit || unit.IsRetired) return;
-        UnitLifecycleFlow.Retire(Dialog, site, unit, UnitList.Where(u => u.SiteID == site.SiteID).ToList(), NotifyUser, RefreshUnits);
+        UnitLifecycleFlow.Retire(Dialog, site, unit, UnitList.Where(u => u.SiteID == site.SiteID).ToList(), NotifyUser, RefreshUnits, addReplacement);
     }
 
     [RelayCommand]

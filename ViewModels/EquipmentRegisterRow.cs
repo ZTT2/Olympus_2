@@ -63,6 +63,69 @@ public sealed record EquipmentRegisterRow(Units Unit, int SiteId, string SiteNam
 
     /// <summary>A date column sorts by the date itself.</summary>
     internal static string DateKey(DateTime? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "9999";
+
+    // ------------------------------------------------------------------ optional columns (EQM.01, EQM.02, EQM.08, EQM.13)
+
+    private static string DayText(DateTime? date) => date?.ToString("d", CultureInfo.CurrentCulture) ?? string.Empty;
+
+    public string? Department => Unit.Department;
+
+    public string? SoftwareVersion => Unit.SoftwareVersion;
+
+    public string InstalledText => DayText(Unit.InstallDate);
+
+    /// <summary>The year the unit was installed (the Installed filter); null when not known.</summary>
+    public int? InstalledYear => Unit.InstallDate?.Year;
+
+    /// <summary>Linked or Not linked to a reference model (the Reference model column; unlinked units cannot be compared).</summary>
+    public string ReferenceModelText => Unit.ReferenceModelID is null ? "Not linked" : "Linked";
+
+    /// <summary>The interval that applies ("Every 12 months", "(this unit)" for its own); empty until the intervals are read.</summary>
+    public string TestIntervalText => Due?.IntervalText ?? string.Empty;
+
+    /// <summary>Days until the next test: negative when overdue; null when never tested, not scheduled or not read yet.</summary>
+    public int? DaysUntilDue => Unit.IsInService ? Due?.DaysUntilDue : null;
+
+    /// <summary>The Due in column: "12 days overdue", "Due in 30 days", "Now" for a unit never tested.</summary>
+    public string DueInText => !Unit.IsInService || Due is null ? string.Empty
+        : Due.State == DueState.NeverTested ? "Now"
+        : DaysUntilDue is { } d ? d < 0 ? $"{(-d).Plural("day")} overdue" : d == 0 ? "Due today" : $"in {d.Plural("day")}"
+        : string.Empty;
+
+    /// <summary>The Due in column sorts by the number of days (most overdue first; never tested before everything).</summary>
+    public string DueInSortKey => (!Unit.IsInService || Due is null ? 999_999
+        : Due.State == DueState.NeverTested ? 0
+        : DaysUntilDue is { } d ? 100_000 + d : 999_998).ToString("D6", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// How deep the heat shading on Next due is (EQM.02): 0 none, 1 due within 30 days, 2 overdue up to 30 days, 3 up to 90 days,
+    /// 4 longer or never tested. Units out of service or retired are never shaded.
+    /// </summary>
+    public int Heat => !Unit.IsInService || Due is null ? 0
+        : Due.State == DueState.NeverTested ? 4
+        : DaysUntilDue is not { } d ? 0
+        : d < -90 ? 4 : d < -30 ? 3 : d < 0 ? 2 : d <= 30 ? 1 : 0;
+
+    /// <summary>The unit's age in whole years from its install date (else its manufacture date); null when neither is known.</summary>
+    public int? AgeYears => AgeOn(DateTime.Today);
+
+    internal int? AgeOn(DateTime today)
+    {
+        if ((Unit.InstallDate ?? Unit.ManufactureDate) is not { } start || start > today) return null;
+        var years = today.Year - start.Year;
+        return start.Date.AddYears(years) > today.Date ? years - 1 : years;
+    }
+
+    public string AgeText => AgeYears is { } y ? y.Plural("year") : string.Empty;
+
+    public string AgeSortKey => (AgeYears ?? 999).ToString("D3", CultureInfo.InvariantCulture);
+
+    public string WarrantyText => DayText(Unit.WarrantyEndDate);
+
+    public string ContractEndText => DayText(Unit.ServiceContractEndDate);
+
+    /// <summary>Who services the unit (company, engineer).</summary>
+    public string? ServiceContact => Unit.ServiceContact;
 }
 
 /// <summary>A choice in a bulk action's menu ("Set primary physicist" → a name).</summary>
@@ -89,7 +152,11 @@ public interface IEquipmentRegisterHost
 
     void DuplicateUnit(EquipmentRegisterRow row);
 
-    void RetireUnit(EquipmentRegisterRow row);
+    /// <summary>Retire Unit…; with <paramref name="addReplacement"/> "Add replacement unit now…" starts ticked (Replace Unit…, EQM.11).</summary>
+    void RetireUnit(EquipmentRegisterRow row, bool addReplacement);
+
+    /// <summary>Move to Site… (EQM.11): the unit and its history to another site and room.</summary>
+    void MoveUnit(EquipmentRegisterRow row);
 
     void ReturnToService(EquipmentRegisterRow row);
 
@@ -101,8 +168,23 @@ public interface IEquipmentRegisterHost
 
     Task ExportUnits(Control? anchor, IReadOnlyList<Units> units);
 
-    /// <summary>Runs one bulk change off the UI thread, says how many units changed (toast) and reloads.</summary>
-    void BulkChange(string title, string done, Func<int> change);
+    /// <summary>Export Inventory (EQM.12): a client equipment inventory PDF of the units, a section per site.</summary>
+    Task ExportInventory(Control? anchor, IReadOnlyList<EquipmentRegisterRow> rows);
+
+    /// <summary>
+    /// Runs one bulk change off the UI thread, says how many units changed (toast, with an Undo button when <paramref name="undo"/>
+    /// is given and a unit changed, EQM.04, recorded in the undo journal) and reloads.
+    /// </summary>
+    void BulkChange(string title, string done, Func<int> change, Olympus_2.Services.BulkEdit<int>? undo);
+
+    /// <summary>Compare Units (EQM.16): the units side by side with their latest tests.</summary>
+    void CompareUnits(IReadOnlyList<EquipmentRegisterRow> rows);
+
+    /// <summary>The Map view's tiles (EQM.17): the app's tile cache.</summary>
+    Olympus_2.Services.Maps.IMapTileSource MapTiles { get; }
+
+    /// <summary>The Map view's floor maps of a site (EQM.17): the Site Workspace's floor maps, view only.</summary>
+    FloorMapsViewModel FloorMapsFor(int siteId, string siteName, IReadOnlyList<Olympus_2.Models.FloorMaps.MapUnit> units, Action<int> openUnit);
 
     void Reload();
 }

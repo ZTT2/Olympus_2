@@ -6,6 +6,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:EquipmentRegisterViewModel"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.EquipmentRegisterView">
 
     <UserControl.Styles>
@@ -19,11 +20,28 @@
         <Style Selector="TreeDataGridRow.ZebraOdd:selected /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
             <Setter Property="Background" Value="{DynamicResource RowSelectedBrush}" />
         </Style>
+        <!-- Next due heat shading (EQM.02): deeper for longer overdue; the days are in the cell's tooltip and the Due in column -->
+        <Style Selector="Border.HeatCell">
+            <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+        </Style>
+        <Style Selector="Border.HeatCell.Heat1">
+            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+        </Style>
+        <Style Selector="Border.HeatCell.Heat2">
+            <Setter Property="Background" Value="{DynamicResource ErrorColor5}" />
+        </Style>
+        <Style Selector="Border.HeatCell.Heat3">
+            <Setter Property="Background" Value="{DynamicResource ErrorColor10}" />
+        </Style>
+        <Style Selector="Border.HeatCell.Heat4">
+            <Setter Property="Background" Value="{DynamicResource ErrorColor20}" />
+        </Style>
     </UserControl.Styles>
 
     <!-- The Equipment Manager's unit register (EQM-01): page header, the standard filter bar (bulk-action bar while 2+ units are
          selected), then every unit at every site. Enter or double-click opens the unit in the Site Workspace (EQM-03). -->
-    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
           controls:ListShortcuts.AddCommand="{Binding AddUnitCommand}"
           controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
         <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Equipment Manager" Lead="{x:Static vm:EquipmentRegisterViewModel.Lead}"
@@ -35,6 +53,55 @@
                              RefreshCommand="{Binding ReloadCommand}">
             <controls:PageHeader.Secondary>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <!-- View Options (EQM.01, EQM.02, EQM.09, EQM.14, EQM.15, EQM.07): kept with the saved view -->
+                    <Button x:Name="ViewOptionsButton" Classes="Secondary" ToolTip.Tip="Columns, group by, shading and panels (kept with the saved view)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Columns3" />
+                            <TextBlock Text="View Options" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceXl}">
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="GroupLabel" Text="COLUMNS" />
+                                            <ItemsControl ItemsSource="{Binding Columns}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:RegisterColumnOption">
+                                                        <CheckBox Content="{Binding Header}" IsChecked="{Binding IsVisible}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button Classes="Link" HorizontalAlignment="Left" Content="Reset columns" Command="{Binding ResetColumnsCommand}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="GroupLabel" Text="GROUP BY" />
+                                            <ItemsControl ItemsSource="{Binding GroupChoices}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:RegisterGroupChoice">
+                                                        <RadioButton GroupName="RegisterGroupBy" Content="{Binding Name}" IsChecked="{Binding IsSelected}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="GroupLabel" Text="LIST" Margin="{DynamicResource StackGapSm}" />
+                                            <CheckBox Content="Shade Next due by how overdue" IsChecked="{Binding HeatShading}" />
+                                            <CheckBox Content="Edit room, physicist and interval in the list" IsChecked="{Binding EditInList}" IsEnabled="{Binding CanEdit}" />
+                                            <TextBlock Classes="GroupLabel" Text="PANELS" Margin="{DynamicResource StackGapSm}" />
+                                            <CheckBox Content="Register health strip" IsChecked="{Binding ShowHealthStrip}" />
+                                            <CheckBox Content="Workload forecast" IsChecked="{Binding ShowForecast}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </ScrollViewer>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button x:Name="CheckDataButton" Classes="Secondary" ToolTip.Tip="Find missing serials, duplicate serials, rooms spelled two ways and other data problems"
+                            Command="{Binding CheckDataCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ListChecks" />
+                            <TextBlock Text="Check Data" />
+                        </StackPanel>
+                    </Button>
                     <!-- Add Site… was in the ⋯ menu, where it was hard to find (31 corrections, item 6) -->
                     <Button x:Name="AddSiteButton" Classes="Secondary" IsVisible="{Binding CanEdit}"
                             ToolTip.Tip="Add a client site" Command="{Binding AddSiteCommand}">
@@ -57,6 +124,14 @@
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="Sheet" />
                             <TextBlock Text="Export" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ExportInventoryButton" Classes="Secondary"
+                            ToolTip.Tip="Save a client equipment inventory (PDF) of the units shown or selected, a section per site"
+                            Command="{Binding ExportInventoryCommand}" CommandParameter="{Binding $self}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileText" />
+                            <TextBlock Text="Export Inventory" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -107,6 +182,10 @@
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
+                    <Button Classes="Secondary" Content="{Binding CompareText}" IsEnabled="{Binding CanCompare}"
+                            ToolTip.Tip="Compare 2 to 4 selected units side by side, with their latest tests" Command="{Binding CompareCommand}" />
+                    <Button Classes="Link" Content="{Binding SelectAllShownText}" IsVisible="{Binding CanSelectAllShown}"
+                            ToolTip.Tip="Select every unit the filters show, in every group" Command="{Binding SelectAllShownCommand}" />
                     <Button Classes="Secondary" Content="Export Selected"
                             ToolTip.Tip="Save the selected units as a spreadsheet (CSV)"
                             Command="{Binding ExportCommand}" CommandParameter="{Binding $self}" />
@@ -114,7 +193,125 @@
             </controls:FilterBar.BulkActions>
         </controls:FilterBar>
 
-        <Border Grid.Row="2" Classes="Panel"
+        <!-- Register health strip (EQM.15): a tile per measure with its six-month trend; a click shows those units -->
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding HealthTiles}" IsVisible="{Binding ShowHealthStrip}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RegisterHealthTile">
+                    <Button Classes="Ghost AttentionTile" Command="{Binding Apply}" ToolTip.Tip="{Binding Tip}"
+                            AutomationProperties.Name="{Binding Name}">
+                        <Border Classes="TileFace" Width="{Binding $parent[Button].Bounds.Width}" controls:ColourCoding.Tone="{Binding Tone}">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                    <TextBlock Classes="TileValue" Text="{Binding NowText}" />
+                                </StackPanel>
+                                <controls:Sparkline Grid.Column="1" Height="{DynamicResource DashboardSparklineHeight}" VerticalAlignment="Bottom"
+                                                    Points="{Binding Trend}" Tone="{Binding TrendBrush}" IsVisible="{Binding HasTrend}" />
+                            </Grid>
+                        </Border>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Check Data (EQM.06): the data problems with their fixes -->
+        <Border Grid.Row="3" Classes="Panel Padded" IsVisible="{Binding ShowDataCheck}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="PanelTitle" Text="Check Data" />
+                        <TextBlock Classes="Caption" Text="{Binding DataCheckSummary}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="Outline IconButton" ToolTip.Tip="Close Check Data" AutomationProperties.Name="Close Check Data"
+                            Command="{Binding CloseDataCheckCommand}" VerticalAlignment="Top">
+                        <LucideIcon Kind="X" />
+                    </Button>
+                </Grid>
+                <ScrollViewer MaxHeight="{DynamicResource ListHeightSm}" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding DataProblems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RegisterDataProblem">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Classes="Body" FontWeight="SemiBold" Text="{Binding Title}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                        <Button Classes="Outline" Content="{Binding ShowText}" Command="{Binding Show}"
+                                                ToolTip.Tip="Clear the filters and select these units in the list" />
+                                        <Button Classes="Secondary" Content="Merge" Command="{Binding Merge}" IsVisible="{Binding CanMerge}"
+                                                ToolTip.Tip="Set the most used spelling on all these units (Undo puts them back)" />
+                                        <Button Classes="Secondary" Content="Set Physicist" IsVisible="{Binding CanSetPhysicist}"
+                                                ToolTip.Tip="Set a primary physicist on all these units (Undo puts them back)">
+                                            <Button.Flyout>
+                                                <MenuFlyout ItemsSource="{Binding PhysicistChoices}">
+                                                    <MenuFlyout.ItemContainerTheme>
+                                                        <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:RegisterChoice">
+                                                            <Setter Property="Header" Value="{Binding Label}" />
+                                                            <Setter Property="Command" Value="{Binding Command}" />
+                                                        </ControlTheme>
+                                                    </MenuFlyout.ItemContainerTheme>
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Classes="Caption" Text="Nothing to fix: every unit in use has a serial, a reference model, a physicist and one spelling of its room."
+                           IsVisible="{Binding HasNoDataProblems}" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- Workload forecast (EQM.07): units due and hours per month, split by physicist or site -->
+        <Border Grid.Row="4" Classes="Panel Padded" IsVisible="{Binding ShowsForecast}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="PanelTitle" Text="Workload Forecast" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ForecastSummary}" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding ForecastGroupings}" SelectedItem="{Binding ForecastGrouping}"
+                              AutomationProperties.Name="Split the forecast" VerticalAlignment="Top" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding ForecastMonths}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RegisterForecastMonth">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" ToolTip.Tip="{Binding Summary}">
+                                <controls:MiniBar Orientation="Vertical" Height="{DynamicResource DashboardColumnHeight}" Parts="{Binding Parts}"
+                                                  Maximum="{Binding $parent[UserControl].((vm:EquipmentRegisterViewModel)DataContext).ForecastMax}" />
+                                <TextBlock Classes="Caption" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding MonthText}" />
+                                <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding Hours, StringFormat='{}{0:0} h'}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding ForecastLegend}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RegisterLegendItem">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <controls:MiniBar Width="{DynamicResource DashboardSparklineHeight}" Height="{DynamicResource DashboardBarHeight}"
+                                                  Parts="{Binding Swatch}" Maximum="1" VerticalAlignment="Center" />
+                                <TextBlock Classes="Caption" Text="{Binding Name}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="5" Classes="Panel" IsVisible="{Binding IsListView}"
                 controls:ListShortcuts.EditCommand="{Binding EditCommand}"
                 controls:ListShortcuts.DeleteCommand="{Binding DeleteCommand}"
                 controls:ListShortcuts.OpenCommand="{Binding OpenCommand}"
@@ -161,6 +358,29 @@
                                         <LucideIcon Kind="Archive" Size="{DynamicResource IconSizeSm}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+                                <MenuItem Header="Replace Unit…" IsEnabled="{Binding HasSelection}" Command="{Binding ReplaceCommand}"
+                                          ToolTip.Tip="Retire this unit and add its replacement with the same site, room and physicist">
+                                    <MenuItem.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="CanEdit" />
+                                            <Binding Path="!SelectedIsRetired" />
+                                        </MultiBinding>
+                                    </MenuItem.IsVisible>
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Replace" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Move to Site…" IsEnabled="{Binding HasSelection}" Command="{Binding MoveCommand}">
+                                    <MenuItem.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="CanEdit" />
+                                            <Binding Path="!SelectedIsRetired" />
+                                        </MultiBinding>
+                                    </MenuItem.IsVisible>
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="ArrowRight" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="Return to Service" Command="{Binding ReturnToServiceCommand}">
                                     <MenuItem.IsVisible>
                                         <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -193,5 +413,42 @@
                                      ActionText="Clear all" ActionCommand="{Binding ClearFiltersCommand}" />
             </Grid>
         </Border>
+        <!-- Map view (EQM.17): the shown sites on the Site Map, and the picked site's floor maps (view only) -->
+        <Grid Grid.Row="5" ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding IsMapView}">
+            <Grid Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Grid.Row="0" Classes="Caption" TextWrapping="Wrap" Text="{Binding MapSummary}" />
+                <Border Grid.Row="1" Classes="Panel">
+                    <Grid>
+                        <controls:SiteMapCanvas x:Name="RegisterMap" Viewport="{Binding MapViewport}" Pins="{Binding MapPins}" TileSource="{Binding MapTiles}"
+                                                PinCommand="{Binding PickMapSiteCommand}" AutomationProperties.Name="Map of the sites shown" />
+                        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceXs}">
+                            <Button Classes="Outline IconButton" AutomationProperties.Name="Zoom in" ToolTip.Tip="Zoom in" Command="{Binding ZoomMapInCommand}">
+                                <LucideIcon Kind="Plus" />
+                            </Button>
+                            <Button Classes="Outline IconButton" AutomationProperties.Name="Zoom out" ToolTip.Tip="Zoom out" Command="{Binding ZoomMapOutCommand}">
+                                <LucideIcon Kind="Minus" />
+                            </Button>
+                            <Button Classes="Outline IconButton" AutomationProperties.Name="Show all" ToolTip.Tip="Show every site shown on the map" Command="{Binding FitMapCommand}">
+                                <LucideIcon Kind="Maximize" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+            <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                <ComboBox Grid.Row="0" HorizontalAlignment="Stretch" ItemsSource="{Binding MapSites}" SelectedItem="{Binding MapSite}"
+                          PlaceholderText="Pick a site (or click its pin) to see its floor maps" AutomationProperties.Name="Site" />
+                <Border Grid.Row="1" Classes="Panel">
+                    <Panel>
+                        <ContentControl Content="{Binding FloorMaps}" IsVisible="{Binding HasFloorMaps}" />
+                        <controls:EmptyState IsVisible="{Binding !HasFloorMaps}" Icon="Map" Title="No site picked"
+                                             Hint="Click a pin or pick a site to see its floor maps with the units on them. Floors are added in the Site Workspace." />
+                    </Panel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Insights view (EQM.18): the shared analytics workspace over the units shown -->
+        <views:AnalyticsWorkspaceView Grid.Row="5" DataContext="{Binding Insights}" IsVisible="{Binding $parent[UserControl].((vm:EquipmentRegisterViewModel)DataContext).IsInsightsView}" />
     </Grid>
 </UserControl>

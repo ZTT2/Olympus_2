@@ -25,7 +25,7 @@ public static partial class EquipmentManager
         "ID, SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, " +
         "LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, " +
         "ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, " +
-        "RetiredDate, RetiredReason, ReplacedByUnitID";
+        "RetiredDate, RetiredReason, ReplacedByUnitID, WarrantyEndDate, ServiceContractEndDate";
 
     private static string? Day(System.DateTime? date) => date?.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -183,7 +183,8 @@ public static partial class EquipmentManager
         Notes = r.Str(13), Owner = r.Str(14), ReferenceModelID = r.Int(15), TestIntervalMonths = r.Int(16),
         ManufactureDate = r.Date(17), ServiceStatus = r.Str(18), InstallDate = r.Date(19), AcceptanceTestDate = r.Date(20),
         SoftwareVersion = r.Str(21), Location = r.Str(22), ServiceContact = r.Str(23), ServiceContract = r.Str(24),
-        RetiredDate = r.Date(25), RetiredReason = r.Str(26), ReplacedByUnitID = r.Int(27)
+        RetiredDate = r.Date(25), RetiredReason = r.Str(26), ReplacedByUnitID = r.Int(27),
+        WarrantyEndDate = r.Date(28), ServiceContractEndDate = r.Date(29)
     };
 
     private static (string, object?)[] UnitParameters(Units u) =>
@@ -197,6 +198,7 @@ public static partial class EquipmentManager
         ("$ServiceStatus", UnitServiceStatus.ToStored(u.ServiceStatus)), ("$InstallDate", Day(u.InstallDate)),
         ("$AcceptanceTestDate", Day(u.AcceptanceTestDate)), ("$SoftwareVersion", u.SoftwareVersion), ("$Location", u.Location),
         ("$ServiceContact", u.ServiceContact), ("$ServiceContract", u.ServiceContract),
+        ("$WarrantyEndDate", Day(u.WarrantyEndDate)), ("$ServiceContractEndDate", Day(u.ServiceContractEndDate)),
         ("$ID", u.id)
     ];
 
@@ -219,8 +221,8 @@ public static partial class EquipmentManager
     internal static bool AddUnit(SqliteTransaction transaction, Units unit)
     {
         var id = Db.Insert(transaction, """
-                                           INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract)
-                                           SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate, $ServiceStatus, $InstallDate, $AcceptanceTestDate, $SoftwareVersion, $Location, $ServiceContact, $ServiceContract
+                                           INSERT INTO Units (SiteID, Modality, Make, Model, SerialNumber, ModelNumber, LocalID, Department, Photopath, Room, LastTested, CurrentStatus, Notes, Owner, ReferenceModelID, TestIntervalMonths, ManufactureDate, ServiceStatus, InstallDate, AcceptanceTestDate, SoftwareVersion, Location, ServiceContact, ServiceContract, WarrantyEndDate, ServiceContractEndDate)
+                                           SELECT $SiteID, $Modality, $Make, $Model, $SerialNumber, $ModelNumber, $LocalID, $Department, $Photopath, $Room, $LastTested, $CurrentStatus, $Notes, $Owner, $ReferenceModelID, $TestIntervalMonths, $ManufactureDate, $ServiceStatus, $InstallDate, $AcceptanceTestDate, $SoftwareVersion, $Location, $ServiceContact, $ServiceContract, $WarrantyEndDate, $ServiceContractEndDate
                                            WHERE NOT EXISTS (SELECT 1 FROM Units WHERE SerialNumber = $SerialNumber)
                                            """, UnitParameters(unit));
         var added = id > 0;   // 0: a unit with that serial number was already there, nothing inserted
@@ -252,7 +254,8 @@ public static partial class EquipmentManager
                                     TestIntervalMonths = $TestIntervalMonths, ManufactureDate = $ManufactureDate,
                                     ServiceStatus = $ServiceStatus, InstallDate = $InstallDate, AcceptanceTestDate = $AcceptanceTestDate,
                                     SoftwareVersion = $SoftwareVersion, Location = $Location, ServiceContact = $ServiceContact,
-                                    ServiceContract = $ServiceContract
+                                    ServiceContract = $ServiceContract, WarrantyEndDate = $WarrantyEndDate,
+                                    ServiceContractEndDate = $ServiceContractEndDate
                                 WHERE ID = $ID
                                 """, parameters);
         // A unit moved to another site takes its clinical protocols along, off the old site's library.
@@ -286,6 +289,8 @@ public static partial class EquipmentManager
                 ("Location", before.Location, unit.Location),
                 ("ServiceContact", before.ServiceContact, unit.ServiceContact),
                 ("ServiceContract", before.ServiceContract, unit.ServiceContract),
+                ("WarrantyEndDate", Day(before.WarrantyEndDate), Day(unit.WarrantyEndDate)),
+                ("ServiceContractEndDate", Day(before.ServiceContractEndDate), Day(unit.ServiceContractEndDate)),
             });
         return true;
     }
