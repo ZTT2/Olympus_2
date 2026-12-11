@@ -66,6 +66,13 @@
                 <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="{DynamicResource StackGapSm}" Spacing="{DynamicResource SpaceXs}">
                         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoFloors}" Text="No floors yet." />
+                        <Button x:Name="PrintButton" Classes="Outline" IsVisible="{Binding !HasNoFloors}" HorizontalAlignment="Stretch" Command="{Binding PrintFloorMapsCommand}"
+                                CommandParameter="{Binding #PrintButton}" ToolTip.Tip="Save every floor as a PDF page with numbered units and room notes, for the visit pack">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Printer" />
+                                <TextBlock Text="Print Floor Maps…" />
+                            </StackPanel>
+                        </Button>
                         <ItemsControl ItemsSource="{Binding Floors}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:FloorMapFloorRow">
@@ -141,6 +148,12 @@
 
                 <!-- Filter chips: units that don't match are dimmed -->
                 <WrapPanel Grid.Row="1" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasFloor}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                    <ToggleButton Classes="ChoiceChip" IsChecked="{Binding IsVisitMode}" ToolTip.Tip="Visit mode: ring the units with work due, fade the rest and show the room notes">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="Footprints" Size="14" />
+                            <TextBlock VerticalAlignment="Center" Text="Visit Mode" />
+                        </StackPanel>
+                    </ToggleButton>
                     <ItemsControl ItemsSource="{Binding Chips}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -340,7 +353,70 @@
                         </StackPanel>
                     </StackPanel>
 
+                    <!-- Add Room Note -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsWritingNote}">
+                        <TextBlock Classes="PanelTitle" Text="Add Room Note" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding NoteWhere}" />
+                        <TextBox Text="{Binding NoteText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"
+                                 PlaceholderText="Access, keys, where the panel is, who to ask" AutomationProperties.Name="Note" />
+                        <Button x:Name="NotePhotoButton" Classes="Outline" Command="{Binding ChooseNotePhotoCommand}" CommandParameter="{Binding #NotePhotoButton}"
+                                ToolTip.Tip="Add a photo to the note (optional)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Camera" />
+                                <TextBlock Text="Choose Photo…" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="Hint" Text="{Binding NotePhotoName}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding NoteMessage}"
+                                   IsVisible="{Binding NoteMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Primary" Content="Save Note" Command="{Binding SaveNoteCommand}" />
+                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelNoteCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+
                     <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsSidePanelUnits}">
+                        <!-- Room notes (visit mode) -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsVisitMode}">
+                            <Border Classes="GroupHeading">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding NoteRows.Count, StringFormat='ROOM NOTES ({0})'}" />
+                                    <Button Grid.Column="1" Classes="Ghost" IsVisible="{Binding CanEdit}" Command="{Binding StartAddNoteCommand}"
+                                            ToolTip.Tip="Then click where the note goes on the drawing">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="StickyNote" />
+                                            <TextBlock Text="Add Note" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasNotes}" Text="No room notes on this floor." />
+                            <ItemsControl ItemsSource="{Binding NoteRows}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FloorMapNoteRow">
+                                        <Border Classes="TrayUnit" Cursor="Arrow">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" IsVisible="{Binding HasText}" Text="{Binding Text}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Meta}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <Button Classes="Ghost" IsVisible="{Binding HasPhoto}" Content="Open Photo"
+                                                            Command="{Binding $parent[UserControl].((vm:FloorMapsViewModel)DataContext).OpenNotePhotoCommand}" CommandParameter="{Binding}" />
+                                                    <Button Classes="Ghost" Content="Delete"
+                                                            IsVisible="{Binding $parent[UserControl].((vm:FloorMapsViewModel)DataContext).CanEdit}"
+                                                            Command="{Binding $parent[UserControl].((vm:FloorMapsViewModel)DataContext).DeleteNoteCommand}" CommandParameter="{Binding Id}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
                         <!-- Find a unit -->
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                             <TextBox Text="{Binding FindText}" PlaceholderText="Find a unit (name, room, serial number)" AutomationProperties.Name="Find a unit" />

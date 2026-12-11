@@ -382,6 +382,7 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
         OnPropertyChanged(nameof(ShowsTray));
         OnPropertyChanged(nameof(SelectedUnit));
         RaiseRoomState();
+        RefreshNotes();
         RaiseScene();
     }
 

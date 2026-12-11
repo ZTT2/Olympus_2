@@ -253,6 +253,61 @@ public class FloorMapsViewModelTests
         Assert.False(vm.SelectedHasRoom);
     }
 
+    [AvaloniaFact]
+    public async Task Visit_mode_rings_due_units_takes_room_notes_and_prints_the_floor_maps()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "GE", Model = "Definium", SerialNumber = "SN-2", Room = "4" });
+        var other = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-2");
+        var siteId = site.SiteID!.Value;
+        var map = FloorMapManagerTests.AddFloor(siteId);
+        FloorMapManager.PlaceMarker(unit.id!.Value, map, new MapPoint(0.35, 0.45));
+        FloorMapManager.SetOutline(unit.id.Value, FloorMapGeometry.Corners(new MapRect(0.1, 0.2, 0.5, 0.5)));
+        FloorMapManager.PlaceMarker(other.id!.Value, map, new MapPoint(0.8, 0.5));
+        var units = new[] { Unit(unit.id.Value, PinTone.Error, "3"), Unit(other.id.Value, PinTone.Success, "4") };
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", units, canEdit: true, _ => { }, (_, _, _) => { });
+
+        vm.IsVisitMode = true;
+        var due = vm.Scene!.Markers.Single(m => m.UnitId == unit.id);
+        Assert.Equal(PinTone.Error, due.Ring);
+        Assert.False(due.Dimmed);
+        Assert.True(vm.Scene.Markers.Single(m => m.UnitId == other.id).Dimmed);
+
+        vm.StartAddNoteCommand.Execute(null);
+        Assert.Equal(FloorMapTool.Note, vm.Tool);
+        vm.DrawingClicked(new MapPoint(0.3, 0.4), default);
+        Assert.True(vm.IsWritingNote);
+        Assert.Contains("Unit " + unit.id.Value, vm.NoteWhere);
+        vm.SaveNoteCommand.Execute(null);
+        Assert.NotNull(vm.NoteMessage);   // no text and no photo
+        vm.NoteText = "Key at the front desk";
+        vm.SaveNoteCommand.Execute(null);
+        Assert.False(vm.IsWritingNote);
+        var row = Assert.Single(vm.NoteRows);
+        Assert.Equal("Key at the front desk", row.Text);
+        Assert.Equal(unit.id, FloorMapManager.ForSite(siteId).Notes.Single().UnitId);
+        Assert.Single(vm.Scene!.Notes);
+
+        byte[]? pdf = null;
+        vm.SavePdf = async (_, _, name, produce) =>
+        {
+            Assert.EndsWith(".pdf", name);
+            pdf = await produce();
+            return name;
+        };
+        await vm.PrintFloorMapsCommand.ExecuteAsync(null);
+        Assert.NotNull(pdf);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf!, 0, 4));
+        var page = Assert.Single(Olympus_2.Services.FloorMapPrintService.Pages(FloorMapManager.ForSite(siteId), units));
+        Assert.Equal(2, page.Markers.Count);
+        Assert.Single(page.Notes);
+        Assert.NotEmpty(Olympus_2.Services.FloorMapPrintService.Picture(page));
+
+        vm.DeleteNoteCommand.Execute(row.Id);
+        Assert.Empty(vm.NoteRows);
+    }
+
     [Fact]
     public void Layout_rules_initials_suggestions_snap_and_routes()
     {
