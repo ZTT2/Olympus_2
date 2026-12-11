@@ -139,6 +139,9 @@ public sealed partial class SiteWorkspaceViewModel
 
     internal const double RowActionsColumnWidth = 232;
 
+    /// <summary>The button column when every row has one button at most (the Units list's Start Test): the row's text keeps the room.</summary>
+    internal const double RowActionColumnWidth = 116;
+
     public bool HasNoRows => IsList && Rows.Count == 0;
     public bool HasDetail => Detail is not null;
 
@@ -181,6 +184,30 @@ public sealed partial class SiteWorkspaceViewModel
 
         RebuildUnitsTab();
     }
+
+    // ------------------------------------------------------------------ the Units tab's folding modality groups
+
+    /// <summary>The Units list's folded modality headings (open by default; kept while the page is open, for every site).</summary>
+    private readonly HashSet<string> _foldedUnitGroups = new(StringComparer.CurrentCultureIgnoreCase);
+
+    private void ToggleUnitGroup(string group)
+    {
+        if (!_foldedUnitGroups.Remove(group)) _foldedUnitGroups.Add(group);
+        RebuildUnitsTab();
+    }
+
+    /// <summary>Collapse All (<paramref name="fold"/>) or Expand All of the groups shown.</summary>
+    private void FoldAllUnitGroups(bool fold, IEnumerable<string> groups)
+    {
+        foreach (var group in groups.ToList())
+            if (fold) _foldedUnitGroups.Add(group);
+            else _foldedUnitGroups.Remove(group);
+        RebuildUnitsTab();
+    }
+
+    /// <summary>A Units list row's own button: Start Test (an in-service unit, an account that tests).</summary>
+    private IReadOnlyList<WorkspaceAction>? UnitRowActions(Units unit) =>
+        CanStartTest && !unit.IsRetired ? new[] { WorkspaceAction.Of("Start Test", () => StartTestOn(unit)) } : null;
 
     /// <summary>Another record opens on all modalities.</summary>
     private void ResetUnitModalityFilter()
@@ -253,7 +280,8 @@ public sealed partial class SiteWorkspaceViewModel
         Columns = columns;
         _detailFor = detailFor;
         Rows.ReplaceAll(rows.Select(r => WithPendingSync(r with { Cells = r.Cells.Select((c, i) => c with { Width = columns[i + 1].Width }).ToList() })));
-        RowActionsWidth = Rows.Any(r => r.HasRowActions) ? RowActionsColumnWidth : 0;
+        var buttons = Rows.Count == 0 ? 0 : Rows.Max(r => r.RowActions.Count);
+        RowActionsWidth = buttons switch { 0 => 0, 1 => RowActionColumnWidth, _ => RowActionsColumnWidth };
         ListEmptyTitle = emptyTitle;
         ListEmptyHint = emptyHint;
         ListFoot = foot;
@@ -278,17 +306,29 @@ public sealed partial class SiteWorkspaceViewModel
                 var unitSummary = shownCount == r.Units.Count
                     ? $"{r.Units.Count.Plural("unit")} · {unitGroups.Count.Plural("modality", "modalities")} · {order}"
                     : $"{shownCount} of {r.Units.Count.Plural("unit")} · {order}";
+                // Each modality heading folds its units (item: the unit list folds); Collapse All / Expand All in the list header.
+                var foldable = shownGroups.Count > 1;
+                var anyFolded = foldable && shownGroups.Any(g => _foldedUnitGroups.Contains(g.Key));
                 SetList("Units", unitSummary,
                     new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Room", 90), new WorkspaceColumn("Next due", 180), new WorkspaceColumn("Open", 60) },
-                    shownGroups.SelectMany(g => g.OrderBy(d => d.NextDue ?? DateTime.MinValue).ThenBy(d => Units.MakeModelLabel(d.Unit), StringComparer.CurrentCultureIgnoreCase)
-                        .Select(d => new WorkspaceRow(UnitKey(d.Unit), Units.MakeModelLabel(d.Unit), UnitSubtitle(d.Unit), new[]
+                    shownGroups.SelectMany(g =>
                     {
-                        new WorkspaceCell(d.Unit.Room ?? "—"),
-                        WorkspaceCell.Badge(DueBadge(d).Kind, DueBadge(d).Text),
-                        OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("—")
-                    })).Prepend(WorkspaceRow.GroupHeader(g.Key, g.Count().Plural("unit")))),
+                        var groupOpen = !foldable || !_foldedUnitGroups.Contains(g.Key);
+                        var header = WorkspaceRow.GroupHeader(g.Key, g.Count().Plural("unit"), groupOpen, foldable ? () => ToggleUnitGroup(g.Key) : null);
+                        if (!groupOpen) return new[] { header };
+                        return g.OrderBy(d => d.NextDue ?? DateTime.MinValue).ThenBy(d => Units.MakeModelLabel(d.Unit), StringComparer.CurrentCultureIgnoreCase)
+                            .Select(d => new WorkspaceRow(UnitKey(d.Unit), Units.MakeModelLabel(d.Unit), UnitSubtitle(d.Unit), new[]
+                            {
+                                new WorkspaceCell(d.Unit.Room ?? "—"),
+                                WorkspaceCell.Badge(DueBadge(d).Kind, DueBadge(d).Text),
+                                OpenCount(r, d.Unit) is > 0 and var n ? WorkspaceCell.Badge(StatusBadgeCell.Warning, n.ToString(CultureInfo.CurrentCulture)) : new WorkspaceCell("—")
+                            }, UnitRowActions(d.Unit))).Prepend(header);
+                    }),
                     key => UnitDetail(r, key), "No units yet", "Add a unit to this site.",
-                    $"Select {(IsUnitsFloorPlan ? "a room" : "a unit")} to see a summary. Open its record for the full history.");
+                    $"Select {(IsUnitsFloorPlan ? "a room" : "a unit")} to see a summary. Open its record for the full history.",
+                    foldable && !IsUnitsFloorPlan
+                        ? WorkspaceAction.Of(anyFolded ? "Expand All" : "Collapse All", () => FoldAllUnitGroups(!anyFolded, shownGroups.Select(g => g.Key)))
+                        : null);
                 SetUnitTiles(r, shownGroups);
                 break;
 
@@ -303,7 +343,8 @@ public sealed partial class SiteWorkspaceViewModel
                         ? new WorkspaceRow(SessionKey(s), s.Session.TestDate.ToIsoDay(), SessionLine(s), new[] { ResultCell(s), new WorkspaceCell(s.Session.Physicist ?? "—") }, SessionActions(r, s))
                         : new WorkspaceRow(SessionKey(s), Units.MakeModelLabel(s.Unit), $"{UnitLine(s.Unit)} · {SessionLine(s)}", new[] { new WorkspaceCell(s.Session.TestDate.ToIsoDay()), ResultCell(s) }, SessionActions(r, s))),
                     key => SessionDetail(r, key), "No completed tests", "Start a test to see it here.",
-                    isUnit ? "Each completed test of this unit." : "Older tests are in each unit's record.");
+                    isUnit ? "Each completed test of this unit." : "Older tests are in each unit's record.",
+                    r.Unit is { IsRetired: false } && CanStartTest ? WorkspaceAction.Of("Start Test", StartTest) : null);
                 break;
 
             case WorkspaceTabKind.FollowUps:
