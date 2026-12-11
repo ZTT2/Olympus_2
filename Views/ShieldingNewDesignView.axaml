@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="320"
+             x:Class="Olympus_2.Views.ShieldingNewDesignView"
+             x:DataType="vm:ShieldingNewDesignViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ConfirmCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- New Design with no room chosen yet: the site and the room, then the design editor opens. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="New Design" Lead="Choose the site and the room to design."
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasSites}"
+                           Text="No sites yet. Add a site in the Equipment Manager first." />
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <ComboBox x:Name="SiteBox" shadUi:ControlAssist.Label="Site *" HorizontalAlignment="Stretch"
+                              PlaceholderText="Choose a site" IsEnabled="{Binding HasSites}"
+                              ItemsSource="{Binding SiteChoices}" SelectedItem="{Binding SelectedSite}"
+                              Classes.Error="{Binding SiteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:Sites">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="ErrorText" Text="{Binding SiteError}"
+                               IsVisible="{Binding SiteError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <ComboBox x:Name="RoomBox" shadUi:ControlAssist.Label="Room *" HorizontalAlignment="Stretch"
+                              PlaceholderText="Choose a room" IsEnabled="{Binding HasRooms}"
+                              ItemsSource="{Binding Rooms}" SelectedItem="{Binding SelectedRoom}"
+                              Classes.Error="{Binding RoomError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ShieldingRoomChoice">
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasSiteChosen}"
+                               Text="Choose the site first." />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding SiteHasNoRooms}"
+                               Text="This site has no shielded room in service. Add the unit in the Equipment Manager first." />
+                    <TextBlock Classes="ErrorText" Text="{Binding RoomError}"
+                               IsVisible="{Binding RoomError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelText="Cancel" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Start Design" PrimaryIcon="Plus" PrimaryCommand="{Binding ConfirmCommand}"
+                                   ShowKeyHints="False" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
