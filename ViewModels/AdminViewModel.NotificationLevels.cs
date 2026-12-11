@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
 using Olympus_2.Models.Dosimetry;
 
 namespace Olympus_2.ViewModels;
@@ -20,6 +22,66 @@ public partial class AdminViewModel
             () => DoseNotificationLevels.Set(row.ExamType, levels),
             () => DoseNotificationLevels.Set(row.ExamType, was),
             () => _ = PracticeContent.ReloadAsync(), "Could not save the notification levels.");
+    }
+
+    // ------------------------------------------------------------- a site's own levels (DOS.11)
+
+    private IReadOnlyDictionary<int, IReadOnlyDictionary<string, IReadOnlyList<double>>> _siteLevels =
+        new Dictionary<int, IReadOnlyDictionary<string, IReadOnlyList<double>>>();
+
+    /// <summary>The sites a site's own levels can be set for.</summary>
+    public BulkObservableCollection<Sites> LevelSites { get; } = new();
+
+    /// <summary>The site whose own levels are shown; its rows replace the practice's for that site's reports.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLevelSite))]
+    private Sites? _selectedLevelSite;
+
+    public bool HasLevelSite => SelectedLevelSite is not null;
+
+    /// <summary>The chosen site's own levels per exam type (empty: the practice's levels apply).</summary>
+    public BulkObservableCollection<NotificationLevelsRow> SiteNotificationLevels { get; } = new();
+
+    /// <summary>"Sites with their own levels: North Clinic (CT)".</summary>
+    [ObservableProperty] private string _siteLevelsSummary = string.Empty;
+
+    partial void OnSelectedLevelSiteChanged(Sites? value) => BuildSiteLevelRows();
+
+    private void ApplySiteLevels(AdminPracticeData data)
+    {
+        _siteLevels = data.SiteLevels;
+        var keep = SelectedLevelSite?.SiteID;
+        LevelSites.ReplaceAll(data.LevelSites);
+        SelectedLevelSite = LevelSites.FirstOrDefault(s => s.SiteID == keep);
+        BuildSiteLevelRows();
+        var names = LevelSites.Where(s => s.SiteID is { } id && _siteLevels.TryGetValue(id, out var l) && l.Count > 0)
+            .Select(s => $"{s.Name} ({string.Join(", ", _siteLevels[s.SiteID!.Value].Keys)})").ToList();
+        SiteLevelsSummary = names.Count == 0 ? "No site has its own levels: the practice's levels apply everywhere."
+            : "Sites with their own levels: " + string.Join("; ", names) + ".";
+    }
+
+    private void BuildSiteLevelRows()
+    {
+        if (SelectedLevelSite?.SiteID is not { } siteId)
+        {
+            SiteNotificationLevels.ReplaceAll(Array.Empty<NotificationLevelsRow>());
+            return;
+        }
+
+        var own = _siteLevels.TryGetValue(siteId, out var l) ? l : new Dictionary<string, IReadOnlyList<double>>();
+        SiteNotificationLevels.ReplaceAll(DoseNotificationLevels.Quantities.Select(q =>
+            new NotificationLevelsRow(q, own.TryGetValue(q.ExamType, out var levels) ? levels : Array.Empty<double>(),
+                (row, was, now) => SaveSiteNotificationLevels(siteId, row, was, now))));
+    }
+
+    /// <summary>Saves a site's own levels for an exam type with Undo; empty removes them (the practice's apply again).</summary>
+    private bool SaveSiteNotificationLevels(int siteId, NotificationLevelsRow row, IReadOnlyList<double> was, IReadOnlyList<double> levels)
+    {
+        var site = LevelSites.FirstOrDefault(s => s.SiteID == siteId)?.Name ?? "Site";
+        string Shown(IReadOnlyList<double> l) => l.Count == 0 ? "practice levels" : $"{DoseNotificationLevels.Display(l)} {row.Unit}";
+        return DoWithUndo("Dose notification levels", $"{site}, {row.ExamType}: {Shown(was)} → {Shown(levels)}",
+            () => DoseNotificationLevels.SetForSite(siteId, row.ExamType, levels),
+            () => DoseNotificationLevels.SetForSite(siteId, row.ExamType, was),
+            () => _ = PracticeContent.ReloadAsync(), "Could not save the site's notification levels.");
     }
 }
 

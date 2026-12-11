@@ -91,6 +91,8 @@ public static class DoseHeaderReader
             IsDoseReport = true,
             DlpTotalMgyCm = fromReport.DlpTotalMgyCm,
             DoseReportNotes = fromReport.DoseReportNotes,
+            AirKermaMgy = fromReport.AirKermaMgy,
+            SkinDoseEvents = fromReport.SkinDoseEvents,
         };
     }
 
@@ -107,7 +109,8 @@ public static class DoseHeaderReader
         var dlp = report.TotalDlpMgyCm;
         return common with
         {
-            Modality = report.IsCt ? "CT" : common.Modality,   // an SR's own modality is SR
+            // An SR's own modality is SR: a CT report is CT, a projection report with a reference air kerma is fluoroscopy (RF).
+            Modality = report.IsCt ? "CT" : report.AirKermaTotalMgy is not null || report.IrradiationEvents.Count > 0 ? "RF" : common.Modality,
             Ctdivol = ctdi,
             DlpTotalMgyCm = dlp,
             ScanLengthCm = ctdi is > 0 && dlp is { } d ? d / ctdi.Value : null,
@@ -115,6 +118,8 @@ public static class DoseHeaderReader
             PhantomCm = peak?.PhantomCm,
             BodyPart = report.Main?.TargetRegion,
             Kap = report.KapTotalGyCm2,
+            AirKermaMgy = report.AirKermaTotalMgy ?? (report.IrradiationEvents.Count > 0 ? report.IrradiationEvents.Sum(e => e.KarMgy) : null),
+            SkinDoseEvents = report.IrradiationEvents,
             DoseReportNotes = DoseDicomFill.DoseReportNotesText(report),
         };
     }

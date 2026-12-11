@@ -16,7 +16,9 @@ namespace Olympus_2.Services.Dicom;
 /// (113813) and each CT Acquisition (113819, TID 10013): Acquisition Protocol (125203), Target Region (123014), CT Acquisition
 /// Type (113820; 113805 is a localizer), Mean CTDIvol (113830), DLP (113838), CTDIw Phantom Type (113835), KVP (113733) and
 /// Size Specific Dose Estimation (113930). Projection X-ray (TID 10001): Dose Area Product Total (113722) and Dose (RP) Total
-/// (113725). Values are converted to mGy, mGy·cm and Gy·cm² from their measurement units. The patient name and ID are not read.
+/// (113725); per irradiation event (113706, TID 10003) the positioner angles (112011, 112012), Dose (RP) (113738), DAP (122130) and
+/// the source distances (113737, 113750) for the skin dose map (DOS.03). Patient's Age and Weight are read for the paediatric bands
+/// (DOS.15). Values are converted to mGy, mGy·cm and Gy·cm² from their measurement units. The patient name and ID are not read.
 /// </summary>
 public static class RdsrReader
 {
@@ -41,6 +43,13 @@ public static class RdsrReader
     private const string DapTotal = "113722";
     private const string DoseRpTotal = "113725";
     private const string DeviceObserverSerial = "121012";
+    private const string IrradiationEvent = "113706";
+    private const string PrimaryAngle = "112011";
+    private const string SecondaryAngle = "112012";
+    private const string EventDoseRp = "113738";
+    private const string EventDap = "122130";
+    private const string SourceToIrp = "113737";
+    private const string SourceToIsocentre = "113750";
 
     /// <summary>True for a dose report: the RDSR SOP class, or an SR whose document title is DCM 113701.</summary>
     public static bool IsDoseReport(DicomDataset ds) =>
@@ -51,7 +60,7 @@ public static class RdsrReader
     {
         if (!IsDoseReport(ds)) return null;
         var state = new WalkState();
-        Walk(ds, state, null);
+        Walk(ds, state, null, null);
 
         return new RdsrStudy
         {
@@ -67,6 +76,10 @@ public static class RdsrReader
             KapTotalGyCm2 = state.DapTotal,
             AirKermaTotalMgy = state.RpTotal,
             Acquisitions = state.Acquisitions.Select(a => a.Build()).ToList(),
+            PatientAgeYears = RdsrStudy.AgeYears(DicomFileReader.Text(ds, DicomTag.PatientAge)),
+            PatientWeightKg = double.TryParse(DicomFileReader.Text(ds, DicomTag.PatientWeight), NumberStyles.Float, CultureInfo.InvariantCulture, out var kg)
+                              && double.IsFinite(kg) && kg > 0 ? kg : null,
+            IrradiationEvents = state.Events.Select(e => e.Build()).OfType<SkinDoseEvent>().ToList(),
         };
     }
 
@@ -107,6 +120,15 @@ public static class RdsrReader
         public double? RpTotal;
         public string? ObserverSerial;
         public readonly List<AcquisitionBuilder> Acquisitions = new();
+        public readonly List<EventBuilder> Events = new();
+    }
+
+    // One projection irradiation event (TID 10003) for the skin dose map (DOS.03); kept only when it has its primary angle and Ka,r.
+    private sealed class EventBuilder
+    {
+        public double? Primary, Secondary, Kar, Kap, ToIrp, ToIso;
+
+        public SkinDoseEvent? Build() => Kar is { } kar && Primary is { } p ? new SkinDoseEvent(p, Secondary ?? 0, kar, Kap, ToIrp, ToIso) : null;
     }
 
     private sealed class AcquisitionBuilder
@@ -129,7 +151,7 @@ public static class RdsrReader
 
     // Every content item below a container, depth first. Values inside a CT Acquisition go to it; the first value of each wins
     // (a second X-ray source's kVp does not replace the first).
-    private static void Walk(DicomDataset container, WalkState state, AcquisitionBuilder? acquisition)
+    private static void Walk(DicomDataset container, WalkState state, AcquisitionBuilder? acquisition, EventBuilder? irradiation)
     {
         if (!container.TryGetSequence(DicomTag.ContentSequence, out var items)) return;
         foreach (var item in items.Items)
@@ -139,7 +161,15 @@ public static class RdsrReader
             {
                 var a = new AcquisitionBuilder();
                 state.Acquisitions.Add(a);
-                Walk(item, state, a);
+                Walk(item, state, a, null);
+                continue;
+            }
+
+            if (code == IrradiationEvent)
+            {
+                var e = new EventBuilder();
+                state.Events.Add(e);
+                Walk(item, state, null, e);
                 continue;
             }
 
@@ -181,10 +211,28 @@ public static class RdsrReader
                 case Ssde when acquisition is not null:
                     acquisition.Ssde ??= Number(item, UnitScale.Dose);
                     break;
+                case PrimaryAngle when irradiation is not null:
+                    irradiation.Primary ??= Number(item, UnitScale.None);
+                    break;
+                case SecondaryAngle when irradiation is not null:
+                    irradiation.Secondary ??= Number(item, UnitScale.None);
+                    break;
+                case EventDoseRp when irradiation is not null:
+                    irradiation.Kar ??= Number(item, UnitScale.Dose);
+                    break;
+                case EventDap when irradiation is not null:
+                    irradiation.Kap ??= Number(item, UnitScale.Kap);
+                    break;
+                case SourceToIrp when irradiation is not null:
+                    irradiation.ToIrp ??= Number(item, UnitScale.Length);
+                    break;
+                case SourceToIsocentre when irradiation is not null:
+                    irradiation.ToIso ??= Number(item, UnitScale.Length);
+                    break;
             }
 
             // Containers (CT Accumulated Dose Data, CT Dose, CT Acquisition Parameters, X-Ray Source Parameters…) are walked into.
-            if (code == CtAccumulated || item.Contains(DicomTag.ContentSequence)) Walk(item, state, acquisition);
+            if (code == CtAccumulated || item.Contains(DicomTag.ContentSequence)) Walk(item, state, acquisition, irradiation);
         }
     }
 
@@ -193,7 +241,8 @@ public static class RdsrReader
         None,
         Dose,
         DoseLength,
-        Kap
+        Kap,
+        Length
     }
 
     /// <summary>The numeric value of a NUM item converted from its UCUM unit (mGy, mGy·cm, Gy·cm²); null when missing or unreadable.</summary>
@@ -210,6 +259,7 @@ public static class RdsrReader
         {
             UnitScale.Dose => unit switch { "Gy" => v * 1000, "cGy" => v * 10, "uGy" => v / 1000, _ => v },
             UnitScale.DoseLength => unit switch { "Gy.cm" => v * 1000, "mGy.mm" => v / 10, _ => v },
+            UnitScale.Length => unit switch { "mm" => v / 10, "m" => v * 100, _ => v },
             UnitScale.Kap => unit switch
             {
                 "Gy.m2" => v * 10000, "dGy.cm2" => v / 10, "cGy.cm2" => v / 100, "mGy.cm2" => v / 1000, "uGy.m2" => v / 100, _ => v

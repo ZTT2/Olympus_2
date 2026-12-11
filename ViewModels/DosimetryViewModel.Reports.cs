@@ -49,7 +49,7 @@ public partial class DosimetryViewModel
     public bool SelectedNeedsFollowUpPlan => SelectedIsAbove && Selected?.HasFollowUpPlan == false;
 
     /// <summary>The level against the notification levels with the level's value ("Above 1 Gy"): the pill's tooltip.</summary>
-    public string SelectedLevelChip => Selected?.Level?.ChipText ?? string.Empty;
+    public string SelectedLevelChip => Selected?.Level?.Tip ?? string.Empty;
 
     /// <summary>The level pill's word: Above level, Below level, No level set (DOS-09).</summary>
     public string? SelectedLevelWord => LevelWord(Selected?.Level);
@@ -59,7 +59,7 @@ public partial class DosimetryViewModel
     public string SelectedLevelSentence => Selected?.Level?.Sentence ?? string.Empty;
 
     /// <summary>The gauge's level marks and scale (the selected report's exam type).</summary>
-    public IReadOnlyList<double> SelectedGaugeLevels => Selected is { } s && _levels.TryGetValue(s.Report.ExamType, out var l) ? l : Array.Empty<double>();
+    public IReadOnlyList<double> SelectedGaugeLevels => Selected is { } s ? _levels.For(s.Report.SiteId, s.Report.ExamType) : Array.Empty<double>();
 
     public DoseChartScale? SelectedGaugeScale => Selected is not { } s ? null
         : ChartSeries.FirstOrDefault(c => c.ExamType == s.Report.ExamType)?.Scale is { } scale && s.Level?.Value is { } v && v <= scale.Max
@@ -128,18 +128,22 @@ public partial class DosimetryViewModel
         _ = Loading.Run("the dose reports", () =>
         {
             var units = EquipmentManager.GetUnits().Where(u => u.id is not null && sites.ContainsKey(u.SiteID ?? 0)).ToDictionary(u => u.id!.Value);
-            return (Units: units, Reports: DoseReports.ForSites(sites.Keys.ToList()), Levels: DoseNotificationLevels.GetAll());
+            var reports = DoseReports.ForSites(sites.Keys.ToList());
+            var told = DoseReportNotifications.ForReports(reports.Select(r => r.Id ?? 0).ToList());
+            return (Units: units, Reports: reports, Levels: DoseNotificationLevels.ReadTable(), Told: told, Presets: DoseExamPresets.GetAll());
         }, loaded =>
         {
             var keep = Selected?.Report.Id;   // read here, not captured: Retry runs this again later
             _units = loaded.Units;
             _levels = loaded.Levels;
+            _presets = loaded.Presets;
             // A report whose delete waits for its Undo time stays hidden (Services/PendingDeletes).
             Items.ReplaceAll(PendingDeletes.Current.Visible(loaded.Reports, "DoseReports", r => r.Id).Select(r =>
                 new DoseReportDisplay(r, sites.TryGetValue(r.SiteId, out var name) ? name : null,
                     r.UnitIds.Where(loaded.Units.ContainsKey).Select(id => loaded.Units[id]).ToList())
                 {
-                    Level = DoseNotificationLevels.Check(r, loaded.Levels.TryGetValue(r.ExamType, out var l) ? l : null)
+                    Level = loaded.Levels.Check(r, sites.TryGetValue(r.SiteId, out var siteName) ? siteName : null),
+                    Notifications = r.Id is { } id && loaded.Told.TryGetValue(id, out var told) ? told : Array.Empty<DoseNotificationRecord>()
                 }));
             ReportsLoaded = true;
             UpdateChipCounts();
@@ -194,6 +198,8 @@ public partial class DosimetryViewModel
         Select(keep is not null && (_shown.Contains(keep) || _pickedOnChart) ? keep : null);
         OnPropertyChanged(nameof(NoMatches));
         OnPropertyChanged(nameof(ChartHint));
+        OnPropertyChanged(nameof(SummaryYears));
+        OnPropertyChanged(nameof(CanYearSummary));
     }
 
     private void Select(DoseReportDisplay? item)
@@ -246,21 +252,24 @@ public partial class DosimetryViewModel
     private IReadOnlyList<Units> UnitsOf(int? siteId) => _units.Values.Where(u => u.SiteID == siteId).ToList();
 
     /// <summary>A new report in the scope's site (All sites: the editor asks for the site first), or the report to edit or copy.</summary>
-    private void Open(DoseReport? existing, bool copy)
+    private void Open(DoseReport? existing, bool copy, bool prefill = false)
     {
         var site = existing is not null ? Sites.FirstOrDefault(s => s.SiteID == existing.SiteId) : SelectedSite;
-        var editor = new DoseReportEditorViewModel(Dialog, site, UnitsOf(site?.SiteID), existing, copy)
+        var editor = new DoseReportEditorViewModel(Dialog, site, UnitsOf(site?.SiteID), existing, copy, prefill)
         {
             SiteChoices = Sites.ToList(),
             UnitsOf = UnitsOf,
-            ProtocolsOf = id => ClinicalProtocols.GetForUnit(id)
+            ProtocolsOf = id => ClinicalProtocols.GetForUnit(id),
+            Presets = _presets,
+            EarlierReportsOf = EarlierReportsOf,
+            LevelsFor = (siteId, examType) => _levels.For(siteId, examType)
         };
         Dialog.CreateDialog(editor)
             .WithSuccessCallback(_ =>
             {
                 Refresh();
                 Select(Items.FirstOrDefault(i => i.Report.Id == editor.SavedId));
-                NotifyUser("Dosimetry", existing is null || copy ? "Report added" : "Report saved");
+                NotifyUser("Dosimetry", existing is null || copy || prefill ? "Report added" : "Report saved");
             })
             .Show();
     }

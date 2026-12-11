@@ -26,6 +26,9 @@ public sealed record DoseChartSeries(DoseLevelQuantity Quantity, IReadOnlyList<d
 {
     public string ExamType => Quantity.ExamType;
     public bool HasLevels => Levels.Count > 0;
+
+    /// <summary>Typical-value lines drawn dotted beside the levels (radiography projections, DOS.14); never notification levels.</summary>
+    public IReadOnlyList<RadiographyReferenceLevel> References { get; init; } = Array.Empty<RadiographyReferenceLevel>();
 }
 
 /// <summary>A value axis from 0 to <see cref="Max"/> with evenly spaced <see cref="Ticks"/> (0 included).</summary>

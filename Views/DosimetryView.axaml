@@ -6,6 +6,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:sys="using:System"
+             xmlns:dosimetry="clr-namespace:Olympus_2.Models.Dosimetry"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
              x:DataType="vm:DosimetryViewModel"
              x:Class="Olympus_2.Views.DosimetryView">
@@ -46,16 +47,20 @@
             <!-- Dose Monitoring (View switch): studies imported from RDSR files, one row per protocol -->
             <Border Grid.Row="1" Classes="Panel" IsVisible="{Binding ShowMonitoring}" AutomationProperties.Name="Dose Monitoring">
                 <Grid RowDefinitions="Auto,Auto,*,Auto">
-                    <!-- Panel header: title + help | summary | unit | Export CSV | Import Dose Reports -->
+                    <!-- Panel header: title + help | summary | show | unit | Export CSV | Import Dose Reports -->
                     <Border Grid.Row="0" Classes="PanelBar">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                 <TextBlock Classes="PanelTitle" Text="Dose Monitoring" />
                                 <Border Classes="HelpTip" ToolTip.Tip="CT studies imported from the units' radiation dose structured reports (RDSR), by protocol: count, median and 75th percentile CTDIvol and DLP. A median above the protocol's diagnostic reference level (DRL) is flagged; the last column counts studies at or above the practice's lowest CT notification level (DLP). No patient name or ID is stored."><LucideIcon Kind="Info" /></Border>
                             </StackPanel>
                             <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        Text="{Binding MonitoringSummary}" ToolTip.Tip="{Binding MonitoringSummary}" />
-                            <ComboBox Grid.Column="2" MinWidth="{DynamicResource ComboMinWidth}" MaxWidth="{DynamicResource SearchBoxWidth}"
+                            <!-- DOS.05, DOS.15: which table the view shows -->
+                            <ComboBox Grid.Column="2" MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Show"
+                                      ToolTip.Tip="CT protocols against the adult DRLs, paediatric head and chest CT by age and weight band, or X-ray and fluoroscopy (KAP, Ka,r)"
+                                      ItemsSource="{Binding MonitoringShows}" SelectedItem="{Binding MonitoringShow}" />
+                            <ComboBox Grid.Column="3" MinWidth="{DynamicResource ComboMinWidth}" MaxWidth="{DynamicResource SearchBoxWidth}"
                                       AutomationProperties.Name="Unit" ToolTip.Tip="The unit whose studies are shown; imported reports that match no unit go to it"
                                       ItemsSource="{Binding MonitoringUnits}" SelectedItem="{Binding MonitoringUnit}">
                                 <ComboBox.ItemTemplate>
@@ -64,14 +69,14 @@
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <Button Grid.Column="3" Classes="Secondary" Command="{Binding ExportMonitoringCsvCommand}" CommandParameter="{Binding $self}"
+                            <Button Grid.Column="4" Classes="Secondary" IsVisible="{Binding IsCtMonitoring}" Command="{Binding ExportMonitoringCsvCommand}" CommandParameter="{Binding $self}"
                                     ToolTip.Tip="Save this table as a CSV file">
                                 <StackPanel Classes="ButtonContent">
                                     <LucideIcon Kind="FileDown" />
                                     <TextBlock Text="Export CSV…" />
                                 </StackPanel>
                             </Button>
-                            <Button Grid.Column="4" Classes="Primary" Command="{Binding ImportDoseReportsCommand}" CommandParameter="{Binding $self}"
+                            <Button Grid.Column="5" Classes="Primary" Command="{Binding ImportDoseReportsCommand}" CommandParameter="{Binding $self}"
                                     IsVisible="{Binding CanEdit}"
                                     ToolTip.Tip="Import every dose report (RDSR) in a folder; each goes to the unit with its device serial number">
                                 <StackPanel Classes="ButtonContent">
@@ -79,7 +84,7 @@
                                     <TextBlock Text="Import Dose Reports (RDSR)…" />
                                 </StackPanel>
                             </Button>
-                            <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
+                            <Button Grid.Column="6" Classes="Ghost IconButton" ToolTip.Tip="Reload (F5)" Command="{Binding RefreshCommand}">
                                 <LucideIcon Kind="RefreshCw" />
                             </Button>
                         </Grid>
@@ -87,15 +92,78 @@
                     <Border Grid.Row="1" Classes="Callout" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasImportResult}">
                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ImportResult}" />
                     </Border>
-                    <TreeDataGrid Grid.Row="2" Source="{Binding MonitoringSource}" SelectionMode="Row" IsVisible="{Binding HasMonitoringRows}"
-                                  AutomationProperties.Name="Dose monitoring by protocol" />
-                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding !HasMonitoringRows}">
+                    <Grid Grid.Row="2" RowDefinitions="*,Auto,Auto">
+                        <Panel Grid.Row="0">
+                            <TreeDataGrid Source="{Binding MonitoringSource}" SelectionMode="Row" AutomationProperties.Name="Dose monitoring by protocol"
+                                          ToolTip.Tip="Pick a protocol to see its monthly trend">
+                                <TreeDataGrid.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="HasMonitoringRows" />
+                                        <Binding Path="IsCtMonitoring" />
+                                    </MultiBinding>
+                                </TreeDataGrid.IsVisible>
+                            </TreeDataGrid>
+                            <TreeDataGrid Source="{Binding PaediatricSource}" AutomationProperties.Name="Paediatric CT by band">
+                                <TreeDataGrid.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="HasPaediatricRows" />
+                                        <Binding Path="IsPaediatricMonitoring" />
+                                    </MultiBinding>
+                                </TreeDataGrid.IsVisible>
+                            </TreeDataGrid>
+                            <TreeDataGrid Source="{Binding ProjectionSource}" AutomationProperties.Name="X-ray and fluoroscopy by protocol">
+                                <TreeDataGrid.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="HasProjectionRows" />
+                                        <Binding Path="IsProjectionMonitoring" />
+                                    </MultiBinding>
+                                </TreeDataGrid.IsVisible>
+                            </TreeDataGrid>
+                        </Panel>
+                        <!-- DOS.04: the picked protocol's monthly medians with its DRL -->
+                        <Border Grid.Row="1" Classes="Callout" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasTrend}">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="FieldValue" VerticalAlignment="Center" Text="{Binding TrendTitle}" />
+                                    <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding CloseTrendCommand}" ToolTip.Tip="Close the trend"
+                                            AutomationProperties.Name="Close the trend">
+                                        <LucideIcon Kind="X" />
+                                    </Button>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" Height="150">
+                                    <controls:DoseTrendChart Grid.Column="0" Points="{Binding TrendPoints}" ShowCtdivol="True" Reference="{Binding TrendCtdivolReference}" />
+                                    <controls:DoseTrendChart Grid.Column="1" Points="{Binding TrendPoints}" Reference="{Binding TrendDlpReference}" />
+                                </Grid>
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding TrendChange}" />
+                            </StackPanel>
+                        </Border>
+                        <!-- DOS.06: studies at a notification level, each one a dose report away -->
+                        <Expander Grid.Row="2" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding HasFlaggedStudies}"
+                                  Header="Studies at a notification level">
+                            <ItemsControl ItemsSource="{Binding FlaggedStudies}" MaxHeight="220">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DoseFlaggedStudy">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource ListRowMargin}">
+                                            <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                            <Button Grid.Column="1" Classes="Secondary"
+                                                    IsVisible="{Binding $parent[UserControl].((vm:DosimetryViewModel)DataContext).CanEdit, FallbackValue=False}"
+                                                    Command="{Binding $parent[UserControl].((vm:DosimetryViewModel)DataContext).CreateReportFromStudyCommand, FallbackValue={x:Null}}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Start a dose report with this study's values; you add the patient">
+                                                <TextBlock Text="Create Dose Report" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </Grid>
+                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding !HasShownMonitoringRows}">
                         <LucideIcon Kind="Activity" />
                         <TextBlock Text="{Binding MonitoringSummary, TargetNullValue='No CT studies imported yet'}" />
                         <TextBlock Classes="Caption" TextWrapping="Wrap" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}"
                                    Text="Import a folder of the units' dose reports (RDSR) to compare each protocol with the DRLs" />
                     </StackPanel>
-                    <TextBlock Grid.Row="3" Classes="Caption" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap" Text="{Binding DrlSource}" />
+                    <TextBlock Grid.Row="3" Classes="Caption" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap" Text="{Binding MonitoringSourceText}" />
                 </Grid>
             </Border>
 
@@ -106,10 +174,13 @@
                     <Border Grid.Row="0" Classes="Panel" IsVisible="{Binding ShowChart}">
                         <Grid RowDefinitions="Auto,Auto">
                             <Border Grid.Row="0" Classes="PanelBar">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ChartTitle}" />
                                     <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                Text="{Binding ChartHint}" ToolTip.Tip="{Binding ChartHint}" />
+                                    <!-- DOS.14: the radiograph projections' typical values, dotted -->
+                                    <CheckBox Grid.Column="2" VerticalAlignment="Center" IsVisible="{Binding !IsTimeline}" IsChecked="{Binding ShowReferenceLines}"
+                                              Content="Reference lines" ToolTip.Tip="{Binding ReferenceSource}" />
                                 </Grid>
                             </Border>
                             <Panel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Height="{DynamicResource QcTrendHeight}">
@@ -137,11 +208,58 @@
                         <Grid RowDefinitions="Auto,*">
                             <!-- Panel bar: title + help | how fresh the list is (feedback kit, FND-05) -->
                             <Border Grid.Row="0" Classes="PanelBar">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center">
                                     <TextBlock Classes="PanelTitle" Text="Dose Reports" />
                                     <Border Classes="HelpTip" ToolTip.Tip="Patient dose reports of the scope, by exam month. The list shows the patient's initials and the last four MRN digits; the details show them in full. The Level column compares each report with the practice's notification levels (Administration › Practice). Enter opens the report in the Site Workspace."><LucideIcon Kind="Info" /></Border>
                                     <controls:UpdatedNote x:Name="DosimetryUpdatedNote" State="{Binding Loading}" VerticalAlignment="Center" />
                                 </StackPanel>
+                                <!-- Compare Reports (DOS.13): the marked report beside the selected one -->
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasCompareMark}">
+                                    <TextBlock Classes="Caption" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis"
+                                               Text="{Binding CompareMarkText}" ToolTip.Tip="{Binding CompareMarkText}" />
+                                    <Button Classes="Secondary" Command="{Binding CompareCommand}" ToolTip.Tip="Show the marked report beside the selected one">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Columns2" />
+                                            <TextBlock Text="Compare" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Ghost IconButton" Command="{Binding ClearCompareMarkCommand}" ToolTip.Tip="Clear the compare mark"
+                                            AutomationProperties.Name="Clear the compare mark">
+                                        <LucideIcon Kind="X" />
+                                    </Button>
+                                </StackPanel>
+                                <!-- Year Summary PDF (DOS.10): a site's reports of one year per exam type -->
+                                <Button Grid.Column="3" Classes="Secondary" IsEnabled="{Binding CanYearSummary}"
+                                        ToolTip.Tip="A site's reports of one year as a PDF: per exam type the count, the median level quantity, how many were above a level and how many of those were notified. Choose a site first.">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="CalendarRange" />
+                                        <TextBlock Text="Year Summary…" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedRight">
+                                            <StackPanel Spacing="{DynamicResource SpaceSm}" Width="220">
+                                                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Year" ItemsSource="{Binding SummaryYears}"
+                                                          SelectedItem="{Binding SummaryYear}" />
+                                                <Button Classes="Primary" HorizontalAlignment="Left" Command="{Binding SaveYearSummaryCommand}" CommandParameter="{Binding $self}">
+                                                    <StackPanel Classes="ButtonContent">
+                                                        <LucideIcon Kind="FileDown" />
+                                                        <TextBlock Text="Save PDF…" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                                <!-- Export List (DOS.09): the shown reports as CSV, no patient names -->
+                                <Button Grid.Column="2" Classes="Secondary" Command="{Binding ExportListCommand}" CommandParameter="{Binding $self}"
+                                        ToolTip.Tip="Save the reports the filters show as a CSV file: exam date, exam type, site, last four MRN characters, level quantity, level and notified date. No patient names.">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="FileSpreadsheet" />
+                                        <TextBlock Text="Export List…" />
+                                    </StackPanel>
+                                </Button>
+                                </Grid>
                             </Border>
                             <TreeDataGrid Grid.Row="1" x:Name="DoseReportGrid" Source="{Binding Source}" SelectionMode="Row"
                                           controls:ListContextMenu.SelectsRow="True">
@@ -165,6 +283,16 @@
                                         <MenuItem Header="Duplicate Report" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasSelected}" Command="{Binding DuplicateCommand}">
                                             <MenuItem.Icon>
                                                 <LucideIcon Kind="Copy" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Mark for Compare" IsEnabled="{Binding HasSelected}" Command="{Binding MarkForCompareCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Columns2" Size="{DynamicResource IconSizeSm}" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Compare with Marked" IsVisible="{Binding HasCompareMark}" Command="{Binding CompareCommand}">
+                                            <MenuItem.Icon>
+                                                <LucideIcon Kind="Columns2" Size="{DynamicResource IconSizeSm}" />
                                             </MenuItem.Icon>
                                         </MenuItem>
                                         <Separator />
@@ -260,13 +388,18 @@
                                         <TextBlock Text="Open in Site Workspace" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="ReportMoreButton" Classes="Ghost IconButton" IsVisible="{Binding CanEdit}" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
+                                <Button x:Name="ReportMoreButton" Classes="Ghost IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
                                     <LucideIcon Kind="Ellipsis" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                             <MenuItem Header="Duplicate Report" IsVisible="{Binding CanEdit}" Command="{Binding DuplicateCommand}">
                                                 <MenuItem.Icon>
                                                     <LucideIcon Kind="Copy" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Mark for Compare" Command="{Binding MarkForCompareCommand}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Columns2" />
                                                 </MenuItem.Icon>
                                             </MenuItem>
                                             <Separator IsVisible="{Binding CanEdit}" />
@@ -342,6 +475,78 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedLevelSentence}" />
+                                    <!-- DOS.14: a radiograph's entrance dose against its projection's typical value -->
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasSelectedReference}" Text="{Binding SelectedReferenceText}" />
+                                    <!-- DOS.01: the fetal dose letter -->
+                                    <Button Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding SelectedIsFetal}" Command="{Binding OpenLetterCommand}"
+                                            ToolTip.Tip="Draft a letter about the estimated fetal dose for the referring physician or the patient">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Mail" />
+                                            <TextBlock Text="Fetal Dose Letter" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <!-- DOS.01: the letter sheet; the text can be changed before it is saved or copied -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsLetterOpen}">
+                                    <TextBlock Classes="GroupLabel" Text="FETAL DOSE LETTER" />
+                                    <Rectangle Classes="HDivider" />
+                                    <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="For" ItemsSource="{Binding LetterAudiences}"
+                                              SelectedItem="{Binding LetterAudience}" />
+                                    <TextBox shadUi:ControlAssist.Label="Subject" Text="{Binding LetterSubject}" />
+                                    <TextBox shadUi:ControlAssist.Label="Letter" Text="{Binding LetterText}" AcceptsReturn="True" TextWrapping="Wrap"
+                                             MinHeight="200" MaxHeight="420" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Primary" Command="{Binding SaveLetterPdfCommand}" CommandParameter="{Binding $self}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="FileDown" />
+                                                <TextBlock Text="Save PDF…" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Secondary" Command="{Binding CopyLetterCommand}" CommandParameter="{Binding $self}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Copy" />
+                                                <TextBlock Text="Copy Text" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="Ghost" Content="Close" Command="{Binding CloseLetterCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <!-- DOS.08: who was told about a report above a level, when and how -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding SelectedShowsNotifications}">
+                                    <TextBlock Classes="GroupLabel" Text="NOTIFICATIONS" />
+                                    <Rectangle Classes="HDivider" />
+                                    <TextBlock Classes="Body" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" IsVisible="{Binding SelectedIsNotNotified}"
+                                               Text="Not notified yet. Record who was told, when and how." />
+                                    <ItemsControl ItemsSource="{Binding SelectedNotifications}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dosimetry:DoseNotificationRecord">
+                                                <Grid ColumnDefinitions="*,Auto" Margin="{DynamicResource ListRowMargin}">
+                                                    <TextBlock Grid.Column="0" Classes="FieldValue" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Text}" />
+                                                    <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Remove this record" AutomationProperties.Name="Remove this record"
+                                                            IsVisible="{Binding $parent[UserControl].((vm:DosimetryViewModel)DataContext).CanEdit, FallbackValue=False}"
+                                                            Command="{Binding $parent[UserControl].((vm:DosimetryViewModel)DataContext).RemoveNotificationCommand, FallbackValue={x:Null}}"
+                                                            CommandParameter="{Binding}">
+                                                        <LucideIcon Kind="X" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceSm}"
+                                          IsVisible="{Binding CanEdit}">
+                                        <ComboBox Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Who was told"
+                                                  ItemsSource="{Binding NotificationRecipients}" SelectedItem="{Binding NewNotificationRecipient}" />
+                                        <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="How"
+                                                  ItemsSource="{Binding NotificationMethods}" SelectedItem="{Binding NewNotificationMethod}" />
+                                        <controls:DateField Grid.Row="1" Grid.Column="0" Label="When" SelectedDate="{Binding NewNotificationDate}" />
+                                        <Button Grid.Row="1" Grid.Column="1" Classes="Secondary" VerticalAlignment="Bottom" HorizontalAlignment="Left"
+                                                Command="{Binding RecordNotificationCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="Check" />
+                                                <TextBlock Text="Record Notification" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
                                 </StackPanel>
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                                     <TextBlock Classes="GroupLabel" Text="VALUES USED" />
@@ -366,6 +571,14 @@
                                     </ItemsControl>
                                     <TextBlock Classes="Body" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"
                                                IsVisible="{Binding Selected.HasRecalculationNote, FallbackValue=False}" Text="{Binding Selected.RecalculationNote, FallbackValue=''}" />
+                                </StackPanel>
+                                <!-- DOS.03: the estimated peak skin dose map from the RDSR's irradiation events -->
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSelectedSkinDoseMap}">
+                                    <TextBlock Classes="GroupLabel" Text="SKIN DOSE MAP (ESTIMATE)" />
+                                    <Rectangle Classes="HDivider" />
+                                    <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SelectedSkinDoseMap.PeakText, FallbackValue=''}" />
+                                    <controls:SkinDoseMapView Map="{Binding SelectedSkinDoseMap}" Height="220" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SelectedSkinDoseMap.AssumptionsText, FallbackValue=''}" />
                                 </StackPanel>
                                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Selected.HasFollowUpPlan, FallbackValue=False}">
                                     <TextBlock Classes="GroupLabel" Text="FOLLOW-UP PLAN" />

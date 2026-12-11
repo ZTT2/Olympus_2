@@ -7,6 +7,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:sys="using:System"
+             xmlns:dosimetry="clr-namespace:Olympus_2.Models.Dosimetry"
              mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="820"
              x:Class="Olympus_2.Views.DoseReportEditorView"
              x:DataType="vm:DoseReportEditorViewModel">
@@ -53,6 +54,21 @@
                         <TextBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Name"
                                  Text="{Binding PatientName}" />
                     </Grid>
+                    <!-- DOS.02: the patient's earlier reports at the site (same MRN) and the running total -->
+                    <Border Classes="Callout" IsVisible="{Binding HasHistory}" Classes.Warning="{Binding HistoryTotalWarns}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="FieldLabel" Margin="0" Text="Earlier reports of this patient" />
+                            <ItemsControl ItemsSource="{Binding HistoryRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="sys:String">
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding HistoryTotal}"
+                                       IsVisible="{Binding HistoryTotal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                    </Border>
                     <TextBlock Classes="GroupLabel" Text="EXAM" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" RowDefinitions="Auto,Auto,Auto"
                           RowSpacing="{DynamicResource SpaceLg}">
@@ -176,6 +192,47 @@
                         </Button>
                     </Grid>
                     <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding FillSummary}" IsVisible="{Binding HasFillSummary}" />
+                    <!-- DOS.07: exam presets: apply one, save the worksheet as one, delete one -->
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <ComboBox x:Name="PresetBox" Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Exam preset"
+                                  PlaceholderText="Choose a preset"
+                                  ItemsSource="{Binding PresetChoices}" IsEnabled="{Binding HasPresets}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="dosimetry:DoseExamPreset">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Hint" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Bottom" IsEnabled="{Binding HasPresets}"
+                                Command="{Binding ApplyPresetCommand}" CommandParameter="{Binding #PresetBox.SelectedItem}"
+                                ToolTip.Tip="Set the exam type, method and worksheet values of the chosen preset">
+                            <TextBlock Text="Apply" />
+                        </Button>
+                        <Button Grid.Column="2" Classes="Ghost IconButton" VerticalAlignment="Bottom" ToolTip.Tip="More preset actions"
+                                AutomationProperties.Name="More preset actions">
+                            <LucideIcon Kind="Ellipsis" />
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Width="280">
+                                        <TextBox shadUi:ControlAssist.Label="Preset name" Text="{Binding NewPresetName}"
+                                                 PlaceholderText="For example Adult head CT" />
+                                        <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding SavePresetCommand}"
+                                                ToolTip.Tip="Save the exam type, method and worksheet values (no patient details) under this name">
+                                            <TextBlock Text="Save as Preset" />
+                                        </Button>
+                                        <Button Classes="Ghost" HorizontalAlignment="Left" IsEnabled="{Binding HasPresets}"
+                                                Command="{Binding DeletePresetCommand}" CommandParameter="{Binding #PresetBox.SelectedItem}">
+                                            <TextBlock Text="Delete Chosen Preset" />
+                                        </Button>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding PresetMessage}" IsVisible="{Binding HasPresetMessage}" />
                     <ItemsControl ItemsSource="{Binding Fields}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:DoseFieldViewModel">
@@ -204,6 +261,19 @@
                             <controls:StatusPill Text="{Binding ProtocolPill}" Tone="{Binding ProtocolTone}"
                                                  IsVisible="{Binding ProtocolPill, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
+                    </StackPanel>
+                    <!-- DOS.03: the estimated skin dose map of the RDSR's irradiation events (fluoroscopy) -->
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSkinDoseMap}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="SKIN DOSE MAP (ESTIMATE)" />
+                            <Button Grid.Column="1" Classes="Ghost" Command="{Binding ClearSkinDoseMapCommand}"
+                                    ToolTip.Tip="Remove the irradiation events from this report (the worksheet values stay)">
+                                <TextBlock Text="Remove Map" />
+                            </Button>
+                        </Grid>
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SkinDoseMap.PeakText, FallbackValue=''}" />
+                        <controls:SkinDoseMapView Map="{Binding SkinDoseMap}" Height="180" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SkinDoseMap.AssumptionsText, FallbackValue=''}" />
                     </StackPanel>
                 </StackPanel>
 

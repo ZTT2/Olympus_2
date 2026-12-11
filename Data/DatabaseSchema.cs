@@ -156,6 +156,8 @@ public static class DatabaseSchema
         DoseReports.CreateTables();
         DoseNotificationLevels.CreateTables();
         DoseMonitoringStudies.CreateTables();
+        DoseReportNotifications.CreateTables();
+        DoseExamPresets.CreateTables();
         ShieldingManager.CreateTables();
         ReferenceDataManager.CreateTables();
         ReferenceComponents.CreateTables();

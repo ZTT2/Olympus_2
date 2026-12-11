@@ -37,7 +37,7 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
     public const string AllSites = "All sites";
 
     // Filter chip keys (also the names in saved views).
-    public const string ChipAbove = "Above", ChipFetal = "Fetal", ChipThisYear = "ThisYear", ChipExamType = "ExamType";
+    public const string ChipAbove = "Above", ChipNotNotified = "NotNotified", ChipFetal = "Fetal", ChipThisYear = "ThisYear", ChipExamType = "ExamType";
 
     // The view switch's modes.
     public const string ViewList = "List", ViewLevels = "Levels", ViewTimeline = "Timeline", ViewMonitoring = "Dose Monitoring";
@@ -48,15 +48,20 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
     protected override ToastManager? Toasts => Toast;
 
     private Dictionary<int, Units> _units = new();
-    private IReadOnlyDictionary<string, IReadOnlyList<double>> _levels = new Dictionary<string, IReadOnlyList<double>>();
+    private DoseLevelTable _levels = DoseLevelTable.Empty;
+
+    /// <summary>The levels of the chart and Dose Monitoring: the scope site's own where it has them (DOS.11), else the practice's.</summary>
+    private IReadOnlyList<double> ScopeLevels(string examType) => _levels.For(SelectedSite?.SiteID, examType);
 
     public DosimetryViewModel()
     {
         Dialog = new DialogManager();
         Dialog.Register<DoseReportEditorView, DoseReportEditorViewModel>();
+        Dialog.Register<DoseCompareView, DoseCompareViewModel>();
         Toast = new ToastManager();
 
         Filters.AddToggle(ChipAbove, "Above notification level", FilterChip.Bad);
+        Filters.AddToggle(ChipNotNotified, "Not notified", FilterChip.Bad);
         Filters.AddToggle(ChipFetal, "Fetal dose");
         Filters.AddToggle(ChipThisYear, "This year");
         Filters.AddChoice(ChipExamType, "Exam type", DoseReport.ExamTypes);
@@ -72,7 +77,7 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
             .WithItemTrimmedText<DoseReportDisplay>("MRN", r => DosePrivacy.MaskedMrn(r.Report.PatientMrn), TrimmedGridColumns.Share())
             .WithItemTrimmedText<DoseReportDisplay>("Exam type", r => r.Report.ExamType, TrimmedGridColumns.Share())
             .WithItemTrimmedText<DoseReportDisplay>("Result", r => r.LevelValueText, TrimmedGridColumns.Share())
-            .WithItemTemplate<DoseReportDisplay>("Level", r => StatusBadgeCell.Create(LevelWord(r.Level), LevelTone(r.Level), r.Level?.ChipText),
+            .WithItemTemplate<DoseReportDisplay>("Level", r => StatusBadgeCell.Create(LevelWord(r.Level), LevelTone(r.Level), r.Level?.Tip),
                 r => LevelWord(r.Level), TrimmedGridColumns.Share());
         Source.RowSelection!.SelectionChanged += (_, _) =>
         {
@@ -197,6 +202,7 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
     private static bool Keep(DoseReportDisplay r, FilterQuery q) =>
         q.Matches(r.Report.PatientMrn, r.Report.PatientName, r.Report.ExamType, r.SiteName)
         && (!q.IsOn(ChipAbove) || r.Level?.IsAbove == true)
+        && (!q.IsOn(ChipNotNotified) || r.IsNotNotified)
         && (!q.IsOn(ChipFetal) || r.Report.ExamType == DoseReport.Fetal)
         && (!q.IsOn(ChipThisYear) || r.Report.ExamDate.Year == DateTime.Today.Year)
         && (q.ValueOf(ChipExamType) is not { } type || r.Report.ExamType == type);
@@ -205,6 +211,7 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
     private void UpdateChipCounts()
     {
         Filters.Chip(ChipAbove)!.Count = _reportsLoaded ? Items.Count(r => r.Level?.IsAbove == true) : null;
+        Filters.Chip(ChipNotNotified)!.Count = _reportsLoaded ? Items.Count(r => r.IsNotNotified) : null;
         Filters.Chip(ChipFetal)!.Count = _reportsLoaded ? Items.Count(r => r.Report.ExamType == DoseReport.Fetal) : null;
         Filters.Chip(ChipThisYear)!.Count = _reportsLoaded ? Items.Count(r => r.Report.ExamDate.Year == DateTime.Today.Year) : null;
     }
@@ -294,12 +301,18 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
         var window = ChartWindow;
         ChartSeries = DoseNotificationLevels.Quantities.Select(q =>
         {
-            var levels = _levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>();
+            var levels = ScopeLevels(q.ExamType);
             var points = Items.Where(i => i.Report.ExamType == q.ExamType)
                 .Select(r => new DoseChartPoint(r, r.Report.ExamDate, r.Level?.Value, r.Level?.IsAbove == true, !kept.Contains(r)))
                 .ToList();
-            var scale = DoseChartScale.For(points.Where(p => window.Contains(p.Date)).Select(p => p.Value ?? 0), levels);
-            return new DoseChartSeries(q, levels, points, scale);
+            // DOS.14: the typical values of the radiograph projections the reports name, while Reference Lines is on.
+            var references = q.ExamType == DoseReport.Radiography && ShowReferenceLines
+                ? Items.Where(i => i.Report.ExamType == DoseReport.Radiography)
+                    .Select(i => RadiographyReferenceLevels.For(i.Report.Inputs.TryGetValue(DoseWorksheet.ProjectionKey, out var name) ? name : null))
+                    .OfType<RadiographyReferenceLevel>().Distinct().OrderBy(r => r.EsdMgy).ToList()
+                : new List<RadiographyReferenceLevel>();
+            var scale = DoseChartScale.For(points.Where(p => window.Contains(p.Date)).Select(p => p.Value ?? 0), levels.Concat(references.Select(r => r.EsdMgy)));
+            return new DoseChartSeries(q, levels, points, scale) { References = references };
         }).ToList();
         OnPropertyChanged(nameof(ChartHint));
         OnPropertyChanged(nameof(SelectedGaugeScale));

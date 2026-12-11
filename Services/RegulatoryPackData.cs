@@ -49,11 +49,11 @@ public static class RegulatoryPackData
         }
 
         var labels = units.ToDictionary(u => u.id!.Value, ExportService.UnitLabel);
-        var levels = DoseNotificationLevels.GetAll();
+        var levels = DoseNotificationLevels.ReadTable();   // the site's own levels where it has them (DOS.11)
         var doses = DoseReports.ForSites(new[] { siteId }).Where(d => period.Contains(d.ExamDate)).OrderBy(d => d.ExamDate)
             .Select(d => new PackDoseRow(d.ExamDate, d.ExamType,
                 d.UnitIds.Count == 0 ? "—" : string.Join(", ", d.UnitIds.Select(id => labels.TryGetValue(id, out var l) ? l : "Other unit")),
-                DoseNotificationLevels.Check(d, levels.TryGetValue(d.ExamType, out var l) ? l : null).ChipText))
+                levels.Check(d, null).ChipText))
             .ToList();
 
         return new RegulatoryPackSources(summary, reports, designs, verifications, SiteDocumentManager.ForSite(siteId), doses, now.Date);

@@ -35,6 +35,12 @@ public sealed record DoseMonitoringStudy
     public int AcquisitionCount { get; init; }
     public DateTime? ImportedDate { get; init; }
     public string? ImportedBy { get; init; }
+
+    /// <summary>The patient's age in years at the study (from the report's header), for the paediatric size bands (DOS.15).</summary>
+    public double? PatientAgeYears { get; init; }
+
+    /// <summary>The patient's weight in kg (from the report's header), for the paediatric size bands (DOS.15).</summary>
+    public double? PatientWeightKg { get; init; }
 }
 
 /// <summary>A diagnostic reference level of one adult CT exam: the 75th percentile CTDIvol and DLP of a national survey.</summary>

@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="1100"
              x:DataType="vm:AdminViewModel"
@@ -167,7 +168,39 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
+
+                        <!-- DOS.11: a site's own levels; they replace the practice's for that site's reports -->
+                        <TextBlock Classes="SectionLabel" Margin="0,8,0,0" Text="A SITE'S OWN LEVELS" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Choose a site to give it its own levels for an exam type. They replace the practice's levels for that site's reports; leave a field empty to use the practice's level again. The Level pill's tooltip names the levels used." />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SiteLevelsSummary}" />
+                        <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" shadUi:ControlAssist.Label="Site"
+                                  PlaceholderText="Choose a site" ItemsSource="{Binding LevelSites}" SelectedItem="{Binding SelectedLevelSite}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:Sites">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <ItemsControl ItemsSource="{Binding SiteNotificationLevels}" IsVisible="{Binding HasLevelSite}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NotificationLevelsRow">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Classes="Body" Text="{Binding ExamType}" />
+                                            <TextBlock Classes="Caption" Text="{Binding QuantityLabel}" />
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Classes="CommitCell" Width="{DynamicResource FormFieldWidth}" PlaceholderText="Practice level"
+                                                 AutomationProperties.Name="{Binding ExamType, StringFormat='{}{0} site notification levels'}"
+                                                 Text="{Binding Text, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="ErrorText" TextWrapping="Wrap"
+                                                   Width="{DynamicResource FormFieldWidth}"
+                                                   IsVisible="{Binding HasProblem}" Text="{Binding Problem}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>                    </StackPanel>
                 </Grid>
             </Border>
 

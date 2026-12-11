@@ -41,6 +41,12 @@ public static class DoseWorksheet
     public const string Ssde = "Size-specific dose estimate (mGy)";
     public const string FetalDose = "Fetal dose (mGy)";
 
+    /// <summary>The radiography worksheet's projection (DOS.14): text, compared with the built-in guidance levels.</summary>
+    public const string ProjectionKey = "projection";
+
+    /// <summary>Worksheet fields that hold text, not a number (skipped by the calculation's number check).</summary>
+    private static bool IsTextField(string key) => key is "region" or ProjectionKey;
+
     public static IReadOnlyList<string> MethodsFor(string examType) => examType switch
     {
         DoseReport.Radiography => new[] { RadiographOutput },
@@ -57,6 +63,7 @@ public static class DoseWorksheet
         {
             RadiographOutput => new List<DoseField>
             {
+                new(ProjectionKey, "Projection", "", "Optional, compared with its typical value: " + RadiographyReferenceLevels.Names, Optional: true),
                 new("kvp", "Tube voltage", "kV", "Recorded for the report; the output must be measured at this kV", Optional: true),
                 new("output", "Tube output at the reference distance", "mGy/mAs", "Measured air kerma per mAs"),
                 new("refDistance", "Reference distance", "cm", "Where the output was measured, from the focus"),
@@ -130,7 +137,7 @@ public static class DoseWorksheet
         var values = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         foreach (var field in fields)
         {
-            if (field.Key == "region") continue;
+            if (IsTextField(field.Key)) continue;
             var text = inputs.TryGetValue(field.Key, out var t) ? t?.Trim() : null;
             if (string.IsNullOrEmpty(text))
             {
@@ -159,6 +166,8 @@ public static class DoseWorksheet
                         steps.Add($"Total = {F(esd)} mGy × {n:0} exposures = {F(esd * n)} mGy");
                         results[EsdTotal] = esd * n;
                     }
+                    if (RadiographyReferenceLevels.For(inputs.TryGetValue(ProjectionKey, out var projection) ? projection : null) is { } typical)
+                        steps.Add($"Typical value for {typical.Projection}: {F(typical.EsdMgy)} mGy per radiograph (IAEA guidance level); this exposure is {(esd > typical.EsdMgy ? "above" : "below")} it.");
                     break;
                 }
                 case FluoroRateTime:

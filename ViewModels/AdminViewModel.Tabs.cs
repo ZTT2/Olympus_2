@@ -18,7 +18,15 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>What Administration › Practice reads when it opens (ADM-09).</summary>
 public sealed record AdminPracticeData(Dictionary<string, int> Intervals, Dictionary<string, int> UnitsOnStandardInterval,
-    IReadOnlyDictionary<string, IReadOnlyList<double>> Levels, PeerReviewRule PeerReview);
+    IReadOnlyDictionary<string, IReadOnlyList<double>> Levels, PeerReviewRule PeerReview)
+{
+    /// <summary>The sites' own notification levels (DOS.11), by site ID then exam type.</summary>
+    public IReadOnlyDictionary<int, IReadOnlyDictionary<string, IReadOnlyList<double>>> SiteLevels { get; init; } =
+        new Dictionary<int, IReadOnlyDictionary<string, IReadOnlyList<double>>>();
+
+    /// <summary>The sites the site levels can be set for, by name.</summary>
+    public IReadOnlyList<Sites> LevelSites { get; init; } = Array.Empty<Sites>();
+}
 
 /// <summary>What Administration › Maintenance reads when it opens (ADM-09).</summary>
 public sealed record AdminMaintenanceData(string Size, IReadOnlyList<SystemCount> Counts);
@@ -106,7 +114,11 @@ public partial class AdminViewModel
         var units = SitesAndUnits.Read().Units;
         var onStandard = units.Where(u => !u.IsRetired && u.TestIntervalMonths is null && !string.IsNullOrEmpty(u.Modality))
             .GroupBy(u => u.Modality!).ToDictionary(g => g.Key, g => g.Count());
-        return new AdminPracticeData(TestSchedule.GetIntervals(), onStandard, DoseNotificationLevels.GetAll(), TestReviews.ReadRule());
+        return new AdminPracticeData(TestSchedule.GetIntervals(), onStandard, DoseNotificationLevels.GetAll(), TestReviews.ReadRule())
+        {
+            SiteLevels = DoseNotificationLevels.GetSiteLevels(),
+            LevelSites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
+        };
     }
 
     private void ApplyPractice(AdminPracticeData data)
@@ -115,6 +127,7 @@ public partial class AdminViewModel
             .Select(i => new ModalityIntervalRow(i.Key, i.Value, data.UnitsOnStandardInterval.GetValueOrDefault(i.Key), OnIntervalChanged)));
         NotificationLevels.ReplaceAll(DoseNotificationLevels.Quantities
             .Select(q => new NotificationLevelsRow(q, data.Levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>(), SaveNotificationLevels)));
+        ApplySiteLevels(data);
         ApplyPeerReview(data.PeerReview);
         PracticeBrand.Load();
     }

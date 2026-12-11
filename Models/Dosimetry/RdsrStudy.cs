@@ -65,6 +65,24 @@ public sealed record RdsrStudy
 
     public IReadOnlyList<RdsrAcquisition> Acquisitions { get; init; } = Array.Empty<RdsrAcquisition>();
 
+    /// <summary>The patient's age in years from Patient's Age (0010,1010: "007Y", "018M", "006W", "010D"); for the paediatric size bands (DOS.15).</summary>
+    public double? PatientAgeYears { get; init; }
+
+    /// <summary>Patient's Weight (0010,1030) in kg, when the report has it (DOS.15).</summary>
+    public double? PatientWeightKg { get; init; }
+
+    /// <summary>The projection X-ray irradiation events (TID 10003) with the values the skin dose map needs (DOS.03); empty for CT.</summary>
+    public IReadOnlyList<SkinDoseEvent> IrradiationEvents { get; init; } = Array.Empty<SkinDoseEvent>();
+
+    /// <summary>"007Y" → 7, "018M" → 1.5, "006W" → 0.115, "010D" → 0.027; null when blank or not a DICOM age string.</summary>
+    public static double? AgeYears(string? dicomAge)
+    {
+        var text = dicomAge?.Trim().ToUpperInvariant();
+        if (text is not { Length: >= 2 } || !int.TryParse(text[..^1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n))
+            return null;
+        return text[^1] switch { 'Y' => n, 'M' => n / 12.0, 'W' => n * 7 / 365.25, 'D' => n / 365.25, _ => null };
+    }
+
     /// <summary>A CT dose report: it has CT acquisitions or a CT DLP total.</summary>
     public bool IsCt => Acquisitions.Count > 0 || DlpTotalMgyCm is not null;
 
