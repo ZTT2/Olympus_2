@@ -12,7 +12,8 @@ namespace Olympus.SyncService.Sync;
 /// itself), every required link (and the link the record's site comes through) points at a live record, so a client write
 /// never brings back a deleted record (§8.4's "an edit beats a delete" is for staff), an update is of a record the account can
 /// see (the pull's own rule), the values pass <see cref="ClientWrites.ValueProblem"/>, a QC record's check belongs to its
-/// unit, and a technologist-only rule meets a technologist's account. Anything else is refused (<c>forbidden</c>), as a
+/// unit, every record a client links to is one it can see, a file goes on the account's own message (D???), and a
+/// technologist-only rule meets a technologist's account. Anything else is refused (<c>forbidden</c>), as a
 /// non-administrator's change to an administrator-only table is (D297). On accept, a rule's name column is set to the
 /// account's display name (it is never the client's free text).
 /// </summary>
@@ -59,7 +60,16 @@ public static class ClientWriteCheck
             if (rows.Find(target) is not { Deleted: false } linked || !string.Equals(linked.Table, column.Target, StringComparison.OrdinalIgnoreCase))
                 return false;
             if (linked.SiteUid != site) return false;
+            // Only a record the account can see (the pull's rule, D???): never a follow-up the site was not told about, an unsigned
+            // test or another record the client does not get.
+            if (!linked.ClientVisible && linked.OwnerUid != me) return false;
         }
+
+        // A file goes only on the account's own message (D???).
+        if (rule.OwnLink is { } ownLink
+            && (SyncPayload.LinkUid(row, ownLink.Link) is not { } ownedUid || rows.Find(ownedUid) is not { Deleted: false } owned
+                || SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(owned.Payload)!.AsObject()), ownLink.Column) != me))
+            return false;
 
         // Every required link, and the link the site comes through, points at a live record: the push would otherwise bring
         // a deleted parent and its ancestors back on the client's behalf.

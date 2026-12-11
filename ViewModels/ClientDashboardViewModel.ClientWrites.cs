@@ -22,6 +22,7 @@ public sealed record ClientRequestRow(ClientRequest Request, string Subject, boo
     public string StatusText => Request.Status switch
     {
         ClientWrites.Open => "Waiting for your physicist",
+        ClientWrites.Acknowledged => "Acknowledged: being planned",
         ClientWrites.Declined => "Declined: see note",
         _ => Request.Status
     };
@@ -29,7 +30,7 @@ public sealed record ClientRequestRow(ClientRequest Request, string Subject, boo
     /// <summary>An open request is news, not a problem (Info); a scheduled one is good (Ok); a declined one needs reading (Warn).</summary>
     public string StatusTone => Request.Status switch
     {
-        ClientWrites.Open => "Info",
+        ClientWrites.Open or ClientWrites.Acknowledged => "Info",
         ClientWrites.Scheduled => "Ok",
         ClientWrites.Declined => "Warn",
         _ => "Neutral"

@@ -1,0 +1,384 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Messages"
+             xmlns:msg="clr-namespace:Olympus_2.Models.Messages"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+             x:Class="Olympus_2.Views.Messages.MessagesView"
+             x:DataType="vm:MessagesViewModel">
+
+    <!-- Messages (item 30, D???): the list of conversations, requests and follow-ups (or the request board) on the left, the open
+         conversation on the right: its request card or follow-up steps, its messages (record cards, files, Seen by) and the
+         composer (quick replies, a record card, files). -->
+    <Panel>
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
+              controls:ListShortcuts.AddCommand="{Binding StartNewCommand}"
+              controls:ListShortcuts.ReloadCommand="{Binding RefreshCommand}">
+            <controls:PageHeader Grid.Row="0" Title="Messages" Lead="{Binding Lead}"
+                                 PrimaryText="New message" PrimaryIcon="MessageSquarePlus" PrimaryKey="Create"
+                                 PrimaryTip="Write to a site's physicists, or to a site" PrimaryCommand="{Binding StartNewCommand}"
+                                 RefreshCommand="{Binding RefreshCommand}">
+                <controls:PageHeader.Scope>
+                    <ComboBox x:Name="SiteFilter" MinWidth="{DynamicResource DashboardLegendMinWidth}" IsVisible="{Binding ShowsSiteFilter}"
+                              ItemsSource="{Binding SiteOptions}" SelectedItem="{Binding SelectedSiteOption}"
+                              ToolTip.Tip="Show the conversations of one site" />
+                </controls:PageHeader.Scope>
+                <controls:PageHeader.Secondary>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{x:Static vm:MessagesViewModel.IsAdministrator}"
+                                    ToolTip.Tip="How many working days a site may wait for an answer before the bell shows it as Waiting too long">
+                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="Answer time" />
+                            <ComboBox x:Name="AnswerDaysPicker" ItemsSource="{Binding AnswerDayChoices}" SelectedItem="{Binding AnswerDays}" />
+                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="working days" />
+                        </StackPanel>
+                        <Button x:Name="ManageRepliesButton" Classes="Secondary" Command="{Binding ManageRepliesCommand}"
+                                IsVisible="{x:Static vm:MessagesViewModel.IsStaff}" ToolTip.Tip="Add or change the practice's quick replies">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="MessageSquareText" />
+                                <TextBlock Text="Quick replies" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </controls:PageHeader.Secondary>
+            </controls:PageHeader>
+
+            <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
+                <controls:LoadErrorBanner DataContext="{Binding Loading}" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <ToggleButton x:Name="FilterAll" Classes="FilterChip" Content="All" IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.All}, Mode=OneWay}"
+                                      Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.All}" />
+                        <ToggleButton x:Name="FilterUnread" Classes="FilterChip" Content="Unread" IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.Unread}, Mode=OneWay}"
+                                      Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.Unread}" />
+                        <ToggleButton x:Name="FilterRequests" Classes="FilterChip" Content="Requests" IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.Requests}, Mode=OneWay}"
+                                      Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.Requests}" />
+                        <ToggleButton x:Name="FilterMessages" Classes="FilterChip" Content="Messages" IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.Messages}, Mode=OneWay}"
+                                      Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.Messages}" />
+                        <ToggleButton x:Name="FilterFollowUps" Classes="FilterChip" Content="Follow-ups" IsChecked="{Binding Filter, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:MessageFilter.FollowUps}, Mode=OneWay}"
+                                      Command="{Binding SetFilterCommand}" CommandParameter="{x:Static vm:MessageFilter.FollowUps}" />
+                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding UnreadTotalText}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <ToggleButton x:Name="ListViewButton" Classes="FilterChip" Content="List" IsChecked="{Binding !ShowsBoard, Mode=OneWay}"
+                                      Command="{Binding ShowListCommand}" ToolTip.Tip="Conversations, requests and follow-ups, newest first" />
+                        <ToggleButton x:Name="BoardViewButton" Classes="FilterChip" Content="Request board" IsChecked="{Binding ShowsBoard, Mode=OneWay}"
+                                      Command="{Binding ShowBoardCommand}" ToolTip.Tip="Requests by state: Open, Acknowledged, Scheduled, Closed" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+
+            <!-- The request board (option 8) -->
+            <ScrollViewer Grid.Row="2" IsVisible="{Binding ShowsBoard}" HorizontalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="Board" ItemsSource="{Binding BoardColumns}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BoardColumn">
+                            <Border Classes="BoardColumn" Margin="{DynamicResource RowGapXs}" VerticalAlignment="Stretch">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <Border Classes="GroupHeading">
+                                        <TextBlock Classes="GroupLabel" Text="{Binding Header}" />
+                                    </Border>
+                                    <TextBlock Classes="Caption" Text="Nothing here" IsVisible="{Binding IsEmpty}" />
+                                    <ItemsControl ItemsSource="{Binding Cards}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{DynamicResource SpaceXs}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ConversationRow">
+                                                <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="0"
+                                                        Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).OpenCardCommand}"
+                                                        CommandParameter="{Binding}" ToolTip.Tip="Open the request's conversation">
+                                                    <Border Classes="BoardCard">
+                                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Classes="Caption" Text="{Binding SiteName}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Classes="Caption" Text="{Binding WaitingText}" IsVisible="{Binding HasWaiting}" />
+                                                            <TextBlock Classes="Caption" Text="{Binding AssigneeText}" IsVisible="{Binding HasAssignee}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Grid Grid.Row="2" ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding !ShowsBoard}">
+                <!-- The list (option 3) -->
+                <Border Classes="Panel">
+                    <controls:Skeleton IsActive="{Binding Loading.ShowsSkeleton}" Rows="8">
+                        <Panel>
+                            <controls:EmptyState x:Name="NoRows" Icon="MessagesSquare" IsVisible="{Binding ShowsNoRows}"
+                                                 Title="{Binding NoRowsTitle}" Hint="{Binding NoRowsHint}" />
+                            <ListBox x:Name="ConversationList" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsVisible="{Binding HasRows}"
+                                     AutomationProperties.Name="Conversations">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ConversationRow">
+                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
+                                                       />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <Border Classes="TabCount" IsVisible="{Binding IsUnread}" ToolTip.Tip="Unread messages">
+                                                    <TextBlock Text="{Binding UnreadText}" />
+                                                </Border>
+                                                <TextBlock Classes="Caption" Text="{Binding WhenText}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="1" Classes="Caption" Text="{Binding Subline}" TextTrimming="CharacterEllipsis" />
+                                            <controls:StatusPill Grid.Row="1" Grid.Column="1" Tone="{Binding StatusTone}" Text="{Binding StatusText}"
+                                                                 IsVisible="{Binding HasStatus}" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Row="2" Classes="Caption" Text="{Binding Preview}" TextTrimming="CharacterEllipsis" />
+                                            <controls:StatusPill Grid.Row="2" Grid.Column="1" Tone="Warn" Text="{Binding WaitingText}"
+                                                                 IsVisible="{Binding IsWaitingTooLong}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Panel>
+                    </controls:Skeleton>
+                </Border>
+
+                <!-- The open conversation -->
+                <Border Grid.Column="1" Classes="Panel">
+                    <Panel>
+                        <controls:EmptyState Icon="MessageSquare" Title="No conversation open" Hint="Choose one on the left, or write a New message."
+                                             IsVisible="{Binding !HasSelection}" />
+
+                        <!-- A new message (option 3) -->
+                        <StackPanel x:Name="NewMessageForm" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsComposingNew}">
+                            <Border Classes="GroupHeading">
+                                <TextBlock Classes="GroupLabel" Text="New message" />
+                            </Border>
+                            <TextBlock Classes="Caption" Text="Site" />
+                            <ComboBox x:Name="NewSitePicker" ItemsSource="{Binding NewSiteOptions}" SelectedItem="{Binding NewSite}" MinWidth="{DynamicResource DashboardLegendMinWidth}" />
+                            <TextBlock Classes="Caption" Text="Subject" />
+                            <TextBox x:Name="NewSubjectBox" Text="{Binding NewSubject}" MaxLength="200" Watermark="For example: Room 2 door interlock" />
+                            <TextBlock Classes="Caption" Text="Message" />
+                            <TextBox x:Name="NewBodyBox" Text="{Binding NewBody}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                                     MaxLength="10000" />
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                <Button x:Name="SendNewButton" Classes="Primary" Content="Send" Command="{Binding SendNewCommand}" />
+                                <Button x:Name="CancelNewButton" Classes="Secondary" Content="Cancel" Command="{Binding CancelNewCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSelection}">
+                            <!-- Title, state, waiting time and assignee (option 11) -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding SelectedTitle}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Caption" Text="{Binding SelectedSubline}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <controls:StatusPill Tone="{Binding StatusTone}" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}" />
+                                        <controls:StatusPill Tone="Info" Text="{Binding WaitingText}" IsVisible="{Binding HasWaiting}" />
+                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding AssigneeText}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
+                                    <Button x:Name="AssignToMeButton" Classes="Secondary" Content="Assign to me" Command="{Binding AssignToMeCommand}"
+                                            IsVisible="{Binding CanAssignToMe}" ToolTip.Tip="You get this conversation's notifications" />
+                                    <Button x:Name="UnassignButton" Classes="Ghost" Content="Unassign" Command="{Binding UnassignCommand}"
+                                            IsVisible="{Binding CanUnassign}" ToolTip.Tip="The site's primary physicist gets the notifications again" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
+                                <!-- The request card (options 1 and 2) -->
+                                <Border x:Name="RequestCard" Classes="Callout" IsVisible="{Binding HasRequest}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Text="{Binding RequestText}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="Caption" Text="{Binding RequestNote}" TextWrapping="Wrap" IsVisible="{Binding HasRequestNote}" />
+                                        <TextBlock Classes="Caption" Text="{Binding RequestDecision}" TextWrapping="Wrap" IsVisible="{Binding HasRequestDecision}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button x:Name="AcknowledgeButton" Classes="Primary" Content="Acknowledge" Command="{Binding AcknowledgeCommand}"
+                                                    IsVisible="{Binding CanAcknowledge}" ToolTip.Tip="Tell the site you saw the request and will plan it" />
+                                            <Button x:Name="ScheduleButton" Classes="Secondary" Content="Schedule" Command="{Binding ScheduleCommand}"
+                                                    IsVisible="{Binding CanSchedule}" ToolTip.Tip="Add a calendar task for the visit or retest" />
+                                            <Button x:Name="DeclineButton" Classes="Secondary" Content="Decline…" Command="{Binding StartDeclineCommand}"
+                                                    IsVisible="{Binding CanDecline}" ToolTip.Tip="Decline with a reason the site sees" />
+                                            <Button x:Name="WithdrawButton" Classes="Secondary" Content="Withdraw" Command="{Binding WithdrawCommand}"
+                                                    IsVisible="{Binding CanWithdraw}" ToolTip.Tip="You no longer need this visit or retest" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsDeclining}">
+                                            <TextBox x:Name="DeclineReasonBox" Text="{Binding DeclineReason}" Watermark="The reason the site sees" />
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <Button Classes="Primary" Content="Decline" Command="{Binding ConfirmDeclineCommand}" />
+                                                <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelDeclineCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- A follow-up's case (option 12) -->
+                                <Border x:Name="CaseCard" Classes="Callout" IsVisible="{Binding HasCaseSteps}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <ItemsControl ItemsSource="{Binding CaseSteps}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CaseStep">
+                                                    <controls:StatusPill Margin="{DynamicResource RowGapXs}" Tone="{Binding Tone}" Text="{Binding Text}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button x:Name="ServiceBookedButton" Classes="Secondary" Content="Service booked" Command="{Binding ServiceBookedCommand}"
+                                                    IsVisible="{Binding CanAnswerFollowUp}" ToolTip.Tip="Tell your physicist a service engineer is booked (the message box text goes as the note)" />
+                                            <Button x:Name="FixedButton" Classes="Secondary" Content="Fixed" Command="{Binding MarkFixedCommand}"
+                                                    IsVisible="{Binding CanAnswerFollowUp}" ToolTip.Tip="Tell your physicist the fault is fixed" />
+                                            <Button x:Name="RequestRetestButton" Classes="Secondary" Content="Request a retest" Command="{Binding RequestRetestCommand}"
+                                                    IsVisible="{Binding CanRequestRetest}" ToolTip.Tip="Ask your physicist to retest the unit" />
+                                            <Button x:Name="ResolveButton" Classes="Secondary" Content="Resolve…" Command="{Binding StartResolveCommand}"
+                                                    IsVisible="{Binding CanResolve}" ToolTip.Tip="Close the follow-up with how it was fixed" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsResolving}">
+                                            <TextBox x:Name="ResolutionBox" Text="{Binding Resolution}" Watermark="How the fault was fixed" />
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                <Button Classes="Primary" Content="Resolve" Command="{Binding ConfirmResolveCommand}" />
+                                                <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelResolveCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- The messages -->
+                            <ScrollViewer x:Name="MessageScroller" Grid.Row="2">
+                                <Panel>
+                                    <TextBlock Classes="Caption" Text="No messages yet." IsVisible="{Binding !HasBubbles}" />
+                                    <ItemsControl x:Name="MessageList" ItemsSource="{Binding Bubbles}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:MessageBubble">
+                                                <Border Classes="BoardCard" HorizontalAlignment="{Binding Alignment}" MaxWidth="{DynamicResource DetailPaneWidth}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                        <TextBlock Classes="Caption" Text="{Binding Header}" />
+                                                        <SelectableTextBlock Text="{Binding Body}" TextWrapping="Wrap" />
+                                                        <controls:StatusPill Tone="Neutral" Text="{Binding CardText}" IsVisible="{Binding HasCard}" HorizontalAlignment="Left" />
+                                                        <ItemsControl ItemsSource="{Binding Files}" IsVisible="{Binding HasFiles}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="msg:MessageAttachment">
+                                                                    <Button Classes="Link" HorizontalAlignment="Left" Content="{Binding Text}"
+                                                                            Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).OpenFileCommand}"
+                                                                            CommandParameter="{Binding}" ToolTip.Tip="Open the file" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <TextBlock Classes="Caption" Text="{Binding SeenText}" IsVisible="{Binding HasSeenText}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Panel>
+                            </ScrollViewer>
+
+                            <!-- The composer (options 6, 9, 10) -->
+                            <StackPanel Grid.Row="3" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanWrite}">
+                                <ItemsControl x:Name="QuickReplyChips" ItemsSource="{Binding QuickReplies}" IsVisible="{Binding HasQuickReplies}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="msg:QuickReply">
+                                            <Button Classes="FilterChip" Margin="{DynamicResource RowGapXs}" Content="{Binding Name}"
+                                                    Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).UseQuickReplyCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="{Binding Body}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBox x:Name="DraftBox" Text="{Binding DraftText}" Watermark="{Binding ComposerHint}" AcceptsReturn="True" TextWrapping="Wrap"
+                                         MinHeight="{DynamicResource NotesMinHeight}" MaxLength="10000" />
+                                <ItemsControl ItemsSource="{Binding PendingFiles}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="msg:AttachmentFile">
+                                            <Button Classes="FilterChip" Margin="{DynamicResource RowGapXs}" Content="{Binding FileName}"
+                                                    Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).RemoveFileCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Remove this file from the message" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                    <Button x:Name="AttachFileButton" Classes="Secondary" Command="{Binding AttachFilesCommand}"
+                                            ToolTip.Tip="Attach a PDF, picture, text, Word, Excel or DICOM file (at most 10 MB each)">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Paperclip" />
+                                            <TextBlock Text="Attach file" />
+                                        </StackPanel>
+                                    </Button>
+                                    <ComboBox x:Name="CardPicker" Grid.Column="1" ItemsSource="{Binding CardChoices}" SelectedItem="{Binding SelectedCard}"
+                                              PlaceholderText="Attach a record" MaxWidth="{DynamicResource DetailPaneWidth}"
+                                              ToolTip.Tip="Show a unit, test, report or follow-up of this site in the message" />
+                                    <Button x:Name="SendButton" Grid.Column="2" Classes="Primary" Command="{Binding SendCommand}" ToolTip.Tip="Send the message">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Send" />
+                                            <TextBlock Text="Send" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Panel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Manage quick replies (option 6, staff) -->
+        <Border x:Name="QuickRepliesPanel" Classes="Panel FormCard" IsVisible="{Binding IsManagingReplies}" HorizontalAlignment="Center"
+                VerticalAlignment="Center" Width="{DynamicResource DetailPaneWidth}">
+            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                <Border Classes="GroupHeading">
+                    <TextBlock Classes="GroupLabel" Text="Quick replies" />
+                </Border>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{}{site}, {unit} and {date} are filled in when you use a quick reply." />
+                <ListBox x:Name="ManagedRepliesList" ItemsSource="{Binding ManagedReplies}" SelectedItem="{Binding EditedReply}" MaxHeight="{DynamicResource NotesMinHeight}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="msg:QuickReply">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <Button Grid.Column="1" Classes="Ghost" Content="Remove"
+                                        Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).RemoveReplyCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="Remove this quick reply" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBox x:Name="ReplyNameBox" Text="{Binding ReplyName}" Watermark="Name" />
+                <TextBox x:Name="ReplyBodyBox" Text="{Binding ReplyBody}" Watermark="Text" AcceptsReturn="True" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <Button x:Name="SaveReplyButton" Classes="Primary" Content="Save" Command="{Binding SaveReplyCommand}" />
+                    <Button x:Name="NewReplyButton" Classes="Secondary" Content="New" Command="{Binding NewReplyCommand}" />
+                    <Button x:Name="CloseRepliesButton" Classes="Ghost" Content="Close" Command="{Binding CloseRepliesCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <shadUi:ToastHost Manager="{Binding Toast}" />
+    </Panel>
+</UserControl>

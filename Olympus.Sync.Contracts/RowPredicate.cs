@@ -88,11 +88,14 @@ public sealed class RowPredicate
             SyncPayload.LinkUid(row, Column) is { } uid && linkVisible is not null && linkVisible(Table, uid);
     }
 
-    /// <summary>The column's value as SQL would compare it: text as is, numbers and booleans in invariant form, a link by its Uid.</summary>
+    /// <summary>
+    /// The column's value as SQL would compare it: text as is, numbers and booleans in invariant form, a link by its Uid, a file
+    /// (<c>{"blob": …}</c>) as its JSON.
+    /// </summary>
     private static string? Value(JsonObject row, string column)
     {
         if (!row.TryGetPropertyValue(column, out var node) || node is null) return null;
-        if (node is JsonObject link) return link["uid"]?.GetValue<string>();
+        if (node is JsonObject link) return link["uid"] is JsonValue uid ? uid.GetValue<string>() : link.ToJsonString();
         if (node is not JsonValue value) return node.ToJsonString();
         if (value.TryGetValue<string>(out var s)) return s;
         if (value.TryGetValue<long>(out var l)) return l.ToString(CultureInfo.InvariantCulture);

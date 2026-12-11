@@ -25,6 +25,7 @@ public static class NotificationBuilder
         ArgumentNullException.ThrowIfNull(sources);
         var today = now.Date;
         var items = new List<NotificationItem>();
+        if (sources.Mail is { } mail) items.AddRange(MessageNotifications.Build(mail, now));
         items.AddRange(Units(sources, today));
         items.AddRange(sources.Calibrations.Select(c =>
         {

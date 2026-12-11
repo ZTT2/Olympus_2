@@ -67,6 +67,15 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
+                    <!-- Messages with the sites, their requests and follow-ups (item 30, D???) -->
+                    <shadUi:SidebarItem x:Name="SidebarMessages" Content="Messages" Route="Messages" Command="{Binding GoToMessagesCommand}"
+                                        ToolTip.Tip="Messages" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="MessagesSquare" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
                     <shadUi:SidebarItem x:Name="SidebarSiteWorkspace" Content="Site Workspace" Route="SiteWorkspace" Command="{Binding GoToSiteWorkspaceCommand}"
                                         ToolTip.Tip="Site Workspace" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -264,6 +273,16 @@
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="ClipboardList" />
+                            </Viewbox>
+                        </shadUi:SidebarItem.Icon>
+                    </shadUi:SidebarItem>
+                    <!-- A client account writes to its physicists (item 30, D???); staff have Messages under Work -->
+                    <shadUi:SidebarItem x:Name="SidebarClientMessages" Content="Messages" Route="Messages" Command="{Binding GoToMessagesCommand}"
+                                        IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}"
+                                        ToolTip.Tip="Messages" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Icon>
+                            <Viewbox>
+                                <LucideIcon Kind="MessagesSquare" />
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>

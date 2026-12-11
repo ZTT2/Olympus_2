@@ -7,6 +7,18 @@ namespace Olympus_2.ViewModels.Notifications;
 /// <summary>The kinds of notification; each is one group of the notification centre, in this order.</summary>
 public enum NotificationKind
 {
+    /// <summary>
+    /// Client requests (D???): for staff, each request nobody has acknowledged yet; for a client account, each of its sites' requests
+    /// the practice acknowledged, scheduled or declined.
+    /// </summary>
+    ClientRequest,
+
+    /// <summary>Conversations with messages the account has not read (Messages page, item 30).</summary>
+    Message,
+
+    /// <summary>Conversations where the site has waited for the practice longer than the practice's answer time (staff, option 11).</summary>
+    MessageWaiting,
+
     /// <summary>Units past their test due date, or never tested.</summary>
     UnitOverdue,
 
@@ -44,6 +56,9 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
     /// <summary>The group heading of a kind.</summary>
     public static string GroupTitle(NotificationKind kind) => kind switch
     {
+        NotificationKind.ClientRequest => "Client requests",
+        NotificationKind.Message => "New messages",
+        NotificationKind.MessageWaiting => "Waiting too long",
         NotificationKind.UnitOverdue => "Overdue for testing",
         NotificationKind.UnitDueThisWeek => "Due this week",
         NotificationKind.Calibration => "Test equipment calibration",
@@ -63,6 +78,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         ApplicationPageNames.SiteWorkspace => "Open in Site Workspace (Enter)",
         ApplicationPageNames.Dashboard => "Open the Dashboard's schedule",
         ApplicationPageNames.QualityControl => "Open the QC page",
+        ApplicationPageNames.Messages => "Open the conversation on the Messages page",
         _ => "Show the sync status and its conflicts"
     };
 }

@@ -19,6 +19,8 @@ public enum ClientWriteKind
 /// only a client account marked "Can enter Daily QC" (<c>Users.CanEnterDailyQc</c>). <see cref="SameParent"/>: the record the
 /// first link names must belong to the record the second names (a QC check of the same unit). <see cref="NameColumn"/>: a
 /// column holding the account's name as text, which the sync service sets to the account's display name on accept.
+/// <see cref="OwnLink"/>: the record the link names must have the column naming the client account itself (a file on the
+/// account's own message).
 /// </summary>
 public sealed record ClientWriteRule(
     string Table,
@@ -29,7 +31,8 @@ public sealed record ClientWriteRule(
     string? OwnColumn = null,
     bool TechnologistOnly = false,
     (string Link, string Parent)? SameParent = null,
-    string? NameColumn = null)
+    string? NameColumn = null,
+    (string Link, string Column)? OwnLink = null)
 {
     public bool Allows(string column) => Columns.Contains(column, StringComparer.OrdinalIgnoreCase);
 }
@@ -45,8 +48,30 @@ public sealed record ClientWriteRule(
 /// </summary>
 public static class ClientWrites
 {
-    /// <summary>A request's or a QC record's state values.</summary>
-    public const string Open = "Open", Scheduled = "Scheduled", Declined = "Declined", Withdrawn = "Withdrawn";
+    /// <summary>A request's or a QC record's state values. Acknowledged: the practice saw the request and will plan it (D???).</summary>
+    public const string Open = "Open", Acknowledged = "Acknowledged", Scheduled = "Scheduled", Declined = "Declined", Withdrawn = "Withdrawn";
+
+    /// <summary>Who wrote a message (D???): someone of the practice (staff) or someone of the site (a client account).</summary>
+    public const string PracticeSide = "Practice", SiteSide = "Site";
+
+    /// <summary>What a conversation is about (D???): a free message, a client request, or a follow-up the site was told about.</summary>
+    public const string MessageConversation = "Message", RequestConversation = "Request", FollowUpConversation = "FollowUp";
+
+    /// <summary>The longest subject and message text a client may write (characters).</summary>
+    public const int MaxSubjectLength = 200, MaxBodyLength = 10_000;
+
+    /// <summary>
+    /// The file types a message attachment may have (D???), by extension: common documents, pictures and DICOM. The size limit is
+    /// the in-row file limit (<see cref="SyncPayload.MaxBlobColumnBytes"/>, 10 MB).
+    /// </summary>
+    public static IReadOnlyList<string> AttachmentTypes { get; } =
+        [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx", ".dcm"];
+
+    /// <summary>True when <paramref name="fileName"/> is a plain file name (no folder) of an allowed attachment type.</summary>
+    public static bool IsAllowedAttachment(string? fileName) =>
+        !string.IsNullOrWhiteSpace(fileName) && fileName.Length <= 255 && fileName.IndexOfAny(['/', '\\', ':', '\0']) < 0
+        && fileName.Trim() is { Length: > 0 } trimmed && trimmed is not ("." or "..")
+        && AttachmentTypes.Contains(System.IO.Path.GetExtension(trimmed).ToLowerInvariant());
 
     public const string AwaitingReview = "Awaiting review";
 
@@ -66,15 +91,36 @@ public static class ClientWrites
             After: "ClientResponse IN ('" + ServiceBooked + "', '" + Fixed + "') AND ClientResponseDate IS NOT NULL",
             OwnColumn: "ClientResponseBy"),
 
-        // #41: ask for a visit or a retest, then withdraw your own open request.
+        // #41: ask for a visit or a retest (a retest may name the follow-up it is for, D???), then withdraw your own open or
+        // acknowledged request.
         new("ClientRequests", ClientWriteKind.Insert,
-            ["SiteID", "UnitID", "Kind", "PreferredFrom", "PreferredTo", "Note", "Status", "CreatedByUserID", "CreatedByName", "CreatedDate"],
-            After: "Kind IN ('Visit', 'Retest') AND (Kind = 'Visit' OR UnitID IS NOT NULL) AND Status IN ('" + Open + "', '" + Withdrawn + "')",
+            ["SiteID", "UnitID", "Kind", "PreferredFrom", "PreferredTo", "Note", "Status", "CreatedByUserID", "CreatedByName", "CreatedDate", "TestIssueID"],
+            After: "Kind IN ('Visit', 'Retest') AND (Kind = 'Visit' OR UnitID IS NOT NULL) AND (Kind = 'Retest' OR TestIssueID IS NULL) " +
+                   "AND Status IN ('" + Open + "', '" + Withdrawn + "')",
             OwnColumn: "CreatedByUserID", NameColumn: "CreatedByName"),
         new("ClientRequests", ClientWriteKind.Update, ["Status"],
-            Before: "Status = '" + Open + "'",
+            Before: "Status IN ('" + Open + "', '" + Acknowledged + "')",
             After: "Status = '" + Withdrawn + "'",
             OwnColumn: "CreatedByUserID"),
+
+        // Messages (item 30, D???): start a conversation with the practice about the site, a request or a told follow-up; write in a
+        // conversation of the site; mark your own reads (read receipts); attach a file to your own message. Insert only.
+        new("Conversations", ClientWriteKind.Insert,
+            ["SiteID", "Subject", "Kind", "RequestID", "TestIssueID", "StartedByUserID", "StartedByName", "StartedDate"],
+            After: "Subject IS NOT NULL AND ((Kind = '" + MessageConversation + "' AND RequestID IS NULL AND TestIssueID IS NULL) " +
+                   "OR (Kind = '" + RequestConversation + "' AND RequestID IS NOT NULL AND TestIssueID IS NULL) " +
+                   "OR (Kind = '" + FollowUpConversation + "' AND TestIssueID IS NOT NULL AND RequestID IS NULL))",
+            OwnColumn: "StartedByUserID", NameColumn: "StartedByName"),
+        new("Messages", ClientWriteKind.Insert,
+            ["ConversationID", "Side", "Body", "SentByUserID", "SentByName", "SentDate", "UnitID", "ReportDeliveryID"],
+            After: "Side = '" + SiteSide + "' AND Body IS NOT NULL AND SentDate IS NOT NULL",
+            OwnColumn: "SentByUserID", NameColumn: "SentByName"),
+        new("MessageReads", ClientWriteKind.Insert, ["MessageID", "UserID", "ReaderName", "ReadDate"],
+            After: "ReadDate IS NOT NULL",
+            OwnColumn: "UserID", NameColumn: "ReaderName"),
+        new("MessageAttachments", ClientWriteKind.Insert, ["MessageID", "FileName", "Data", "AddedDate"],
+            After: "FileName IS NOT NULL AND Data IS NOT NULL AND AddedDate IS NOT NULL",
+            OwnLink: ("MessageID", "SentByUserID")),
 
         // #39: a site technologist adds a Daily QC record, which waits for a physicist's review.
         new("QcRecords", ClientWriteKind.Insert,
@@ -133,7 +179,11 @@ public static class ClientWrites
 
     /// <summary>Dates a client writes for something that has happened: never later than tomorrow (clock skew allowed).</summary>
     private static readonly FrozenSet<string> EventDates =
-        new[] { "AcknowledgedDate", "ClientResponseDate", "CreatedDate", "PerformedDate" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+        new[] { "AcknowledgedDate", "ClientResponseDate", "CreatedDate", "PerformedDate", "StartedDate", "SentDate", "ReadDate", "AddedDate" }
+            .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Text a client writes with a length limit (characters).</summary>
+    private static readonly (string Column, int Max)[] TextLimits = [("Subject", MaxSubjectLength), ("Body", MaxBodyLength)];
 
     /// <summary>Dates a client writes for something planned (a request's preferred days): any real date.</summary>
     private static readonly FrozenSet<string> PlanDates = new[] { "PreferredFrom", "PreferredTo" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
@@ -172,6 +222,14 @@ public static class ClientWrites
             }
             if (Numbers.Contains(column) && !IsNumber(value)) return $"{column} is not a number";
         }
+        foreach (var (column, max) in TextLimits)
+        {
+            if (!rule.Allows(column) || row[column] is not JsonValue text) continue;
+            if (!text.TryGetValue<string>(out var s) || s.Trim().Length == 0) return $"{column} is empty";
+            if (s.Length > max) return $"{column} is longer than {max} characters";
+        }
+        if (rule.Allows("FileName") && !IsAllowedAttachment(row["FileName"] is JsonValue f && f.TryGetValue<string>(out var name) ? name : null))
+            return "the file is not a type a message may carry";
         foreach (var (earlier, later) in DateOrder)
         {
             if (!rule.Allows(later) || DateOf(row, later) is not { } after || DateOf(row, earlier) is not { } before) continue;

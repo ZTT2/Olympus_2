@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using Olympus.Sync.Contracts;
+using Olympus_2.Models.Messages;
+using Olympus_2.Services;
+using Olympus_2.ViewModels.Messages;
+
+namespace Olympus_2.Views.Messages;
+
+/// <summary>The Messages page (<see cref="MessagesViewModel"/>): picks files to attach and opens a message's file.</summary>
+public partial class MessagesView : UserControl
+{
+    private MessagesViewModel? _page;
+
+    public MessagesView()
+    {
+        InitializeComponent();
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        Watch(DataContext as MessagesViewModel);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Watch(DataContext as MessagesViewModel);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        Watch(null);
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void Watch(MessagesViewModel? page)
+    {
+        if (ReferenceEquals(page, _page)) return;
+        if (_page is not null)
+        {
+            _page.PickFilesRequested -= PickFiles;
+            _page.OpenFileRequested -= OpenFile;
+        }
+        _page = page;
+        if (_page is not null)
+        {
+            _page.PickFilesRequested += PickFiles;
+            _page.OpenFileRequested += OpenFile;
+        }
+    }
+
+    private async void PickFiles()
+    {
+        if (_page is not { } page || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+        var picked = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Attach files",
+            AllowMultiple = true,
+            FileTypeFilter = [new FilePickerFileType("PDF, pictures, documents and DICOM") { Patterns = ClientWrites.AttachmentTypes.Select(t => "*" + t).ToList() }]
+        });
+        var files = new List<AttachmentFile>();
+        foreach (var file in picked)
+        {
+            if (file.TryGetLocalPath() is not { } path) continue;
+            var info = new FileInfo(path);
+            // A file over the limit is refused by name, without reading it.
+            if (info.Length > SyncPayload.MaxBlobColumnBytes) page.RefuseTooLarge(info.Name);
+            else files.Add(new AttachmentFile(info.Name, await File.ReadAllBytesAsync(path)));
+        }
+        page.AddFiles(files);
+    }
+
+    private async void OpenFile(string path) => await LauncherService.OpenFileAsync(this, path);
+}
