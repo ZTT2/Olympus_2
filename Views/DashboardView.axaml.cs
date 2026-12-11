@@ -19,10 +19,24 @@ public partial class DashboardView : UserControl
 {
     private DispatcherTimer? _refreshTimer;
 
+    private DispatcherTimer? _carouselTimer;
+
     public DashboardView()
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        // The chart carousel waits while the pointer or the keyboard focus is on it (WCAG 2.2.2).
+        ChartCarouselPanel.PointerEntered += (_, _) => HoldCarousel();
+        ChartCarouselPanel.PointerExited += (_, _) => HoldCarousel();
+        ChartCarouselPanel.GotFocus += (_, _) => HoldCarousel();
+        ChartCarouselPanel.LostFocus += (_, _) => HoldCarousel();
+    }
+
+    private void HoldCarousel()
+    {
+        if (DataContext is not DashboardViewModel dashboard) return;
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Visual;
+        dashboard.Carousel.IsHeld = ChartCarouselPanel.IsPointerOver || (focused is not null && ChartCarouselPanel.IsVisualAncestorOf(focused));
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -32,12 +46,22 @@ public partial class DashboardView : UserControl
         _refreshTimer.Tick -= OnRefreshTick;
         _refreshTimer.Tick += OnRefreshTick;
         _refreshTimer.Start();
+        _carouselTimer ??= new DispatcherTimer { Interval = ChartCardCarousel.Interval };
+        _carouselTimer.Tick -= OnCarouselTick;
+        _carouselTimer.Tick += OnCarouselTick;
+        _carouselTimer.Start();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _refreshTimer?.Stop();
+        _carouselTimer?.Stop();
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnCarouselTick(object? sender, EventArgs e)
+    {
+        if (DataContext is DashboardViewModel { ShowsCarousel: true } dashboard && ChartCarouselPanel.IsEffectivelyVisible) dashboard.Carousel.Tick();
     }
 
     private void OnRefreshTick(object? sender, EventArgs e)
@@ -59,6 +83,12 @@ public partial class DashboardView : UserControl
                 break;
             case Key.Space when FocusedCard(e.Source) is { } card:
                 dashboard.OpenDetailCommand.Execute(card);
+                e.Handled = true;
+                break;
+            // Left and Right on the carousel (not in its chart picker) show the previous or next chart.
+            case Key.Left or Key.Right when e.Source is Visual inCarousel && ChartCarouselPanel.IsVisualAncestorOf(inCarousel)
+                                            && inCarousel.FindAncestorOfType<ComboBox>(includeSelf: true) is null:
+                (e.Key == Key.Left ? dashboard.Carousel.PreviousCommand : dashboard.Carousel.NextCommand).Execute(null);
                 e.Handled = true;
                 break;
             case Key.Left or Key.Right or Key.Up or Key.Down:

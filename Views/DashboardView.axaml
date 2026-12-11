@@ -20,7 +20,7 @@
     <UserControl.Resources>
         <!-- One horizontal bar of a chart card: the name, the bar, the value in words (S5: never colour alone) -->
         <DataTemplate x:Key="MarkRowTemplate" x:DataType="viewmodel:ChartMark">
-            <Button Classes="Ghost Mark" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
+            <Button Classes="Ghost StretchRow Mark" VerticalAlignment="Center" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
                     AutomationProperties.Name="{Binding AccessibleName}"
                     Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMarkCommand}"
                     CommandParameter="{Binding}">
@@ -36,7 +36,7 @@
 
         <!-- One column of a column chart (months, weeks): the bar and a short label below; the value is in its tooltip and name -->
         <DataTemplate x:Key="MarkColumnTemplate" x:DataType="viewmodel:ChartMark">
-            <Button Classes="Ghost Mark" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
+            <Button Classes="Ghost StretchRow Mark" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
                     AutomationProperties.Name="{Binding AccessibleName}"
                     Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMarkCommand}"
                     CommandParameter="{Binding}">
@@ -48,9 +48,24 @@
             </Button>
         </DataTemplate>
 
+        <!-- One column of the carousel's chart: as above, taller, with the value over it -->
+        <DataTemplate x:Key="MarkTallColumnTemplate" x:DataType="viewmodel:ChartMark">
+            <Button Classes="Ghost StretchRow Mark" IsEnabled="{Binding CanOpen}" ToolTip.Tip="{Binding AccessibleName}"
+                    AutomationProperties.Name="{Binding AccessibleName}"
+                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMarkCommand}"
+                    CommandParameter="{Binding}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding ValueText}" />
+                    <controls:MiniBar Orientation="Vertical" Height="{DynamicResource DashboardCarouselPlotHeight}" Parts="{Binding Parts}"
+                                      Maximum="{Binding Maximum}" />
+                    <TextBlock Classes="Caption" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
         <!-- One row of a chart's table (DSH-11): the name and its value in words, with the same drill link as the mark -->
         <DataTemplate x:Key="MarkTableRowTemplate" x:DataType="viewmodel:ChartMark">
-            <Button Classes="Ghost Mark" IsEnabled="{Binding CanOpen}" AutomationProperties.Name="{Binding AccessibleName}"
+            <Button Classes="Ghost StretchRow Mark" IsEnabled="{Binding CanOpen}" AutomationProperties.Name="{Binding AccessibleName}"
                     Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMarkCommand}"
                     CommandParameter="{Binding}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
@@ -68,6 +83,27 @@
             <Setter Property="Padding" Value="{DynamicResource DashboardMarkPadding}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <!-- A stretched row (Controls StretchRow) has no hover of its own: the row fill, as a list row's -->
+        <Style Selector="Button.Ghost.StretchRow:pointerover /template/ Border#RowFace">
+            <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+        </Style>
+        <Style Selector="Button.Ghost.StretchRow:disabled /template/ Border#RowFace">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <!-- The carousel's position dots: a small round button, the shown chart's dot in the accent -->
+        <Style Selector="Button.CarouselDot">
+            <Setter Property="Padding" Value="{DynamicResource DashboardMarkPadding}" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="NaN" />
+        </Style>
+        <Style Selector="Ellipse.CarouselDot">
+            <Setter Property="Width" Value="{DynamicResource DashboardBarHeight}" />
+            <Setter Property="Height" Value="{DynamicResource DashboardBarHeight}" />
+            <Setter Property="Fill" Value="{DynamicResource InsetEdgeBrush}" />
+        </Style>
+        <Style Selector="Ellipse.CarouselDot.Current">
+            <Setter Property="Fill" Value="{DynamicResource AccentColor}" />
         </Style>
         <!-- A mark with nothing to open still reads at full strength -->
         <Style Selector="Button.Ghost.Mark:disabled">
@@ -465,8 +501,9 @@
                 </Border>
             </Grid>
 
-            <!-- Every other chart as a small multiple (DSH-08, DSH-09, DSH-11), three to a row; Customise hides and orders them (DSH-24) -->
-            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowsChartGrid}">
+            <!-- Every other chart (DSH-08, DSH-09, DSH-11): one at a time in the carousel; Customise shows them all, three to a row,
+                 to hide and order them (DSH-24) -->
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowsCardGrid}">
                 <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="More charts" />
                 <Button Grid.Column="1" Classes="Link" Content="Done Customising" IsVisible="{Binding IsCustomising}"
                         Command="{Binding CustomiseCommand}" ToolTip.Tip="Leave Customise (Esc)" />
@@ -503,7 +540,112 @@
                 <TextBlock Classes="Body" VerticalAlignment="Center" Text="Couldn't load the charts" />
                 <Button Classes="Link" Content="Retry" Command="{Binding Loading.RetryCommand}" />
             </StackPanel>
-            <ItemsControl x:Name="ChartGrid" ItemsSource="{Binding ChartCards}" IsVisible="{Binding ShowsChartGrid}">
+            <!-- The chart carousel: the chart picker, Previous, Pause / Play, Next and the position; the chart drawn large on a nice
+                 value axis; dots to jump. It moves on every 8 s, waits while the pointer or focus is on it, and stops once a chart is picked -->
+            <Border x:Name="ChartCarouselPanel" Classes="Panel" IsVisible="{Binding ShowsCarousel}">
+                <Panel DataContext="{Binding Carousel}">
+                <StackPanel x:DataType="viewmodel:ChartCardCarousel" IsVisible="{Binding HasCards}">
+                    <Border Classes="PanelBar">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <ComboBox x:Name="ChartPicker" Grid.Column="0" MinWidth="{DynamicResource DashboardChartPickerWidth}"
+                                      MaxDropDownHeight="{DynamicResource DashboardChartPickerMaxDropDownHeight}"
+                                      AutomationProperties.Name="Go to chart" ToolTip.Tip="Go to chart"
+                                      ItemsSource="{Binding Cards}" SelectedItem="{Binding Picked, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="viewmodel:ChartCard">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding Position}" />
+                            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Previous chart" AutomationProperties.Name="Previous chart"
+                                    Command="{Binding PreviousCommand}" IsEnabled="{Binding CanStep}">
+                                <LucideIcon Kind="ChevronLeft" />
+                            </Button>
+                            <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="{Binding PlayPauseTip}" AutomationProperties.Name="{Binding PlayPauseTip}"
+                                    Command="{Binding TogglePlayCommand}" IsEnabled="{Binding CanStep}">
+                                <Panel>
+                                    <LucideIcon Kind="Pause" IsVisible="{Binding !IsPaused}" />
+                                    <LucideIcon Kind="Play" IsVisible="{Binding IsPaused}" />
+                                </Panel>
+                            </Button>
+                            <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Next chart" AutomationProperties.Name="Next chart"
+                                    Command="{Binding NextCommand}" IsEnabled="{Binding CanStep}">
+                                <LucideIcon Kind="ChevronRight" />
+                            </Button>
+                            <Button Grid.Column="6" Classes="Link" VerticalAlignment="Center" Content="Open full width"
+                                    ToolTip.Tip="Open this chart full width with a time range and a table (Space)"
+                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenDetailCommand}"
+                                    CommandParameter="{Binding Current}" />
+                        </Grid>
+                    </Border>
+                    <ContentControl x:Name="CarouselChart" Content="{Binding Current}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="viewmodel:ChartCard">
+                                <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Takeaway}" />
+                                    <TextBlock Classes="Caption" IsVisible="{Binding !HasData}" Text="{Binding EmptyText}" />
+                                    <!-- Rows: share the plot's height; the axis under them runs from 0 to the nice top -->
+                                    <ItemsControl ItemsSource="{Binding Marks}" ItemTemplate="{StaticResource MarkRowTemplate}" IsVisible="{Binding !IsColumns}"
+                                                  MinHeight="{DynamicResource DashboardCarouselPlotHeight}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource DashboardMarkPadding}"
+                                          IsVisible="{Binding HasRowAxis}">
+                                        <Panel Width="{DynamicResource DashboardMarkNameWidth}" />
+                                        <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
+                                            <ItemsControl ItemsSource="{Binding AxisSteps}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="sys:String">
+                                                        <TextBlock Classes="Caption" Text="{Binding}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding AxisTop}" />
+                                        </Grid>
+                                    </Grid>
+                                    <!-- Columns: tall bars with the axis top and 0 at the left -->
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsColumns}">
+                                        <Grid RowDefinitions="Auto,*,Auto" Height="{DynamicResource DashboardCarouselPlotHeight}" VerticalAlignment="Top"
+                                              IsVisible="{Binding HasColumnAxis}">
+                                            <TextBlock Classes="Caption" HorizontalAlignment="Right" Text="{Binding AxisTop}" />
+                                            <TextBlock Grid.Row="2" Classes="Caption" HorizontalAlignment="Right" Text="{Binding AxisBottom}" />
+                                        </Grid>
+                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Marks}" ItemTemplate="{StaticResource MarkTallColumnTemplate}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                    <!-- Position dots: one per chart, the shown one filled -->
+                    <ItemsControl ItemsSource="{Binding Dots}" HorizontalAlignment="Center" Margin="{DynamicResource SectionPadding}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodel:CarouselDot">
+                                <Button Classes="Ghost CarouselDot" ToolTip.Tip="{Binding Title}" AutomationProperties.Name="{Binding AccessibleName}"
+                                        Command="{Binding $parent[ItemsControl].((viewmodel:ChartCardCarousel)DataContext).GoToCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Ellipse Classes="CarouselDot" Classes.Current="{Binding IsCurrent}" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                </Panel>
+            </Border>
+
+            <ItemsControl x:Name="ChartGrid" ItemsSource="{Binding ChartCards}" IsVisible="{Binding ShowsCardGrid}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Columns="3" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
