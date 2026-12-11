@@ -339,9 +339,11 @@ public sealed class ScopeAndAccountTests : IDisposable
         // A new record: administrators always; physicists anything but an account and the administrator-only settings (D297);
         // clients only a row they own.
         var staffTable = tableName != "Users" && !AdministratorTables.Tables.Contains(tableName);
-        Assert.True(AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
+        // The Messages tables (D???) are checked row by row (MessageWritesTests): staff write only in their own name, so an empty row is refused.
+        var messages = StaffMessageCheck.Covers(tableName);
+        Assert.Equal(!messages, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         // A peer review row (D306) is checked row by row (ReviewWritesTests): an empty one is refused.
-        Assert.Equal(staffTable && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));
+        Assert.Equal(staffTable && tableName != ReviewWrites.Table && !messages, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));
         Assert.Equal(ClientOwned(tableName), AccessRules.CanUpsert(Level(AccessLevel.Client), table, uid, payload, null, null));
 
         // Deletes follow the same split; nobody but an administrator deletes an account.
@@ -358,7 +360,8 @@ public sealed class ScopeAndAccountTests : IDisposable
     public void Client_accounts_pull_only_the_tables_the_Client_Report_Viewer_shows_and_the_reference_data()
     {
         // CalendarTasks and TestIssues: the Client Dashboard's planned visits and told follow-ups (ADD-014), their hidden columns stripped.
-        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "DoseReports", "ImageAnnotations", "ImageSeries", "QcChecks", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
+        // Conversations, Messages, MessageReads and MessageAttachments: the Messages page of the account's sites (D???).
+        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "Sites",
             "TestIssues", "TestSessions", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }

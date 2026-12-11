@@ -71,6 +71,6 @@
 
         <!-- The Dashboard counts the same things on its tiles (DSH-18) -->
         <Button x:Name="SeeOnDashboardButton" Grid.Row="3" Classes="Link" HorizontalAlignment="Left" Content="See on Dashboard"
-                Command="{Binding SeeOnDashboardCommand}" ToolTip.Tip="Open the Dashboard: overdue, due soon, follow-ups and calibrations at a glance" />
+                IsVisible="{Binding ShowsDashboardLink}" Command="{Binding SeeOnDashboardCommand}" ToolTip.Tip="Open the Dashboard: overdue, due soon, follow-ups and calibrations at a glance" />
     </Grid>
 </UserControl>

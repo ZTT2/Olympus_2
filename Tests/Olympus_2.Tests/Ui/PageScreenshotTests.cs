@@ -30,6 +30,7 @@ public sealed class PageScreenshotTests
         (ApplicationPageNames.SiteWorkspace, "GoToSiteWorkspaceCommand"),
         (ApplicationPageNames.EquipmentManager, "GoToEquipmentManagerCommand"),
         (ApplicationPageNames.Boards, "GoToBoardsCommand"),
+        (ApplicationPageNames.Messages, "GoToMessagesCommand"),
         (ApplicationPageNames.FollowUps, "GoToFollowUpsCommand"),
         (ApplicationPageNames.QualityControl, "GoToQualityControlCommand"),
         (ApplicationPageNames.Dosimetry, "GoToDosimetryCommand"),
@@ -75,6 +76,7 @@ public sealed class PageScreenshotTests
         ApplicationPageNames.DicomViewer => new DicomViewerViewModel(),
         ApplicationPageNames.ReportTemplates => new ReportTemplatesViewModel(),
         ApplicationPageNames.Boards => new Olympus_2.ViewModels.Boards.BoardsViewModel(),
+        ApplicationPageNames.Messages => new Olympus_2.ViewModels.Messages.MessagesViewModel(),
         ApplicationPageNames.Simulation => new Olympus_2.ViewModels.Simulation.SimulationViewModel(),
         ApplicationPageNames.SimMed => new SimMedViewModel(),
         ApplicationPageNames.Cbt => new CbtViewModel(),
@@ -179,6 +181,11 @@ public sealed class PageScreenshotTests
             ("SiteWorkspace-unit", h => h.OpenSiteWorkspace(siteId, unitId)),
             ("EquipmentManager-unit", h => h.OpenDashboardDestination(new DashboardDestination(ApplicationPageNames.EquipmentManager, siteId, unitId, 0))),
         };
+        // A conversation open on the Messages page (item 30), with a record card.
+        var conversation = Olympus_2.Models.Messages.Conversations.StartAndSend(siteId, "Room 2 door interlock",
+            Olympus.Sync.Contracts.ClientWrites.MessageConversation, null, null, "The door interlock sticks after the service. Can you check it on your next visit?",
+            new Olympus_2.Models.Messages.MessageCard(Olympus_2.Models.Messages.MessageCardKind.Unit, unitId), null, DateTime.Now);
+        scenarios.Add(("Messages-open", h => h.OpenMessages(Olympus_2.Models.Messages.ConversationList.MessageKey(conversation))));
         foreach (var (page, command) in Pages)
             if (page is not ApplicationPageNames.SiteWorkspace and not ApplicationPageNames.EquipmentManager)
                 scenarios.Add((page.ToString(), h => ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(h)!).Execute(null)));

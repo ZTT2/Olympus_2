@@ -16,7 +16,9 @@ public partial class HomeViewModel
         var centre = new NotificationCentreViewModel(syncConflicts: () => SyncStatus.ConflictCount);
         centre.OpenRequested += destination =>
         {
+            // A client account's notifications all open the Messages page (item 30, D???).
             if (CanOpenPhysicistApplications) OpenDashboardDestination(destination);
+            else if (destination.Page == Data.ApplicationPageNames.Messages) OpenMessages(destination.ConversationKey);
         };
         // The sync status indicator's conflict count is the notification centre's: a change rebuilds its list.
         SyncStatus.PropertyChanged += (_, e) =>

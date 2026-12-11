@@ -26,5 +26,6 @@ public enum ApplicationPageNames
     SimPhysics,
     SiteWorkspace,
     ClientDashboard,
-    DailyQc
+    DailyQc,
+    Messages
 }
