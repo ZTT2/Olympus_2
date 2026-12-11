@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -15,13 +16,42 @@ public partial class TestSessionEditorView
         AddHandler(GotFocusEvent, OnFocusForVoice, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(KeyDownEvent, OnVoiceKeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, OnVoiceKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
+        // Hold to talk, or click to start and click again to stop (item 24: a quick click used to stop at once, so nothing
+        // seemed to happen).
         VoiceButton.AddHandler(PointerPressedEvent, (_, e) =>
         {
+            if (_viewModel is not { } vm) return;
+            if (vm.IsListening)
+            {
+                _voiceToggled = false;
+                StopVoice();
+                return;
+            }
             e.Pointer.Capture(VoiceButton);
-            _viewModel?.StartVoiceCommand.Execute(null);
+            _voicePressedAt = Environment.TickCount64;
+            vm.StartVoiceCommand.Execute(null);
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
-        VoiceButton.AddHandler(PointerReleasedEvent, (_, _) => StopVoice(), RoutingStrategies.Tunnel, handledEventsToo: true);
-        VoiceButton.AddHandler(PointerCaptureLostEvent, (_, _) => StopVoice(), RoutingStrategies.Direct, handledEventsToo: true);
+        VoiceButton.AddHandler(PointerReleasedEvent, (_, _) => ReleaseVoice(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        VoiceButton.AddHandler(PointerCaptureLostEvent, (_, _) => { if (!_voiceToggled) StopVoice(); }, RoutingStrategies.Direct, handledEventsToo: true);
+    }
+
+    /// <summary>A press shorter than this is a click: listening goes on until the next click.</summary>
+    internal const int VoiceClickMilliseconds = 400;
+
+    private long _voicePressedAt;
+    private bool _voiceToggled;
+
+    /// <summary>The microphone let go: a hold stops listening; a click keeps listening until the microphone is clicked again.</summary>
+    private void ReleaseVoice()
+    {
+        if (_viewModel is not { IsListening: true } vm) return;
+        if (Environment.TickCount64 - _voicePressedAt < VoiceClickMilliseconds)
+        {
+            _voiceToggled = true;
+            vm.VoiceStatus += " Click the microphone again to stop.";
+            return;
+        }
+        StopVoice();
     }
 
     private void StopVoice()
@@ -40,6 +70,8 @@ public partial class TestSessionEditorView
     /// <summary>The reading or notes box a text box is, or null for any other box (voice entry then has nowhere to go).</summary>
     internal static VoiceField? FieldOf(TextBox box, TestSessionEditorViewModel session)
     {
+        if (box.DataContext is PageCellViewModel cell) return VoiceField.ForPageCell(cell);   // a Data Entry cell (item 24)
+        if (box.DataContext is FocusField focus) return TestSessionEditorViewModel.VoiceFieldOf(focus);   // a Focus mode step's box
         if (box.Classes.Contains("Reading"))
             return box.DataContext switch
             {

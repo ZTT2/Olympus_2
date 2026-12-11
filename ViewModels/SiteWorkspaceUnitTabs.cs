@@ -21,6 +21,7 @@ public sealed partial class SiteWorkspaceUnitTabs : ObservableObject
 
     public SiteWorkspaceUnitTabs(DialogManager dialog, Action<string, string, bool> notify)
     {
+        UnitTabDialogs.Register(dialog);   // the dialogs these tabs open (Add Component threw without them)
         Testing = new UnitTestingViewModel(dialog, false, notify);
         Images = new UnitImagesViewModel(dialog, false, notify);
         ServiceLog = new UnitServiceLogViewModel(dialog, false, notify);

@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Olympus_2.Views;
@@ -72,6 +74,25 @@ public class NotificationCentreIntegrationTests
                 Assert.True(bell.IsEffectivelyVisible);
                 Assert.Equal(home.NotificationCentre.BadgeText, view.FindControl<TextBlock>("NotificationBadgeText")!.Text);
                 Assert.Equal(home.NotificationCentre.ButtonTip, Avalonia.Automation.AutomationProperties.GetName(bell));
+
+                // The count is never cut (31 corrections, item 1): the text fits its badge, the badge fits the bell, in both themes.
+                var unread = home.NotificationCentre.UnreadCount;
+                var mode = Olympus_2.Services.UiScaleService.Settings.Theme;
+                var colours = Olympus_2.Services.UiScaleService.Settings.Colours;
+                foreach (var theme in new[] { "Dark", "Light" })
+                {
+                    Olympus_2.Services.ThemeService.Apply(theme);
+                    foreach (var count in new[] { 3, 42, 150 })
+                    {
+                        home.NotificationCentre.UnreadCount = count;
+                        Dispatcher.UIThread.RunJobs();
+                        AssertBadgeFits(view, bell, count > 99 ? "99+" : count.ToString(System.Globalization.CultureInfo.CurrentCulture));
+                    }
+                }
+                Olympus_2.Services.ThemeService.Apply(mode, colours);
+                home.NotificationCentre.UnreadCount = unread;
+                Dispatcher.UIThread.RunJobs();
+
                 bell.Flyout!.ShowAt(bell);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(((Flyout)bell.Flyout).IsOpen);
@@ -85,5 +106,26 @@ public class NotificationCentreIntegrationTests
                 window.Close();
             }
         }
+    }
+
+    private static void AssertBadgeFits(HomeView view, Button bell, string expected)
+    {
+        var text = view.FindControl<TextBlock>("NotificationBadgeText")!;
+        var badge = view.FindControl<Border>("NotificationBadge")!;
+        Assert.Equal(expected, text.Text);
+        Assert.True(text.IsEffectivelyVisible);
+        // The text is given at least the size it asks for, and sits wholly inside the badge.
+        Assert.True(text.Bounds.Width + 0.5 >= text.DesiredSize.Width - text.Margin.Left - text.Margin.Right, $"\"{expected}\" is cut across");
+        Assert.True(text.Bounds.Height + 0.5 >= text.DesiredSize.Height - text.Margin.Top - text.Margin.Bottom, $"\"{expected}\" is cut top or bottom");
+        var inBadge = text.TranslatePoint(new Avalonia.Point(0, 0), badge)!.Value;
+        Assert.True(inBadge.X >= -0.5 && inBadge.Y >= -0.5, $"\"{expected}\" starts outside its badge");
+        Assert.True(inBadge.X + text.Bounds.Width <= badge.Bounds.Width + 0.5 && inBadge.Y + text.Bounds.Height <= badge.Bounds.Height + 0.5,
+            $"\"{expected}\" ends outside its badge");
+        // The badge sits wholly inside the bell's content area (the button's padding included).
+        var inBell = badge.TranslatePoint(new Avalonia.Point(0, 0), bell)!.Value;
+        Assert.True(inBell.Y >= -0.5 && inBell.Y + badge.Bounds.Height <= bell.Bounds.Height + 0.5, $"The \"{expected}\" badge is taller than the bell");
+        Assert.True(inBell.X >= -0.5 && inBell.X + badge.Bounds.Width <= bell.Bounds.Width + 0.5, $"The \"{expected}\" badge is wider than the bell");
+        Assert.True(badge.Bounds.Height <= bell.Bounds.Height - bell.Padding.Top - bell.Padding.Bottom + 0.5,
+            $"The \"{expected}\" badge is taller than the bell's content area");
     }
 }

@@ -231,4 +231,38 @@ public class QcLensTests
             }
         }
     }
+
+    /// <summary>Regression: a unit's QC tab showed the QC of every unit of the site; it shows the selected unit only.</summary>
+    [AvaloniaFact]
+    public void A_units_qc_tab_shows_that_unit_only_and_the_sites_shows_every_unit()
+    {
+        var s = Seed();
+        using (s.Db)
+        {
+            CalendarTaskRepository.EnsureTables();
+            try
+            {
+                var siteId = s.Failing.SiteID!.Value;
+                var hub = new SiteWorkspaceViewModel();
+                hub.Show(siteId, s.Failing.id, WorkspaceTabKind.Qc);
+
+                var qc = Assert.IsType<QualityControlViewModel>(hub.QcContent);
+                Assert.Equal(s.Failing.id, Assert.Single(qc.Units).Unit.id);
+                Assert.Equal(s.Failing.id, Assert.Single(qc.GridUnits).Unit.Unit.id);
+                Assert.Equal(s.Failing.id, Assert.Single(qc.FloorGroups.SelectMany(g => g.Rows).SelectMany(r => r.Tiles)).UnitId);
+
+                hub.Show(siteId, s.Fine.id, WorkspaceTabKind.Qc);   // another unit of the same site
+                Assert.Same(qc, hub.QcContent);
+                Assert.Equal(s.Fine.id, Assert.Single(qc.Units).Unit.id);
+                Assert.Equal(s.Fine.id, qc.SelectedUnitChoice?.Unit?.Unit.id);
+
+                hub.Show(siteId, null, WorkspaceTabKind.Qc);   // the site's record: every unit
+                Assert.Equal(3, qc.Units.Count);
+            }
+            finally
+            {
+                GlobalConfig.currentUser = null;
+            }
+        }
+    }
 }

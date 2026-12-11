@@ -25,7 +25,9 @@ public partial class HomeViewModel : PageViewModel
     public HomeViewModel(PageFactory pageFactory)
     {
         _pageFactory = pageFactory;
-        Jobs = new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
+        // The signed-in account's Settings › Appearance › Colour coding (per account on this computer).
+        Services.ColourCodingService.ApplyFor(Data.GlobalConfig.currentUser?.UserId);
+        Jobs =new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
         Services.BoardsNavigator.OpenHandler = OpenBoards;
@@ -41,6 +43,9 @@ public partial class HomeViewModel : PageViewModel
 
     /// <summary>The sidebar's sync status indicator and its flyout (while the signed-in account syncs here; 3b W4).</summary>
     public SyncStatusViewModel SyncStatus { get; } = new();
+
+    /// <summary>The header clock: today's date and the time, at the end of the header's status cluster.</summary>
+    public HeaderClockViewModel Clock { get; } = new();
 
     /// <summary>
     /// Open on a job's flyout row or its completion toast: the Simulation page with the study on screen (the page is kept when it is

@@ -345,5 +345,76 @@
                 </StackPanel>
             </ScrollViewer>
         </TabItem>
+
+        <!-- Analysis: the phantom analyses (one tile per phantom; the results show in the side panel's QA tab) and the result
+             actions of the analysis on screen. Not in a viewer window, which has no QA tab. -->
+        <TabItem Header="Analysis" IsVisible="{Binding !IsHosted}">
+            <ScrollViewer Classes="RibbonRow" IsVisible="{Binding !IsRibbonMinimised}">
+                <StackPanel Classes="RibbonGroups">
+                    <controls:RibbonGroup Header="Phantom analysis">
+                        <StackPanel Classes="RibbonControls">
+                            <ItemsControl x:Name="PhantomToolList" ItemsSource="{Binding PhantomTools}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PhantomToolOption">
+                                        <Button Classes="Secondary RibbonTile" ToolTip.Tip="{Binding ToolTipText}"
+                                                Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).RunPhantomAnalysisCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Classes="RibbonTileContent">
+                                                <LucideIcon Kind="{Binding Icon}" />
+                                                <TextBlock Text="{Binding Label}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                    <controls:RibbonGroup Header="Results">
+                        <StackPanel Classes="RibbonControls">
+                            <Button Classes="Secondary RibbonTile" ToolTip.Tip="Show the analysis of the series on screen in the side panel's QA tab"
+                                    Command="{Binding RunPhantomAnalysisCommand}" CommandParameter="{x:Null}">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="PanelRight" />
+                                    <TextBlock Text="QA tab" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Secondary RibbonTile" ToolTip.Tip="Find the phantom and measure it again" ToolTip.ShowOnDisabled="True"
+                                    Command="{Binding PhantomAnalysis.AnalyseCommand}">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="RotateCw" />
+                                    <TextBlock Text="Analyse again" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Secondary RibbonTile" ToolTip.Tip="Keep the analysis ROIs as measurements of this series" ToolTip.ShowOnDisabled="True"
+                                    Command="{Binding PhantomAnalysis.KeepRoisCommand}">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="Pin" />
+                                    <TextBlock Text="Keep ROIs" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Secondary RibbonTile" ToolTip.Tip="Saves every result, module and ROI as a CSV file" ToolTip.ShowOnDisabled="True"
+                                    Command="{Binding PhantomAnalysis.ExportCsvCommand}">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="FileDown" />
+                                    <TextBlock Text="Export CSV…" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Secondary RibbonTile" ToolTip.Tip="Fill this test's phantom readings from the analysis; you review every value before it is entered" ToolTip.ShowOnDisabled="True" IsVisible="{Binding PhantomAnalysis.CanFillTestReadings}"
+                                    Command="{Binding PhantomAnalysis.FillTestReadingsCommand}">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="ClipboardCheck" />
+                                    <TextBlock Text="Fill test readings…" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
     </TabControl>
 </UserControl>

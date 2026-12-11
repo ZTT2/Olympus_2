@@ -110,6 +110,11 @@ public sealed class PageScreenshotTests
         var failures = new List<string>();
         try
         {
+            // OLYMPUS_UI_SHOTS_CODING: colour coding levels to shoot ("Off,Quiet,Balanced,Bold"), each file named with its level;
+            // OLYMPUS_UI_SHOTS_SIZES: sizes to shoot ("laptop"). Unset: the account's level and every size.
+            var levels = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+            var sizes = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SIZES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var level in levels.Length == 0 ? [""] : levels)
             foreach (var theme in new[] { "Dark", "Light" })
             {
                 ThemeService.Apply(theme);
@@ -118,9 +123,11 @@ public sealed class PageScreenshotTests
                     if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(page.ToString())) continue;
                     foreach (var (size, width, height) in Sizes)
                     {
+                        if (sizes.Length > 0 && !sizes.Contains(size)) continue;
                         try
                         {
                             var home = new HomeViewModel(new PageFactory(Create));
+                            if (level.Length > 0) ColourCodingService.Apply(ColourCodingService.Parse(level));
                             var window = new Window { Width = width, Height = height, Content = new HomeView { DataContext = home } };
                             window.Show();
                             Settle();
@@ -128,7 +135,7 @@ public sealed class PageScreenshotTests
                             go.Execute(null);
                             Settle();
                             using var frame = window.CaptureRenderedFrame();
-                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}.png"), new PngBitmapEncoderOptions());
+                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}{(level.Length > 0 ? "-" + level.ToLowerInvariant() : "")}.png"), new PngBitmapEncoderOptions());
                             window.Close();
                             (home.CurrentView as IDisposable)?.Dispose();
                         }

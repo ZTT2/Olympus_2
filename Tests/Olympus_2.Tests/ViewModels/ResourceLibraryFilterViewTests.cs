@@ -71,6 +71,8 @@ public class ResourceLibraryFilterViewTests
         try
         {
             Dispatcher.UIThread.RunJobs();
+            page.Library.ExpandAllOverviewCommand.Execute(null);   // the overview starts folded
+            Dispatcher.UIThread.RunJobs();
             Assert.Equal(4, OverviewTitles(view).Length);
 
             Pick(page, ResourceViewModel.ManufacturerKey, "GE");
@@ -141,6 +143,7 @@ public class ResourceLibraryFilterViewTests
         var page = new ResourceViewModel();
         var library = page.Library;
         var xray = library.Categories.Single(c => c.Name == ModalityGroup.XRay);
+        xray.Pick.Execute(null);   // the tree starts folded
 
         Assert.Equal(new[] { "All sites", "In use at my sites (2)", "At Birch Valley Clinic (1)", "At Cedar Ridge Regional (1)" },
             library.SiteOptions.Select(o => o.Label));

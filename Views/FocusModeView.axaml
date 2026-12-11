@@ -1,0 +1,321 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:Class="Olympus_2.Views.FocusModeView"
+             x:Name="FocusRoot"
+             x:DataType="vm:FocusModeViewModel"
+             Background="{DynamicResource CardBackgroundColor}">
+    <UserControl.Styles>
+        <!-- The box the keyboard is in: the focus ring colour, so the eye finds it at once -->
+        <Style Selector="TextBox.FocusCell.Current, ComboBox.FocusCell.Current">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
+        </Style>
+        <Style Selector="TextBox.FocusCell, ComboBox.FocusCell">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
+        </Style>
+        <Style Selector="TextBlock.FocusCalculated">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeBodyLarge}" />
+        </Style>
+        <Style Selector="StackPanel.Large TextBox.FocusCell, StackPanel.Large ComboBox.FocusCell">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+        </Style>
+        <Style Selector="StackPanel.Large TextBlock.FocusCalculated">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+        </Style>
+        <Style Selector="TextBox.FocusBig, ComboBox.FocusBig">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeDisplay}" />
+            <Setter Property="MinWidth" Value="{DynamicResource FormFieldWidth}" />
+        </Style>
+        <Style Selector="Button.MapItem">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <!-- One box: a text box (reading, text), a drop-down (choice) or the calculated value -->
+        <DataTemplate DataType="vm:FocusField">
+            <Panel Width="{Binding Column, Converter={x:Static views:InputPageEntryView.ColumnWidth}}" ToolTip.Tip="{Binding Description}">
+                <TextBox Classes="PageCell FocusCell" Classes.Current="{Binding IsCurrent}" IsVisible="{Binding IsTextBox}"
+                         Text="{Binding Text, Mode=TwoWay}" IsReadOnly="{Binding !CanEdit}" Focusable="{Binding CanEdit}"
+                         AutomationProperties.Name="{Binding Description}" />
+                <ComboBox Classes="FocusCell" Classes.Current="{Binding IsCurrent}" IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}" IsEnabled="{Binding CanEdit}"
+                          AutomationProperties.Name="{Binding Description}" />
+                <TextBlock Classes="PageCalculated FocusCalculated" IsVisible="{Binding IsCalculated}" Text="{Binding Text}" VerticalAlignment="Center" />
+            </Panel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <!-- Header: the test, the step, the options and Exit -->
+        <Border Grid.Row="0" Classes="Panel" CornerRadius="0" Padding="{DynamicResource SectionBodyPadding}">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding StepLabel}" />
+                <Button Grid.Column="2" Name="FocusOptionsButton" Classes="Outline" ToolTip.Tip="Focus mode options: layout and features">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="SlidersHorizontal" />
+                        <TextBlock Text="Options" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <views:FocusModeOptionsView DataContext="{Binding OptionsPanel}" />
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Grid.Column="3" Name="ExitButton" Classes="Outline" Command="{Binding ExitCommand}"
+                        ToolTip.Tip="Back to the dialog; every value is kept (Esc)">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Minimize2" />
+                        <TextBlock Text="Exit" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Progress: readings filled of all, and a thin bar -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource SectionBodyPadding}">
+            <TextBlock Grid.Column="0" Classes="Hint" Name="ReadingsText" Text="{Binding ReadingsText}" VerticalAlignment="Center" />
+            <ProgressBar Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Progress}" VerticalAlignment="Center"
+                         Height="{DynamicResource SessionProgressHeight}" MinHeight="{DynamicResource SessionProgressHeight}" />
+        </Grid>
+
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource SectionBodyPadding}">
+            <!-- Progress map: pages and their tables (cards), each with its state and count; click to go there -->
+            <ScrollViewer Grid.Column="0" Name="ProgressMap" IsVisible="{Binding ShowMap}" Width="{DynamicResource InspectorWidth}"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Map}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FocusMapItem">
+                            <Panel>
+                                <TextBlock Classes="Hint" IsVisible="{Binding IsHeading}" Text="{Binding Title}" TextWrapping="Wrap"
+                                           Margin="{DynamicResource StackGapSm}" />
+                                <Button Classes="Ghost MapItem" Classes.Active="{Binding IsCurrent}" IsVisible="{Binding IsEntry}"
+                                        Command="{Binding #FocusRoot.((vm:FocusModeViewModel)DataContext).JumpCommand}" CommandParameter="{Binding}"
+                                        ToolTip.Tip="{Binding State}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Grid.Column="0" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" MaxWidth="{DynamicResource DetailLabelWidth}"
+                                                   FontWeight="{Binding IsCurrent, Converter={x:Static views:FocusModeView.Bold}}" />
+                                        <Border Grid.Column="1" Classes="StatusBadge" Classes.Pass="{Binding IsPassed}" Classes.Fail="{Binding IsFailed}"
+                                                Classes.Pending="{Binding IsStarted}" Classes.Neutral="{Binding IsNotStarted}">
+                                            <TextBlock Text="{Binding CountText}" />
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Walkthrough of the test that reads the table -->
+            <ScrollViewer Grid.Column="1" Name="WalkthroughPane" IsVisible="{Binding ShowWalkthrough}" Width="{DynamicResource WorkspaceSidebarWidth}"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ContentControl Content="{Binding StepWalkthrough}">
+                    <ContentControl.DataTemplates>
+                        <DataTemplate x:DataType="vm:WalkthroughEntryViewModel"><views:WalkthroughEntryView /></DataTemplate>
+                    </ContentControl.DataTemplates>
+                </ContentControl>
+            </ScrollViewer>
+
+            <!-- The step -->
+            <ScrollViewer Grid.Column="2" Name="StepScroll" HorizontalScrollBarVisibility="Auto">
+                <StackPanel Classes="StackMd">
+                    <StackPanel Classes="StackXs">
+                        <TextBlock Classes="Hint" Text="{Binding StepCrumb}" />
+                        <TextBlock Classes="PageTitle" Name="StepTitle" Text="{Binding StepTitle}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- Keyboard rhythm: what comes now and next -->
+                    <Border Classes="Panel Padded" IsVisible="{Binding ShowTicker}">
+                        <StackPanel Classes="StackXs">
+                            <TextBlock Classes="RowTitle" Name="NowText" Text="{Binding NowText}" TextWrapping="Wrap" />
+                            <TextBlock Classes="Hint" Text="{Binding UpNextText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Table and Row steps: the table (or the one row) with its column titles -->
+                    <StackPanel Name="StepGrid" Classes="StackXs" Classes.Large="{Binding IsRowStep}" IsVisible="{Binding IsGridStep}"
+                                Grid.IsSharedSizeScope="True">
+                        <Grid ColumnSpacing="{DynamicResource SpaceSm}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="FocusRowLabel" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding StepColumns}">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FocusColumn">
+                                        <StackPanel Width="{Binding Title, Converter={x:Static views:InputPageEntryView.ColumnWidth}}" VerticalAlignment="Bottom">
+                                            <TextBlock Classes="PageColumnTitle" Text="{Binding Title}" />
+                                            <TextBlock Classes="PageColumnUnit" Text="{Binding Unit}" IsVisible="{Binding HasUnit}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding StepRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FocusRow">
+                                    <Grid ColumnSpacing="{DynamicResource SpaceSm}" Classes="GapBottomXs">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="FocusRowLabel" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <TextBlock Classes="PageRowLabel" Text="{Binding Label}" VerticalAlignment="Center" />
+                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        </ItemsControl>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- One reading: a large question and one large box -->
+                    <StackPanel Name="StepReading" Classes="StackSm" IsVisible="{Binding IsReadingStep}">
+                        <TextBlock Classes="PageTitle" Text="{Binding CurrentStep.Field.Prompt, FallbackValue=''}" TextWrapping="Wrap" />
+                        <TextBlock Classes="Hint" Text="{Binding CurrentStep.Field.Row, FallbackValue=''}" TextWrapping="Wrap" />
+                        <ContentControl Content="{Binding CurrentStep.Field}">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate x:DataType="vm:FocusField">
+                                    <Panel HorizontalAlignment="Left">
+                                        <TextBox Classes="PageCell FocusCell FocusBig" Classes.Current="{Binding IsCurrent}" IsVisible="{Binding IsTextBox}"
+                                                 Text="{Binding Text, Mode=TwoWay}" IsReadOnly="{Binding !CanEdit}" AutomationProperties.Name="{Binding Description}" />
+                                        <ComboBox Classes="FocusCell FocusBig" Classes.Current="{Binding IsCurrent}" IsVisible="{Binding IsChoice}"
+                                                  ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                                                  AutomationProperties.Name="{Binding Description}" />
+                                    </Panel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </StackPanel>
+
+                    <!-- Tolerance gauge: the band is the limit, the marker the reading, the thin line the previous test -->
+                    <StackPanel Name="GaugePanel" Classes="StackXs" IsVisible="{Binding ShowGauge}" MaxWidth="{DynamicResource FormCardMaxWidth}" HorizontalAlignment="Left">
+                        <controls:ToleranceGauge Height="{DynamicResource ColourBarHeight}" IsVisible="{Binding HasGauge}"
+                                                 Gauge="{Binding Gauge}" Value="{Binding CurrentField.Text, FallbackValue=''}" />
+                        <TextBlock Classes="Hint" Text="{Binding GaugeText}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- Skipped readings -->
+                    <StackPanel Name="StepSkipped" Classes="StackSm" IsVisible="{Binding IsSkippedStep}">
+                        <TextBlock Classes="Hint" Text="Readings you skipped. Fill them now, or leave them for later." TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Skipped}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FocusField">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Classes="GapBottomXs">
+                                        <TextBlock Grid.Column="0" Text="{Binding Description}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <ContentControl Grid.Column="1" Content="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Review: every table with its count, state and problems; Fix goes to the first empty box -->
+                    <StackPanel Name="StepReview" Classes="StackSm" IsVisible="{Binding IsReviewStep}">
+                        <ItemsControl ItemsSource="{Binding Review}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FocusReviewItem">
+                                    <Border Classes="Panel Padded GapBottomXs">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                            <StackPanel Grid.Column="0" Classes="StackXs">
+                                                <TextBlock Classes="RowTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="Hint" Text="{Binding PageName}" />
+                                                <TextBlock Classes="ErrorText" IsVisible="{Binding HasProblems}" Text="{Binding ProblemText}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                            <Border Grid.Column="2" Classes="StatusBadge" Classes.Pass="{Binding IsPassed}" Classes.Fail="{Binding IsFailed}"
+                                                    Classes.Pending="{Binding IsPending}" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding State}" />
+                                            </Border>
+                                            <Button Grid.Column="3" Classes="Outline" Content="Fix" VerticalAlignment="Center" IsVisible="{Binding HasProblems}"
+                                                    Command="{Binding #FocusRoot.((vm:FocusModeViewModel)DataContext).FixCommand}" CommandParameter="{Binding}"
+                                                    ToolTip.Tip="Go to the first empty reading of this table" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <TextBlock Classes="Hint" IsVisible="{Binding IsDoneStep}" TextWrapping="Wrap"
+                               Text="Every step is done. Go back to the dialog, or complete the test." />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsLastStep}">
+                        <Button Name="BackToDialogButton" Classes="Outline" Content="Back to the Dialog" Command="{Binding ExitCommand}" />
+                        <Button Name="CompleteStepButton" Classes="Primary" Command="{Binding CompleteCommand}"
+                                ToolTip.Tip="Save as complete (Ctrl+Enter)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="CircleCheck" />
+                                <TextBlock Text="Complete" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Classes="Hint" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+
+                    <!-- Voice first: say the reading into the box the keyboard is in -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowVoice}">
+                        <Button Name="FocusVoiceButton" Classes="Outline" Classes.Active="{Binding IsListening}" Focusable="False"
+                                Command="{Binding ToggleVoiceCommand}" AutomationProperties.Name="Voice entry"
+                                ToolTip.Tip="Click, say the reading, click again; or hold Ctrl+Space. The steps move on when it is filled">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Mic" /><TextBlock Text="{Binding VoiceText}" /></StackPanel>
+                        </Button>
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding VoiceStatus}" IsVisible="{Binding HasVoiceStatus}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Live result of the tests that read the table -->
+            <ScrollViewer Grid.Column="3" Name="LivePane" IsVisible="{Binding ShowLive}" Width="{DynamicResource WorkspaceSidebarWidth}"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Classes="StackSm">
+                    <Border Classes="GroupHeading"><TextBlock Classes="GroupLabel" Text="Live result" /></Border>
+                    <ItemsControl ItemsSource="{Binding LiveResults}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FocusTestResult">
+                                <Border Classes="Panel Padded GapBottomXs">
+                                    <StackPanel Classes="StackXs">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="RowTitle" Text="{Binding Name}" TextWrapping="Wrap" />
+                                            <Border Grid.Column="1" Classes="StatusBadge" Classes.Pass="{Binding IsPass}" Classes.Fail="{Binding IsFail}"
+                                                    Classes.Pending="{Binding IsPending}" VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding Status}" />
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding ResultText}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="Hint" IsVisible="{Binding HasLimit}" Text="{Binding LimitText, StringFormat='Limit: {0}'}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="Hint" IsVisible="{Binding HasPrevious}" Text="{Binding PreviousText}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Footer: Back and Next steps, Skip reading, the keys -->
+        <Border Grid.Row="3" Classes="Panel" CornerRadius="0" Padding="{DynamicResource SectionBodyPadding}">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                <Button Grid.Column="0" Name="PreviousStepButton" Classes="Outline" Command="{Binding PreviousStepCommand}" IsEnabled="{Binding CanGoBack}"
+                        ToolTip.Tip="The step before (PgUp)">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="ChevronLeft" /><TextBlock Text="Back" /></StackPanel>
+                </Button>
+                <Button Grid.Column="1" Name="SkipButton" Classes="Outline" Command="{Binding SkipCommand}" IsVisible="{Binding ShowSkip}"
+                        ToolTip.Tip="Leave this reading for later; it waits in Skipped readings (Alt+S)">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="SkipForward" /><TextBlock Text="Skip Reading" /></StackPanel>
+                </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Border Classes="KeyChip"><TextBlock Text="Enter" /></Border><TextBlock Classes="Hint" Text="next" VerticalAlignment="Center" />
+                    <Border Classes="KeyChip"><TextBlock Text="Shift+Enter" /></Border><TextBlock Classes="Hint" Text="back" VerticalAlignment="Center" />
+                    <Border Classes="KeyChip"><TextBlock Text="PgDn" /></Border><TextBlock Classes="Hint" Text="next step" VerticalAlignment="Center" />
+                    <Border Classes="KeyChip"><TextBlock Text="Esc" /></Border><TextBlock Classes="Hint" Text="exit" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="3" Classes="Hint" VerticalAlignment="Center" Text="{Binding NextText}" TextTrimming="CharacterEllipsis"
+                           MaxWidth="{DynamicResource SidePanelWidth}" />
+                <Button Grid.Column="4" Name="NextStepButton" Classes="Primary" Command="{Binding NextStepCommand}" IsEnabled="{Binding CanGoNext}"
+                        ToolTip.Tip="The next step (PgDn)">
+                    <StackPanel Classes="ButtonContent"><TextBlock Text="Next" /><LucideIcon Kind="ChevronRight" /></StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

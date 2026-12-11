@@ -83,9 +83,9 @@
         <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource InspectorWidth}">
             <Grid RowDefinitions="Auto,*">
                 <!-- The tree as one flat, virtualised list (RES-05): only the rows in view are built; bars while the page first loads -->
-                <controls:Skeleton Grid.Row="1" Rows="10" Margin="{DynamicResource PanelPadding}" IsActive="{Binding Loading.ShowsSkeleton}">
+                <controls:Skeleton Grid.Row="1" Rows="10" Margin="{DynamicResource SectionPadding}" IsActive="{Binding Loading.ShowsSkeleton}">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                        <controls:VirtualItemsControl Margin="{DynamicResource PanelPadding}" ItemsSource="{Binding Library.TreeRows}">
+                        <controls:VirtualItemsControl ItemsSource="{Binding Library.TreeRows}">
                             <controls:VirtualItemsControl.DataTemplates>
                                 <!-- A resource tab -->
                                 <DataTemplate DataType="vm:LibraryCategory" x:DataType="vm:LibraryCategory">
@@ -195,20 +195,61 @@
                         <TextBlock Classes="ScreenLead" Text="{Binding Library.OverviewLede}" />
                     </StackPanel>
 
+                    <!-- The overview's own filter box and folding: the groups and manufacturers start folded -->
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <Grid.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                <Binding Path="Library.CanFoldOverview" />
+                                <Binding Path="Library.HasOverviewFilter" />
+                            </MultiBinding>
+                        </Grid.IsVisible>
+                        <TextBox x:Name="OverviewFilterBox" Grid.Column="0" Classes="FilterSearch" VerticalAlignment="Center" Text="{Binding Library.OverviewFilter}"
+                                 PlaceholderText="{Binding Library.OverviewTitle, StringFormat='Filter {0}'}"
+                                 ToolTip.Tip="Show only the entries of this tab whose name holds the text"
+                                 AutomationProperties.Name="Filter this tab">
+                            <TextBox.InnerLeftContent>
+                                <LucideIcon Kind="ListFilter" Classes="FilterIcon" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                        <Button Grid.Column="1" Classes="Secondary" Command="{Binding Library.ExpandAllOverviewCommand}"
+                                ToolTip.Tip="Open every group and manufacturer">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ChevronsUpDown" />
+                                <TextBlock Text="Expand All" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" Classes="Secondary" Command="{Binding Library.CollapseAllOverviewCommand}"
+                                ToolTip.Tip="Fold every group and manufacturer">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="ChevronsDownUp" />
+                                <TextBlock Text="Collapse All" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
                     <ItemsControl ItemsSource="{Binding Library.Overview}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Spacing="{DynamicResource SpaceXl}" />
+                                <StackPanel Spacing="{DynamicResource SpaceMd}" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:LibraryOverviewGroup">
                                 <StackPanel Spacing="{DynamicResource SpaceSm}">
-                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                        <TextBlock Classes="ItemTitle" Text="{Binding Heading}" />
-                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
-                                    </StackPanel>
-                                    <Rectangle Classes="HDivider" />
+                                    <!-- The group's banded heading folds and opens it (it starts folded) -->
+                                    <Border Classes="GroupHeading">
+                                        <Button Classes="LibraryRow StretchRow FoldHeading" Command="{Binding Fold.ToggleCommand}"
+                                                ToolTip.Tip="{Binding Heading, StringFormat='Show or hide {0}'}"
+                                                AutomationProperties.Name="{Binding Heading}">
+                                            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding Fold.IsExpanded}" Kind="ChevronRight"
+                                                            Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Heading}" />
+                                                <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                            </Grid>
+                                        </Button>
+                                    </Border>
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Fold.IsExpanded}">
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding HasEmptyText}">
                                         <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding EmptyText}" />
                                         <Button Classes="Secondary" Content="Clear Filters" ToolTip.Tip="Show every reference model again"
@@ -223,13 +264,26 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:LibraryOverviewSection">
                                                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                                    <!-- A manufacturer's heading over its models -->
-                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHeading}">
-                                                        <TextBlock Classes="SectionLabel" Text="{Binding Heading}" />
-                                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
-                                                    </StackPanel>
+                                                    <!-- A manufacturer's heading over its models: folds and opens them (starts folded) -->
+                                                    <Button Classes="LibraryRow StretchRow FoldHeading" IsVisible="{Binding HasHeading}"
+                                                            Command="{Binding Fold.ToggleCommand}"
+                                                            ToolTip.Tip="{Binding Heading, StringFormat='Show or hide the {0} models'}"
+                                                            AutomationProperties.Name="{Binding Heading}">
+                                                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                            <LucideIcon Grid.Column="0" Classes="Chevron" Classes.Open="{Binding Fold.IsExpanded}" Kind="ChevronRight"
+                                                                        Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Classes="SectionLabel" VerticalAlignment="Center" Text="{Binding Heading}" />
+                                                            <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
+                                                        </Grid>
+                                                    </Button>
                                                     <!-- Its product lines (a heading over two or more models) and lone models -->
-                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                    <ItemsControl ItemsSource="{Binding Lines}" Classes.Indented="{Binding HasHeading}">
+                                                        <ItemsControl.IsVisible>
+                                                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                                                <Binding Path="!HasHeading" />
+                                                                <Binding Path="Fold.IsExpanded" />
+                                                            </MultiBinding>
+                                                        </ItemsControl.IsVisible>
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
                                                                 <StackPanel Spacing="{DynamicResource SpaceSm}" />
@@ -252,10 +306,17 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    </StackPanel>
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding Library.OverviewNoMatch}">
+                        <LucideIcon Kind="Search" />
+                        <TextBlock Text="{Binding Library.OverviewFilter, StringFormat='Nothing here matches “{0}”'}" />
+                        <Button Classes="Secondary" HorizontalAlignment="Center" Content="Clear Filter" Command="{Binding Library.ClearOverviewFilterCommand}" />
+                    </StackPanel>
 
                     <StackPanel Classes="EmptyState" IsVisible="{Binding Library.OverviewIsEmpty}">
                         <LucideIcon Kind="BookOpen" />

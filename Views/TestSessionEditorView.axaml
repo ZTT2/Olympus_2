@@ -44,7 +44,7 @@
     <Panel>
     <!-- Sized to the window minus a margin in code-behind (FitToWindow): a test session needs the room. -->
     <Border x:Name="EditorCard" Classes="Panel" Padding="{DynamicResource SectionBodyPadding}" Width="{DynamicResource DialogWidthEditor}" Height="{DynamicResource EditorMinHeight}"
-            HorizontalAlignment="Center" VerticalAlignment="Center">
+            HorizontalAlignment="Center" VerticalAlignment="Center" IsEnabled="{Binding ShowDialogCard}">
     <!-- Header, body (fills the height: the tab lists scroll themselves) and footer. Not a shadUi:Card: its body
          scrolls as a whole, so the tab body could not take a fixed height. -->
     <Grid RowDefinitions="Auto,*,Auto">
@@ -212,7 +212,7 @@
                     <!-- The band under the tabs: the tab strip at the left (the Data Entry tab with its table count, then one tab
                          per section with its tests done); at the right the layout toggle (Tabs | Side by side), the Report preview
                          switch and Focus mode, the drop-down to jump to a test of the section shown, then the Data menu -->
-                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <Grid Grid.Row="0" Name="GroupBand" Classes="ToolbarBand" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <WrapPanel Grid.Column="0" Name="TabStrip" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}"
                                    IsVisible="{Binding ShowTabStrip}">
                             <Button Name="DataEntryTab" Classes="Outline Segment" Classes.Active="{Binding IsDataEntrySelected}"
@@ -269,7 +269,12 @@
                                           ToolTip.Tip="Show the report beside the readings; it is made again a moment after each change (nothing is saved)" />
                             <ToggleButton Name="FocusModeToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Focus mode"
                                           IsChecked="{Binding IsFocusMode}" IsVisible="{Binding CanUseFocusMode}"
-                                          ToolTip.Tip="Full screen for the dialog alone (F11); Esc or F11 puts the window back" />
+                                          ToolTip.Tip="Full screen for the dialog (F11); Esc or F11 puts the window back. Options: Whole page or a step layout" />
+                            <Button Name="FocusModeOptionsButton" Classes="Ghost IconButton" VerticalAlignment="Top" IsVisible="{Binding CanUseFocusMode}"
+                                    ToolTip.Tip="Focus mode options: layout and features" AutomationProperties.Name="Focus mode options">
+                                <LucideIcon Kind="SlidersHorizontal" />
+                                <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><views:FocusModeOptionsView DataContext="{Binding FocusModePanel}" /></Flyout></Button.Flyout>
+                            </Button>
                         </StackPanel>
                         <ComboBox Grid.Column="3" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
                                   ItemsSource="{Binding VisibleTests}" SelectedItem="{Binding JumpTarget}"
@@ -287,7 +292,28 @@
                         </ComboBox>
                         <!-- One menu for the dialog's data actions (not the Primary): the time-savers (copy the previous readings, import a meter file), the input-page export and adding image series. Import meter file gets the Data button as
                              its anchor in code-behind (the item itself is in a popup). -->
-                        <Button Grid.Column="4" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
+                        <!-- Undo and Redo of what is entered (Ctrl+Z, Ctrl+Y), and Copy previous readings (also in the Data menu)
+                             as a visible button: the most used time-saver should not hide in a menu. -->
+                        <StackPanel Grid.Column="4" Name="EditActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top"
+                                    IsVisible="{Binding CanEdit}">
+                            <Button Name="UndoButton" Classes="Ghost IconButton" Command="{Binding UndoCommand}"
+                                    ToolTip.Tip="Undo the last change (Ctrl+Z)" AutomationProperties.Name="Undo">
+                                <LucideIcon Kind="Undo2" />
+                            </Button>
+                            <Button Name="RedoButton" Classes="Ghost IconButton" Command="{Binding RedoCommand}"
+                                    ToolTip.Tip="Redo (Ctrl+Y or Ctrl+Shift+Z)" AutomationProperties.Name="Redo">
+                                <LucideIcon Kind="Redo2" />
+                            </Button>
+                            <Button Name="CopyPreviousButton" Classes="Outline" IsVisible="{Binding CanFillFromPrevious}"
+                                    Command="{Binding FillFromPreviousCommand}"
+                                    ToolTip.Tip="Copy the previous test's readings into every empty field (nothing you've typed is replaced), and tick the instruments it used">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="CopyPlus" />
+                                    <TextBlock Text="Copy previous readings" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Button Grid.Column="5" Name="DataMenuButton" Classes="Outline" VerticalAlignment="Top">
                             <Button.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.Or}">
                                     <Binding Path="CanEdit" />
@@ -806,6 +832,11 @@
         </StackPanel>
     </Grid>
     </Border>
+    <!-- Focus mode with a step layout: the steps cover the dialog card (same size), which takes no input meanwhile -->
+    <Panel IsVisible="{Binding ShowFocusSteps}">
+        <views:FocusModeView Name="FocusStepsView" DataContext="{Binding FocusSteps}"
+                             Width="{Binding #EditorCard.Bounds.Width}" Height="{Binding #EditorCard.Bounds.Height}" />
+    </Panel>
     <!-- Add image series / Add from unit library open over the testing dialog. -->
     <shadUi:DialogHost Manager="{Binding InnerDialog}" />
     </Panel>

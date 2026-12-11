@@ -24,6 +24,9 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
         // The Style's material tokens (Styles/Controls.axaml paints with them): before any view loads, in headless tests too.
         Services.UiStyleService.Install(this);
+        // Colour coding (item 9): the section, page and modality hues, and the sidebar items' page scopes.
+        Services.ColourCodingService.Install(this);
+        Controls.ColourCoding.Install();
     }
 
     /// <summary>

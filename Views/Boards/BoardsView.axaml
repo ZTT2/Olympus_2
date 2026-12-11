@@ -8,6 +8,7 @@
              xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:boardModels="clr-namespace:Olympus_2.Models.Boards"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="boards:BoardsViewModel"
              x:Class="Olympus_2.Views.Boards.BoardsView">
@@ -20,16 +21,23 @@
         <DataTemplate x:Key="TrayCardTemplate" x:DataType="boards:BoardCardViewModel">
             <Border Classes="BoardCard" AutomationProperties.Name="{Binding AccessibleName}">
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
                         <controls:StatusPill Tone="Info" Text="{Binding KindText}" IsVisible="{Binding HasKindText}" />
                         <controls:StatusPill Tone="{Binding FlagTone}" Text="{Binding Flag}" IsVisible="{Binding HasFlag}" />
-                    </StackPanel>
+                    </WrapPanel>
                     <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
                 </StackPanel>
             </Border>
         </DataTemplate>
     </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- The Month view's days of the month before or after: there to fill the week, drawn quieter -->
+        <Style Selector="Border.BoardDay.OtherMonth">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+    </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,Auto,*">
         <controls:LoadErrorBanner Grid.Row="0" DataContext="{Binding Loading}" />
@@ -87,21 +95,25 @@
                         <TextBlock Text="Plan Week…" />
                     </StackPanel>
                 </Button>
+                <!-- Out of the ⋯ menu: the board's columns are edited often enough to show the button -->
+                <Button x:Name="EditColumnsButton" Classes="Secondary" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"
+                        ToolTip.Tip="Rename the board, and add, rename, reorder and limit its columns">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Columns3" />
+                        <TextBlock Text="Edit columns…" />
+                    </StackPanel>
+                </Button>
+                <!-- Workload (administrators): a button of its own, not only in the ⋯ menu -->
+                <Button x:Name="WorkloadButton" Classes="Secondary" IsVisible="{Binding IsAdmin}" Command="{Binding ShowWorkloadCommand}"
+                        ToolTip.Tip="Each physicist's sites and units due, with Reassign">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="ChartBar" />
+                        <TextBlock Text="Workload…" />
+                    </StackPanel>
+                </Button>
                 </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
-                <MenuItem Header="Workload…" IsVisible="{Binding IsAdmin}" Command="{Binding ShowWorkloadCommand}"
-                          ToolTip.Tip="Each physicist's sites and units due, with Reassign">
-                    <MenuItem.Icon>
-                        <LucideIcon Kind="ChartBar" Size="{DynamicResource IconSizeSm}" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Edit columns…" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"
-                          ToolTip.Tip="Rename the board, and add, rename, reorder and limit its columns">
-                    <MenuItem.Icon>
-                        <LucideIcon Kind="Columns3" Size="{DynamicResource IconSizeSm}" />
-                    </MenuItem.Icon>
-                </MenuItem>
                 <MenuItem Header="Add board…" IsVisible="{Binding IsAdmin}" Command="{Binding AddBoardCommand}" ToolTip.Tip="Add a shared board">
                     <MenuItem.Icon>
                         <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
@@ -181,7 +193,7 @@
                  Clear all, the result count and Group by (BRD-06) -->
             <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <TextBlock Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Summary}">
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Summary}">
                         <!-- The Archive tab shows its own empty state: no second "No archived tasks" here -->
                         <TextBlock.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.Or}">
@@ -190,31 +202,44 @@
                             </MultiBinding>
                         </TextBlock.IsVisible>
                     </TextBlock>
-                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding BoardHint}" ToolTip.Tip="{Binding BoardHint}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding BoardHint}" ToolTip.Tip="{Binding BoardHint}" />
                 </StackPanel>
                 <controls:FilterBar x:Name="Filters" State="{Binding Filters}" IsVisible="{Binding ShowsTaskTools}"
                                     Watermark="Filter tasks" SearchTip="Filter by task, kind, unit, site or person (Ctrl+F)" />
             </StackPanel>
 
-            <!-- Planning lane (BRD-10): two weeks, each day's cards as chips; click a day to filter the board to it, drop a card to schedule it -->
+            <!-- Planning lane (BRD-10): two weeks, or a month calendar (Month), each day's cards as chips; click a day to filter the board
+                 to it, drop a card to schedule it -->
             <Border Grid.Row="2" Classes="Panel" IsVisible="{Binding ShowsTaskTools}">
                 <Grid RowDefinitions="Auto,Auto">
                     <Border Grid.Row="0" Classes="PanelBar">
-                        <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding WeekTitle}" />
-                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Previous week" Command="{Binding PreviousWeekCommand}">
+                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="{Binding PreviousLaneTip}"
+                                    AutomationProperties.Name="{Binding PreviousLaneTip}" Command="{Binding PreviousWeekCommand}">
                                 <LucideIcon Kind="ChevronLeft" />
                             </Button>
-                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Next week" Command="{Binding NextWeekCommand}">
+                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="{Binding NextLaneTip}"
+                                    AutomationProperties.Name="{Binding NextLaneTip}" Command="{Binding NextWeekCommand}">
                                 <LucideIcon Kind="ChevronRight" />
                             </Button>
-                            <Button Grid.Column="3" Classes="Ghost" Command="{Binding ThisWeekCommand}" Content="This Week" />
-                            <TextBlock Grid.Column="4" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                       Text="Click a day to show its cards. Drag a card onto a day to schedule it." />
-                            <TextBlock Grid.Column="5" Classes="Caption" VerticalAlignment="Center" Text="{Binding UnscheduledText}"
+                            <Button Grid.Column="3" Classes="Ghost" Command="{Binding ThisWeekCommand}" Content="{Binding ThisLaneText}" />
+                            <!-- 2 weeks / Month: the lane as a strip or as a month calendar -->
+                            <Border x:Name="LaneViewSwitch" Grid.Column="4" Classes="Segmented" VerticalAlignment="Center" AutomationProperties.Name="Days shown">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Classes="Segment" GroupName="LaneView" Content="2 weeks" IsChecked="{Binding IsTwoWeekView}"
+                                                 ToolTip.Tip="Two weeks of days above the board" />
+                                    <RadioButton Classes="Segment" GroupName="LaneView" Content="Month" IsChecked="{Binding IsMonthView}"
+                                                 ToolTip.Tip="The whole month as a calendar" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="5" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="Click a day to show its cards. Drag a card onto a day to schedule it."
+                                       ToolTip.Tip="Click a day to show its cards. Drag a card onto a day to schedule it." />
+                            <TextBlock Grid.Column="6" Classes="Caption" VerticalAlignment="Center" Text="{Binding UnscheduledText}"
                                        IsVisible="{Binding HasUnscheduled}" />
-                            <Button x:Name="WeekStripToggle" Grid.Column="6" Classes="Ghost IconButton" Command="{Binding ToggleWeekStripCommand}"
-                                    ToolTip.Tip="{Binding WeekStripToggleTip}">
+                            <Button x:Name="WeekStripToggle" Grid.Column="7" Classes="Ghost IconButton" Command="{Binding ToggleWeekStripCommand}"
+                                    ToolTip.Tip="{Binding WeekStripToggleTip}" AutomationProperties.Name="{Binding WeekStripToggleTip}">
                                 <Panel>
                                     <LucideIcon Kind="ChevronUp" IsVisible="{Binding IsWeekStripOpen}" />
                                     <LucideIcon Kind="ChevronDown" IsVisible="{Binding !IsWeekStripOpen}" />
@@ -222,11 +247,24 @@
                             </Button>
                         </Grid>
                     </Border>
-                    <ItemsControl x:Name="WeekStrip" Grid.Row="1" ItemsSource="{Binding WeekDays}" Margin="{DynamicResource CardPadding}"
-                                  IsVisible="{Binding IsWeekStripOpen}">
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsWeekStripOpen}">
+                    <!-- The Month view's weekday names -->
+                    <ItemsControl ItemsSource="{Binding WeekdayNames}" IsVisible="{Binding IsMonthView}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <UniformGrid Rows="1" Columns="14" ColumnSpacing="{DynamicResource SpaceXs}" />
+                                <UniformGrid Rows="1" Columns="7" ColumnSpacing="{DynamicResource SpaceXs}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="sys:String">
+                                <TextBlock Classes="SectionLabel" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl x:Name="WeekStrip" ItemsSource="{Binding WeekDays}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="{Binding LaneColumns}" ColumnSpacing="{DynamicResource SpaceXs}" RowSpacing="{DynamicResource SpaceXs}" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
@@ -236,18 +274,18 @@
                                         Command="{Binding $parent[ItemsControl].((boards:BoardsViewModel)DataContext).FilterToDayCommand}"
                                         CommandParameter="{Binding}" ToolTip.Tip="Show this day's cards on the board (click again to show all)">
                                     <Border Classes="BoardDay" Classes.Today="{Binding IsToday}" Classes.DropTarget="{Binding IsDropTarget}"
-                                            Classes.Selected="{Binding IsFilterDay}" DragDrop.AllowDrop="True"
+                                            Classes.Selected="{Binding IsFilterDay}" Classes.OtherMonth="{Binding IsOtherMonth}" DragDrop.AllowDrop="True"
                                             AutomationProperties.Name="{Binding AccessibleName}">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
-                                            <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Grid.Column="0" Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
-                                                <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding CountText}" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Grid.Column="0" Classes="Secondary" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Top" Text="{Binding CountText}" />
                                             </Grid>
                                             <ItemsControl ItemsSource="{Binding Chips}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="boards:DayChip">
                                                         <Border Classes="Pill Neutral" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip.Tip="{Binding Tip}">
-                                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                                            <TextBlock Classes="Caption" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
                                                         </Border>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -259,6 +297,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </StackPanel>
                 </Grid>
             </Border>
 

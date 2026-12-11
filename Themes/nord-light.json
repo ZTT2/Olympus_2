@@ -2,6 +2,7 @@
   "name": "Nord Light",
   "description": "Nord palette on Snow Storm backgrounds with Frost accents.",
   "baseVariant": "Light",
+  "hues": { "saturation": 0.55, "hueShift": 4 },
   "colors": {
     "WindowBackgroundColor": "#FFECEFF4",
     "SidebarBackgroundColor": "#FFE5E9F0",

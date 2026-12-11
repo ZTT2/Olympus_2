@@ -32,6 +32,12 @@ public sealed class ThemeDefinition
     /// <summary>Resource key → colour (#RGB, #RRGGBB, #AARRGGBB or a colour name). Keys match Styles/Theme.axaml.</summary>
     public Dictionary<string, string> Colors { get; set; } = new();
 
+    /// <summary>
+    ///     How the family bends the colour coding hues (section hues, page hues, modality tags): see
+    ///     <see cref="ColourCodingService" />. Left out = the Olympus hues as designed.
+    /// </summary>
+    public ThemeHues? Hues { get; set; }
+
     /// <summary>Where the theme came from, for messages ("built-in nord-dark.json" or a file path).</summary>
     [JsonIgnore] public string Source { get; set; } = "";
 
@@ -68,6 +74,9 @@ public static class ThemeService
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true
     };
+
+    /// <summary>The colour family in use (set by <see cref="Apply(string?, string?)" /> and <see cref="Apply(string)" />).</summary>
+    public static string CurrentColours { get; private set; } = Olympus;
 
     private static Dictionary<string, ThemeDefinition> _themes = new(StringComparer.OrdinalIgnoreCase);
     private static List<string> _options = [Dark, Light, System];
@@ -221,6 +230,7 @@ public static class ThemeService
         }
 
         var variant = ToVariant(name);
+        CurrentColours = NormalizeColours(FamilyName(name));
         // By name, not by the definition found now: a later Reload must not bring back the old file's colours.
         _reapply = () => Apply(name);
         Overlay(variant, new (ThemeVariant, ThemeDefinition?)[] { (variant, Find(name)) });
@@ -234,6 +244,7 @@ public static class ThemeService
     {
         var chosenMode = NormalizeMode(mode);
         var family = NormalizeColours(colours);
+        CurrentColours = family;
         _reapply = () => Apply(chosenMode, family);
         if (chosenMode == System)
         {

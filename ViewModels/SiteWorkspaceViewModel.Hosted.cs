@@ -83,8 +83,24 @@ public sealed partial class SiteWorkspaceViewModel
     private void StartTest()
     {
         if (IsHostingEditor || _record is not { Unit: { IsRetired: false, id: { } unitId } unit } r) return;
+        if (Draft is { } draft && AskAboutDraft(draft, unit, unitId, r.Site)) return;   // a saved draft is continued, not lost (item 27)
         UnitTabs.Testing.StartNewTest(unitId);   // runs once the unit's tests are read
         UnitTabs.UseTestingUnit(unit, r.Site);
+    }
+
+    /// <summary>The account may start a test (Start Test shows on the Units list, a unit's details pane and its Tests tab).</summary>
+    private static bool CanStartTest => ClientAccess.CanTest(GlobalConfig.currentUser);
+
+    /// <summary>
+    /// Start Test on a unit of the Units list (its row or details pane): opens the unit's record, then its testing screen once
+    /// the record is on screen (as a hand-off's Start Test does).
+    /// </summary>
+    internal void StartTestOn(Units unit)
+    {
+        if (IsHostingEditor || unit.IsRetired || unit.SiteID is not { } siteId || unit.id is not { } unitId) return;
+        _pendingStart = ((siteId, unitId), null);
+        Show(siteId, unitId);
+        RunPendingStart();
     }
 
     /// <summary>Open Test (a Tests row, its details pane): the test in the hub's testing screen.</summary>
