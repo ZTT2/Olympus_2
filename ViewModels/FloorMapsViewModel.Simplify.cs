@@ -60,13 +60,14 @@ public sealed partial class FloorMapsViewModel
     public string BlanksText => _draft.Blanks.Count.Plural("area") + " blanked out";
 
     /// <summary>The side panel shows neither a form nor a tool panel.</summary>
-    public bool IsSidePanelFree => !IsFloorFormOpen && !IsSimplifying && !IsSettingScale && !IsWritingNote;
+    public bool IsSidePanelFree => !IsFloorFormOpen && !IsSimplifying && !IsSettingScale && !IsWritingNote && !IsTracing;
 
     partial void OnIsFloorFormOpenChanged(bool value)
     {
         if (value && IsSimplifying) CancelSimplify();
         if (value && IsSettingScale) CancelSetScale();
         if (value && IsWritingNote) CancelNote();
+        if (value && IsTracing) CloseTrace();
         OnPropertyChanged(nameof(IsSidePanelFree));
     }
 
@@ -100,12 +101,17 @@ public sealed partial class FloorMapsViewModel
             IsSimplifying = false;
             IsSettingScale = false;
             IsWritingNote = false;
+            IsTracing = false;
+            IsStackView = false;
             _scalePoints = null;
             MeasureText = null;
         }
 
         _toolFloorId = value?.Id;
         OnPropertyChanged(nameof(ScaleText));
+        RaiseTrace();
+        OnPropertyChanged(nameof(ShowsFlatFloor));
+        OnPropertyChanged(nameof(CanStack));
     }
 
     private int? _toolFloorId;

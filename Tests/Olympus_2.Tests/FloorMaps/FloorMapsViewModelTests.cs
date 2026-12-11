@@ -359,6 +359,45 @@ public class FloorMapsViewModelTests
         Assert.NotEqual(0, opened);
     }
 
+    [AvaloniaFact]
+    public void Trace_walls_draws_clean_lines_and_the_building_stack_shows_every_floor()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        var ground = FloorMapManagerTests.AddFloor(siteId, "Ground floor", "Main Building", 0);
+        var level1 = FloorMapManagerTests.AddFloor(siteId, "Level 1", "Main Building", 1);
+        FloorMapManager.PlaceMarker(unit.id!.Value, level1, new MapPoint(0.5, 0.5));
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", new[] { Unit(unit.id.Value, PinTone.Error) }, canEdit: true, _ => { }, (_, _, _) => { });
+        Assert.Equal(ground, vm.Floor!.Id);
+
+        vm.StartTraceCommand.Execute(null);
+        Assert.True(vm.IsTracing);
+        vm.TraceWallsCommand.Execute(null);
+        Assert.InRange(FloorMapManager.Get(ground)!.Trace.Walls.Count, 4, 8);
+        Assert.Equal(FloorMapsViewModel.TracedScanOpacity, vm.Scene!.DrawingOpacity);
+        var count = vm.Floor!.Trace.Walls.Count;
+        vm.StartDrawWallCommand.Execute(null);
+        vm.DrawingDragged(new ViewPoint(10, 100), new ViewPoint(190, 102));   // nearly level: straightened
+        var wall = FloorMapManager.Get(ground)!.Trace.Walls.Last();
+        Assert.Equal(wall.Y1, wall.Y2, 9);
+        vm.UndoWallCommand.Execute(null);
+        Assert.Equal(count, FloorMapManager.Get(ground)!.Trace.Walls.Count);
+        vm.CloseTraceCommand.Execute(null);
+        Assert.Equal(1.0, vm.Scene!.DrawingOpacity);
+        vm.ShowsTrace = true;
+        Assert.Equal(count, vm.Scene!.Walls.Count);
+
+        Assert.True(vm.CanStack);
+        vm.IsStackView = true;
+        Assert.False(vm.ShowsFlatFloor);
+        Assert.Equal(new[] { "Ground floor", "Level 1" }, vm.StackLevels!.Select(l => l.Title));
+        Assert.Single(vm.StackLevels![1].Dots);
+        vm.OpenStackLevelCommand.Execute(level1);
+        Assert.False(vm.IsStackView);
+        Assert.Equal(level1, vm.Floor!.Id);
+    }
+
     [Fact]
     public void Layout_rules_initials_suggestions_snap_and_routes()
     {

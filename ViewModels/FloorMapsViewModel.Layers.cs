@@ -9,8 +9,6 @@ namespace Olympus_2.ViewModels;
 // The drawing's layers: what each marker shows, notes, walls, route and the drawing's look.
 public sealed partial class FloorMapsViewModel
 {
-    private partial IReadOnlyList<MapLine> WallsOnFloor(SiteFloorMap map) => Array.Empty<MapLine>();
-    private partial double DrawingOpacity(SiteFloorMap map) => 1;
     private partial FloorMapAdjustments ShownAdjustments(SiteFloorMap map) =>
         IsSimplifying ? ShowOriginal ? FloorMapAdjustments.None : _draft : map.Adjustments;
     private partial string? MoreToolHint(FloorMapTool tool) => tool switch
@@ -23,6 +21,7 @@ public sealed partial class FloorMapsViewModel
         FloorMapTool.FindRoom => RoomMessage ?? "Click inside the selected unit's room. Esc stops.",
         FloorMapTool.Note => "Click where the note goes: inside a room outline it is about that room's unit. Esc stops.",
         FloorMapTool.Entrance => "Click the floor's entrance: where the walking route starts. Esc stops.",
+        FloorMapTool.TraceEdit => "Drag along a wall to add it. Esc stops.",
         FloorMapTool.Lift => "Click the lift or stairs to the next floor: where the walking route ends. Esc stops.",
         _ => null
     };
@@ -39,5 +38,6 @@ public sealed partial class FloorMapsViewModel
     {
         if (Tool is FloorMapTool.Crop or FloorMapTool.BlankOut) SimplifyDragged(from, to);
         else if (Tool == FloorMapTool.DrawOutline) RoomDragged(from, to);
+        else if (Tool == FloorMapTool.TraceEdit) WallDragged(from, to);
     }
 }

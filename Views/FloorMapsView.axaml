@@ -128,6 +128,13 @@
                                     <TextBlock Text="Simplify…" />
                                 </StackPanel>
                             </Button>
+                            <Button Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding StartTraceCommand}"
+                                    ToolTip.Tip="Trace the walls as clean lines over the scan (beta)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="PenLine" />
+                                    <TextBlock Text="Trace…" />
+                                </StackPanel>
+                            </Button>
                             <Button Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding StartSetScaleCommand}"
                                     ToolTip.Tip="{Binding ScaleText}">
                                 <StackPanel Classes="ButtonContent">
@@ -158,6 +165,18 @@
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                             <LucideIcon Kind="Route" Size="14" />
                             <TextBlock VerticalAlignment="Center" Text="Walking Route" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton Classes="ChoiceChip" IsChecked="{Binding ShowsTrace}" IsVisible="{Binding HasTrace}" ToolTip.Tip="Show the traced walls with the scan faded behind them">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="PenLine" Size="14" />
+                            <TextBlock VerticalAlignment="Center" Text="Traced Drawing" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton Classes="ChoiceChip" IsChecked="{Binding IsStackView}" IsVisible="{Binding CanStack}" ToolTip.Tip="All floors of this building as a tilted stack (experimental)">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="Layers" Size="14" />
+                            <TextBlock VerticalAlignment="Center" Text="Building Stack" />
                         </StackPanel>
                     </ToggleButton>
                     <ToggleButton Classes="ChoiceChip" IsChecked="{Binding ShowsShielding}" ToolTip.Tip="Shielding layer: each unit's shielding design state; rooms with a design are hatched">
@@ -192,7 +211,9 @@
                 </WrapPanel>
 
                 <Panel Grid.Row="2" MinHeight="320">
-                    <controls:FloorMapCanvas x:Name="Canvas" Host="{Binding}" IsVisible="{Binding HasFloor}" AutomationProperties.Name="Floor map" />
+                    <controls:FloorMapCanvas x:Name="Canvas" Host="{Binding}" IsVisible="{Binding ShowsFlatFloor}" AutomationProperties.Name="Floor map" />
+                    <controls:FloorMapStack IsVisible="{Binding IsStackView}" Levels="{Binding StackLevels}" LevelCommand="{Binding OpenStackLevelCommand}"
+                                            AutomationProperties.Name="Building stack" ToolTip.Tip="Click a floor to open it flat" />
                     <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center"
                                Text="{Binding DrawingProblem}" IsVisible="{Binding DrawingProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoFloors}">
@@ -349,6 +370,20 @@
                             <Button Classes="Outline" Content="Cancel" Command="{Binding CancelSimplifyCommand}" />
                             <Button Classes="Ghost" Content="Reset to Original" Command="{Binding ResetSimplifyCommand}" />
                         </StackPanel>
+                    </StackPanel>
+
+                    <!-- Trace: clean wall lines over the scan (beta) -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsTracing}">
+                        <TextBlock Classes="PanelTitle" Text="Trace (beta)" />
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Trace Walls finds long straight walls in the drawing as shown (Clean Up and Blank Out help). Draw Wall adds the ones it misses. The scan stays underneath, faded." />
+                        <TextBlock Classes="Body" Text="{Binding TraceText}" />
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Outline" Content="Trace Walls" Command="{Binding TraceWallsCommand}" ToolTip.Tip="Replace the trace with the walls found in the drawing" />
+                            <Button Classes="Outline" Content="Draw Wall" Command="{Binding StartDrawWallCommand}" ToolTip.Tip="Then drag along a wall on the drawing" />
+                            <Button Classes="Ghost" Content="Undo Wall" IsVisible="{Binding HasTrace}" Command="{Binding UndoWallCommand}" />
+                            <Button Classes="Ghost" Content="Clear Trace" IsVisible="{Binding HasTrace}" Command="{Binding ClearTraceCommand}" />
+                        </WrapPanel>
+                        <Button Classes="Outline" Content="Done" HorizontalAlignment="Left" Command="{Binding CloseTraceCommand}" />
                     </StackPanel>
 
                     <!-- Set Scale: two clicks on a known length -->
