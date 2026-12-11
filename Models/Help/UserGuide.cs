@@ -27,6 +27,7 @@ public static class UserGuide
     {
         [ApplicationPageNames.Dashboard] = new("dashboard.md"),
         [ApplicationPageNames.Boards] = new("boards.md"),
+        [ApplicationPageNames.Messages] = new("messages.md"),
         [ApplicationPageNames.EquipmentManager] = new("equipment-manager.md"),
         [ApplicationPageNames.SiteWorkspace] = new("site-workspace.md"),
         [ApplicationPageNames.QualityControl] = new("daily-qc.md"),

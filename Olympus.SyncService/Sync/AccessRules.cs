@@ -15,7 +15,8 @@ namespace Olympus.SyncService.Sync;
 /// account with a supervisor may also write test sessions and its own review requests (<see cref="TraineeWrites"/>, D306), never a
 /// signature and never a delete (<see cref="TraineeWriteCheck"/>). Peer review rows (<c>TestReviews</c>) are only added, under
 /// <see cref="ReviewWrites"/> (<see cref="ReviewWriteCheck"/>), and deleted only with their test session; an administrator writes
-/// any, except a decision on its own request.
+/// any, except a decision on its own request. The Messages tables (D309) are written by staff only in their own name
+/// (<see cref="StaffMessageCheck"/>) and deleted by a physicist only with the record they belong to.
 /// </summary>
 public static class AccessRules
 {
@@ -27,6 +28,9 @@ public static class AccessRules
         IRowWriter? rows = null, DateTimeOffset? now = null)
     {
         var isReview = string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase);
+        // Messages (D309): staff, administrators too, write only in their own name.
+        if (AccessLevel.IsStaff(account.AccessLevel) && StaffMessageCheck.Covers(table.Name))
+            return StaffMessageCheck.Allows(account, table, merged, stored, storedPayload, rows);
         if (account.AccessLevel == AccessLevel.Administrator) return !isReview || !ReviewWrites.IsSelfDecision(SyncPayload.Row(merged), account.UserUid);
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
         // Administrator-only settings (D297): another account may only send back what the service already holds (an
@@ -62,6 +66,10 @@ public static class AccessRules
         // A peer review row is never deleted on its own, only with its test session (a staff account's delete of the session).
         if (string.Equals(table.Name, ReviewWrites.Table, StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false })
             return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } session && deletedWith?.Contains(session) == true;
+        // A conversation, a message, a receipt or a file is deleted by a physicist only with the record it belongs to (its site's
+        // delete takes its conversations along), never on its own (D309): nobody deletes a sent message.
+        if (StaffMessageCheck.Covers(table.Name) && stored is { Deleted: false })
+            return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } parent && deletedWith?.Contains(parent) == true;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         if (ClientWrites.Covers(table.Name)) return false;   // a client account never deletes what it may write (D305)
         if (TraineeWrites.Covers(table.Name)) return false;  // nor a trainee what it may write (D306)

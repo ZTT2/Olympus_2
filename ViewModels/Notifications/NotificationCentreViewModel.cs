@@ -12,8 +12,8 @@ namespace Olympus_2.ViewModels.Notifications;
 
 /// <summary>
 /// The notification centre: the bell in the shell's header, its unread count and its flyout of notifications grouped by kind
-/// (<see cref="NotificationBuilder"/>), each with Open, and Mark all read. For administrators and physicists only (clients and
-/// trainees get no bell). Read state and the daily summary setting are kept per account on this computer
+/// (<see cref="NotificationBuilder"/>), each with Open, and Mark all read. For administrators and physicists, and for client
+/// accounts with only their requests and messages (item 30, D309); trainees get no bell. Read state and the daily summary setting are kept per account on this computer
 /// (<see cref="NotificationStateStore"/>). It reads at the first page of a sign-in, when the bell opens, every
 /// <see cref="RefreshInterval"/> and after each sync run (SHL-03), off the UI thread, and shows the day's summary toast once
 /// (<see cref="DailySummary"/>). No reference to the shell (D52): Open is an event.
@@ -59,8 +59,11 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         _read = read ?? Loader.Heavy;
     }
 
-    /// <summary>An administrator or physicist is signed in: the bell is shown.</summary>
+    /// <summary>An administrator, physicist or client account is signed in: the bell is shown.</summary>
     [ObservableProperty] private bool _isAvailable;
+
+    /// <summary>"See on Dashboard" at the flyout's foot: staff only (a client account has no Dashboard).</summary>
+    [ObservableProperty] private bool _showsDashboardLink = true;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUnread), nameof(BadgeText), nameof(ButtonTip))]
@@ -130,7 +133,8 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     /// </summary>
     public async Task RefreshAsync()
     {
-        if (_user() is not { CanUsePhysicistApplications: true, UserId: { } userId })
+        // Staff get every kind; a client account its requests' decisions and its unread messages (item 30, D309).
+        if (_user() is not { UserId: { } userId } user || !(user.CanUsePhysicistApplications || ClientAccess.IsClient(user)))
         {
             Clear();
             return;
@@ -138,7 +142,10 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         IsAvailable = true;
         var version = ++_version;
         var now = _now();
-        var sources = await NotificationSources.TryReadAsync(() => NotificationSources.Read(userId, now), _read);
+        var staff = user.CanUsePhysicistApplications;
+        ShowsDashboardLink = staff;
+        var sources = await NotificationSources.TryReadAsync(
+            () => staff ? NotificationSources.Read(userId, now) : NotificationSources.ReadForClient(user), _read);
         if (sources is null) return;
         if (version != _version || _user()?.UserId != userId) return;
         _userId = userId;

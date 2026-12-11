@@ -242,6 +242,22 @@ public sealed class SqliteRowStore : IRowStore
                 $"SELECT {RowColumns} FROM Rows WHERE TableName = $a AND NaturalKey = $b AND Uid <> $c AND Deleted = 0", table, naturalKey, exceptUid)
                 .FirstOrDefault();
 
+        public (int Rows, long Bytes) AddedBy(string table, string changedBy, DateTimeOffset since)
+        {
+            // The service's own clock (a record's ChangedAt is the device's, which a client could set back).
+            const string where = "FROM ClientWriteLog WHERE ChangedBy = $a AND TableName = $b AND At >= $c";
+            var at = SqliteDatabase.ToText(since);
+            var rows = Convert.ToInt32(Scalar("SELECT COUNT(*) " + where, changedBy, table, at), CultureInfo.InvariantCulture);
+            var bytes = Convert.ToInt64(Scalar("SELECT COALESCE(SUM(Bytes), 0) " + where, changedBy, table, at), CultureInfo.InvariantCulture);
+            return (rows, bytes);
+        }
+
+        public void LogClientWrite(string table, string changedBy, long bytes, DateTimeOffset at)
+        {
+            Execute("DELETE FROM ClientWriteLog WHERE At < $a", SqliteDatabase.ToText(at.AddDays(-2)));   // older entries count for nothing
+            Execute("INSERT INTO ClientWriteLog (ChangedBy, TableName, Bytes, At) VALUES ($a, $b, $c, $d)", changedBy, table, bytes, SqliteDatabase.ToText(at));
+        }
+
         public IReadOnlyList<StoredRow> VisibleVia(string uid) =>
             Query(_connection, _transaction, $"SELECT {RowColumns} FROM Rows WHERE VisibleVia = $a ORDER BY Seq", uid);
 

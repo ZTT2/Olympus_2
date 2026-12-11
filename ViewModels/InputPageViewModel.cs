@@ -19,8 +19,7 @@ public partial class InputPageViewModel : ViewModelBase
         Definition = definition; _isReadOnly = isReadOnly;
         _values = values?.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal) ?? new(StringComparer.Ordinal);
         Tables = definition.Tables.Select(t => new PageTableViewModel(t,
-            (row, column) => MakeCell(PageKeys.TableCell(definition.Id, t.Id, column.Id, row), column.Label ?? column.Id,
-                column.Kind, column.Unit, column.Items, () => Default(t, column, row)),
+            (row, column) => MakeTableCell(t, column, row),
             (text, row, column) => PasteText(t, text, row, column), row => ClearRow(t, row),
             Entries, writes => ApplyImport(t, writes), () => IsReadOnly)).ToList();
         Cells = definition.Cells.Select(c => MakeCell(PageKeys.Cell(definition.Id, c.Id), c.Label ?? c.Id, c.Kind, c.Unit, null, () => null)).ToList();
@@ -83,14 +82,29 @@ public partial class InputPageViewModel : ViewModelBase
 
     internal void SetCellsUsedBy(IReadOnlyList<string> tests) => (CellsUsedBy, CellsUsedByTip) = PageTableViewModel.UsedByText(tests);
     partial void OnIsReadOnlyChanged(bool value) => Refresh();
-    private static string? Default(PageTable table, PageColumn column, int row) =>
-        table.Rows.Mode == PageRows.Fixed ? PageDemoData.At(column.Defaults, row) : null;
+    private static string? Default(PageTable table, PageColumn column, int row) => PageGrid.ValueText(table, column, row);
     private PageCellViewModel MakeCell(string key, string label, string kind, string? unit, IReadOnlyList<string>? items, Func<string?> fallback)
     {
         var cell = new PageCellViewModel(key, label, kind, unit, items,
             () => _values.GetValueOrDefault(key) ?? fallback(), value => Edit(key, value), () => IsReadOnly);
         _cells[key] = cell;
         return cell;
+    }
+
+    /// <summary>
+    /// A table cell: a jagged row's missing cell is an empty, locked placeholder (schema 6); a fixed cell shows the suite's value and
+    /// cannot be entered; a cell's own name and unit replace the column's.
+    /// </summary>
+    private PageCellViewModel MakeTableCell(PageTable table, PageColumn column, int row)
+    {
+        var key = PageKeys.TableCell(Definition.Id, table.Id, column.Id, row);
+        var settings = PageGrid.Settings(table, column.Id, row);
+        if (!PageGrid.HasCell(table, column, row))
+            return new PageCellViewModel(key, column.Label ?? column.Id, column.Kind, column.Unit, column.Items, () => null, _ => { }, () => true) { IsAbsent = true };
+        if (settings?.IsFixed == true && column.Kind != PageColumn.Calculated)
+            return new PageCellViewModel(key, settings.Label ?? column.Label ?? column.Id, column.Kind, settings.Unit ?? column.Unit, column.Items,
+                () => Default(table, column, row), _ => { }, () => true) { IsFixed = true };
+        return MakeCell(key, settings?.Label ?? column.Label ?? column.Id, column.Kind, settings?.Unit ?? column.Unit, column.Items, () => Default(table, column, row));
     }
     public Dictionary<string, string?> ToKeys() => _values.Where(p => KnownKey(p.Key) && !string.IsNullOrEmpty(p.Value))
         .ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
@@ -99,7 +113,8 @@ public partial class InputPageViewModel : ViewModelBase
         if (!PageKeys.TryParse(key, out var k) || k.Page != Definition.Id || k.IsRevision) return false;
         if (k.Table is null) return Definition.Cells.Any(c => c.Id == k.Cell && c.Kind != PageColumn.Calculated);
         var table = Definition.Tables.FirstOrDefault(t => t.Id == k.Table);
-        return table is not null && k.Row <= PageRowRule.MaxRows(table) && table.Columns.Any(c => c.Id == k.Column && c.Kind != PageColumn.Calculated);
+        return table is not null && k.Row <= PageRowRule.MaxRows(table) && table.Columns.Any(c => c.Id == k.Column && c.Kind != PageColumn.Calculated
+            && PageGrid.HasCell(table, c, k.Row!.Value) && !PageGrid.IsFixed(table, c.Id, k.Row!.Value));
     }
     public PageEntries Entries()
     {
@@ -155,7 +170,7 @@ public partial class InputPageViewModel : ViewModelBase
             _values.TryGetValue(PageKeys.TableCell(Definition.Id, table.Id, c.Id, k.Row.Value), out var value) &&
             value != Default(table, c, k.Row.Value));
         if (!reading) return;
-        foreach (var c in table.Columns.Where(c => c.Kind == PageColumn.Reading))
+        foreach (var c in table.Columns.Where(c => c.Kind == PageColumn.Reading && !PageGrid.IsFixed(table, c.Id, k.Row.Value)))
         {
             var target = PageKeys.TableCell(Definition.Id, table.Id, c.Id, k.Row.Value);
             if (!_values.ContainsKey(target) && Default(table, c, k.Row.Value) is { Length: > 0 } value) _values[target] = value;

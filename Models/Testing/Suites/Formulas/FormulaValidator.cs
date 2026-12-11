@@ -762,6 +762,7 @@ public static partial class FormulaValidator
                 if (prop.All(char.IsAsciiDigit))
                 {
                     if (!int.TryParse(prop,out var n) || n < 1 || n > table.RowCount) state.Errors.Add(FormulaError.PageIndexOutOfRange(v.Raw,table.Label,table.RowCount,table.FixedRows,v.Start,v.Length));
+                    else if (table.Missing.Contains((r.Item,n))) state.Errors.Add(FormulaError.PageCellNotInRow(v.Raw,table.Label,item.Label,n,v.Start,v.Length));
                 }
                 else if (!state.Indexes.Contains(prop,StringComparer.Ordinal)) return Unknown(new[] { "1","rows" });
             }

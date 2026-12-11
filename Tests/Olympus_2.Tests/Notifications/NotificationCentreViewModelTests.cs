@@ -1,3 +1,4 @@
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
@@ -82,10 +83,25 @@ public class NotificationCentreViewModelTests
         Assert.Single(opened);
     }
 
+    [Fact]
+    public async Task A_client_gets_a_bell_with_its_requests_and_messages_only_and_no_Dashboard_link()
+    {
+        var f = new Fixture { User = MessageNotificationsTests.Client };
+        f.Sources = NotificationSources.Empty with
+        {
+            Mail = MessageNotificationsTests.Sources(MessageNotificationsTests.Client,
+                requests: [MessageNotificationsTests.Request(1, ClientWrites.Acknowledged, acknowledged: Now.AddHours(-1))])
+        };
+        var centre = f.Create();
+        await centre.RefreshAsync();
+        Assert.True(centre.IsAvailable);
+        Assert.False(centre.ShowsDashboardLink);
+        Assert.Equal(new[] { "Client requests (1)" }, centre.Groups.Select(g => g.Header));
+    }
+
     [Theory]
-    [InlineData(AccessLevels.Client)]
     [InlineData(AccessLevels.Trainee)]
-    public async Task Clients_and_trainees_get_no_bell(int level)
+    public async Task Trainees_get_no_bell(int level)
     {
         var f = new Fixture { User = new User { UserId = 6, AccessLevel = level } };
         var centre = f.Create();

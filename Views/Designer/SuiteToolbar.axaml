@@ -44,6 +44,14 @@
                         Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Problems}">
                     <controls:StatusPill Text="{Binding Draft.ProblemsChipText}" Tone="{Binding Draft.ProblemsTone}" />
                 </Button>
+                <!-- Input Pages on view (item 31): the page studio is one click away, not only in the ⋯ menu -->
+                <Button x:Name="InputPagesButton" Classes="Ghost" ToolTip.Tip="The input pages of this draft: tables, cells and their make and model values"
+                        Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.InputPages}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Table" />
+                        <TextBlock Text="Input Pages" />
+                    </StackPanel>
+                </Button>
                 <Button x:Name="PreviewButton" Classes="Secondary" ToolTip.Tip="Preview and try the draft (F5)"
                         Command="{Binding ShowScreenCommand}" CommandParameter="{x:Static vm:SuiteScreen.Preview}">
                     <StackPanel Classes="ButtonContent">

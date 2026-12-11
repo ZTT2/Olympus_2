@@ -84,6 +84,8 @@ public sealed record FormulaError(string Code, string Message, int Start, int Le
     }
     public static FormulaError PageIndexOutOfRange(string raw, string table, int rows, bool fixedRows, int start, int length) =>
         new("F219", $"{{{raw}}}: the table \"{table}\" has {rows} " + (fixedRows ? "row labels" : "maximum rows"), start, length);
+    public static FormulaError PageCellNotInRow(string raw, string table, string column, int row, int start, int length) =>
+        new("F219", $"{{{raw}}}: row {row} of the table \"{table}\" has no \"{column}\" cell", start, length);
     public static FormulaError RowOutsideColumn(string raw, int start, int length) => new("F220", $"{{{raw}}} can only be used in a calculated column", start, length);
     public static FormulaError OwnedPage(string page, string owner, string reader, int start, int length) => new("F221", $"'{page}' belongs to '{owner}'; '{reader}' can't read it", start, length);
     public static FormulaError PageFamilyNotAllowed(int start, int length) => new("F222", "A page formula can only use {data.…}, {row.…}, columns of its own table, {const.…} and {unit.…}", start, length);

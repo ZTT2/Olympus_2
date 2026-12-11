@@ -162,6 +162,7 @@ public static class DatabaseSchema
         TestReviews.CreateTables();
         ReportDeliveries.CreateTables();
         ClientRequests.CreateTables();
+        Models.Messages.Conversations.CreateTables();
         ServiceCalls.CreateTables();
         ClinicalProtocols.CreateTables();
         ProtocolReviews.CreateTables();

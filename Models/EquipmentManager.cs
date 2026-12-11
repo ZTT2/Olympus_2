@@ -155,6 +155,7 @@ public static partial class EquipmentManager
         VisitTravel.DeleteForSite(transaction, id);   // the travel log of its visits
         var floorMapFiles = new List<Action>();
         FloorMaps.FloorMapManager.DeleteForSite(transaction, id, floorMapFiles);   // its floor maps with their markers and notes
+        Messages.Conversations.DeleteForSite(transaction, id);   // its conversations with the practice (D309)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link

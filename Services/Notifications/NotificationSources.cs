@@ -13,7 +13,8 @@ namespace Olympus_2.Services.Notifications;
 /// What the notification centre is built from, read with the Dashboard's own queries (its Needs attention worklist): the test
 /// schedule, the test equipment calibrations due, the open follow-ups, the site documents expiring, the signed-in account's
 /// tasks, the daily QC records out of limit in the last <see cref="QcDays"/> days, and the account's sync conflicts (the count the
-/// sync status indicator already holds, filled in by the caller).
+/// sync status indicator already holds, filled in by the caller); and the account's client requests and conversations
+/// (<see cref="MessageSources"/>, item 30).
 /// </summary>
 public sealed record NotificationSources(
     IReadOnlyList<DueItem> Schedule,
@@ -23,7 +24,8 @@ public sealed record NotificationSources(
     IReadOnlyList<ExpiringSiteDocument> Documents,
     IReadOnlyList<CalendarTask> MyTasks,
     IReadOnlyList<QcFailedRecord> QcFailures,
-    int SyncConflicts = 0)
+    int SyncConflicts = 0,
+    MessageSources? Mail = null)
 {
     /// <summary>Daily QC records out of limit are listed for this many days, today included.</summary>
     public const int QcDays = 7;
@@ -63,6 +65,10 @@ public sealed record NotificationSources(
             units.Where(u => u.id is not null).ToDictionary(u => u.id!.Value),
             SiteDocumentManager.GetExpiring(today),
             CalendarTaskRepository.GetTasksAssignedTo(userId, now),
-            QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)));
+            QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)),
+            Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null);
     }
+
+    /// <summary>A client account's bell (item 30, D309): only its requests' decisions and its unread messages (any thread).</summary>
+    public static NotificationSources ReadForClient(User client) => Empty with { Mail = MessageSources.Read(client) };
 }

@@ -25,9 +25,16 @@ public sealed record ClientRequest(
     string? DecisionNote,
     string? DecidedBy,
     DateTime? DecidedDate,
-    int? TaskId)
+    int? TaskId,
+    string? AcknowledgedBy = null,
+    DateTime? AcknowledgedDate = null,
+    int? TestIssueId = null)
 {
-    public bool IsOpen => Status == ClientWrites.Open;
+    /// <summary>Open or Acknowledged: waiting for the practice to schedule or decline it (D309).</summary>
+    public bool IsOpen => Status is ClientWrites.Open or ClientWrites.Acknowledged;
+
+    /// <summary>The practice saw it and will plan it (D309).</summary>
+    public bool IsAcknowledged => Status == ClientWrites.Acknowledged;
     public bool IsRetest => Kind == ClientRequests.Retest;
 
     /// <summary>"Visit requested", "Retest requested".</summary>
@@ -42,7 +49,7 @@ public sealed record ClientRequest(
         _ => "No preferred dates"
     };
 
-    /// <summary>What happened to it: "Open", "Scheduled", "Declined: reason", "Withdrawn".</summary>
+    /// <summary>What happened to it: "Open", "Acknowledged", "Scheduled", "Declined: reason", "Withdrawn".</summary>
     public string StatusText => Status == ClientWrites.Declined && !string.IsNullOrWhiteSpace(DecisionNote) ? $"Declined: {DecisionNote}" : Status;
 }
 
@@ -81,15 +88,17 @@ public static class ClientRequests
                                    TaskID  INTEGER);
                                CREATE INDEX IF NOT EXISTS IX_ClientRequests_Site ON ClientRequests(SiteID);
                                """);
+        // Acknowledged (D309): the practice saw the request. A retest asked from a follow-up's conversation names it (option 12).
+        Db.EnsureColumns(connection, "ClientRequests", ("AcknowledgedBy", "TEXT"), ("AcknowledgedDate", "TEXT"), ("TestIssueID", "INTEGER"));
     }
 
     private const string Columns =
         "ID, SiteID, UnitID, Kind, PreferredFrom, PreferredTo, Note, Status, CreatedByUserID, CreatedByName, CreatedDate, DecisionNote, " +
-        "DecidedBy, DecidedDate, TaskID";
+        "DecidedBy, DecidedDate, TaskID, AcknowledgedBy, AcknowledgedDate, TestIssueID";
 
     private static ClientRequest Read(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2), r.Str(3) ?? Visit, r.Date(4), r.Date(5), r.Str(6), r.Str(7) ?? ClientWrites.Open, r.Int(8),
-        r.Str(9), r.Date(10) ?? DateTime.MinValue, r.Str(11), r.Str(12), r.Date(13), r.Int(14));
+        r.Str(9), r.Date(10) ?? DateTime.MinValue, r.Str(11), r.Str(12), r.Date(13), r.Int(14), r.Str(15), r.Date(16), r.Int(17));
 
     /// <summary>The requests of the given sites (every site when null), newest first; none when the table does not exist yet.</summary>
     public static List<ClientRequest> ForSites(IReadOnlySet<int>? siteIds)
@@ -100,20 +109,22 @@ public static class ClientRequests
             .Where(r => siteIds is null || siteIds.Contains(r.SiteId)).ToList();
     }
 
-    /// <summary>Every open request, oldest first (the Dashboard's Needs attention list).</summary>
+    /// <summary>Every open or acknowledged request, oldest first (the Dashboard's Needs attention list).</summary>
     public static List<ClientRequest> Open()
     {
         using var connection = Db.Open();
         if (!Db.TableExists(connection, "ClientRequests")) return new List<ClientRequest>();
-        return Db.Query(connection, $"SELECT {Columns} FROM ClientRequests WHERE Status = $s ORDER BY CreatedDate, ID", Read,
-            ("$s", ClientWrites.Open));
+        return Db.Query(connection, $"SELECT {Columns} FROM ClientRequests WHERE Status IN ($s, $a) ORDER BY CreatedDate, ID", Read,
+            ("$s", ClientWrites.Open), ("$a", ClientWrites.Acknowledged));
     }
 
     /// <summary>
     /// A client account asks for a visit to one of its sites, or a retest of one of its units (#41). Preferred dates are optional
-    /// (from today on, the second not before the first). Returns the new request's ID.
+    /// (from today on, the second not before the first). A retest may name the told follow-up of that unit it is for
+    /// (<paramref name="testIssueId"/>, option 12). Returns the new request's ID.
     /// </summary>
-    public static int Add(int siteId, int? unitId, string kind, DateTime? preferredFrom, DateTime? preferredTo, string? note, DateTime now)
+    public static int Add(int siteId, int? unitId, string kind, DateTime? preferredFrom, DateTime? preferredTo, string? note, DateTime now,
+        int? testIssueId = null)
     {
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
@@ -122,16 +133,25 @@ public static class ClientRequests
         if (kind == Retest && unitId is null) throw new ArgumentException("Choose the unit to retest.", nameof(unitId));
         if (unitId is not null && ClientAccess.SiteOfUnit(transaction, unitId) != siteId)
             throw new UnauthorizedAccessException(ClientAccess.OtherSiteMessage);
+        if (testIssueId is { } issue)
+        {
+            if (kind != Retest) throw new ArgumentException("Only a retest is asked for a follow-up.", nameof(testIssueId));
+            var told = Db.Query(transaction, """
+                                             SELECT s.UnitID FROM TestIssues i JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
+                                             WHERE i.ID = $id AND i.NotifiedDate IS NOT NULL
+                                             """, r => r.Int(0), ("$id", issue)).FirstOrDefault();
+            if (told is null || told != unitId) throw new UnauthorizedAccessException("That follow-up is not one of this unit your site was told about.");
+        }
         if (preferredFrom is { } from && from.Date < now.Date) throw new ArgumentException("The preferred dates can't be in the past.", nameof(preferredFrom));
         if (preferredFrom is { } a && preferredTo is { } b && b.Date < a.Date)
             throw new ArgumentException("The last preferred date can't be before the first.", nameof(preferredTo));
 
         var id = (int)Db.Insert(transaction, """
                                          INSERT INTO ClientRequests (SiteID, UnitID, Kind, PreferredFrom, PreferredTo, Note, Status, CreatedByUserID,
-                                                                     CreatedByName, CreatedDate)
-                                         VALUES ($site, $unit, $kind, $from, $to, $note, $status, $user, $name, $now)
+                                                                     CreatedByName, CreatedDate, TestIssueID)
+                                         VALUES ($site, $unit, $kind, $from, $to, $note, $status, $user, $name, $now, $issue)
                                          """,
-            ("$site", siteId), ("$unit", unitId), ("$kind", kind), ("$from", Day(preferredFrom)), ("$to", Day(preferredTo)),
+            ("$site", siteId), ("$unit", unitId), ("$kind", kind), ("$from", Day(preferredFrom)), ("$to", Day(preferredTo)), ("$issue", testIssueId),
             ("$note", note.NullIfBlank()), ("$status", ClientWrites.Open), ("$user", user.UserId), ("$name", user.DisplayName),
             ("$now", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
         AuditTrail.Record(transaction, Entity, Key(id), AuditTrail.Created, "Kind", null, kind);
@@ -139,7 +159,7 @@ public static class ClientRequests
         return id;
     }
 
-    /// <summary>A client account withdraws its own open request (only the status changes).</summary>
+    /// <summary>A client account withdraws its own open or acknowledged request (only the status changes).</summary>
     public static void Withdraw(int requestId)
     {
         using var connection = Db.Open();
@@ -185,29 +205,50 @@ public static class ClientRequests
         using var transaction = Db.BeginWrite(connection);
         if (Db.Execute(transaction, """
                                     UPDATE ClientRequests SET Status = $s, TaskID = $task, DecidedBy = $by, DecidedDate = $d
-                                    WHERE ID = $id AND Status = $open
+                                    WHERE ID = $id AND Status IN ($open, $ack)
                                     """, ("$s", ClientWrites.Scheduled), ("$task", taskId), ("$by", actor.DisplayName),
-                ("$d", Day(today)), ("$id", requestId), ("$open", ClientWrites.Open)) == 0)
+                ("$d", Day(today)), ("$id", requestId), ("$open", ClientWrites.Open), ("$ack", ClientWrites.Acknowledged)) == 0)
             throw new InvalidOperationException("The request was withdrawn or decided meanwhile; the calendar task was added.");
-        AuditTrail.Record(transaction, Entity, Key(requestId), AuditTrail.Changed, "Status", ClientWrites.Open, ClientWrites.Scheduled);
+        AuditTrail.Record(transaction, Entity, Key(requestId), AuditTrail.Changed, "Status", request.Status, ClientWrites.Scheduled);
         transaction.Commit();
         return taskId;
     }
 
-    /// <summary>Declines an open request with a note the site sees (administrators and physicists).</summary>
+    /// <summary>Declines an open or acknowledged request with a note the site sees (administrators and physicists).</summary>
     public static void Decline(int requestId, string note, User actor, DateTime today)
     {
         ClientAccess.EnsureCanEdit(actor);
         if (string.IsNullOrWhiteSpace(note)) throw new ArgumentException("Give the site a reason.", nameof(note));
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        var before = Db.Query(transaction, "SELECT Status FROM ClientRequests WHERE ID = $id", r => r.Str(0), ("$id", requestId)).FirstOrDefault();
         if (Db.Execute(transaction, """
                                     UPDATE ClientRequests SET Status = $s, DecisionNote = $n, DecidedBy = $by, DecidedDate = $d
-                                    WHERE ID = $id AND Status = $open
+                                    WHERE ID = $id AND Status IN ($open, $ack)
                                     """, ("$s", ClientWrites.Declined), ("$n", note.Trim()), ("$by", actor.DisplayName), ("$d", Day(today)),
-                ("$id", requestId), ("$open", ClientWrites.Open)) == 0)
+                ("$id", requestId), ("$open", ClientWrites.Open), ("$ack", ClientWrites.Acknowledged)) == 0)
             throw new InvalidOperationException("Only an open request can be declined.");
-        AuditTrail.Record(transaction, Entity, Key(requestId), AuditTrail.Changed, "Status", ClientWrites.Open, $"{ClientWrites.Declined}: {note.Trim()}");
+        AuditTrail.Record(transaction, Entity, Key(requestId), AuditTrail.Changed, "Status", before, $"{ClientWrites.Declined}: {note.Trim()}");
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Acknowledges an open request (administrators and physicists, D309): the site sees that the practice saw it and will plan it.
+    /// The request stays open until it is scheduled or declined.
+    /// </summary>
+    public static void Acknowledge(int requestId, User actor, DateTime today)
+    {
+        ClientAccess.EnsureCanEdit(actor);
+        if (actor is null) throw new UnauthorizedAccessException(ClientAccess.ClientMessage);
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        if (Db.Execute(transaction, """
+                                    UPDATE ClientRequests SET Status = $s, AcknowledgedBy = $by, AcknowledgedDate = $d
+                                    WHERE ID = $id AND Status = $open
+                                    """, ("$s", ClientWrites.Acknowledged), ("$by", actor.DisplayName), ("$d", Day(today)),
+                ("$id", requestId), ("$open", ClientWrites.Open)) == 0)
+            throw new InvalidOperationException("Only an open request that is not yet acknowledged can be acknowledged.");
+        AuditTrail.Record(transaction, Entity, Key(requestId), AuditTrail.Changed, "Status", ClientWrites.Open, ClientWrites.Acknowledged);
         transaction.Commit();
     }
 

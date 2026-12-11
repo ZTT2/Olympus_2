@@ -55,7 +55,7 @@ public class SearchActionsTests
         var pages = SearchActions.General(Account("client")).Select(e => e.Hit.Action!)
             .Where(a => a.Kind == SearchActionKind.GoToPage).Select(a => a.Page!.Value).Order();
         Assert.Equal(new[] { ApplicationPageNames.Settings, ApplicationPageNames.ClientReportViewer, ApplicationPageNames.SimMed,
-            ApplicationPageNames.ClientDashboard }.Order(), pages);
+            ApplicationPageNames.ClientDashboard, ApplicationPageNames.Messages }.Order(), pages);
     }
 
     [Fact]

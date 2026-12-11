@@ -332,7 +332,7 @@ public static partial class DemoDataService
                     if (CleanAnswers.FirstOrDefault(v => column.Items?.Contains(v) == true) is not { } answer) continue;
                     foreach (var row in rows)
                         if (string.IsNullOrEmpty(e.TableCell(table.Id, column.Id, row)) &&
-                            !(column.Defaults is { } d && row <= d.Count && d[row - 1] is not null))
+                            PageGrid.HasCell(table, column, row) && PageGrid.Value(table, column, row) is null)
                             e.TableCell(table.Id, column.Id, row, answer);
                 }
             }
