@@ -11,7 +11,7 @@ namespace Olympus_2.Tests.FloorMaps;
 /// <summary>The Floor Maps tab's logic: the tray, placing, chips, labels, opening a unit, the floor form and the layout rules.</summary>
 public class FloorMapsViewModelTests
 {
-    private static MapUnit Unit(int id, PinTone tone, string? room = null, string? location = null, string modality = "X-Ray Room", int followUps = 0) =>
+    private static MapUnit Unit(int id, PinTone tone, string? room = null, string? location = null, string modality = Modalities.XRayRoom, int followUps = 0) =>
         new(id, $"Unit {id}", modality, room, location, $"SN-{id}", tone, tone.ToString(), "Next due 2027-01-01", followUps,
             FloorMapLayout.IsPortable(modality));
 
@@ -68,7 +68,7 @@ public class FloorMapsViewModelTests
         vm.OnlyFollowUps = false;
 
         vm.LabelChoice = "Modality";
-        Assert.Equal("X-Ray Room", vm.Scene!.Markers.Single(m => m.UnitId == unit.id).Label);
+        Assert.Equal(Modalities.XRayRoom, vm.Scene!.Markers.Single(m => m.UnitId == unit.id).Label);
 
         vm.CloseSelectedUnitCommand.Execute(null);
         vm.MarkerClicked(portable.id.Value);
@@ -306,6 +306,57 @@ public class FloorMapsViewModelTests
 
         vm.DeleteNoteCommand.Execute(row.Id);
         Assert.Empty(vm.NoteRows);
+    }
+
+    [AvaloniaFact]
+    public void The_walking_route_and_the_shielding_layer_show_on_the_floor()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.XRayRoom, Make = "GE", Model = "Definium", SerialNumber = "SN-2", Room = "4" });
+        var other = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-2");
+        var siteId = site.SiteID!.Value;
+        var map = FloorMapManagerTests.AddFloor(siteId);
+        FloorMapManager.SaveScale(map, 0.1);   // 200 px = 20 m
+        FloorMapManager.PlaceMarker(unit.id!.Value, map, new MapPoint(0.5, 0.5));
+        FloorMapManager.PlaceMarker(other.id!.Value, map, new MapPoint(0.9, 0.5));
+        var units = new[] { Unit(unit.id.Value, PinTone.Warning, "3"), Unit(other.id.Value, PinTone.Success, "4") };
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", units, canEdit: true, _ => { }, (_, _, _) => { });
+
+        vm.ShowsRoute = true;
+        Assert.Single(vm.Route!.Stops);   // only work due
+        Assert.True(vm.Scene!.Markers.Single(m => m.UnitId == other.id).Dimmed);
+        Assert.Contains("no entrance set", vm.RouteSummary);
+        vm.SetEntranceCommand.Execute(null);
+        vm.DrawingClicked(new MapPoint(0, 0.5), default);
+        Assert.Equal(new MapPoint(0, 0.5), FloorMapManager.Get(map)!.Paths.Entrance);
+        vm.RouteIncludesUpToDate = true;
+        Assert.Equal(new[] { unit.id.Value, other.id.Value }, vm.Route!.Stops.Select(s => s.UnitId));
+        Assert.Equal(18, vm.Route.TotalMetres!.Value, 6);   // 0.9 of 20 m
+        Assert.Equal("1", vm.Scene!.Markers.Single(m => m.UnitId == unit.id).Inner);
+        Assert.Equal(3, vm.Scene.Route.Count);   // the entrance and two stops, no lift
+        Assert.StartsWith("2 stops · 18 m", vm.RouteSummary);
+        Assert.Equal(2, vm.RouteSteps.Count);
+        vm.ShowsRoute = false;
+        Assert.Empty(vm.Scene!.Route);
+
+        ShieldingManager.AddDesign(new ShieldingDesign { UnitID = unit.id, Name = "Room 3", CalculationMethod = ShieldingOptions.MethodRadiographic });
+        FloorMapManager.SetOutline(unit.id.Value, FloorMapGeometry.Corners(new MapRect(0.4, 0.4, 0.2, 0.2)));
+        vm.Reload();
+        vm.ShowsShielding = true;
+        var designed = vm.Scene!.Markers.Single(m => m.UnitId == unit.id);
+        Assert.True(designed.Hatched);
+        Assert.NotEqual("No design", designed.Label);
+        var none = vm.Scene.Markers.Single(m => m.UnitId == other.id);
+        Assert.Equal("No design", none.Label);
+        Assert.Equal(PinTone.Error, none.Tone);
+        int? opened = 0;
+        vm.UseShieldingOpener(id => opened = id);
+        vm.MarkerClicked(unit.id.Value);
+        Assert.True(vm.HasSelectedShielding);
+        vm.OpenShieldingCommand.Execute(null);
+        Assert.NotNull(opened);
+        Assert.NotEqual(0, opened);
     }
 
     [Fact]

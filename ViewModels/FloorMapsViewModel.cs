@@ -383,6 +383,7 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
         OnPropertyChanged(nameof(SelectedUnit));
         RaiseRoomState();
         RefreshNotes();
+        ResetRoute();
         RaiseScene();
     }
 
@@ -453,12 +454,14 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
     }
 
     private FloorMapMarkerVisual Visual(UnitMapMarker marker, MapUnit unit) => new(
-        unit.UnitId, marker.Point, unit.Tone, MarkerInner(unit), FloorMapLayout.LabelOf(unit, _label), !Matches(unit) || IsDimmedMore(unit),
+        unit.UnitId, marker.Point, ToneFor(unit), MarkerInner(unit), LabelFor(unit), !Matches(unit) || IsDimmedMore(unit),
         unit.UnitId == SelectedUnitId, unit.IsPortable, unit.OpenFollowUps > 0, marker.Outline, ShowsPoints, ShowsOutlines && marker.Outline is not null,
         RingOf(unit), IsHatched(unit));
 
     // Later stages fill these in (visit mode, layers, outlines, trace).
     private partial string MarkerInner(MapUnit unit);
+    private partial PinTone ToneFor(MapUnit unit);
+    private partial string LabelFor(MapUnit unit);
     private partial bool IsDimmedMore(MapUnit unit);
     private partial PinTone? RingOf(MapUnit unit);
     private partial bool IsHatched(MapUnit unit);

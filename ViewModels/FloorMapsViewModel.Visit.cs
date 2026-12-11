@@ -45,7 +45,7 @@ public sealed partial class FloorMapsViewModel
     private static bool IsDue(MapUnit unit) => unit.Tone is PinTone.Error or PinTone.Warning;
 
     private partial PinTone? RingOf(MapUnit unit) => IsVisitMode && IsDue(unit) ? unit.Tone : null;
-    private partial bool IsDimmedMore(MapUnit unit) => IsVisitMode && !IsDue(unit);
+    private partial bool IsDimmedMore(MapUnit unit) => (IsVisitMode && !IsDue(unit)) || IsDimmedByShielding(unit) || IsOffRoute(unit);
 
     private partial IReadOnlyList<MapPoint> NotesOnFloor(SiteFloorMap map) =>
         _data.Notes.Where(n => n.FloorMapId == map.Id).Select(n => new MapPoint(n.X, n.Y)).ToList();

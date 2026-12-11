@@ -154,6 +154,18 @@
                             <TextBlock VerticalAlignment="Center" Text="Visit Mode" />
                         </StackPanel>
                     </ToggleButton>
+                    <ToggleButton Classes="ChoiceChip" IsChecked="{Binding ShowsRoute}" ToolTip.Tip="Walking route: from the entrance through the units to test, numbered">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="Route" Size="14" />
+                            <TextBlock VerticalAlignment="Center" Text="Walking Route" />
+                        </StackPanel>
+                    </ToggleButton>
+                    <ToggleButton Classes="ChoiceChip" IsChecked="{Binding ShowsShielding}" ToolTip.Tip="Shielding layer: each unit's shielding design state; rooms with a design are hatched">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <LucideIcon Kind="Shield" Size="14" />
+                            <TextBlock VerticalAlignment="Center" Text="Shielding" />
+                        </StackPanel>
+                    </ToggleButton>
                     <ItemsControl ItemsSource="{Binding Chips}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -376,6 +388,34 @@
                     </StackPanel>
 
                     <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsSidePanelUnits}">
+                        <!-- Walking route -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowsRoute}">
+                            <Border Classes="GroupHeading">
+                                <TextBlock Classes="GroupLabel" Text="WALKING ROUTE" />
+                            </Border>
+                            <Border Classes="Segmented" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Classes="Segment" GroupName="RouteOrder" Content="Shortest Walk" IsChecked="{Binding RouteShortestWalk}" />
+                                    <RadioButton Classes="Segment" GroupName="RouteOrder" Content="Most Urgent First" IsChecked="{Binding RouteMostUrgentFirst}" />
+                                </StackPanel>
+                            </Border>
+                            <CheckBox IsChecked="{Binding RouteIncludesUpToDate}" Content="Include up-to-date units" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding RouteSummary}" />
+                            <ItemsControl ItemsSource="{Binding RouteSteps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Straight lines between the points: a guide to the order, not a path through the corridors." />
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                                <Button Classes="Outline" Content="Set Entrance" Command="{Binding SetEntranceCommand}" ToolTip.Tip="Then click the floor's entrance on the drawing" />
+                                <Button Classes="Outline" Content="Set Lift" Command="{Binding SetLiftCommand}" ToolTip.Tip="Then click the lift or stairs to the next floor" />
+                                <Button Classes="Ghost" Content="Clear Points" Command="{Binding ClearPathPointsCommand}" ToolTip.Tip="Forget this floor's entrance and lift" />
+                            </WrapPanel>
+                        </StackPanel>
+
                         <!-- Room notes (visit mode) -->
                         <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsVisitMode}">
                             <Border Classes="GroupHeading">
@@ -448,6 +488,11 @@
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedUnitState}" />
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedUnitFollowUps}" />
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding SelectedUnitIsPortable}" Text="Portable unit: the marker is its home room." />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding SelectedShielding, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Grid.Column="0" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding SelectedShielding}" />
+                                    <Button Grid.Column="1" Classes="Ghost" Content="Open Shielding" IsVisible="{Binding HasSelectedShielding}" Command="{Binding OpenShieldingCommand}"
+                                            ToolTip.Tip="Open the unit's shielding design on the site's Shielding tab" />
+                                </Grid>
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedRoomArea}" IsVisible="{Binding SelectedRoomArea, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanOutlineSelected}">
                                     <Button Classes="Outline" Command="{Binding StartFindRoomCommand}" ToolTip.Tip="Click inside the unit's room on the drawing: its outline is found from the walls">

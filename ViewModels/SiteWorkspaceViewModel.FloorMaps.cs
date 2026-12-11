@@ -35,5 +35,6 @@ public partial class SiteWorkspaceViewModel
                 if (_record?.UnitById(unitId) is { } unit) OpenUnit(unit);
             },
             (title, message, success) => NotifyUser(title, message, success));
+        FloorMapsHost.UseShieldingOpener(designId => GoTo(WorkspaceTabKind.Shielding, designId is { } id ? Services.SiteWorkspaceRequest.DesignKey(id) : null));
     }
 }

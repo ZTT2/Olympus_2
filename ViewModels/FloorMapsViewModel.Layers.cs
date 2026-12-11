@@ -9,11 +9,7 @@ namespace Olympus_2.ViewModels;
 // The drawing's layers: what each marker shows, notes, walls, route and the drawing's look.
 public sealed partial class FloorMapsViewModel
 {
-    private partial string MarkerInner(MapUnit unit) => FloorMapLayout.Initials(unit.Modality);
-    private partial bool IsHatched(MapUnit unit) => false;
     private partial IReadOnlyList<MapLine> WallsOnFloor(SiteFloorMap map) => Array.Empty<MapLine>();
-    private partial IReadOnlyList<MapPoint> RouteOnFloor(SiteFloorMap map) => Array.Empty<MapPoint>();
-    private partial bool ShowsEntrance(SiteFloorMap map) => false;
     private partial double DrawingOpacity(SiteFloorMap map) => 1;
     private partial FloorMapAdjustments ShownAdjustments(SiteFloorMap map) =>
         IsSimplifying ? ShowOriginal ? FloorMapAdjustments.None : _draft : map.Adjustments;
@@ -26,6 +22,8 @@ public sealed partial class FloorMapsViewModel
         FloorMapTool.DrawOutline => "Drag a box round the selected unit's room. Esc stops.",
         FloorMapTool.FindRoom => RoomMessage ?? "Click inside the selected unit's room. Esc stops.",
         FloorMapTool.Note => "Click where the note goes: inside a room outline it is about that room's unit. Esc stops.",
+        FloorMapTool.Entrance => "Click the floor's entrance: where the walking route starts. Esc stops.",
+        FloorMapTool.Lift => "Click the lift or stairs to the next floor: where the walking route ends. Esc stops.",
         _ => null
     };
     private partial bool ShowsPoints => true;
@@ -35,6 +33,7 @@ public sealed partial class FloorMapsViewModel
         if (Tool is FloorMapTool.SetScale or FloorMapTool.Measure) TwoPointClicked(point);
         else if (Tool == FloorMapTool.FindRoom) RoomFound(view);
         else if (Tool == FloorMapTool.Note) NoteClicked(point);
+        else if (Tool is FloorMapTool.Entrance or FloorMapTool.Lift) PathPointClicked(point);
     }
     private partial void ToolDragged(ViewPoint from, ViewPoint to)
     {

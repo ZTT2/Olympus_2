@@ -31,6 +31,8 @@ public sealed partial class FloorMapsViewModel
         OnPropertyChanged(nameof(SelectedHasRoom));
         OnPropertyChanged(nameof(SelectedRoomArea));
         OnPropertyChanged(nameof(CanOutlineSelected));
+        OnPropertyChanged(nameof(SelectedShielding));
+        OnPropertyChanged(nameof(HasSelectedShielding));
     }
 
     partial void OnSelectedUnitIdChanged(int? oldValue, int? newValue)
