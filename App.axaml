@@ -42,5 +42,7 @@
         <StyleInclude Source="avares://Olympus_2/Styles/Controls.axaml" />
         <!-- FND-01: the three header bars (PageBar, PanelBar, GroupBar) and the old header-bar names as aliases -->
         <StyleInclude Source="avares://Olympus_2/Styles/HeaderBars.axaml" />
+        <!-- Colour coding (item 9): section hues, page hues, modality tags, status-rich surfaces; by the window's cc… classes -->
+        <StyleInclude Source="avares://Olympus_2/Styles/ColourCoding.axaml" />
     </Application.Styles>
 </Application>

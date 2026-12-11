@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -166,6 +167,43 @@ public partial class SettingsViewModel : PageViewModel
         foreach (var recipe in UiStyleService.All)
             StyleChoices.Add(StyleChoice.For(recipe, palette, light, recipe.Name == Style, Colours));
     }
+
+    /// <summary>
+    ///     Colour coding (item 9): Off, Quiet, Balanced or Bold: how much colour marks places, status and modalities. Saved per
+    ///     account on this computer; applied and saved as soon as it changes.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsColourCodingOff), nameof(IsColourCodingQuiet), nameof(IsColourCodingBalanced), nameof(IsColourCodingBold))]
+    private string _colourCoding = ColourCodingService.Level.ToString();
+
+    public bool IsColourCodingOff => ColourCoding == ColourCodingService.Off;
+    public bool IsColourCodingQuiet => ColourCoding == ColourCodingService.Quiet;
+    public bool IsColourCodingBalanced => ColourCoding == ColourCodingService.Balanced;
+    public bool IsColourCodingBold => ColourCoding == ColourCodingService.Bold;
+
+    /// <summary>The Colour coding segments (Off / Quiet / Balanced / Bold) set the level with their own name.</summary>
+    [RelayCommand]
+    private void SetColourCoding(string? level) =>
+        ChooseWithUndo("Colour coding", ColourCoding, ColourCodingService.Normalize(level), v => ColourCoding = v);
+
+    partial void OnColourCodingChanged(string value)
+    {
+        var level = ColourCodingService.Parse(value);
+        ColourCodingService.Apply(level);
+        if (GlobalConfig.currentUser?.UserId is { } id)
+            ColourCodingStore.Default.Save(id, new ColourCodingState { Level = level.ToString() });
+    }
+
+    /// <summary>The sidebar sections with their hue, for the Colour coding key.</summary>
+    public IReadOnlyList<SectionHue> ColourCodingSections { get; } =
+        ColourCodingService.Sections.Where(s => s.Key != ColourCodingService.Account).ToList();
+
+    /// <summary>The modality groups, for the Colour coding key's modality tags.</summary>
+    public IReadOnlyList<ModalityHue> ColourCodingModalities => ColourCodingService.Modalities;
+
+    public string ColourCodingHint =>
+        "How much colour marks places, status and modalities. Status always keeps its word, and teal stays the colour of " +
+        "the main button, focus and selection. Off is the look without colour coding. Kept for your account on this computer.";
 
     /// <summary>Comfortable or Compact. Applied and saved as soon as it changes.</summary>
     [ObservableProperty]

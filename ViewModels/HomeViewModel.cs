@@ -25,7 +25,9 @@ public partial class HomeViewModel : PageViewModel
     public HomeViewModel(PageFactory pageFactory)
     {
         _pageFactory = pageFactory;
-        Jobs = new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
+        // The signed-in account's Settings › Appearance › Colour coding (per account on this computer).
+        Services.ColourCodingService.ApplyFor(Data.GlobalConfig.currentUser?.UserId);
+        Jobs =new Simulation.JobsIndicatorViewModel(() => (CurrentView as Simulation.SimulationViewModel)?.OpenStudy?.StudyUid);
         Services.Simulation.SimulationNavigator.OpenHandler = OpenSimulationStudy;
         Services.SiteWorkspaceNavigator.OpenHandler = OpenSiteWorkspace;
         Services.BoardsNavigator.OpenHandler = OpenBoards;

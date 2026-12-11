@@ -2,6 +2,7 @@
   "name": "Aurora Dark",
   "description": "Polar night sky with aurora green, blue and violet accents.",
   "baseVariant": "Dark",
+  "hues": { "saturation": 1.1 },
   "colors": {
     "WindowBackgroundColor": "#FF0A1120",
     "SidebarBackgroundColor": "#FF0D162A",

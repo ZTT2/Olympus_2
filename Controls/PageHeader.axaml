@@ -10,11 +10,23 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Template">
             <ControlTemplate TargetType="controls:PageHeader">
-                <Border Name="PART_Bar" Classes="PageBar">
-                    <!-- Row 0: title and lead (left), actions (right). Row 1: the optional row under the lead, the full width of the
-                         header, so a wide row (workspace switch, insight pills) never runs under the actions. -->
-                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Classes="StackSm" VerticalAlignment="Center">
+                <Border Name="PART_Bar" Classes="PageBar" ClipToBounds="True">
+                  <Panel>
+                    <!-- Colour coding (item 9, Styles/ColourCoding.axaml): the section's motif behind the header and the page's
+                         icon in a chip before the title, both hidden at Off. Colours come from the page scope (PageHue*). -->
+                    <Canvas Name="PART_MotifHost" HorizontalAlignment="Right" VerticalAlignment="Center" Width="0" Height="0"
+                            IsHitTestVisible="False" IsVisible="False">
+                        <Path Name="PART_Motif" Canvas.Right="{DynamicResource PageHeaderMotifRight}" Canvas.Top="{DynamicResource PageHeaderMotifTop}"
+                              Width="{DynamicResource PageHeaderMotifWidth}" Height="{DynamicResource PageHeaderMotifHeight}" Stretch="Uniform"
+                              Data="{DynamicResource PageHueMotif}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" />
+                    </Canvas>
+                    <!-- Row 0: the page icon chip, title and lead (left), actions (right). Row 1: the optional row under the lead,
+                         the full width after the icon, so a wide row (workspace switch, insight pills) never runs under the actions. -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Border Name="PART_HueIcon" Grid.Column="0" Classes="PageHueIcon" VerticalAlignment="Center" IsVisible="False">
+                            <LucideIcon Kind="{DynamicResource PageHueIcon}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Classes="StackSm" VerticalAlignment="Center">
                             <!-- The title, then the scope: the scope moves under the title when the row has no room for both, so a
                                  wide scope picker never runs under the actions on the right -->
                             <WrapPanel Name="PART_TitleRow" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
@@ -30,11 +42,11 @@
                             <TextBlock Name="PART_Lead" Classes="ScreenLead" Text="{TemplateBinding Lead}"
                                        IsVisible="{TemplateBinding Lead, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
-                        <ContentPresenter Name="PART_ContentPresenter" Grid.Row="1" Grid.ColumnSpan="2" Margin="{DynamicResource StackGapSm}"
+                        <ContentPresenter Name="PART_ContentPresenter" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="{DynamicResource StackGapSm}"
                                           Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                           IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
-                        <StackPanel Name="PART_Actions" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                        <StackPanel Name="PART_Actions" Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
                                     VerticalAlignment="Top">
                             <Button Name="PART_OverflowButton" Classes="Ghost IconButton" VerticalAlignment="Center"
                                     ToolTip.Tip="More actions" IsVisible="{TemplateBinding HasOverflow}">
@@ -52,6 +64,7 @@
                             </Button>
                         </StackPanel>
                     </Grid>
+                  </Panel>
                 </Border>
             </ControlTemplate>
         </Setter>

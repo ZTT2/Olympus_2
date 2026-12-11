@@ -2,6 +2,7 @@
   "name": "Synthwave Light",
   "description": "Vice City daylight: pastel Miami white, peach and lavender with hot pink, violet, teal and sunset orange.",
   "baseVariant": "Light",
+  "hues": { "saturation": 1.3, "hueShift": 6 },
   "colors": {
     "WindowBackgroundColor": "#FFFFF6FA",
     "SidebarBackgroundColor": "#FFF3E6FF",

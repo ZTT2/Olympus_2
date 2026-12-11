@@ -49,7 +49,7 @@
                     <TextBlock Classes="SectionLabel"
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               Text="WORK" />
+                               controls:ColourCoding.Section="Work" Text="WORK" />
                     <shadUi:SidebarItem x:Name="SidebarDashboard" Content="Dashboard" Route="Dashboard" Command="{Binding GoToDashboardCommand}"
                                         ToolTip.Tip="Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -101,7 +101,7 @@
                     <TextBlock Classes="SectionLabel"
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               Text="ACROSS ALL SITES" />
+                               controls:ColourCoding.Section="AcrossAllSites" Text="ACROSS ALL SITES" />
                     <shadUi:SidebarItem x:Name="SidebarEquipmentManager" Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
                                         ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -159,7 +159,7 @@
                     <TextBlock Classes="SectionLabel"
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               Text="PHYSICS TOOLS" />
+                               controls:ColourCoding.Section="PhysicsTools" Text="PHYSICS TOOLS" />
                     <!-- A supervised trainee tests units under its supervisor (D306); physicists have it under Physics testing -->
                     <shadUi:SidebarItem Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
                                         IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsSupervisedTrainee}"
@@ -209,7 +209,7 @@
                     <TextBlock Classes="SectionLabel"
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               Text="EDUCATION AND TRAINING" />
+                               controls:ColourCoding.Section="Education" Text="EDUCATION AND TRAINING" />
                     <shadUi:SidebarItem Content="Sim Rad" Route="Simulation" Command="{Binding GoToSimulationCommand}"
                                         ToolTip.Tip="Sim Rad" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -250,7 +250,7 @@
                     <TextBlock Classes="SectionLabel"
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
-                               Text="CLIENT APPLICATIONS" />
+                               controls:ColourCoding.Section="ClientApplications" Text="CLIENT APPLICATIONS" />
                     <shadUi:SidebarItem x:Name="SidebarClientDashboard" Content="Client Dashboard" Route="ClientDashboard" Command="{Binding GoToClientDashboardCommand}"
                                         ToolTip.Tip="Client Dashboard" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
                         <shadUi:SidebarItem.Icon>
@@ -561,7 +561,8 @@
             <!-- At sign-in the shell draws first and the start page loads after the first frame (SHL-02): a skeleton until then -->
             <controls:Skeleton Grid.Row="2" x:Name="StartPageSkeleton" Rows="8" IsActive="{Binding IsStartingPage}"
                                Margin="{DynamicResource PagePadding}">
-                <ContentControl Content="{Binding CurrentView}" />
+                <!-- The page area takes the current page's hue (colour coding, item 9): its header, tiles and panels use PageHue* -->
+                <ContentControl Content="{Binding CurrentView}" controls:ColourCoding.Page="{Binding CurrentRoute}" />
             </controls:Skeleton>
         </Grid>
 
