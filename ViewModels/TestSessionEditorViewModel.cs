@@ -114,6 +114,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         _savedState = CurrentState();
         if (!IsReadOnly) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
         InitAutosave();
+        InitEditHistory();
     }
 
     /// <summary>
@@ -222,6 +223,7 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         // A trial run never saves a draft after an error, so it does not register.
         if (!IsReadOnly && !IsTrial) CrashHandler.RegisterDraftSaver(this, SaveDraftAfterError);
         InitAutosave();
+        InitEditHistory();
     }
 
     // ------------------------------------------------------------------ the resolved suite

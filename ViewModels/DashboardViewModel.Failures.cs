@@ -18,8 +18,8 @@ public partial class DashboardViewModel
     /// <summary>The chart cards and the chart detail.</summary>
     public const string ChartsLoad = "the dashboard charts";
 
-    /// <summary>The This week strip.</summary>
-    public const string AgendaLoad = "this week's tasks";
+    /// <summary>The calendar (the month of tasks).</summary>
+    public const string CalendarLoad = "the calendar";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsSkeleton), nameof(ShowsSitesSkeleton))]
@@ -31,7 +31,7 @@ public partial class DashboardViewModel
     [NotifyPropertyChangedFor(nameof(ShowsChartsSkeleton))]
     private bool _chartsFailed;
 
-    [ObservableProperty] private bool _agendaFailed;
+    [ObservableProperty] private bool _calendarFailed;
 
     /// <summary>The site list's skeleton: the overview has not landed and has not failed.</summary>
     public bool ShowsSitesSkeleton => IsReading && !OverviewFailed;
@@ -46,7 +46,7 @@ public partial class DashboardViewModel
         OverviewFailed = Loading.HasFailed(OverviewLoad);
         CalibrationsFailed = Loading.HasFailed(CalibrationsLoad);
         ChartsFailed = Loading.HasFailed(ChartsLoad);
-        AgendaFailed = Loading.HasFailed(AgendaLoad);
+        CalendarFailed = Loading.HasFailed(CalendarLoad);
         if (tiles) ShowTiles();
     }
 }

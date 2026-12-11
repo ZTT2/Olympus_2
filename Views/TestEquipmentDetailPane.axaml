@@ -39,6 +39,14 @@
                             <TextBlock Text="{Binding CheckoutButtonText}" />
                         </StackPanel>
                     </Button>
+                    <!-- Record Calibration as a secondary when the primary is Check Out or Return (it was only in the ⋯ menu) -->
+                    <Button x:Name="RecordCalibrationButton" Classes="Secondary" IsVisible="{Binding ShowsRecordCalibrationSecondary}"
+                            Command="{Binding RecordCalibrationCommand}" ToolTip.Tip="Record a calibration of the instrument">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ClipboardCheck" />
+                            <TextBlock Text="Record Calibration" />
+                        </StackPanel>
+                    </Button>
                     <Button Classes="Secondary" IsVisible="{Binding CanEdit}" IsEnabled="{Binding !SelectedIsRetired}" Command="{Binding BookCommand}"
                             ToolTip.Tip="Reserve the instrument for visit dates">
                         <StackPanel Classes="ButtonContent">
@@ -46,20 +54,17 @@
                             <TextBlock Text="Book…" />
                         </StackPanel>
                     </Button>
+                    <Button x:Name="EditInstrumentButton" Classes="Secondary" IsVisible="{Binding CanEdit}" Command="{Binding EditCommand}"
+                            ToolTip.Tip="Edit the instrument (F2)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Pencil" />
+                            <TextBlock Text="Edit" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="MoreButton" Classes="Ghost IconButton" ToolTip.Tip="More actions">
                         <LucideIcon Kind="Ellipsis" />
                         <Button.Flyout>
                             <MenuFlyout>
-                                <MenuItem Header="Edit" InputGesture="F2" IsVisible="{Binding CanEdit}" Command="{Binding EditCommand}">
-                                    <MenuItem.Icon>
-                                        <LucideIcon Kind="Pencil" Size="{DynamicResource IconSizeSm}" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <MenuItem Header="Record Calibration" IsVisible="{Binding CanEdit}" Command="{Binding RecordCalibrationCommand}">
-                                    <MenuItem.Icon>
-                                        <LucideIcon Kind="ClipboardCheck" Size="{DynamicResource IconSizeSm}" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
                                 <MenuItem Header="QR Label…" Command="{Binding SaveInstrumentLabelCommand}" CommandParameter="{Binding #MoreButton}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="QrCode" Size="{DynamicResource IconSizeSm}" />

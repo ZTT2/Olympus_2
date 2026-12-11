@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CommunityToolkit.Mvvm.Input;
+using Lucide.Avalonia;
+using Olympus.PhantomQa;
+using Olympus_2.Models.Imaging;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>A phantom analysis on the ribbon's Analysis tab: one tile per analyzer, with a short label and the modality it reads.</summary>
+public sealed record PhantomToolOption(IPhantomAnalyzer Analyzer, string Label, LucideIconKind Icon)
+{
+    public string ToolTipText => $"{Analyzer.Name}: finds the phantom in a {Analyzer.Modality} series and measures it (the QA tab shows the results)";
+}
+
+public partial class DicomViewerViewModel
+{
+    /// <summary>The ribbon's Analysis tab: a tile per phantom analysis, in the order <see cref="PhantomAnalyzers.All"/> lists them.</summary>
+    public IReadOnlyList<PhantomToolOption> PhantomTools { get; } = PhantomAnalyzers.All.Select(ToolFor).ToList();
+
+    private static PhantomToolOption ToolFor(IPhantomAnalyzer analyzer) => analyzer.Id switch
+    {
+        Olympus.PhantomQa.Ct.AcrCt464Analyzer.AnalyzerId => new(analyzer, "ACR CT", LucideIconKind.ScanLine),
+        Olympus.PhantomQa.Ct.WaterCtAnalyzer.AnalyzerId => new(analyzer, "Water CT", LucideIconKind.Droplet),
+        Olympus.PhantomQa.Mr.AcrMriLargeAnalyzer.AnalyzerId => new(analyzer, "ACR MRI", LucideIconKind.Magnet),
+        Olympus.PhantomQa.Xray.AcrMammoAnalyzer.AnalyzerId => new(analyzer, "ACR mammo", LucideIconKind.ScanSearch),
+        Olympus.PhantomQa.Xray.FlatFieldAnalyzer.AnalyzerId => new(analyzer, "Flat field", LucideIconKind.Square),
+        Olympus.PhantomQa.Fluoro.FluoroAnalyzer.AnalyzerId => new(analyzer, $"Fluoro {analyzer.Modality}", LucideIconKind.Radiation),
+        Olympus.PhantomQa.Us.UltrasoundAnalyzer.AnalyzerId => new(analyzer, "Ultrasound", LucideIconKind.AudioWaveform),
+        _ => new(analyzer, analyzer.Name, LucideIconKind.Crosshair),
+    };
+
+    /// <summary>
+    /// A phantom analysis tile (or the Show QA tab tile, with no tool): opens the side panel's QA tab, which analyses the active pane's
+    /// series, as the tile's phantom when it reads that series. A tile for another modality says which series it needs.
+    /// </summary>
+    [RelayCommand]
+    private void RunPhantomAnalysis(PhantomToolOption? tool)
+    {
+        SelectedSideTab = SidePanelTab.PhantomAnalysis;
+        if (tool is null) return;
+
+        var modality = ActivePane?.Series?.Modality;
+        if (ActivePane?.Series is null)
+        {
+            NotifyUser("Phantom analysis", $"Open a {tool.Analyzer.Modality} series of the phantom first.", success: false);
+            return;
+        }
+
+        if (!tool.Analyzer.Reads(modality))
+        {
+            NotifyUser("Phantom analysis", $"{tool.Label} reads {tool.Analyzer.Modality} series; this one is {modality ?? "of no modality"}.", success: false);
+            return;
+        }
+
+        if (PhantomAnalysis.Analyzers.FirstOrDefault(a => a.Id == tool.Analyzer.Id) is { } analyzer
+            && !ReferenceEquals(PhantomAnalysis.SelectedAnalyzer, analyzer))
+            PhantomAnalysis.SelectedAnalyzer = analyzer;
+    }
+}

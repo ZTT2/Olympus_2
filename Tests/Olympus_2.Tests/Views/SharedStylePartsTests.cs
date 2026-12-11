@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using Lucide.Avalonia;
 using Olympus_2.Controls;
 using Olympus_2.Services;
+using Olympus_2.Tests.Services;
 using Olympus_2.Tests.TestSupport;
 using Window = Avalonia.Controls.Window;
 
@@ -253,6 +254,8 @@ public class SharedStylePartsTests
         var pill = Pill("Pill", tone);
         var badgeTone = Pill("StatusBadge", tone);
         var legacy = Pill("StatusBadge", oldName);
+        // The soft pills: Off and Quiet colour coding (Balanced and Bold draw them solid, ColourCodingTests).
+        using var quiet = ColourCodingTests.At(ColourCodingLevel.Quiet);
         var window = Show(new StackPanel { Children = { pill, badgeTone, legacy } });
         try
         {
@@ -273,6 +276,8 @@ public class SharedStylePartsTests
     public void Neutral_pill_is_the_raised_surface()
     {
         var pill = new Border { Classes = { "Pill", "Neutral" }, Child = new TextBlock { Text = "Draft" } };
+        // The soft pills: Off and Quiet colour coding (Balanced and Bold draw them solid, ColourCodingTests).
+        using var quiet = ColourCodingTests.At(ColourCodingLevel.Quiet);
         var window = Show(pill);
         try
         {
@@ -289,6 +294,8 @@ public class SharedStylePartsTests
     public void StatusPill_control_draws_its_tone_with_the_tone_icon_and_follows_a_change()
     {
         var pill = new StatusPill { Tone = StatusBadgeCell.Warn, Text = "Due soon" };
+        // The soft pills: Off and Quiet colour coding (Balanced and Bold draw them solid, ColourCodingTests).
+        using var quiet = ColourCodingTests.At(ColourCodingLevel.Quiet);
         var window = Show(pill);
         try
         {

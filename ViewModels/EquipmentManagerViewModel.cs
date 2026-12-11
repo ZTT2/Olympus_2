@@ -110,6 +110,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<ClinicalProtocolEditorView, ClinicalProtocolEditorViewModel>();
         Dialog.Register<CopyProtocolsView, CopyProtocolsViewModel>();
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
+        UnitTabDialogs.Register(Dialog);   // the rest the unit tabs open (Annual Protocol Review had none)
         Toast = new ToastManager();
         // A supervised trainee tests (D306): the rest of the page is read-only for it, its Testing tab is not.
         Testing = new UnitTestingViewModel(Dialog, IsReadOnly && !(IsTraineePage && ClientAccess.CanTest(GlobalConfig.currentUser)), NotifyUser);
@@ -483,14 +484,15 @@ public partial class EquipmentManagerViewModel : PageViewModel
     /// own text) takes <paramref name="width"/> instead of sizing to its content.
     /// </summary>
     internal static HierarchicalTreeDataGridSource<GroupRow<T>> StretchedGrouped<T>(IEnumerable<GroupRow<T>> rows, string header,
-        GridLength width) where T : class
+        GridLength width, double minWidth = 0, bool wrapItems = false) where T : class
     {
         var first = new TemplateColumn<GroupRow<T>>(header,
-            new FuncDataTemplate<GroupRow<T>>((row, _) => Olympus_2.Controls.GroupHeaderCell.Create(row?.Label, row?.IsHeader == true)), null!, width,
+            new FuncDataTemplate<GroupRow<T>>((row, _) => Olympus_2.Controls.GroupHeaderCell.Create(row?.Label, row?.IsHeader == true, wrapItems)), null!, width,
             new TemplateColumnOptions<GroupRow<T>>
             {
                 CanUserResizeColumn = true,
                 CanUserSortColumn = true,
+                MinWidth = new GridLength(Math.Max(minWidth, 30)),
                 CompareAscending = (left, right) => string.Compare(left?.Label, right?.Label, StringComparison.CurrentCultureIgnoreCase),
                 CompareDescending = (left, right) => string.Compare(right?.Label, left?.Label, StringComparison.CurrentCultureIgnoreCase)
             });

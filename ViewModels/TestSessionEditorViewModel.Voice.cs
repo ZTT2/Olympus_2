@@ -38,10 +38,35 @@ public sealed class VoiceField
 
     public static VoiceField ForNotes(string label, Func<string?> get, Action<string?> set) => new(label, null, get, set);
 
+    /// <summary>A cell of an input page (the Data Entry tab): a reading cell takes the number heard, a text cell the words heard.</summary>
+    public static VoiceField? ForPageCell(PageCellViewModel cell) => cell switch
+    {
+        { CanEdit: false } => null,
+        { IsReading: true } => new(cell.Label, null, null, null) { _pageCell = cell },
+        { IsText: true } => new(cell.Label, null, () => cell.Text, v => cell.Text = v) { _pageText = true },
+        _ => null,
+    };
+
+    private PageCellViewModel? _pageCell;
+    private bool _pageText;
+
     /// <summary>Puts what was heard in the field: a reading takes the number in it, notes get it added at the end. Returns what to show.</summary>
     public string Fill(string heard)
     {
-        var text = heard.Trim();
+        var text = heard.Trim().TrimEnd('.');
+        if (_pageCell is { } cell)
+        {
+            if (SpokenNumber.Parse(text) is not { } value) return $"Heard \"{text}\": no single number in it. {Label} is unchanged.";
+            cell.Text = value.ToString(CultureInfo.CurrentCulture);
+            cell.Leave();
+            return $"{Label}: {cell.Text} (heard \"{text}\").";
+        }
+        if (_pageText)
+        {
+            _setNotes!(text);
+            return $"{Label}: \"{text}\".";
+        }
+        text = heard.Trim();
         if (Reading is { } reading)
         {
             if (!reading.CanEdit) return $"{Label} can't be changed.";
@@ -101,8 +126,8 @@ public partial class TestSessionEditorViewModel
     public bool IsDownloadingVoiceModel => _voiceDownload is not null;
     public bool HasVoiceStatus => !string.IsNullOrEmpty(VoiceStatus);
 
-    public string VoiceTipText => IsListening ? "Listening: let go to fill the box"
-        : "Hold to say a reading or a note into the box you were in (or hold Ctrl+Space)";
+    public string VoiceTipText => IsListening ? "Listening: let go (or click again) to fill the box"
+        : "Hold, or click to start and click again to stop, to say a reading or a note into the box you were in (or hold Ctrl+Space)";
 
     partial void OnVoiceStatusChanged(string value) => OnPropertyChanged(nameof(HasVoiceStatus));
     partial void OnIsListeningChanged(bool value) => OnPropertyChanged(nameof(VoiceTipText));
@@ -136,7 +161,19 @@ public partial class TestSessionEditorViewModel
             VoiceStatus = "No microphone.";
             return;
         }
-        _voiceRecorder.Start();
+        try
+        {
+            _voiceRecorder.Start();
+        }
+        // NAudio throws MmException when no recording device is there or another program holds it.
+        catch (NAudio.MmException e)
+        {
+            LogService.Warn("Voice entry could not open the microphone.", e);
+            _voiceRecorder.Dispose();
+            _voiceRecorder = null;
+            VoiceStatus = "Could not open the microphone. Check that one is connected and allowed for desktop apps in Windows Privacy settings.";
+            return;
+        }
         _listeningField = field;
         IsListening = true;
         VoiceStatus = $"Listening for {field.Label}…";
@@ -177,10 +214,36 @@ public partial class TestSessionEditorViewModel
             if (IsClosed) return;
             VoiceStatus = string.IsNullOrWhiteSpace(heard) ? "Didn't catch that. Try again." : field.Fill(heard);
         }
+        // The recogniser is native code (whisper.cpp): a missing runtime or a damaged model file must end as a message under the
+        // microphone, never as an error the dialog cannot show (item 24).
+        catch (DllNotFoundException e)
+        {
+            RecogniserFailed(e);
+        }
+        catch (BadImageFormatException e)
+        {
+            RecogniserFailed(e);
+        }
+        catch (IOException e)
+        {
+            RecogniserFailed(e);
+        }
+        catch (InvalidOperationException e)
+        {
+            RecogniserFailed(e);
+        }
         finally
         {
             IsVoiceBusy = false;
         }
+    }
+
+    private void RecogniserFailed(Exception e)
+    {
+        LogService.Error("Voice entry could not recognise the speech", e);
+        _speech?.Dispose();
+        _speech = null;
+        if (!IsClosed) VoiceStatus = "Voice entry could not start the speech recogniser on this computer. See the log; type the value instead.";
     }
 
     /// <summary>Loads the model in the background while the physicist is still talking, so it is ready on release.</summary>

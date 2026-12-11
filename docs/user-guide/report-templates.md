@@ -22,7 +22,7 @@ Retired), its change note and the releases that use it, for example "Used by Rel
   retired versions open read-only.
 - The **⋯** at the end of a version row offers **New draft from this version** (published and
   retired versions) or **Delete draft** (a draft). **Delete** on a draft row deletes it too.
-- The **⋯** on a template row offers **New draft** (an empty draft) and **Delete template**.
+- A template row has **New draft** (an empty draft; hidden while the template has one) and, in its **⋯**, **Delete template**.
 - **Import…** at the top reads a template file into the draft of the template it names.
 
 A template has at most one draft. Results such as "Draft deleted." show as a short message in the

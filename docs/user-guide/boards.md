@@ -18,7 +18,8 @@ The header holds what you do on the whole page:
 - **Plan Week…** (administrators and physicists): suggests site visits for a week from the units that are due, then adds them as tasks. After **Create Tasks** the week strip shows the planned week. The Dashboard can also open Boards on a given week, or straight into Plan Week.
 - **New task** (Ctrl+N): adds a task to the board.
 - **New ▾**: starts a task of a given kind: **Visit**, **Retest**, **Test due** or **Task**.
-- The **⋯** menu: **Edit columns…**, **Add board…** and **Close board…** (administrators), **Workload…** (administrators: each physicist's sites and units due, where you can **Reassign** them), and **Reload** (F5).
+- **Workload…** (administrators): each physicist's sites and units due, where you can **Reassign** them.
+- The **⋯** menu: **Edit columns…**, **Add board…** and **Close board…** (administrators), and **Reload** (F5).
 
 ## The tabs
 

@@ -35,6 +35,7 @@ public partial class TestSessionEditorView : UserControl
         _imageSeriesItems.AddRange(ImageSeriesMenu.AddTo((MenuFlyout)AddImageSeriesButton.Flyout!));
         BindImageSeriesItems();
         AttachVoice();
+        AttachUndoKeys();
     }
 
     /// <summary>The Add image series items of the Data menu and of the Images tab's button (built by <see cref="ImageSeriesMenu" />).</summary>
@@ -108,6 +109,7 @@ public partial class TestSessionEditorView : UserControl
             _viewModel.Closing -= OnClosing;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.SentToReading -= OnSentToReading;
+            _viewModel.FocusStepsClosed -= OnFocusStepsClosed;
         }
         _viewModel = DataContext as TestSessionEditorViewModel;
         BindImageSeriesItems();
@@ -121,6 +123,7 @@ public partial class TestSessionEditorView : UserControl
             _viewModel.Closing += OnClosing;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.SentToReading += OnSentToReading;
+            _viewModel.FocusStepsClosed += OnFocusStepsClosed;
             _viewModel.FolderPicker = PickExportFolder;
             _viewModel.ExistingFilesChooser = ChooseExistingFiles;
             _viewModel.ShowPhantomFillPreview = ShowPhantomFillPreview;

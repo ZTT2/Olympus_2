@@ -20,9 +20,16 @@ public static class GroupHeaderCell
     /// <summary>The class set on the <c>TreeDataGridRow</c> of a group header.</summary>
     public const string HeaderRowClass = "GroupHeaderRow";
 
-    public static Control Create(string? text, bool isHeader)
+    /// <param name="wrapItem">An item row's text wraps onto more lines instead of being trimmed.</param>
+    public static Control Create(string? text, bool isHeader, bool wrapItem = false)
     {
         var label = new TextBlock { Text = text ?? string.Empty, VerticalAlignment = VerticalAlignment.Center };
+        if (!isHeader && wrapItem)
+        {
+            label.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+            label.AttachedToVisualTree += (_, _) => MarkRow(label, false);
+            return label;
+        }
         if (!isHeader)
         {
             // An item row's text stays in its column: trimmed, with the whole text on hover

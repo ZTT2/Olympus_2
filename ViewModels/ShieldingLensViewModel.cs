@@ -346,27 +346,20 @@ public sealed partial class ShieldingLensViewModel : ObservableObject, IDisposab
     }
 
     /// <summary>
-    /// New Design (Ctrl+N): for the selected design's room; with none selected, the Rooms view of the Site chip's site, where a room
-    /// without a design starts one.
+    /// New Design (Ctrl+N): the New Design dialog asks for the site and the room. The selected design's site and room are filled in;
+    /// with no design selected, the Site chip's site (a site is never assumed when the chip is off).
     /// </summary>
     [RelayCommand]
     private void NewDesign()
     {
         if (!_page.IsLensOpen)
         {
-            _page.NewDesignCommand.Execute(null);   // the site view: the selected unit's new design
+            _page.NewDesignCommand.Execute(null);   // the site view: the selected unit's new design, or the dialog
             return;
         }
 
-        if (SelectedRow is { } row)
-        {
-            _page.NewDesignFor(row.Site, row.Unit);
-            return;
-        }
-
-        Filters.ViewMode = RoomsMode;
-        if (Filters.ValueOf(SiteKey) is null)
-            _page.Notify("New Design", "Pick the site in the Site filter, then click the room to design.");
+        if (SelectedRow is { } row) _page.ChooseRoomForNewDesign(row.Site, row.Unit);
+        else _page.ChooseRoomForNewDesign(Filters.ValueOf(SiteKey));
     }
 
     /// <summary>The banner's Show them (SHD-09): turns the Needs review chip on.</summary>
