@@ -66,7 +66,7 @@ public class DashboardBoardsAndCardsTests
     }
 
     [AvaloniaFact]
-    public void The_week_strip_opens_a_day_on_Boards_and_a_task_in_its_side_sheet()
+    public void The_calendar_shows_the_month_with_each_days_tasks_and_opens_Boards()
     {
         using var db = TestDatabase.Create();
         SignInAdmin(db);
@@ -80,11 +80,26 @@ public class DashboardBoardsAndCardsTests
             }, [], [], admin);
             var dashboard = new DashboardViewModel();
 
-            var today = dashboard.Agenda.First();
-            var task = Assert.Single(today.FirstTasks);
+            // The month as whole weeks, Monday first, with today's task counted and listed (today is chosen at first).
+            Assert.Equal(MonthGrid.Days(DateTime.Today), dashboard.CalendarDays.Select(d => d.Date));
+            Assert.Equal(DayOfWeek.Monday, dashboard.CalendarDays[0].Date.DayOfWeek);
+            var today = dashboard.CalendarDays.Single(d => d.IsToday);
+            Assert.Equal(1, today.TaskCount);
+            Assert.True(today.IsSelected);
+            var task = Assert.Single(dashboard.SelectedDayTasks);
             Assert.Equal("Survey CT", task.Name);
 
-            dashboard.OpenAgendaDayCommand.Execute(today);
+            // Another day: nothing planned; the next month: the grid follows.
+            var other = dashboard.CalendarDays.First(d => d.IsCurrentMonth && !d.IsToday && d.Date != DateTime.Today.AddDays(1));
+            dashboard.ChooseCalendarDayCommand.Execute(other);
+            Assert.Empty(dashboard.SelectedDayTasks);
+            Assert.Equal("Nothing planned", dashboard.SelectedDaySummary);
+            dashboard.NextMonthCommand.Execute(null);
+            Assert.Contains(MonthGrid.FirstOf(DateTime.Today).AddMonths(1), dashboard.CalendarDays.Select(d => d.Date));
+            dashboard.ThisMonthCommand.Execute(null);
+            Assert.Equal("Survey CT", Assert.Single(dashboard.SelectedDayTasks).Name);
+
+            dashboard.OpenCalendarDayCommand.Execute(null);
             dashboard.OpenAgendaTaskCommand.Execute(task);
 
             Assert.Equal(2, asked.Count);
@@ -96,6 +111,18 @@ public class DashboardBoardsAndCardsTests
             BoardsNavigator.OpenHandler = null;
             GlobalConfig.currentUser = null;
         }
+    }
+
+    [Theory]
+    [InlineData(2026, 12, 2026, 11, 30, 35)]   // December 2026 starts on a Tuesday: from Monday 30 November, five weeks
+    [InlineData(2027, 2, 2027, 2, 1, 28)]      // February 2027 starts on a Monday and has four weeks exactly
+    [InlineData(2026, 8, 2026, 7, 27, 42)]     // August 2026 starts on a Saturday and ends on a Monday: six weeks
+    public void A_month_grid_is_whole_weeks_from_Monday(int year, int month, int firstYear, int firstMonth, int firstDay, int days)
+    {
+        var grid = MonthGrid.Days(new DateTime(year, month, 15));
+        Assert.Equal(new DateTime(firstYear, firstMonth, firstDay), grid[0]);
+        Assert.Equal(days, grid.Count);
+        Assert.Equal(DayOfWeek.Sunday, grid[^1].DayOfWeek);
     }
 
     [AvaloniaFact]
@@ -247,7 +274,7 @@ public class DashboardBoardsAndCardsTests
         Assert.Contains(KeyboardShortcuts.All, s => s.Area == KeyboardShortcuts.Dashboard && s.Keys.Contains("Space"));
 
     [AvaloniaFact]
-    public void The_page_draws_the_week_strip_tasks_and_the_detail_without_binding_errors()
+    public void The_page_draws_the_calendar_and_the_detail_without_binding_errors()
     {
         using var db = TestDatabase.Create();
         SignInAdmin(db);
@@ -259,6 +286,11 @@ public class DashboardBoardsAndCardsTests
             window = new Window { Width = 1600, Height = 1000, Content = new DashboardView { DataContext = dashboard } };
             window.Show();
             Dispatcher.UIThread.RunJobs();
+
+            // The calendar is on the page (it went missing once in the UI/UX round 3 redesign): a day button for every day of its grid.
+            Assert.True(window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CalendarPanel").IsEffectivelyVisible);
+            var grid = window.GetVisualDescendants().OfType<ItemsControl>().Single(b => b.Name == "CalendarGrid");
+            Assert.Equal(MonthGrid.Days(DateTime.Today).Count, grid.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("CalendarDay")));
 
             dashboard.OpenDetailCommand.Execute(dashboard.ChartCards.First(c => c.Title == DashboardCharts.TestsPerMonth));
             Dispatcher.UIThread.RunJobs();

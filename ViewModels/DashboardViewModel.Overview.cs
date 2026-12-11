@@ -71,21 +71,6 @@ public sealed record ChartCard(string Title, string Takeaway, IReadOnlyList<Char
     public int Columns => Math.Max(1, Marks.Count);
 }
 
-/// <summary>A task named on the "This week" strip: a click opens it in the Boards side sheet (DSH-14).</summary>
-public sealed record AgendaTask(int Id, string Name)
-{
-    public string AccessibleName => $"{Name}. Opens the task on Boards.";
-}
-
-/// <summary>One day of the read-only "This week" strip (DSH-14): its task count and the first two tasks.</summary>
-public sealed record AgendaDay(DateTime Date, IReadOnlyList<AgendaTask> FirstTasks, int Count)
-{
-    public string DayText => Date.ToString("ddd d", CultureInfo.CurrentCulture);
-    public bool IsToday => Date.Date == DateTime.Today;
-    public string CountText => Count == 0 ? "Nothing planned" : Count.Plural("task");
-    public string MoreText => Count > FirstTasks.Count ? $"+{Count - FirstTasks.Count} more" : string.Empty;
-}
-
 /// <summary>One open draft as a progress bar with its age (DSH-17).</summary>
 public sealed record DraftRow(OpenDraft Draft, DateTime Today)
 {
@@ -162,7 +147,6 @@ public partial class DashboardViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsChartsSkeleton))]
     private IReadOnlyList<ChartCard> _chartCards = [];
-    [ObservableProperty] private IReadOnlyList<AgendaDay> _agenda = [];
     [ObservableProperty] private IReadOnlyList<DraftRow> _draftRows = [];
 
     /// <summary>The headline's counts: this read's, else the last visit's snapshot (DSH-28).</summary>
@@ -442,35 +426,5 @@ public partial class DashboardViewModel
         if (draft.SiteId is { } siteId && SiteWorkspaceNavigator.IsAvailable)
             SiteWorkspaceNavigator.Open(SiteWorkspaceRequest.Test(siteId, draft.UnitId, draft.SessionId) with { ReturnLabel = ReturnLabel });
         else ResumeDraft(draft);
-    }
-
-    /// <summary>A day of the strip (DSH-14): Boards on that week, where tasks are planned and edited.</summary>
-    [RelayCommand]
-    private void OpenAgendaDay(AgendaDay? day)
-    {
-        if (day is not null && BoardsNavigator.IsAvailable) BoardsNavigator.OpenWeek(day.Date);
-    }
-
-    /// <summary>A task of the strip (DSH-14): the task in the Boards side sheet, on its board.</summary>
-    [RelayCommand]
-    private void OpenAgendaTask(AgendaTask? task)
-    {
-        if (task is not null && BoardsNavigator.IsAvailable) BoardsNavigator.OpenTask(task.Id);
-    }
-
-    /// <summary>The next seven days' tasks (DSH-14), read-only: the viewer's own, or the team's for an administrator.</summary>
-    private void LoadAgenda()
-    {
-        var user = CurrentUser;
-        var today = DateTime.Today;
-        _ = Loading.Run(AgendaLoad, () => CalendarTaskRepository.GetTasksInRange(today, today.AddDays(6), user), tasks =>
-        {
-            Agenda = Enumerable.Range(0, 7).Select(i =>
-            {
-                var day = today.AddDays(i);
-                var onDay = tasks.Where(t => t.StartAt.Date <= day && (t.EndAt > day || t.StartAt.Date == day)).ToList();
-                return new AgendaDay(day, onDay.Take(2).Select(t => new AgendaTask(t.Id, t.Name)).ToList(), onDay.Count);
-            }).ToList();
-        });
     }
 }
