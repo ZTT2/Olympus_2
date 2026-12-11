@@ -96,7 +96,9 @@ public class TestSessionEditorPagesTests
         first.PasteCellText("10", 1); last.PasteCellText("20", 1);
         first.Undo();
         Assert.Empty(last.ToKeys()); Assert.Equal("10", first.ToKeys()["@p.c"]);
-        first.Undo();
+        first.Undo();   // the session's undo has more than one step (item 28): the first paste goes too
+        Assert.Empty(first.ToKeys());
+        editor.RedoCommand.Execute(null);
         Assert.Equal("10", first.ToKeys()["@p.c"]);
         first.Tables[0].Rows[0].Cells[0].Text = "8";
         first.ClearRow(first.Definition.Tables[0], 1);
