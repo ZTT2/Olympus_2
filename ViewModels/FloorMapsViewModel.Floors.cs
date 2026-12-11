@@ -46,7 +46,7 @@ public sealed partial class FloorMapsViewModel
     [ObservableProperty] private bool _isConfirmingDelete;
 
     /// <summary>The side panel shows the selected unit and the tray (not the floor form).</summary>
-    public bool ShowsSidePanelUnits => !IsFloorFormOpen;
+    public bool ShowsSidePanelUnits => IsSidePanelFree;
 
     [RelayCommand]
     private void StartAddFloor()

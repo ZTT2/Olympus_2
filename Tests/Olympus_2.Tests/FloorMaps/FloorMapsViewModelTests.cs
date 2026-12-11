@@ -148,6 +148,68 @@ public class FloorMapsViewModelTests
         Assert.Empty(FloorMapManager.ForSite(siteId).Maps);
     }
 
+    [AvaloniaFact]
+    public void Simplify_is_a_draft_until_saved_and_set_scale_and_measure_use_two_clicks()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        var map = FloorMapManagerTests.AddFloor(siteId);
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", Array.Empty<MapUnit>(), canEdit: true, _ => { }, (_, _, _) => { });
+        var before = vm.Scene!.Picture;
+
+        vm.StartSimplifyCommand.Execute(null);
+        Assert.True(vm.IsSimplifying);
+        Assert.False(vm.ShowsSidePanelUnits);
+        vm.DraftCleanUp = true;
+        vm.DraftFade = 33;   // snapped by the slider in the view; kept as a whole number here
+        vm.TurnRightCommand.Execute(null);
+        Assert.NotSame(before, vm.Scene!.Picture);
+        Assert.Equal((120.0, 200.0), (vm.Scene.Transform.ViewWidth, vm.Scene.Transform.ViewHeight));   // turned
+        vm.CancelSimplifyCommand.Execute(null);
+        Assert.True(FloorMapManager.Get(map)!.Adjustments.IsOriginal);
+        Assert.Equal(200.0, vm.Scene!.Transform.ViewWidth);
+
+        vm.StartSimplifyCommand.Execute(null);
+        vm.DraftGrayscale = true;
+        vm.StartCropCommand.Execute(null);
+        Assert.Equal(FloorMapTool.Crop, vm.Tool);
+        vm.DrawingDragged(new ViewPoint(0, 0), new ViewPoint(100, 60));
+        Assert.True(vm.HasCrop);
+        vm.StartBlankOutCommand.Execute(null);
+        vm.DrawingDragged(new ViewPoint(10, 10), new ViewPoint(30, 30));
+        Assert.True(vm.HasBlanks);
+        vm.SaveSimplifyCommand.Execute(null);
+        var saved = FloorMapManager.Get(map)!.Adjustments;
+        Assert.True(saved.Grayscale);
+        Assert.Equal(0.5, saved.Crop!.W, 6);
+        Assert.Single(saved.Blanks);
+        Assert.Equal(100.0, vm.Scene!.Transform.ViewWidth, 6);
+
+        vm.StartMeasureCommand.Execute(null);
+        vm.DrawingClicked(new MapPoint(0, 0), default);
+        vm.DrawingClicked(new MapPoint(0.5, 0), default);
+        Assert.Equal("Set the scale first to measure.", vm.MeasureText);
+
+        vm.StartSetScaleCommand.Execute(null);
+        Assert.True(vm.IsSettingScale);
+        vm.SaveScaleCommand.Execute(null);
+        Assert.NotNull(vm.ScaleMessage);   // no points yet
+        vm.DrawingClicked(new MapPoint(0.1, 0.5), default);
+        vm.DrawingClicked(new MapPoint(0.6, 0.5), default);   // 100 px of the 200 px drawing
+        Assert.True(vm.HasScalePoints);
+        vm.ScaleLength = "5 m";
+        vm.SaveScaleCommand.Execute(null);
+        Assert.False(vm.IsSettingScale);
+        Assert.Equal(0.05, FloorMapManager.Get(map)!.MetresPerPixel!.Value, 9);
+        Assert.Contains("10 m across", vm.ScaleText);
+
+        vm.StartMeasureCommand.Execute(null);
+        vm.DrawingClicked(new MapPoint(0, 0), default);
+        vm.DrawingClicked(new MapPoint(0.5, 0), default);
+        Assert.StartsWith("5.0 m", vm.MeasureText);
+    }
+
     [Fact]
     public void Layout_rules_initials_suggestions_snap_and_routes()
     {

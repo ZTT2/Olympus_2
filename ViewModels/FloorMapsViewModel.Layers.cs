@@ -18,10 +18,24 @@ public sealed partial class FloorMapsViewModel
     private partial IReadOnlyList<MapPoint> RouteOnFloor(SiteFloorMap map) => Array.Empty<MapPoint>();
     private partial bool ShowsEntrance(SiteFloorMap map) => false;
     private partial double DrawingOpacity(SiteFloorMap map) => 1;
-    private partial FloorMapAdjustments ShownAdjustments(SiteFloorMap map) => map.Adjustments;
-    private partial string? MoreToolHint(FloorMapTool tool) => null;
+    private partial FloorMapAdjustments ShownAdjustments(SiteFloorMap map) =>
+        IsSimplifying ? ShowOriginal ? FloorMapAdjustments.None : _draft : map.Adjustments;
+    private partial string? MoreToolHint(FloorMapTool tool) => tool switch
+    {
+        FloorMapTool.Crop => "Drag a box round the part of the drawing to keep.",
+        FloorMapTool.BlankOut => "Drag boxes over the parts to hide. Esc stops.",
+        FloorMapTool.SetScale => ToolPoints.Count < 2 ? "Click the two ends of a length you know." : "Type the length in the side panel, then Save.",
+        FloorMapTool.Measure => MeasureText ?? "Click two points to measure between them. Esc stops.",
+        _ => null
+    };
     private partial bool ShowsPoints => true;
     private partial bool ShowsOutlines => true;
-    private partial void ToolClicked(MapPoint point, ViewPoint view) { }
-    private partial void ToolDragged(ViewPoint from, ViewPoint to) { }
+    private partial void ToolClicked(MapPoint point, ViewPoint view)
+    {
+        if (Tool is FloorMapTool.SetScale or FloorMapTool.Measure) TwoPointClicked(point);
+    }
+    private partial void ToolDragged(ViewPoint from, ViewPoint to)
+    {
+        if (Tool is FloorMapTool.Crop or FloorMapTool.BlankOut) SimplifyDragged(from, to);
+    }
 }
