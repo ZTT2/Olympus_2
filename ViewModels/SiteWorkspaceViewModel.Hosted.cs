@@ -83,6 +83,7 @@ public sealed partial class SiteWorkspaceViewModel
     private void StartTest()
     {
         if (IsHostingEditor || _record is not { Unit: { IsRetired: false, id: { } unitId } unit } r) return;
+        if (Draft is { } draft && AskAboutDraft(draft, unit, unitId, r.Site)) return;   // a saved draft is continued, not lost (item 27)
         UnitTabs.Testing.StartNewTest(unitId);   // runs once the unit's tests are read
         UnitTabs.UseTestingUnit(unit, r.Site);
     }
