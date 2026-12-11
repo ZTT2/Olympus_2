@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
-using Avalonia.Layout;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Controls;
@@ -18,58 +17,67 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// The Equipment Manager's unit register (EQM-01, EQM-02, EQM-05, EQM-09): every unit at every site in one list, filtered with the
-/// standard filter bar, grouped by site as a view option, and changed many at a time with the bulk-action bar. A row opens in the
-/// Site Workspace (EQM-03). The page (<see cref="IEquipmentRegisterHost"/>) reads the data and runs the dialogs.
+/// standard filter bar, grouped by site, modality, make or primary physicist as a view option (EQM.09), and changed many at a time
+/// with the bulk-action bar. A row opens in the Site Workspace (EQM-03). Map and Insights are the register's other views (EQM.17,
+/// EQM.18). The page (<see cref="IEquipmentRegisterHost"/>) reads the data and runs the dialogs.
 /// </summary>
 public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisposable
 {
     public const string Lead = "Every unit at every site in one list. Open a unit to work on it in the Site Workspace.";
 
-    public const string ListMode = "List", BySiteMode = "By site";
-    public const string SortSite = "Site", SortNextDue = "Next due", SortUnit = "Unit";
+    /// <summary>The views: the list, the list in groups (EQM.09), the map of sites and floors (EQM.17) and the fleet insights (EQM.18).</summary>
+    public const string ListMode = "List", GroupedMode = "Grouped", MapMode = "Map", InsightsMode = "Insights";
+
+    /// <summary>The grouped view as it was named before EQM.09 (saved views still say it); grouped by site.</summary>
+    public const string BySiteMode = GroupedMode;
+
+    /// <summary>The name older saved views give the grouped view.</summary>
+    internal const string LegacyBySiteMode = "By site";
+
+    public const string SortSite = "Site", SortNextDue = "Next due", SortUnit = "Unit", SortMostOverdue = "Most overdue";
 
     // Filter chip keys (saved views store them).
     public const string SiteKey = "Site", ModalityKey = "Modality", StatusKey = "Status", ServiceKey = "ServiceStatus",
-        PhysicistKey = "Physicist", OverdueKey = "Overdue", FollowUpsKey = "FollowUps";
+        PhysicistKey = "Physicist", OverdueKey = "Overdue", FollowUpsKey = "FollowUps", SoftwareKey = "Software",
+        InstalledKey = "Installed", AgeKey = "Age", CoverKey = "Cover";
 
     private readonly IEquipmentRegisterHost _host;
     private List<EquipmentRegisterRow> _all = [];
     private Dictionary<string, int> _siteIds = new(StringComparer.CurrentCultureIgnoreCase);
+    private IReadOnlyList<Sites> _sites = [];
+    private IReadOnlyDictionary<string, int>? _intervals;
 
     public EquipmentRegisterViewModel(IEquipmentRegisterHost host)
     {
         _host = host;
-        Filters.SetViewModes(ListMode, BySiteMode);
-        Filters.SetSortOptions(SortSite, SortNextDue, SortUnit);
+        Filters.SetViewModes(ListMode, GroupedMode, MapMode, InsightsMode);
+        Filters.SetSortOptions(SortSite, SortNextDue, SortMostOverdue, SortUnit);
         Filters.AddToggle(OverdueKey, "Overdue", FilterChip.Bad);
         Filters.AddToggle(FollowUpsKey, "Open follow-ups", FilterChip.Warn);
         Filters.Changed += (_, _) => _ = ApplyFilters();
         Filters.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(FilterBarState.ViewMode)) _ = ApplyFilters();
+            if (e.PropertyName != nameof(FilterBarState.ViewMode)) return;
+            OnPropertyChanged(nameof(IsListView));
+            OnPropertyChanged(nameof(IsMapView));
+            OnPropertyChanged(nameof(IsInsightsView));
+            OnPropertyChanged(nameof(ShowsForecast));
+            _ = ApplyFilters();
         };
 
-        // Readable at 1700 and 2133 wide: the unit, site, modality and physicist share the room and wrap (never split a word) rather than
-        // being cut off; the short columns size to their content.
-        Source = EquipmentManagerViewModel.StretchedGrouped(Rows, "Unit", TrimmedGridColumns.Share(4), minWidth: 170, wrapItems: true)
-            .WithItemWrappedText<EquipmentRegisterRow>("Site", r => r.SiteName, TrimmedGridColumns.Share(3), minWidth: 130)
-            .WithItemWrappedText<EquipmentRegisterRow>("Modality", r => r.Modality, TrimmedGridColumns.Share(2), minWidth: 135)
-            .WithItemText<EquipmentRegisterRow, string>("Serial", r => r.Serial)
-            .WithItemText<EquipmentRegisterRow, string>("Room", r => r.Room)
-            .WithItemTemplate<EquipmentRegisterRow>("Last tested", r => TextCell(r.LastTestedText), r => EquipmentRegisterRow.DateKey(r.LastTested))
-            .WithItemTemplate<EquipmentRegisterRow>("Next due", r => TextCell(r.NextDueText), r => EquipmentRegisterRow.DateKey(r.NextDue))
-            .WithItemTemplate<EquipmentRegisterRow>("Status", r => StatusBadgeCell.Create(r.StatusWord, r.StatusTone, r.StatusTip), r => r.StatusSortKey)
-            .WithItemText<EquipmentRegisterRow, string>("Follow-ups", r => r.FollowUpsText)
-            .WithItemWrappedText<EquipmentRegisterRow>("Primary physicist", r => r.PrimaryPhysicist, TrimmedGridColumns.Share(2), minWidth: 110);
+        Columns = new ObservableCollection<RegisterColumnOption>(ColumnCatalogue.Select(c => new RegisterColumnOption(c.Key, c.Header, c.DefaultOn, RebuildColumns)));
+        GroupChoices = new ObservableCollection<RegisterGroupChoice>(GroupOptions.Select(g => new RegisterGroupChoice(g, this)));
+        Source = EquipmentManagerViewModel.StretchedGrouped(Rows, "Unit", TrimmedGridColumns.Share(4), minWidth: 170, wrapItems: true);
+        RebuildColumns();
         Source.RowSelection!.SingleSelect = false;
         Source.RowSelection.SelectionChanged += (_, _) => OnSelectionChanged();
         Filters.ClearSelectionRequested += (_, _) => Source.RowSelection?.Clear();
     }
 
-    /// <summary>The filter bar: search, chips, view switch (List, By site), sort, and the bulk-action bar.</summary>
+    /// <summary>The filter bar: search, chips, view switch (List, Grouped, Map, Insights), sort, and the bulk-action bar.</summary>
     public FilterBarState Filters { get; } = new() { SearchKey = "Search" };
 
-    /// <summary>The grid's rows: units, or site headings with their units (By site).</summary>
+    /// <summary>The grid's rows: units, or group headings with their units (Grouped).</summary>
     public BulkObservableCollection<GroupRow<EquipmentRegisterRow>> Rows { get; } = new();
 
     public HierarchicalTreeDataGridSource<GroupRow<EquipmentRegisterRow>> Source { get; }
@@ -77,8 +85,20 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     /// <summary>Every unit read (retired ones too), before the filters.</summary>
     public IReadOnlyList<EquipmentRegisterRow> AllRows => _all;
 
+    /// <summary>The sites read with the units (the map view, the inventory export).</summary>
+    public IReadOnlyList<Sites> Sites => _sites;
+
     /// <summary>The units the filters keep, in display order.</summary>
-    public IReadOnlyList<EquipmentRegisterRow> ShownRows => GroupedRows.Items(Rows).ToList();
+    public IReadOnlyList<EquipmentRegisterRow> ShownRows => _shown;
+
+    private List<EquipmentRegisterRow> _shown = [];
+
+    /// <summary>The list or the grouped list is on screen (not the map or the insights).</summary>
+    public bool IsListView => Filters.ViewMode is not (MapMode or InsightsMode);
+
+    public bool IsMapView => Filters.ViewMode == MapMode;
+
+    public bool IsInsightsView => Filters.ViewMode == InsightsMode;
 
     /// <summary>The first load has shown its rows (until then the grid shows a skeleton, never "no units").</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ShowsSkeleton), nameof(HasNoUnits), nameof(NoUnitsMatch))]
@@ -90,7 +110,7 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     public bool HasNoUnits => IsLoaded && _all.Count == 0;
 
     /// <summary>Units exist but the filters hide them all (the empty state: Clear all).</summary>
-    public bool NoUnitsMatch => IsLoaded && _all.Count > 0 && Rows.Count == 0;
+    public bool NoUnitsMatch => IsLoaded && _all.Count > 0 && _shown.Count == 0;
 
     /// <summary>The scope chip (S8): "All sites", or the site the Site chip picks.</summary>
     public string ScopeText => Filters.ValueOf(SiteKey) ?? "All sites";
@@ -101,27 +121,16 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     public string? AddUnitText => CanEdit ? "Add Unit" : null;
 
     /// <summary>The selected unit (the first, with several selected); null with none.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelection), nameof(SelectedIsRetired))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelection), nameof(SelectedIsRetired), nameof(CanCompare), nameof(CompareText))]
     private EquipmentRegisterRow? _selectedRow;
 
     public bool HasSelection => SelectedRow is not null;
 
     public bool SelectedIsRetired => SelectedRow?.Unit.IsRetired == true;
 
-    /// <summary>The selected units (rows, not site headings).</summary>
+    /// <summary>The selected units (rows, not group headings).</summary>
     public IReadOnlyList<EquipmentRegisterRow> SelectedRows =>
         Source.RowSelection?.SelectedItems.OfType<GroupRow<EquipmentRegisterRow>>().Select(r => r.Item).OfType<EquipmentRegisterRow>().ToList() ?? [];
-
-    /// <summary>Set primary physicist's names (bulk bar).</summary>
-    public ObservableCollection<RegisterChoice> PhysicistChoices { get; } = new();
-
-    /// <summary>Set test interval's choices (bulk bar).</summary>
-    public ObservableCollection<RegisterChoice> IntervalChoices { get; } = new();
-
-    /// <summary>Set service status's choices (bulk bar): In service and Out of service.</summary>
-    public ObservableCollection<RegisterChoice> ServiceChoices { get; } = new();
-
-    private static TextBlock TextCell(string? text) => new() { Text = text ?? string.Empty, VerticalAlignment = VerticalAlignment.Center };
 
     // ------------------------------------------------------------------ loading
 
@@ -134,6 +143,8 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     {
         var siteNames = sites.Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name?.Trim() ?? string.Empty);
         var today = DateTime.Today;
+        _sites = sites;
+        _intervals = intervals;
         _all = units.Where(u => u.id is not null && u.SiteID is { } id && siteNames.ContainsKey(id))
             .Select(u => new EquipmentRegisterRow(u, u.SiteID!.Value, siteNames[u.SiteID!.Value],
                 intervals is null ? null : TestSchedule.Evaluate(u, intervals, today),
@@ -146,6 +157,9 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         UpdateChips(intervals is not null, followUps is not null);
         UpdateBulkChoices(physicists);
         OnPropertyChanged(nameof(AllRows));
+        OnPropertyChanged(nameof(Sites));
+        UpdateHealth();
+        if (ShowDataCheck) RunDataCheck();
         return ApplyFilters();
     }
 
@@ -156,16 +170,26 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         var modalities = _all.Select(r => r.Modality).Where(m => m.Length > 0).Distinct()
             .OrderBy(m => Array.IndexOf(Modalities.All, m) is var i && i < 0 ? int.MaxValue : i).ThenBy(m => m, StringComparer.CurrentCultureIgnoreCase).ToList();
         var physicists = _all.Select(r => r.PrimaryPhysicist).Distinct().Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        var software = _all.Select(r => r.SoftwareVersion?.Trim()).Where(v => !string.IsNullOrEmpty(v)).Select(v => v!)
+            .Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        var years = _all.Select(r => r.InstalledYear).OfType<int>().Distinct().OrderDescending()
+            .Select(y => y.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        var ages = _all.Any(r => r.AgeYears is not null) ? RegisterFleetFilters.AgeOptions : [];
+        var cover = _all.Any(r => r.Unit.WarrantyEndDate is not null || r.Unit.ServiceContractEndDate is not null) ? RegisterFleetFilters.CoverOptions : [];
         var wanted = new (string Key, string Label, IReadOnlyList<string> Options)[]
         {
             (SiteKey, "Site", sites),
             (ModalityKey, "Modality", modalities),
             (StatusKey, "Status", UnitStatusWord.All),
             (ServiceKey, "Service status", UnitServiceStatus.All),
-            (PhysicistKey, "Primary physicist", physicists)
+            (PhysicistKey, "Primary physicist", physicists),
+            (SoftwareKey, "Software version", software),
+            (InstalledKey, "Installed", years),
+            (AgeKey, "Age", ages),
+            (CoverKey, "Warranty or contract", cover)
         };
 
-        var same = wanted.All(w => Filters.Chip(w.Key) is { } chip && chip.Options.SequenceEqual(w.Options));
+        var same = wanted.All(w => w.Options.Count == 0 ? Filters.Chip(w.Key) is null : Filters.Chip(w.Key) is { } chip && chip.Options.SequenceEqual(w.Options));
         if (!same)
         {
             var kept = Filters.CaptureInto(new ListViewState());
@@ -184,9 +208,12 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     // ------------------------------------------------------------------ filtering
 
     /// <summary>True when the row passes the filters: retired units only when Service status or Status asks for Retired.</summary>
-    public static bool Keep(EquipmentRegisterRow r, FilterQuery q)
+    public static bool Keep(EquipmentRegisterRow r, FilterQuery q) => Keep(r, q, DateTime.Today);
+
+    internal static bool Keep(EquipmentRegisterRow r, FilterQuery q, DateTime today)
     {
-        if (!q.Matches(r.SiteName, r.UnitText, r.Unit.Modality, r.Modality, r.Room, r.Serial, r.Unit.LocalID)) return false;
+        if (!q.Matches(r.SiteName, r.UnitText, r.Unit.Modality, r.Modality, r.Room, r.Serial, r.Unit.LocalID, r.SoftwareVersion, r.Department))
+            return false;
         var service = q.ValueOf(ServiceKey);
         var status = q.ValueOf(StatusKey);
         if (r.Unit.IsRetired && service != UnitServiceStatus.Retired && status != UnitStatusWord.Retired) return false;
@@ -195,30 +222,42 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         if (q.ValueOf(SiteKey) is { } site && !string.Equals(r.SiteName, site, StringComparison.CurrentCultureIgnoreCase)) return false;
         if (q.ValueOf(ModalityKey) is { } modality && r.Modality != modality) return false;
         if (q.ValueOf(PhysicistKey) is { } physicist && r.PrimaryPhysicist != physicist) return false;
+        if (q.ValueOf(SoftwareKey) is { } software && !string.Equals(r.SoftwareVersion?.Trim(), software, StringComparison.CurrentCultureIgnoreCase)) return false;
+        if (q.ValueOf(InstalledKey) is { } year && r.InstalledYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) != year) return false;
+        if (q.ValueOf(AgeKey) is { } age && !RegisterFleetFilters.AgeMatches(r.AgeOn(today), age)) return false;
+        if (q.ValueOf(CoverKey) is { } cover && !RegisterFleetFilters.CoverMatches(r.Unit, cover, today)) return false;
         if (q.IsOn(OverdueKey) && !r.IsOverdue) return false;
         if (q.IsOn(FollowUpsKey) && r.OpenFollowUps is not > 0) return false;
         return true;
     }
 
-    /// <summary>The kept rows in the chosen order (Site, Next due with never tested first, or Unit).</summary>
+    /// <summary>The kept rows in the chosen order (Site, Next due with never tested first, Most overdue by days, or Unit).</summary>
     public static IEnumerable<EquipmentRegisterRow> Sorted(IEnumerable<EquipmentRegisterRow> rows, string? sort) => sort switch
     {
         SortNextDue => rows.OrderBy(r => r.StatusWord == UnitStatusWord.NeverTested ? DateTime.MinValue : r.NextDue ?? DateTime.MaxValue)
             .ThenBy(r => r.SiteName, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.UnitText, StringComparer.CurrentCultureIgnoreCase),
+        SortMostOverdue => rows.OrderBy(r => r.DueInSortKey, StringComparer.Ordinal)
+            .ThenBy(r => r.SiteName, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.UnitText, StringComparer.CurrentCultureIgnoreCase),
         SortUnit => rows.OrderBy(r => r.UnitText, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.SiteName, StringComparer.CurrentCultureIgnoreCase),
-        _ => rows.OrderBy(r => r.SiteName, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => Array.IndexOf(Modalities.All, r.Modality) is var i && i < 0 ? int.MaxValue : i)
+        _ => rows.OrderBy(r => r.SiteName, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => ModalityRank(r.Modality))
             .ThenBy(r => r.UnitText, StringComparer.CurrentCultureIgnoreCase)
     };
+
+    private static int ModalityRank(string modality) => Array.IndexOf(Modalities.All, modality) is var i && i < 0 ? int.MaxValue : i;
 
     /// <summary>Filters off the UI thread (FND-04), then shows the rows, keeping the selected units that are still shown.</summary>
     public async Task ApplyFilters()
     {
         if (await Filters.FilterAsync(_all, Keep) is not { } kept) return;
         var sorted = Sorted(kept, Filters.Sort).ToList();
-        var keep = SelectedRows.Select(r => r.UnitId).ToHashSet();
-        var rows = Filters.ViewMode == BySiteMode
-            ? GroupedRows.Build(sorted, r => r.UnitText, r => r.SiteName)
+        var pending = _pendingSelect;
+        _pendingSelect = null;
+        var keep = pending ?? SelectedRows.Select(r => r.UnitId).ToHashSet();
+        if (pending is not null) Source.RowSelection?.Clear();
+        var rows = Filters.ViewMode == GroupedMode
+            ? BuildGroups(sorted)
             : sorted.Select(r => new GroupRow<EquipmentRegisterRow>(r, r.UnitText)).ToList();
+        _shown = sorted;
         Rows.ReplaceAll(rows);
         Source.ExpandAll();
         foreach (var id in keep)   // a bulk change keeps every selected unit selected
@@ -228,9 +267,15 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         var total = _all.Count(r => !r.Unit.IsRetired);
         Filters.ResultText = IsLoaded || _all.Count > 0 ? $"{sorted.Count} of {total.Plural("unit")}" : null;
         IsLoaded = true;
+        OnPropertyChanged(nameof(ShownRows));
         OnPropertyChanged(nameof(HasNoUnits));
         OnPropertyChanged(nameof(NoUnitsMatch));
         OnPropertyChanged(nameof(ScopeText));
+        OnPropertyChanged(nameof(SelectAllShownText));
+        OnPropertyChanged(nameof(CanSelectAllShown));
+        UpdateForecast();
+        UpdateMap();
+        UpdateInsights();
     }
 
     private void OnSelectionChanged()
@@ -238,6 +283,9 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
         var selected = SelectedRows;
         SelectedRow = selected.FirstOrDefault();
         Filters.SelectedCount = selected.Count;
+        OnPropertyChanged(nameof(CanSelectAllShown));
+        OnPropertyChanged(nameof(CanCompare));
+        OnPropertyChanged(nameof(CompareText));
     }
 
     /// <summary>Selects the unit with this id when it is shown (tests and the hand-off back); true when selected.</summary>
@@ -289,7 +337,21 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
     [RelayCommand]
     private void Retire()
     {
-        if (CanEdit && SelectedRow is { Unit.IsRetired: false } row) _host.RetireUnit(row);
+        if (CanEdit && SelectedRow is { Unit.IsRetired: false } row) _host.RetireUnit(row, addReplacement: false);
+    }
+
+    /// <summary>Replace Unit… (EQM.11): Retire Unit with "Add replacement unit now…" ticked; the new unit takes the old one's place.</summary>
+    [RelayCommand]
+    private void Replace()
+    {
+        if (CanEdit && SelectedRow is { Unit.IsRetired: false } row) _host.RetireUnit(row, addReplacement: true);
+    }
+
+    /// <summary>Move to Site… (EQM.11): the unit editor with a site choice; its history goes with it.</summary>
+    [RelayCommand]
+    private void Move()
+    {
+        if (CanEdit && SelectedRow is { Unit.IsRetired: false } row) _host.MoveUnit(row);
     }
 
     [RelayCommand]
@@ -315,70 +377,24 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
 
     /// <summary>Export: the selected units with two or more selected, otherwise the units the filters show.</summary>
     [RelayCommand]
-    private Task Export(Control? anchor)
+    private Task Export(Control? anchor) => _host.ExportUnits(anchor, ExportRows().Select(r => r.Unit).ToList());
+
+    /// <summary>The units an export takes: the selected units with two or more selected, otherwise the units the filters show.</summary>
+    private IReadOnlyList<EquipmentRegisterRow> ExportRows()
     {
         var selected = SelectedRows;
-        var rows = selected.Count > 1 ? selected : ShownRows;
-        return _host.ExportUnits(anchor, rows.Select(r => r.Unit).ToList());
+        return selected.Count > 1 ? selected : ShownRows;
     }
+
+    /// <summary>Export Inventory (EQM.12): a client inventory PDF per site of the units an export takes.</summary>
+    [RelayCommand]
+    private Task ExportInventory(Control? anchor) => _host.ExportInventory(anchor, ExportRows());
 
     [RelayCommand]
     private void Reload() => _host.Reload();
 
     [RelayCommand]
     private void ClearFilters() => Filters.ClearAll();
-
-    // ------------------------------------------------------------------ bulk changes (EQM-05)
-
-    private void UpdateBulkChoices(IReadOnlyList<string> physicists)
-    {
-        if (PhysicistChoices.Count == 0 || !PhysicistChoices.Skip(1).Select(c => c.Label).SequenceEqual(physicists))
-        {
-            PhysicistChoices.Clear();
-            PhysicistChoices.Add(new RegisterChoice("No primary physicist", new RelayCommand(() => SetPhysicist(null))));
-            foreach (var name in physicists)
-                PhysicistChoices.Add(new RegisterChoice(name, new RelayCommand(() => SetPhysicist(name))));
-        }
-
-        if (IntervalChoices.Count == 0)
-        {
-            IntervalChoices.Add(new RegisterChoice("Modality's standard interval", new RelayCommand(() => SetInterval(null))));
-            foreach (var months in TestSchedule.StandardIntervals)
-                IntervalChoices.Add(new RegisterChoice(TestSchedule.IntervalText(months), new RelayCommand(() => SetInterval(months))));
-        }
-
-        if (ServiceChoices.Count == 0)
-            foreach (var status in new[] { UnitServiceStatus.InService, UnitServiceStatus.OutOfService })
-                ServiceChoices.Add(new RegisterChoice(status, new RelayCommand(() => SetServiceStatus(status))));
-    }
-
-    private IReadOnlyList<int> SelectedIds() => SelectedRows.Select(r => r.UnitId).Where(id => id > 0).ToList();
-
-    /// <summary>Sets the selected units' Primary physicist (null clears it).</summary>
-    public void SetPhysicist(string? name)
-    {
-        var ids = SelectedIds();
-        if (!CanEdit || ids.Count == 0) return;
-        _host.BulkChange("Set primary physicist", name is null ? "Cleared the primary physicist of {0}" : $"Set the primary physicist of {{0}} to {name}",
-            () => EquipmentManager.SetUnitsPrimaryPhysicist(ids, name));
-    }
-
-    /// <summary>Sets the selected units' own test interval (null: the modality's standard interval).</summary>
-    public void SetInterval(int? months)
-    {
-        var ids = SelectedIds();
-        if (!CanEdit || ids.Count == 0) return;
-        _host.BulkChange("Set test interval", $"Set the test interval of {{0}} to {(months is null ? "the modality's standard" : TestSchedule.IntervalText(months))}",
-            () => EquipmentManager.SetUnitsTestInterval(ids, months));
-    }
-
-    /// <summary>Sets the selected units' service status (retired units are left alone).</summary>
-    public void SetServiceStatus(string status)
-    {
-        var ids = SelectedIds();
-        if (!CanEdit || ids.Count == 0) return;
-        _host.BulkChange("Set service status", $"Set {{0}} to {status}", () => EquipmentManager.SetUnitsServiceStatus(ids, status));
-    }
 
     public void Dispose() => Filters.Dispose();
 }

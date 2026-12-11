@@ -438,7 +438,7 @@ public partial class MainViewModel : PageViewModel
             .DismissOnClick()
             .WithAction(UndoLabel, () =>
             {
-                if (!action.Undo())
+                if (!Services.UndoJournal.Shared.Undo(action) && !action.Undo())   // the journal forgets it (block #4)
                     ToastManager.CreateToast("Too late to undo").WithContent(action.TooLateMessage).DismissOnClick().Show();
             })
             .WithDelay(Services.UndoOffers.UndoWindow.TotalSeconds)

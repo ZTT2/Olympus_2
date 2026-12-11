@@ -32,7 +32,7 @@ public class AuditCoverageTests
                 ["TestIntervalMonths"] = "TestIntervalMonths", ["ManufactureDate"] = "ManufactureDate",
                 ["ServiceStatus"] = "ServiceStatus", ["InstallDate"] = "InstallDate", ["AcceptanceTestDate"] = "AcceptanceTestDate",
                 ["SoftwareVersion"] = "SoftwareVersion", ["Location"] = "Location", ["ServiceContact"] = "ServiceContact",
-                ["ServiceContract"] = "ServiceContract"
+                ["ServiceContract"] = "ServiceContract", ["WarrantyEndDate"] = "WarrantyEndDate", ["ServiceContractEndDate"] = "ServiceContractEndDate"
             },
             new Dictionary<string, string>()),
         new("Site", "Models/EquipmentManager.cs", "EditSite", "Sites",

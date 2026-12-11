@@ -33,10 +33,14 @@ public static class UndoOffers
     /// <summary>Shows the Undo toast for an action; set by the main window (the newest one).</summary>
     public static Action<IUndoableAction>? Toast { get; set; }
 
-    /// <summary>Offers Undo for <paramref name="action"/> in a toast, when there is a window to show it.</summary>
+    /// <summary>
+    /// Offers Undo for <paramref name="action"/> in a toast, when there is a window to show it, and records it in the undo journal
+    /// (<see cref="UndoJournal.Shared"/>), so it can be taken back after the toast has gone.
+    /// </summary>
     public static void Offer(IUndoableAction action)
     {
         ArgumentNullException.ThrowIfNull(action);
+        UndoJournal.Shared.Record(action);
         Toast?.Invoke(action);
     }
 }

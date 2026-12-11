@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:cmp="clr-namespace:Olympus_2.Models.Comparison"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
+             x:Class="Olympus_2.Views.CompareTableView"
+             x:DataType="vm:CompareTableViewModel">
+
+    <!-- A side-by-side compare table (shared block #5): a header with each item's name, then a row per field. A cell that
+         differs from the first item's value has a tinted background and bold text (the words show it too: never colour alone). -->
+    <UserControl.Styles>
+        <Style Selector="Border.CompareCell">
+            <Setter Property="Padding" Value="{DynamicResource CellPadding}" />
+        </Style>
+        <Style Selector="Border.CompareCell.Differs">
+            <Setter Property="Background" Value="{DynamicResource WarningColor10}" />
+        </Style>
+        <Style Selector="Border.CompareCell.Differs > TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Classes="Caption" Text="{Binding Summary}" VerticalAlignment="Center" />
+            <CheckBox Grid.Column="1" Content="Only differences" IsChecked="{Binding OnlyDifferences}" />
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="2*,7*">
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding Headers}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" Columns="{Binding $parent[UserControl].((vm:CompareTableViewModel)DataContext).ItemCount}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="PanelTitle" Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" Margin="{DynamicResource CellPadding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="cmp:CompareRow">
+                        <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="2*,7*">
+                                <TextBlock Grid.Column="0" Classes="Caption" Text="{Binding Label}" VerticalAlignment="Center" Margin="{DynamicResource CellPadding}" />
+                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="1" Columns="{Binding $parent[UserControl].((vm:CompareTableViewModel)DataContext).ItemCount}" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="cmp:CompareCell">
+                                            <Border Classes="CompareCell" Classes.Differs="{Binding Differs}">
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

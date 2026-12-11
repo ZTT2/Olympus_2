@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="400"
+             x:Class="Olympus_2.Views.MoveUnitView"
+             x:DataType="vm:MoveUnitViewModel"
+             controls:DialogKeys.SaveCommand="{Binding MoveUnitCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Move to Site (EQM.11): the site and room the unit moves to -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}"
+                                   CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Site *"
+                          ItemsSource="{Binding SiteOptions}" SelectedItem="{Binding Site}"
+                          PlaceholderText="Choose the site">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:Sites">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Room" PlaceholderText="Room at the new site" Text="{Binding Room}" />
+            </Grid>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Move Unit" PrimaryIcon="ArrowRight" PrimaryCommand="{Binding MoveUnitCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

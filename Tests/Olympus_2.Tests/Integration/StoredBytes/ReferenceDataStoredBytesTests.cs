@@ -75,6 +75,8 @@ public class ReferenceDataStoredBytesTests
         RetiredDate=null:NULL
         RetiredReason=null:NULL
         ReplacedByUnitID=null:NULL
+        WarrantyEndDate=null:NULL
+        ServiceContractEndDate=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3

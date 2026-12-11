@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels.Analytics"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="900"
+             x:DataType="vm:AnalyticsWorkspaceViewModel"
+             x:Class="Olympus_2.Views.AnalyticsWorkspaceView">
+
+    <!-- An analytics workspace (shared block #18): a chip per panel (shown or hidden), then the shown panels as cards, two a row.
+         Each card: title, one-line description, a headline number with its caption, and labelled bars (words and numbers beside
+         every bar, never colour alone). -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+        <ItemsControl Grid.Row="0" ItemsSource="{Binding Slots}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Classes="FilterChips" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AnalyticsPanelSlot">
+                    <ToggleButton Classes="FilterChip" IsChecked="{Binding IsShown, Mode=TwoWay}"
+                                  ToolTip.Tip="{Binding Title, StringFormat='{}Show or hide: {0}'}">
+                        <TextBlock Text="{Binding Title}" />
+                    </ToggleButton>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <Panel>
+                <controls:EmptyState IsVisible="{Binding HasNoneShown}" Icon="ChartBar" Title="No panels shown"
+                                     Hint="Turn on a panel with its chip above." />
+                <ItemsControl ItemsSource="{Binding ShownSlots}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AnalyticsPanelSlot">
+                            <Border Classes="Panel">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                    <TextBlock Classes="PanelTitle" Text="{Binding Card.Title, FallbackValue=''}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Card.Description, FallbackValue=''}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Card.HasHeadline, FallbackValue=False}">
+                                        <TextBlock Classes="StatValue" Text="{Binding Card.Headline, FallbackValue=''}" VerticalAlignment="Bottom" />
+                                        <TextBlock Classes="Caption" Text="{Binding Card.HeadlineCaption, FallbackValue=''}" VerticalAlignment="Bottom" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <TextBlock Classes="Caption" Text="{Binding Card.EmptyText, FallbackValue=''}" IsVisible="{Binding Card.IsEmpty, FallbackValue=False}" />
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:AnalyticsBarRow">
+                                                <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                                      ToolTip.Tip="{Binding Tip}">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    <controls:MiniBar Grid.Column="1" Parts="{Binding Parts}" Maximum="{Binding Maximum}"
+                                                                      Height="{DynamicResource DashboardBarHeight}" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Classes="Caption" Text="{Binding ValueText}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Panel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

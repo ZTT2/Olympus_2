@@ -70,6 +70,9 @@
                                         </Border>
                                         <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="ErrorText" TextWrapping="Wrap"
                                                    IsVisible="{Binding IsSkipped}" Text="{Binding ProblemsText}" />
+                                        <!-- An updated unit's changes, field by field (EQM.10) -->
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="Caption" TextWrapping="Wrap"
+                                                   IsVisible="{Binding HasChanges}" Text="{Binding ChangesText}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>

@@ -55,14 +55,21 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
         if (!UsesRegister) return;
         _ = Loading.Run("the open follow-ups", () =>
         {
-            var followUps = TestIssues.Get().GroupBy(i => i.UnitId).ToDictionary(g => g.Key, g => g.Count());
+            var issues = TestIssues.Get(includeResolved: true);
+            var followUps = issues.Where(i => i.IsOpen).GroupBy(i => i.UnitId).ToDictionary(g => g.Key, g => g.Count());
             var names = PhysicistWorkload.PhysicistNames(CalendarTaskRepository.GetUsers(), EquipmentManager.GetUnits().Select(u => u.Owner));
-            return (followUps, names);
+            // The health strip's trends, the forecast's hours and the insights (EQM.07, EQM.15, EQM.18).
+            var history = issues.Select(i => (i.OpenedDate, i.ResolvedDate)).ToList();
+            return (followUps, names, testDates: FleetHealth.LoadTestDates(), history, hours: DueForecast.LoadHoursByModality(),
+                serviceCalls: ServiceCalls.ForUnits(EquipmentManager.GetUnits().Where(u => u.id is not null).Select(u => u.id!.Value)),
+                sessions: FleetAnalytics.LoadSessions());
         }, loaded =>
         {
             _openFollowUps = loaded.followUps;
             _physicists = loaded.names;
             ShowRegister();
+            Register?.UseHistory(loaded.testDates, loaded.history, loaded.hours);
+            Register?.UseFleetData(loaded.serviceCalls, loaded.sessions);
         });
     }
 
@@ -110,10 +117,19 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
         if (SelectQuietly(row)) DuplicateSelectedUnit();
     }
 
-    void IEquipmentRegisterHost.RetireUnit(EquipmentRegisterRow row)
+    void IEquipmentRegisterHost.RetireUnit(EquipmentRegisterRow row, bool addReplacement)
     {
-        if (SelectQuietly(row)) RetireSelectedUnit();
+        if (SelectQuietly(row)) RetireSelectedUnitOrReplace(addReplacement);
     }
+
+    void IEquipmentRegisterHost.MoveUnit(EquipmentRegisterRow row) => MoveUnit(row);
+
+    void IEquipmentRegisterHost.CompareUnits(IReadOnlyList<EquipmentRegisterRow> rows) => CompareUnits(rows);
+
+    Services.Maps.IMapTileSource IEquipmentRegisterHost.MapTiles => MapTiles;
+
+    FloorMapsViewModel IEquipmentRegisterHost.FloorMapsFor(int siteId, string siteName, IReadOnlyList<Models.FloorMaps.MapUnit> units, Action<int> openUnit) =>
+        FloorMapsFor(siteId, siteName, units, openUnit);
 
     void IEquipmentRegisterHost.ReturnToService(EquipmentRegisterRow row)
     {
@@ -132,15 +148,29 @@ public partial class EquipmentManagerViewModel : IEquipmentRegisterHost
     Task IEquipmentRegisterHost.ExportUnits(Control? anchor, IReadOnlyList<Units> units) =>
         ExportCsv(anchor, "Export units", "Units.csv", () => CsvWriter.UnitList(units));
 
-    void IEquipmentRegisterHost.BulkChange(string title, string done, Func<int> change)
+    void IEquipmentRegisterHost.BulkChange(string title, string done, Func<int> change, BulkEdit<int>? undo)
     {
         if (IsReadOnly) return;
         _ = Loading.Run("the units", change, count =>
         {
-            NotifyUser(title, string.Format(System.Globalization.CultureInfo.CurrentCulture, done, count.Plural("unit")));
+            var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, done, count.Plural("unit"));
+            if (undo is { Count: > 0 } edit)   // EQM.04: the Undo toast (the main window's), recorded in the undo journal
+            {
+                if (UndoOffers.Toast is null) NotifyUser(title, message);
+                UndoOffers.Offer(new ReversibleAction(message, () =>
+                {
+                    var restored = 0;
+                    if (Try("Undo " + title.ToLowerInvariant(), () => restored = edit.Restore(), failure: "Could not undo that."))
+                        NotifyUser("Undo " + title.ToLowerInvariant(), $"Changed {restored.Plural("unit")} back");
+                    RefreshUnits();
+                }, $"{title} was already undone."));
+            }
+            else NotifyUser(title, message);
             RefreshUnits();
         });
     }
+
+    Task IEquipmentRegisterHost.ExportInventory(Control? anchor, IReadOnlyList<EquipmentRegisterRow> rows) => ExportInventory(anchor, rows);
 
     void IEquipmentRegisterHost.Reload() => LoadSource();
 

@@ -53,6 +53,12 @@ public class Units
     /// <summary>The service contract number.</summary>
     public string? ServiceContract { get; set; }
 
+    /// <summary>The last day of the unit's warranty (date part only); null when not known (EQM.13).</summary>
+    public System.DateTime? WarrantyEndDate { get; set; }
+
+    /// <summary>The last day of the unit's service contract (date part only); null when not known (EQM.13).</summary>
+    public System.DateTime? ServiceContractEndDate { get; set; }
+
     /// <summary>The date the unit was retired (date part only); null unless it is retired (or was retired before dates were kept).</summary>
     public System.DateTime? RetiredDate { get; set; }
 
@@ -107,6 +113,8 @@ public class Units
         RetiredDate = other.RetiredDate;
         RetiredReason = other.RetiredReason;
         ReplacedByUnitID = other.ReplacedByUnitID;
+        WarrantyEndDate = other.WarrantyEndDate;
+        ServiceContractEndDate = other.ServiceContractEndDate;
     }
 
     /// <summary>
@@ -121,6 +129,23 @@ public class Units
         Model = source.Model,
         ReferenceModelID = source.ReferenceModelID,
         TestIntervalMonths = source.TestIntervalMonths
+    };
+
+    /// <summary>
+    /// A new unit for Add Replacement Unit (EQM.11): the retired unit's site, modality, room, location, department, primary physicist,
+    /// test interval and service contact, so the new unit takes over its place and schedule; make, model, serial number and history
+    /// are its own.
+    /// </summary>
+    public static Units ReplacementOf(Units retired) => new()
+    {
+        SiteID = retired.SiteID,
+        Modality = retired.Modality,
+        Room = retired.Room,
+        Location = retired.Location,
+        Department = retired.Department,
+        Owner = retired.Owner,
+        TestIntervalMonths = retired.TestIntervalMonths,
+        ServiceContact = retired.ServiceContact
     };
 
     /// <summary>The unit with its serial number, as a retired unit's lineage names it: "Make Model (S/N 123)".</summary>

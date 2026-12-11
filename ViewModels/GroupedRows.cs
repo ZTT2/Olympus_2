@@ -38,8 +38,11 @@ public sealed class GroupRow<T> where T : class
     /// <summary>The items under this row (itself, for an item row).</summary>
     public int Count => IsHeader ? Children.Sum(c => c.Count) : 1;
 
-    /// <summary>What the first column shows: "MRI (6)" for a header, the item's own text otherwise.</summary>
-    public string Label => IsHeader ? $"{_label} ({Count})" : _label;
+    /// <summary>A header's extra words after its count ("2 overdue"); null for none. Set before the rows are shown.</summary>
+    public string? Note { get; set; }
+
+    /// <summary>What the first column shows: "MRI (6)" ("MRI (6) · 2 overdue" with a note) for a header, the item's own text otherwise.</summary>
+    public string Label => IsHeader ? $"{_label} ({Count})" + (string.IsNullOrEmpty(Note) ? string.Empty : $" · {Note}") : _label;
 
     /// <summary>A column value of the item; null on a header row. Used by the grid's column expressions.</summary>
     public TValue? Get<TValue>(Func<T, TValue?> value) => Item is null ? default : value(Item);
@@ -108,6 +111,45 @@ public static class GroupedRows
             }
         }
         return null;
+    }
+
+    /// <summary>Where every item row is in the tree, in display order (headers left out).</summary>
+    public static IEnumerable<IndexPath> ItemPaths<T>(IReadOnlyList<GroupRow<T>> rows) where T : class => ItemPaths(rows, []);
+
+    private static IEnumerable<IndexPath> ItemPaths<T>(IReadOnlyList<GroupRow<T>> rows, int[] parent) where T : class
+    {
+        for (var i = 0; i < rows.Count; i++)
+        {
+            int[] path = [.. parent, i];
+            if (rows[i].IsHeader)
+                foreach (var inner in ItemPaths(rows[i].Children, path)) yield return inner;
+            else yield return new IndexPath(path);
+        }
+    }
+
+    /// <summary>
+    /// Selects every item row of a grouped grid, in every group (shared block #4, bulk selection: "Select all N shown" acts on the
+    /// whole filtered result, not only the rows in view). Group headers are not selected. Returns the number of items selected.
+    /// </summary>
+    public static int SelectAll<T>(HierarchicalTreeDataGridSource<GroupRow<T>> source, IReadOnlyList<GroupRow<T>> rows) where T : class
+    {
+        if (source.RowSelection is not { } selection) return 0;
+        var count = 0;
+        selection.BeginBatchUpdate();
+        try
+        {
+            foreach (var path in ItemPaths(rows))
+            {
+                for (var depth = 1; depth < path.Count; depth++) source.Expand(new IndexPath(path.Take(depth).ToArray()));
+                selection.Select(path);
+                count++;
+            }
+        }
+        finally
+        {
+            selection.EndBatchUpdate();
+        }
+        return count;
     }
 
     /// <summary>
