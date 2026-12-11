@@ -125,7 +125,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
     [ObservableProperty] private System.Windows.Input.ICommand? _openProblemsCommand;
 
     /// <summary>The row of <see cref="SelectedPage"/>, or null.</summary>
-    public PageCardRow? SelectedRow => SelectedPage is null ? null : Rows.FirstOrDefault(r => ReferenceEquals(r.Item, SelectedPage));
+    public PageCardRow? SelectedRow => SelectedPage is null ? null : Rows.FirstOrDefault(r => Equals(r.Item, SelectedPage));
 
     /// <summary>The problems of the selected page (F218 to F227, S414 to S424, W509 to W512), errors first.</summary>
     public ObservableCollection<SuiteProblem> PageProblems { get; } = new();
@@ -156,6 +156,8 @@ public partial class InputPagesCardViewModel : ViewModelBase
         // Closing the editor while a refresh waits for the pause: the list shows the edits at once.
         if (_refreshPending) { _refreshPending = false; _refreshTimer?.Stop(); Refresh(); }
         else NotifyDetail();
+        // The form editor wrote into the page: the grid shows it once the form closes.
+        if (value is null) SyncStudio();
     }
 
     private void NotifyDetail()
@@ -175,7 +177,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
             catch (InvalidOperationException) { PageProblems.Clear(); }
             catch (ArgumentException) { PageProblems.Clear(); }
         }
-        foreach (var name in new[] { nameof(SelectedRow), nameof(HasPageProblems), nameof(PageProblemText), nameof(ShowDetail), nameof(ShowNoCells), nameof(ShowNoSelection), nameof(HasNoPages), nameof(PageCountText) })
+        foreach (var name in new[] { nameof(SelectedRow), nameof(ShowStudio), nameof(HasPageProblems), nameof(PageProblemText), nameof(ShowDetail), nameof(ShowNoCells), nameof(ShowNoSelection), nameof(HasNoPages), nameof(ShowPageTabs), nameof(PageCountText) })
             OnPropertyChanged(name);
     }
 
@@ -189,8 +191,11 @@ public partial class InputPagesCardViewModel : ViewModelBase
         }
         else Scope = _baseScope;
         Editor = null; IsConfirmingRemove = false; _removeId = null; Notice = string.Empty;
-        SelectedPage = null;
+        // The studio keeps the page (and its selected cell) on view across the layer bar: Refresh picks the same page id in the new
+        // scope, or none when the scope does not have it.
         Refresh();
+        SyncStudio();
+        EditLayerCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Selects the page with the id in the list (the base scope is picked first when the page is not in the current scope).</summary>
@@ -250,6 +255,8 @@ public partial class InputPagesCardViewModel : ViewModelBase
             Rows.Add(new(item, page.Name, page.Test ?? "Shared", who, page.Tables.Count, page.Cells.Count, Tag(item.Origin), item.Origin == PageOrigin.RemovedInLayer));
         }
         SelectedPage = keep is null ? null : Pages.FirstOrDefault(p => p.Page.Id == keep);
+        // The rows are new: the list highlights the selected page again even when it is the same (equal) page.
+        OnPropertyChanged(nameof(SelectedPage));
         OnPropertyChanged(nameof(OwnerChoices));
         NotifyDetail();
     }
@@ -303,6 +310,7 @@ public partial class InputPagesCardViewModel : ViewModelBase
     partial void OnSelectedPageChanged(ScopedPage? value)
     {
         NotifyDetail();
+        SyncStudio();
         RemoveCommand.NotifyCanExecuteChanged(); DuplicateCommand.NotifyCanExecuteChanged(); OpenCommand.NotifyCanExecuteChanged();
         MakeSharedCommand.NotifyCanExecuteChanged(); MakeOwnedByCommand.NotifyCanExecuteChanged(); RevertToBaseCommand.NotifyCanExecuteChanged();
     }

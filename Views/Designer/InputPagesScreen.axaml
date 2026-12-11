@@ -7,9 +7,9 @@
              x:DataType="vm:InputPagesCardViewModel">
     <UserControl.Resources>
         <!-- Width of the Pages section: wide enough for a page name and its badge without cutting them off. -->
-        <x:Double x:Key="PagesSectionWidth">520</x:Double>
+        <x:Double x:Key="PagesSectionWidth">320</x:Double>
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
 
         <!-- Header: title, lead, the scope picker, Back To Tests and Outline and the one Primary action Add Input Page. -->
         <Border Grid.Row="0" Classes="ScreenHeader Large">
@@ -17,19 +17,38 @@
                 <StackPanel Grid.Column="0" Classes="StackSm">
                     <TextBlock Classes="PageTitle" Text="Input Pages" />
                     <TextBlock Classes="ScreenLead" Text="Tables of readings that tests read. A shared page can be read by several tests." />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
-                    <StackPanel Classes="StackXs">
-                        <TextBlock Classes="FieldLabel" Text="Showing" />
-                        <ComboBox x:Name="ScopePicker" ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding SelectedScopeChoice}"
-                                  MinWidth="{DynamicResource FieldMinWidth}" ToolTip.Tip="The scope whose pages are listed: the base suite or an override layer">
-                            <ComboBox.ItemTemplate>
+                    <!-- The layer bar: the base suite and each make or model layer, one click to show the pages as that layer has them. -->
+                    <StackPanel x:Name="LayerBarRow" Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding Panels.LayerBar}">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Showing" />
+                        <ListBox x:Name="LayerBar" ItemsSource="{Binding ScopeChoices}" SelectedItem="{Binding SelectedScopeChoice}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 ToolTip.Tip="The scope whose pages are shown: the base suite or a make or model layer">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ScopeChoice">
                                     <TextBlock Classes="Body" Text="{Binding Name}" />
                                 </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Center">
+                    <Button x:Name="AddLayerButton" Classes="Outline" VerticalAlignment="Bottom" Command="{Binding AddLayerCommand}"
+                            IsVisible="{Binding CanAddLayers}" ToolTip.Tip="Add a make or make and model layer">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Layers" />
+                            <TextBlock Text="Add Layer" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="EditLayerButton" Classes="Outline" VerticalAlignment="Bottom" Command="{Binding EditLayerCommand}"
+                            IsVisible="{Binding CanAddLayers}" ToolTip.Tip="Change the make or model of the layer on view, or remove it">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Pencil" />
+                            <TextBlock Text="Edit Layer" />
+                        </StackPanel>
+                    </Button>
                     <Button Classes="Outline" VerticalAlignment="Bottom" Command="{Binding BackToSuiteCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="ArrowLeft" />
@@ -46,8 +65,53 @@
             </Grid>
         </Border>
 
+        <!-- The Add Layer and Edit Layer forms (item 31: on view, not in a menu). -->
+        <Border Grid.Row="1" x:Name="LayerForm" Classes="Callout" Margin="{DynamicResource ScreenPadding}" IsVisible="{Binding IsLayerFormOpen}">
+            <StackPanel Classes="StackSm">
+                <StackPanel Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding $parent[views:InputPagesScreen].((vm:InputPagesCardViewModel)DataContext).IsAddingLayer}"
+                            DataContext="{Binding Layers}" x:DataType="vm:ScopeViewModel">
+                    <StackPanel Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Make" />
+                        <ComboBox ItemsSource="{Binding Makes}" SelectedItem="{Binding NewMake}" MinWidth="{DynamicResource FieldMinWidth}" PlaceholderText="Pick a make" />
+                    </StackPanel>
+                    <StackPanel Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Applies to" />
+                        <ComboBox ItemsSource="{Binding AppliesToChoices}" SelectedItem="{Binding AppliesTo}" MinWidth="{DynamicResource FieldMinWidth}" />
+                    </StackPanel>
+                    <StackPanel Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Model" />
+                        <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding NewModel}" IsEnabled="{Binding ModelEnabled}" MinWidth="{DynamicResource FieldMinWidth}" />
+                    </StackPanel>
+                    <Button Classes="Primary" VerticalAlignment="Bottom" Content="Add Layer"
+                            Command="{Binding $parent[views:InputPagesScreen].((vm:InputPagesCardViewModel)DataContext).ConfirmAddLayerCommand}" />
+                    <Button Classes="Outline" VerticalAlignment="Bottom" Content="Cancel"
+                            Command="{Binding $parent[views:InputPagesScreen].((vm:InputPagesCardViewModel)DataContext).CancelLayerFormCommand}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding IsEditingLayer}">
+                    <StackPanel Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Make" />
+                        <TextBox Text="{Binding EditLayerMake}" MinWidth="{DynamicResource FieldMinWidth}" />
+                    </StackPanel>
+                    <StackPanel Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Model (empty for every model)" />
+                        <TextBox Text="{Binding EditLayerModel}" MinWidth="{DynamicResource FieldMinWidth}" />
+                    </StackPanel>
+                    <Button Classes="Primary" VerticalAlignment="Bottom" Content="Save Layer" Command="{Binding SaveLayerCommand}" />
+                    <Button Classes="Outline" VerticalAlignment="Bottom" Content="Cancel" Command="{Binding CancelLayerFormCommand}" />
+                    <Button Classes="Ghost Danger" VerticalAlignment="Bottom" Content="Remove Layer…" Command="{Binding RemoveLayerCommand}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Classes="StackSm" IsVisible="{Binding IsConfirmingRemoveLayer}">
+                    <TextBlock Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap"
+                               Text="Remove this layer? Every change it holds for this make or model goes with it." />
+                    <Button Classes="Destructive" Content="Remove Layer" Command="{Binding ConfirmRemoveLayerCommand}" />
+                </StackPanel>
+                <TextBlock Classes="ErrorText" Text="{Binding LayerProblem}" TextWrapping="Wrap"
+                           IsVisible="{Binding LayerProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
+
         <!-- Page ribbon: actions on the selected page, grouped. -->
-        <Border Grid.Row="1" Classes="Ribbon" Margin="{DynamicResource ScreenPadding}">
+        <Border Grid.Row="2" Classes="Ribbon" Margin="{DynamicResource ScreenPadding}">
             <ScrollViewer Classes="PageRibbonRow">
                 <StackPanel Classes="RibbonGroups">
                     <controls:RibbonGroup Header="Page">
@@ -83,14 +147,37 @@
                             </Button>
                         </StackPanel>
                     </controls:RibbonGroup>
+                    <!-- View: show or hide the optional panels of the studio (remembered for this account). -->
+                    <controls:RibbonGroup Header="View">
+                        <StackPanel Classes="RibbonControls">
+                            <Button x:Name="PanelsButton" Classes="Ghost RibbonButton" ToolTip.Tip="Show or hide the optional panels of the studio (remembered for you)">
+                                <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="PanelRight" /><TextBlock Text="Panels" /></StackPanel>
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <StackPanel x:Name="ViewToggles" Classes="StackSm"
+                                                    DataContext="{Binding #PanelsButton.((vm:InputPagesCardViewModel)DataContext).Panels}" x:DataType="vm:StudioPanelsViewModel">
+                                            <CheckBox Content="Page List" IsChecked="{Binding PageList}" />
+                                            <CheckBox Content="Page Tabs" IsChecked="{Binding PageTabs}" />
+                                            <CheckBox Content="Layer Bar" IsChecked="{Binding LayerBar}" />
+                                            <CheckBox Content="Model Chips" IsChecked="{Binding ModelChips}" />
+                                            <CheckBox Content="Layer Lens" IsChecked="{Binding LayerLens}" />
+                                            <CheckBox Content="Formula Bar" IsChecked="{Binding FormulaBar}" />
+                                            <CheckBox Content="Tester Preview" IsChecked="{Binding TesterPreview}" />
+                                            <CheckBox Content="Make and Model Table" IsChecked="{Binding ModelTable}" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </StackPanel>
+                    </controls:RibbonGroup>
                 </StackPanel>
             </ScrollViewer>
         </Border>
 
-        <Grid Grid.Row="2" Classes="ScreenBody Sections" ColumnDefinitions="Auto,*">
+        <Grid Grid.Row="3" Classes="ScreenBody Sections" ColumnDefinitions="Auto,*">
 
             <!-- Left: the pages. Selecting a row sets SelectedPage (code-behind). -->
-            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource PagesSectionWidth}">
+            <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource PagesSectionWidth}" IsVisible="{Binding Panels.PageList}">
                 <Grid RowDefinitions="Auto,*">
                     <Border Grid.Row="0" Classes="SectionHeader">
                         <StackPanel Orientation="Horizontal" Classes="StackMd">
@@ -137,7 +224,7 @@
             </Border>
 
             <!-- Right: the last refusal, the Remove question, then the page detail or the page editor. -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SectionSpacing}">
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SectionSpacing}">
                 <Border Grid.Row="0" Classes="Callout Warning"
                         IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <TextBlock Classes="Body" Text="{Binding Notice}" TextWrapping="Wrap" />
@@ -153,7 +240,21 @@
                     </StackPanel>
                 </Border>
 
-                <Panel Grid.Row="2">
+                <!-- Page tabs: the same pages as the list, one click away above the studio. -->
+                <ListBox Grid.Row="2" x:Name="PageTabs" ItemsSource="{Binding Rows}" SelectionChanged="OnPageSelected"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         IsVisible="{Binding ShowPageTabs}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PageCardRow">
+                            <TextBlock Classes="Body" Classes.Struck="{Binding IsRemoved}" Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Panel Grid.Row="3">
                     <!-- The page editor of an opened shared page. The wrapper keeps the null check on this view model. -->
                     <Panel IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
                         <!-- The editor grows with every row, column and table added: it scrolls inside the screen. -->
@@ -187,22 +288,13 @@
                                 </Grid>
                             </Border>
                             <Border Grid.Row="1" Classes="SectionBody">
-                                <StackPanel Classes="StackMd">
-                                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceMd}" DataContext="{Binding SelectedRow}" x:DataType="vm:PageCardRow">
-                                        <StackPanel Grid.Column="0" Classes="StackXs">
-                                            <TextBlock Classes="FieldLabel" Text="Tables" />
-                                            <TextBlock Classes="StatValue" Text="{Binding TableCount}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1" Classes="StackXs">
-                                            <TextBlock Classes="FieldLabel" Text="Cells" />
-                                            <TextBlock Classes="StatValue" Text="{Binding CellCount}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" Classes="StackXs">
-                                            <TextBlock Classes="FieldLabel" Text="Read by tests" />
-                                            <TextBlock Classes="StatValue" Text="{Binding ReaderCount}" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Border Classes="Callout Warning" IsVisible="{Binding HasPageProblems}">
+                                <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel Grid.Row="0" Orientation="Horizontal" Classes="StackMd" DataContext="{Binding SelectedRow}" x:DataType="vm:PageCardRow">
+                                        <TextBlock Classes="Hint" Text="{Binding TableCount, StringFormat='Tables: {0}'}" />
+                                        <TextBlock Classes="Hint" Text="{Binding CellCount, StringFormat='Cells: {0}'}" />
+                                        <TextBlock Classes="Hint" Text="{Binding ReaderCount, StringFormat='Read by tests: {0}'}" />
+                                    </StackPanel>
+                                    <Border Grid.Row="1" Classes="Callout Warning" IsVisible="{Binding HasPageProblems}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                             <LucideIcon Grid.Column="0" Kind="TriangleAlert" VerticalAlignment="Top" />
                                             <TextBlock Grid.Column="1" Classes="Body" Text="{Binding PageProblemText}" TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -211,15 +303,17 @@
                                             </Button>
                                         </Grid>
                                     </Border>
-                                    <StackPanel Classes="EmptyState" IsVisible="{Binding ShowNoCells}">
+                                    <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding ShowNoCells}">
                                         <LucideIcon Kind="Table" />
                                         <TextBlock Classes="PanelTitle" Text="This page has no cells yet" />
-                                        <TextBlock Text="Edit the page to add tables and cells for the readings." />
+                                        <TextBlock Text="Add a table or a page cell below, or edit the page in the form." />
                                         <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding OpenCommand}">
                                             <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pencil" /><TextBlock Text="Edit Page" /></StackPanel>
                                         </Button>
                                     </StackPanel>
-                                </StackPanel>
+                                    <!-- The page studio: jagged rows of cells and the Properties panel (item 31). -->
+                                    <views:PageStudioView Grid.Row="3" x:Name="Studio" DataContext="{Binding Studio}" />
+                                </Grid>
                             </Border>
                         </Grid>
                     </Border>

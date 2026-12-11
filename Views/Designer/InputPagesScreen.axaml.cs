@@ -25,6 +25,8 @@ public partial class InputPagesScreen : UserControl
     {
         base.OnAttachedToVisualTree(e);
         Watch(DataContext as InputPagesCardViewModel);
+        // A page chosen before the screen showed (a link from a test, a Problems row) is highlighted at once.
+        if (_card is not null) OnCardChanged(_card, new PropertyChangedEventArgs(nameof(InputPagesCardViewModel.SelectedPage)));
     }
 
     private void Watch(InputPagesCardViewModel? card)
@@ -39,7 +41,9 @@ public partial class InputPagesScreen : UserControl
     private void OnPageSelected(object? sender, SelectionChangedEventArgs e)
     {
         if (DataContext is not InputPagesCardViewModel card) return;
-        card.SelectedPage = (e.AddedItems.Count > 0 ? e.AddedItems[0] as PageCardRow : null)?.Item;
+        // A list that only lost its row (the rows were rebuilt, or the other list moved) keeps the page: the card decides.
+        if (e.AddedItems.Count == 0 || e.AddedItems[0] is not PageCardRow row) return;
+        card.SelectedPage = row.Item;
     }
 
     /// <summary>Shows a selection made in the view model (a shared-page link, a refresh after a write) in the list.</summary>
@@ -50,9 +54,13 @@ public partial class InputPagesScreen : UserControl
         {
             // The view model cleared the selection (a page id that is not in the scope): clear the highlighted row too.
             if (PageList.SelectedItem is not null) PageList.SelectedItem = null;
+            if (PageTabs.SelectedItem is not null) PageTabs.SelectedItem = null;
             return;
         }
-        var row = card.Rows.FirstOrDefault(r => ReferenceEquals(r.Item, selected));
-        if (row is not null && !ReferenceEquals(PageList.SelectedItem, row)) PageList.SelectedItem = row;
+        // Equal, not the same object: a refresh makes new rows for the same page (ScopedPage is a record).
+        var row = card.Rows.FirstOrDefault(r => Equals(r.Item, selected));
+        if (row is null) return;
+        if (!ReferenceEquals(PageList.SelectedItem, row)) PageList.SelectedItem = row;
+        if (!ReferenceEquals(PageTabs.SelectedItem, row)) PageTabs.SelectedItem = row;
     }
 }

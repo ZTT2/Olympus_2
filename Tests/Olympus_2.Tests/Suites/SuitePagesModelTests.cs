@@ -6,7 +6,7 @@ namespace Olympus_2.Tests.Suites;
 public class SuitePagesModelTests
 {
     [Fact] public void A_new_definition_has_no_pages() => Assert.Empty(new SuiteDefinition().Pages);
-    [Fact] public void The_current_schema_version_is_5() => Assert.Equal(5, SuiteDefinition.CurrentSchemaVersion);
+    [Fact] public void The_current_schema_version_is_6() => Assert.Equal(6, SuiteDefinition.CurrentSchemaVersion);
     [Fact] public void A_definition_with_pages_survives_a_ToJson_FromJson_round_trip()
     {
         var d = new SuiteDefinition { Pages = { new SuitePage { Id = "p", Name = "Page", Cells = { new PageCell { Id = "x", Demo = 2 } } } } };

@@ -462,7 +462,7 @@ public static partial class SuiteValidator
             var context = "Page '" + page.Id + "'";
             if (owner is not null && resolved.Find(owner)?.Test is not { IsChecklist: false }) Problem("S416", owner, context + " belongs to '" + owner + "', which is missing or is a checklist test.");
             if (page.Tables.Count > 10 || page.Cells.Count > 50 || page.Tables.Count + page.Cells.Count == 0) Structure(owner, context + " needs 1 or more tables or page cells, at most 10 tables and 50 page cells.");
-            Ids(page.Tables.Select(t => t.Id).Concat(page.Cells.Select(c => c.Id)), context, owner);
+            Ids(PageGrid.IdsOf(page), context, owner);
             foreach (var cell in page.Cells)
             {
                 if (cell.Kind is not (PageColumn.Reading or PageColumn.Calculated)) Structure(owner, context + ": invalid page cell kind.");
@@ -519,6 +519,7 @@ public static partial class SuiteValidator
                     }
                 }
                 if (textLength > 100000) Problem("S422", owner, name + ": text exceeds 100,000 characters.");
+                AddCellChecks((code, message) => Problem(code, owner, message), name, table, fixedRows, count);
                 if (table.Import is { } import)
                 {
                     if (import.SkipRows is < 0 or > 20 || !fixedRows && import.RowHeader is not null) Problem("S423", owner, name + ": invalid skipRows or rowHeader.");

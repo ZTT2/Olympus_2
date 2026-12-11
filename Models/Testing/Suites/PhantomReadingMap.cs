@@ -287,7 +287,7 @@ public static partial class PhantomReadingMap
         }
 
         private static string? Default(PageTable table, int row, string column) =>
-            table.Rows.Mode == PageRows.Fixed ? PageDemoData.At(table.Columns.FirstOrDefault(c => c.Id == column)?.Defaults, row) : null;
+            PageGrid.ValueText(table, column, row);
 
         private bool Same(string? text, double value) => Number(text) is { } n && Math.Abs(n - value) < 1e-6;
 

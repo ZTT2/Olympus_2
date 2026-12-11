@@ -134,7 +134,7 @@ internal sealed class PageDataBlock : IBlockRenderer
                 }
 
                 var text = ReportPageData.CellText(table.Cell(column.Id, row), column.Kind, decimals ?? column.Decimals,
-                    fixedRows ? PageDemoData.At(column.Defaults, row) : null, forceDecimals: decimals is not null || block.Flag("readingDecimals"));
+                    PageGrid.ValueText(definition, column, row), forceDecimals: decimals is not null || block.Flag("readingDecimals"));
                 cells.Add(text.Length > 0 && line.Suffix is { } suffix ? text + " " + suffix : text);
             }
             printed.Add(cells);

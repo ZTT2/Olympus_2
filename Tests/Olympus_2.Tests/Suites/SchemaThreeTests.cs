@@ -139,9 +139,9 @@ public class SchemaThreeTests
     }
 
     [Fact]
-    public void Schema_6_is_refused_as_newer()
+    public void Schema_7_is_refused_as_newer()
     {
-        var result = ReadSteps("['One']", 6);
+        var result = ReadSteps("['One']", 7);
         Assert.False(result.Ok);
         var issue = Assert.Single(result.Errors);
         Assert.Equal("schemaVersion", issue.Path);
