@@ -64,7 +64,7 @@ public partial class DashboardViewModel
                 $"{request.Title}: added to the calendar", "Could not schedule the request."))
         {
             LoadClientRequests();
-            LoadAgenda();
+            LoadCalendar();
         }
     }
 
