@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:qc="clr-namespace:Olympus_2.Models.Qc"
              mc:Ignorable="d" d:DesignWidth="1500" d:DesignHeight="1000"
              x:DataType="vm:QualityControlViewModel"
              x:Class="Olympus_2.Views.QualityControlGridView">
@@ -81,6 +82,9 @@
                             <controls:StatusPill x:Name="ShownUnitPill" Tone="{Binding ShownUnit.StatusTone, FallbackValue=Neutral}" Text="{Binding ShownUnit.StatusText}"
                                                  IsVisible="{Binding ShownUnit, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         </Panel>
+                        <!-- QC.14: the unit's QC hold -->
+                        <controls:StatusPill x:Name="HoldPill" VerticalAlignment="Center" Tone="Bad" Text="QC hold"
+                                             IsVisible="{Binding HasHold}" ToolTip.Tip="{Binding HoldText}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                         <!-- Record due checks (QC-04): the unit's checks due today in one pass, in a side sheet -->
@@ -110,6 +114,80 @@
                                 <LucideIcon Kind="Plus" />
                                 <TextBlock Text="Add check" />
                             </StackPanel>
+                        </Button>
+                        <!-- QC.08: days the unit is closed, so its daily checks are not missed -->
+                        <Button x:Name="ClosedDaysButton" Classes="Ghost" IsEnabled="{Binding HasUnit}"
+                                ToolTip.Tip="Days this unit is down, on a service call or on holiday: its daily checks are not counted missed then">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanEdit" />
+                                    <Binding Path="IsSingleUnit" />
+                                </MultiBinding>
+                            </Button.IsVisible>
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="CalendarOff" />
+                                <TextBlock Text="Closed days…" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" MaxWidth="{DynamicResource ListHeightLg}">
+                                        <TextBlock Classes="SectionLabel" Text="Closed days" />
+                                        <TextBlock Classes="Hint" IsVisible="{Binding HasNoClosedRanges}" Text="No closed days in these weeks." />
+                                        <ItemsControl ItemsSource="{Binding ClosedRanges}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="qc:QcClosedRange">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                        <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                                        <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete these closed days"
+                                                                Command="{Binding $parent[ItemsControl].((vm:QualityControlViewModel)DataContext).DeleteClosedDaysCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <LucideIcon Kind="Trash" />
+                                                        </Button>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <controls:DateField Grid.Column="0" Label="From" SelectedDate="{Binding ClosedFrom}" />
+                                            <controls:DateField Grid.Column="1" Label="To" SelectedDate="{Binding ClosedTo}" />
+                                        </Grid>
+                                        <ComboBox ItemsSource="{Binding ClosedKinds}" SelectedItem="{Binding ClosedKind}" HorizontalAlignment="Stretch"
+                                                  AutomationProperties.Name="Why the unit is closed" />
+                                        <TextBox Text="{Binding ClosedNote}" Watermark="Note (optional)" />
+                                        <Button Classes="Primary" HorizontalAlignment="Left" Content="Add Closed Days" Command="{Binding AddClosedDaysCommand}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <!-- QC.14: set or clear a QC hold with a note -->
+                        <Button x:Name="HoldButton" Classes="Ghost" IsEnabled="{Binding HasUnit}"
+                                ToolTip.Tip="Put this unit on QC hold after a serious fail, or clear the hold. Daily QC and the Client Dashboard show it">
+                            <Button.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="CanEdit" />
+                                    <Binding Path="IsSingleUnit" />
+                                </MultiBinding>
+                            </Button.IsVisible>
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="OctagonPause" />
+                                <TextBlock Text="QC hold…" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" MaxWidth="{DynamicResource ListHeightLg}">
+                                        <TextBlock Classes="SectionLabel" Text="QC hold" />
+                                        <TextBlock TextWrapping="Wrap" IsVisible="{Binding HasHold}" Text="{Binding HoldText}" />
+                                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding CanSetHold}"
+                                                   Text="The hold shows on Daily QC and the Client Dashboard until you clear it." />
+                                        <TextBox Text="{Binding HoldNote}" TextWrapping="Wrap" AcceptsReturn="True"
+                                                 Watermark="{Binding HoldNoteHint}" />
+                                        <Button Classes="Destructive" HorizontalAlignment="Left" Content="Set QC Hold" IsVisible="{Binding CanSetHold}"
+                                                Command="{Binding SetHoldCommand}" />
+                                        <Button Classes="Primary" HorizontalAlignment="Left" Content="Clear QC Hold" IsVisible="{Binding HasHold}"
+                                                Command="{Binding ClearHoldCommand}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
                         </Button>
                         <!-- QC.05: copy this unit's checks and limits to the other units of its make and model -->
                         <Button x:Name="CopyChecklistButton" Classes="Ghost" IsEnabled="{Binding HasUnit}" Command="{Binding LoadCopyPlanCommand}"

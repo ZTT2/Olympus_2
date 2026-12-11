@@ -57,10 +57,12 @@ public static class QcMissedStreaks
         var recorded = Db.Query("SELECT CheckID, PerformedDate FROM QcRecords WHERE PerformedDate >= $from",
                 r => (Check: r.Int(0) ?? 0, Day: r.Date(1)), ("$from", from))
             .Where(x => x.Day is not null).ToLookup(x => x.Check, x => x.Day!.Value.Date);
+        var fromDay = day.AddDays(-3 * MaxDays);
+        var closed = QcUnitStatus.ClosedFor(checks.Select(c => c.UnitId).Distinct().ToList(), fromDay);   // QC.08: closed days end a streak
         var streaks = new List<QcMissedStreak>();
         foreach (var check in checks)
         {
-            var (days, since) = StreakOf(check, recorded[check.Id ?? 0].ToHashSet(), day);
+            var (days, since) = StreakOf(check, QualityControl.WithClosed(recorded[check.Id ?? 0], closed[check.UnitId], fromDay, day), day);
             if (days >= Threshold && since is { } s) streaks.Add(new QcMissedStreak(check.Id ?? 0, check.UnitId, check.Name, days, s));
         }
 

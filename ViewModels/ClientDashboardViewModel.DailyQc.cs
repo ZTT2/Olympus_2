@@ -37,9 +37,13 @@ public sealed partial class ClientDashboardViewModel
             if (site.SiteID is not { } siteId) continue;
             var data = siteId == first.Site?.SiteID ? first : QcToday.Load(visible, siteId, today);
             var (_, missed, outside, done, total) = QcToday.Counts(data.Units.SelectMany(u => u.Checks));
-            if (total == 0 || (done == total && missed == 0 && outside == 0)) continue;
-            var tone = outside > 0 ? StatusBadgeCell.Bad : missed > 0 ? StatusBadgeCell.Warn : StatusBadgeCell.Info;
-            rows.Add(new ClientQcToday(siteId, site.Name ?? string.Empty, QcToday.SummaryText(data.Units), tone));
+            // QC.14: a unit on QC hold keeps the site's row, first in its text, whatever today's checks say.
+            var held = data.Units.Where(u => u.Hold is not null).ToList();
+            if (held.Count == 0 && (total == 0 || (done == total && missed == 0 && outside == 0))) continue;
+            var tone = outside > 0 || held.Count > 0 ? StatusBadgeCell.Bad : missed > 0 ? StatusBadgeCell.Warn : StatusBadgeCell.Info;
+            var summary = QcToday.SummaryText(data.Units);
+            if (held.Count > 0) summary = $"QC hold on {string.Join(", ", held.Select(u => Units.MakeModelLabel(u.Unit)))} · {summary}";
+            rows.Add(new ClientQcToday(siteId, site.Name ?? string.Empty, summary, tone));
         }
         return rows;
     }

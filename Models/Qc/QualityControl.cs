@@ -84,7 +84,11 @@ public sealed record QcDueItem(QcCheck Check, QcDueState State, DateTime? LastPe
 /// What <see cref="QualityControl.StandingFor"/> read for a set of units: each unit's checklist with its standing (keyed by
 /// unit id) and the records the read took in, oldest first.
 /// </summary>
-public sealed record QcUnitsStanding(IReadOnlyDictionary<int, List<QcDueItem>> Items, List<QcRecord> Records);
+public sealed record QcUnitsStanding(IReadOnlyDictionary<int, List<QcDueItem>> Items, List<QcRecord> Records)
+{
+    /// <summary>Each unit's closed days (QC.08) from the rules' first day on.</summary>
+    public ILookup<int, QcClosedRange> Closed { get; init; } = Array.Empty<QcClosedRange>().ToLookup(r => r.UnitId);
+}
 
 /// <summary>
 /// Daily and weekly QC checklists for each unit. Daily checks are due on each of their working days (Monday to Friday by
@@ -433,12 +437,31 @@ public static class QualityControl
 
     private const string RecordColumns = "ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes";
 
+    /// <summary>The units' closed ranges (QC.08) that end on or after <paramref name="from"/>.</summary>
+    private static ILookup<int, QcClosedRange> ClosedRanges(Microsoft.Data.Sqlite.SqliteConnection connection, IReadOnlyCollection<int> unitIds, DateTime from)
+    {
+        if (unitIds.Count == 0) return Array.Empty<QcClosedRange>().ToLookup(r => r.UnitId);
+        var ids = string.Join(",", unitIds.Select(i => i.ToString(CultureInfo.InvariantCulture)));
+        return Db.Query(connection, $"SELECT ID, UnitID, FromDate, ToDate, Kind, Note FROM QcClosedDays WHERE UnitID IN ({ids}) AND ToDate >= $from",
+                r => new QcClosedRange(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Date(3) ?? DateTime.MinValue, r.Str(4) ?? QcClosedRange.Down, r.Str(5)),
+                ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))
+            .ToLookup(r => r.UnitId);
+    }
+
+    /// <summary>The recorded days plus the closed days before <paramref name="today"/> (closed days count as covered, QC.08).</summary>
+    public static HashSet<DateTime> WithClosed(IEnumerable<DateTime> recorded, IEnumerable<QcClosedRange> closed, DateTime from, DateTime today)
+    {
+        var days = recorded.ToHashSet();
+        days.UnionWith(QcUnitStatus.Days(closed, from, today.Date.AddDays(-1)));
+        return days;
+    }
+
     /// <summary>
     /// Each unit's active checks with their standing on <paramref name="today"/> (as <see cref="DueFor"/>, one list per unit,
     /// empty for a unit without checks), plus every record of those units and checks performed on or after
     /// <paramref name="recordsFrom"/> (or the rules' own first day, <see cref="QcStanding.WindowStart"/>, when earlier), oldest
-    /// first, with no upper bound and retired checks' records included. Three queries whatever the number of units: the
-    /// checks, the records, and each check's last performed day (WP-23, A04-11). No query for no units. Without
+    /// first, with no upper bound and retired checks' records included. Four queries whatever the number of units: the
+    /// checks, the records, each check's last performed day (WP-23, A04-11) and the units' closed days (QC.08). No query for no units. Without
     /// <paramref name="withUnitRecords"/> only the records of the units' checks are read (all the due rules need; the
     /// check index serves it, where the units' records need a scan).
     /// </summary>
@@ -479,14 +502,16 @@ public static class QualityControl
                 x => DateTime.TryParse(x.Day, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : (DateTime?)null);
 
         var days = records.Where(r => r.Performed.Date >= windowStart).ToLookup(r => r.CheckId, r => r.Performed.Date);
+        // QC.08: a unit's closed days before today count as covered, so its daily checks are not missed then.
+        var closed = ClosedRanges(connection, items.Keys, windowStart);
         foreach (var check in checks)
         {
             var id = check.Id ?? 0;
-            var state = QcStanding.Evaluate(check, days[id].ToHashSet(), day);
+            var state = QcStanding.Evaluate(check, WithClosed(days[id], closed[check.UnitId], windowStart, day), day);
             items[check.UnitId].Add(new QcDueItem(check, state, last.GetValueOrDefault(id)));
         }
 
-        return new QcUnitsStanding(items, records);
+        return new QcUnitsStanding(items, records) { Closed = closed };
     }
 
     /// <summary>
@@ -503,11 +528,12 @@ public static class QualityControl
         var records = Db.Query(connection, $"SELECT {RecordColumns} FROM QcRecords WHERE PerformedDate >= $s", ReadRecord,
             ("$s", since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         var byCheck = records.ToLookup(r => r.CheckId);
+        var closed = ClosedRanges(connection, checks.Select(c => c.UnitId).Distinct().ToList(), since);
         int due = 0, missed = 0, outOfLimit = 0;
         foreach (var check in checks)
         {
             var mine = byCheck[check.Id ?? 0];
-            var item = new QcDueItem(check, QcStanding.Evaluate(check, mine.Select(r => r.Performed.Date).ToHashSet(), day), null);
+            var item = new QcDueItem(check, QcStanding.Evaluate(check, WithClosed(mine.Select(r => r.Performed.Date), closed[check.UnitId], since, day), day), null);
             if (item.State == QcDueState.Missed) missed++;
             else if (item.State == QcDueState.Due) due++;
             else if (QcStanding.IsOutOfLimit(item, mine, day)) outOfLimit++;

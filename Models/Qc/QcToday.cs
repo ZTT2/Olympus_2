@@ -14,7 +14,7 @@ namespace Olympus_2.Models.Qc;
 public sealed record QcTodayCheck(QcCheck Check, QcDueState State, QcRecord? Latest, QcRecord? Previous = null);
 
 /// <summary>A unit of the site and its active checks (none: the unit has no checks set up yet, DQC-09).</summary>
-public sealed record QcTodayUnit(Units Unit, IReadOnlyList<QcTodayCheck> Checks)
+public sealed record QcTodayUnit(Units Unit, IReadOnlyList<QcTodayCheck> Checks, QcHold? Hold = null)
 {
     /// <summary>"CT 1 · GE Revolution · Rm 112": the make and model and the room.</summary>
     public string Label => string.IsNullOrWhiteSpace(Unit.Room) ? Units.MakeModelLabel(Unit) : $"{Units.MakeModelLabel(Unit)} · Rm {Unit.Room.Trim()}";
@@ -61,12 +61,14 @@ public static class QcToday
         var from = new[] { QualityControl.StartOfWeek(day).AddDays(-7), day.AddDays(1 - RecentDays) }.Min();
         var records = RecordsForSite(open, from);
         var checks = standing.Items.Values.SelectMany(i => i).ToDictionary(i => i.Check.Id ?? 0, i => i.Check);
+        var holds = QcUnitStatus.HoldsFor(units.Select(u => u.id!.Value).ToList());   // QC.14: shown read-only
         var labels = new Dictionary<int, string>();
 
         var rows = units.Select(unit =>
         {
             var row = new QcTodayUnit(unit, standing.Items[unit.id!.Value]
-                .Select(item => new QcTodayCheck(item.Check, item.State, Latest(item.Check, records, day), Previous(item.Check, records, day))).ToList());
+                .Select(item => new QcTodayCheck(item.Check, item.State, Latest(item.Check, records, day), Previous(item.Check, records, day))).ToList(),
+                holds.GetValueOrDefault(unit.id.Value));
             labels[unit.id.Value] = row.Label;
             return row;
         }).ToList();

@@ -34,7 +34,8 @@ public sealed record QcWeeklyDigest(int SiteId, string SiteName, DateTime WeekSt
     /// <paramref name="today"/> exclusive) and done when it has a record that day; each weekly check is due once and done when
     /// any record falls in the week. Out-of-range lists each failed value ("Water CT number 7.2 on 2026-12-08").
     /// </summary>
-    public static QcDigestUnit BuildUnit(int unitId, string label, IEnumerable<QcCheck> checks, IEnumerable<QcRecord> records, DateTime weekStart, DateTime today)
+    public static QcDigestUnit BuildUnit(int unitId, string label, IEnumerable<QcCheck> checks, IEnumerable<QcRecord> records, DateTime weekStart, DateTime today,
+        IReadOnlySet<DateTime>? closed = null)
     {
         var week = weekStart.Date;
         var inWeek = records.Where(r => r.Performed.Date >= week && r.Performed.Date < week.AddDays(7)).ToList();
@@ -54,7 +55,7 @@ public sealed record QcWeeklyDigest(int SiteId, string SiteName, DateTime WeekSt
 
             for (var d = week; d < week.AddDays(7) && d < today.Date; d = d.AddDays(1))
             {
-                if (d < check.CreatedDate.Date || !check.IsWorkingDay(d)) continue;
+                if (d < check.CreatedDate.Date || !check.IsWorkingDay(d) || closed?.Contains(d) == true) continue;
                 if (mine.Contains(d)) done++;
                 else missed++;
             }
@@ -79,6 +80,7 @@ public sealed record QcWeeklyDigest(int SiteId, string SiteName, DateTime WeekSt
         var ids = units.Select(u => u.Unit.id!.Value).ToList();
         var list = string.Join(",", ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
         var checks = QualityControl.StandingFor(ids, today, week).Items;
+        var closedDays = QcUnitStatus.ClosedFor(ids, week);
         var records = Db.Query($"""
                                 SELECT ID, CheckID, UnitID, PerformedDate, PerformedBy, ResultValue, Status, Notes FROM QcRecords
                                 WHERE UnitID IN ({list}) AND PerformedDate >= $from AND PerformedDate < $to
@@ -104,7 +106,7 @@ public sealed record QcWeeklyDigest(int SiteId, string SiteName, DateTime WeekSt
                 var unitChecks = checks.GetValueOrDefault(id)?.Select(i => i.Check).ToList() ?? [];
                 if (unitChecks.Count == 0) continue;
                 var label = QcFleet.Label(unit, null);
-                rows.Add(BuildUnit(id, label, unitChecks, records[id], week, today));
+                rows.Add(BuildUnit(id, label, unitChecks, records[id], week, today, QcUnitStatus.Days(closedDays[id], week, week.AddDays(6))));
                 open.AddRange(openFollowUps[id].Select(f => $"{label}: {f.Name} (follow-up open since {f.Opened?.ToIsoDay()})"));
                 open.AddRange(openCalls[id].Select(c => $"{label}: service call with {c.Vendor} open since {c.OpenedDate.ToIsoDay()}"));
             }

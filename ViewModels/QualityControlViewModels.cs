@@ -234,7 +234,11 @@ public partial class QualityControlViewModel : PageViewModel
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasUnit), nameof(CanAddStandard))]
     private QcUnitRow? _selectedUnit;
-    partial void OnSelectedUnitChanged(QcUnitRow? value) => LoadChecks();
+    partial void OnSelectedUnitChanged(QcUnitRow? value)
+    {
+        LoadChecks();
+        RefreshUnitStatus();
+    }
 
     public bool HasUnit => SelectedUnit is not null;
 
@@ -335,7 +339,7 @@ public partial class QualityControlViewModel : PageViewModel
         // The grid's records: the site's units' records in its four weeks.
         var site = ids.ToHashSet();
         var records = standing.Records.Where(r => site.Contains(r.UnitId) && r.Performed.Date >= from && r.Performed.Date < to).ToList();
-        return new QcSiteData(day, rows, records);
+        return new QcSiteData(day, rows, records) { Closed = QcUnitStatus.ClosedFor(ids, from), Holds = QcUnitStatus.HoldsFor(ids) };
     }
 
     private void LoadChecks()

@@ -13,7 +13,14 @@ namespace Olympus_2.ViewModels;
 internal sealed record QcUnitData(Units Unit, List<QcDueItem> Items, int Due, int Missed, int Failed);
 
 /// <summary>A site as read for the QC page: its units, and every record of the site in the day grid's widest range.</summary>
-internal sealed record QcSiteData(DateTime Today, List<QcUnitData> Units, List<QcRecord> Records);
+internal sealed record QcSiteData(DateTime Today, List<QcUnitData> Units, List<QcRecord> Records)
+{
+    /// <summary>Each unit's closed days in the grid's weeks (QC.08).</summary>
+    public ILookup<int, QcClosedRange> Closed { get; init; } = Array.Empty<QcClosedRange>().ToLookup(r => r.UnitId);
+
+    /// <summary>Each unit's open QC hold (QC.14).</summary>
+    public IReadOnlyDictionary<int, QcHold> Holds { get; init; } = new Dictionary<int, QcHold>();
+}
 
 /// <summary>An entry of the QC page's Unit drop-down: "All units" (<see cref="Unit"/> null) or one unit of the site.</summary>
 public sealed record QcUnitChoice(string Label, QcUnitRow? Unit);

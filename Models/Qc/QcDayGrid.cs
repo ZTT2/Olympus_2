@@ -104,7 +104,8 @@ public static class QcDayGrid
     /// The check's cells for the grid's <paramref name="dayCount"/> days. <paramref name="records"/> may hold other
     /// checks' records (they are skipped); where a day or week has several, the latest is shown.
     /// </summary>
-    public static IReadOnlyList<QcDayCell> Cells(QcCheck check, QcDueState state, IEnumerable<QcRecord> records, DateTime today, int dayCount)
+    public static IReadOnlyList<QcDayCell> Cells(QcCheck check, QcDueState state, IEnumerable<QcRecord> records, DateTime today, int dayCount,
+        IEnumerable<QcClosedRange>? closed = null)
     {
         var day0 = today.Date;
         var first = FirstDay(day0, dayCount);
@@ -134,6 +135,7 @@ public static class QcDayGrid
 
         // The state says whether the check was missed; the mark goes on the day the missed rule looked at.
         var missedDay = state == QcDueState.Missed ? QcWorkingDays.PreviousWorkingDay(check.StoredWorkingDays, day0) : null;
+        var closedRanges = closed?.ToList() ?? [];   // QC.08: closed days show grey, as days off
         for (var i = 0; i < weeks * 7; i++)
         {
             var day = first.AddDays(i);
@@ -142,11 +144,13 @@ public static class QcDayGrid
             var cell = record is not null ? RecordCell(i, 1, record, check, caption: false)
                 : day > day0 ? new QcDayCell(i, 1, day, QcMark.Future, null, iso, null)
                 : !check.IsWorkingDay(day) ? new QcDayCell(i, 1, day, QcMark.NotWorkingDay, null, $"{iso} · Not a working day", null)
+                : closedRanges.FirstOrDefault(c => c.Covers(day)) is { } off && day < day0
+                    ? new QcDayCell(i, 1, day, QcMark.NotWorkingDay, null, $"{iso} · Closed: {off.Kind}", null) { IsOffDay = true }
                 : day == day0 ? new QcDayCell(i, 1, day, QcMark.Due, null, $"{iso} · Due today", null)
                 : day == missedDay
                     ? new QcDayCell(i, 1, day, QcMark.Missed, null, $"{iso} · Missed", null)
                     : new QcDayCell(i, 1, day, QcMark.NoRecord, null, $"{iso} · No record", null);
-            cells.Add(cell with { IsOffDay = !check.IsWorkingDay(day) });
+            cells.Add(cell with { IsOffDay = cell.IsOffDay || !check.IsWorkingDay(day) });
         }
 
         return cells;

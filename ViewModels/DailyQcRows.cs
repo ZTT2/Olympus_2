@@ -62,6 +62,10 @@ public sealed class DailyQcUnitGroup(QcTodayUnit unit, IReadOnlyList<DailyQcRow>
     public IReadOnlyList<DailyQcRow> Rows => rows;
     public bool HasChecks => rows.Count > 0;
     public string EmptyTitle => $"No checks set up for {Units.MakeModelLabel(unit.Unit)} yet";
+
+    /// <summary>The unit's QC hold (QC.14), read-only here: only staff set or clear it.</summary>
+    public bool HasHold => unit.Hold is not null;
+    public string HoldText => unit.Hold?.Text ?? string.Empty;
 }
 
 /// <summary>

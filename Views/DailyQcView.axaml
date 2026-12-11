@@ -99,6 +99,13 @@
                                                 <Border Classes="GroupBar">
                                                     <TextBlock Classes="ItemTitle" Text="{Binding Label}" />
                                                 </Border>
+                                                <!-- QC.14: the physicist's QC hold on this unit (read-only) -->
+                                                <Border Classes="Callout Warning" IsVisible="{Binding HasHold}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <LucideIcon Kind="OctagonPause" />
+                                                        <TextBlock TextWrapping="Wrap" Text="{Binding HoldText}" />
+                                                    </StackPanel>
+                                                </Border>
                                                 <!-- No dead ends (DQC-09): the one thing a technologist can do is ask -->
                                                 <controls:EmptyState Icon="ClipboardList" IsVisible="{Binding !HasChecks}"
                                                                      Title="{Binding EmptyTitle}"
