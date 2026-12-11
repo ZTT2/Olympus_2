@@ -92,6 +92,8 @@ public static partial class CalendarTaskRepository
         if (rules.Count == 0 || ReadTaskIn(transaction, taskId) is not { } task) return done;
         foreach (var rule in rules)
         {
+            // A rule pulled from another installation skips the editor's checks: an add-task or add-label rule without text does nothing.
+            if (rule.Action is RuleAction.AddTask or RuleAction.AddLabel && string.IsNullOrWhiteSpace(rule.Text)) continue;
             switch (rule.Action)
             {
                 case RuleAction.AddTask:
