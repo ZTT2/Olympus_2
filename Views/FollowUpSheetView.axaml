@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
+             xmlns:models="clr-namespace:Olympus_2.Models"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:DataType="vm:FollowUpsViewModel"
@@ -98,6 +99,146 @@
                 <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Bottom" IsEnabled="{Binding CanChange}" Content="Today"
                         Command="{Binding ToldTodayCommand}" ToolTip.Tip="The site was told today (Save keeps it)" />
             </Grid>
+            <!-- FUP.01: the fix-by day (empty = the severity's default) -->
+            <controls:DateField x:Name="SheetDueDate" Label="Fix by" IsReadOnly="{Binding !CanChange}" SelectedDate="{Binding DueDate}" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding DueHint}" />
+            <!-- FUP.03: what the follow-up waits on, with a note and the day to check again -->
+            <ComboBox x:Name="SheetWaitingOn" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Waiting on" IsEnabled="{Binding CanChange}"
+                      ItemsSource="{Binding WaitingChoices}" SelectedItem="{Binding WaitingChoice}" />
+            <TextBox shadUi:ControlAssist.Label="Waiting note" IsVisible="{Binding IsWaitingChosen}" IsReadOnly="{Binding !CanChange}"
+                     PlaceholderText="e.g. tube on order" Text="{Binding WaitingNote}" />
+            <controls:DateField Label="Remind me on" IsVisible="{Binding IsWaitingChosen}" IsReadOnly="{Binding !CanChange}" SelectedDate="{Binding RemindDate}" />
+            <!-- FUP.08: may the site still use the unit? -->
+            <ComboBox x:Name="SheetClinicalImpact" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Clinical impact" IsEnabled="{Binding CanChange}"
+                      ItemsSource="{Binding ImpactChoices}" SelectedItem="{Binding ImpactChoice}" />
+            <TextBox shadUi:ControlAssist.Label="Restriction" IsVisible="{Binding IsImpactChosen}" IsReadOnly="{Binding !CanChange}"
+                     PlaceholderText="e.g. no paediatric exams" Text="{Binding ImpactNote}" />
+        </StackPanel>
+
+        <!-- FUP.13: a later signed test passed this test -->
+        <controls:Banner Tone="Ok" Text="{Binding PassedSinceNotice}" ActionText="Resolve" ActionCommand="{Binding ResolvePassedCommand}" />
+
+        <!-- FUP.04: one root cause for several follow-ups of the unit -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Selected.Issue.IsOpen}">
+            <TextBlock Classes="SectionLabel" Text="ROOT CAUSE" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding Selected.HasRootCause}">
+                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Selected.RootCauseText}" />
+                <Button Grid.Column="1" Classes="Ghost" Content="Ungroup" IsVisible="{Binding CanEdit}" Command="{Binding UngroupCommand}"
+                        ToolTip.Tip="Take this follow-up out of its root-cause group" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding LinkedRows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:IssueRow">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Issue.TestName, StringFormat='{}Linked: {0}'}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasRootCauseCandidates}">
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Root cause follow-up"
+                          ItemsSource="{Binding RootCauseCandidates}" SelectedItem="{Binding SelectedRootCause}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:IssueRow">
+                            <TextBlock Text="{Binding Issue.TestName}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="1" Classes="Secondary" Content="Group Under" Command="{Binding GroupUnderRootCauseCommand}"
+                        ToolTip.Tip="Group this follow-up under the chosen one: resolving that one resolves this one too" />
+            </Grid>
+        </StackPanel>
+
+        <!-- FUP.16: the unit at a glance (UnitContext) -->
+        <StackPanel x:Name="SheetUnitContext" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasUnitContext}">
+            <TextBlock Classes="SectionLabel" Text="THIS UNIT" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Recent QC" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding UnitQcText}" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Service calls" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding UnitCallsText}" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Other follow-ups" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding UnitOtherOpenText}" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Visits" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding UnitVisitText}" />
+            </Grid>
+            <TextBlock Classes="FieldLabel" Text="Earlier failures of this test" IsVisible="{Binding HasEarlierFailures}" />
+            <ItemsControl ItemsSource="{Binding EarlierFailureLines}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- FUP.12: photos and files (RecordAttachments) -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="SectionLabel" Text="PHOTOS AND FILES" />
+            <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasAttachments}" Text="No photos or files." />
+            <ItemsControl ItemsSource="{Binding Attachments}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:RecordAttachment">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                            <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="Open"
+                                    Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).OpenAttachmentCommand}"
+                                    CommandParameter="{Binding}" />
+                            <Button Grid.Column="2" Classes="Ghost" Content="Remove"
+                                    IsVisible="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).CanEdit}"
+                                    Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).RemoveAttachmentCommand}"
+                                    CommandParameter="{Binding}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Name="SheetAttach" Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding CanEdit}"
+                    Command="{Binding AddAttachmentCommand}" CommandParameter="{Binding $self}" ToolTip.Tip="Attach photos or files (at most 10 MB each)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Paperclip" />
+                    <TextBlock Text="Attach Files…" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <!-- FUP.02: the client notice, drafted here; Olympus does not send it -->
+        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanDraftNotice}">
+            <TextBlock Classes="SectionLabel" Text="CLIENT NOTICE" />
+            <Button x:Name="SheetDraftNotice" Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding !IsNoticeOpen}"
+                    Command="{Binding DraftNoticeCommand}" ToolTip.Tip="Write the notice to the site from this follow-up (you can change it)">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="Mail" />
+                    <TextBlock Text="Draft Client Notice" />
+                </StackPanel>
+            </Button>
+            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsNoticeOpen}">
+                <TextBox shadUi:ControlAssist.Label="To" IsReadOnly="True" Text="{Binding NoticeTo}" />
+                <TextBox shadUi:ControlAssist.Label="Subject" Text="{Binding NoticeSubject}" />
+                <TextBox x:Name="SheetNoticeText" shadUi:ControlAssist.Label="Notice" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding NoticeText}" />
+                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Secondary" Command="{Binding CopyNoticeCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Copy the subject and text; the site is marked told when it was not">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Copy" />
+                            <TextBlock Text="Copy" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Secondary" Command="{Binding OpenNoticeInMailCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Open the notice as a draft in your mail app">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="MailPlus" />
+                            <TextBlock Text="Open in Mail App" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Secondary" Command="{Binding SaveNoticePdfCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Save the notice as a PDF letter">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileText" />
+                            <TextBlock Text="Save PDF…" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="Ghost" Content="Close" Command="{Binding CloseNoticeCommand}" />
+                </WrapPanel>
+            </StackPanel>
         </StackPanel>
 
         <!-- Service call and the site's answer -->

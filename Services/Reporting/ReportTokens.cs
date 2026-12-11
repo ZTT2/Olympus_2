@@ -61,6 +61,46 @@ public static class ReportTokens
         return result.ToString();
     }
 
+    /// <summary>
+    /// The same token syntax for text that is not a test report (letters and notices, shared block 9): <c>{name}</c> takes
+    /// <paramref name="value"/>(name), and an optional segment <c>[[…]]</c> is dropped when one of its tokens is empty or unknown.
+    /// An unknown token outside a segment stays as typed, so a mistake shows.
+    /// </summary>
+    public static string ExpandWith(string text, Func<string, string?> value)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        var result = new StringBuilder();
+        var last = 0;
+        foreach (Match segment in SegmentPattern.Matches(text))
+        {
+            result.Append(ExpandRunWith(text[last..segment.Index], value, out _));
+            var inner = ExpandRunWith(segment.Groups[1].Value, value, out var dropped);
+            if (!dropped) result.Append(inner);
+            last = segment.Index + segment.Length;
+        }
+
+        result.Append(ExpandRunWith(text[last..], value, out _));
+        return result.ToString();
+    }
+
+    private static string ExpandRunWith(string run, Func<string, string?> value, out bool dropped)
+    {
+        var anyDropped = false;
+        var expanded = TokenPattern.Replace(run, match =>
+        {
+            if (value(match.Groups[1].Value) is not { } text)
+            {
+                anyDropped = true;
+                return match.Value;
+            }
+
+            if (string.IsNullOrWhiteSpace(text)) anyDropped = true;
+            return text;
+        });
+        dropped = anyDropped;
+        return expanded;
+    }
+
     /// <summary>Splits expanded text around the two page tokens.</summary>
     public static IReadOnlyList<TextSegment> Segments(string expanded)
     {

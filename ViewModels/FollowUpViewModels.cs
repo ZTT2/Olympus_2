@@ -15,7 +15,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels;
 
 /// <summary>An issue with the unit and site it concerns, for the Follow-ups list, timeline and side sheet.</summary>
-public sealed class IssueRow
+public sealed partial class IssueRow
 {
     public IssueRow(TestIssue issue, Units? unit, string? siteName, int artifactCount = 0, ServiceCall? serviceCall = null)
     {
@@ -27,7 +27,8 @@ public sealed class IssueRow
     }
 
     /// <summary>The same unit, site, artifact count and service call with the issue as it is stored now (a patched row, FUP-08).</summary>
-    public IssueRow With(TestIssue issue, bool notSynced) => new(issue, Unit, SiteName, ArtifactCount, ServiceCall) { NotSynced = notSynced };
+    public IssueRow With(TestIssue issue, bool notSynced) =>
+        new(issue, Unit, SiteName, ArtifactCount, ServiceCall) { NotSynced = notSynced, Repeat = Repeat, PassedOn = issue.IsOpen ? PassedOn : null, IsRetestBooked = IsRetestBooked };
 
     /// <summary>The service call that fixes this follow-up (the corrective action loop), or null.</summary>
     public ServiceCall? ServiceCall { get; }
@@ -65,7 +66,9 @@ public sealed class IssueRow
     /// <summary>The severity pill's tone (S5): Critical bad, Major warn, Minor neutral.</summary>
     public string SeverityTone => IsCritical ? StatusBadgeCell.Bad : IsMajor ? StatusBadgeCell.Warn : StatusBadgeCell.Neutral;
 
-    public string Status => Issue.IsOpen ? (Issue.RetestSessionId is null ? "Open" : "Open · retested") : "Resolved";
+    public string Status => !Issue.IsOpen ? "Resolved"
+        : Issue.Track.IsWaiting ? WaitingReasons.Label(Issue.Track.WaitingOn!)
+        : Issue.RetestSessionId is null ? "Open" : "Open · retested";
 
     /// <summary>The status pill's tone: open info, resolved ok.</summary>
     public string StatusTone => Issue.IsOpen ? StatusBadgeCell.Info : StatusBadgeCell.Ok;
@@ -83,7 +86,7 @@ public sealed class IssueRow
     public bool IsOld => Issue.IsOpen && DaysOpen > 30;
 
     /// <summary>Why the follow-up is escalated (site not told after 7 days, or Critical open over 30 days); null when it is not.</summary>
-    public FollowUpEscalation? Escalation => FollowUpEscalation.Of(Issue, DaysOpen);
+    public FollowUpEscalation? Escalation => IsParked ? null : FollowUpEscalation.Of(Issue, DaysOpen);
 
     public bool IsEscalated => Escalation is not null;
 
@@ -127,6 +130,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
     public const string Lead = "Every open failure across your sites, until it is fixed";
     public const string ListMode = "List", TimelineMode = "Timeline";
     public const string NotToldChip = "NotTold", EscalatedChip = "Escalated", OldChip = "Old", SeverityChip = "Severity", ResolvedChip = "Resolved";
+    public const string OverdueChip = "Overdue", WaitingChip = "Waiting", ImpactChip = "Impact";
     public const string SortNotToldFirst = "Not told first", SortAge = "Age", SortSeverity = "Severity", SortSite = "Site", SortTest = "Failed test";
 
     public FollowUpsViewModel()
@@ -134,10 +138,13 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         Toast = new ToastManager();
         Filters.AddToggle(NotToldChip, "Not told", FilterChip.Warn);
         Filters.AddToggle(EscalatedChip, "Escalated", FilterChip.Bad);
+        Filters.AddToggle(OverdueChip, "Overdue", FilterChip.Bad);
         Filters.AddToggle(OldChip, "Over 30 days");
+        Filters.AddToggle(WaitingChip, "Waiting");
+        Filters.AddToggle(ImpactChip, "Use restricted", FilterChip.Warn);
         Filters.AddChoice(SeverityChip, "Severity", new[] { TestIssues.Critical, TestIssues.Major, TestIssues.Minor });
         Filters.AddToggle(ResolvedChip, "Resolved");
-        Filters.SetViewModes(ListMode, SiteGroupsMode, TimelineMode);
+        Filters.SetViewModes(ListMode, SiteGroupsMode, BoardMode, TimelineMode, FrequencyMode);
         Filters.SetSortOptions(SortNotToldFirst, SortAge, SortSeverity, SortSite, SortTest);
         Filters.Changed += (_, _) => OnFiltersChanged();
         Filters.PropertyChanged += OnFiltersPropertyChanged;
@@ -182,6 +189,21 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
 
     /// <summary>No open follow-ups at all (nothing to fix).</summary>
     public bool HasNoItems => !_all.Any(r => r.Issue.IsOpen) && !ShowsResolved;
+
+    /// <summary>Links each row to the follow-up it is grouped under and counts each root's linked ones (FUP.04).</summary>
+    private void LinkRootCauses()
+    {
+        var byId = _all.ToDictionary(r => r.Issue.Id);
+        foreach (var row in _all)
+        {
+            row.RootCause = row.Issue.Track.RootCauseId is { } root && byId.TryGetValue(root, out var parent) ? parent : null;
+            row.LinkedCount = 0;
+        }
+
+        foreach (var row in _all)
+            if (row.RootCause is { } parent && row.Issue.IsOpen)
+                parent.LinkedCount++;
+    }
 
     /// <summary>A filter or the site scope hides every follow-up.</summary>
     public bool NoMatches => Items.Count == 0 && (Filters.HasActiveFilters || SelectedSite?.SiteId is not null) && !HasNoItems && !IsResolvedOnly;
@@ -242,7 +264,8 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
 
     // ------------------------------------------------------------------ View switch (List · Timeline in the filter bar)
 
-    public bool IsInbox => Filters.ViewMode != TimelineMode;
+    /// <summary>The list (List or By site view).</summary>
+    public bool IsInbox => Filters.ViewMode is not (TimelineMode or BoardMode or FrequencyMode);
 
     public bool IsTimeline => Filters.ViewMode == TimelineMode;
 
@@ -252,12 +275,15 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         OnPropertyChanged(nameof(IsInbox));
         OnPropertyChanged(nameof(IsTimeline));
         OnPropertyChanged(nameof(IsBySite));
-        if (NeedsResolved && !_loadedResolved) Reload(keepEdits: true);
-        else ApplyFilter();   // List and By site order the same rows differently; it rebuilds the timeline too
+        OnPropertyChanged(nameof(IsBoard));
+        OnPropertyChanged(nameof(IsFrequency));
+        if (IsFrequency) LoadFrequencies();
+        if (IsBoard || (NeedsResolved && !_loadedResolved)) Reload(keepEdits: true);   // the board reads which units have a retest booked
+        else ApplyFilter();   // List and By site order the same rows differently; it rebuilds the timeline and the board too
     }
 
-    /// <summary>Resolved follow-ups are needed: the Resolved chip, or the timeline with Show Resolved.</summary>
-    private bool NeedsResolved => ShowsResolved || (IsTimeline && ShowResolved);
+    /// <summary>Resolved follow-ups are needed: the Resolved chip, the timeline with Show Resolved, or the board's Resolved lane.</summary>
+    private bool NeedsResolved => ShowsResolved || (IsTimeline && ShowResolved) || IsBoard;
 
     // ------------------------------------------------------------------ Scope chip (S8): All sites or one site
 
@@ -310,6 +336,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
     private void Reload(bool keepEdits)
     {
         var withResolved = NeedsResolved;
+        var withBoard = IsBoard;
         _ = Loading.Run("the follow-ups", () =>
         {
             var data = SitesAndUnits.Read();
@@ -317,7 +344,8 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
             var sites = data.Sites.Where(s => s.SiteID is not null).ToDictionary(s => s.SiteID!.Value, s => s.Name);
             var issues = TestIssues.Get(includeResolved: withResolved);
             return (Issues: issues, Units: units, Sites: sites, Artifacts: ArtifactCounts(issues.Select(i => i.UnitId)),
-                Calls: LinkedServiceCalls(issues), Pending: PendingSync.Load());
+                Calls: LinkedServiceCalls(issues), Pending: PendingSync.Load(), Repeats: TestIssues.RepeatFailures(), Passed: TestIssues.PassedSince(),
+                Booked: withBoard ? BookedUnits(issues, units) : new HashSet<int>());
         }, data =>
         {
             PendingSync.Use(data.Pending);
@@ -330,7 +358,10 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
                 var site = unit?.SiteID is { } sid && data.Sites.TryGetValue(sid, out var n) ? n : null;
                 var call = issue.ServiceCallId is { } callId ? data.Calls.GetValueOrDefault(callId) : null;
                 loaded.Add(new IssueRow(issue, unit, site, data.Artifacts.GetValueOrDefault(issue.Id), call)
-                    { NotSynced = PendingSync.IsPending("TestIssues", issue.Id) });
+                {
+                    NotSynced = PendingSync.IsPending("TestIssues", issue.Id), Repeat = data.Repeats.GetValueOrDefault(issue.Id),
+                    PassedOn = data.Passed.TryGetValue(issue.Id, out var passed) ? passed : null, IsRetestBooked = data.Booked.Contains(issue.UnitId)
+                });
             }
 
             _all = loaded;
@@ -350,6 +381,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         KnownResponsibles.ReplaceAll(_all.Where(r => r.HasResponsible).GroupBy(r => r.ResponsibleText, StringComparer.CurrentCultureIgnoreCase)
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase).Select(g => g.First().ResponsibleText).Take(8));
         OnPropertyChanged(nameof(HasKnownResponsibles));
+        LinkRootCauses();
         RebuildSiteOptions();
         ApplyFilter(keep, keepSelectedWhenHidden: true);
     }
@@ -363,6 +395,7 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
 
     private void OnFiltersChanged()
     {
+        if (IsFrequency) ApplyFrequencyFilter();
         if (NeedsResolved && !_loadedResolved)
         {
             Reload(keepEdits: true);
@@ -388,6 +421,9 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         if (query.IsOn(NotToldChip) && !row.IsSiteNotTold) return false;
         if (query.IsOn(EscalatedChip) && !row.IsEscalated) return false;
         if (query.IsOn(OldChip) && !row.IsOld) return false;
+        if (query.IsOn(OverdueChip) && !row.IsOverdue) return false;
+        if (query.IsOn(WaitingChip) && !row.IsWaiting) return false;
+        if (query.IsOn(ImpactChip) && !row.HasImpact) return false;
         if (query.ValueOf(SeverityChip) is { } severity && !(row.Issue.Severity == severity || (severity == TestIssues.Minor && row.IsMinor))) return false;
         return query.Matches(row.SiteName, row.UnitText, row.Issue.TestName, row.Issue.Responsible, row.Issue.Severity);
     }
@@ -416,9 +452,13 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
         if (Filters.Chip(NotToldChip) is { } notTold) notTold.Count = open.Count(r => r.IsSiteNotTold);
         if (Filters.Chip(EscalatedChip) is { } escalated) escalated.Count = open.Count(r => r.IsEscalated);
         if (Filters.Chip(OldChip) is { } old) old.Count = open.Count(r => r.IsOld);
+        if (Filters.Chip(OverdueChip) is { } overdue) overdue.Count = open.Count(r => r.IsOverdue);
+        if (Filters.Chip(WaitingChip) is { } waiting) waiting.Count = open.Count(r => r.IsWaiting);
+        if (Filters.Chip(ImpactChip) is { } impact) impact.Count = open.Count(r => r.HasImpact);
         Filters.ResultText = IsLoaded ? $"{Items.Count} {(Items.Count == 1 ? "follow-up" : "follow-ups")}" : null;
         RebuildInsights();
         RebuildTimeline();
+        RebuildBoard(query);
 
         // The list was replaced, so it lost a multiple selection: the bulk bar goes too.
         if (SelectedRows.Count > 1)
@@ -457,7 +497,8 @@ public partial class FollowUpsViewModel : PageViewModel, IKeptPage
             SortSite => rows.OrderBy(r => r.SiteText, byName).ThenBy(r => r.UnitText, byName).ThenBy(r => r.Issue.Id),
             SortTest => rows.OrderBy(r => r.Issue.TestName, byName).ThenBy(r => r.Issue.Id),
             _ when resolved => rows.OrderByDescending(r => r.Issue.ResolvedDate).ThenBy(r => r.Issue.Id),
-            _ => rows.OrderBy(r => r.IsSiteNotTold ? 0 : 1).ThenBy(r => r.IsEscalated ? 0 : 1).ThenByDescending(r => r.DaysOpen).ThenBy(r => r.Issue.Id),
+            _ => rows.OrderBy(r => r.IsSiteNotTold ? 0 : 1).ThenBy(r => r.IsEscalated ? 0 : 1).ThenBy(r => r.IsOverdue ? 0 : 1)
+                .ThenByDescending(r => r.DaysOpen).ThenBy(r => r.Issue.Id),
         };
     }
 

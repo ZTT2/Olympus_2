@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             x:DataType="vm:FollowUpsViewModel"
+             x:Class="Olympus_2.Views.FollowUpBoardView">
+    <!-- FUP.11: the follow-ups as cards in one lane per stage (Not told, Told, Awaiting service, Retest booked, Resolved).
+         A card's Move To menu moves it; a move writes the same fields the sheet does, with Undo. Clicking a card opens the sheet. -->
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="BoardLanes" ItemsSource="{Binding BoardLanes}" AutomationProperties.Name="Follow-ups board">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FollowUpLane">
+                    <Border Classes="Panel" Width="{DynamicResource BoardColumnMinWidth}">
+                        <Grid RowDefinitions="Auto,*">
+                            <Border Grid.Row="0" Classes="PanelBar">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                    <TextBlock Classes="SectionLabel" VerticalAlignment="Center" Text="{Binding Stage}" />
+                                    <controls:StatusPill Tone="Neutral" Text="{Binding CountText}" />
+                                </StackPanel>
+                            </Border>
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource CardPadding}">
+                                    <TextBlock Classes="Caption" IsVisible="{Binding IsEmpty}" Text="No follow-ups." />
+                                    <ItemsControl ItemsSource="{Binding Cards}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FollowUpCard">
+                                                <Button Classes="Secondary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                        AutomationProperties.Name="{Binding Row.Issue.TestName}"
+                                                        Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).SelectRowCommand}"
+                                                        CommandParameter="{Binding Row}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                            <controls:StatusPill Tone="{Binding Row.SeverityTone}" Text="{Binding Row.Issue.Severity}" />
+                                                            <controls:StatusPill IsVisible="{Binding Row.IsOverdue}" Tone="Bad" Text="{Binding Row.DueText}" />
+                                                        </StackPanel>
+                                                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Row.Issue.TestName}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Row.PlaceText}" />
+                                                        <TextBlock Classes="Caption" Text="{Binding Row.AgeText}" />
+                                                    </StackPanel>
+                                                    <Button.ContextMenu>
+                                                        <ContextMenu ItemsSource="{Binding Moves}">
+                                                            <ContextMenu.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:FollowUpMove">
+                                                                    <TextBlock Text="{Binding Label}" />
+                                                                </DataTemplate>
+                                                            </ContextMenu.ItemTemplate>
+                                                            <ContextMenu.Styles>
+                                                                <Style Selector="MenuItem" x:DataType="vm:FollowUpMove">
+                                                                    <Setter Property="Command"
+                                                                            Value="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).MoveCardCommand}" />
+                                                                    <Setter Property="CommandParameter" Value="{Binding}" />
+                                                                </Style>
+                                                            </ContextMenu.Styles>
+                                                        </ContextMenu>
+                                                    </Button.ContextMenu>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>

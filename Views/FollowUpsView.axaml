@@ -113,6 +113,14 @@
                             <TextBlock Text="Export List…" />
                         </StackPanel>
                     </Button>
+                    <!-- FUP.09: the open follow-ups of one site as a PDF -->
+                    <Button x:Name="SitePdfButton" Classes="Secondary" Command="{Binding ExportSitePdfCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Save the open follow-ups of the chosen site (or of the selected follow-up's site) as a PDF for the site">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FileText" />
+                            <TextBlock Text="Site PDF…" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </controls:PageHeader.Secondary>
             <!-- FUP-10: one line of pills that are filters themselves -->
@@ -168,6 +176,37 @@
                                 <MenuItem Header="Minor" Command="{Binding SetSeverityCommand}" CommandParameter="Minor" />
                             </MenuFlyout>
                         </Button.Flyout>
+                    </Button>
+                    <!-- FUP.18: resolve every selected follow-up with one note (Undo) -->
+                    <Button x:Name="BulkResolve" Classes="Secondary" IsEnabled="{Binding CanBulkChange}" ToolTip.Tip="Resolve every selected follow-up with one note">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="CircleCheck" />
+                            <TextBlock Text="Resolve…" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource SideSheetWidth}">
+                                    <TextBlock Classes="PanelTitle" Text="Resolve the selected follow-ups" />
+                                    <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                                             PlaceholderText="What was done, e.g. tube replaced by service; retest passed" Text="{Binding BulkResolution}" />
+                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasBulkMessage}" Text="{Binding BulkMessage}" />
+                                    <Button Classes="Primary" HorizontalAlignment="Right" Command="{Binding ResolveSelectedCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="CircleCheck" />
+                                            <TextBlock Text="Resolve All" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <!-- FUP.04: group the selected follow-ups of one unit under the first one -->
+                    <Button x:Name="BulkGroup" Classes="Secondary" IsEnabled="{Binding CanBulkChange}" Command="{Binding GroupSelectedCommand}"
+                            ToolTip.Tip="Group the selected follow-ups of one unit under one root cause (the oldest)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Link" />
+                            <TextBlock Text="Group" />
+                        </StackPanel>
                     </Button>
                 </StackPanel>
             </controls:FilterBar.BulkActions>
@@ -249,12 +288,22 @@
                                         <controls:StatusPill Grid.Column="0" VerticalAlignment="Center" Tone="{Binding SeverityTone}" Text="{Binding Issue.Severity}" />
                                         <!-- The test name takes the column's width and wraps (a horizontal stack let a long name run
                                              over the Unit · Site column); its pills sit after it -->
-                                        <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                        <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                             <TextBlock Grid.Column="0" Classes="ItemTitle" TextWrapping="Wrap" VerticalAlignment="Center"
                                                        Text="{Binding Issue.TestName}" ToolTip.Tip="{Binding Issue.TestName}" />
                                             <!-- Escalated: site not told after 7 days, or Critical open over 30 days -->
                                             <controls:StatusPill Grid.Column="1" IsVisible="{Binding IsEscalated}" Tone="Bad" Icon="Clock" Text="{Binding EscalationText}" ToolTip.Tip="{Binding EscalationTip}" />
                                             <controls:NotSyncedBadge Grid.Column="2" IsVisible="{Binding NotSynced}" />
+                                            <!-- Fix-by day (FUP.01), repeat failure (FUP.05), later pass (FUP.13), clinical impact (FUP.08), reminder (FUP.03), root cause (FUP.04) -->
+                                            <WrapPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
+                                                <controls:StatusPill IsVisible="{Binding Issue.IsOpen}" Tone="{Binding DueTone}" Text="{Binding DueText}" ToolTip.Tip="{Binding DueTip}" />
+                                                <controls:StatusPill IsVisible="{Binding IsRepeat}" Tone="Warn" Icon="Repeat" Text="{Binding RepeatText}" ToolTip.Tip="{Binding RepeatTip}" />
+                                                <controls:StatusPill IsVisible="{Binding HasPassedSince}" Tone="Ok" Text="{Binding PassedText}" />
+                                                <controls:StatusPill IsVisible="{Binding HasImpact}" Tone="{Binding ImpactTone}" Text="{Binding ImpactText}" ToolTip.Tip="{Binding ImpactTip}" />
+                                                <controls:StatusPill IsVisible="{Binding IsReminderDue}" Tone="Info" Icon="Bell" Text="Check again" ToolTip.Tip="{Binding ReminderTip}" />
+                                                <controls:StatusPill IsVisible="{Binding HasRootCause}" Tone="Neutral" Icon="Link" Text="{Binding RootCauseText}" />
+                                                <controls:StatusPill IsVisible="{Binding HasLinked}" Tone="Neutral" Icon="Link" Text="{Binding LinkedText}" />
+                                            </WrapPanel>
                                         </Grid>
                                         <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding PlaceText}" ToolTip.Tip="{Binding PlaceText}" />
                                         <TextBlock Grid.Column="3" Classes="Body" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding AgeText}" />
@@ -289,6 +338,9 @@
 
             <!-- ===== Timeline: one lane per unit (FUP-09: virtualised lanes, the axis stays put) ===== -->
             <views:FollowUpTimelineView Grid.Column="0" IsVisible="{Binding IsTimeline}" />
+            <!-- ===== Board: one lane per stage (FUP.11) and failure frequency by test and model (FUP.14) ===== -->
+            <views:FollowUpBoardView Grid.Column="0" IsVisible="{Binding IsBoard}" />
+            <views:FollowUpFrequencyView Grid.Column="0" IsVisible="{Binding IsFrequency}" />
 
             <!-- ===== The side sheet (FUP-05): one Save, Resolve… with Undo ===== -->
             <controls:SideSheet x:Name="Sheet" Grid.Column="1" Width="{DynamicResource SideSheetWidth}"
@@ -305,19 +357,7 @@
                         </StackPanel>
                         <Button.Flyout>
                             <Flyout Placement="TopEdgeAlignedRight">
-                                <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource SideSheetWidth}">
-                                    <TextBlock Classes="PanelTitle" Text="Resolve the follow-up" />
-                                    <TextBox x:Name="ResolutionBox" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
-                                             PlaceholderText="What was done, e.g. collimator recalibrated by service; retest passed"
-                                             Text="{Binding Resolution}" />
-                                    <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                                    <Button Classes="Primary" HorizontalAlignment="Right" Command="{Binding ResolveCommand}">
-                                        <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="CircleCheck" />
-                                            <TextBlock Text="Resolve" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
+                                <views:FollowUpResolveForm />
                             </Flyout>
                         </Button.Flyout>
                     </Button>
