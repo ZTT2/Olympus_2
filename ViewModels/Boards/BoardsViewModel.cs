@@ -85,8 +85,11 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         Dialog.Register<WeekPlanView, WeekPlanViewModel>();
         Dialog.Register<BoardEditorView, BoardEditorViewModel>();
         Dialog.Register<WorkloadView, WorkloadViewModel>();
+        RegisterPlanDialogs();
+        LoadTemplates();
         Board.Move = MoveCard;
         SetUpFilters();
+        SetUpPlanFilters();
         BuildWeek();
         Reload();
     }
@@ -141,6 +144,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         _ = Loading.Run("the boards", () => TaskBoardManager.GetBoards(), boards =>
         {
             _boards = boards;
+            UpdateLabelChoices();
             var keep = SelectedTab?.Key ?? LastTab;
             var tabs = boards.Select(b => new BoardTab(BoardTabKind.Board, b.Name, b.Id)).ToList();
             tabs.Add(new BoardTab(BoardTabKind.MyTasks, "My tasks"));
@@ -213,11 +217,12 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     private BoardCardViewModel TaskCard(CalendarTask task, bool showBoard) =>
         TaskCards.Create(task, CurrentUser, showBoard, OpenCardCommand, ApproveCardCommand, notSynced: PendingSync.IsPending("CalendarTasks", task.Id),
             workspace: SiteWorkspaceNavigator.IsAvailable ? OpenCardInWorkspaceCommand : null,
-            work: SiteWorkspaceNavigator.IsAvailable ? StartCardWorkCommand : null);
+            work: SiteWorkspaceNavigator.IsAvailable ? StartCardWorkCommand : null, plan: CardPlan);
 
     private void ShowPipeline()
     {
         Board.IsReadOnly = true;
+        Board.CanCheck = false;
         var canSchedule = ClientAccess.CanEdit(CurrentUser);
         Board.Show(_pipeline.Select(column =>
         {
@@ -264,7 +269,8 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
     {
         if (!IsAdmin || card?.Tag is not CalendarTask task) return;
         var finished = false;
-        if (!Try("Boards", () => finished = CalendarTaskRepository.Approve(task.Id, CurrentUser), failure: "Could not approve the task."))
+        int? nextId = null;
+        if (!Try("Boards", () => finished = CalendarTaskRepository.Approve(task.Id, CurrentUser, out nextId), failure: "Could not approve the task."))
         {
             // Refused (approved or deleted elsewhere, WP-74) or failed: read the tasks again so the card shows what is stored.
             TasksChanged();
@@ -278,7 +284,8 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
             return;
         }
 
-        NotifyUser("Boards", $"Approved. It stays in Done for {ArchiveDaysText(task.ArchiveAfterDays)}, then moves to the Archive");
+        NotifyUser("Boards", $"Approved. It stays in Done for {ArchiveDaysText(task.ArchiveAfterDays)}, then moves to the Archive" +
+                             (nextId is null ? "" : ". The next card of this repeating task is on the board"));
         TasksChanged();
     }
 
@@ -629,12 +636,14 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         var last = dates[^1];
         var user = CurrentUser;
         _ = Loading.Run("the week",
-            () => (Tasks: CalendarTaskRepository.GetTasksInRange(first, last, user), Unscheduled: CalendarTaskRepository.CountUnscheduled(user)),
+            () => (Tasks: CalendarTaskRepository.GetTasksInRange(first, last, user), Unscheduled: CalendarTaskRepository.CountUnscheduled(user),
+                   Sites: ShowHours ? EquipmentManager.GetSites() : new List<Sites>()),
             data =>
             {
                 if (WeekDays.Count == 0 || first != WeekDays[0].Date) return;
                 foreach (var day in WeekDays)
                     day.Show(data.Tasks.Where(t => t.StartAt < day.Date.AddDays(1) && t.EndAt > day.Date).ToList());
+                ShowDayLoads(data.Tasks, data.Sites);
                 UnscheduledCount = data.Unscheduled;
             });
     }
@@ -672,6 +681,9 @@ public sealed partial class WeekDayCell : ObservableObject
     /// <summary>"+2 more", or empty.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasMore))] private string _moreText = string.Empty;
     public bool HasMore => MoreText.Length > 0;
+
+    /// <summary>Each person's hours that day (BRD.05), red when over capacity; empty while Show hours is off.</summary>
+    public BulkObservableCollection<CardPill> Loads { get; } = new();
 
     /// <summary>True while a dragged card is over the day.</summary>
     [ObservableProperty] private bool _isDropTarget;

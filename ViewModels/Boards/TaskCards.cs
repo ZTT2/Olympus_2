@@ -4,7 +4,9 @@ using System.Globalization;
 using System.Linq;
 using System.Windows.Input;
 using Olympus_2.Models;
+using Lucide.Avalonia;
 using Olympus_2.Models.Boards;
+using Olympus_2.Models.Records;
 
 namespace Olympus_2.ViewModels.Boards;
 
@@ -21,7 +23,7 @@ public static class TaskCards
     /// where the view is already about the thing the task is linked to (a unit's own tasks).
     /// </summary>
     public static BoardCardViewModel Create(CalendarTask task, User user, bool showBoard, ICommand? open, ICommand? approve, bool showLink = true,
-        bool notSynced = false, ICommand? workspace = null, ICommand? work = null)
+        bool notSynced = false, ICommand? workspace = null, ICommand? work = null, TaskCardPlan? plan = null)
     {
         var hasSite = task.WorkSiteId is not null;
         var workText = WorkText(task);
@@ -51,7 +53,48 @@ public static class TaskCards
             WorkText = work is null ? null : workText,
             WorkCommand = workText is null ? null : work,
             Progress = task.VisitProgressText,
+            Pills = Pills(task, plan),
+            MenuItems = plan is null || !BoardRules.CanChange(user, task.AssignedUserId) ? Array.Empty<CardMenuItem>() : MenuItems(task, plan),
         };
+    }
+
+    /// <summary>
+    /// The planning pills of a card (ideas wave BRD): Blocked, the task labels in their board tones, Waiting on, the checklist
+    /// progress, the estimate, and the card age (amber past the column's age limit).
+    /// </summary>
+    public static IReadOnlyList<CardPill> Pills(CalendarTask task, TaskCardPlan? plan)
+    {
+        var pills = new List<CardPill>();
+        if (task.BlockedText is { } blocked) pills.Add(new CardPill(BlockedReasons.Text(task.BlockedReason!, null), "Bad", blocked));
+        var labels = plan?.LabelsOf(task.BoardId) ?? TaskLabels.StarterLabels;
+        pills.AddRange(task.LabelNames.Select(name => new CardPill(name, TagPalette.ToneOf(labels, name), "Label")));
+        if (task.WaitingText is { } waiting) pills.Add(new CardPill("Waiting", "Neutral", waiting));
+        if (task.ChecklistText is { } checklist)
+            pills.Add(new CardPill(checklist, task.ChecklistItems.All(i => i.IsDone) ? "Ok" : "Neutral", $"Checklist: {checklist} done"));
+        if (task.EstimateHours is > 0 && plan?.ShowHours != false)
+            pills.Add(new CardPill(Models.Planning.WorkLoad.HoursText(task.EstimateHours.Value), "Neutral", "Estimate"));
+        if (plan is { ShowAge: true } && !task.IsCompleted)
+        {
+            var days = task.DaysInColumn(plan.Now);
+            var stale = CardAge.IsStale(days, task.ColumnAgeLimitDays);
+            pills.Add(new CardPill(CardAge.Text(days), stale ? "Warn" : "Neutral",
+                stale ? $"In this column longer than its age limit of {task.ColumnAgeLimitDays!.Value.Plural("day")}" : "Time in this column"));
+        }
+
+        return pills;
+    }
+
+    private static IReadOnlyList<CardMenuItem> MenuItems(CalendarTask task, TaskCardPlan plan)
+    {
+        var items = new List<CardMenuItem>
+        {
+            new("Duplicate", plan.Duplicate, LucideIconKind.Copy, "Ctrl+D"),
+        };
+        if (task.IsScheduled) items.Add(new CardMenuItem("Copy to Next Week", plan.CopyToNextWeek, LucideIconKind.CalendarPlus));
+        items.Add(task.IsBlocked
+            ? new CardMenuItem("Clear Blocked", plan.ClearBlocked, LucideIconKind.CircleCheck)
+            : new CardMenuItem("Mark Blocked…", plan.MarkBlocked, LucideIconKind.Ban));
+        return items;
     }
 
     /// <summary>The kind's own action (BRD-04): Start Survey for a visit with a site, Start Test for a retest or a test due with a unit.</summary>
@@ -87,3 +130,10 @@ public static class TaskCards
         _ => 0
     };
 }
+
+/// <summary>
+/// What the Boards page gives <see cref="TaskCards.Create"/> for the planning parts of a card: each board's labels, the clock,
+/// the view options (card age, hours) and the commands of the card's own menu items (each run with the card).
+/// </summary>
+public sealed record TaskCardPlan(Func<int?, IReadOnlyList<TagDefinition>> LabelsOf, DateTime Now, bool ShowAge, bool ShowHours,
+    ICommand Duplicate, ICommand CopyToNextWeek, ICommand MarkBlocked, ICommand ClearBlocked);

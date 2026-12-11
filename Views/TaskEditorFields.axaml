@@ -6,6 +6,8 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
              xmlns:models="clr-namespace:Olympus_2.Models"
+             xmlns:records="clr-namespace:Olympus_2.Models.Records"
+             xmlns:planning="clr-namespace:Olympus_2.Models.Planning"
              mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="900"
              x:Class="Olympus_2.Views.TaskEditorFields"
              x:DataType="viewmodel:TaskEditorViewModel">
@@ -134,6 +136,106 @@
             </ItemsControl>
         </StackPanel>
 
+        <!-- Packing list (BRD.04): the kits for the ticked units' modalities, with calibration and bookings on the visit day -->
+        <StackPanel x:Name="PackingPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsVisit}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="Packing list" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Reload the packing list (after ticking units or changing the date)"
+                        AutomationProperties.Name="Reload packing list" Command="{Binding RefreshPackingCommand}">
+                    <LucideIcon Kind="RefreshCw" />
+                </Button>
+            </Grid>
+            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding PackingSummary}" />
+            <ItemsControl ItemsSource="{Binding PackingLines}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="planning:PackingLine">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,2">
+                            <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center">
+                                <Run Text="{Binding InstrumentName}" />
+                                <Run Text="{Binding KitName, StringFormat=' · {0}'}" Foreground="{DynamicResource MutedForegroundColor}" />
+                            </TextBlock>
+                            <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding StateText}" VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- Checklist (BRD.01): small steps ticked off one by one; the card shows "2 of 4" -->
+        <StackPanel x:Name="ChecklistPanel" Spacing="{DynamicResource SpaceSm}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="PanelTitle" Text="Checklist" VerticalAlignment="Center" />
+                <controls:StatusPill Grid.Column="1" Tone="Neutral" Text="{Binding ChecklistProgress}"
+                                     IsVisible="{Binding ChecklistProgress, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Checklist}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="viewmodel:ChecklistRow">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <CheckBox IsChecked="{Binding IsDone}" AutomationProperties.Name="{Binding Text}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Text="{Binding Text}" AutomationProperties.Name="Checklist item" />
+                            <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove item"
+                                    Command="{Binding $parent[ItemsControl].((viewmodel:TaskEditorViewModel)DataContext).RemoveChecklistItemCommand}"
+                                    CommandParameter="{Binding}">
+                                <LucideIcon Kind="X" />
+                            </Button>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBox Text="{Binding NewChecklistText}" PlaceholderText="Add an item, e.g. Pack the MR phantom" AutomationProperties.Name="New checklist item">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding AddChecklistItemCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="1" Classes="Outline" Command="{Binding AddChecklistItemCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Plus" />
+                        <TextBlock Text="Add" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <!-- Planning (BRD.02, 05, 07, 10, 13): repeat, estimate, labels, blocked and waiting on -->
+        <StackPanel x:Name="PlanningPanel" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="PanelTitle" Text="Planning" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <ComboBox Grid.Column="0" ItemsSource="{Binding RepeatChoices}" SelectedItem="{Binding SelectedRepeat}"
+                          HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Repeats" />
+                <TextBox Grid.Column="1" Text="{Binding EstimateText}" PlaceholderText="e.g. 3.5" shadUi:ControlAssist.Label="Estimate (hours)" />
+            </Grid>
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding RepeatHint}" IsVisible="{Binding HasRepeatHint}" />
+            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasLabelToggles}">
+                <TextBlock Classes="Caption" Text="Labels" />
+                <ItemsControl ItemsSource="{Binding LabelToggles}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="viewmodel:LabelToggle">
+                            <CheckBox IsChecked="{Binding IsOn}">
+                                <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Name}" />
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                <ComboBox Grid.Column="0" ItemsSource="{Binding BlockedChoices}" SelectedItem="{Binding SelectedBlocked}"
+                          HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Blocked" />
+                <TextBox Grid.Column="1" Text="{Binding BlockedNote}" PlaceholderText="What it waits for" MaxLength="200"
+                         IsEnabled="{Binding IsBlocked}" shadUi:ControlAssist.Label="Blocked note" />
+            </Grid>
+            <ComboBox ItemsSource="{Binding WaitingChoices}" SelectedItem="{Binding SelectedWaiting}" HorizontalAlignment="Stretch"
+                      MaxDropDownHeight="280" shadUi:ControlAssist.Label="Waiting on" />
+            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding WaitingHint}"
+                       IsVisible="{Binding WaitingHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
         <TextBox PlaceholderText="Access instructions, contacts, equipment to bring…"
                  Text="{Binding Notes}"
                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource TextAreaMinHeightMd}"
@@ -184,6 +286,56 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+        </StackPanel>
+
+        <!-- Comments (BRD.12): posted at once; a mention ("@Name") shows in that person's notifications -->
+        <StackPanel x:Name="CommentsPanel" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanComment}">
+            <TextBlock Classes="PanelTitle" Text="Comments" />
+            <ItemsControl ItemsSource="{Binding Comments}" IsVisible="{Binding HasComments}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="records:RecordComment">
+                        <Border Classes="Callout">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Caption" Text="{Binding Byline}" VerticalAlignment="Center" />
+                                        <controls:StatusPill Tone="Info" Text="Pinned" IsVisible="{Binding IsPinned}" />
+                                        <controls:StatusPill Tone="Neutral" Text="Private" IsVisible="{Binding IsPrivate}" />
+                                    </WrapPanel>
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Body}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" ToolTip.Tip="Delete comment"
+                                        Command="{Binding $parent[ItemsControl].((viewmodel:TaskEditorViewModel)DataContext).DeleteCommentCommand}"
+                                        CommandParameter="{Binding}">
+                                    <LucideIcon Kind="Trash" Foreground="{DynamicResource DestructiveColor}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBox Text="{Binding NewComment}" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="4000"
+                     PlaceholderText="Write a comment. Type @ and a name, or pick a person below, to mention them."
+                     AutomationProperties.Name="New comment" />
+            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <ComboBox Grid.Column="0" ItemsSource="{Binding CommentKinds}" SelectedItem="{Binding SelectedCommentKind}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="Comment kind" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding MentionChoices}" SelectedItem="{Binding SelectedMention}"
+                          HorizontalAlignment="Stretch" PlaceholderText="Mention…" MaxDropDownHeight="280" AutomationProperties.Name="Mention a person" />
+                <Button Grid.Column="2" Classes="Primary" Command="{Binding PostCommentCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Send" />
+                        <TextBlock Text="Post" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <TextBlock Classes="ErrorText" Text="{Binding CommentError}"
+                       IsVisible="{Binding CommentError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
 
         <!-- History: what happened to the task, from the audit trail -->

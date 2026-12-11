@@ -12,7 +12,7 @@ namespace Olympus_2.Tests.Integration.StoredBytes;
 /// </summary>
 public class CalendarTaskStoredBytesTests
 {
-    private static readonly string[] Clock = ["CreatedAt", "CompletedAt", "ApprovedAt", "AddedAt"];
+    private static readonly string[] Clock = ["CreatedAt", "CompletedAt", "ApprovedAt", "AddedAt", "ColumnSince"];
 
     /// <summary>Recorded on the code before WP-62 (the old write path).</summary>
     private const string SavingCompletingApprovingStored = """
@@ -40,6 +40,13 @@ public class CalendarTaskStoredBytesTests
         FollowUpID=null:NULL
         AssignedUserName=null:NULL
         Kind=null:NULL
+        Checklist=null:NULL
+        RepeatMonths=null:NULL
+        BlockedReason=null:NULL
+        BlockedNote=null:NULL
+        EstimateHours=null:NULL
+        ColumnSince=text:'9999-99-99T99:99:99'
+        WaitingOnTaskID=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- CalendarTaskAttachments
         ID=integer:1
@@ -72,6 +79,13 @@ public class CalendarTaskStoredBytesTests
         FollowUpID=null:NULL
         AssignedUserName=null:NULL
         Kind=null:NULL
+        Checklist=null:NULL
+        RepeatMonths=null:NULL
+        BlockedReason=null:NULL
+        BlockedNote=null:NULL
+        EstimateHours=null:NULL
+        ColumnSince=text:'9999-99-99T99:99:99'
+        WaitingOnTaskID=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- CalendarTaskAttachments
         ID=integer:2
@@ -104,6 +118,13 @@ public class CalendarTaskStoredBytesTests
         FollowUpID=null:NULL
         AssignedUserName=null:NULL
         Kind=null:NULL
+        Checklist=null:NULL
+        RepeatMonths=null:NULL
+        BlockedReason=null:NULL
+        BlockedNote=null:NULL
+        EstimateHours=null:NULL
+        ColumnSince=text:'9999-99-99T99:99:99'
+        WaitingOnTaskID=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:4

@@ -75,6 +75,7 @@ public static class DailySummary
                 NotificationKind.QcOutOfLimit => $"{n.Plural("QC result")} out of limit",
                 NotificationKind.QcMissedStreak => $"{n.Plural("QC check")} missed days running",
                 NotificationKind.QcWeeklyDigest => n.Plural("weekly QC digest"),
+                NotificationKind.Mention => n.Plural("mention"),
                 _ => n.Plural("sync conflict")
             });
         }

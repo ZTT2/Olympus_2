@@ -16,8 +16,8 @@ Rules for every worker:
 | # | Block | Ideas that use it | Owner (wave) | Existing code to extend | Built as |
 |---|---|---|---|---|---|
 | 1 | Record attachments (photos, files on any record) | FUP.12, TST.02, TEQ.17, QC.13, MSG.15 (preview), SHD.12 | FUP (1) | `CalendarTaskAttachments`, `MessageAttachments`, `AttachableFileTypes`, `PhotoLoader`, `ImageService` | Models/RecordAttachments.cs (FUP) |
-| 2 | Comment thread with mentions on any record (kinds: comment, pinned note, private note) | BRD.12, CBT.11, TST.15, SWS.03, CBT.07, RES.11 notes, MSG.02 | BRD (1) | `ViewModels/Notifications/NotificationBuilder` for mention notices | |
-| 3 | Tags / labels on any record | BRD.10, RES.03, CBT.15 | BRD (1) | | |
+| 2 | Comment thread with mentions on any record (kinds: comment, pinned note, private note) | BRD.12, CBT.11, TST.15, SWS.03, CBT.07, RES.11 notes, MSG.02 | BRD (1) | `ViewModels/Notifications/NotificationBuilder` for mention notices | Models/Records/RecordComments.cs (RecordComments, RecordComment, CommentKind); NotificationBuilder.Mentions (BRD) |
+| 3 | Tags / labels on any record | BRD.10, RES.03, CBT.15 | BRD (1) | | Models/Records/RecordTags.cs (RecordTags, TagPalette, TagDefinition, RecordUid) (BRD) |
 | 4 | Bulk selection, bulk edit and one-step undo journal | EQM.03, EQM.04, BRD.11, FUP.18, SUI.09, RES.07, SHL.12 | EQM (1) | `Services/UndoOffers`, `Services/PendingDeletes`, `EquipmentManager.Bulk` | Services/UndoJournal.cs (UndoJournal, BulkEdit<TKey>), ViewModels/GroupedRows.SelectAll (EQM) |
 | 5 | Side-by-side compare table (items as columns, changed fields highlighted) | EQM.16, QC.04, SWS.06, DOS.13, RES.02, SMD.05, SHD.02, SUI.15, RPT.09 | EQM (1) | `ProtocolReviewComparison` | Models/Comparison/CompareTable.cs, CompareTableViewModel, Views/Shared/CompareTableView (EQM) |
 | 6 | Trend statistics: drift / out-of-trend detection + sparkline | QC.01, QC.09, TST.08, TST.09, TST.16, SWS.10, DCM.07, TEQ.04, TEQ.06, DOS.04, SPH.05 | QC (1) | `Controls/Sparkline`, `QcTrendChart`, `DashboardTrend`, `TestStatistics` | Models/TrendStatistics.cs (QC) |
@@ -27,9 +27,9 @@ Rules for every worker:
 | 10 | Unit context summary (last QC trend, open follow-ups, service calls, earlier failures, next visit, last report) | FUP.16, MSG.01, SWS.01, DSH.02, TST.14 | FUP (1) | `UnitTimeline`, `UnitServiceStatus`, `ServiceCalls` | Models/UnitContext.cs (UnitContext.Read, UnitContextSummary) (FUP) |
 | 11 | "Waiting on" reason (Client, Service engineer, Parts, Internal, Other + note) | FUP.03, BRD.07, BRD.13, DSH.16 | FUP (1) defines; BRD uses the same values | | Models/WaitingReasons.cs (FUP) |
 | 12 | Due forecast (units due per month, per physicist, per site) | EQM.07, SWS.08, DSH.04, DSH.14 | EQM (1) | `Models/Testing/TestSchedule` | Models/Testing/DueForecast.cs (EQM) |
-| 13 | Hours / load estimate per task and person | BRD.05, DSH.04, DSH.15, SUI.16 refines minutes | BRD (1) | | |
-| 14 | Visit packing list from units (instruments, phantoms, kits) | BRD.04 = TEQ.07, DSH.01, SWS.01, SWS.16, RES.17 | BRD (1); TEQ.07 reuses | `InstrumentKits`, `InstrumentBookings` | |
-| 15 | Route order and distance between sites | BRD.06, SWS.17, DSH.01 | BRD (1) | `Models/SiteMap`, `SiteLocation`, `VisitTravel`, `Services/Maps` | |
+| 13 | Hours / load estimate per task and person | BRD.05, DSH.04, DSH.15, SUI.16 refines minutes | BRD (1) | | Models/Planning/WorkLoad.cs (WorkLoad, LoadItem, PersonLoad) (BRD) |
+| 14 | Visit packing list from units (instruments, phantoms, kits) | BRD.04 = TEQ.07, DSH.01, SWS.01, SWS.16, RES.17 | BRD (1); TEQ.07 reuses | `InstrumentKits`, `InstrumentBookings` | Models/Planning/VisitPackingList.cs (VisitPackingList, PackingLine) (BRD) |
+| 15 | Route order and distance between sites | BRD.06, SWS.17, DSH.01 | BRD (1) | `Models/SiteMap`, `SiteLocation`, `VisitTravel`, `Services/Maps` | Models/Planning/RouteOrder.cs (RouteOrder, RoutePlan; great-circle × 1.3) (BRD) |
 | 16 | Versions with history, compare and restore | QC.06, CBT.10, SHD.02, SUI.15, SET.20, RPT.18 | existing | `Data/VersionedStore`, `ShieldingManager.Revisions` | |
 | 17 | CSV / spreadsheet import with column mapping and preview | EQM.10, QC.10, SHD.13, ADM.12, TEQ | EQM (1) | `EquipmentImport`, `TableImportTypes`, `CsvReader`, `MeterImport` | not generic yet: EquipmentImport + UnitChangeList (EQM); next user generalises |
 | 18 | Analytics workspace with pluggable panels | EQM.18, FUP.14, QC.17, SUI.05, SUI.06, RES.12, BRD.16, DOS.10 | EQM (1) | `DashboardCharts`, `DataChartView` | Models/Analytics/AnalyticsPanels.cs (IAnalyticsPanel, AnalyticsPanel, AnalyticsCard), AnalyticsWorkspaceViewModel, Views/Shared/AnalyticsWorkspaceView (EQM) |

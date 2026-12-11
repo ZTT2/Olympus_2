@@ -61,6 +61,7 @@ public partial class TaskEditorViewModel
         TaskKind.Visit => "A visit to a site. Tick the units to test there.",
         TaskKind.Retest => "A retest of a unit that failed. Choose the unit and its follow-up.",
         TaskKind.TestDue => "A unit's routine test. Choose the unit.",
+        TaskKind.Away => "Time the person is away (leave, training). Their capacity on these days is 0.",
         _ => "Any other piece of work."
     };
 
@@ -78,7 +79,7 @@ public partial class TaskEditorViewModel
     /// <summary>Called once from the constructor: the kind and, for a visit, its units.</summary>
     private void InitKind()
     {
-        SelectedKind = KindChoices.FirstOrDefault(c => c.Kind == _task.Kind) ?? KindChoices.Last();
+        SelectedKind = KindChoices.FirstOrDefault(c => c.Kind == _task.Kind) ?? KindChoices.First(c => c.Kind == TaskKind.Task);
         if (_task.Kind == TaskKind.Visit)
         {
             if (!IsNew && _task.VisitUnitIds is null) Attempt(() => _task.VisitUnitIds = CalendarTaskRepository.GetVisitUnits(_task.Id));

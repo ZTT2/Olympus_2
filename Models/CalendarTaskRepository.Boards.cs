@@ -15,14 +15,14 @@ public static partial class CalendarTaskRepository
     // ------------------------------------------------------------------ boards
 
     /// <summary>What <see cref="MoveTask"/> did: whether the card moved, the sentence to show when it did not, and its effect on the task.</summary>
-    public sealed record MoveResult(bool Moved, string? Refusal, MoveEffect Effect);
+    public sealed record MoveResult(bool Moved, string? Refusal, MoveEffect Effect, IReadOnlyList<string>? RulesDone = null);
 
     /// <summary>
     /// Moves a task's card to position <paramref name="index"/> of a column (a negative index means the end, except in
     /// a Done column, where 0 or less puts the newest card on top), on the same board or another. Entering a Done column completes the task; leaving one re-opens it and clears its
     /// approval. Who may move what is decided by <see cref="BoardRules.PlanMove"/>; a refused move changes nothing.
     /// </summary>
-    public static MoveResult MoveTask(int taskId, int columnId, int index, User actor)
+    public static MoveResult MoveTask(int taskId, int columnId, int index, User actor, bool runRules = true)
     {
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
@@ -56,7 +56,9 @@ public static partial class CalendarTaskRepository
             MoveEffect.Reopen => ", IsCompleted = 0, CompletedAt = NULL, IsApproved = 0, ApprovedByUserID = NULL, ApprovedAt = NULL",
             _ => string.Empty
         };
-        Db.Execute(transaction, $"UPDATE CalendarTasks SET BoardID = $board, ColumnID = $column{effectSql} WHERE ID = $id",
+        // The card's age (BRD.08) starts again when it enters another column (the right-hand sides read the old row).
+        Db.Execute(transaction,
+            $"UPDATE CalendarTasks SET ColumnSince = CASE WHEN ColumnID = $column THEN ColumnSince ELSE $now END, BoardID = $board, ColumnID = $column{effectSql} WHERE ID = $id",
             ("$board", target.Board), ("$column", columnId), ("$now", now), ("$id", taskId));
 
         if (target.Type == BoardColumnType.Done && index <= 0)
@@ -95,8 +97,11 @@ public static partial class CalendarTaskRepository
             if (task.Approved) AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Approved", "Yes", "No");
         }
 
+        // Board rules (BRD.15) run when the card enters another column.
+        var rulesDone = runRules && task.Column != columnId ? RunBoardRules(transaction, taskId, target.Board, columnId, target.Type, actor) : new List<string>();
+
         transaction.Commit();
-        return new MoveResult(true, null, plan.Effect);
+        return new MoveResult(true, null, plan.Effect, rulesDone);
     }
 
     /// <summary>
@@ -115,6 +120,7 @@ public static partial class CalendarTaskRepository
         if (!BoardRules.CanChange(actor, assigned[0]))
             throw new UnauthorizedAccessException(ClientAccess.CanEdit(actor) ? "You can schedule only the tasks assigned to you." : BoardRules.ClientRefusal);
 
+        if (startAt is not null) RefuseWhileWaiting(transaction, taskId);
         var was = ReadAuditFields(transaction, taskId);
         if (startAt is { } start && endAt is { } end)
             Db.Execute(transaction, "UPDATE CalendarTasks SET StartAt = $s, EndAt = $e, IsScheduled = 1 WHERE ID = $id",

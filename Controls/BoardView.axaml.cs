@@ -127,7 +127,41 @@ public partial class BoardView : UserControl
     private void OnTapped(object? sender, TappedEventArgs e)
     {
         if (IsInButton(e.Source) || CardOf(e.Source) is not { } card) return;
+        // Ctrl+click or Shift+click ticks the card for a bulk action instead of opening it (BRD.11).
+        if ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) != 0 && Board is { CanCheck: true } board)
+        {
+            board.ToggleChecked(card, extend: (e.KeyModifiers & KeyModifiers.Shift) != 0);
+            return;
+        }
+
         if (card.OpenCommand?.CanExecute(card) == true) card.OpenCommand.Execute(card);
+    }
+
+    /// <summary>Adds the card owner's own items (Duplicate, Mark Blocked…) after the standard ones each time the menu opens.</summary>
+    private void OnCardMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (sender is not ContextMenu menu) return;
+        foreach (var old in menu.Items.OfType<Control>().Where(c => Equals(c.Tag, ExtraMenuTag)).ToList()) menu.Items.Remove(old);
+        if (menu.DataContext is not BoardCardViewModel { HasMenuItems: true } card) return;
+        menu.Items.Add(new Separator { Tag = ExtraMenuTag });
+        var size = this.TryFindResource("IconSizeSm", out var found) && found is double d ? d : 16;
+        foreach (var item in card.MenuItems)
+            menu.Items.Add(new MenuItem
+            {
+                Tag = ExtraMenuTag, Header = item.Header, Command = item.Command, CommandParameter = card,
+                InputGesture = item.Gesture is null ? null : KeyGesture.Parse(item.Gesture),
+                Icon = new Lucide.Avalonia.LucideIcon { Kind = item.Icon, Size = size },
+            });
+    }
+
+    private const string ExtraMenuTag = "card-extra";
+
+    /// <summary>Runs the card owner's menu item whose key hint is <paramref name="gesture"/> (Ctrl+D: Duplicate).</summary>
+    private static bool RunGesture(BoardCardViewModel card, string gesture)
+    {
+        if (card.MenuItems.FirstOrDefault(i => i.Gesture == gesture) is not { } item || !item.Command.CanExecute(card)) return false;
+        item.Command.Execute(card);
+        return true;
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
@@ -146,6 +180,15 @@ public partial class BoardView : UserControl
         else if (e.Key is Key.Left or Key.Right && e.KeyModifiers == KeyModifiers.Control && Board is { } board)
         {
             board.MoveSideways(card, e.Key == Key.Left ? -1 : 1);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.D && e.KeyModifiers == KeyModifiers.Control)
+        {
+            e.Handled = RunGesture(card, "Ctrl+D");
+        }
+        else if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.Control && Board is { CanCheck: true } checkBoard)
+        {
+            checkBoard.ToggleChecked(card, extend: false);
             e.Handled = true;
         }
     }

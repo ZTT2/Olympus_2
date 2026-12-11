@@ -124,3 +124,23 @@ public class NotificationBuilderTests
         Assert.Empty(NotificationBuilder.Build(Sources(), Now));
     }
 }
+
+/// <summary>BRD.12: a comment that mentions the account is a notice of its own, and Open goes to the record's page.</summary>
+public class MentionNotificationTests
+{
+    [Fact]
+    public void A_mention_is_listed_once_per_comment_and_Open_goes_to_the_Boards_page()
+    {
+        var comment = new Olympus_2.Models.Records.RecordComment(42, Olympus_2.Models.Boards.TaskLabels.Entity, 7,
+            Olympus_2.Models.Records.CommentKind.Comment, 3, "Dana Lee", NotificationBuilderTests.Now.AddHours(-1), "@Sam can you bring the meter?");
+
+        var items = NotificationBuilder.Build(NotificationBuilderTests.Sources() with { Mentions = new[] { comment } }, NotificationBuilderTests.Now);
+
+        var item = Assert.Single(items);
+        Assert.Equal(NotificationKind.Mention, item.Kind);
+        Assert.Equal("mention:42", item.Key);
+        Assert.Equal("Dana Lee mentioned you", item.Title);
+        Assert.Equal(ApplicationPageNames.Boards, item.Destination!.Page);
+        Assert.Equal("Mentions", NotificationItem.GroupTitle(item.Kind));
+    }
+}

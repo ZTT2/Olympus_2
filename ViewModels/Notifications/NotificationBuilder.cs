@@ -44,6 +44,7 @@ public static class NotificationBuilder
                 row.IsFail, d.Document.ExpiryDate ?? today, row.Destination);
         }));
         items.AddRange(Tasks(sources, now));
+        items.AddRange(Mentions(sources));
         items.AddRange(sources.QcFailures.Select(f =>
         {
             var unit = sources.Units.GetValueOrDefault(f.Record.UnitId);
@@ -128,6 +129,27 @@ public static class NotificationBuilder
                 new DashboardDestination(ApplicationPageNames.Dashboard));
         }
     }
+
+    /// <summary>
+    /// Comments that mention the account (shared block #2): one notice per comment, keyed by the comment, so each is read once.
+    /// Open goes to the page of the record the comment is on (a board task: the Boards page).
+    /// </summary>
+    private static IEnumerable<NotificationItem> Mentions(NotificationSources sources)
+    {
+        foreach (var comment in sources.Mentions ?? Array.Empty<Models.Records.RecordComment>())
+        {
+            var body = comment.Body.Length > 120 ? comment.Body[..120] + "…" : comment.Body;
+            yield return new NotificationItem(NotificationKind.Mention, $"mention:{comment.Id}", $"{comment.AuthorName} mentioned you",
+                body, "Mention", false, comment.CreatedAt, new DashboardDestination(MentionPage(comment.Entity)));
+        }
+    }
+
+    /// <summary>The page that shows records of <paramref name="entity"/>; the Dashboard for an entity without one yet.</summary>
+    private static ApplicationPageNames MentionPage(string entity) => entity switch
+    {
+        Models.Boards.TaskLabels.Entity => ApplicationPageNames.Boards,
+        _ => ApplicationPageNames.Dashboard
+    };
 
     private static string Day(DateTime? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "none";
 }

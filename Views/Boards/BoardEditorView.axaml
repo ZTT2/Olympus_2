@@ -36,7 +36,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="boards:BoardColumnRow">
-                                <Grid ColumnDefinitions="*,200,120,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <Grid ColumnDefinitions="*,200,110,110,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBox Grid.Column="0" Text="{Binding Name}" PlaceholderText="Column name"
                                              AutomationProperties.Name="Column name" />
                                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedItem="{Binding Type}"
@@ -45,17 +45,20 @@
                                     <TextBox Grid.Column="2" Text="{Binding LimitText}" PlaceholderText="No limit"
                                              AutomationProperties.Name="Task limit"
                                              ToolTip.Tip="Task limit: the column's count turns into a warning from this many tasks on. It never blocks a move." />
-                                    <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Move up (left on the board)"
+                                    <TextBox Grid.Column="3" Text="{Binding AgeText}" PlaceholderText="No age limit"
+                                             AutomationProperties.Name="Age limit in days"
+                                             ToolTip.Tip="Age limit (days): a card in the column longer than this shows its age as a warning." />
+                                    <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Move up (left on the board)"
                                             Command="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).MoveColumnUpCommand}"
                                             CommandParameter="{Binding}">
                                         <LucideIcon Kind="ArrowUp" />
                                     </Button>
-                                    <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="Move down (right on the board)"
+                                    <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Move down (right on the board)"
                                             Command="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).MoveColumnDownCommand}"
                                             CommandParameter="{Binding}">
                                         <LucideIcon Kind="ArrowDown" />
                                     </Button>
-                                    <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Remove column"
+                                    <Button Grid.Column="6" Classes="Ghost IconButton" ToolTip.Tip="Remove column"
                                             Command="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).RemoveColumnCommand}"
                                             CommandParameter="{Binding}">
                                         <LucideIcon Kind="Trash" Foreground="{DynamicResource DestructiveColor}" />
@@ -72,6 +75,84 @@
                     </Button>
                     <TextBlock Classes="Hint" TextWrapping="Wrap"
                                Text="The list runs top to bottom as the board runs left to right. A board needs at least one To do and one Done column." />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="PanelTitle" Text="Labels" />
+                    <ItemsControl x:Name="LabelRows" ItemsSource="{Binding Labels}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="boards:BoardLabelRow">
+                                <Grid ColumnDefinitions="*,200,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBox Grid.Column="0" Text="{Binding Name}" PlaceholderText="Label name" MaxLength="30"
+                                             AutomationProperties.Name="Label name" />
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedItem="{Binding Tone}"
+                                              ItemsSource="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).Tones}"
+                                              AutomationProperties.Name="Label colour" />
+                                    <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove label"
+                                            Command="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).RemoveLabelCommand}"
+                                            CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Trash" Foreground="{DynamicResource DestructiveColor}" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding AddLabelCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add label" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="Task labels mark cards on this board (Urgent, Parts). Removing a label here leaves it on its cards in grey." />
+                </StackPanel>
+
+                <!-- Board rules (BRD.15): When … Then …, run when a card moves -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEditRules}">
+                    <TextBlock Classes="PanelTitle" Text="Rules" />
+                    <ItemsControl x:Name="RuleRows" ItemsSource="{Binding Rules}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="boards:BoardRuleRow">
+                                <Grid ColumnDefinitions="Auto,150,110,*,110,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <ComboBox Grid.Column="0" Width="170" SelectedItem="{Binding Trigger}"
+                                              ItemsSource="{x:Static boards:BoardEditorViewModel.Triggers}" AutomationProperties.Name="When" />
+                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedItem="{Binding Column}" IsVisible="{Binding NeedsColumn}"
+                                              ItemsSource="{Binding Owner.RuleColumns}" AutomationProperties.Name="Column the rule watches" />
+                                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" SelectedItem="{Binding Action}"
+                                              ItemsSource="{x:Static boards:BoardEditorViewModel.Actions}" AutomationProperties.Name="Then" />
+                                    <TextBox Grid.Column="3" Text="{Binding Text}" PlaceholderText="{Binding TextWatermark}" MaxLength="80"
+                                             IsVisible="{Binding NeedsText}" AutomationProperties.Name="{Binding TextWatermark}" />
+                                    <ComboBox Grid.Column="4" HorizontalAlignment="Stretch" SelectedItem="{Binding TargetColumn}" IsVisible="{Binding NeedsTarget}"
+                                              ItemsSource="{Binding Owner.RuleColumns}" AutomationProperties.Name="Column of the new task"
+                                              ToolTip.Tip="The column the new task goes in" />
+                                    <CheckBox Grid.Column="5" IsChecked="{Binding IsOn}" Content="On" ToolTip.Tip="Turn the rule off without removing it" />
+                                    <Button Grid.Column="6" Classes="Ghost IconButton" ToolTip.Tip="Remove rule" AutomationProperties.Name="Remove rule"
+                                            Command="{Binding $parent[ItemsControl].((boards:BoardEditorViewModel)DataContext).RemoveRuleCommand}"
+                                            CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Trash" Foreground="{DynamicResource DestructiveColor}" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding AddRuleCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Plus" />
+                            <TextBlock Text="Add rule" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="Rules run when a card moves into another column, for example: when a card enters Done, add task &quot;Write report&quot; in Review. A rule's own changes never run other rules. Save a new column before a rule uses it." />
                 </StackPanel>
 
                 <Border Classes="Callout">

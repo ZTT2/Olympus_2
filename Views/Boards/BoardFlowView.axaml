@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             xmlns:boardModels="clr-namespace:Olympus_2.Models.Boards"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.Boards.BoardFlowView"
+             x:DataType="boards:BoardFlowViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Board flow (BRD.16): read-only figures derived from the board's tasks -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer MaxHeight="560">
+            <StackPanel Classes="DialogBody" Spacing="{DynamicResource SpaceMd}">
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="PanelTitle" Text="Cycle time (added to completed)" />
+                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Flow.CycleText}" />
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="PanelTitle" Text="Completed per week" />
+                    <ItemsControl ItemsSource="{Binding Weeks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="boards:FlowWeekRow">
+                                <Grid ColumnDefinitions="80,*,40" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,2">
+                                    <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Label}" />
+                                    <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Percent}" VerticalAlignment="Center"
+                                                 AutomationProperties.Name="{Binding Label}" />
+                                    <TextBlock Grid.Column="2" Classes="Caption" HorizontalAlignment="Right" VerticalAlignment="Center" Text="{Binding Completed}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBlock Classes="PanelTitle" Text="Open cards per column" />
+                    <ItemsControl ItemsSource="{Binding Flow.Columns}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="boardModels:FlowColumn">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,2">
+                                    <TextBlock Classes="Body" Text="{Binding Name}" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Cards}" />
+                                    <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center"
+                                               Text="{Binding OldestDays, StringFormat='oldest {0} days in the column'}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasLongestOpen}">
+                    <TextBlock Classes="PanelTitle" Text="Open longest" />
+                    <ItemsControl ItemsSource="{Binding Flow.LongestOpen}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="boardModels:FlowCard">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,2">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap">
+                                        <Run Text="{Binding Name}" />
+                                        <Run Text="{Binding ColumnName, StringFormat=' · {0}'}" Foreground="{DynamicResource MutedForegroundColor}" />
+                                        <Run Text="{Binding Person, StringFormat=' · {0}'}" Foreground="{DynamicResource MutedForegroundColor}" />
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding DaysOpen, StringFormat='{}{0} days'}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CloseCommand}" CancelText="Close" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

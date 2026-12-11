@@ -19,14 +19,17 @@ public enum TaskKind
     Retest,
 
     /// <summary>A unit's routine test that is due, linked to the unit.</summary>
-    TestDue
+    TestDue,
+
+    /// <summary>A person away (leave, training, a day off): counts as away in the planning lane's hours, with no capacity (BRD.05).</summary>
+    Away
 }
 
 /// <summary>Words and storage for <see cref="TaskKind"/>.</summary>
 public static class TaskKinds
 {
     /// <summary>The kinds in the order the New menu offers them.</summary>
-    public static IReadOnlyList<TaskKind> All { get; } = new[] { TaskKind.Visit, TaskKind.Retest, TaskKind.TestDue, TaskKind.Task };
+    public static IReadOnlyList<TaskKind> All { get; } = new[] { TaskKind.Visit, TaskKind.Retest, TaskKind.TestDue, TaskKind.Task, TaskKind.Away };
 
     /// <summary>The kind as the card's pill and the New menu say it.</summary>
     public static string Text(TaskKind kind) => kind switch
@@ -34,6 +37,7 @@ public static class TaskKinds
         TaskKind.Visit => "Visit",
         TaskKind.Retest => "Retest",
         TaskKind.TestDue => "Test due",
+        TaskKind.Away => "Away",
         _ => "Task"
     };
 

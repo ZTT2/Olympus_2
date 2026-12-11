@@ -9,6 +9,7 @@ using Lucide.Avalonia;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Boards;
+using Olympus_2.Models.Records;
 using ShadUI;
 
 namespace Olympus_2.ViewModels.Boards;
@@ -17,6 +18,19 @@ namespace Olympus_2.ViewModels.Boards;
 public sealed record ColumnTypeChoice(BoardColumnType Type, string Label)
 {
     public override string ToString() => Label;
+}
+
+/// <summary>A task label tone in the Edit columns dialog ("Red" for Bad).</summary>
+public sealed record LabelToneChoice(string Tone, string Label)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>One task label in the Edit columns dialog: its name and tone (BRD.10).</summary>
+public sealed partial class BoardLabelRow(string name, LabelToneChoice tone) : ObservableObject
+{
+    [ObservableProperty] private string _name = name;
+    [ObservableProperty] private LabelToneChoice _tone = tone;
 }
 
 /// <summary>One column in the Edit columns dialog: its name, type and task limit as typed.</summary>
@@ -28,6 +42,7 @@ public sealed partial class BoardColumnRow : ObservableObject
         _name = column.Name;
         _type = types.First(t => t.Type == column.Type);
         _limitText = column.TaskLimit?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
+        _ageText = column.AgeLimitDays?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
     }
 
     /// <summary>The stored column's ID; 0 for a column added in the dialog.</summary>
@@ -38,6 +53,9 @@ public sealed partial class BoardColumnRow : ObservableObject
 
     /// <summary>The task limit as typed; empty for no limit.</summary>
     [ObservableProperty] private string _limitText;
+
+    /// <summary>The age limit in days as typed (BRD.08); empty for no limit.</summary>
+    [ObservableProperty] private string _ageText;
 }
 
 /// <summary>
@@ -62,6 +80,24 @@ public partial class BoardEditorViewModel : PageViewModel
         Types = BoardRules.Types.Select(t => new ColumnTypeChoice(t, BoardRules.TypeText(t))).ToList();
         TypeHelp = BoardRules.Types.Select(t => $"{BoardRules.TypeText(t)}: {BoardRules.TypeHelp(t)}").ToList();
         foreach (var column in board.Columns.OrderBy(c => c.SortOrder)) Columns.Add(new BoardColumnRow(column, Types));
+        Tones = TagPalette.Tones.Select(t => new LabelToneChoice(t.Tone, t.Text)).ToList();
+        foreach (var label in TaskLabels.ForBoard(board.Labels)) Labels.Add(new BoardLabelRow(label.Name, Tones.First(t => t.Tone == label.Tone)));
+        InitRules();
+    }
+
+    /// <summary>The tones a task label can take (the status pill tones).</summary>
+    public IReadOnlyList<LabelToneChoice> Tones { get; }
+
+    /// <summary>The board's task labels (BRD.10), in the order the label filter offers them.</summary>
+    public ObservableCollection<BoardLabelRow> Labels { get; } = new();
+
+    [RelayCommand]
+    private void AddLabel() => Labels.Add(new BoardLabelRow(string.Empty, Tones[0]));
+
+    [RelayCommand]
+    private void RemoveLabel(BoardLabelRow? row)
+    {
+        if (row is not null) Labels.Remove(row);
     }
 
     public bool IsNew { get; }
@@ -140,18 +176,38 @@ public partial class BoardEditorViewModel : PageViewModel
                 limit = typed;
             }
 
-            columns.Add(new TaskBoardColumn { Id = row.Id, BoardId = _board.Id, Name = row.Name ?? string.Empty, Type = row.Type.Type, TaskLimit = limit });
+            int? age = null;
+            if (!string.IsNullOrWhiteSpace(row.AgeText))
+            {
+                if (!int.TryParse(row.AgeText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var typedAge) || typedAge is < 1 or > 365)
+                {
+                    ErrorMessage = "An age limit is a whole number of days from 1 to 365, or empty for no limit.";
+                    return;
+                }
+
+                age = typedAge;
+            }
+
+            columns.Add(new TaskBoardColumn
+            {
+                Id = row.Id, BoardId = _board.Id, Name = row.Name ?? string.Empty, Type = row.Type.Type, TaskLimit = limit, AgeLimitDays = age
+            });
         }
 
-        ErrorMessage = BoardRules.ValidateBoard(Name, days) ?? BoardRules.ValidateColumns(columns);
+        var labels = Labels.Select(l => new TagDefinition(l.Name?.Trim() ?? string.Empty, l.Tone.Tone)).ToList();
+        var (rules, ruleProblem) = ReadRules();
+        ErrorMessage = BoardRules.ValidateBoard(Name, days) ?? BoardRules.ValidateColumns(columns) ?? TagPalette.Validate(labels) ?? ruleProblem;
         if (ErrorMessage is not null) return;
 
         var board = new TaskBoard
         {
-            Id = _board.Id, Name = Name.Trim(), ArchiveAfterDays = days, IsDefault = _board.IsDefault, SortOrder = _board.SortOrder, Columns = columns
+            Id = _board.Id, Name = Name.Trim(), ArchiveAfterDays = days, IsDefault = _board.IsDefault, SortOrder = _board.SortOrder, Columns = columns,
+            Labels = TagPalette.Format(labels),
         };
         // The manager's own sentences (a column that still holds tasks, a name already in use) are shown as they are.
         ErrorMessage = Attempt(() => SavedBoardId = TaskBoardManager.SaveBoard(board, CurrentUser), "Could not save the board.");
+        if (ErrorMessage is null && CanEditRules && CurrentUser.IsAdministrator)
+            ErrorMessage = Attempt(() => BoardAutomation.SaveRules(_board.Id, rules, CurrentUser), "Could not save the board's rules.");
         if (ErrorMessage is not null) return;
 
         _dialogManager.Close(this, new CloseDialogOptions { Success = true });

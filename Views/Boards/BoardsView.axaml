@@ -85,6 +85,27 @@
                                       ToolTip.Tip="Any other piece of work">
                                 <MenuItem.Icon><LucideIcon Kind="SquareCheck" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
                             </MenuItem>
+                            <Separator />
+                            <!-- Task templates (BRD.03) -->
+                            <MenuItem Header="From template" ItemsSource="{Binding TemplateChoices}"
+                                      ToolTip.Tip="A new task with the template's kind, description, checklist, estimate and labels">
+                                <MenuItem.Icon><LucideIcon Kind="LayoutTemplate" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                                <MenuItem.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="boards:BulkChoice">
+                                        <Setter Property="Header" Value="{Binding Label}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                    </ControlTheme>
+                                </MenuItem.ItemContainerTheme>
+                            </MenuItem>
+                            <MenuItem Header="Remove template" ItemsSource="{Binding RemoveTemplateChoices}" IsVisible="{Binding CanRemoveTemplates}"
+                                      ToolTip.Tip="Remove a saved task template (Undo puts it back)">
+                                <MenuItem.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="boards:BulkChoice">
+                                        <Setter Property="Header" Value="{Binding Label}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                    </ControlTheme>
+                                </MenuItem.ItemContainerTheme>
+                            </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
@@ -114,6 +135,28 @@
                 </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
+                <MenuItem Header="Show card age" ToggleType="CheckBox" IsChecked="{Binding ShowCardAge}"
+                          ToolTip.Tip="Each open card shows how long it has been in its column; amber past the column's age limit" />
+                <MenuItem Header="Show hours" ToggleType="CheckBox" IsChecked="{Binding ShowHours}"
+                          ToolTip.Tip="Cards show their estimate, and the planning lane shows each person's hours a day" />
+                <MenuItem Header="Day capacity" ItemsSource="{Binding CapacityChoices}"
+                          ToolTip.Tip="The hours one person can work in a day; more shows their hours in red">
+                    <MenuItem.ItemContainerTheme>
+                        <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="boards:CapacityChoice">
+                            <Setter Property="Header" Value="{Binding Label}" />
+                            <Setter Property="Command" Value="{Binding Command}" />
+                            <Setter Property="ToggleType" Value="Radio" />
+                            <Setter Property="IsChecked" Value="{Binding IsChosen, Mode=OneWay}" />
+                        </ControlTheme>
+                    </MenuItem.ItemContainerTheme>
+                </MenuItem>
+                <MenuItem Header="Flow…" IsVisible="{Binding IsTaskBoard}" Command="{Binding ShowFlowCommand}"
+                          ToolTip.Tip="This board's cycle time, tasks completed per week, cards per column and the cards open longest">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="ChartLine" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <Separator />
                 <MenuItem Header="Add board…" IsVisible="{Binding IsAdmin}" Command="{Binding AddBoardCommand}" ToolTip.Tip="Add a shared board">
                     <MenuItem.Icon>
                         <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
@@ -205,7 +248,40 @@
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding BoardHint}" ToolTip.Tip="{Binding BoardHint}" />
                 </StackPanel>
                 <controls:FilterBar x:Name="Filters" State="{Binding Filters}" IsVisible="{Binding ShowsTaskTools}"
-                                    Watermark="Filter tasks" SearchTip="Filter by task, kind, unit, site or person (Ctrl+F)" />
+                                    Watermark="Filter tasks" SearchTip="Filter by task, kind, unit, site or person (Ctrl+F)">
+                    <!-- Bulk actions on ticked cards (BRD.11): Ctrl+click or Shift+click a card to tick it -->
+                    <controls:FilterBar.BulkActions>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <Button x:Name="BulkMove" Classes="Secondary" Content="Move to" IsVisible="{Binding IsTaskBoard}"
+                                    ToolTip.Tip="Move every ticked card to a column of this board">
+                                <Button.Flyout>
+                                    <MenuFlyout ItemsSource="{Binding BulkMoveChoices}">
+                                        <MenuFlyout.ItemContainerTheme>
+                                            <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="boards:BulkChoice">
+                                                <Setter Property="Header" Value="{Binding Label}" />
+                                                <Setter Property="Command" Value="{Binding Command}" />
+                                            </ControlTheme>
+                                        </MenuFlyout.ItemContainerTheme>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button x:Name="BulkLabel" Classes="Secondary" Content="Add label" ToolTip.Tip="Add a task label to every ticked card">
+                                <Button.Flyout>
+                                    <MenuFlyout ItemsSource="{Binding BulkLabelChoices}">
+                                        <MenuFlyout.ItemContainerTheme>
+                                            <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="boards:BulkChoice">
+                                                <Setter Property="Header" Value="{Binding Label}" />
+                                                <Setter Property="Command" Value="{Binding Command}" />
+                                            </ControlTheme>
+                                        </MenuFlyout.ItemContainerTheme>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button x:Name="BulkBlocked" Classes="Secondary" Content="Mark Blocked…" Command="{Binding BulkMarkBlockedCommand}"
+                                    ToolTip.Tip="Mark every ticked card blocked, with one reason" />
+                        </StackPanel>
+                    </controls:FilterBar.BulkActions>
+                </controls:FilterBar>
             </StackPanel>
 
             <!-- Planning lane (BRD-10): two weeks, or a month calendar (Month), each day's cards as chips; click a day to filter the board
@@ -291,6 +367,18 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                             <TextBlock Classes="Caption" Text="{Binding MoreText}" IsVisible="{Binding HasMore}" />
+                                            <ItemsControl ItemsSource="{Binding Loads}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel ItemSpacing="2" LineSpacing="2" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="boards:CardPill">
+                                                        <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Text}" ToolTip.Tip="{Binding ToolTip}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </StackPanel>
                                     </Border>
                                 </Button>
@@ -425,6 +513,10 @@
                     </StackPanel>
                 </controls:SideSheet.Secondary>
                 <controls:SideSheet.MenuItems>
+                    <MenuItem Header="Save as Template" Command="{Binding SaveAsTemplateCommand}"
+                              ToolTip.Tip="Keep this task's name, kind, description, checklist, estimate and labels as a template for New ▾ › From template">
+                        <MenuItem.Icon><LucideIcon Kind="LayoutTemplate" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                    </MenuItem>
                     <MenuItem Header="Delete task…" Classes="Destructive" IsEnabled="{Binding Sheet.Editor.CanDelete}"
                               Command="{Binding Sheet.Editor.RequestDeleteCommand}">
                         <MenuItem.Icon>

@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using Olympus_2.Data;
 using Olympus_2.Models.Audit;
 using Olympus_2.Models.Boards;
+using Olympus_2.Models.Records;
 
 namespace Olympus_2.Models;
 
@@ -63,7 +64,10 @@ public static partial class CalendarTaskRepository
         Db.EnsureColumns(connection, "CalendarTasks",
             ("BoardID", "INTEGER"), ("ColumnID", "INTEGER"), ("CardOrder", "INTEGER NOT NULL DEFAULT 0"),
             ("IsScheduled", "INTEGER NOT NULL DEFAULT 1"), ("UnitID", "INTEGER"), ("SiteID", "INTEGER"),
-            ("FollowUpID", "INTEGER"), ("AssignedUserName", "TEXT"), ("Kind", "TEXT"));
+            ("FollowUpID", "INTEGER"), ("AssignedUserName", "TEXT"), ("Kind", "TEXT"),
+            // Planning (ideas wave BRD.01–BRD.13): checklist, repeat, labels, blocked, estimate, column age, waiting on.
+            ("Checklist", "TEXT"), ("RepeatMonths", "INTEGER"), ("BlockedReason", "TEXT"), ("BlockedNote", "TEXT"),
+            ("EstimateHours", "REAL"), ("ColumnSince", "TEXT"), ("WaitingOnTaskID", "INTEGER"));
 
         // A visit's units (BRD-02): synced as a child of its task (SyncSchema 32).
         Db.Execute(connection, """
@@ -75,6 +79,10 @@ public static partial class CalendarTaskRepository
 
         // The board tables, the default board, and a column for every task that has none yet.
         TaskBoardManager.CreateTables();
+        Records.RecordTags.CreateTables();
+        Records.RecordComments.CreateTables();
+        TaskTemplates.CreateTables();
+        BoardAutomation.CreateTables();
     }
 
     /// <summary>Accounts a task can be assigned to: administrators and physicists (client accounts are excluded).</summary>
@@ -222,25 +230,10 @@ public static partial class CalendarTaskRepository
             throw new UnauthorizedAccessException(OthersTasksRefusal);
         }
 
+        CheckWaitingOn(transaction, task);
         if (task.Id == 0)
         {
-            var (boardId, columnId) = ColumnForNewTask(transaction, task.ColumnId);
-            task.BoardId = boardId;
-            task.ColumnId = columnId;
-            task.CardOrder = (int)Db.ScalarLong(transaction, "SELECT COALESCE(MAX(CardOrder), -1) + 1 FROM CalendarTasks WHERE ColumnID = $c", ("$c", columnId));
-            task.Id = (int)Db.Insert(transaction, """
-                                                  INSERT INTO CalendarTasks
-                                                      (Name, Description, StartAt, EndAt, Notes, AssignedUserID, CreatedByUserID, CreatedAt,
-                                                       IsScheduled, UnitID, SiteID, FollowUpID, BoardID, ColumnID, CardOrder, Kind)
-                                                  VALUES
-                                                      ($name, $description, $startAt, $endAt, $notes, $assignedUserId, $createdBy, $createdAt,
-                                                       $isScheduled, $unitId, $siteId, $followUpId, $boardId, $columnId, $cardOrder, $kind)
-                                                  """,
-                [.. TaskFieldParameters(task), ("$boardId", boardId), ("$columnId", columnId), ("$cardOrder", task.CardOrder),
-                 ("$createdBy", actingUserId), ("$createdAt", Iso(DateTime.Now))]);
-            var created = ReadAuditFields(transaction, task.Id);
-            AuditTrail.Record(transaction, Entity, TaskKey(task.Id), AuditTrail.Created, null, null,
-                $"{created.Name}, assigned to {created.AssignedTo}");
+            InsertTaskRow(transaction, task, actingUserId, null);
         }
         else
         {
@@ -252,11 +245,15 @@ public static partial class CalendarTaskRepository
                                             AssignedUserName = CASE WHEN AssignedUserID = $assignedUserId THEN AssignedUserName ELSE NULL END,
                                             AssignedUserID = $assignedUserId,
                                             IsScheduled = $isScheduled, UnitID = $unitId, SiteID = $siteId, FollowUpID = $followUpId,
-                                            Kind = $kind
+                                            Kind = $kind, Checklist = $checklist, RepeatMonths = $repeat, BlockedNote = $blockedNote,
+                                            BlockedReason = $blocked, EstimateHours = $estimate, WaitingOnTaskID = $waitingOn
                                         WHERE ID = $id
                                         """, [.. TaskFieldParameters(task), ("$id", task.Id)]) == 0)
                 throw new InvalidOperationException("This task no longer exists. Close the dialog and open the calendar again.");
         }
+
+        // The task labels are the task's record tags (shared block #3); null leaves them as they are.
+        if (task.Labels is not null) RecordTags.Set(transaction, TaskLabels.Entity, task.Id, RecordTags.Split(task.Labels));
 
         if (before is { } was)
         {
@@ -273,6 +270,12 @@ public static partial class CalendarTaskRepository
                 ("Unit", was.Unit, now.Unit),
                 ("Site", was.Site, now.Site),
                 ("Follow-up", was.FollowUp, now.FollowUp),
+                ("Checklist", was.Plan.Checklist, now.Plan.Checklist),
+                ("Labels", was.Plan.Labels, now.Plan.Labels),
+                ("Blocked", was.Plan.Blocked, now.Plan.Blocked),
+                ("Estimate (hours)", was.Plan.Estimate, now.Plan.Estimate),
+                ("Repeats", was.Plan.Repeats, now.Plan.Repeats),
+                ("Waiting on", was.Plan.WaitingOn, now.Plan.WaitingOn),
             });
         }
 
@@ -324,9 +327,12 @@ public static partial class CalendarTaskRepository
                  {
                      "DELETE FROM CalendarTaskAttachments WHERE TaskID = $id",
                      "DELETE FROM CalendarTaskUnits WHERE TaskID = $id",
+                     "UPDATE CalendarTasks SET WaitingOnTaskID = NULL WHERE WaitingOnTaskID = $id",
                      "DELETE FROM CalendarTasks WHERE ID = $id",
                  })
             Db.Execute(transaction, sql, ("$id", taskId));
+        RecordTags.DeleteAll(transaction, TaskLabels.Entity, taskId);
+        RecordComments.DeleteAll(transaction, TaskLabels.Entity, taskId);
         if (existing.Name is not null)
             AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Deleted, "Task", $"{existing.Name}, assigned to {existing.AssignedTo}", null);
         transaction.Commit();
@@ -339,7 +345,10 @@ public static partial class CalendarTaskRepository
 
     /// <summary>What the audit trail shows of a task: text only, the assigned account by user name (never by row ID).</summary>
     private readonly record struct AuditFields(string? Name, string? Description, string? StartAt, string? EndAt, string? Notes, string? AssignedTo,
-        string? Scheduled, string? Unit, string? Site, string? FollowUp);
+        string? Scheduled, string? Unit, string? Site, string? FollowUp, PlanAudit Plan = default);
+
+    /// <summary>What the audit trail shows of a task's planning parts (ideas wave BRD).</summary>
+    private readonly record struct PlanAudit(string? Checklist, string? Labels, string? Blocked, string? Estimate, string? Repeats, string? WaitingOn);
 
     private static AuditFields ReadAuditFields(SqliteTransaction transaction, int taskId) =>
         Db.Query(transaction, """
@@ -347,15 +356,18 @@ public static partial class CalendarTaskRepository
                                      CASE WHEN t.IsScheduled = 1 THEN t.StartAt END, CASE WHEN t.IsScheduled = 1 THEN t.EndAt END,
                                      t.Notes, COALESCE(t.AssignedUserName, u.Username),
                                      CASE WHEN t.IsScheduled = 1 THEN 'Yes' ELSE 'No' END,
-                                     CASE WHEN lu.ID IS NOT NULL THEN 'S/N ' || lu.SerialNumber END, ls.SiteName, fi.TestName
+                                     CASE WHEN lu.ID IS NOT NULL THEN 'S/N ' || lu.SerialNumber END, ls.SiteName, fi.TestName,
+                                     t.Checklist, (SELECT group_concat(rt.Tag, ';') FROM RecordTags rt WHERE rt.Entity = 'CalendarTask' AND rt.EntityID = CAST(t.ID AS TEXT)), t.BlockedReason || COALESCE(': ' || t.BlockedNote, ''), CAST(t.EstimateHours AS TEXT), t.RepeatMonths, wt.Name
                               FROM CalendarTasks t
                               LEFT JOIN Users u ON u.ID = t.AssignedUserID
                               LEFT JOIN Units lu ON lu.ID = t.UnitID
                               LEFT JOIN Sites ls ON ls.ID = t.SiteID
                               LEFT JOIN TestIssues fi ON fi.ID = t.FollowUpID
+                              LEFT JOIN CalendarTasks wt ON wt.ID = t.WaitingOnTaskID
                               WHERE t.ID = $id
                               """,
-            r => new AuditFields(r.Str(0), r.Str(1), r.Str(2), r.Str(3), r.Str(4), r.Str(5), r.Str(6), r.Str(7), r.Str(8), r.Str(9)),
+            r => new AuditFields(r.Str(0), r.Str(1), r.Str(2), r.Str(3), r.Str(4), r.Str(5), r.Str(6), r.Str(7), r.Str(8), r.Str(9),
+                new PlanAudit(r.Str(10), r.Str(11), r.Str(12), r.Str(13), r.Int(14) is { } months ? TaskRepeat.Text(months) : null, r.Str(15))),
             ("$id", taskId)) is [var row, ..]
             ? row
             : default;
@@ -377,7 +389,7 @@ public static partial class CalendarTaskRepository
                                             """, r => (From: r.Str(0), Done: r.Str(1)), ("$id", taskId)).FirstOrDefault();
         var completed = Db.Execute(transaction, """
                                                 UPDATE CalendarTasks
-                                                SET IsCompleted = 1, CompletedAt = $now,
+                                                SET IsCompleted = 1, CompletedAt = $now, ColumnSince = $now,
                                                     CardOrder = COALESCE((SELECT MIN(x.CardOrder) - 1 FROM CalendarTasks x WHERE x.ColumnID = (
                                                                     SELECT c.ID FROM TaskBoardColumns c WHERE c.BoardID = CalendarTasks.BoardID AND c.ColumnType = 'Done'
                                                                     ORDER BY c.SortOrder, c.ID LIMIT 1)), CardOrder),
@@ -404,8 +416,15 @@ public static partial class CalendarTaskRepository
     /// Returns true if the task is now finished (completed and approved) and so has left the calendar. It stays in
     /// its Done column and counts as archived after the board's archive period.
     /// </summary>
-    public static bool Approve(int taskId, User actor)
+    public static bool Approve(int taskId, User actor) => Approve(taskId, actor, out _);
+
+    /// <summary>
+    /// As <see cref="Approve(int, User)"/>; a task that repeats (BRD.02) makes its next card in the same transaction, and
+    /// <paramref name="nextTaskId"/> is that card's ID (null when none was made).
+    /// </summary>
+    public static bool Approve(int taskId, User actor, out int? nextTaskId)
     {
+        nextTaskId = null;
         if (actor is null) throw new UnauthorizedAccessException(ApproveRefusal);
         if (!ClientAccess.CanEdit(actor)) throw new UnauthorizedAccessException(BoardRules.ClientRefusal);
         if (!actor.IsAdministrator) throw new UnauthorizedAccessException(ApproveRefusal);
@@ -417,7 +436,10 @@ public static partial class CalendarTaskRepository
                                                WHERE ID = $id AND IsCompleted = 1 AND IsApproved = 0 AND ApprovedAt IS NULL
                                                """, ("$now", Iso(DateTime.Now)), ("$id", taskId), ("$adminId", actor.UserId)) > 0;
         if (approved)
+        {
             AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Approved", "No", "Yes");
+            nextTaskId = CreateRepeat(transaction, taskId, actor);
+        }
         else
             RefuseStaleApproval(transaction, taskId);
 
@@ -499,8 +521,11 @@ public static partial class CalendarTaskRepository
                t.IsApproved, t.ApprovedByUserID, t.ApprovedAt,
                t.BoardID, t.ColumnID, t.CardOrder, t.IsScheduled, t.UnitID, t.SiteID, t.FollowUpID,
                b.Name, c.Name, c.ColumnType, b.ArchiveAfterDays,
-               lu.SerialNumber, lu.Modality, COALESCE(ls.SiteName, us.SiteName), fi.TestName, fi.Severity, t.Kind, CAST(lu.SiteID AS INTEGER)
+               lu.SerialNumber, lu.Modality, COALESCE(ls.SiteName, us.SiteName), fi.TestName, fi.Severity, t.Kind, CAST(lu.SiteID AS INTEGER),
+               t.Checklist, t.RepeatMonths, (SELECT group_concat(rt.Tag, ';') FROM RecordTags rt WHERE rt.Entity = 'CalendarTask' AND rt.EntityID = CAST(t.ID AS TEXT)), t.BlockedReason, t.EstimateHours, t.ColumnSince, t.CreatedAt,
+               t.WaitingOnTaskID, wt.Name, wt.IsCompleted, c.AgeLimitDays, t.BlockedNote
         FROM CalendarTasks t
+        LEFT JOIN CalendarTasks wt ON wt.ID = t.WaitingOnTaskID
         LEFT JOIN Users u ON u.ID = t.AssignedUserID
         LEFT JOIN TaskBoards b ON b.ID = t.BoardID
         LEFT JOIN TaskBoardColumns c ON c.ID = t.ColumnID
@@ -544,7 +569,23 @@ public static partial class CalendarTaskRepository
         FollowUpSeverity = reader.Str(29),
         Kind = TaskKinds.Parse(reader.Str(30)),
         UnitSiteId = reader.Int(31),
+        Checklist = reader.Str(32),
+        RepeatMonths = reader.Int(33),
+        Labels = reader.Str(34),
+        BlockedReason = reader.Str(35),
+        EstimateHours = reader.IsDBNull(36) ? null : reader.GetDouble(36),
+        ColumnSince = TryParseDate(reader.Str(37)),
+        CreatedAt = TryParseDate(reader.Str(38)) ?? default,
+        WaitingOnTaskId = reader.Int(39),
+        WaitingOnName = reader.Str(40),
+        WaitingOnDone = (reader.Int(41) ?? 0) == 1,
+        ColumnAgeLimitDays = reader.Int(42),
+        BlockedNote = reader.Str(43),
     };
+
+    private static DateTime? TryParseDate(string? text) =>
+        DateTime.TryParseExact(text, IsoFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value) ? value
+        : DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var loose) ? loose : null;
 
     /// <summary>
     /// The task columns the insert and the update share. Dates go as text in <see cref="IsoFormat"/> (never as DateTime,
@@ -554,7 +595,10 @@ public static partial class CalendarTaskRepository
     [
         ("$name", task.Name), ("$description", task.Description), ("$startAt", Iso(task.StartAt)), ("$endAt", Iso(task.EndAt)),
         ("$notes", task.Notes), ("$assignedUserId", task.AssignedUserId), ("$isScheduled", task.IsScheduled ? 1 : 0),
-        ("$unitId", task.UnitId), ("$siteId", task.SiteId), ("$followUpId", task.FollowUpId), ("$kind", TaskKinds.Store(task.Kind))
+        ("$unitId", task.UnitId), ("$siteId", task.SiteId), ("$followUpId", task.FollowUpId), ("$kind", TaskKinds.Store(task.Kind)),
+        ("$checklist", task.Checklist.NullIfBlank()), ("$repeat", task.RepeatMonths is > 0 ? task.RepeatMonths : null),
+        ("$blocked", task.BlockedReason.NullIfBlank()), ("$blockedNote", task.BlockedReason.NullIfBlank() is null ? null : task.BlockedNote.NullIfBlank()),
+        ("$estimate", task.EstimateHours is > 0 ? task.EstimateHours : null), ("$waitingOn", task.WaitingOnTaskId)
     ];
 
     /// <summary>Admins pass NULL, which disables the per-user filter in the SQL.</summary>
