@@ -19,6 +19,7 @@ public sealed record RibbonTabInfo(string Name, IReadOnlyList<RibbonGroupInfo> G
 /// <item>Home: Tools; Window (preset, colour, window and level); View (reset, cine); Series (the series picker).</item>
 /// <item>Layout: panes, MPR, linking (scrolling, window/level, zoom), the side panel.</item>
 /// <item>Image: display (invert, image text), this image (key image, baseline, save series, compare), export.</item>
+/// <item>Analysis (not in a viewer window): a tile per phantom analysis; the analysis results (QA tab, analyse again, keep ROIs, CSV, fill).</item>
 /// </list>
 /// Import is not on the ribbon: it is in the side panel's Series tab (<see cref="SeriesTabCommandNames"/>).
 /// </summary>
@@ -27,6 +28,7 @@ public static class ViewerRibbonLayout
     public const string HomeTab = "Home";
     public const string LayoutTab = "Layout";
     public const string ImageTab = "Image";
+    public const string AnalysisTab = "Analysis";
 
     /// <summary>
     /// The commands of the side panel's Series tab (Import… and its menu). A hosted viewer (viewer window for saved
@@ -64,7 +66,7 @@ public static class ViewerRibbonLayout
         };
         if (!isHosted) thisImage.Add(nameof(DicomViewerViewModel.SaveToUnitCommand));
 
-        return new List<RibbonTabInfo>
+        var tabs = new List<RibbonTabInfo>
         {
             new(HomeTab, home),
             new(LayoutTab, new[]
@@ -97,6 +99,13 @@ public static class ViewerRibbonLayout
                 new RibbonGroupInfo("Export", new[] { nameof(DicomViewerViewModel.ExportPngCommand) }),
             }),
         };
+        if (!isHosted)
+            tabs.Add(new RibbonTabInfo(AnalysisTab, new[]
+            {
+                new RibbonGroupInfo("Phantom analysis", new[] { nameof(DicomViewerViewModel.RunPhantomAnalysisCommand) }),
+                new RibbonGroupInfo("Results", new[] { nameof(DicomViewerViewModel.PhantomAnalysis) }),
+            }));
+        return tabs;
     }
 
     /// <summary>Every member name the page's ribbon uses (the page has every group).</summary>
