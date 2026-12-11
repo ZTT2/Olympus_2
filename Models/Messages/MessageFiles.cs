@@ -5,7 +5,7 @@ using Olympus.Sync.Contracts;
 namespace Olympus_2.Models.Messages;
 
 /// <summary>
-/// Saves a message file for opening with the computer's own app (D???). The name is checked again (a file from another
+/// Saves a message file for opening with the computer's own app (D309). The name is checked again (a file from another
 /// computer arrives through sync), only a plain name of an allowed type is written, and on Windows the copy gets the
 /// Internet zone mark (<c>Zone.Identifier</c>, ZoneId 3), so Office opens it in Protected View and Windows warns before running it.
 /// </summary>

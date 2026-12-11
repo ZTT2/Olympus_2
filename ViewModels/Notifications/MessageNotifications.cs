@@ -10,7 +10,7 @@ using Olympus_2.Services.Notifications;
 namespace Olympus_2.ViewModels.Notifications;
 
 /// <summary>
-/// The bell's request and message notifications (item 30, options 1 and 11, D???), pure. Staff: each request nobody has
+/// The bell's request and message notifications (item 30, options 1 and 11, D309), pure. Staff: each request nobody has
 /// acknowledged yet, each conversation with site messages they have not read, and each conversation where the site has waited
 /// longer than the practice's answer time; all only for the rows routed to them (assignee, else the site's primary physicist,
 /// else every physicist). A client account: each of its requests the practice acknowledged, scheduled or declined in the last

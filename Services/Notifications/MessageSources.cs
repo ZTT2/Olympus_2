@@ -8,9 +8,9 @@ using Olympus_2.Models.Testing;
 namespace Olympus_2.Services.Notifications;
 
 /// <summary>
-/// What the bell's message and request notifications (item 30, D???) and the Messages page are built from, for one account: the
+/// What the bell's message and request notifications (item 30, D309) and the Messages page are built from, for one account: the
 /// conversations of its visible sites, their requests and told follow-ups, the sites (their primary physicist routes a message,
-/// D???) and units, the staff accounts, and the practice's answer time in working days (option 11).
+/// D309) and units, the staff accounts, and the practice's answer time in working days (option 11).
 /// </summary>
 public sealed record MessageSources(
     MessageData Data,

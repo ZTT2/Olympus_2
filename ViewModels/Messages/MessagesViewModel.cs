@@ -14,7 +14,7 @@ using ShadUI;
 namespace Olympus_2.ViewModels.Messages;
 
 /// <summary>
-/// The Messages page (item 30, D???; options 3, 6, 8, 9, 10, 11, 12): a site and its physicists write to each other in the app.
+/// The Messages page (item 30, D309; options 3, 6, 8, 9, 10, 11, 12): a site and its physicists write to each other in the app.
 /// Left, the list of conversations, client requests and told follow-ups (filters All, Unread, Requests, Messages, Follow-ups and
 /// the site), or the request board (Open, Acknowledged, Scheduled, Closed); right, the open conversation with its request card or
 /// follow-up steps, its messages (record cards, files, Seen by) and the composer (quick replies, a record card, files).

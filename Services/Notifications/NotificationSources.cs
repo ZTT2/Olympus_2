@@ -69,6 +69,6 @@ public sealed record NotificationSources(
             Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null);
     }
 
-    /// <summary>A client account's bell (item 30, D???): only its requests' decisions and its unread messages (any thread).</summary>
+    /// <summary>A client account's bell (item 30, D309): only its requests' decisions and its unread messages (any thread).</summary>
     public static NotificationSources ReadForClient(User client) => Empty with { Mail = MessageSources.Read(client) };
 }

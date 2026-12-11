@@ -12,7 +12,7 @@ namespace Olympus.SyncService.Sync;
 /// itself), every required link (and the link the record's site comes through) points at a live record, so a client write
 /// never brings back a deleted record (§8.4's "an edit beats a delete" is for staff), an update is of a record the account can
 /// see (the pull's own rule), the values pass <see cref="ClientWrites.ValueProblem"/>, a QC record's check belongs to its
-/// unit, every record a client links to is one it can see, a file goes on the account's own message (D???), a retest names a
+/// unit, every record a client links to is one it can see, a file goes on the account's own message (D309), a retest names a
 /// follow-up of its own unit, the account stays within its daily limits (<see cref="ClientWrites.DailyLimits"/>), and a
 /// technologist-only rule meets a technologist's account. Anything else is refused (<c>forbidden</c>), as a
 /// non-administrator's change to an administrator-only table is (D297). On accept, a rule's name column is set to the
@@ -61,12 +61,12 @@ public static class ClientWriteCheck
             if (rows.Find(target) is not { Deleted: false } linked || !string.Equals(linked.Table, column.Target, StringComparison.OrdinalIgnoreCase))
                 return false;
             if (linked.SiteUid != site) return false;
-            // Only a record the account can see (the pull's rule, D???): never a follow-up the site was not told about, an unsigned
+            // Only a record the account can see (the pull's rule, D309): never a follow-up the site was not told about, an unsigned
             // test or another record the client does not get.
             if (!linked.ClientVisible && linked.OwnerUid != me) return false;
         }
 
-        // A file goes only on the account's own message (D???).
+        // A file goes only on the account's own message (D309).
         if (rule.OwnLink is { } ownLink
             && (SyncPayload.LinkUid(row, ownLink.Link) is not { } ownedUid || rows.Find(ownedUid) is not { Deleted: false } owned
                 || SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(owned.Payload)!.AsObject()), ownLink.Column) != me))
@@ -85,13 +85,13 @@ public static class ClientWriteCheck
             if (rows.Find(target) is not { Deleted: false }) return false;
         }
 
-        // A retest request names a follow-up of its own unit only (as the app checks, D???).
+        // A retest request names a follow-up of its own unit only (as the app checks, D309).
         if (string.Equals(table.Name, "ClientRequests", StringComparison.OrdinalIgnoreCase)
             && SyncPayload.LinkUid(row, "TestIssueID") is { } issueUid
             && (UnitOfIssue(rows, issueUid) is not { } issueUnit || issueUnit != SyncPayload.LinkUid(row, "UnitID")))
             return false;
 
-        // A client adds only so many messages, receipts and files a day (D???): a runaway or hostile computer can't fill the service.
+        // A client adds only so many messages, receipts and files a day (D309): a runaway or hostile computer can't fill the service.
         if (kind == ClientWriteKind.Insert && ClientWrites.DailyLimits.TryGetValue(table.Name, out var limit))
         {
             var (added, bytes) = rows.AddedBy(table.Name, account.Username, now.AddDays(-1));

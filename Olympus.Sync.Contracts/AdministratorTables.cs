@@ -22,7 +22,7 @@ public static class AdministratorTables
 
     /// <summary>
     /// <c>AppSettings</c> keys only an administrator sets (the practice default release; peer review before signing, D306; the
-    /// practice's answer time for messages, D???).
+    /// practice's answer time for messages, D309).
     /// </summary>
     public static FrozenSet<string> SettingKeys { get; } =
         new[] { "DefaultReleaseID", "PeerReviewRequired", "MessageAnswerDays" }.ToFrozenSet(StringComparer.Ordinal);

@@ -7,7 +7,7 @@ using Olympus.Sync.Contracts;
 namespace Olympus_2.Models.Messages;
 
 /// <summary>
-/// A conversation between a site and the practice (item 30, D???; table <c>Conversations</c>, synced): a free message with a
+/// A conversation between a site and the practice (item 30, D309; table <c>Conversations</c>, synced): a free message with a
 /// subject, the notes of a client request, or the case of a follow-up the site was told about. <see cref="AssignedUserId"/> is
 /// the staff member who answers it (hidden from client accounts).
 /// </summary>

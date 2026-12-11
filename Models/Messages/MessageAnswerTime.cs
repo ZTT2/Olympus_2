@@ -6,7 +6,7 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models.Messages;
 
 /// <summary>
-/// The practice's answer time for messages (option 11, D???): how many working days a site may wait for the practice before the
+/// The practice's answer time for messages (option 11, D309): how many working days a site may wait for the practice before the
 /// conversation goes to the bell as "Waiting too long". A synced, administrator-only setting (<c>AppSettings['MessageAnswerDays']</c>).
 /// </summary>
 public static class MessageAnswerTime

@@ -8,7 +8,7 @@ namespace Olympus_2.ViewModels.Notifications;
 public enum NotificationKind
 {
     /// <summary>
-    /// Client requests (D???): for staff, each request nobody has acknowledged yet; for a client account, each of its sites' requests
+    /// Client requests (D309): for staff, each request nobody has acknowledged yet; for a client account, each of its sites' requests
     /// the practice acknowledged, scheduled or declined.
     /// </summary>
     ClientRequest,

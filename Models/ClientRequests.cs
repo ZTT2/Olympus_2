@@ -30,10 +30,10 @@ public sealed record ClientRequest(
     DateTime? AcknowledgedDate = null,
     int? TestIssueId = null)
 {
-    /// <summary>Open or Acknowledged: waiting for the practice to schedule or decline it (D???).</summary>
+    /// <summary>Open or Acknowledged: waiting for the practice to schedule or decline it (D309).</summary>
     public bool IsOpen => Status is ClientWrites.Open or ClientWrites.Acknowledged;
 
-    /// <summary>The practice saw it and will plan it (D???).</summary>
+    /// <summary>The practice saw it and will plan it (D309).</summary>
     public bool IsAcknowledged => Status == ClientWrites.Acknowledged;
     public bool IsRetest => Kind == ClientRequests.Retest;
 
@@ -88,7 +88,7 @@ public static class ClientRequests
                                    TaskID  INTEGER);
                                CREATE INDEX IF NOT EXISTS IX_ClientRequests_Site ON ClientRequests(SiteID);
                                """);
-        // Acknowledged (D???): the practice saw the request. A retest asked from a follow-up's conversation names it (option 12).
+        // Acknowledged (D309): the practice saw the request. A retest asked from a follow-up's conversation names it (option 12).
         Db.EnsureColumns(connection, "ClientRequests", ("AcknowledgedBy", "TEXT"), ("AcknowledgedDate", "TEXT"), ("TestIssueID", "INTEGER"));
     }
 
@@ -233,7 +233,7 @@ public static class ClientRequests
     }
 
     /// <summary>
-    /// Acknowledges an open request (administrators and physicists, D???): the site sees that the practice saw it and will plan it.
+    /// Acknowledges an open request (administrators and physicists, D309): the site sees that the practice saw it and will plan it.
     /// The request stays open until it is scheduled or declined.
     /// </summary>
     public static void Acknowledge(int requestId, User actor, DateTime today)

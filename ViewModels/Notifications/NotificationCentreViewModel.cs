@@ -13,7 +13,7 @@ namespace Olympus_2.ViewModels.Notifications;
 /// <summary>
 /// The notification centre: the bell in the shell's header, its unread count and its flyout of notifications grouped by kind
 /// (<see cref="NotificationBuilder"/>), each with Open, and Mark all read. For administrators and physicists, and for client
-/// accounts with only their requests and messages (item 30, D???); trainees get no bell. Read state and the daily summary setting are kept per account on this computer
+/// accounts with only their requests and messages (item 30, D309); trainees get no bell. Read state and the daily summary setting are kept per account on this computer
 /// (<see cref="NotificationStateStore"/>). It reads at the first page of a sign-in, when the bell opens, every
 /// <see cref="RefreshInterval"/> and after each sync run (SHL-03), off the UI thread, and shows the day's summary toast once
 /// (<see cref="DailySummary"/>). No reference to the shell (D52): Open is an event.
@@ -133,7 +133,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
     /// </summary>
     public async Task RefreshAsync()
     {
-        // Staff get every kind; a client account its requests' decisions and its unread messages (item 30, D???).
+        // Staff get every kind; a client account its requests' decisions and its unread messages (item 30, D309).
         if (_user() is not { UserId: { } userId } user || !(user.CanUsePhysicistApplications || ClientAccess.IsClient(user)))
         {
             Clear();

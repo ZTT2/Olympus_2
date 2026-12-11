@@ -5,7 +5,7 @@ using Olympus_2.ViewModels.Messages;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>The Messages page (item 30, D???): staff and client accounts open it; trainees do not.</summary>
+/// <summary>The Messages page (item 30, D309): staff and client accounts open it; trainees do not.</summary>
 public partial class HomeViewModel
 {
     /// <summary>Administrators, physicists and client accounts write messages (trainees have no sites).</summary>

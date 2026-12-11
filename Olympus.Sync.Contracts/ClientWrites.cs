@@ -49,34 +49,34 @@ public sealed record ClientWriteRule(
 /// </summary>
 public static class ClientWrites
 {
-    /// <summary>A request's or a QC record's state values. Acknowledged: the practice saw the request and will plan it (D???).</summary>
+    /// <summary>A request's or a QC record's state values. Acknowledged: the practice saw the request and will plan it (D309).</summary>
     public const string Open = "Open", Acknowledged = "Acknowledged", Scheduled = "Scheduled", Declined = "Declined", Withdrawn = "Withdrawn";
 
-    /// <summary>Who wrote a message (D???): someone of the practice (staff) or someone of the site (a client account).</summary>
+    /// <summary>Who wrote a message (D309): someone of the practice (staff) or someone of the site (a client account).</summary>
     public const string PracticeSide = "Practice", SiteSide = "Site";
 
-    /// <summary>What a conversation is about (D???): a free message, a client request, or a follow-up the site was told about.</summary>
+    /// <summary>What a conversation is about (D309): a free message, a client request, or a follow-up the site was told about.</summary>
     public const string MessageConversation = "Message", RequestConversation = "Request", FollowUpConversation = "FollowUp";
 
     /// <summary>The longest subject and message text a client may write (characters).</summary>
     public const int MaxSubjectLength = 200, MaxBodyLength = 10_000;
 
     /// <summary>
-    /// The file types a message attachment may have (D???), by extension: PDF, pictures, text and the macro-free Office formats.
+    /// The file types a message attachment may have (D309), by extension: PDF, pictures, text and the macro-free Office formats.
     /// Never DICOM (no patient data on the service, D28) and never .doc or .xls (they can carry macros). The size limit is the
     /// in-row file limit (<see cref="SyncPayload.MaxBlobColumnBytes"/>, 10 MB).
     /// </summary>
     public static IReadOnlyList<string> AttachmentTypes { get; } =
         [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".csv", ".docx", ".xlsx"];
 
-    /// <summary>The columns that hold a file inside the row (<c>{"blob": base64}</c>), as <c>Table.Column</c> (D???).</summary>
+    /// <summary>The columns that hold a file inside the row (<c>{"blob": base64}</c>), as <c>Table.Column</c> (D309).</summary>
     private static readonly FrozenSet<string> FileColumns = new[] { "MessageAttachments.Data" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>True when the column holds a file inside the row (<c>{"blob": base64}</c>): a client may send a file only there.</summary>
     public static bool IsFileColumn(string table, string column) => FileColumns.Contains(table + "." + column);
 
     /// <summary>
-    /// How much one client account may add in a day (the last 24 hours), by table (D???): rows, and for files their total size in
+    /// How much one client account may add in a day (the last 24 hours), by table (D309): rows, and for files their total size in
     /// bytes. A table not listed has no daily limit.
     /// </summary>
     public static IReadOnlyDictionary<string, (int Rows, long Bytes)> DailyLimits { get; } =
@@ -112,7 +112,7 @@ public static class ClientWrites
             After: "ClientResponse IN ('" + ServiceBooked + "', '" + Fixed + "') AND ClientResponseDate IS NOT NULL",
             OwnColumn: "ClientResponseBy"),
 
-        // #41: ask for a visit or a retest (a retest may name the follow-up it is for, D???), then withdraw your own open or
+        // #41: ask for a visit or a retest (a retest may name the follow-up it is for, D309), then withdraw your own open or
         // acknowledged request.
         new("ClientRequests", ClientWriteKind.Insert,
             ["SiteID", "UnitID", "Kind", "PreferredFrom", "PreferredTo", "Note", "Status", "CreatedByUserID", "CreatedByName", "CreatedDate", "TestIssueID"],
@@ -124,7 +124,7 @@ public static class ClientWrites
             After: "Status = '" + Withdrawn + "'",
             OwnColumn: "CreatedByUserID"),
 
-        // Messages (item 30, D???): start a conversation with the practice about the site, a request or a told follow-up; write in a
+        // Messages (item 30, D309): start a conversation with the practice about the site, a request or a told follow-up; write in a
         // conversation of the site; mark your own reads (read receipts); attach a file to your own message. Insert only.
         new("Conversations", ClientWriteKind.Insert,
             ["SiteID", "Subject", "Kind", "RequestID", "TestIssueID", "StartedByUserID", "StartedByName", "StartedDate"],

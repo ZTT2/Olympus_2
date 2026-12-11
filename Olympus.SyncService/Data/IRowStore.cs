@@ -114,7 +114,7 @@ public interface IRowWriter : IDisposable
 
     /// <summary>
     /// How many records of <paramref name="table"/> the client account <paramref name="changedBy"/> (username) added at or after
-    /// <paramref name="since"/> (service time, <see cref="LogClientWrite"/>), and their files' bytes: a client's daily limit (D???).
+    /// <paramref name="since"/> (service time, <see cref="LogClientWrite"/>), and their files' bytes: a client's daily limit (D309).
     /// </summary>
     (int Rows, long Bytes) AddedBy(string table, string changedBy, DateTimeOffset since);
 

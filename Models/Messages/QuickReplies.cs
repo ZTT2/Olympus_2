@@ -7,7 +7,7 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models.Messages;
 
 /// <summary>
-/// The practice's quick replies for messages (option 6, D???; table <c>QuickReplies</c>, synced, staff only): a short name and a
+/// The practice's quick replies for messages (option 6, D309; table <c>QuickReplies</c>, synced, staff only): a short name and a
 /// text whose {site}, {unit} and {date} are filled in from the conversation. Administrators and physicists add, change and remove
 /// them; client accounts never see them (they get fixed quick asks, <see cref="QuickAsks"/>). Changes are audited (QuickReply).
 /// </summary>

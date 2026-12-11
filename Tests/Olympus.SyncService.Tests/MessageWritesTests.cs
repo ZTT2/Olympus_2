@@ -7,7 +7,7 @@ using static Olympus.SyncService.Tests.SyncDriver;
 namespace Olympus.SyncService.Tests;
 
 /// <summary>
-/// The Messages client writes (item 30, D???): a client account starts conversations, sends Site messages, marks its own reads and
+/// The Messages client writes (item 30, D309): a client account starts conversations, sends Site messages, marks its own reads and
 /// attaches files to its own messages, only on its own sites and only about records it can see; it never edits or deletes any of
 /// them, never sets the staff-only assignee, never writes quick replies or the answer time, and only withdraws an acknowledged
 /// request (never acknowledges one).

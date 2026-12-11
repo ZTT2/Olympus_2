@@ -10,7 +10,7 @@ using Olympus_2.Models.Audit;
 namespace Olympus_2.Models.Messages;
 
 /// <summary>
-/// The Messages data (item 30, D???): conversations between a site and the practice, their messages, read receipts and files
+/// The Messages data (item 30, D309): conversations between a site and the practice, their messages, read receipts and files
 /// (tables <c>Conversations</c>, <c>Messages</c>, <c>MessageReads</c>, <c>MessageAttachments</c>; synced). Staff (administrators
 /// and physicists) write in any conversation; a client account writes only on its assigned sites, under the allow-list in
 /// <see cref="ClientWrites"/> (checked here by <see cref="ClientAccess"/> and again by the sync service): it starts a

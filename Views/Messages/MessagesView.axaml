@@ -14,7 +14,7 @@
         <Style Selector="ListBox.MessageList > ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
     </UserControl.Styles>
 
-    <!-- Messages (item 30, D???): the list of conversations, requests and follow-ups (or the request board) on the left, the open
+    <!-- Messages (item 30, D309): the list of conversations, requests and follow-ups (or the request board) on the left, the open
          conversation on the right: its request card or follow-up steps, its messages (record cards, files, Seen by) and the
          composer (quick replies, a record card, files). -->
     <Panel>

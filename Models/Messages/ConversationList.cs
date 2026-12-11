@@ -149,7 +149,7 @@ public static class ConversationList
     }
 
     /// <summary>
-    /// True when a staff account gets the bell for a row (D???): the row is assigned to it; or nobody is assigned and the site's
+    /// True when a staff account gets the bell for a row (D309): the row is assigned to it; or nobody is assigned and the site's
     /// primary physicist (<paramref name="primaryPhysicist"/>, as text) is this account, or names no staff account at all (then every
     /// physicist gets it).
     /// </summary>

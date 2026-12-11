@@ -8,7 +8,7 @@ using Olympus_2.Tests.Infrastructure;
 namespace Olympus_2.Tests.Integration;
 
 /// <summary>
-/// Messages in the app (item 30, D???): conversations, messages, record cards, files and read receipts, each limited to the
+/// Messages in the app (item 30, D309): conversations, messages, record cards, files and read receipts, each limited to the
 /// account's own sites for a client account; requests acknowledged by staff; nobody edits or deletes a sent message.
 /// </summary>
 public class MessagesTests
@@ -78,7 +78,7 @@ public class MessagesTests
         Assert.Throws<UnauthorizedAccessException>(() =>
             Conversations.Send(mine, "A test", new MessageCard(MessageCardKind.TestSession, session), null, Now));
         Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Bad file", null, [Pdf("setup.exe")], Now));
-        foreach (var risky in new[] { "scan.dcm", "old.doc", "old.xls" })   // patient data and macro formats (D???)
+        foreach (var risky in new[] { "scan.dcm", "old.doc", "old.xls" })   // patient data and macro formats (D309)
             Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Risky file", null, [Pdf(risky)], Now));
         Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Big file", null, [Pdf(bytes: (int)SyncPayload.MaxBlobColumnBytes + 1)], Now));
         Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "  ", null, null, Now));

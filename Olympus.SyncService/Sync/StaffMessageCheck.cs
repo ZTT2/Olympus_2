@@ -6,7 +6,7 @@ using Olympus.SyncService.Data;
 namespace Olympus.SyncService.Sync;
 
 /// <summary>
-/// The sync service's check of a staff account's write to the Messages tables (D???): staff write only in their own name, so
+/// The sync service's check of a staff account's write to the Messages tables (D309): staff write only in their own name, so
 /// nobody writes a message, a read receipt or a file in a site's (or another person's) name. A new conversation names the
 /// account as its starter; a new message is a <c>Practice</c> message the account sent; a new receipt is the account's own; a
 /// new file goes on the account's own message. A change keeps who started, sent or read it (staff may still assign a
@@ -24,7 +24,7 @@ public static class StaffMessageCheck
         ["MessageAttachments"] = ("MessageID", null),
     };
 
-    /// <summary>True for the tables of the Messages page (D???).</summary>
+    /// <summary>True for the tables of the Messages page (D309).</summary>
     public static bool Covers(string table) => Writers.ContainsKey(table);
 
     /// <summary>
