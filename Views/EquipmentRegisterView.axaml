@@ -8,6 +8,19 @@
              x:DataType="vm:EquipmentRegisterViewModel"
              x:Class="Olympus_2.Views.EquipmentRegisterView">
 
+    <UserControl.Styles>
+        <!-- Striped rows (ZebraRows); hover and selection are declared again after the stripe so they still win here -->
+        <Style Selector="TreeDataGridRow.ZebraOdd:not(.GroupHeaderRow) /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
+            <Setter Property="Background" Value="{DynamicResource BorderColor30}" />
+        </Style>
+        <Style Selector="TreeDataGridRow.ZebraOdd:pointerover /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
+            <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+        </Style>
+        <Style Selector="TreeDataGridRow.ZebraOdd:selected /template/ TreeDataGridCellsPresenter#PART_CellsPresenter">
+            <Setter Property="Background" Value="{DynamicResource RowSelectedBrush}" />
+        </Style>
+    </UserControl.Styles>
+
     <!-- The Equipment Manager's unit register (EQM-01): page header, the standard filter bar (bulk-action bar while 2+ units are
          selected), then every unit at every site. Enter or double-click opens the unit in the Site Workspace (EQM-03). -->
     <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
@@ -22,6 +35,14 @@
                              RefreshCommand="{Binding ReloadCommand}">
             <controls:PageHeader.Secondary>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <!-- Add Site… was in the ⋯ menu, where it was hard to find (31 corrections, item 6) -->
+                    <Button x:Name="AddSiteButton" Classes="Secondary" IsVisible="{Binding CanEdit}"
+                            ToolTip.Tip="Add a client site" Command="{Binding AddSiteCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Hospital" />
+                            <TextBlock Text="Add Site…" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="ImportButton" Classes="Secondary" IsVisible="{Binding CanEdit}"
                             ToolTip.Tip="Add or update sites and units from a spreadsheet (CSV)"
                             Command="{Binding ImportCommand}" CommandParameter="{Binding $self}">
@@ -40,13 +61,6 @@
                     </Button>
                 </StackPanel>
             </controls:PageHeader.Secondary>
-            <controls:PageHeader.MenuItems>
-                <MenuItem Header="Add Site…" IsVisible="{Binding CanEdit}" Command="{Binding AddSiteCommand}">
-                    <MenuItem.Icon>
-                        <LucideIcon Kind="Hospital" />
-                    </MenuItem.Icon>
-                </MenuItem>
-            </controls:PageHeader.MenuItems>
         </controls:PageHeader>
 
         <controls:FilterBar x:Name="Filters" Grid.Row="1" State="{Binding Filters}"
@@ -108,6 +122,7 @@
             <Grid>
                 <controls:Skeleton IsActive="{Binding ShowsSkeleton}" Rows="10">
                     <TreeDataGrid x:Name="UnitsGrid" Source="{Binding Source}"
+                                  controls:ZebraRows.IsEnabled="True"
                                   controls:ListContextMenu.SelectsRow="True"
                                   DoubleTapped="OnGridDoubleTapped">
                         <TreeDataGrid.ContextMenu>
