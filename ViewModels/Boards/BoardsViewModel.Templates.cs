@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Models;
 using Olympus_2.Models.Boards;
 using Olympus_2.Services;
+using ShadUI;
 
 namespace Olympus_2.ViewModels.Boards;
 
@@ -70,8 +71,24 @@ public partial class BoardsViewModel
     }
 }
 
-/// <summary>Helpers for the board rules' toast.</summary>
+/// <summary>Helpers for the board rules' toast, and the board flow dialog (BRD.16).</summary>
 public partial class BoardsViewModel
 {
+    /// <summary>⋯ › Flow…: the selected board's cycle time, throughput, cards per column and longest-open cards.</summary>
+    [RelayCommand]
+    private void ShowFlow()
+    {
+        if (SelectedBoard is not { } board) return;
+        var now = System.DateTime.Now;
+        BoardFlow? flow = null;
+        if (!Try("Boards", () =>
+            {
+                var since = now.Date.AddDays(-7 * BoardFlow.WeekCount);
+                var tasks = CalendarTaskRepository.GetBoardTasksSince(board.Id, since);
+                flow = BoardFlow.Build(tasks.Where(t => !t.IsCompleted), tasks.Where(t => t.IsCompleted), board.Columns.OrderBy(c => c.SortOrder), now);
+            }, failure: "Could not read the board's tasks.") || flow is null) return;
+        Dialog.CreateDialog(new BoardFlowViewModel(board.Name, flow, Dialog)).Dismissible().Show();
+    }
+
     private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 }

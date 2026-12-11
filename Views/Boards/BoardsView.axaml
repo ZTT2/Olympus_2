@@ -150,6 +150,12 @@
                         </ControlTheme>
                     </MenuItem.ItemContainerTheme>
                 </MenuItem>
+                <MenuItem Header="Flow…" IsVisible="{Binding IsTaskBoard}" Command="{Binding ShowFlowCommand}"
+                          ToolTip.Tip="This board's cycle time, tasks completed per week, cards per column and the cards open longest">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="ChartLine" Size="{DynamicResource IconSizeSm}" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="Add board…" IsVisible="{Binding IsAdmin}" Command="{Binding AddBoardCommand}" ToolTip.Tip="Add a shared board">
                     <MenuItem.Icon>

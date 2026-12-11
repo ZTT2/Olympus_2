@@ -202,7 +202,11 @@ public partial class BoardsViewModel
         });
     }
 
-    private void RegisterPlanDialogs() => Dialog.Register<BlockedReasonView, BlockedReasonViewModel>();
+    private void RegisterPlanDialogs()
+    {
+        Dialog.Register<BlockedReasonView, BlockedReasonViewModel>();
+        Dialog.Register<BoardFlowView, BoardFlowViewModel>();
+    }
 
     // ------------------------------------------------------------------ hours and capacity (BRD.05, shared block #13)
 

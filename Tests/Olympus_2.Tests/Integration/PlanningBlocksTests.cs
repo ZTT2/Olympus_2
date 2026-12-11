@@ -69,6 +69,41 @@ public sealed class PlanningBlocksTests
     }
 
     [Fact]
+    public void BoardFlow_gives_cycle_time_throughput_columns_and_longest_open()
+    {
+        var now = new DateTime(2026, 12, 10, 12, 0, 0);   // a Thursday
+        var columns = new[]
+        {
+            new Olympus_2.Models.Boards.TaskBoardColumn { Id = 1, Name = "To do", Type = Olympus_2.Models.Boards.BoardColumnType.ToDo },
+            new Olympus_2.Models.Boards.TaskBoardColumn { Id = 2, Name = "Done", Type = Olympus_2.Models.Boards.BoardColumnType.Done }
+        };
+        Olympus_2.Models.CalendarTask Done(int id, int addedDaysAgo, int doneDaysAgo) => new()
+        {
+            Id = id, Name = $"T{id}", IsCompleted = true, ColumnId = 2, CreatedAt = now.AddDays(-addedDaysAgo), CompletedAt = now.AddDays(-doneDaysAgo)
+        };
+        var finished = new[] { Done(1, 10, 2), Done(2, 5, 1), Done(3, 20, 0), Done(4, 200, 100) };
+        var open = new[]
+        {
+            new Olympus_2.Models.CalendarTask { Id = 5, Name = "Old", ColumnId = 1, ColumnName = "To do", CreatedAt = now.AddDays(-30), AssignedUserName = "Dana" },
+            new Olympus_2.Models.CalendarTask { Id = 6, Name = "New", ColumnId = 1, ColumnName = "To do", CreatedAt = now.AddDays(-1) }
+        };
+
+        var flow = Olympus_2.Models.Boards.BoardFlow.Build(open, finished, columns, now);
+
+        Assert.Equal(3, flow.CompletedCount);                 // the one finished 100 days ago is outside the 8 weeks
+        Assert.Equal(8, flow.MedianCycleDays);                // 4, 8 and 20 days
+        Assert.Equal(20, flow.Cycle85Days);
+        Assert.Equal(8, flow.Weeks.Count);
+        Assert.Equal(3, flow.Weeks.Sum(w => w.Completed));
+        Assert.Equal(3, flow.Weeks[^1].Completed);            // this week (Monday 7 Dec): finished 2, 1 and 0 days ago
+        var toDo = Assert.Single(flow.Columns);
+        Assert.Equal(2, toDo.Cards);
+        Assert.Equal("Old", flow.LongestOpen[0].Name);
+        Assert.Equal(30, flow.LongestOpen[0].DaysOpen);
+        Assert.StartsWith("Median 8 days", flow.CycleText);
+    }
+
+    [Fact]
     public void RouteOrder_with_one_located_stop_has_no_legs()
     {
         var plan = RouteOrder.Plan(new[] { new RouteStop(1, "A", 41, -71), new RouteStop(2, "B", null, null) });
