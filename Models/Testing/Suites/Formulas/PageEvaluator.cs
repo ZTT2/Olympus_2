@@ -74,7 +74,7 @@ public static class PageEvaluator
                 slot.Value = evaluation.Value; slot.Error = evaluation.Error;
             }
             if (node.Table is { } table)
-                foreach (var row in table.UsedRows) Cell(table.Cell(node.Id,row),new RowSlot(node.Page,table,row));
+                foreach (var row in table.UsedRows.Where(r => table.Has(node.Id,r))) Cell(table.Cell(node.Id,row),new RowSlot(node.Page,table,row));
             else Cell(node.Page.Cells[node.Id],null);
         }
         foreach (var id in graph.Unordered.Where(required.Contains))

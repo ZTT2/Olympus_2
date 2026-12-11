@@ -31,10 +31,12 @@ public class SuiteJsonPropertyTests
         ["overrideLayer"] = new[] { "make", "model", "note", "ops" },
         ["overrideOp"] = new[] { "op", "id", "test", "page", "after", "set" },
         ["page"] = new[] { "id", "name", "test", "tables", "cells" },
-        ["pageTable"] = new[] { "id", "label", "rows", "rowLabel", "statColumns", "import", "columns" },
+        ["pageTable"] = new[] { "id", "label", "rows", "rowLabel", "statColumns", "import", "columns", "cells" },
+        ["pageTableCell"] = new[] { "id", "row", "column", "label", "unit", "decimals", "source", "value", "tolerance" },
+        ["pageTolerance"] = new[] { "within", "percent", "of", "min", "max" },
         ["pageRows"] = new[] { "mode", "labels", "start", "maxRows" },
         ["pageImport"] = new[] { "columns", "rowHeader", "skipRows", "decimal" },
-        ["pageColumn"] = new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "items", "defaults", "demo" },
+        ["pageColumn"] = new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "items", "defaults", "demo", "inRows" },
         ["pageCell"] = new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "demo" },
     };
 
@@ -124,9 +126,9 @@ public class SuiteJsonPropertyTests
     }
 
     [Fact]
-    public void Schema_version_6_is_refused_as_newer()
+    public void Schema_version_7_is_refused_as_newer()
     {
-        var result = SuiteJson.Read(Doc(Defn(CoreTest)).Replace(J("'schemaVersion':1"), J("'schemaVersion':6")));
+        var result = SuiteJson.Read(Doc(Defn(CoreTest)).Replace(J("'schemaVersion':1"), J("'schemaVersion':7")));
         Assert.False(result.Ok);
         var issue = Assert.Single(result.Errors);
         Assert.Equal("schemaVersion", issue.Path);

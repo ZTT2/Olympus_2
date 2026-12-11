@@ -13,20 +13,23 @@ internal static class PageSchema
     private static readonly Dictionary<string, string[]> Keys = new()
     {
         ["page"] = new[] { "id", "name", "test", "tables", "cells" },
-        ["table"] = new[] { "id", "label", "rows", "rowLabel", "statColumns", "import", "columns" },
+        ["table"] = new[] { "id", "label", "rows", "rowLabel", "statColumns", "import", "columns", "cells" },
         ["rows"] = new[] { "mode", "labels", "start", "maxRows" },
         ["import"] = new[] { "columns", "rowHeader", "skipRows", "decimal" },
-        ["column"] = new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "items", "defaults", "demo" },
+        ["column"] = new[] { "id", "label", "unit", "kind", "formula", "decimals", "symbol", "items", "defaults", "demo", "inRows" },
+        ["tableCell"] = new[] { "id", "row", "column", "label", "unit", "decimals", "source", "value", "tolerance" },
+        ["tolerance"] = new[] { "within", "percent", "of", "min", "max" },
         ["cell"] = CellKeys
     };
 
-    private static readonly HashSet<(string Type, string Key)> Identity = new() { ("page", "test"), ("column", "kind"), ("cell", "kind"), ("rows", "mode") };
+    private static readonly HashSet<(string Type, string Key)> Identity = new() { ("page", "test"), ("column", "kind"), ("cell", "kind"), ("rows", "mode"), ("tableCell", "row"), ("tableCell", "column") };
 
     private static readonly Dictionary<(string Type, string Key), (string Child, string Order)> Collections = new()
     {
         [("page", "tables")] = ("table", "tableOrder"),
         [("page", "cells")] = ("cell", "cellOrder"),
-        [("table", "columns")] = ("column", "columnOrder")
+        [("table", "columns")] = ("column", "columnOrder"),
+        [("table", "cells")] = ("tableCell", "cellOrder")
     };
 
     private static readonly Dictionary<string, string> OrderCollections = new() { ["tableOrder"] = "tables", ["cellOrder"] = "cells", ["columnOrder"] = "columns" };

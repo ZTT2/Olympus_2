@@ -26,7 +26,17 @@ public partial class PageCellViewModel : ViewModelBase
     public bool IsChoice => Kind == PageColumn.Choice;
     public bool IsText => Kind == PageColumn.Text;
     public bool IsCalculated => Kind == PageColumn.Calculated;
-    public bool IsReadOnly => _readOnly() || IsCalculated;
+
+    /// <summary>A jagged row's missing cell (schema 6): drawn as an empty gap, never entered.</summary>
+    public bool IsAbsent { get; init; }
+
+    /// <summary>A fixed value set in the suite (schema 6): shown, never entered or stored.</summary>
+    public bool IsFixed { get; init; }
+
+    /// <summary>True for a cell the tester sees (not a missing cell).</summary>
+    public bool IsPresent => !IsAbsent;
+
+    public bool IsReadOnly => _readOnly() || IsCalculated || IsAbsent || IsFixed;
     public bool CanEdit => !IsReadOnly;
     public bool NotInList => IsChoice && !string.IsNullOrEmpty(_read()) && !Items.ContainsOrdinal(_read()!);
     public string ChoiceNotice => NotInList ? "not in list" : string.Empty;

@@ -16,10 +16,11 @@ public static class PageDemoData
             for (var row = 1; row <= count; row++)
                 foreach (var column in table.Columns)
                 {
-                    if (column.Kind == PageColumn.Calculated) continue;
+                    if (column.Kind == PageColumn.Calculated || !PageGrid.HasCell(table, column, row) || PageGrid.IsFixed(table, column.Id, row)) continue;
                     var demo = At(column.Demo, row);
                     // An explicit demo series falls back to the generated series after its last row.
-                    var value = demo ?? (column.Demo is null || column.Kind != PageColumn.Reading ? At(column.Defaults, row) : null);
+                    var value = demo ?? (column.Demo is null || column.Kind != PageColumn.Reading
+                        ? PageGrid.ValueText(table, column, row) ?? (table.Rows.Mode == PageRows.Fixed ? null : At(column.Defaults, row)) : null);
                     value ??= column.Kind switch
                     {
                         PageColumn.Choice => column.Items is { Count: > 0 } items ? items[(row - 1) % items.Count] : null,

@@ -45,6 +45,12 @@
                     </StackPanel>
                 </DataTemplate>
             </views:PageCellTemplateSelector.Calculated>
+            <!-- A jagged row's missing cell: an empty gap that keeps the columns lined up. -->
+            <views:PageCellTemplateSelector.Absent>
+                <DataTemplate x:DataType="vm:PageCellViewModel">
+                    <Panel Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}" />
+                </DataTemplate>
+            </views:PageCellTemplateSelector.Absent>
         </views:PageCellTemplateSelector>
     </UserControl.Resources>
     <StackPanel Classes="StackSm">

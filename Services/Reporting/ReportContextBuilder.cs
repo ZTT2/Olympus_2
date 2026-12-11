@@ -417,7 +417,7 @@ public static class ReportContextBuilder
                     ? table.Rows.Labels is { } labels && row <= labels.Count ? labels[row - 1] : string.Empty
                     : row.ToString(CultureInfo.InvariantCulture);
                 var cells = table.Columns.Select(c => ReportPageData.CellText(tableSlots.Cell(c.Id, row), c.Kind, c.Decimals,
-                    table.Rows.Mode == PageRows.Fixed ? PageDemoData.At(c.Defaults, row) : null)).ToList();
+                    PageGrid.ValueText(table, c, row))).ToList();
                 rows.Add(new ReportPageRow(label, cells));
             }
             grids.Add(new ReportPageGrid(table.Label ?? table.Id, table.RowLabel ?? string.Empty, columns, rows));

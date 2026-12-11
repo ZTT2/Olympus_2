@@ -32,7 +32,7 @@ public sealed class LibraryWrapperRowTests : AdminDatabaseTests
         var json = Stored(id);
         var entry = TestLibrary.Get(id)!;
 
-        Assert.Contains("\"schemaVersion\":5", json.Replace(" ", ""));
+        Assert.Contains("\"schemaVersion\":6", json.Replace(" ", ""));
         Assert.Equal("kv", entry.Test.Id);
         Assert.Equal("kvp_run", Assert.Single(entry.Pages).Id);
     }

@@ -17,8 +17,15 @@ public static partial class SuiteJson
     {
         var node = (JsonObject)JsonSerializer.SerializeToNode(page, PageJson)!;
         foreach (var table in node["tables"]!.AsArray())
+        {
             if (table?["import"] is JsonObject import && import["columns"] is JsonObject columns)
                 import["columns"] = SortedClone(columns);
+            // Schema 6 cell settings: an empty list is left out, so a table without them hashes as before.
+            if (table is JsonObject t && t["cells"] is JsonArray { Count: 0 }) t.Remove("cells");
+            if (table?["columns"] is JsonArray cols)
+                foreach (var column in cols.OfType<JsonObject>())
+                    if (column["inRows"] is JsonArray { Count: 0 }) column.Remove("inRows");
+        }
         return node;
     }
 
@@ -58,7 +65,39 @@ public static partial class SuiteJson
                 Rows = Obj(o, p, "rows", true) is { } rows ? Rows(rows, p + ".rows") : new(),
                 RowLabel = Str(o, p, "rowLabel", false), StatColumns = Strings(o, p, "statColumns"),
                 Import = Obj(o, p, "import", false) is { } import ? Import(import, p + ".import") : null,
-                Columns = Objects(o, p, "columns", true, Column) };
+                Columns = Objects(o, p, "columns", true, Column),
+                Cells = o.ContainsKey("cells") ? Objects(o, p, "cells", false, TableCell) is { Count: > 0 } cells ? cells : null : null };
+        }
+        private PageTableCell TableCell(JsonObject o, string p)
+        {
+            Known(o, p, PageSchema.KeysOf("tableCell"));
+            var source = o.ContainsKey("source") ? Enum(o, p, "source", false, PageTableCell.Entry, PageTableCell.Entry, PageTableCell.Fixed) : null;
+            JsonNode? value = null;
+            if (o["value"] is { } v)
+            {
+                if (v.GetValueKind() is JsonValueKind.Number or JsonValueKind.String) value = v.DeepClone();
+                else Error(Join(p, "value"), "Must be a number or a string.");
+            }
+            return new PageTableCell { Id = Str(o, p, "id", true) ?? "", Row = Int(o, p, "row", true) ?? 0, Column = Str(o, p, "column", true) ?? "",
+                Label = Str(o, p, "label", false), Unit = Str(o, p, "unit", false), Decimals = Int(o, p, "decimals", false),
+                Source = source == PageTableCell.Entry ? null : source, Value = value,
+                Tolerance = Obj(o, p, "tolerance", false) is { } tolerance ? Tolerance(tolerance, p + ".tolerance") : null };
+        }
+        private PageTolerance Tolerance(JsonObject o, string p)
+        {
+            Known(o, p, PageSchema.KeysOf("tolerance"));
+            return new PageTolerance { Within = Num(o, p, "within", false), Percent = Bool(o, p, "percent") ?? false, Of = Str(o, p, "of", false),
+                Min = Num(o, p, "min", false), Max = Num(o, p, "max", false) };
+        }
+        private List<int>? Positions(JsonObject o, string p, string key)
+        {
+            if (!o.ContainsKey(key)) return null;
+            var list = new List<int>();
+            if (Arr(o, p, key, false) is not { } a) return list;
+            for (var i = 0; i < a.Count; i++)
+                if (a[i] is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.GetValue<JsonElement>().TryGetInt32(out var n)) list.Add(n);
+                else Error(Join(p, key) + $"[{i}]", "Must be an integer.");
+            return list.Count == 0 ? null : list;
         }
         private List<string>? Strings(JsonObject o, string p, string key)
         {
@@ -109,7 +148,8 @@ public static partial class SuiteJson
             var kind = Enum(o, p, "kind", false, PageColumn.Reading, PageColumn.Reading, PageColumn.Calculated, PageColumn.Choice, PageColumn.Text);
             return new PageColumn { Id = Str(o, p, "id", true) ?? "", Label = Str(o, p, "label", false), Unit = Str(o, p, "unit", false), Kind = kind,
                 Formula = Str(o, p, "formula", false), Decimals = Int(o, p, "decimals", false), Symbol = Str(o, p, "symbol", false),
-                Items = Strings(o, p, "items"), Defaults = Values(o, p, "defaults", kind), Demo = Values(o, p, "demo", kind) };
+                Items = Strings(o, p, "items"), Defaults = Values(o, p, "defaults", kind), Demo = Values(o, p, "demo", kind),
+                InRows = Positions(o, p, "inRows") };
         }
         private PageCell Cell(JsonObject o, string p)
         {

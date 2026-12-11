@@ -75,8 +75,7 @@ public partial class PageTableViewModel : ViewModelBase, TableCells
         return await reader.ReadToEndAsync();
     }
     public string? Stored(int row, string column) => (_importEntries ?? _entries()).TableCell(Definition.Id, column, row);
-    public string? Default(int row, string column) => Definition.Rows.Mode == PageRows.Fixed
-        ? PageDemoData.At(Definition.Columns.First(c => c.Id == column).Defaults, row) : null;
+    public string? Default(int row, string column) => PageGrid.ValueText(Definition, column, row);
     public bool RowUsed(int row) => (_importSlots ?? Slots(_entries())).UsedRows.Contains(row);
     private TableSlots Slots(PageEntries entries) => PageSlots.From(new SuitePage { Id = "import", Tables = new() { Definition } }, entries).Tables[Definition.Id];
     public int HighestStoredRow => (_importEntries ?? _entries()).Values
