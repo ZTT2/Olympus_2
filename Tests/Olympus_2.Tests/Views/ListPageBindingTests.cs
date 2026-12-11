@@ -109,6 +109,11 @@ public class ListPageBindingTests
                 Assert.Contains(view.GetVisualDescendants().OfType<Button>(),
                     b => b.Classes.Contains("Primary") && b.IsEffectivelyVisible
                          && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Record Calibration"));
+                // Edit is a visible button on the action bar, not only in the ⋯ menu; Record Calibration shows as a secondary only
+                // when it is not the primary (31 corrections, item 6).
+                Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "EditInstrumentButton") is { IsEffectivelyVisible: true } edit && ReferenceEquals(edit.Command, page.EditCommand));
+                Assert.False(page.ShowsRecordCalibrationSecondary);
+                Assert.Same(page.RecordCalibrationCommand, view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "RecordCalibrationButton").Command);
             }
             finally { window.Close(); }
         }

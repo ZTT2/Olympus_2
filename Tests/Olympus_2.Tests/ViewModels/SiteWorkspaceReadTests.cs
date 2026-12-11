@@ -62,7 +62,7 @@ public class SiteWorkspaceReadTests
             page.Show(site, null, WorkspaceTabKind.Tests);
             Assert.Equal(SiteWorkspaceViewModel.RowActionsColumnWidth, page.RowActionsWidth);
 
-            page.GoTo(WorkspaceTabKind.Units);
+            page.GoTo(WorkspaceTabKind.FollowUps);   // no row buttons (the Units list has Start Test now)
             Assert.Equal(0, page.RowActionsWidth);
         }
         finally

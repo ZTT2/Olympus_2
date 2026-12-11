@@ -230,7 +230,7 @@ public class WorkStateAndChartsTests
     };
 
     [AvaloniaFact]
-    public void The_dashboard_shows_every_chart_as_a_card_with_clickable_marks()
+    public void The_dashboard_carousel_reaches_every_chart_and_draws_it_with_clickable_marks()
     {
         using var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
@@ -243,8 +243,19 @@ public class WorkStateAndChartsTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            var titles = window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToHashSet();
-            Assert.All(dashboard.ChartCards, c => Assert.Contains(c.Title, titles));          // no flyout: every card is on the page
+            // Every card is in the carousel, in the card order, and each one draws when it is shown.
+            Assert.Equal(dashboard.ChartCards.Select(c => c.Title), dashboard.Carousel.Cards.Select(c => c.Title));
+            for (var i = 0; i < dashboard.Carousel.Cards.Count; i++)
+            {
+                dashboard.Carousel.Pick(i);
+                Dispatcher.UIThread.RunJobs();
+                var shown = window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToHashSet();
+                var card = dashboard.Carousel.Cards[i];
+                if (card.Takeaway.Length > 0) Assert.Contains(card.Takeaway, shown);
+                if (!card.HasData) Assert.Contains(card.EmptyText, shown);
+            }
+            dashboard.Carousel.Pick(dashboard.ChartCards.ToList().FindIndex(c => c.Title == DashboardCharts.BySite));
+            Dispatcher.UIThread.RunJobs();
             var marks = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("Mark")).ToList();
             Assert.Contains(marks, b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith("Card Site", StringComparison.Ordinal) == true);
         }

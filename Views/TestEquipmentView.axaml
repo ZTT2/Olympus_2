@@ -32,6 +32,7 @@
                              PrimaryText="{Binding HeaderPrimaryText}" PrimaryIcon="Plus" PrimaryKey="Create"
                              PrimaryCommand="{Binding HeaderPrimaryCommand}" RefreshCommand="{Binding RefreshCommand}">
             <controls:PageHeader.Secondary>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                 <Button x:Name="LabelsButton" Classes="Secondary" IsEnabled="{Binding !HasNoItems}"
                         ToolTip.Tip="QR labels to print: scanning one into the search box (Ctrl+K) opens the instrument">
                     <StackPanel Classes="ButtonContent">
@@ -47,15 +48,16 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
+                    <!-- Export List… is a button of its own (it was the only item of the ⋯ menu) -->
+                    <Button x:Name="ExportListButton" Classes="Secondary" IsEnabled="{Binding !HasNoItems}" Command="{Binding ExportListCommand}"
+                            CommandParameter="{Binding #PageHeader}" ToolTip.Tip="Save the instruments shown as a spreadsheet (CSV)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Sheet" />
+                            <TextBlock Text="Export List…" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </controls:PageHeader.Secondary>
-            <controls:PageHeader.MenuItems>
-                <MenuItem Header="Export List…" IsEnabled="{Binding !HasNoItems}" Command="{Binding ExportListCommand}"
-                          CommandParameter="{Binding #PageHeader}">
-                    <MenuItem.Icon>
-                        <LucideIcon Kind="Sheet" />
-                    </MenuItem.Icon>
-                </MenuItem>
-            </controls:PageHeader.MenuItems>
         </controls:PageHeader>
 
         <controls:FilterBar x:Name="Filters" Grid.Row="2" State="{Binding Filters}"

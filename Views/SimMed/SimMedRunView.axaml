@@ -20,7 +20,7 @@
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="PanelTitle" Text="On the monitor now" />
+                            <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="On the monitor now" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <controls:StatusPill VerticalAlignment="Center" Text="{Binding MonitorPillText}" Tone="{Binding MonitorPillTone}" />
                                 <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Monitor.NibpCaption, StringFormat='NIBP {0}'}" />

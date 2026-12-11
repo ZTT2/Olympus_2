@@ -164,7 +164,12 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
             RebuildSitePicker();
             var keep = SelectedRecordKey ?? RecordKey ?? LastRecord;
-            if (keep is { } k) _expanded.Add(k.Site);
+            if (keep is { } k)
+            {
+                _expanded.Add(k.Site);
+                if (k.Unit is { } unitId && tree.Due.FirstOrDefault(d => d.Unit.id == unitId) is { } keptDue)
+                    _openGroups.Add(GroupKey(k.Site, GroupOf(keptDue.Unit)));   // the unit on screen stays in view
+            }
             else if (tree.Sites.FirstOrDefault()?.SiteID is { } first) { keep = (first, null); _expanded.Add(first); }
             RebuildTree(keep);
             OnPropertyChanged(nameof(HasNoSites));
@@ -179,7 +184,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         // The unit's group opens, and a retired unit brings the retired units back into the tree, so it can be selected.
         if (unitId is { } u && _tree?.Due.FirstOrDefault(d => d.Unit.id == u) is { } shownDue)
         {
-            _collapsedGroups.Remove(GroupKey(siteId, GroupOf(shownDue.Unit)));
+            _openGroups.Add(GroupKey(siteId, GroupOf(shownDue.Unit)));
             if (UnitServiceStatus.IsRetired(shownDue.Unit.ServiceStatus)) ShowRetired = true;
         }
 
@@ -244,7 +249,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
                          .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
             {
                 var groupKey = GroupKey(siteId, group.Key);
-                var groupOpen = IsFiltering || !_collapsedGroups.Contains(groupKey);
+                var groupOpen = IsFiltering || _openGroups.Contains(groupKey);
                 var groupAll = all.Where(d => string.Equals(GroupOf(d.Unit), group.Key, StringComparison.CurrentCultureIgnoreCase)).ToList();
                 nodes.Add(new WorkspaceNode(siteId, null, group.Key, groupAll.Count.Plural("unit"), AttentionBadges(groupAll, includeDueSoon: false),
                     groupOpen, IsFiltering ? null : () => ToggleGroup(groupKey), group: group.Key, count: groupAll.Count));
@@ -339,8 +344,11 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         return badges;
     }
 
-    /// <summary>The unit-type groups the user has folded, by site and modality (open by default).</summary>
-    private readonly HashSet<string> _collapsedGroups = new(StringComparer.CurrentCultureIgnoreCase);
+    /// <summary>
+    /// The unit-type groups that are open, by site and modality. The tree starts folded (only the open record's site, and the
+    /// group of the unit on screen): the user drills down instead of scrolling past every unit.
+    /// </summary>
+    private readonly HashSet<string> _openGroups = new(StringComparer.CurrentCultureIgnoreCase);
 
     private static string GroupKey(int siteId, string group) => $"{siteId.ToString(System.Globalization.CultureInfo.InvariantCulture)}|{group}";
 
@@ -352,7 +360,7 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
 
     private void ToggleGroup(string key)
     {
-        if (!_collapsedGroups.Remove(key)) _collapsedGroups.Add(key);
+        if (!_openGroups.Remove(key)) _openGroups.Add(key);
         RebuildTree();
     }
 
@@ -389,6 +397,9 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
     /// <summary>The Outline button beside the primary one: Start Survey on a site's record (the survey of its visit); null on a unit's.</summary>
     [ObservableProperty] private WorkspaceAction? _secondaryAction;
     [ObservableProperty] private IReadOnlyList<WorkspaceAction> _moreActions = Array.Empty<WorkspaceAction>();
+
+    /// <summary>Actions shown as buttons of their own before the secondary (Edit Site… / Edit Unit…), not in the ⋯ menu.</summary>
+    [ObservableProperty] private IReadOnlyList<WorkspaceAction> _headerActions = Array.Empty<WorkspaceAction>();
 
     /// <summary>
     /// Reads a record. <paramref name="reuseTree"/>: the tree's read of the sites and units serves it too (moving through the
@@ -534,10 +545,11 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
                 : WorkspaceAction.Of("Start Test", StartTest, primary: true);
             PrimaryTip = unit.IsRetired ? "Put this unit back in service" : KeyMap.Tip("Start a new test of this unit", KeyMap.StartTest);
             SecondaryAction = null;
+            // Edit Unit is used most: a button of its own, not a line of the ⋯ menu.
+            HeaderActions = new[] { WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(site, unit)) };
             var actions = new List<WorkspaceAction>
             {
-                WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(site, unit)),
-                WorkspaceAction.Of("Duplicate Unit", () => UnitLifecycleFlow.Duplicate(Dialog, site, unit, NotifyUser, ReloadRecord))
+                WorkspaceAction.Of("Duplicate Unit",() => UnitLifecycleFlow.Duplicate(Dialog, site, unit, NotifyUser, ReloadRecord))
             };
             if (!unit.IsRetired)
                 actions.Add(WorkspaceAction.Of("Retire Unit…", () => UnitLifecycleFlow.Retire(Dialog, site, unit, record.AllSiteUnits, NotifyUser, ReloadRecord)));
@@ -550,9 +562,9 @@ public sealed partial class SiteWorkspaceViewModel : PageViewModel
         PrimaryAction = WorkspaceAction.Of("Start Visit", StartVisit, primary: true);
         PrimaryTip = KeyMap.Tip("Test the site's due units one after another on one screen, then sign them all", KeyMap.StartVisit);
         SecondaryAction = WorkspaceAction.Of("Add Unit…", () => OpenUnitEditor(site, null));
+        HeaderActions = new[] { WorkspaceAction.Of("Edit Site…", () => OpenSiteEditor(site)) };
         var siteActions = new List<WorkspaceAction>
         {
-            WorkspaceAction.Of("Edit Site…", () => OpenSiteEditor(site)),
             WorkspaceAction.Of("Add Contact…", () => OpenContact(site, null)),
             WorkspaceAction.Of("Annual Summary…", () => SiteAnnualExportViewModel.Show(Dialog, site, SiteAnnualExportKind.Summary, (t, m) => NotifyUser(t, m)))
         };

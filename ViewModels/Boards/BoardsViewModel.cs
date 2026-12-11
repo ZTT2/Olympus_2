@@ -507,13 +507,65 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         _weekStripOpen = IsWeekStripOpen;
     }
 
-    /// <summary>The planning lane's two weeks (BRD-10): "7 – 20 December".</summary>
-    public string WeekTitle => WeekStart.Month == WeekStart.AddDays(LaneDays - 1).Month
-        ? $"{WeekStart.ToString("d", CultureInfo.CurrentCulture)} – {WeekStart.AddDays(LaneDays - 1).ToString("d MMMM", CultureInfo.CurrentCulture)}"
-        : $"{WeekStart.ToString("d MMM", CultureInfo.CurrentCulture)} – {WeekStart.AddDays(LaneDays - 1).ToString("d MMM", CultureInfo.CurrentCulture)}";
+    /// <summary>The planning lane's title: its two weeks ("7 – 20 December"), or in the Month view the month ("December 2026").</summary>
+    public string WeekTitle => IsMonthView
+        ? MonthStart.ToString("MMMM yyyy", CultureInfo.CurrentCulture)
+        : WeekStart.Month == WeekStart.AddDays(LaneDays - 1).Month
+            ? $"{WeekStart.Day.ToString(CultureInfo.CurrentCulture)} – {WeekStart.AddDays(LaneDays - 1).ToString("d MMMM", CultureInfo.CurrentCulture)}"
+            : $"{WeekStart.ToString("d MMM", CultureInfo.CurrentCulture)} – {WeekStart.AddDays(LaneDays - 1).ToString("d MMM", CultureInfo.CurrentCulture)}";
 
     /// <summary>The planning lane shows two weeks (BRD-10).</summary>
     public const int LaneDays = 14;
+
+    /// <summary>
+    /// The planning lane shows a whole month as a calendar (Monday-to-Sunday rows) instead of two weeks. A day still filters
+    /// the board and still takes a dropped card. Kept for the next page, like the fold.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WeekTitle), nameof(IsTwoWeekView), nameof(LaneColumns), nameof(PreviousLaneTip), nameof(NextLaneTip),
+        nameof(ThisLaneText))]
+    private bool _isMonthView = _monthView;
+
+    private static bool _monthView;
+
+    /// <summary>The two-week lane (the default): the other half of the "2 weeks / Month" switch.</summary>
+    public bool IsTwoWeekView
+    {
+        get => !IsMonthView;
+        set => IsMonthView = !value;
+    }
+
+    /// <summary>Days to a row: 14 for the two-week lane, 7 for the month.</summary>
+    public int LaneColumns => IsMonthView ? 7 : LaneDays;
+
+    public string PreviousLaneTip => IsMonthView ? "Previous month" : "Previous week";
+    public string NextLaneTip => IsMonthView ? "Next month" : "Next week";
+    public string ThisLaneText => IsMonthView ? "This Month" : "This Week";
+
+    /// <summary>The weekday names over the Month view's columns.</summary>
+    public IReadOnlyList<string> WeekdayNames { get; } = MonthGrid.WeekdayNames();
+
+    /// <summary>The first day of the month the Month view shows.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WeekTitle))]
+    private DateTime _monthStart = MonthGrid.FirstOf(DateTime.Today);
+
+    partial void OnIsMonthViewChanged(bool value)
+    {
+        _monthView = value;
+        // This week's lane shows this month; another week's shows the month its first week ends in.
+        if (value) MonthStart = MonthGrid.FirstOf(WeekStart == MondayOf(DateTime.Today) ? DateTime.Today : WeekStart.AddDays(6));
+        else if (WeekStart.Month != MonthStart.Month || WeekStart.Year != MonthStart.Year) WeekStart = MonthGrid.MondayOf(MonthStart);
+        BuildWeek();
+        LoadWeek();
+    }
+
+    partial void OnMonthStartChanged(DateTime value)
+    {
+        if (!IsMonthView) return;
+        BuildWeek();
+        LoadWeek();
+    }
 
     /// <summary>Open tasks with no date that the signed-in account would see on the Schedule if they had one.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(UnscheduledText), nameof(HasUnscheduled))]
@@ -526,33 +578,61 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
 
     partial void OnWeekStartChanged(DateTime value)
     {
+        if (IsMonthView)
+        {
+            MonthStart = MonthGrid.FirstOf(value);   // a jump to a week (Plan Week, another page) shows its month
+            return;
+        }
         BuildWeek();
         LoadWeek();
     }
 
+    /// <summary>Back a week, or in the Month view a month.</summary>
     [RelayCommand]
-    private void PreviousWeek() => WeekStart = WeekStart.AddDays(-7);
-
-    [RelayCommand]
-    private void NextWeek() => WeekStart = WeekStart.AddDays(7);
-
-    [RelayCommand]
-    private void ThisWeek() => WeekStart = MondayOf(DateTime.Today);
-
-    private void BuildWeek() => WeekDays.ReplaceAll(Enumerable.Range(0, LaneDays).Select(i => new WeekDayCell(WeekStart.AddDays(i))
+    private void PreviousWeek()
     {
-        IsFilterDay = DayFilter == WeekStart.AddDays(i).Date,
+        if (IsMonthView) MonthStart = MonthStart.AddMonths(-1);
+        else WeekStart = WeekStart.AddDays(-7);
+    }
+
+    /// <summary>On a week, or in the Month view a month.</summary>
+    [RelayCommand]
+    private void NextWeek()
+    {
+        if (IsMonthView) MonthStart = MonthStart.AddMonths(1);
+        else WeekStart = WeekStart.AddDays(7);
+    }
+
+    /// <summary>This week, or in the Month view this month.</summary>
+    [RelayCommand]
+    private void ThisWeek()
+    {
+        if (IsMonthView) MonthStart = MonthGrid.FirstOf(DateTime.Today);
+        else WeekStart = MondayOf(DateTime.Today);
+    }
+
+    /// <summary>The lane's days: two weeks from <see cref="WeekStart"/>, or the Month view's whole weeks.</summary>
+    private IReadOnlyList<DateTime> LaneDates() => IsMonthView
+        ? MonthGrid.Days(MonthStart)
+        : Enumerable.Range(0, LaneDays).Select(i => WeekStart.AddDays(i)).ToList();
+
+    private void BuildWeek() => WeekDays.ReplaceAll(LaneDates().Select(day => new WeekDayCell(day)
+    {
+        IsFilterDay = DayFilter == day.Date,
+        IsOtherMonth = IsMonthView && day.Month != MonthStart.Month,
     }));
 
     private void LoadWeek()
     {
-        var first = WeekStart;
+        var dates = LaneDates();
+        var first = dates[0];
+        var last = dates[^1];
         var user = CurrentUser;
         _ = Loading.Run("the week",
-            () => (Tasks: CalendarTaskRepository.GetTasksInRange(first, first.AddDays(LaneDays - 1), user), Unscheduled: CalendarTaskRepository.CountUnscheduled(user)),
+            () => (Tasks: CalendarTaskRepository.GetTasksInRange(first, last, user), Unscheduled: CalendarTaskRepository.CountUnscheduled(user)),
             data =>
             {
-                if (first != WeekStart) return;
+                if (WeekDays.Count == 0 || first != WeekDays[0].Date) return;
                 foreach (var day in WeekDays)
                     day.Show(data.Tasks.Where(t => t.StartAt < day.Date.AddDays(1) && t.EndAt > day.Date).ToList());
                 UnscheduledCount = data.Unscheduled;
@@ -580,7 +660,8 @@ public sealed partial class WeekDayCell : ObservableObject
     public DateTime Date { get; }
     public bool IsToday => Date == DateTime.Today;
     public bool IsWeekend => Date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
-    public string Title => Date.ToString("ddd d", CultureInfo.CurrentCulture) + (IsToday ? " · Today" : "");
+    /// <summary>"Fri 11": today is drawn in the accent tint and named in <see cref="AccessibleName"/>, not in the narrow title.</summary>
+    public string Title => Date.ToString("ddd d", CultureInfo.CurrentCulture);
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))] private string _countText = string.Empty;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(AccessibleName))] private string _firstTask = "—";
@@ -598,7 +679,10 @@ public sealed partial class WeekDayCell : ObservableObject
     /// <summary>True while the board is filtered to this day.</summary>
     [ObservableProperty] private bool _isFilterDay;
 
-    public string AccessibleName => $"{Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)}, {(CountText.Length == 0 ? "no tasks" : CountText + " tasks")}";
+    /// <summary>In the Month view, a day of the month before or after, shown to fill its week (drawn quieter).</summary>
+    public bool IsOtherMonth { get; init; }
+
+    public string AccessibleName => $"{(IsToday ? "Today, " : "")}{Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)},{(CountText.Length == 0 ? "no tasks" : CountText + " tasks")}";
 
     public void Show(IReadOnlyList<CalendarTask> tasks)
     {

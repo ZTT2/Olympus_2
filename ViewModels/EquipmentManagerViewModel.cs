@@ -110,6 +110,7 @@ public partial class EquipmentManagerViewModel : PageViewModel
         Dialog.Register<ClinicalProtocolEditorView, ClinicalProtocolEditorViewModel>();
         Dialog.Register<CopyProtocolsView, CopyProtocolsViewModel>();
         Dialog.Register<SiteAnnualExportView, SiteAnnualExportViewModel>();
+        UnitTabDialogs.Register(Dialog);   // the rest the unit tabs open (Annual Protocol Review had none)
         Toast = new ToastManager();
         // A supervised trainee tests (D306): the rest of the page is read-only for it, its Testing tab is not.
         Testing = new UnitTestingViewModel(Dialog, IsReadOnly && !(IsTraineePage && ClientAccess.CanTest(GlobalConfig.currentUser)), NotifyUser);

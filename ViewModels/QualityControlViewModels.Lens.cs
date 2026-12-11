@@ -45,17 +45,44 @@ public partial class QualityControlViewModel : IQcLensHost, IKeptPage
 
     partial void OnIsSitePickerOpenChanged(bool value) => OnPropertyChanged(nameof(IsLensOpen));
 
-    /// <summary>Opens a unit in the hosted tab (the hub selected another unit of the same site); null shows every room.</summary>
+    /// <summary>
+    /// The unit the hosted tab is for (the hub's record is a unit): the floor plan, overview and grid show that unit only.
+    /// Null on the QC page and when the hub's record is the site.
+    /// </summary>
+    private int? _hostedUnitId;
+
+    /// <summary>The unit the hosted tab shows on its own; null shows every unit of the site.</summary>
+    public int? HostedUnitId => _hostedUnitId;
+
+    /// <summary>The site read cut down to the hosted unit (the whole read on the page or for a site record).</summary>
+    private QcSiteData ScopedToHostedUnit(QcSiteData loaded) => _hostedUnitId is { } unitId
+        ? loaded with
+        {
+            Units = loaded.Units.Where(u => u.Unit.id == unitId).ToList(),
+            Records = loaded.Records.Where(r => r.UnitId == unitId).ToList()
+        }
+        : loaded;
+
+    /// <summary>Shows a unit in the hosted tab (the hub selected another unit of the same site) on its own; null shows every unit.</summary>
     public void ShowUnit(int? unitId)
     {
-        if (unitId is null)
+        if (!IsHosted)
         {
-            ShowAllUnits();
+            if (unitId is null) ShowAllUnits();
+            else
+            {
+                _openUnitAfterLoad = unitId;
+                OpenPendingUnit();
+            }
+
             return;
         }
 
+        if (_hostedUnitId == unitId) return;
+        _hostedUnitId = unitId;
         _openUnitAfterLoad = unitId;
-        OpenPendingUnit();
+        OnPropertyChanged(nameof(HostedUnitId));
+        LoadUnits();   // read again for the new scope: the overview and floor plan count this unit only
     }
 
     /// <summary>Opens the unit asked for once its site's units are shown.</summary>

@@ -363,7 +363,7 @@
                     BorderThickness="0,0,0,1"
                     Padding="{DynamicResource HeaderPadding}">
                 <!-- SHL-05: where you are (breadcrumb), then search, then one status cluster in a fixed order: jobs, sync, bell -->
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                     <ToggleButton Grid.Column="0"
                                   Name="Toggler"
                                   Width="{DynamicResource IconButtonSize}"
@@ -462,13 +462,13 @@
                     <!-- The notification centre (administrators and physicists): the bell with its unread count; its flyout lists overdue
                          and due units, calibrations, escalated follow-ups, expiring site documents, my tasks due, QC out of limit and sync
                          conflicts, each with Open, and Mark all read -->
-                    <Button x:Name="NotificationButton" Grid.Column="8" Classes="Ghost" VerticalAlignment="Center"
+                    <Button x:Name="NotificationButton" Grid.Column="8" Classes="Ghost BellButton" VerticalAlignment="Center"
                             IsVisible="{Binding NotificationCentre.IsAvailable}"
                             AutomationProperties.Name="{Binding NotificationCentre.ButtonTip}"
                             ToolTip.Tip="{Binding NotificationCentre.ButtonTip}">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <LucideIcon Kind="Bell" Size="{DynamicResource IconSizeSm}" />
-                            <Border Classes="StatusBadge Fail" IsVisible="{Binding NotificationCentre.HasUnread}">
+                            <LucideIcon Kind="Bell" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                            <Border x:Name="NotificationBadge" Classes="StatusBadge Fail CountBadge" IsVisible="{Binding NotificationCentre.HasUnread}">
                                 <TextBlock x:Name="NotificationBadgeText" Text="{Binding NotificationCentre.BadgeText}" />
                             </Border>
                         </StackPanel>
@@ -480,6 +480,24 @@
                             </Flyout>
                         </Button.Flyout>
                     </Button>
+                    <!-- The header clock: today's date and the time in this computer's culture, read again on the minute; the
+                         tooltip has the full date -->
+                    <StackPanel x:Name="HeaderClock" Grid.Column="9" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                VerticalAlignment="Center" Background="Transparent"
+                                ToolTip.Tip="{Binding Clock.ToolTip}"
+                                AutomationProperties.Name="{Binding Clock.ToolTip}">
+                        <TextBlock x:Name="HeaderClockDate" Classes="Secondary" VerticalAlignment="Center" TextWrapping="NoWrap"
+                                   FontSize="{DynamicResource FontSizeSmall}" Text="{Binding Clock.DateText}" />
+                        <!-- The time keeps the width of the widest time (an invisible copy), so the header does not shift each minute -->
+                        <Panel VerticalAlignment="Center">
+                            <TextBlock FontWeight="Medium" TextWrapping="NoWrap" FontSize="{DynamicResource FontSizeSmall}" Opacity="0" FontFeatures="+tnum"
+                                       Text="{Binding Clock.WidestTimeText}" />
+                            <TextBlock FontWeight="Medium" TextWrapping="NoWrap" FontSize="{DynamicResource FontSizeSmall}" Opacity="0" FontFeatures="+tnum"
+                                       Text="{Binding Clock.WidestMorningTimeText}" />
+                            <TextBlock x:Name="HeaderClockTime" HorizontalAlignment="Right" FontWeight="Medium" FontFeatures="+tnum" TextWrapping="NoWrap"
+                                       FontSize="{DynamicResource FontSizeSmall}" Text="{Binding Clock.TimeText}" />
+                        </Panel>
+                    </StackPanel>
                     <!-- Search everything (Ctrl+K): sites, units and tests, the Documents group (text inside attached PDFs), then the Actions group (search actions). Trainees see no sites, so it is hidden from them (D163). -->
                     <Panel Grid.Column="5" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">

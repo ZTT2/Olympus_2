@@ -11,6 +11,9 @@ namespace Olympus_2.ViewModels;
 public sealed record WorkspaceSpecSection(string Title, IReadOnlyList<WorkspaceFact> Facts, string? Note = null)
 {
     public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+
+    /// <summary>How many of the section's values are set, e.g. "3 of 5 set" (the Site Workspace's Reference Model section cards).</summary>
+    public string FilledText => $"{Facts.Count(f => !f.IsEmpty)} of {Facts.Count} set";
 }
 
 /// <summary>

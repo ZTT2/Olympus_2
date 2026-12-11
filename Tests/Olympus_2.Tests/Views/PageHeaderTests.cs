@@ -161,6 +161,32 @@ public class PageHeaderTests
         }
     }
 
+    /// <summary>31 corrections, item 8: a wide scope picker moved under the title instead of running under the ⋯ and the buttons.</summary>
+    [AvaloniaFact]
+    public void A_scope_too_wide_for_the_title_row_goes_under_the_title_and_never_under_the_actions()
+    {
+        var scope = new Border { Width = 520, Height = 40 };
+        var header = new PageHeader
+        {
+            Title = "Client Dashboard", Scope = scope, Secondary = new Button { Classes = { "Secondary" }, Content = "Request a Retest" },
+            PrimaryText = "Request a Visit", PrimaryCommand = new RelayCommand(() => { }), RefreshCommand = new RelayCommand(() => { })
+        };
+        var window = TestWindows.Show(header, 1100, 300);
+        try
+        {
+            var overflow = Part<Button>(header, "PART_OverflowButton");
+            var title = Part<TextBlock>(header, "PART_Title");
+            var scopeAt = scope.TranslatePoint(new Point(0, 0), header)!.Value;
+            var overflowAt = overflow.TranslatePoint(new Point(0, 0), header)!.Value;
+            Assert.True(scopeAt.X + scope.Bounds.Width <= overflowAt.X, "the scope runs under the header's actions");
+            Assert.True(scopeAt.Y >= title.TranslatePoint(new Point(0, 0), header)!.Value.Y + title.Bounds.Height - 0.5, "the scope sits under the title");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void Sim_Physics_is_the_proof_page_and_draws_its_header_with_PageHeader()
     {

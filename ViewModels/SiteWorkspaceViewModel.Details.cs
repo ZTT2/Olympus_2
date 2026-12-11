@@ -46,7 +46,16 @@ public sealed partial class SiteWorkspaceViewModel
                     ? new WorkspaceSection("Test history (last 2 years)", Array.Empty<string>(), history)
                     : new WorkspaceSection("Test history (last 2 years)", new[] { "No completed test in the last 2 years." })
             },
-            new[] { WorkspaceAction.Of("Open Unit Record", () => OpenUnit(unit), primary: true), WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(r.Site, unit)) });
+            UnitDetailActions(r, unit));
+    }
+
+    /// <summary>A unit's details pane on the Units tab: Open Unit Record, Start Test (an in-service unit, an account that tests), Edit Unit.</summary>
+    private List<WorkspaceAction> UnitDetailActions(WorkspaceRecordData r, Units unit)
+    {
+        var actions = new List<WorkspaceAction> { WorkspaceAction.Of("Open Unit Record", () => OpenUnit(unit), primary: true) };
+        if (CanStartTest && !unit.IsRetired) actions.Add(WorkspaceAction.Of("Start Test", () => StartTestOn(unit)));
+        actions.Add(WorkspaceAction.Of("Edit Unit…", () => OpenUnitEditor(r.Site, unit)));
+        return actions;
     }
 
     /// <summary>
