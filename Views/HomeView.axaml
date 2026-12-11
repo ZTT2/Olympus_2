@@ -488,8 +488,15 @@
                                 AutomationProperties.Name="{Binding Clock.ToolTip}">
                         <TextBlock x:Name="HeaderClockDate" Classes="Secondary" VerticalAlignment="Center" TextWrapping="NoWrap"
                                    FontSize="{DynamicResource FontSizeSmall}" Text="{Binding Clock.DateText}" />
-                        <TextBlock x:Name="HeaderClockTime" VerticalAlignment="Center" FontWeight="Medium" TextWrapping="NoWrap"
-                                   FontSize="{DynamicResource FontSizeSmall}" Text="{Binding Clock.TimeText}" />
+                        <!-- The time keeps the width of the widest time (an invisible copy), so the header does not shift each minute -->
+                        <Panel VerticalAlignment="Center">
+                            <TextBlock FontWeight="Medium" TextWrapping="NoWrap" FontSize="{DynamicResource FontSizeSmall}" Opacity="0" FontFeatures="+tnum"
+                                       Text="{Binding Clock.WidestTimeText}" />
+                            <TextBlock FontWeight="Medium" TextWrapping="NoWrap" FontSize="{DynamicResource FontSizeSmall}" Opacity="0" FontFeatures="+tnum"
+                                       Text="{Binding Clock.WidestMorningTimeText}" />
+                            <TextBlock x:Name="HeaderClockTime" HorizontalAlignment="Right" FontWeight="Medium" FontFeatures="+tnum" TextWrapping="NoWrap"
+                                       FontSize="{DynamicResource FontSizeSmall}" Text="{Binding Clock.TimeText}" />
+                        </Panel>
                     </StackPanel>
                     <!-- Search everything (Ctrl+K): sites, units and tests, the Documents group (text inside attached PDFs), then the Actions group (search actions). Trainees see no sites, so it is hidden from them (D163). -->
                     <Panel Grid.Column="5" Width="{DynamicResource SearchBoxWidth}" VerticalAlignment="Center"

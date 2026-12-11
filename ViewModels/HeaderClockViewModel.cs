@@ -21,6 +21,15 @@ public sealed partial class HeaderClockViewModel : ObservableObject
     [ObservableProperty] private string _timeText = string.Empty;
     [ObservableProperty] private string _toolTip = string.Empty;
 
+    /// <summary>
+    /// The widest time of day in this culture's short time (10:58 PM, 22:58): the view keeps the clock this wide, so the header
+    /// around it does not move when the minutes change.
+    /// </summary>
+    public string WidestTimeText { get; } = new DateTime(2000, 1, 1, 22, 58, 0).ToString("t", CultureInfo.CurrentCulture);
+
+    /// <summary>The same late in the morning (10:58 AM, 10:58): with <see cref="WidestTimeText"/>, the widest the clock gets.</summary>
+    public string WidestMorningTimeText { get; } = new DateTime(2000, 1, 1, 10, 58, 0).ToString("t", CultureInfo.CurrentCulture);
+
     /// <summary>Creates the clock on the system time.</summary>
     public HeaderClockViewModel() : this(TimeProvider.System) { }
 
