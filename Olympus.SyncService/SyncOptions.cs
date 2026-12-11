@@ -27,7 +27,7 @@ public sealed class SyncOptions
     public long MaxPushBytes { get; set; } = 32L * 1024 * 1024;
 
     /// <summary>Oldest desktop app version that may sync, reported by <c>/sync/hello</c>.</summary>
-    public string MinimumAppVersion { get; set; } = "2.0.25";
+    public string MinimumAppVersion { get; set; } = "2.76.0";
 
     /// <summary>Hours between backups of the row store; 0 turns the nightly backup off.</summary>
     public int BackupIntervalHours { get; set; } = 24;

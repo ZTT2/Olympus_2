@@ -26,7 +26,7 @@ Administrators and physicists find **Messages** in the sidebar under WORK. Clien
 4. Write in the message box and click **Send**. Nobody can change or delete a sent message.
 5. Click a quick reply above the box to add its text. Olympus fills in {site}, {unit} and {date}.
 6. **Attach a record** shows a unit, test, report or follow-up of the site in the message. A client account can attach a unit or a report.
-7. **Attach file** adds a PDF, picture, text, Word (.docx) or Excel (.xlsx) file of at most 10 MB. Files you open from a message open as files from the internet, so Office shows them in Protected View.
+7. **Attach file** adds a file of any type, at most 10 MB. Never attach patient images or patient details. Files you open from a message open as files from the internet, so Office shows them in Protected View.
 8. Staff: **Assign to me** sends the conversation's notifications to you instead of the site's primary physicist.
 
 ## New message

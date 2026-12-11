@@ -185,7 +185,7 @@ public sealed class MessageWritesTests : IDisposable
 
         Forbidden(await client.PushOneAsync(File(NewUid(), _practiceMessageA)));        // the practice's message
         Forbidden(await client.PushOneAsync(File(NewUid(), theirs)));                   // another account's message
-        Forbidden(await client.PushOneAsync(File(NewUid(), mine, "setup.exe")));        // not a type a message carries
+        Accepted(await client.PushOneAsync(File(NewUid(), mine, "setup.exe")));         // any file type (Zack, 2026-12-11)
         Forbidden(await client.PushOneAsync(File(NewUid(), mine, "..\\report.pdf")));   // a path, not a file name
         var tooBig = await client.PushOneAsync(File(NewUid(), mine, bytes: (int)SyncPayload.MaxBlobColumnBytes + 1));
         Assert.Equal((ChangeStatus.Rejected, ChangeReason.TooLarge), (tooBig.Status, tooBig.Reason));
@@ -334,8 +334,8 @@ public sealed class MessageWritesTests : IDisposable
             file.Row!["Data"] = data;
             Forbidden(await client.PushOneAsync(file));
         }
-        foreach (var name in new[] { "scan.dcm", "old.doc", "old.xls", "macro.docm" })
-            Forbidden(await client.PushOneAsync(File(NewUid(), mine, name)));
+        foreach (var name in new[] { "scan.dcm", "old.doc", "old.xls", "macro.docm" })   // any file type is accepted
+            Accepted(await client.PushOneAsync(File(NewUid(), mine, name)));
     }
 
     [Fact]

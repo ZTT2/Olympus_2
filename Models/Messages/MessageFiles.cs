@@ -21,7 +21,7 @@ public static class MessageFiles
     public static string SaveForOpening(string folder, int attachmentId, string? fileName, byte[] data)
     {
         if (!ClientWrites.IsAllowedAttachment(fileName))
-            throw new InvalidOperationException("This file type can't be opened from a message. Ask the sender for a PDF.");
+            throw new InvalidOperationException("This file name can't be opened from a message.");
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, $"{attachmentId}-{Path.GetFileName(fileName!.Trim())}");
         File.WriteAllBytes(path, data);

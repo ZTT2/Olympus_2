@@ -61,14 +61,6 @@ public static class ClientWrites
     /// <summary>The longest subject and message text a client may write (characters).</summary>
     public const int MaxSubjectLength = 200, MaxBodyLength = 10_000;
 
-    /// <summary>
-    /// The file types a message attachment may have (D309), by extension: PDF, pictures, text and the macro-free Office formats.
-    /// Never DICOM (no patient data on the service, D28) and never .doc or .xls (they can carry macros). The size limit is the
-    /// in-row file limit (<see cref="SyncPayload.MaxBlobColumnBytes"/>, 10 MB).
-    /// </summary>
-    public static IReadOnlyList<string> AttachmentTypes { get; } =
-        [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".csv", ".docx", ".xlsx"];
-
     /// <summary>The columns that hold a file inside the row (<c>{"blob": base64}</c>), as <c>Table.Column</c> (D309).</summary>
     private static readonly FrozenSet<string> FileColumns = new[] { "MessageAttachments.Data" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
@@ -88,11 +80,13 @@ public static class ClientWrites
             ["MessageAttachments"] = (50, 50L * 1024 * 1024),
         };
 
-    /// <summary>True when <paramref name="fileName"/> is a plain file name (no folder) of an allowed attachment type.</summary>
+    /// <summary>
+    /// True when <paramref name="fileName"/> is a plain file name (no folder, no ".."): a message may carry a file of any type
+    /// (Zack, 2026-12-11: "dont block any file types"); the size limit is the in-row file limit (<see cref="SyncPayload.MaxBlobColumnBytes"/>).
+    /// </summary>
     public static bool IsAllowedAttachment(string? fileName) =>
         !string.IsNullOrWhiteSpace(fileName) && fileName.Length <= 255 && fileName.IndexOfAny(['/', '\\', ':', '\0']) < 0
-        && fileName.Trim() is { Length: > 0 } trimmed && trimmed is not ("." or "..")
-        && AttachmentTypes.Contains(System.IO.Path.GetExtension(trimmed).ToLowerInvariant());
+        && fileName.Trim() is { Length: > 0 } trimmed && trimmed is not ("." or "..");
 
     public const string AwaitingReview = "Awaiting review";
 
@@ -278,7 +272,7 @@ public static class ClientWrites
             if (s.Length > max) return $"{column} is longer than {max} characters";
         }
         if (rule.Allows("FileName") && !IsAllowedAttachment(row["FileName"] is JsonValue f && f.TryGetValue<string>(out var name) ? name : null))
-            return "the file is not a type a message may carry";
+            return "the file name is not a plain file name";
         foreach (var column in rule.Columns.Where(c => IsFileColumn(rule.Table, c)))
             if (row[column] is not JsonObject { Count: 1 } file || file["blob"] is not JsonValue blob || !blob.TryGetValue<string>(out _))
                 return $"{column} is not a file";

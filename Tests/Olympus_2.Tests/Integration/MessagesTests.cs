@@ -77,9 +77,9 @@ public class MessagesTests
         var session = Session(seed.NorthUnit);
         Assert.Throws<UnauthorizedAccessException>(() =>
             Conversations.Send(mine, "A test", new MessageCard(MessageCardKind.TestSession, session), null, Now));
-        Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Bad file", null, [Pdf("setup.exe")], Now));
-        foreach (var risky in new[] { "scan.dcm", "old.doc", "old.xls" })   // patient data and macro formats (D309)
-            Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Risky file", null, [Pdf(risky)], Now));
+        foreach (var any in new[] { "setup.exe", "scan.dcm", "old.doc", "old.xls" })   // any file type (Zack, 2026-12-11)
+            Assert.True(ClientWrites.IsAllowedAttachment(any));
+        Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Bad name", null, [Pdf("..\\evil.pdf")], Now));
         Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Big file", null, [Pdf(bytes: (int)SyncPayload.MaxBlobColumnBytes + 1)], Now));
         Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "  ", null, null, Now));
 
@@ -237,18 +237,19 @@ public class MessagesTests
     }
 
     [Fact]
-    public void A_received_file_is_saved_for_opening_only_when_allowed_and_with_the_internet_zone_mark()
+    public void A_received_file_of_any_type_is_saved_for_opening_with_the_internet_zone_mark_and_never_outside_its_folder()
     {
         var folder = Path.Combine(Path.GetTempPath(), "olympus-message-files-" + Guid.NewGuid().ToString("N"));
         try
         {
-            foreach (var name in new[] { "old.doc", "old.xls", "scan.dcm", "run.exe", "..\\evil.pdf", null })
+            foreach (var name in new[] { "..\\evil.pdf", "a/b.pdf", "..", null })
                 Assert.Throws<InvalidOperationException>(() => MessageFiles.SaveForOpening(folder, 1, name, [1, 2, 3]));
 
             var path = MessageFiles.SaveForOpening(folder, 7, "Service report.pdf", [1, 2, 3]);
             Assert.Equal(Path.Combine(folder, "7-Service report.pdf"), path);
             Assert.Equal([1, 2, 3], File.ReadAllBytes(path));
             if (OperatingSystem.IsWindows()) Assert.Equal(MessageFiles.InternetZoneMark, File.ReadAllText(path + ":Zone.Identifier"));
+            Assert.True(File.Exists(MessageFiles.SaveForOpening(folder, 8, "scan.dcm", [4]))); // any file type (Zack, 2026-12-11)
         }
         finally
         {

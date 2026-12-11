@@ -428,7 +428,7 @@ public static class SyncSchema
             Root("MessageAttachments", C, "ID# MessageID>Messages FileName Data AddedDate",
                 site: "MessageID>Messages.ConversationID>Conversations.SiteID", clientRows: "1 = 1",
                 note: "A file on a message (D309), inside the row (BLOB, at most 10 MB, D203) so a client never uploads a file by hash; " +
-                      "FileName's extension is one of ClientWrites.AttachmentTypes. A client attaches files only to its own messages."),
+                      "FileName is a plain file name of any type. A client attaches files only to its own messages."),
             Root("QuickReplies", B, "ID# Name Body SortOrder CreatedDate",
                 note: "The practice's quick replies for messages (D309): a name and a text with {site}, {unit} and {date} placeholders. Staff only."),
             Root("TestInstruments", B,

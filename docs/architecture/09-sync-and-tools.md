@@ -223,7 +223,7 @@ Configuration section `Sync`.
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `SyncOptions` (class) | - | - | Settings: `DataFolder` ("data"), `PasswordIterations` (600,000), `AccessTokenMinutes` (15), `RefreshTokenDays` (30), `MaxBlobBytes` (512 MB), `MaxPushBytes` (32 MB; the `/sync/push` body cap, D211), `MinimumAppVersion` ("2.0.25"), `BackupIntervalHours` (24; 0 = off), `BackupsToKeep` (7), `UnreferencedFileDays` (90; 0 = off; D203), `SetupSecret` (null; required by `/admin/bootstrap`, at least 32 characters or it counts as unset), `TrustedProxies` (empty; proxies whose `X-Forwarded-For` is believed), `RequireEncryptedInstallations` (true; refuses a sign-in whose installation does not report an encrypted database); constants `Section`, `MinSetupSecretLength` (32). No validation. |
+| `SyncOptions` (class) | - | - | Settings: `DataFolder` ("data"), `PasswordIterations` (600,000), `AccessTokenMinutes` (15), `RefreshTokenDays` (30), `MaxBlobBytes` (512 MB), `MaxPushBytes` (32 MB; the `/sync/push` body cap, D211), `MinimumAppVersion` ("2.76.0": suites in file format 6, D308), `BackupIntervalHours` (24; 0 = off), `BackupsToKeep` (7), `UnreferencedFileDays` (90; 0 = off; D203), `SetupSecret` (null; required by `/admin/bootstrap`, at least 32 characters or it counts as unset), `TrustedProxies` (empty; proxies whose `X-Forwarded-For` is believed), `RequireEncryptedInstallations` (true; refuses a sign-in whose installation does not report an encrypted database); constants `Section`, `MinSetupSecretLength` (32). No validation. |
 
 ## Olympus.SyncService/Accounts
 

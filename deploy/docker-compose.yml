@@ -54,7 +54,7 @@ services:
     environment:
       Sync__SetupSecret: ${SYNC_SETUP_SECRET:-}
       Sync__TrustedProxies__0: 172.28.0.2   # Caddy: X-Forwarded-For is believed from it only
-      Sync__MinimumAppVersion: ${SYNC_MINIMUM_APP_VERSION:-2.23.0}
+      Sync__MinimumAppVersion: ${SYNC_MINIMUM_APP_VERSION:-2.76.0}
       Sync__UnreferencedFileDays: ${SYNC_UNREFERENCED_FILE_DAYS:-90}
       Sync__AccessLogArchive: ${SYNC_ACCESS_LOG_ARCHIVE:-true}          # access-log retention (D228)
       Sync__AccessLogServerDays: ${SYNC_ACCESS_LOG_SERVER_DAYS:-90}

@@ -188,7 +188,7 @@ public static partial class Conversations
 
     /// <summary>
     /// The signed-in account sends a message in a conversation: the text, an optional record card of the conversation's site and
-    /// optional files (each at most 10 MB, of <see cref="ClientWrites.AttachmentTypes"/>). Staff send as the practice; a client
+    /// optional files (each at most 10 MB, any type). Staff send as the practice; a client
     /// account as its site, only in a conversation of its own sites, with a unit or report card at most. Returns the message's ID.
     /// </summary>
     public static int Send(int conversationId, string body, MessageCard? card, IReadOnlyList<AttachmentFile>? files, DateTime now)
@@ -227,7 +227,7 @@ public static partial class Conversations
         foreach (var file in files ?? [])
         {
             if (!ClientWrites.IsAllowedAttachment(file.FileName))
-                throw new ArgumentException($"{file.FileName}: attach a PDF, picture, text, Word, Excel or DICOM file.", nameof(files));
+                throw new ArgumentException($"{file.FileName}: the file needs a plain file name.", nameof(files));
             if (file.Data.Length == 0) throw new ArgumentException($"{file.FileName} is empty.", nameof(files));
             if (file.Data.LongLength > SyncPayload.MaxBlobColumnBytes) throw new ArgumentException($"{file.FileName} is over 10 MB.", nameof(files));
         }
