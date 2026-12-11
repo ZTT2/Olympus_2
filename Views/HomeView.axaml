@@ -462,13 +462,13 @@
                     <!-- The notification centre (administrators and physicists): the bell with its unread count; its flyout lists overdue
                          and due units, calibrations, escalated follow-ups, expiring site documents, my tasks due, QC out of limit and sync
                          conflicts, each with Open, and Mark all read -->
-                    <Button x:Name="NotificationButton" Grid.Column="8" Classes="Ghost" VerticalAlignment="Center"
+                    <Button x:Name="NotificationButton" Grid.Column="8" Classes="Ghost BellButton" VerticalAlignment="Center"
                             IsVisible="{Binding NotificationCentre.IsAvailable}"
                             AutomationProperties.Name="{Binding NotificationCentre.ButtonTip}"
                             ToolTip.Tip="{Binding NotificationCentre.ButtonTip}">
                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                            <LucideIcon Kind="Bell" Size="{DynamicResource IconSizeSm}" />
-                            <Border Classes="StatusBadge Fail" IsVisible="{Binding NotificationCentre.HasUnread}">
+                            <LucideIcon Kind="Bell" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                            <Border x:Name="NotificationBadge" Classes="StatusBadge Fail CountBadge" IsVisible="{Binding NotificationCentre.HasUnread}">
                                 <TextBlock x:Name="NotificationBadgeText" Text="{Binding NotificationCentre.BadgeText}" />
                             </Border>
                         </StackPanel>

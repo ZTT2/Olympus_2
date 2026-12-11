@@ -2308,6 +2308,31 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <!-- The header's notification bell: its height follows its content, so the unread count (1, 42 or 99+) is never cut
+         by ShadUI's fixed button height at any text size or scale. Border.CountBadge is the count: a pill at least as
+         wide as it is high, its text centred, never wrapped or trimmed. -->
+    <Style Selector="Button.BellButton">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="{DynamicResource IconButtonSize}" />
+        <Setter Property="MinWidth" Value="{DynamicResource IconButtonSize}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.CountBadge">
+        <Setter Property="Padding" Value="{DynamicResource CountBadgePadding}" />
+        <Setter Property="MinWidth" Value="{DynamicResource CountBadgeMinSize}" />
+        <Setter Property="MinHeight" Value="{DynamicResource CountBadgeMinSize}" />
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Border.CountBadge TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="TextTrimming" Value="None" />
+    </Style>
+
     <!-- Worklist row (Studies, Phantoms, Simulated Units): Border.WorklistRow around a grid of a Border.WorklistThumbnail,
          the name (ItemTitle) over its detail (Secondary), the status chip and the date; text wraps, never trims. -->
     <Style Selector="Border.WorklistRow">

@@ -475,6 +475,9 @@
     <Thickness x:Key="BadgePadding">8,2</Thickness>
     <Thickness x:Key="BadgePaddingLg">14,4</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
+    <!-- Count badge (Border.CountBadge, the bell's unread count): padding and the smallest width and height -->
+    <Thickness x:Key="CountBadgePadding">6,1</Thickness>
+    <x:Double x:Key="CountBadgeMinSize">24</x:Double>
     <!-- Underline tabs (TabControl that is not a Strip): a tab's padding; the count pill after a tab's name (Border.TabCount) -->
     <Thickness x:Key="TabItemPadding">16,8</Thickness>
     <Thickness x:Key="TabBodyGap">0,8,0,0</Thickness>
