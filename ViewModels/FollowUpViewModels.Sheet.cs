@@ -70,7 +70,10 @@ public partial class FollowUpsViewModel
     partial void OnSelectedChanged(IssueRow? value)
     {
         ValidationMessage = null;
-        Edits = (value?.Issue.Severity ?? TestIssues.Major, value?.Issue.Responsible, value?.Issue.NotifiedDate?.Date, value?.Issue.Resolution);
+        var track = value?.Issue.Track ?? FollowUpTracking.None;
+        Edits = (value?.Issue.Severity ?? TestIssues.Major, value?.Issue.Responsible, value?.Issue.NotifiedDate?.Date, value?.Issue.Resolution,
+            track.DueDate?.Date, track.WaitingOn, track.RemindDate?.Date, track.ClinicalImpact, track.ClinicalImpactNote, track.WaitingNote);
+        OnSelectedChangedForIdeas(value);
         if (!_syncingSelection) InboxSelected = value is not null && Items.Contains(value) ? value : null;
         RefreshTimelineSelection();
         LoadArtifacts();
@@ -87,16 +90,17 @@ public partial class FollowUpsViewModel
     /// <summary>What was done (asked for by Resolve…).</summary>
     [ObservableProperty] private string? _resolution;
 
-    private (string Severity, string? Responsible, DateTime? NotifiedDate, string? Resolution) Edits
+    private (string Severity, string? Responsible, DateTime? NotifiedDate, string? Resolution, DateTime? DueDate, string? WaitingOn,
+        DateTime? RemindDate, string? ClinicalImpact, string? ImpactNote, string? WaitingNote) Edits
     {
-        get => (Severity, Responsible, NotifiedDate, Resolution);
-        set => (Severity, Responsible, NotifiedDate, Resolution) = value;
+        get => (Severity, Responsible, NotifiedDate, Resolution, DueDate, WaitingOn, RemindDate, ClinicalImpact, ImpactNote, WaitingNote);
+        set => (Severity, Responsible, NotifiedDate, Resolution, DueDate, WaitingOn, RemindDate, ClinicalImpact, ImpactNote, WaitingNote) = value;
     }
 
-    /// <summary>Severity, Responsible or Site told differ from the stored follow-up: Save is offered, Esc asks first.</summary>
+    /// <summary>A field Save keeps differs from the stored follow-up: Save is offered, Esc asks first.</summary>
     public bool IsDirty => Selected is { } row && row.Issue.IsOpen
                            && (Severity != row.Issue.Severity || (Responsible.NullIfBlank()?.Trim() ?? "") != (row.Issue.Responsible?.Trim() ?? "")
-                               || NotifiedDate?.Date != row.Issue.NotifiedDate?.Date);
+                               || NotifiedDate?.Date != row.Issue.NotifiedDate?.Date || IsTrackingDirty(row));
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _validationMessage;
@@ -160,8 +164,8 @@ public partial class FollowUpsViewModel
     {
         if (!CanChange || Selected is not { } row) return false;
         ValidationMessage = null;
-        var (id, severity, responsible, notified) = (row.Issue.Id, Severity, Responsible, NotifiedDate?.Date);
-        ValidationMessage = await AttemptAsync(() => Write(() => TestIssues.Update(id, severity, responsible, notified)), "Could not save the follow-up.");
+        var (id, severity, responsible, notified, tracking) = (row.Issue.Id, Severity, Responsible, NotifiedDate?.Date, SheetTracking(row));
+        ValidationMessage = await AttemptAsync(() => Write(() => TestIssues.Update(id, severity, responsible, notified, tracking)), "Could not save the follow-up.");
         if (ValidationMessage is not null) return false;
         NotifyUser("Follow-ups", done);
         await PatchRowsAsync(new[] { id });
@@ -269,14 +273,16 @@ public partial class FollowUpsViewModel
             return;
         }
 
-        var (severity, responsible, notified, resolution) = (Severity, Responsible, NotifiedDate?.Date, Resolution!);
+        var (severity, responsible, notified, resolution, tracking) = (Severity, Responsible, NotifiedDate?.Date, Resolution!, SheetTracking(row));
         var id = row.Issue.Id;
-        await WriteWithUndoAsync("Follow-up resolved", () =>
+        // A root cause closes with the follow-ups grouped under it (FUP.04): one resolution, one Undo.
+        var ids = _all.Where(r => ReferenceEquals(r.RootCause, row) && r.Issue.IsOpen).Select(r => r.Issue.Id).Prepend(id).ToList();
+        await WriteWithUndoAsync(ids.Count == 1 ? "Follow-up resolved" : $"Resolved {ids.Count} follow-ups", () =>
         {
             // Resolve keeps what was typed in the sheet too, so nothing is lost.
-            TestIssues.Update(id, severity, responsible, notified);
-            TestIssues.Resolve(id, resolution, DateTime.UtcNow);
-        }, () => TestIssues.Reopen(id), new[] { id }, "Could not resolve the follow-up.");
+            TestIssues.Update(id, severity, responsible, notified, tracking);
+            TestIssues.ResolveMany(ids, resolution, DateTime.UtcNow);
+        }, () => TestIssues.ReopenMany(ids), ids, "Could not resolve the follow-up.");
     }
 
     /// <summary>

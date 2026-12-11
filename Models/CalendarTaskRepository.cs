@@ -450,7 +450,7 @@ public static partial class CalendarTaskRepository
     public const string OthersTasksRefusal = "Only admins can edit other users' tasks or assign tasks to other users.";
 
     /// <summary>On the calendar: the task has a date and is not finished (completed and approved).</summary>
-    private const string OnCalendarSql = "t.IsScheduled = 1 AND NOT (t.IsCompleted = 1 AND t.IsApproved = 1)";
+    internal const string OnCalendarSql = "t.IsScheduled = 1 AND NOT (t.IsCompleted = 1 AND t.IsApproved = 1)";
 
     /// <summary>
     /// Archived, as <see cref="BoardRules.IsArchived"/> defines it: completed, approved, and the board's archive period

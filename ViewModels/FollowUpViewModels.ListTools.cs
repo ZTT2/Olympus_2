@@ -40,17 +40,31 @@ public partial class FollowUpsViewModel
 
     /// <summary>The follow-ups shown, as a spreadsheet: one row each, in the list's order.</summary>
     public static string ListCsv(IEnumerable<IssueRow> rows) => CsvWriter.Build(
-        ["Severity", "Failed test", "Unit", "Site", "Opened", "Days open", "Site told", "Responsible", "Status", "Resolved", "Resolution"],
+        ["Severity", "Failed test", "Unit", "Site", "Opened", "Days open", "Site told", "Responsible", "Status", "Resolved", "Resolution", "Fix by", "Clinical impact"],
         rows.Select(r => new[]
         {
             r.Issue.Severity, r.Issue.TestName, r.UnitText, r.SiteText, r.Opened, r.DaysOpen.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            r.Issue.NotifiedDate?.ToIsoDay(), r.HasResponsible ? r.ResponsibleText : null, r.Status, r.ResolvedText.NullIfBlank(), r.Issue.Resolution
+            r.Issue.NotifiedDate?.ToIsoDay(), r.HasResponsible ? r.ResponsibleText : null, r.Status, r.ResolvedText.NullIfBlank(), r.Issue.Resolution,
+            r.Issue.IsOpen ? r.DueDate.ToIsoDay() : null, r.Issue.Track.ClinicalImpact
         }));
 
     /// <summary>*Export List…* (header ⋯ menu): the follow-ups shown, with the filters and sort on screen, as a CSV file.</summary>
     [RelayCommand]
     private async Task ExportList(Control? anchor)
     {
+        if (IsFrequency)
+        {
+            var lines = Frequencies.ToList();
+            await TryAsync("Export", async () =>
+            {
+                var saved = await ExportService.SaveAsync(anchor, "Export failure counts", $"Follow-up failure counts {DateTime.Today.ToIsoDay()}.csv",
+                    ExportService.CsvFile,
+                    () => Task.Run(() => System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(FrequencyCsv(lines))).ToArray()));
+                if (saved is not null) NotifyUser("Export", $"Saved {saved}");
+            }, failure: "Could not export the failure counts.");
+            return;
+        }
+
         var rows = Items.ToList();
         if (rows.Count == 0)
         {

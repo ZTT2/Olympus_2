@@ -29,19 +29,7 @@
                     </StackPanel>
                     <Button.Flyout>
                         <Flyout Placement="TopEdgeAlignedRight">
-                            <StackPanel Spacing="{DynamicResource SpaceSm}" MinWidth="{DynamicResource SideSheetWidth}">
-                                <TextBlock Classes="PanelTitle" Text="Resolve the follow-up" />
-                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
-                                         PlaceholderText="What was done, e.g. collimator recalibrated by service; retest passed"
-                                         Text="{Binding Resolution}" />
-                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
-                                <Button Classes="Primary" HorizontalAlignment="Right" Command="{Binding ResolveCommand}">
-                                    <StackPanel Classes="ButtonContent">
-                                        <LucideIcon Kind="CircleCheck" />
-                                        <TextBlock Text="Resolve" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
+                            <views:FollowUpResolveForm />
                         </Flyout>
                     </Button.Flyout>
                 </Button>

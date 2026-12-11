@@ -24,9 +24,13 @@ public sealed record TestIssue(
     int? RetestSessionId,
     int UnitId = 0,
     int? ServiceCallId = null,
-    FollowUpResponse? Response = null)
+    FollowUpResponse? Response = null,
+    FollowUpTracking? Tracking = null)
 {
     public bool IsOpen => ResolvedDate is null;
+
+    /// <summary>The due date, waiting reason, clinical impact and root cause (<see cref="FollowUpTracking.None"/> when not read).</summary>
+    public FollowUpTracking Track => Tracking ?? FollowUpTracking.None;
 
     /// <summary>Resolved by a retest that passed the failed test (<see cref="TestIssues.RetestPassedPrefix"/>).</summary>
     public bool IsResolvedByRetest => Resolution?.StartsWith(TestIssues.RetestPassedPrefix, StringComparison.Ordinal) == true;
@@ -86,6 +90,7 @@ public static partial class TestIssues
             ("ClientResponseBy", "INTEGER"));
         // Follow-ups of an out-of-range QC value (QC-05): SessionID 0, TestID "qc:{record Uid}", the record it came from.
         Db.EnsureColumns(connection, "TestIssues", ("QcRecordID", "INTEGER"));
+        EnsureTrackingColumns(connection);
     }
 
     /// <summary>The answers a client account may give (<c>ClientWrites</c>).</summary>
@@ -151,13 +156,13 @@ public static partial class TestIssues
     private static TestIssue Read(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? string.Empty, r.Str(3) ?? string.Empty, r.Str(4) ?? Major, r.Date(5),
         r.Str(6), r.Date(7) ?? DateTime.MinValue, r.Date(8), r.Str(9), r.Int(10), r.FieldCount > 11 ? r.Int(11) ?? 0 : 0,
-        r.FieldCount > 12 ? r.Int(12) : null, ReadResponse(r, 13));
+        r.FieldCount > 12 ? r.Int(12) : null, ReadResponse(r, 13), ReadTracking(r, 17));
 
     /// <summary>Open issues, or every issue when <paramref name="includeResolved"/> is true; for one unit or all units.</summary>
     /// <summary>The follow-ups of every unit of a site (open and resolved): one query for the Site Workspace (SWS-07).</summary>
     public static List<TestIssue> ForSite(int siteId) => Db.Query($"""
         SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-               i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}
+               i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}, {TrackingColumns}
         FROM TestIssues i
         LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
         LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
@@ -172,7 +177,7 @@ public static partial class TestIssues
         var open = includeResolved ? "" : " AND i.ResolvedDate IS NULL";
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}, {TrackingColumns}
                          FROM TestIssues i
                          LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                          LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
@@ -291,7 +296,7 @@ public static partial class TestIssues
         $"verification:{verificationId.ToString(CultureInfo.InvariantCulture)}:void:{voidKey}";
 
     /// <summary>Records who is responsible, when the site was told, and the severity. Blank values clear the field.</summary>
-    public static void Update(int issueId, string severity, string? responsible, DateTime? notifiedDate)
+    public static void Update(int issueId, string severity, string? responsible, DateTime? notifiedDate, FollowUpTracking? tracking = null)
     {
         ClientAccess.EnsureCanEdit();
         if (!Severities.Contains(severity)) throw new ArgumentException($"Unknown severity '{severity}'.", nameof(severity));
@@ -312,6 +317,7 @@ public static partial class TestIssues
             ("NotifiedDate", old.NotifiedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 notifiedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
         });
+        if (tracking is not null) WriteTracking(transaction, issueId, tracking);
         transaction.Commit();
     }
 
@@ -339,7 +345,7 @@ public static partial class TestIssues
         var list = string.Join(",", ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
         return Db.Query($"""
                          SELECT i.ID, i.SessionID, i.TestID, i.TestName, i.Severity, i.NotifiedDate, i.Responsible, i.OpenedDate,
-                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}
+                                i.ResolvedDate, i.Resolution, i.RetestSessionID, COALESCE(s.UnitID, v.UnitID, q.UnitID), i.ServiceCallID, {ResponseColumns}, {TrackingColumns}
                          FROM TestIssues i
                          LEFT JOIN TestSessions s ON s.ID = i.SessionID AND i.VerificationID IS NULL
                          LEFT JOIN ShieldingVerifications v ON v.ID = i.VerificationID
@@ -478,5 +484,8 @@ public static partial class TestIssues
         foreach (var (id, name) in Db.Query(transaction, $"SELECT ID, TestName FROM TestIssues WHERE {where}",
                      r => (r.GetInt32(0), r.Str(1)), parameters))
             AuditTrail.Record(transaction, Entity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "TestName", name, null);
+        RecordAttachments.DeleteFor(transaction, "TestIssues", where, parameters);
+        // Follow-ups grouped under one of these (FUP.04) are no longer grouped: the root cause goes with them.
+        Db.Execute(transaction, $"UPDATE TestIssues SET RootCauseID = NULL WHERE RootCauseID IN (SELECT ID FROM TestIssues WHERE {where})", parameters);
     }
 }
