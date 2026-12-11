@@ -20,7 +20,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// Floor map tables (D???): a marker move or a room note is worth too little to bring back a deleted unit, floor map or site, so
+    /// Floor map tables (D310): a marker move or a room note is worth too little to bring back a deleted unit, floor map or site, so
     /// a change of one whose parent was deleted is skipped, as an insert-only change is.
     /// </summary>
     public static readonly IReadOnlySet<string> SkipOnDeletedParent = new HashSet<string>(StringComparer.Ordinal) { "SiteFloorMaps", "UnitMapMarkers", "FloorMapNotes" };
@@ -110,7 +110,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return result;
         }
 
-        /// <summary>A unit marker (D???) sits on a floor map of its unit's own site: a marker left from before a site move is refused.</summary>
+        /// <summary>A unit marker (D310) sits on a floor map of its unit's own site: a marker left from before a site move is refused.</summary>
         private bool MarkerOnItsSite(JsonObject row)
         {
             string? SiteOf(string column) =>

@@ -360,7 +360,7 @@ public sealed class ScopeAndAccountTests : IDisposable
     public void Client_accounts_pull_only_the_tables_the_Client_Report_Viewer_shows_and_the_reference_data()
     {
         // CalendarTasks and TestIssues: the Client Dashboard's planned visits and told follow-ups (ADD-014), their hidden columns stripped.
-        // Conversations, Messages, MessageReads and MessageAttachments: the Messages page of the account's sites (D309). SiteFloorMaps and UnitMapMarkers: the Floor Maps tab (D???); never the room notes.
+        // Conversations, Messages, MessageReads and MessageAttachments: the Messages page of the account's sites (D309). SiteFloorMaps and UnitMapMarkers: the Floor Maps tab (D310); never the room notes.
         Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "Sites",
             "TestIssues", "TestSessions", "UnitMapMarkers", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",

@@ -12,7 +12,7 @@ namespace Olympus_2.Models.FloorMaps;
 
 /// <summary>
 /// Reads and changes the floor maps of sites (tables SiteFloorMaps, UnitMapMarkers, FloorMapNotes; files under
-/// Assets/SiteFloorMaps). Physicists and administrators change them; client accounts only read (D???). A floor map and a
+/// Assets/SiteFloorMaps). Physicists and administrators change them; client accounts only read (D310). A floor map and a
 /// room note are audited when added or deleted, a unit marker when placed or removed (not each move).
 /// </summary>
 public static class FloorMapManager

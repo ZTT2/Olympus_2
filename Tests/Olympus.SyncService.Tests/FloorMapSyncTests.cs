@@ -8,7 +8,7 @@ using static Olympus.SyncService.Tests.SyncDriver;
 namespace Olympus.SyncService.Tests;
 
 /// <summary>
-/// Floor maps (D???) on the service: client accounts pull their sites' floor maps and unit markers but never the physicists'
+/// Floor maps (D310) on the service: client accounts pull their sites' floor maps and unit markers but never the physicists'
 /// room notes; clients and trainees never write any of them; a stale change never brings back a deleted parent; a marker sits on
 /// a floor map of its unit's own site.
 /// </summary>

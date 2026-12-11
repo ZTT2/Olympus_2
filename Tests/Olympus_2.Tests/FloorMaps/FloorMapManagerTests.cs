@@ -7,7 +7,7 @@ using Olympus_2.Tests.Infrastructure;
 
 namespace Olympus_2.Tests.FloorMaps;
 
-/// <summary>Floor maps (D???): storage, one marker per unit, notes, access, and clean-up with the site or unit.</summary>
+/// <summary>Floor maps (D310): storage, one marker per unit, notes, access, and clean-up with the site or unit.</summary>
 public class FloorMapManagerTests
 {
     /// <summary>A small drawing on disk: a white sheet with one closed room.</summary>

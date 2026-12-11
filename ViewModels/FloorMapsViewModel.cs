@@ -51,7 +51,7 @@ public sealed partial class FloorMapToneChip(PinTone tone, string label, int cou
 /// <summary>
 /// The Site Workspace's Floor Maps tab (glossary: Floor map): a drawing per floor of the site, its units as markers in the
 /// Site Map colours, the unplaced units to drag on, labels and filter chips. Physicists and administrators change floor
-/// maps; client accounts only look (D???). Values and delegates come from the workspace (D52): no reference back.
+/// maps; client accounts only look (D310). Values and delegates come from the workspace (D52): no reference back.
 /// </summary>
 public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasHost
 {
