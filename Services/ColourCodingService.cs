@@ -30,7 +30,7 @@ public enum ColourCodingLevel
 
 /// <summary>
 ///     How a colour family bends the colour coding hues (Themes/*.json "hues"). A family states a rule, not the 129 colours
-///     per mode: the shades are made from the hue and saturation pairs below (D???).
+///     per mode: the shades are made from the hue and saturation pairs below (D307).
 /// </summary>
 public sealed class ThemeHues
 {
@@ -60,7 +60,7 @@ public sealed record PageHue(string Route, string Section, double Offset, Lucide
 public sealed record ModalityHue(string Group, string Code, Hue Hue);
 
 /// <summary>
-///     Colour coding (item 9, D???): section hues, page hues, modality tags and status-rich surfaces, at the level the account
+///     Colour coding (item 9, D307): section hues, page hues, modality tags and status-rich surfaces, at the level the account
 ///     picked in Settings › Appearance › Colour coding (<see cref="ColourCodingLevel" />). The shades are made here from hue and
 ///     saturation pairs, bent by the colour family's <see cref="ThemeHues" />, and checked for contrast against the family's own
 ///     surfaces. They go into the app's resources (<c>Section*</c>, <c>Page*</c>, <c>Modality*</c> keys, light and dark sets)

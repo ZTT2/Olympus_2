@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
         xmlns:controls="using:Olympus_2.Controls">
-    <!-- ===== Colour coding (item 9, D???) =====
+    <!-- ===== Colour coding (item 9, D307) =====
          Settings › Appearance › Colour coding puts classes on every window (Services/ColourCodingService.cs):
            Off       none: nothing here matches, the app looks as before (teal is the only accent)
            Quiet     ccOn ccQuiet
@@ -11,7 +11,7 @@
          Colours come from scopes (Controls/ColourCoding.cs): PageHue* (a page: sidebar items by their route, the page area by
          the current route), SectionHue* (a sidebar section label), ModalityHue* (a modality tag). Rules: a section hue or a
          page hue never fills a status shape; status always keeps its word; a modality tag is an outlined code, never a status
-         colour; teal stays the primary button, focus ring and selection colour (D39 as changed by D???).
+         colour; teal stays the primary button, focus ring and selection colour (D39 as changed by D307).
          The shades are made in ColourCodingService from hue and saturation pairs, bent by each colour family's "hues" rule
          (Themes/*.json) and checked for WCAG AA there and in ColourCodingTests. -->
     <Styles.Resources>

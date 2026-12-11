@@ -5,7 +5,7 @@ using Olympus_2.Services;
 namespace Olympus_2.Controls;
 
 /// <summary>
-///     Colour coding scopes (item 9, D???). Set on any control:
+///     Colour coding scopes (item 9, D307). Set on any control:
 ///     <list type="bullet">
 ///         <item><c>Page</c> (a route such as "EquipmentManager"): the control and everything in it can use the page hue's
 ///         <c>PageHueColor</c>, <c>PageHueTintColor</c>, <c>PageHueInkColor</c>, <c>PageHueGradientBrush</c>, <c>PageHueIcon</c> …</item>
