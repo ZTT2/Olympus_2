@@ -28,6 +28,7 @@ public partial class TestSessionEditorViewModel
     partial void OnIsFocusModeChanged(bool value)
     {
         if (!_loadingLayout && !IsTrial && CanUseFocusMode) TestingLayoutStore.SaveFocusMode(value);
+        SyncFocusSteps();
     }
 
     /// <summary>The end of both constructors: the account's stored focus mode.</summary>

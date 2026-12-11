@@ -44,7 +44,7 @@
     <Panel>
     <!-- Sized to the window minus a margin in code-behind (FitToWindow): a test session needs the room. -->
     <Border x:Name="EditorCard" Classes="Panel" Padding="{DynamicResource SectionBodyPadding}" Width="{DynamicResource DialogWidthEditor}" Height="{DynamicResource EditorMinHeight}"
-            HorizontalAlignment="Center" VerticalAlignment="Center">
+            HorizontalAlignment="Center" VerticalAlignment="Center" IsEnabled="{Binding ShowDialogCard}">
     <!-- Header, body (fills the height: the tab lists scroll themselves) and footer. Not a shadUi:Card: its body
          scrolls as a whole, so the tab body could not take a fixed height. -->
     <Grid RowDefinitions="Auto,*,Auto">
@@ -269,7 +269,12 @@
                                           ToolTip.Tip="Show the report beside the readings; it is made again a moment after each change (nothing is saved)" />
                             <ToggleButton Name="FocusModeToggle" Classes="ChoiceChip" VerticalAlignment="Top" Content="Focus mode"
                                           IsChecked="{Binding IsFocusMode}" IsVisible="{Binding CanUseFocusMode}"
-                                          ToolTip.Tip="Full screen for the dialog alone (F11); Esc or F11 puts the window back" />
+                                          ToolTip.Tip="Full screen for the dialog (F11); Esc or F11 puts the window back. Options: Whole page or a step layout" />
+                            <Button Name="FocusModeOptionsButton" Classes="Ghost IconButton" VerticalAlignment="Top" IsVisible="{Binding CanUseFocusMode}"
+                                    ToolTip.Tip="Focus mode options: layout and features" AutomationProperties.Name="Focus mode options">
+                                <LucideIcon Kind="SlidersHorizontal" />
+                                <Button.Flyout><Flyout Placement="BottomEdgeAlignedRight"><views:FocusModeOptionsView DataContext="{Binding FocusModePanel}" /></Flyout></Button.Flyout>
+                            </Button>
                         </StackPanel>
                         <ComboBox Grid.Column="3" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"
                                   ItemsSource="{Binding VisibleTests}" SelectedItem="{Binding JumpTarget}"
@@ -827,6 +832,11 @@
         </StackPanel>
     </Grid>
     </Border>
+    <!-- Focus mode with a step layout: the steps cover the dialog card (same size), which takes no input meanwhile -->
+    <Panel IsVisible="{Binding ShowFocusSteps}">
+        <views:FocusModeView Name="FocusStepsView" DataContext="{Binding FocusSteps}"
+                             Width="{Binding #EditorCard.Bounds.Width}" Height="{Binding #EditorCard.Bounds.Height}" />
+    </Panel>
     <!-- Add image series / Add from unit library open over the testing dialog. -->
     <shadUi:DialogHost Manager="{Binding InnerDialog}" />
     </Panel>

@@ -71,6 +71,7 @@ public partial class TestSessionEditorView
     internal static VoiceField? FieldOf(TextBox box, TestSessionEditorViewModel session)
     {
         if (box.DataContext is PageCellViewModel cell) return VoiceField.ForPageCell(cell);   // a Data Entry cell (item 24)
+        if (box.DataContext is FocusField focus) return TestSessionEditorViewModel.VoiceFieldOf(focus);   // a Focus mode step's box
         if (box.Classes.Contains("Reading"))
             return box.DataContext switch
             {

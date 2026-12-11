@@ -109,6 +109,7 @@ public partial class TestSessionEditorView : UserControl
             _viewModel.Closing -= OnClosing;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.SentToReading -= OnSentToReading;
+            _viewModel.FocusStepsClosed -= OnFocusStepsClosed;
         }
         _viewModel = DataContext as TestSessionEditorViewModel;
         BindImageSeriesItems();
@@ -122,6 +123,7 @@ public partial class TestSessionEditorView : UserControl
             _viewModel.Closing += OnClosing;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.SentToReading += OnSentToReading;
+            _viewModel.FocusStepsClosed += OnFocusStepsClosed;
             _viewModel.FolderPicker = PickExportFolder;
             _viewModel.ExistingFilesChooser = ChooseExistingFiles;
             _viewModel.ShowPhantomFillPreview = ShowPhantomFillPreview;
