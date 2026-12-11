@@ -81,6 +81,52 @@ public static partial class CalendarTaskRepository
         if (waiting.Count > 0) throw new InvalidOperationException(WaitingRefusal(waiting[0]));
     }
 
+    /// <summary>
+    /// Runs the board rules (BRD.15) for a card that entered <paramref name="columnId"/>, in the move's transaction. Returns what
+    /// the rules did ("Rule: added task Write report"), empty when nothing ran. A rule's changes never run other rules.
+    /// </summary>
+    private static List<string> RunBoardRules(SqliteTransaction transaction, int taskId, int boardId, int columnId, BoardColumnType type, User actor)
+    {
+        var done = new List<string>();
+        var rules = BoardAutomation.Matching(BoardAutomation.GetRules(transaction, boardId), columnId, type);
+        if (rules.Count == 0 || ReadTaskIn(transaction, taskId) is not { } task) return done;
+        foreach (var rule in rules)
+        {
+            switch (rule.Action)
+            {
+                case RuleAction.AddTask:
+                    var next = new CalendarTask
+                    {
+                        Name = rule.Text!.Trim(), AssignedUserId = task.AssignedUserId, AssignedUserName = task.AssignedUserName,
+                        SiteId = task.SiteId, UnitId = task.UnitId, FollowUpId = task.FollowUpId, ColumnId = rule.TargetColumnId ?? 0,
+                        IsScheduled = false, StartAt = DateTime.Now, EndAt = DateTime.Now,
+                        Description = $"Added by a board rule when \"{task.Name}\" moved."
+                    };
+                    InsertTaskRow(transaction, next, actor.UserId ?? 0, $"board rule after task {TaskKey(taskId)}");
+                    done.Add($"added task \"{next.Name}\"");
+                    break;
+                case RuleAction.AddLabel:
+                    var labels = RecordTags.Get(transaction, TaskLabels.Entity, taskId).ToList();
+                    if (labels.Contains(rule.Text!.Trim(), StringComparer.CurrentCultureIgnoreCase)) break;
+                    labels.Add(rule.Text!.Trim());
+                    if (RecordTags.Set(transaction, TaskLabels.Entity, taskId, labels))
+                    {
+                        AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Labels", null, $"{rule.Text!.Trim()} (board rule)");
+                        done.Add($"added label \"{rule.Text!.Trim()}\"");
+                    }
+
+                    break;
+                case RuleAction.ClearBlocked when task.IsBlocked:
+                    Db.Execute(transaction, "UPDATE CalendarTasks SET BlockedReason = NULL, BlockedNote = NULL WHERE ID = $id", ("$id", taskId));
+                    AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Blocked", task.BlockedText, "No (board rule)");
+                    done.Add("cleared Blocked");
+                    break;
+            }
+        }
+
+        return done;
+    }
+
     private static CalendarTask? ReadTaskIn(SqliteTransaction transaction, int taskId) =>
         Db.Query(transaction, $"{SelectTaskColumns} WHERE t.ID = $id", ReadTask, ("$id", taskId)).FirstOrDefault();
 

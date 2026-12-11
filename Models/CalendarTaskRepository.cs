@@ -82,6 +82,7 @@ public static partial class CalendarTaskRepository
         Records.RecordTags.CreateTables();
         Records.RecordComments.CreateTables();
         TaskTemplates.CreateTables();
+        BoardAutomation.CreateTables();
     }
 
     /// <summary>Accounts a task can be assigned to: administrators and physicists (client accounts are excluded).</summary>

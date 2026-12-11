@@ -69,3 +69,9 @@ public partial class BoardsViewModel
         OfferUndo($"Template \"{template.Name}\" removed", () => TaskTemplates.Save(template with { Id = 0 }, CurrentUser));
     }
 }
+
+/// <summary>Helpers for the board rules' toast.</summary>
+public partial class BoardsViewModel
+{
+    private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+}

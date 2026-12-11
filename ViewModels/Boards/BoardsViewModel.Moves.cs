@@ -111,12 +111,20 @@ public partial class BoardsViewModel
         RefreshCounts();
         LoadWeek();
 
+        // Board rules (BRD.15): say what they did; a rule that added a task needs the board read again.
+        if (result.RulesDone is { Count: > 0 } rules)
+        {
+            NotifyUser("Board rules", Capitalised(string.Join("; ", rules)) + ".");
+            if (rules.Any(r => r.StartsWith("added task", StringComparison.Ordinal))) Reload();
+            return;
+        }
+
         if (result.Effect == MoveEffect.Complete || targetType == BoardColumnType.Done)
         {
             var done = result.Effect == MoveEffect.Complete
                 ? IsAdmin ? "Task completed. Approve it to finish it" : "Task completed. Waiting for admin approval"
                 : $"Moved \"{task.Name}\" to {column.Name}";
-            OfferUndo(done, () => CalendarTaskRepository.MoveTask(task.Id, undoColumn, undoIndex, CurrentUser));
+            OfferUndo(done, () => CalendarTaskRepository.MoveTask(task.Id, undoColumn, undoIndex, CurrentUser, runRules: false));
         }
     }
 

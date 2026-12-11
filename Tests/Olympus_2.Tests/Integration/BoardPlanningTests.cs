@@ -200,6 +200,54 @@ public class BoardPlanningTests
     }
 
     [Fact]
+    public void Board_rules_run_when_a_card_enters_a_column_and_not_on_undo()
+    {
+        using var db = TestDatabase.Create();
+        CalendarTaskRepository.EnsureTables();
+        var admin = TestUsers.AddAccount("brd-rules", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        try
+        {
+            var board = TaskBoardManager.GetDefaultBoard()!;
+            var toDo = board.FirstOf(BoardColumnType.ToDo)!;
+            var doing = board.FirstOf(BoardColumnType.InProgress)!;
+            var done = board.FirstOf(BoardColumnType.Done)!;
+            Assert.NotNull(BoardAutomation.Validate([new BoardRule(0, board.Id, RuleTrigger.EntersColumn, null, RuleAction.ClearBlocked, null, null)]));
+            BoardAutomation.SaveRules(board.Id,
+            [
+                new BoardRule(0, board.Id, RuleTrigger.EntersColumn, doing.Id, RuleAction.AddLabel, "Started", null),
+                new BoardRule(0, board.Id, RuleTrigger.Completed, null, RuleAction.AddTask, "Write report", toDo.Id),
+                new BoardRule(0, board.Id, RuleTrigger.Completed, null, RuleAction.ClearBlocked, null, null),
+                new BoardRule(0, board.Id, RuleTrigger.EntersColumn, toDo.Id, RuleAction.AddLabel, "Off", null, IsOn: false),
+            ], admin);
+            Assert.Equal(4, BoardAutomation.GetRules(board.Id).Count);
+
+            var task = NewTask(admin, "CT survey");
+            task.ColumnId = toDo.Id;
+            task.BlockedReason = "Parts";
+            var id = Save(task, admin);
+
+            var first = CalendarTaskRepository.MoveTask(id, doing.Id, -1, admin);
+            Assert.Equal(["added label \"Started\""], first.RulesDone);
+            var second = CalendarTaskRepository.MoveTask(id, done.Id, -1, admin);
+            Assert.Equal(2, second.RulesDone!.Count);
+            Assert.False(CalendarTaskRepository.GetTask(id)!.IsBlocked);
+            var report = CalendarTaskRepository.GetOpenBoardTasks(board.Id).Single(t => t.Name == "Write report");
+            Assert.Equal(toDo.Id, report.ColumnId);
+            Assert.Equal(admin.UserId, report.AssignedUserId);
+
+            // Undo moves back without running rules (the To do rule is off anyway; the In progress label is not added twice).
+            var undo = CalendarTaskRepository.MoveTask(id, doing.Id, -1, admin, runRules: false);
+            Assert.Empty(undo.RulesDone!);
+            Assert.Equal(["Started"], CalendarTaskRepository.GetTask(id)!.LabelNames);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
+    [Fact]
     public void Task_templates_save_by_name_replace_a_starter_and_start_a_task()
     {
         using var db = TestDatabase.Create();

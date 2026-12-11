@@ -265,6 +265,7 @@ public static class TaskBoardManager
             if (tasks > 0)
                 throw new InvalidOperationException(
                     $"\"{removed.Name}\" still holds {tasks.Plural("task")}. Move {(tasks == 1 ? "it" : "them")} to another column first, then remove the column.");
+            BoardAutomation.ForgetColumn(transaction, removed.Id);
             Db.Execute(transaction, "DELETE FROM TaskBoardColumns WHERE ID = $id", ("$id", removed.Id));
             AuditTrail.Record(transaction, Entity, Key(board.Id), AuditTrail.Changed, "Column removed", removed.Name, null);
         }

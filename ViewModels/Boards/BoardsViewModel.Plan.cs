@@ -174,7 +174,7 @@ public partial class BoardsViewModel
 
         OfferUndo($"{moved.Count.Plural("task")} moved to {column.Name}" + (refused > 0 ? $"; {refused} refused" : ""), () =>
         {
-            foreach (var (id, from) in moved.Where(m => m.Column != 0)) CalendarTaskRepository.MoveTask(id, from, -1, CurrentUser);
+            foreach (var (id, from) in moved.Where(m => m.Column != 0)) CalendarTaskRepository.MoveTask(id, from, -1, CurrentUser, runRules: false);
         });
     }
 

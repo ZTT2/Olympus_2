@@ -15,14 +15,14 @@ public static partial class CalendarTaskRepository
     // ------------------------------------------------------------------ boards
 
     /// <summary>What <see cref="MoveTask"/> did: whether the card moved, the sentence to show when it did not, and its effect on the task.</summary>
-    public sealed record MoveResult(bool Moved, string? Refusal, MoveEffect Effect);
+    public sealed record MoveResult(bool Moved, string? Refusal, MoveEffect Effect, IReadOnlyList<string>? RulesDone = null);
 
     /// <summary>
     /// Moves a task's card to position <paramref name="index"/> of a column (a negative index means the end, except in
     /// a Done column, where 0 or less puts the newest card on top), on the same board or another. Entering a Done column completes the task; leaving one re-opens it and clears its
     /// approval. Who may move what is decided by <see cref="BoardRules.PlanMove"/>; a refused move changes nothing.
     /// </summary>
-    public static MoveResult MoveTask(int taskId, int columnId, int index, User actor)
+    public static MoveResult MoveTask(int taskId, int columnId, int index, User actor, bool runRules = true)
     {
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
@@ -97,8 +97,11 @@ public static partial class CalendarTaskRepository
             if (task.Approved) AuditTrail.Record(transaction, Entity, TaskKey(taskId), AuditTrail.Changed, "Approved", "Yes", "No");
         }
 
+        // Board rules (BRD.15) run when the card enters another column.
+        var rulesDone = runRules && task.Column != columnId ? RunBoardRules(transaction, taskId, target.Board, columnId, target.Type, actor) : new List<string>();
+
         transaction.Commit();
-        return new MoveResult(true, null, plan.Effect);
+        return new MoveResult(true, null, plan.Effect, rulesDone);
     }
 
     /// <summary>

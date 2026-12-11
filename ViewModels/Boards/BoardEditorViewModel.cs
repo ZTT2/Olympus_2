@@ -82,6 +82,7 @@ public partial class BoardEditorViewModel : PageViewModel
         foreach (var column in board.Columns.OrderBy(c => c.SortOrder)) Columns.Add(new BoardColumnRow(column, Types));
         Tones = TagPalette.Tones.Select(t => new LabelToneChoice(t.Tone, t.Text)).ToList();
         foreach (var label in TaskLabels.ForBoard(board.Labels)) Labels.Add(new BoardLabelRow(label.Name, Tones.First(t => t.Tone == label.Tone)));
+        InitRules();
     }
 
     /// <summary>The tones a task label can take (the status pill tones).</summary>
@@ -194,7 +195,8 @@ public partial class BoardEditorViewModel : PageViewModel
         }
 
         var labels = Labels.Select(l => new TagDefinition(l.Name?.Trim() ?? string.Empty, l.Tone.Tone)).ToList();
-        ErrorMessage = BoardRules.ValidateBoard(Name, days) ?? BoardRules.ValidateColumns(columns) ?? TagPalette.Validate(labels);
+        var (rules, ruleProblem) = ReadRules();
+        ErrorMessage = BoardRules.ValidateBoard(Name, days) ?? BoardRules.ValidateColumns(columns) ?? TagPalette.Validate(labels) ?? ruleProblem;
         if (ErrorMessage is not null) return;
 
         var board = new TaskBoard
@@ -204,6 +206,8 @@ public partial class BoardEditorViewModel : PageViewModel
         };
         // The manager's own sentences (a column that still holds tasks, a name already in use) are shown as they are.
         ErrorMessage = Attempt(() => SavedBoardId = TaskBoardManager.SaveBoard(board, CurrentUser), "Could not save the board.");
+        if (ErrorMessage is null && CanEditRules && CurrentUser.IsAdministrator)
+            ErrorMessage = Attempt(() => BoardAutomation.SaveRules(_board.Id, rules, CurrentUser), "Could not save the board's rules.");
         if (ErrorMessage is not null) return;
 
         _dialogManager.Close(this, new CloseDialogOptions { Success = true });
