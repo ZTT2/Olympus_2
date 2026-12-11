@@ -295,6 +295,40 @@ public class FocusModeStepsTests
     }
 
     [AvaloniaFact]
+    public void Voice_first_fills_the_box_and_moves_on_and_phone_drives_follows_a_cell_filled_elsewhere()
+    {
+        using var db = TestDatabase.Create(includeSuites: true);
+        var (site, unit) = db.AddSiteAndUnit();
+        GlobalConfig.currentUser = null;
+        var editor = Open(site, unit);
+        editor.IsFocusMode = true;
+        editor.FocusModePanel.IsTablePages = true;
+        editor.FocusModePanel.VoiceFirst = true;
+        editor.FocusModePanel.PhoneDrives = true;
+        var steps = Assert.IsType<FocusModeViewModel>(editor.FocusSteps);
+        Assert.True(steps.Options.VoiceFirst);
+
+        // Voice: what is heard goes in the box the keyboard is in (a Data Entry cell), then the steps move on.
+        var first = steps.CurrentField!;
+        Assert.Equal("@beam.kv.set#1", first.Key);
+        var voice = Assert.IsType<VoiceField>(TestSessionEditorViewModel.VoiceFieldOf(first));
+        voice.Fill("eighty");
+        Assert.Equal("80", first.Text);
+        Assert.NotSame(first, steps.CurrentField);
+
+        // A card reading is a voice field too.
+        var card = steps.Groups.Single(g => g.Id == "test:direct").EntryFields.First();
+        Assert.NotNull(TestSessionEditorViewModel.VoiceFieldOf(card));
+
+        // Phone: a cell filled elsewhere (the phone writes the page cell) takes the steps to the box after it.
+        var cell = (PageCellViewModel)steps.Groups.Single(g => g.Id == "beam.mas").EntryFields.First().Source!;
+        cell.Text = "101";
+        Assert.Equal("Output", steps.CurrentStep.Group!.Title);
+        Assert.NotEqual("@beam.mas.mr#1", steps.CurrentField!.Key);
+        editor.IsFocusMode = false;
+    }
+
+    [AvaloniaFact]
     public void The_layout_and_features_are_kept_per_account()
     {
         using var db = TestDatabase.Create(includeSuites: true);

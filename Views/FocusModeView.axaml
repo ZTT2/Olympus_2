@@ -250,6 +250,16 @@
                         </Button>
                     </StackPanel>
                     <TextBlock Classes="Hint" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+
+                    <!-- Voice first: say the reading into the box the keyboard is in -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowVoice}">
+                        <Button Name="FocusVoiceButton" Classes="Outline" Classes.Active="{Binding IsListening}" Focusable="False"
+                                Command="{Binding ToggleVoiceCommand}" AutomationProperties.Name="Voice entry"
+                                ToolTip.Tip="Click, say the reading, click again; or hold Ctrl+Space. The steps move on when it is filled">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Mic" /><TextBlock Text="{Binding VoiceText}" /></StackPanel>
+                        </Button>
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding VoiceStatus}" IsVisible="{Binding HasVoiceStatus}" />
+                    </StackPanel>
                 </StackPanel>
             </ScrollViewer>
 

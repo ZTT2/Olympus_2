@@ -55,6 +55,9 @@ public sealed class FocusModeHost
     /// <summary>Completes the test (the dialog's Complete).</summary>
     public Action Complete { get; init; } = () => { };
 
+    /// <summary>Starts or stops voice entry into the box the keyboard is in; null when voice entry can't be used.</summary>
+    public Action? ToggleVoice { get; init; }
+
     /// <summary>The box the keyboard is in now (voice entry fills it).</summary>
     public Action<FocusField?> FieldFocused { get; init; } = _ => { };
 
@@ -155,6 +158,23 @@ public sealed partial class FocusModeViewModel : ObservableObject, IDisposable
     [ObservableProperty] private FocusGauge? _gauge;
     [ObservableProperty] private string _gaugeText = string.Empty;
     [ObservableProperty] private string _message = string.Empty;
+
+    /// <summary>The dialog's voice entry is listening (Voice first: the microphone button shows it).</summary>
+    [ObservableProperty] private bool _isListening;
+
+    /// <summary>What voice entry heard or is doing, from the dialog.</summary>
+    [NotifyPropertyChangedFor(nameof(HasVoiceStatus))]
+    [ObservableProperty] private string _voiceStatus = string.Empty;
+
+    public bool ShowVoice => Options.VoiceFirst && _host.ToggleVoice is not null;
+    public bool HasVoiceStatus => ShowVoice && VoiceStatus.Length > 0;
+    public string VoiceText => IsListening ? "Stop and Fill" : "Say the Reading";
+
+    partial void OnIsListeningChanged(bool value) => OnPropertyChanged(nameof(VoiceText));
+
+    /// <summary>Voice first: starts listening for the box the keyboard is in, or stops and fills it (also Ctrl+Space).</summary>
+    [RelayCommand]
+    private void ToggleVoice() => _host.ToggleVoice?.Invoke();
 
     /// <summary>Asks the view to put the keyboard in a box (or, with null, on the step's main button).</summary>
     public event Action<FocusField?>? FocusRequested;

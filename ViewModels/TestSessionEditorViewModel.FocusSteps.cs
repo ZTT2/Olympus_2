@@ -57,7 +57,12 @@ public partial class TestSessionEditorViewModel
         if (want)
         {
             var steps = new FocusModeViewModel(FocusModeOptions, FocusModeHostOf());
-            if (steps.Groups.Any(g => g.Total > 0)) FocusSteps = steps;
+            if (steps.Groups.Any(g => g.Total > 0))
+            {
+                steps.IsListening = IsListening;
+                FocusSteps = steps;
+                PropertyChanged += RelayVoiceToFocusSteps;
+            }
             else steps.Dispose();
         }
         if (FocusSteps is null && last is not null) FocusStepsClosed?.Invoke(last);
@@ -66,6 +71,7 @@ public partial class TestSessionEditorViewModel
     private void CloseFocusSteps()
     {
         if (FocusSteps is not { } steps) return;
+        PropertyChanged -= RelayVoiceToFocusSteps;
         FocusSteps = null;
         steps.Dispose();
     }
@@ -82,6 +88,7 @@ public partial class TestSessionEditorViewModel
         Exit = _ => IsFocusMode = false,
         Complete = () => { if (CompleteCommand.CanExecute(null)) CompleteCommand.Execute(null); },
         FieldFocused = FocusFieldFocused,
+        ToggleVoice = CanUseVoice && CanEdit ? ToggleFocusVoice : null,
     };
 
     /// <summary>
@@ -179,9 +186,29 @@ public partial class TestSessionEditorViewModel
             $"Limit {TestFormat.Number(low, definition.Decimals)} to {TestFormat.Number(high, definition.Decimals)}{unit}", previous);
     }
 
-    /// <summary>The box the keyboard is in now: voice entry fills it (test card readings).</summary>
-    private void FocusFieldFocused(FocusField? field)
+    /// <summary>The box the keyboard is in now: voice entry fills it (a test card reading or a Data Entry cell).</summary>
+    private void FocusFieldFocused(FocusField? field) => SetVoiceField(VoiceFieldOf(field));
+
+    /// <summary>The voice entry field of a Focus mode box, or null when voice can't fill it.</summary>
+    internal static VoiceField? VoiceFieldOf(FocusField? field) => field?.Source switch
     {
-        if (field?.Source is ReadingViewModel reading) SetVoiceField(VoiceField.ForReading(reading));
+        ReadingViewModel reading => VoiceField.ForReading(reading),
+        PageCellViewModel cell => VoiceField.ForPageCell(cell),
+        _ => null,
+    };
+
+    /// <summary>Voice first: the microphone button of the steps starts or stops the dialog's voice entry.</summary>
+    private void ToggleFocusVoice()
+    {
+        if (IsListening) StopVoiceCommand.Execute(null);
+        else StartVoiceCommand.Execute(null);
+    }
+
+    /// <summary>Shows the dialog's voice entry state on the steps.</summary>
+    private void RelayVoiceToFocusSteps(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (FocusSteps is not { } steps) return;
+        if (e.PropertyName == nameof(IsListening)) steps.IsListening = IsListening;
+        else if (e.PropertyName == nameof(VoiceStatus)) steps.VoiceStatus = VoiceStatus ?? string.Empty;
     }
 }
