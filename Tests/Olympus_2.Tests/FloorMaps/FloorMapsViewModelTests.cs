@@ -1,0 +1,178 @@
+using Avalonia.Headless.XUnit;
+using Olympus_2.Controls;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Models.FloorMaps;
+using Olympus_2.Tests.Infrastructure;
+using Olympus_2.ViewModels;
+
+namespace Olympus_2.Tests.FloorMaps;
+
+/// <summary>The Floor Maps tab's logic: the tray, placing, chips, labels, opening a unit, the floor form and the layout rules.</summary>
+public class FloorMapsViewModelTests
+{
+    private static MapUnit Unit(int id, PinTone tone, string? room = null, string? location = null, string modality = "X-Ray Room", int followUps = 0) =>
+        new(id, $"Unit {id}", modality, room, location, $"SN-{id}", tone, tone.ToString(), "Next due 2027-01-01", followUps,
+            FloorMapLayout.IsPortable(modality));
+
+    [AvaloniaFact]
+    public void Units_go_from_the_tray_onto_the_floor_and_a_double_click_opens_the_unit()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        EquipmentManager.AddUnit(new Units { SiteID = site.SiteID, Modality = Modalities.XRayPortable, Make = "GE", Model = "AMX", SerialNumber = "SN-P" });
+        var portable = EquipmentManager.GetUnits().Single(u => u.SerialNumber == "SN-P");
+        var siteId = site.SiteID!.Value;
+        FloorMapManagerTests.AddFloor(siteId, "Level 1", "Main Building", 1);
+        var units = new[]
+        {
+            Unit(unit.id!.Value, PinTone.Error, "3", "Main Building · Level 1"),
+            Unit(portable.id!.Value, PinTone.Success, null, null, Modalities.XRayPortable, followUps: 2)
+        };
+        var opened = new List<int>();
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", units, canEdit: true, opened.Add, (_, _, _) => { });
+
+        Assert.True(vm.HasFloor);   // the first floor is shown
+        Assert.Equal("Main Building · Level 1", vm.FloorTitle);
+        Assert.Equal(2, vm.Unplaced.Count);
+        Assert.True(vm.Unplaced[0].Suggested);   // its Location names this floor: listed first
+        Assert.Equal(unit.id, vm.Unplaced[0].UnitId);
+
+        vm.UnitDropped(unit.id.Value, new MapPoint(0.4, 0.5));
+        Assert.Single(vm.Unplaced);
+        Assert.Equal(unit.id, vm.SelectedUnitId);
+        Assert.Equal(unit.id, FloorMapManager.ForSite(siteId).MarkerOf(unit.id.Value)!.UnitId);
+
+        vm.StartPlacingCommand.Execute(portable.id.Value);
+        Assert.Equal(FloorMapTool.Place, vm.Tool);
+        Assert.True(vm.Unplaced[0].IsPlacing);
+        vm.DrawingClicked(new MapPoint(0.8, 0.2), new ViewPoint(0, 0));
+        Assert.Empty(vm.Unplaced);
+        Assert.Equal(FloorMapTool.Select, vm.Tool);
+
+        var scene = vm.Scene!;
+        Assert.Equal(2, scene.Markers.Count);
+        var portableMarker = scene.Markers.Single(m => m.UnitId == portable.id);
+        Assert.True(portableMarker.Portable);
+        Assert.True(portableMarker.HasFollowUps);
+        Assert.Equal(PinTone.Error, scene.Markers.Single(m => m.UnitId == unit.id).Tone);
+        Assert.Equal("3", scene.Markers.Single(m => m.UnitId == unit.id).Label);
+
+        // Chips dim what doesn't match.
+        vm.Chips.Single(c => c.Tone == PinTone.Error).IsOn = true;
+        Assert.True(vm.Scene!.Markers.Single(m => m.UnitId == portable.id).Dimmed);
+        Assert.False(vm.Scene!.Markers.Single(m => m.UnitId == unit.id).Dimmed);
+        vm.Chips.Single(c => c.Tone == PinTone.Error).IsOn = false;
+        vm.OnlyFollowUps = true;
+        Assert.True(vm.Scene!.Markers.Single(m => m.UnitId == unit.id).Dimmed);
+        vm.OnlyFollowUps = false;
+
+        vm.LabelChoice = "Modality";
+        Assert.Equal("X-Ray Room", vm.Scene!.Markers.Single(m => m.UnitId == unit.id).Label);
+
+        vm.CloseSelectedUnitCommand.Execute(null);
+        vm.MarkerClicked(portable.id.Value);
+        Assert.True(vm.HasSelectedUnit);
+        Assert.True(vm.SelectedUnitIsPortable);
+        vm.MarkerOpened(portable.id.Value);
+        vm.OpenSelectedUnitCommand.Execute(null);
+        Assert.Equal(new[] { portable.id.Value, portable.id.Value }, opened);
+
+        vm.FindText = $"SN-{portable.id.Value}";
+        Assert.Contains(vm.Found, f => f.UnitId == portable.id && f.Where.Contains("Level 1"));
+        vm.RemoveSelectedFromMapCommand.Execute(null);
+        Assert.Single(vm.Unplaced);
+    }
+
+    [AvaloniaFact]
+    public void A_client_view_shows_the_floor_map_but_cannot_place_or_add()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        var map = FloorMapManagerTests.AddFloor(siteId);
+        FloorMapManager.PlaceMarker(unit.id!.Value, map, new MapPoint(0.5, 0.5));
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", new[] { Unit(unit.id.Value, PinTone.Warning) }, canEdit: false, _ => { }, (_, _, _) => { });
+
+        Assert.Single(vm.Scene!.Markers);
+        Assert.False(vm.CanMoveMarkers);
+        Assert.False(vm.ShowsTray);
+        vm.StartAddFloorCommand.Execute(null);
+        Assert.False(vm.IsFloorFormOpen);
+        vm.UnitDropped(unit.id.Value, new MapPoint(0.1, 0.1));
+        Assert.Equal(0.5, FloorMapManager.ForSite(siteId).MarkerOf(unit.id.Value)!.X);
+    }
+
+    [AvaloniaFact]
+    public void The_floor_form_adds_a_floor_from_a_picture_and_deletes_it_after_asking()
+    {
+        using var db = TestDatabase.Create();
+        var (site, _) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", Array.Empty<MapUnit>(), canEdit: true, _ => { }, (_, _, _) => { });
+        Assert.True(vm.HasNoFloors);
+
+        vm.StartAddFloorCommand.Execute(null);
+        Assert.True(vm.IsAdding);
+        vm.SaveFloorFormCommand.Execute(null);
+        Assert.NotNull(vm.FormMessage);   // no floor name and no drawing yet
+
+        var file = FloorMapManagerTests.DrawingFile();
+        try
+        {
+            vm.UseDrawing(file);
+            Assert.Equal("Ground floor", vm.FormFloor);   // from the file name
+            vm.FormBuilding = "East Wing";
+            vm.SaveFloorFormCommand.Execute(null);
+            Assert.Null(vm.FormMessage);
+            Assert.False(vm.IsFloorFormOpen);
+            Assert.Equal("East Wing · Ground floor", vm.FloorTitle);
+            Assert.Equal((200, 120), (vm.Floor!.PixelWidth, vm.Floor.PixelHeight));
+            Assert.NotNull(vm.Scene!.Picture);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(file)!, recursive: true);
+        }
+
+        vm.StartEditFloorCommand.Execute(null);
+        vm.FormFloor = "Level 0";
+        vm.SaveFloorFormCommand.Execute(null);
+        Assert.Equal("East Wing · Level 0", vm.FloorTitle);
+
+        vm.StartEditFloorCommand.Execute(null);
+        vm.AskDeleteFloorCommand.Execute(null);
+        Assert.True(vm.IsConfirmingDelete);
+        vm.DeleteFloorCommand.Execute(null);
+        Assert.True(vm.HasNoFloors);
+        Assert.Empty(FloorMapManager.ForSite(siteId).Maps);
+    }
+
+    [Fact]
+    public void Layout_rules_initials_suggestions_snap_and_routes()
+    {
+        Assert.Equal("CT", FloorMapLayout.Initials("CT"));
+        Assert.Equal("MG", FloorMapLayout.Initials("Mammography"));
+        Assert.True(FloorMapLayout.IsPortable(Modalities.FluoroCArm));
+        Assert.False(FloorMapLayout.IsPortable(Modalities.XRayRoom));
+
+        var level1 = new SiteFloorMap { Building = "Main Building", Floor = "Level 1" };
+        Assert.True(FloorMapLayout.Suggests(Unit(1, PinTone.Muted, location: "Main Building, Level 1, Radiology"), level1));
+        Assert.False(FloorMapLayout.Suggests(Unit(1, PinTone.Muted, location: "Main Building, Level 10"), level1));
+        Assert.False(FloorMapLayout.Suggests(Unit(1, PinTone.Muted, location: "East Building, Level 1"), level1));
+
+        var room = FloorMapGeometry.Corners(new MapRect(0.1, 0.1, 0.2, 0.2));
+        Assert.Equal(new MapPoint(0.2, 0.2), Round(FloorMapLayout.Snap(new MapPoint(0.12, 0.25), Unit(1, PinTone.Muted, "3"), new[] { ((string?)"3", room) })));
+        Assert.Equal(new MapPoint(0.12, 0.25), FloorMapLayout.Snap(new MapPoint(0.12, 0.25), Unit(1, PinTone.Muted, "4"), new[] { ((string?)"3", room) }));
+
+        var stops = new[] { (1, new MapPoint(0.9, 0.5), PinTone.Error), (2, new MapPoint(0.2, 0.5), PinTone.Success), (3, new MapPoint(0.5, 0.5), PinTone.Muted) };
+        var shortest = FloorMapLayout.Route(new MapPoint(0, 0.5), stops, RouteOrder.ShortestWalk, 1000, 500, 0.01);
+        Assert.Equal(new[] { 2, 3, 1 }, shortest.Stops.Select(s => s.UnitId));
+        Assert.Equal(9, shortest.TotalMetres!.Value, 6);   // 0.9 × 1000 px × 0.01 m
+        var urgent = FloorMapLayout.Route(new MapPoint(0, 0.5), stops, RouteOrder.MostUrgentFirst, 1000, 500, null);
+        Assert.Equal(1, urgent.Stops[0].UnitId);
+        Assert.Null(urgent.TotalMetres);
+    }
+
+    private static MapPoint Round(MapPoint p) => new(Math.Round(p.X, 9), Math.Round(p.Y, 9));
+}

@@ -39,7 +39,10 @@ public enum WorkspaceTabKind
     Protocols,
 
     /// <summary>A unit's comparison with the reference values and other units (the Equipment Manager's Reference Comparisons, EQM-04).</summary>
-    Comparisons
+    Comparisons,
+
+    /// <summary>A site's floor maps: a drawing per floor with its units placed on it (glossary: Floor map).</summary>
+    FloorMaps
 }
 
 /// <summary>A status chip (StatusBadge kind and text), optionally a button that opens a tab or a row.</summary>

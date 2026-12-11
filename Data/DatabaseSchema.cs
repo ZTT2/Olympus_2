@@ -148,6 +148,7 @@ public static class DatabaseSchema
         TestIssues.CreateTables();
         SiteContacts.CreateTables();
         SiteDocumentManager.CreateTables();
+        Models.FloorMaps.FloorMapManager.CreateTables();
         QualityControl.CreateTables();
         DoseReports.CreateTables();
         DoseNotificationLevels.CreateTables();

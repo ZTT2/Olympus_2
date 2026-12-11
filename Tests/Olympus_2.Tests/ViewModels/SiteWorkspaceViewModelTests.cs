@@ -65,7 +65,7 @@ public class SiteWorkspaceViewModelTests
             Assert.Contains(cedar.Badges, b => b.Kind == StatusBadgeCell.Warning && b.Text == "1 open");
             Assert.Equal(cedar.Key, page.SelectedNode?.Key);
             Assert.Equal("Cedar Ridge", page.RecordTitle);
-            Assert.Equal(new[] { "Overview", "Units", "Visits", "Tests", "QC", "Follow-ups", "Shielding", "Dosimetry", "Documents", "Contacts" },
+            Assert.Equal(new[] { "Overview", "Units", "Floor Maps", "Visits", "Tests", "QC", "Follow-ups", "Shielding", "Dosimetry", "Documents", "Contacts" },
                 page.Tabs.Select(t => t.Label));
             Assert.Equal("Start Visit", page.PrimaryAction?.Label);
             Assert.Equal("Add Unit…", page.SecondaryAction?.Label);

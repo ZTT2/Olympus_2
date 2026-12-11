@@ -1,0 +1,341 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.FloorMapsView"
+             x:DataType="vm:FloorMapsViewModel">
+    <UserControl.Styles>
+        <!-- A tone dot: the Site Map colours (red overdue, amber due soon, green up to date, grey nothing scheduled) -->
+        <Style Selector="Ellipse.ToneDot">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Fill" Value="{DynamicResource MutedForegroundColor}" />
+        </Style>
+        <Style Selector="Ellipse.ToneDot.Bad">
+            <Setter Property="Fill" Value="{DynamicResource ErrorColor}" />
+        </Style>
+        <Style Selector="Ellipse.ToneDot.Warn">
+            <Setter Property="Fill" Value="{DynamicResource WarningColor}" />
+        </Style>
+        <Style Selector="Ellipse.ToneDot.Good">
+            <Setter Property="Fill" Value="{DynamicResource SuccessColor}" />
+        </Style>
+        <Style Selector="Ellipse.ToneDot.Portable">
+            <Setter Property="Fill" Value="{x:Null}" />
+            <Setter Property="Stroke" Value="{DynamicResource ForegroundColor}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeDashArray" Value="1.5,1.5" />
+        </Style>
+        <Style Selector="Button.FloorRow">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        </Style>
+        <Style Selector="Button.FloorRow.Selected">
+            <Setter Property="Background" Value="{DynamicResource SelectionColor}" />
+        </Style>
+        <Style Selector="Border.TrayUnit">
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource SmCornerRadius}" />
+            <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.TrayUnit.Placing">
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryColor}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="220,*,300" ColumnSpacing="{DynamicResource SpaceMd}">
+        <!-- Floors, by building -->
+        <Border Grid.Column="0" Classes="Panel">
+            <Grid RowDefinitions="Auto,*">
+                <Border Grid.Row="0" Classes="PanelHeader">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Floors" />
+                        <Button Grid.Column="1" Classes="Ghost IconButton" IsVisible="{Binding CanEdit}" Command="{Binding StartAddFloorCommand}"
+                                AutomationProperties.Name="Add Floor Map" ToolTip.Tip="Add a floor: a picture or a PDF page of its drawing">
+                            <LucideIcon Kind="Plus" />
+                        </Button>
+                    </Grid>
+                </Border>
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="{DynamicResource StackGapSm}" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNoFloors}" Text="No floors yet." />
+                        <ItemsControl ItemsSource="{Binding Floors}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FloorMapFloorRow">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <Border Classes="GroupHeading" IsVisible="{Binding HasHeading}" Margin="0,4,0,0">
+                                            <TextBlock Classes="GroupLabel" Text="{Binding BuildingHeading}" TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                        <Button Classes="Ghost FloorRow" Classes.Selected="{Binding IsSelected}"
+                                                Command="{Binding $parent[UserControl].((vm:FloorMapsViewModel)DataContext).SelectFloorCommand}"
+                                                CommandParameter="{Binding Id}" AutomationProperties.Name="{Binding Floor}"
+                                                ToolTip.Tip="{Binding CountText, StringFormat='Show this floor ({0} placed)'}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <Ellipse Grid.Column="0" Classes="ToneDot" Classes.Bad="{Binding IsBad}" Classes.Warn="{Binding IsWarn}" Classes.Good="{Binding IsGood}" />
+                                                <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Text="{Binding Floor}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding UnitCount}" />
+                                            </Grid>
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- The drawing with its markers -->
+        <Border Grid.Column="1" Classes="Panel">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+                <Border Grid.Row="0" Classes="PanelHeader">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding FloorTitle}" />
+                        <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding FloorSummary}" TextTrimming="CharacterEllipsis" />
+                        <ComboBox Grid.Column="2" MinWidth="130" IsVisible="{Binding HasFloor}" ItemsSource="{Binding LabelChoices}"
+                                  SelectedItem="{Binding LabelChoice, Mode=TwoWay}" AutomationProperties.Name="Marker label"
+                                  ToolTip.Tip="What each marker shows under it (kept for your account)" />
+                        <Button Grid.Column="3" Classes="Outline IconButton" IsVisible="{Binding HasFloor}" Click="OnFit"
+                                AutomationProperties.Name="Show the whole floor" ToolTip.Tip="Show the whole floor (0)">
+                            <LucideIcon Kind="Maximize" />
+                        </Button>
+                        <Button Grid.Column="4" Classes="Outline" IsVisible="{Binding CanEdit}" IsEnabled="{Binding HasFloor}" Command="{Binding StartEditFloorCommand}"
+                                ToolTip.Tip="Change this floor's building, name and order, or delete it">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Pencil" />
+                                <TextBlock Text="Floor Details" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Filter chips: units that don't match are dimmed -->
+                <WrapPanel Grid.Row="1" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasFloor}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                    <ItemsControl ItemsSource="{Binding Chips}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FloorMapToneChip">
+                                <ToggleButton Classes="ChoiceChip" IsChecked="{Binding IsOn}" ToolTip.Tip="{Binding Label, StringFormat='Show only: {0} (pick more than one to combine)'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <Ellipse Classes="ToneDot" Classes.Bad="{Binding IsBad}" Classes.Warn="{Binding IsWarn}" Classes.Good="{Binding IsGood}" />
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Text}" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ToggleButton Classes="ChoiceChip" IsChecked="{Binding OnlyFollowUps}" ToolTip.Tip="Show only units with open follow-ups">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <Ellipse Classes="ToneDot Bad" Width="7" Height="7" />
+                            <TextBlock VerticalAlignment="Center" Text="Open follow-ups" />
+                        </StackPanel>
+                    </ToggleButton>
+                </WrapPanel>
+
+                <Panel Grid.Row="2" MinHeight="320">
+                    <controls:FloorMapCanvas x:Name="Canvas" Host="{Binding}" IsVisible="{Binding HasFloor}" AutomationProperties.Name="Floor map" />
+                    <TextBlock Classes="Hint" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center"
+                               Text="{Binding DrawingProblem}" IsVisible="{Binding DrawingProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoFloors}">
+                        <LucideIcon Kind="Map" />
+                        <TextBlock Text="No floor maps yet" />
+                        <TextBlock Text="A floor map is a drawing of one floor with the site's units placed on it, so they are easy to find on a visit." MaxWidth="460" />
+                        <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanEdit}" Command="{Binding StartAddFloorCommand}"
+                                ToolTip.Tip="Add a floor: a picture or a PDF page of its drawing">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add Floor Map…" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Panel>
+
+                <!-- Legend -->
+                <WrapPanel Grid.Row="3" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasFloor}" ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Ellipse Classes="ToneDot Bad" />
+                        <TextBlock Classes="Hint" Text="Overdue or waiting" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Ellipse Classes="ToneDot Warn" />
+                        <TextBlock Classes="Hint" Text="Due soon or under way" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Ellipse Classes="ToneDot Good" />
+                        <TextBlock Classes="Hint" Text="Up to date" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Ellipse Classes="ToneDot" />
+                        <TextBlock Classes="Hint" Text="Nothing scheduled" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Ellipse Classes="ToneDot Portable" />
+                        <TextBlock Classes="Hint" Text="Portable unit: its home room" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Double-click a marker to open the unit. Wheel or + / − zooms; drag the drawing to pan." />
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <!-- Side panel: find, the selected unit, the units not placed; or the floor form -->
+        <Border Grid.Column="2" Classes="Panel">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="{DynamicResource StackGap}" Spacing="{DynamicResource SpaceMd}">
+                    <!-- The floor form -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsFloorFormOpen}">
+                        <TextBlock Classes="PanelTitle" Text="{Binding FormTitle}" />
+                        <TextBlock Classes="Hint" Text="Building (leave empty for a site with one building)" TextWrapping="Wrap" />
+                        <TextBox Text="{Binding FormBuilding}" PlaceholderText="Main Building" AutomationProperties.Name="Building" />
+                        <TextBlock Classes="Hint" Text="Floor" />
+                        <TextBox Text="{Binding FormFloor}" PlaceholderText="Ground floor" AutomationProperties.Name="Floor" />
+                        <TextBlock Classes="Hint" Text="Order in the building (lowest floor first)" TextWrapping="Wrap" />
+                        <NumericUpDown Value="{Binding FormOrder}" Minimum="-10" Maximum="200" Increment="1" FormatString="0" AutomationProperties.Name="Order" />
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsAdding}">
+                            <TextBlock Classes="Hint" Text="Drawing: a PDF page or a picture. The file is kept as it is; Simplify only changes how it is shown." TextWrapping="Wrap" />
+                            <Button x:Name="ChooseDrawingButton" Classes="Outline" Command="{Binding ChooseDrawingCommand}"
+                                    CommandParameter="{Binding #ChooseDrawingButton}" ToolTip.Tip="Choose the floor's drawing: a PDF or a picture">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FileUp" />
+                                    <TextBlock Text="Choose Drawing…" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Classes="Body" Text="{Binding ChosenFileName}" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsPdfChosen}">
+                                <TextBlock Classes="Hint" Text="{Binding PdfPageCount, StringFormat='PDF page (1 to {0})'}" />
+                                <NumericUpDown Value="{Binding PdfPage}" Minimum="1" Maximum="{Binding PdfPageCount}" Increment="1" FormatString="0" AutomationProperties.Name="PDF page" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding FormMessage}"
+                                   IsVisible="{Binding FormMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <Button Classes="Primary" Command="{Binding SaveFloorFormCommand}" ToolTip.Tip="Save the floor map">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Save" />
+                                    <TextBlock Text="{Binding SaveFloorLabel}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="Outline" Content="Cancel" Command="{Binding CancelFloorFormCommand}" />
+                        </StackPanel>
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding !IsAdding}">
+                            <Rectangle Classes="HDivider Subtle" />
+                            <Button Classes="Outline" Command="{Binding AskDeleteFloorCommand}" IsVisible="{Binding !IsConfirmingDelete}"
+                                    ToolTip.Tip="Delete this floor map: its drawing, unit markers and room notes">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Trash" />
+                                    <TextBlock Text="Delete Floor Map…" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsConfirmingDelete}">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="Delete this floor map? Its drawing, unit markers and room notes go; the units stay." />
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                    <Button Classes="Destructive" Content="Delete" Command="{Binding DeleteFloorCommand}" />
+                                    <Button Classes="Outline" Content="Keep" Command="{Binding CancelFloorFormCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Spacing="{DynamicResource SpaceMd}" IsVisible="{Binding ShowsSidePanelUnits}">
+                        <!-- Find a unit -->
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBox Text="{Binding FindText}" PlaceholderText="Find a unit (name, room, serial number)" AutomationProperties.Name="Find a unit" />
+                            <ItemsControl ItemsSource="{Binding Found}" IsVisible="{Binding HasFound}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FloorMapFoundUnit">
+                                        <Button Classes="Ghost FloorRow" Command="{Binding $parent[UserControl].((vm:FloorMapsViewModel)DataContext).GoToUnitCommand}"
+                                                CommandParameter="{Binding UnitId}" ToolTip.Tip="Show this unit on its floor">
+                                            <StackPanel>
+                                                <TextBlock Classes="Body" Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="250" HorizontalAlignment="Left" />
+                                                <TextBlock Classes="Hint" Text="{Binding Where}" TextTrimming="CharacterEllipsis" MaxWidth="250" HorizontalAlignment="Left" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- The selected unit -->
+                        <Border Classes="Panel" IsVisible="{Binding HasSelectedUnit}" Padding="{DynamicResource CardPadding}">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding SelectedUnitTitle}" />
+                                    <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding CloseSelectedUnitCommand}" AutomationProperties.Name="Close" ToolTip.Tip="Clear the selection (Esc)">
+                                        <LucideIcon Kind="X" />
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding SelectedUnitDetail}" />
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedUnitState}" />
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding SelectedUnitFollowUps}" />
+                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding SelectedUnitIsPortable}" Text="Portable unit: the marker is its home room." />
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" Margin="0,4,0,0">
+                                    <Button Classes="Primary" Command="{Binding OpenSelectedUnitCommand}" ToolTip.Tip="Open the unit's record in Site Workspace">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="ArrowUpRight" />
+                                            <TextBlock Text="Open Unit" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Outline" IsVisible="{Binding CanEdit}" Command="{Binding RemoveSelectedFromMapCommand}"
+                                            ToolTip.Tip="Take the unit off the floor map (it goes back to the units not placed)">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="MapPinOff" />
+                                            <TextBlock Text="Remove from Map" />
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Units not placed -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowsTray}">
+                            <Border Classes="GroupHeading">
+                                <TextBlock Classes="GroupLabel" Text="{Binding Unplaced.Count, StringFormat='NOT PLACED ({0})'}" />
+                            </Border>
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasUnplaced}"
+                                       Text="Drag a unit onto the drawing, or choose Place and click where it is. A drop inside a room outline goes to the room's middle." />
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasUnplaced}" Text="Every unit of the site is on a floor map." />
+                            <ItemsControl ItemsSource="{Binding Unplaced}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FloorMapTrayUnit">
+                                        <Border Classes="TrayUnit" Classes.Placing="{Binding IsPlacing}" Tag="{Binding DragKey}"
+                                                PointerPressed="OnTrayPressed" PointerMoved="OnTrayMoved" PointerReleased="OnTrayReleased">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Classes="Body" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="Hint" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="Hint" Foreground="{DynamicResource PrimaryColor}" IsVisible="{Binding Suggested}" Text="Location matches this floor" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Center"
+                                                        Command="{Binding $parent[UserControl].((vm:FloorMapsViewModel)DataContext).StartPlacingCommand}"
+                                                        CommandParameter="{Binding UnitId}" Content="Place"
+                                                        ToolTip.Tip="Then click where the unit is on the drawing (Esc stops)" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !CanEdit}"
+                                   Text="Floor maps are kept by the practice's physicists." />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>
