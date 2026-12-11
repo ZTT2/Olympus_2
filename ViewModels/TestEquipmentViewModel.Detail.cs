@@ -18,7 +18,7 @@ namespace Olympus_2.ViewModels;
 // Used in list with its hand-off to the Site Workspace (TEQ-08). The page is kept between visits (FND-06).
 public partial class TestEquipmentViewModel : IKeptPage
 {
-    public const int CalibrationTab = 0, BookingsTab = 1, ConstancyTab = 2, UsedInTab = 3;
+    public const int CalibrationTab = 0, BookingsTab = 1, ConstancyTab = 2, UsedInTab = 3, LogTab = 4, FilesTab = 5;
 
     private LazyTabs _detailTabs = null!;
     private LazyTab<List<InstrumentCalibration>> _calibrationTab = null!;
@@ -32,7 +32,11 @@ public partial class TestEquipmentViewModel : IKeptPage
     {
         _calibrationTab = new LazyTab<List<InstrumentCalibration>>(Loading, "the calibration history",
             () => _detailInstrument is { Id: { } id } ? InstrumentCalibrations.Of(id) : new List<InstrumentCalibration>(),
-            recorded => CalibrationHistory.ReplaceAll(_detailInstrument is { } i ? InstrumentCalibrations.HistoryOf(i, recorded) : new List<InstrumentCalibration>()));
+            recorded =>
+            {
+                CalibrationHistory.ReplaceAll(_detailInstrument is { } i ? InstrumentCalibrations.HistoryOf(i, recorded) : new List<InstrumentCalibration>());
+                ShowFactorTrend();
+            });
         _constancyTab = new LazyTab<List<ConstancyReading>>(Loading, "the constancy readings",
             () => _detailInstrument is { IsCheckSource: true, Id: { } id } ? CheckSourceConstancy.ReadingsOf(id) : new List<ConstancyReading>(),
             ApplyConstancy);
@@ -43,7 +47,8 @@ public partial class TestEquipmentViewModel : IKeptPage
                 _uses = uses;
                 ShowUses();
             });
-        _detailTabs = new LazyTabs(_calibrationTab, null, _constancyTab, _usedInTab);
+        InitLabTabs();
+        _detailTabs = new LazyTabs(_calibrationTab, null, _constancyTab, _usedInTab, _logTab, null);
         _ = _detailTabs.OpenAsync(CalibrationTab);
     }
 
@@ -54,7 +59,11 @@ public partial class TestEquipmentViewModel : IKeptPage
     /// <summary>The detail pane's open tab (<see cref="CalibrationTab"/> …); opening one reads it if it is due.</summary>
     [ObservableProperty] private int _detailTabIndex = CalibrationTab;
 
-    partial void OnDetailTabIndexChanged(int value) => _ = _detailTabs.OpenAsync(value);
+    partial void OnDetailTabIndexChanged(int value)
+    {
+        _ = _detailTabs.OpenAsync(value);
+        if (value == FilesTab) ShowFiles();
+    }
 
     partial void OnSelectedChanged(TestInstrument? value) => RefreshSelectedDetail();
 
@@ -82,7 +91,9 @@ public partial class TestEquipmentViewModel : IKeptPage
         _uses = new List<InstrumentUse>();
         UsedIn.Clear();
         if (DetailTabIndex == ConstancyTab && !SelectedIsCheckSource) DetailTabIndex = CalibrationTab;
+        ClearLabDetail();
         if (Selected is not null) _ = _detailTabs.RefreshAsync();
+        if (Selected is not null && DetailTabIndex == FilesTab) ShowFiles();
     }
 
     /// <summary>"Bookings 2" on the tab, nothing without bookings.</summary>

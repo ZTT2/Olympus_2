@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="480"
+             x:Class="Olympus_2.Views.ShipmentListView"
+             x:DataType="vm:ShipmentListViewModel"             controls:DialogKeys.SaveCommand="{Binding SavePdfCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Laboratory" PlaceholderText="Calibration laboratory" Text="{Binding Laboratory}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Reference" PlaceholderText="RMA or order number" Text="{Binding Reference}" />
+                </Grid>
+                <TextBlock Classes="FieldLabel" Text="{Binding SelectedCountText}" />
+                <TextBlock Classes="Caption" IsVisible="{Binding !HasChoices}" Text="No instrument in use is here to send (instruments at the lab are left out)." />
+                <ItemsControl ItemsSource="{Binding Choices}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ShipmentChoice">
+                            <CheckBox IsChecked="{Binding IsSelected}">
+                                <StackPanel Classes="StackXs">
+                                    <TextBlock Classes="Body" Text="{Binding Name}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Detail}" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBox shadUi:ControlAssist.Label="Notes on the List" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding Notes}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <CheckBox Grid.Column="0" VerticalAlignment="Bottom" IsChecked="{Binding MarkSent}" Content="Mark them sent to the lab today" />
+                    <controls:DateField Grid.Column="1" Label="Expected Back" IsEnabled="{Binding MarkSent}" SelectedDate="{Binding ExpectedBack}" />
+                </Grid>
+                <Button x:Name="CsvButton" HorizontalAlignment="Left" Classes="Secondary" Command="{Binding SaveCsvCommand}" CommandParameter="{Binding #CsvButton}"
+                        ToolTip.Tip="The same list as a spreadsheet">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Sheet" />
+                        <TextBlock Text="Save as CSV…" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Save PDF…" PrimaryIcon="FileDown" PrimaryCommand="{Binding SavePdfCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card></UserControl>

@@ -76,6 +76,7 @@ public partial class TestEquipmentViewModel
         SelectedKit = KitRows.FirstOrDefault(r => r.Kit.Id == keep);
         OnPropertyChanged(nameof(KitsLoaded));
         OnPropertyChanged(nameof(HasNoKits));
+        ShowKitAvailability();
     });
 
     /// <summary>Add Kit: a new kit in the side sheet.</summary>

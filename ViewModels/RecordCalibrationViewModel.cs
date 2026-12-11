@@ -28,7 +28,25 @@ public partial class RecordCalibrationViewModel : ViewModelBase
         _calibrationDate = Today;
         _calibrationDue = Today.AddYears(1);
         _calibratedBy = instrument.CalibratedBy;
+        // Back from the lab (TEQ.02): recording the calibration marks it returned, and the turnaround is the days it was away.
+        _markReturned = instrument.IsAtLab;
+        if (instrument.LabSentDate is { } sent && Today >= sent.Date)
+            _turnaroundText = ((int)(Today - sent.Date).TotalDays).ToString(System.Globalization.CultureInfo.CurrentCulture);
     }
+
+    /// <summary>The instrument is at the lab: the sheet offers "Back from the lab".</summary>
+    public bool IsAtLab => Instrument.IsAtLab;
+
+    [ObservableProperty] private bool _markReturned;
+
+    /// <summary>The certificate's calibration factor or coefficient (TEQ.04 charts it; it becomes the instrument's coefficient).</summary>
+    [ObservableProperty] private string? _factorText;
+
+    /// <summary>What the calibration cost (TEQ.11).</summary>
+    [ObservableProperty] private string? _costText;
+
+    /// <summary>Days at the lab (TEQ.11).</summary>
+    [ObservableProperty] private string? _turnaroundText;
 
     /// <summary>The instrument being calibrated.</summary>
     public TestInstrument Instrument { get; }
@@ -96,7 +114,7 @@ public partial class RecordCalibrationViewModel : ViewModelBase
     {
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(CalibrationDate) or nameof(CalibrationDue) or nameof(CalibratedBy) or nameof(CertificateNumber)
-            or nameof(Notes) or nameof(CertificateFile))
+            or nameof(Notes) or nameof(CertificateFile) or nameof(FactorText) or nameof(CostText) or nameof(TurnaroundText))
             IsDirty = true;
     }
 
@@ -132,13 +150,34 @@ public partial class RecordCalibrationViewModel : ViewModelBase
         }
 
         if (Instrument.Id is not { } id) return;
+        double? factor = null, cost = null, turnaround = null;
+        if (!string.IsNullOrWhiteSpace(FactorText))
+        {
+            if (InstrumentEditorViewModel.TryParseNumber(FactorText, out var f)) factor = f;
+            else ValidationMessage = "Enter the calibration factor as a number.";
+        }
+        if (ValidationMessage is null && !string.IsNullOrWhiteSpace(CostText))
+        {
+            if (InstrumentEditorViewModel.TryParseNumber(CostText?.TrimStart('$', '€', '£'), out var c)) cost = c;
+            else ValidationMessage = "Enter the cost as a number.";
+        }
+
+        if (ValidationMessage is null && !string.IsNullOrWhiteSpace(TurnaroundText))
+        {
+            if (InstrumentEditorViewModel.TryParseNumber(TurnaroundText, out var t) && t == Math.Floor(t)) turnaround = t;
+            else ValidationMessage = "Enter the lab turnaround as whole days.";
+        }
+
+        if (ValidationMessage is not null) return;
         var calibration = new InstrumentCalibration
         {
             InstrumentId = id, CalibrationDate = date.Date, CalibrationDue = CalibrationDue?.Date, CalibratedBy = CalibratedBy,
-            CertificateNumber = CertificateNumber, Notes = Notes
+            CertificateNumber = CertificateNumber, Notes = Notes, CalibrationFactor = factor, Cost = cost is { } money ? (decimal)money : null,
+            TurnaroundDays = turnaround is { } days ? (int)days : null
         };
         InstrumentCalibration? stored = null;
-        ValidationMessage = Attempt(() => stored = InstrumentCalibrations.Record(calibration, CertificateFile), "Could not record the calibration.");
+        ValidationMessage = Attempt(() => stored = InstrumentCalibrations.Record(calibration, CertificateFile, MarkReturned && IsAtLab),
+            "Could not record the calibration.");
         if (ValidationMessage is not null) return;
 
         Result = stored;
