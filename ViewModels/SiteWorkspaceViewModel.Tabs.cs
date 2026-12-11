@@ -21,13 +21,13 @@ public sealed partial class SiteWorkspaceViewModel
     public BulkObservableCollection<WorkspaceTab> Tabs { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch), nameof(IsQc), nameof(QcContent), nameof(IsHostedUnitTab))]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsList), nameof(IsReferenceModel), nameof(ShowsUnitModalityFilter), nameof(IsUnitsTab), nameof(ShowsUnitsViewSwitch), nameof(IsQc), nameof(QcContent), nameof(IsHostedUnitTab), nameof(IsFloorMaps), nameof(FloorMapsContent))]
     private WorkspaceTab? _selectedTab;
 
     // While a screen is hosted in the record area (SWS-03/04) no tab's content is shown.
     public bool IsOverview => !IsHostingEditor && SelectedTab?.Kind == WorkspaceTabKind.Overview;
     public bool IsReferenceModel => !IsHostingEditor && SelectedTab?.Kind == WorkspaceTabKind.ReferenceModel;
-    public bool IsList => !IsHostingEditor && SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel or WorkspaceTabKind.Qc) } tab
+    public bool IsList => !IsHostingEditor && SelectedTab is { Kind: not (WorkspaceTabKind.Overview or WorkspaceTabKind.ReferenceModel or WorkspaceTabKind.Qc or WorkspaceTabKind.FloorMaps) } tab
                           && !SiteWorkspaceUnitTabs.IsHosted(tab.Kind);
 
     /// <summary>A unit tab hosted from the Equipment Manager's view models is on screen (SWS-02).</summary>
@@ -98,6 +98,7 @@ public sealed partial class SiteWorkspaceViewModel
         {
             new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
             new WorkspaceTab(WorkspaceTabKind.Units, "Units", r.Units.Count),
+            new WorkspaceTab(WorkspaceTabKind.FloorMaps, "Floor Maps"),
             new WorkspaceTab(WorkspaceTabKind.Visits, "Visits", Visits(r).Count),
             new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count + r.Drafts.Count),
             new WorkspaceTab(WorkspaceTabKind.Qc, "QC"),
@@ -259,6 +260,9 @@ public sealed partial class SiteWorkspaceViewModel
                 break;
             case WorkspaceTabKind.Qc:
                 ShowQc(record);
+                break;
+            case WorkspaceTabKind.FloorMaps:
+                ShowFloorMaps(record);
                 break;
             default:
                 BuildList(record, kind);

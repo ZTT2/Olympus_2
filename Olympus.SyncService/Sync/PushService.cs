@@ -19,6 +19,12 @@ public sealed class PushService(IRowStore store, TimeProvider time)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>
+    /// Floor map tables (D???): a marker move or a room note is worth too little to bring back a deleted unit, floor map or site, so
+    /// a change of one whose parent was deleted is skipped, as an insert-only change is.
+    /// </summary>
+    public static readonly IReadOnlySet<string> SkipOnDeletedParent = new HashSet<string>(StringComparer.Ordinal) { "SiteFloorMaps", "UnitMapMarkers", "FloorMapNotes" };
+
     public PushOutcome Push(AuthContext auth, PushRequest request)
     {
         if (request.Changes is not { } changes || string.IsNullOrWhiteSpace(request.BatchId) || request.BatchId.Length > 100
@@ -104,6 +110,17 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return result;
         }
 
+        /// <summary>A unit marker (D???) sits on a floor map of its unit's own site: a marker left from before a site move is refused.</summary>
+        private bool MarkerOnItsSite(JsonObject row)
+        {
+            string? SiteOf(string column) =>
+                SyncPayload.LinkUid(row, column) is { } parentUid && w.Find(parentUid) is { } parent
+                    ? SyncPayload.LinkUid(SyncPayload.Row(Parse(parent.Payload)), "SiteID")
+                    : null;
+            var unitSite = SiteOf("UnitID");
+            return unitSite is not null && string.Equals(unitSite, SiteOf("FloorMapID"), StringComparison.Ordinal);
+        }
+
         private (ChangeResult Result, bool Keep) UpsertCore(TableDef table, string uid, PushChange change)
         {
             if (!ColumnsAllowed(table, change.Row!, change.Children)) return (Rejected(uid, ChangeReason.Invalid), false);
@@ -134,9 +151,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 var parent = w.Find(parentUid);
                 if (parent is null) return (new ChangeResult(uid, ChangeStatus.Retry, Reason: ChangeReason.MissingParent, OtherUid: parentUid), false);
                 if (!string.Equals(parent.Table, SyncSchema.Find(link.Target!)!.Name, StringComparison.Ordinal)) return (Rejected(uid, ChangeReason.Invalid), false);
-                if (parent.Deleted && change.InsertOnly) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: ChangeReason.ParentDeleted), false);
+                if (parent.Deleted && (change.InsertOnly || SkipOnDeletedParent.Contains(table.Name))) return (new ChangeResult(uid, ChangeStatus.Skipped, Reason: ChangeReason.ParentDeleted), false);
                 if (parent.Deleted) deletedParents.Add(parent);
             }
+
+            if (table.Name == "UnitMapMarkers" && !MarkerOnItsSite(row)) return (Rejected(uid, ChangeReason.Invalid), false);
 
             var changedAt = ConflictResolver.ClampChangedAt(change.ChangedAt, now);
             var hash = SyncPayload.Hash(merged);

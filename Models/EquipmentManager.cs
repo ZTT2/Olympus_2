@@ -153,12 +153,15 @@ public static partial class EquipmentManager
         Db.Execute(transaction, "DELETE FROM SiteContacts WHERE SiteID = $id", ("$id", id));
         ClinicalProtocols.DeleteForSite(transaction, id);   // the site's protocol library (its units are gone)
         VisitTravel.DeleteForSite(transaction, id);   // the travel log of its visits
+        var floorMapFiles = new List<Action>();
+        FloorMaps.FloorMapManager.DeleteForSite(transaction, id, floorMapFiles);   // its floor maps with their markers and notes
         Messages.Conversations.DeleteForSite(transaction, id);   // its conversations with the practice (D309)
         Db.Execute(transaction, "DELETE FROM Sites WHERE ID = $id", ("$id", id));
         ClientAccess.ForgetSite(transaction, id);   // clients assigned to it no longer see it
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the site stay, without the link
         if (name is not null) AuditTrail.Record(transaction, SiteEntity, Text(id), AuditTrail.Deleted, "SiteName", name, null);
         transaction.Commit();
+        foreach (var action in floorMapFiles) action();
     }
 
     // ------------------------------------------------------------------ units
@@ -254,7 +257,10 @@ public static partial class EquipmentManager
                                 """, parameters);
         // A unit moved to another site takes its clinical protocols along, off the old site's library.
         if (before is not null && unit.id is { } movedId && unit.SiteID is { } newSite && before.SiteID != newSite)
+        {
             ClinicalProtocols.MoveUnitToSite(transaction, movedId, newSite);
+            FloorMaps.FloorMapManager.DeleteForUnit(transaction, movedId);   // the old site's floor map no longer holds it
+        }
         if (before is not null)
             AuditTrail.RecordChanges(transaction, UnitEntity, (unit.id ?? 0).ToString(CultureInfo.InvariantCulture), new (string, string?, string?)[]
             {
@@ -337,6 +343,7 @@ public static partial class EquipmentManager
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE UnitID = $id", ("$id", id));
         Dosimetry.DoseMonitoringStudies.DeleteForUnit(transaction, id);
         Simulation.SimulatedUnitManager.ForgetUnit(transaction, id);   // a simulated unit based on it keeps its SourceLabel
+        FloorMaps.FloorMapManager.DeleteForUnit(transaction, id);   // its marker on a floor map
         Db.Execute(transaction, "DELETE FROM Units WHERE ID = $id", ("$id", id));
         CalendarTaskRepository.ClearDanglingLinks(transaction);   // tasks linked to the unit or its follow-ups stay, without the link
         var name = rows.Count == 0 ? label : $"{string.Join(" ", new[] { rows[0].Make, rows[0].Model }.Where(t => !string.IsNullOrWhiteSpace(t)))}, {label}";
