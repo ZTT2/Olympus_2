@@ -84,6 +84,28 @@ public sealed class DoseReportDisplay
 
     /// <summary>The level quantity's value as the list shows it ("1.8 Gy"), or "No result".</summary>
     public string LevelValueText => Level?.Value is { } v ? Level.Quantity.Format(v) : "No result";
+
+    /// <summary>Who was told about the report, oldest first (DOS.08); set by the page that read them.</summary>
+    public IReadOnlyList<DoseNotificationRecord> Notifications { get; set; } = Array.Empty<DoseNotificationRecord>();
+
+    /// <summary>Above a notification level and nobody recorded as told (the Not notified chip).</summary>
+    public bool IsNotNotified => Level?.IsAbove == true && Notifications.Count == 0;
+
+    /// <summary>The list's and the export's Notified text: the last day told, "Not notified" above a level, else empty.</summary>
+    public string NotifiedText => Notifications.Count > 0 ? Notifications[^1].NotifiedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+        : Level?.IsAbove == true ? "Not notified" : string.Empty;
+
+    /// <summary>The radiography projection's guidance level against this report's entrance dose per exposure (DOS.14); null when none applies.</summary>
+    public string? ReferenceText => RadiographyReferenceLevels.Compare(Report);
+
+    /// <summary>The skin dose map of a fluoroscopy report made from an RDSR's irradiation events (DOS.03); null without events.</summary>
+    public SkinDoseMap? SkinDoseMap => _skinDoseMap ??= Report.ExamType == DoseReport.Fluoroscopy && SkinDoseMaps.Of(Report) is { Count: > 0 } events
+        ? SkinDoseMaps.Build(events)
+        : null;
+
+    private SkinDoseMap? _skinDoseMap;
+
+    public bool HasSkinDoseMap => SkinDoseMap is not null;
 }
 
 /// <summary>Builds the dosimetry report PDF (same look as the test reports).</summary>

@@ -111,7 +111,7 @@ public partial class DosimetryViewModel
     {
         var unitId = MonitoringUnit?.Unit?.id;
         var studies = _monitoringStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt && (unitId is null || s.UnitId == unitId)).ToList();
-        var ctLevels = _levels.TryGetValue(DoseReport.Ct, out var l) ? l : null;
+        var ctLevels = ScopeLevels(DoseReport.Ct) is { Count: > 0 } l ? l : null;
         MonitoringRows.ReplaceAll(DoseMonitoringStats.ByProtocol(studies, ctLevels));
         var above = MonitoringRows.Count(r => r.State == DrlState.Above);
         MonitoringSummary = !_monitoringLoaded ? string.Empty

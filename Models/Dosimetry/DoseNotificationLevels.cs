@@ -54,6 +54,14 @@ public sealed record DoseLevelCheck(DoseLevelState State, double? Value, double?
 {
     public bool IsAbove => State == DoseLevelState.Above;
 
+    /// <summary>The site whose own levels were used (DOS.11), or null for the practice's levels.</summary>
+    public string? SiteLevelsOf { get; init; }
+
+    /// <summary>The pill's tooltip: <see cref="ChipText"/> and whose levels it was checked against ("Above 1 Gy · Cedar Ridge's own level").</summary>
+    public string Tip => SiteLevelsOf is { } site && State is DoseLevelState.Above or DoseLevelState.Below
+        ? $"{ChipText} · {site}'s own level"
+        : ChipText;
+
     /// <summary>The level as text ("1 Gy"), or null.</summary>
     public string? LevelText => Level is { } l ? Quantity.FormatLevel(l) : null;
 
@@ -83,7 +91,7 @@ public sealed record DoseLevelCheck(DoseLevelState State, double? Value, double?
 /// type, the levels in the level quantity's unit as "; "-joined invariant numbers, lowest first. Never called the
 /// "substantial radiation dose level" (an NCRP 168 term with fixed values).
 /// </summary>
-public static class DoseNotificationLevels
+public static partial class DoseNotificationLevels
 {
     /// <summary>The audit entity of an exam type's levels (the entity ID is the exam type), field <see cref="AuditField"/>.</summary>
     public const string AuditEntity = "DoseNotificationLevel";
@@ -116,6 +124,7 @@ public static class DoseNotificationLevels
                                    ExamType  TEXT NOT NULL PRIMARY KEY COLLATE NOCASE,
                                    Levels  TEXT NOT NULL);
                                """);
+        CreateSiteTable(connection);
     }
 
     /// <summary>Every exam type's levels, lowest first (an empty list when none is set).</summary>

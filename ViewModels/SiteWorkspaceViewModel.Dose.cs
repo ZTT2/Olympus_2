@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Olympus_2.Data;
 using Olympus_2.Models;
@@ -20,11 +22,24 @@ public sealed partial class SiteWorkspaceViewModel
     {
         if (IsHostingEditor || _record is not { } r || !CanEditDose) return;
         var units = r.AllSiteUnits;
+        // The presets, the site's reports (the patient's earlier ones, DOS.02) and the levels in force are read once, as the editor opens.
+        IReadOnlyList<DoseExamPreset> presets = Array.Empty<DoseExamPreset>();
+        IReadOnlyList<DoseReport> siteReports = Array.Empty<DoseReport>();
+        var levels = DoseLevelTable.Empty;
+        Attempt(() =>
+        {
+            presets = DoseExamPresets.GetAll();
+            siteReports = DoseReports.ForSites(new[] { r.Site.SiteID ?? 0 });
+            levels = DoseNotificationLevels.ReadTable();
+        }, "Couldn't read the exam presets and the site's dose reports.");
         var editor = new DoseReportEditorViewModel(Dialog, r.Site, units, existing, copy)
         {
             UnitsOf = _ => units,
             ProtocolsOf = id => ClinicalProtocols.GetForUnit(id),
-            HostBackText = "Back to " + RecordTitle
+            HostBackText = "Back to " + RecordTitle,
+            Presets = presets,
+            EarlierReportsOf = (siteId, mrn) => siteReports.Where(x => x.SiteId == siteId && string.Equals(x.PatientMrn.Trim(), mrn, StringComparison.OrdinalIgnoreCase)).ToList(),
+            LevelsFor = (siteId, examType) => levels.For(siteId, examType)
         };
         editor.HostClose = saved =>
         {

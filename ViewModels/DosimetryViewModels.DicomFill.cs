@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Models;
 using Olympus_2.Models.Dosimetry;
 
 namespace Olympus_2.ViewModels;
@@ -75,6 +76,20 @@ public partial class DoseReportEditorViewModel
         {
             ExamType = examType;
             filled.Add("exam type");
+        }
+
+        // A fluoroscopy dose report with Ka,r: the worksheet from the unit's reference air kerma, while nothing is typed yet (DOS.03).
+        if (ExamType == DoseReport.Fluoroscopy && values.AirKermaMgy is not null && Method != DoseWorksheet.FluoroReferenceKerma
+            && Fields.All(f => string.IsNullOrWhiteSpace(f.Value)))
+        {
+            Method = DoseWorksheet.FluoroReferenceKerma;
+            filled.Add("method");
+        }
+
+        if (ExamType == DoseReport.Fluoroscopy && values.SkinDoseEvents.Count > 0)
+        {
+            SkinDoseEvents = SkinDoseMaps.Format(values.SkinDoseEvents);
+            filled.Add($"skin dose map ({values.SkinDoseEvents.Count.Plural("irradiation event")})");
         }
 
         if (values.StudyDate is { } studyDate)

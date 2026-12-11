@@ -60,6 +60,8 @@ public static class DoseMonitoringStudies
                                CREATE INDEX IF NOT EXISTS IX_DoseMonitoringStudies_Unit ON DoseMonitoringStudies(UnitID);
                                CREATE INDEX IF NOT EXISTS IX_DoseMonitoringStudies_StudyUidHash ON DoseMonitoringStudies(StudyUidHash);
                                """);
+        // DOS.15: the patient's age and weight from the report's header, for the paediatric size bands (no identifier).
+        Db.EnsureColumns(connection, "DoseMonitoringStudies", ("PatientAgeYears", "REAL"), ("PatientWeightKg", "REAL"));
     }
 
     /// <summary>SHA-256 of a trimmed identifier (lower-case hex); null for a blank one.</summary>
@@ -87,6 +89,8 @@ public static class DoseMonitoringStudies
         AcquisitionCount = report.Acquisitions.Count,
         ImportedDate = imported,
         ImportedBy = by.NullIfBlank(),
+        PatientAgeYears = report.PatientAgeYears,
+        PatientWeightKg = report.PatientWeightKg,
     };
 
     /// <summary>
@@ -146,14 +150,15 @@ public static class DoseMonitoringStudies
     private static void Insert(SqliteTransaction transaction, DoseMonitoringStudy s) =>
         Db.Execute(transaction, """
                                 INSERT INTO DoseMonitoringStudies (UnitID, StudyDate, StudyUidHash, AccessionHash, Kind, Protocol,
-                                    TargetRegion, CtdivolMgy, DlpMgyCm, SsdeMgy, PhantomCm, KapGyCm2, AirKermaMgy, AcquisitionCount, ImportedDate, ImportedBy)
+                                    TargetRegion, CtdivolMgy, DlpMgyCm, SsdeMgy, PhantomCm, KapGyCm2, AirKermaMgy, AcquisitionCount, ImportedDate, ImportedBy,
+                                    PatientAgeYears, PatientWeightKg)
                                 VALUES ($unit, $date, $uid, $accession, $kind, $protocol, $region, $ctdi, $dlp, $ssde, $phantom, $kap,
-                                    $kerma, $count, $imported, $by)
+                                    $kerma, $count, $imported, $by, $age, $weight)
                                 """,
             ("$unit", s.UnitId), ("$date", s.StudyDate), ("$uid", s.StudyUidHash), ("$accession", s.AccessionHash),
             ("$kind", s.Kind), ("$protocol", s.Protocol), ("$region", s.TargetRegion), ("$ctdi", s.CtdivolMgy), ("$dlp", s.DlpMgyCm),
             ("$ssde", s.SsdeMgy), ("$phantom", s.PhantomCm), ("$kap", s.KapGyCm2), ("$kerma", s.AirKermaMgy), ("$count", s.AcquisitionCount),
-            ("$imported", s.ImportedDate), ("$by", s.ImportedBy));
+            ("$imported", s.ImportedDate), ("$by", s.ImportedBy), ("$age", s.PatientAgeYears), ("$weight", s.PatientWeightKg));
 
     /// <summary>The studies of these units, newest first.</summary>
     public static List<DoseMonitoringStudy> ForUnits(IEnumerable<int> unitIds)
@@ -163,7 +168,7 @@ public static class DoseMonitoringStudies
         var list = string.Join(",", ids.Select(i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         return Db.Query($"""
                          SELECT ID, UnitID, StudyDate, StudyUidHash, AccessionHash, Kind, Protocol, TargetRegion, CtdivolMgy,
-                             DlpMgyCm, SsdeMgy, PhantomCm, KapGyCm2, AirKermaMgy, AcquisitionCount, ImportedDate, ImportedBy
+                             DlpMgyCm, SsdeMgy, PhantomCm, KapGyCm2, AirKermaMgy, AcquisitionCount, ImportedDate, ImportedBy, PatientAgeYears, PatientWeightKg
                          FROM DoseMonitoringStudies WHERE UnitID IN ({list})
                          ORDER BY StudyDate DESC, ID DESC
                          """, r => new DoseMonitoringStudy
@@ -171,7 +176,8 @@ public static class DoseMonitoringStudies
             Id = r.Int(0), UnitId = r.Int(1) ?? 0, StudyDate = r.Date(2), StudyUidHash = r.Str(3) ?? string.Empty, AccessionHash = r.Str(4),
             Kind = r.Str(5) ?? DoseMonitoringStats.KindCt, Protocol = r.Str(6), TargetRegion = r.Str(7),
             CtdivolMgy = r.Real(8), DlpMgyCm = r.Real(9), SsdeMgy = r.Real(10), PhantomCm = r.Int(11), KapGyCm2 = r.Real(12),
-            AirKermaMgy = r.Real(13), AcquisitionCount = r.Int(14) ?? 0, ImportedDate = r.Date(15), ImportedBy = r.Str(16)
+            AirKermaMgy = r.Real(13), AcquisitionCount = r.Int(14) ?? 0, ImportedDate = r.Date(15), ImportedBy = r.Str(16),
+            PatientAgeYears = r.Real(17), PatientWeightKg = r.Real(18)
         });
     }
 

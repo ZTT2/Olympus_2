@@ -167,6 +167,15 @@ public static partial class DoseReports
         return reports;
     }
 
+    /// <summary>The reports of one patient (the same MRN, trimmed, letters without case) at one site, newest exam first (DOS.02).</summary>
+    public static List<DoseReport> ForPatient(int siteId, string? mrn)
+    {
+        if (string.IsNullOrWhiteSpace(mrn)) return new List<DoseReport>();
+        using var connection = Db.Open();
+        return Db.Query(connection, $"SELECT {Columns} FROM DoseReports WHERE SiteID = $s AND PatientMRN = $m COLLATE NOCASE ORDER BY ExamDate DESC, ID DESC",
+            Read, ("$s", siteId), ("$m", mrn.Trim()));
+    }
+
     /// <summary>One report, or null.</summary>
     public static DoseReport? Get(int reportId)
     {
@@ -205,6 +214,7 @@ public static partial class DoseReports
         using var transaction = Db.BeginWrite(connection);
         var type = Db.Query(connection, "SELECT ExamType FROM DoseReports WHERE ID = $id", r => r.Str(0), ("$id", reportId)).FirstOrDefault();
         Db.Execute(transaction, "DELETE FROM DoseReportUnits WHERE ReportID = $id", ("$id", reportId));
+        DoseReportNotifications.DeleteForReport(transaction, reportId);
         Db.Execute(transaction, "DELETE FROM DoseReports WHERE ID = $id", ("$id", reportId));
         if (type is not null)
             AuditTrail.Record(transaction, Entity, reportId.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, "ExamType", type, null);

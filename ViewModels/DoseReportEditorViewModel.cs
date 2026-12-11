@@ -53,21 +53,24 @@ public partial class DoseReportEditorViewModel : ViewModelBase
 
     /// <param name="existing">The report to edit, or to copy from when <paramref name="copy"/>; null for a new, empty report.</param>
     /// <param name="copy">A new report with <paramref name="existing"/>'s values and today's exam date (Duplicate Report).</param>
-    public DoseReportEditorViewModel(DialogManager dialog, Sites? site, IReadOnlyList<Units> siteUnits, DoseReport? existing, bool copy = false)
+    /// <param name="prefill">A new report started from <paramref name="existing"/> as a draft (a dose monitoring study, DOS.06): its exam date and notes are kept.</param>
+    public DoseReportEditorViewModel(DialogManager dialog, Sites? site, IReadOnlyList<Units> siteUnits, DoseReport? existing, bool copy = false,
+        bool prefill = false)
     {
         _dialog = dialog;
         _startedWithoutSite = site is null;
-        _existing = copy ? null : existing;
+        _existing = copy || prefill ? null : existing;
         _site = site;
         _patientMrn = existing?.PatientMrn;
         _patientName = existing?.PatientName;
         _patientDob = existing?.PatientDob?.Date;
         _examDate = (copy ? DateTime.Today : existing?.ExamDate ?? DateTime.Today).Date;
-        _physicist = copy ? GlobalConfig.currentUser?.DisplayName ?? existing?.Physicist : existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
+        _physicist = copy || prefill ? GlobalConfig.currentUser?.DisplayName ?? existing?.Physicist : existing?.Physicist ?? GlobalConfig.currentUser?.DisplayName;
         _notes = copy ? null : existing?.Notes;
-        _followUpPlan = copy ? null : existing?.FollowUpPlan;
+        _followUpPlan = copy || prefill ? null : existing?.FollowUpPlan;
         if (existing is not null)
             foreach (var (k, v) in existing.Inputs) _values[k] = v;
+        _skinDoseEvents = existing?.Inputs.TryGetValue(SkinDoseMaps.InputKey, out var events) == true ? events.NullIfBlank() : null;
         _unitPicker = new DoseUnitPicker(siteUnits.Select(u => new DoseUnitChoice(u, existing?.UnitIds.Contains(u.id ?? -1) == true)));
         _unitPicker.Selected.CollectionChanged += (_, _) => LoadProtocols();
         _examType = existing?.ExamType ?? DoseReport.Radiography;
@@ -98,6 +101,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     {
         UnitPicker = new DoseUnitPicker((UnitsOf?.Invoke(value?.SiteID) ?? Array.Empty<Units>()).Select(u => new DoseUnitChoice(u, false)));
         SiteError = null;
+        UpdateHistory();
     }
 
     /// <summary>The Site box's message ("Choose the site the exam was performed at.").</summary>
@@ -139,6 +143,8 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     {
         Methods = DoseWorksheet.MethodsFor(value);
         Method = Methods.FirstOrDefault();
+        OnPropertyChanged(nameof(SkinDoseMap));
+        OnPropertyChanged(nameof(HasSkinDoseMap));
     }
 
     [ObservableProperty] private IReadOnlyList<string> _methods = Array.Empty<string>();
@@ -166,9 +172,17 @@ public partial class DoseReportEditorViewModel : ViewModelBase
     [ObservableProperty] private string? _patientDobError;
     [ObservableProperty] private string? _examDateError;
 
-    partial void OnPatientMrnChanged(string? value) => PatientMrnError = null;
+    partial void OnPatientMrnChanged(string? value)
+    {
+        PatientMrnError = null;
+        UpdateHistory();
+    }
     partial void OnPatientDobChanged(DateTime? value) => PatientDobError = null;
-    partial void OnExamDateChanged(DateTime? value) => ExamDateError = null;
+    partial void OnExamDateChanged(DateTime? value)
+    {
+        ExamDateError = null;
+        UpdateHistory();
+    }
 
     public int? SavedId { get; private set; }
 
@@ -194,6 +208,8 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         var inputs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         foreach (var f in Fields)
             if (!string.IsNullOrWhiteSpace(f.Value)) inputs[f.Field.Key] = f.Value!.Trim();
+        // The irradiation events of a fluoroscopy report filled from an RDSR (DOS.03) are kept with it, never shown as a value.
+        if (ExamType == DoseReport.Fluoroscopy && _skinDoseEvents is { } events) inputs[SkinDoseMaps.InputKey] = events;
         return inputs;
     }
 
@@ -204,6 +220,7 @@ public partial class DoseReportEditorViewModel : ViewModelBase
         ResultLines = DoseWorksheet.ResultLines(Calculation.Results, Calculation);
         Problem = Calculation.Problem;
         UpdateProtocolCheck();
+        UpdateHistory();
     }
 
     [RelayCommand]

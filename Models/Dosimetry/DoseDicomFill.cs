@@ -57,8 +57,14 @@ public sealed record DoseDicomValues
     /// <summary>The RDSR's per-acquisition breakdown for the notes ("Dose report (RDSR): DLP total …" and one line per acquisition).</summary>
     public string? DoseReportNotes { get; init; }
 
+    /// <summary>The RDSR's projection Dose (RP) Total, the reference point air kerma Ka,r, in mGy (fluoroscopy, DOS.03).</summary>
+    public double? AirKermaMgy { get; init; }
+
+    /// <summary>The RDSR's projection irradiation events with their angles, for the skin dose map (DOS.03); empty otherwise.</summary>
+    public IReadOnlyList<SkinDoseEvent> SkinDoseEvents { get; init; } = Array.Empty<SkinDoseEvent>();
+
     /// <summary>A dose report was read but gave no CT or projection dose value.</summary>
-    public bool DoseReportWithoutDose => IsDoseReport && Ctdivol is null && DlpTotalMgyCm is null && Kap is null;
+    public bool DoseReportWithoutDose => IsDoseReport && Ctdivol is null && DlpTotalMgyCm is null && Kap is null && AirKermaMgy is null;
 }
 
 /// <summary>
@@ -112,6 +118,7 @@ public static class DoseDicomFill
                 "mas" => (Number(values.Mas), "mAs"),
                 "ctdi" => (Number(values.Ctdivol), "CTDIvol"),
                 "kap" => (Number(values.Kap), "KAP"),
+                "kar" => (Number(values.AirKermaMgy), "Ka,r"),
                 "length" => (Number(values.ScanLengthCm), values.DlpTotalMgyCm is not null && values.ScanLengthCm is not null && values.Ctdivol is not null
                     ? "scan length (DLP total ÷ CTDIvol)" : "scan length (from the slice positions)"),
                 "region" => (Region(values.BodyPart), "body region"),
