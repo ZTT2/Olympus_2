@@ -1,0 +1,84 @@
+# Handoff: build the 348 picked improvement ideas
+
+Keep this file current. Any agent that continues this work reads it first, then updates it after every
+merge or status change (commit it to `master`, docs-only, no build needed).
+
+## 1. What this is
+
+- On 2026-12-11 Zack picked 348 of the 477 ideas in the "Olympus improvement ideas" artifact
+  (https://claude.ai/artifact/MyT9az3LPX2keoy9CzhxkD). The ids are in `picked-ids.txt`.
+- The task is to build all of them. Each page area has a file `<CODE>.md` in this folder with the
+  picked ideas, their descriptions and their HTML mock-ups (yellow dashed = the new part).
+- Workers follow `BRIEF-BUILD.md` (this folder). Paths in it are relative to the repo root.
+- Project thread in Claude: "Build the picked improvement ideas" (Olympus project).
+
+## 2. How the lead works
+
+1. Start at most 4 workers at a time, one per page area, each in its own worktree
+   (Claude Code: `Agent` with `isolation: "worktree"`, prompt = read `docs/ideas-build/BRIEF-BUILD.md`
+   + the area file + the blocked ids for that area + the branch name `claude/ideas-<area>`).
+2. When a worker reports, the lead reads its report, checks the diff (`git diff --stat`, targeted reads),
+   then merges (Zack's standing rule: merge green work to master and push without asking):
+   - `git fetch origin`, merge `origin/master` into the worker branch.
+   - Renumber: `SyncSchema.Version` (next free number, keep the comment entries in order),
+     `D-NEW-<AREA>` decision rows to the next free D number, version `<Version>` in
+     `Olympus_2.csproj` + both strings in `Packaging/macOS/Info.plist`.
+     **Version rule for this work:** each wave raises the minor once (first merge of a wave = x.(y+1).0,
+     later merges of the same wave = patch +1).
+   - Run `sync-security-reviewer` if the branch touched sync contracts, `SyncStore` or client sync code.
+   - Final check (AGENTS.md §0a), merge into master (`--no-ff`), push, update §4 below.
+3. Workers do not bump versions or D numbers, do not merge, do not edit `docs/backlog.md`.
+
+## 3. Zack's answers (2026-12-11)
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Email (MSG.20 bridge, SET.03 email channel) | **Not answered yet** (A: sync service SMTP + IMAP replies; B: mail-app draft only) |
+| 2 | Calendar sync (BRD.19) | **C: both Outlook / Microsoft 365 and Google.** Needs app registrations that Zack creates (an agent can't create accounts); build the code with config fields for client ids |
+| 3 | AI (SHL.20, RES.06) | **B: Claude API with a key in Administration, with A (rule-based, no AI) as the fallback** when no key is set or the call fails |
+| 4 | DICOM listener (DCM.19) | **In the desktop app, off by default** (AE title and port in Settings) |
+| 5 | Roles (ADM.16) | **A: editable capabilities, the four access levels kept as presets** (approved access-rule change) |
+| 6 | Client writes (BRD.17, MSG.04, RES.14) | **A: add them to the client-writes allow-list (D305)** |
+| 7 | QR labels (QC.18) | **A: Olympus prints labels; USB scanner or Phone companion camera reads them** |
+| 8 | Session recording (SMD.17) | **A: LibVLC records the monitor window and microphone** |
+
+Blocked until answered: MSG.20 and the email channel of SET.03 (question 1).
+Wave 6 holds the items that needed these answers: BRD.17, BRD.19, QC.18, MSG.04, MSG.20, RES.06, RES.14,
+SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
+
+## 4. Status
+
+| Wave | Area | Code | Branch | Status | Merged as |
+|---|---|---|---|---|---|
+| 1 | Boards | BRD | claude/ideas-boards | running (started 2026-12-11 20:30 UTC) | |
+| 1 | Equipment Manager | EQM | claude/ideas-equipment | running | |
+| 1 | Quality Control | QC | claude/ideas-qc | running | |
+| 1 | Follow-ups | FUP | claude/ideas-followups | running | |
+| 2 | Test Equipment | TEQ | | waiting | |
+| 2 | Testing dialog and Focus mode | TST | | waiting (after TEQ: TST.07 uses TEQ.03 factors) | |
+| 2 | Shielding | SHD | | waiting | |
+| 2 | Dosimetry | DOS | | waiting | |
+| 3 | DICOM Viewer | DCM | | waiting | |
+| 3 | Resources | RES | | waiting | |
+| 3 | Test Suites | SUI | | waiting | |
+| 3 | Report Templates | RPT | | waiting | |
+| 4 | Site Workspace | SWS | | waiting | |
+| 4 | Messages | MSG | | waiting | |
+| 4 | Sim Physics + SRD.18 | SPH, SRD | | waiting | |
+| 4 | Sim Med | SMD | | waiting | |
+| 4 | CBT | CBT | | waiting | |
+| 5 | Settings | SET | | waiting | |
+| 5 | Shell, sidebar and sign-in | SHL | | waiting | |
+| 5 | Administration | ADM | | waiting | |
+| 5 | Dashboard | DSH | | waiting (last: shows data from the other pages) | |
+| 6 | Items that waited on answers | see §3 | | waiting | |
+
+## 5. Per-area notes (blocked, skipped, follow-ups)
+
+Add a line per area when its worker reports: ids built, ids that existed, ids blocked or left, and why.
+
+## 6. Traps
+
+- Parallel worktree test runs can flake (shared temp files, sync timing): rerun the failing test alone.
+- `.claude/hooks/build-data-guard.sh` blocks builds while any `Olympus*` process runs.
+- Master was 2.78.1 (9589b3b2) when this started; SyncSchema.Version was 36; last decision D310.
