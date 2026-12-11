@@ -54,7 +54,7 @@ public sealed partial class QcLensViewModel
             if (request != _heatmapRequest) return;
             Heatmap = data;
         }
-        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        catch (Microsoft.Data.Sqlite.SqliteException e)
         {
             LogService.Warn("Could not read the QC heat map", e);
             Heatmap = HeatMapData.Empty;

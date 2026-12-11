@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models.Qc;
 
@@ -86,18 +87,37 @@ public static class QcUnitStatus
         return days;
     }
 
+    /// <summary>Adds closed days to a unit (staff only, audited as entity "QcClosedDays").</summary>
     public static int AddClosed(int unitId, DateTime from, DateTime to, string kind, string? note, string? by)
     {
+        ClientAccess.EnsureCanEdit();
         if (to.Date < from.Date) (from, to) = (to, from);
         using var connection = Db.Open();
-        return (int)Db.Insert(connection, """
-                         INSERT INTO QcClosedDays (UnitID, FromDate, ToDate, Kind, Note, CreatedBy, CreatedDate)
-                         VALUES ($u, $f, $t, $k, $n, $b, $c)
-                         """, ("$u", unitId), ("$f", from.ToIsoDay()), ("$t", to.ToIsoDay()), ("$k", kind), ("$n", note.NullIfBlank()),
+        using var transaction = Db.BeginWrite(connection);
+        var id = (int)Db.Insert(transaction, """
+                                             INSERT INTO QcClosedDays (UnitID, FromDate, ToDate, Kind, Note, CreatedBy, CreatedDate)
+                                             VALUES ($u, $f, $t, $k, $n, $b, $c)
+                                             """, ("$u", unitId), ("$f", from.ToIsoDay()), ("$t", to.ToIsoDay()), ("$k", kind), ("$n", note.NullIfBlank()),
             ("$b", by), ("$c", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
+        AuditTrail.Record(transaction, "QcClosedDays", Id(id), AuditTrail.Created, "Range", null, $"{from.ToIsoDay()} to {to.ToIsoDay()} {kind}");
+        transaction.Commit();
+        return id;
     }
 
-    public static void DeleteClosed(int id) => Db.Execute("DELETE FROM QcClosedDays WHERE ID = $id", ("$id", id));
+    /// <summary>Deletes closed days (staff only, audited with the range that was deleted).</summary>
+    public static void DeleteClosed(int id)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var old = Db.Query(transaction, "SELECT FromDate, ToDate, Kind FROM QcClosedDays WHERE ID = $id",
+            r => $"{r.Str(0)} to {r.Str(1)} {r.Str(2)}", ("$id", id)).FirstOrDefault();
+        Db.Execute(transaction, "DELETE FROM QcClosedDays WHERE ID = $id", ("$id", id));
+        if (old is not null) AuditTrail.Record(transaction, "QcClosedDays", Id(id), AuditTrail.Deleted, "Range", old, null);
+        transaction.Commit();
+    }
+
+    private static string Id(int id) => id.ToString(CultureInfo.InvariantCulture);
 
     // ------------------------------------------------------------------ holds (QC.14)
 
@@ -113,17 +133,28 @@ public static class QcUnitStatus
     /// <summary>Sets a hold on the unit; a note is required.</summary>
     public static int SetHold(int unitId, string note, string? by, DateTime day)
     {
+        ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(note)) throw new ArgumentException("A QC hold needs a note.", nameof(note));
         using var connection = Db.Open();
-        return (int)Db.Insert(connection, "INSERT INTO QcHolds (UnitID, SetDate, SetBy, Note) VALUES ($u, $d, $b, $n)",
+        using var transaction = Db.BeginWrite(connection);
+        var id = (int)Db.Insert(transaction, "INSERT INTO QcHolds (UnitID, SetDate, SetBy, Note) VALUES ($u, $d, $b, $n)",
             ("$u", unitId), ("$d", day.ToIsoDay()), ("$b", by), ("$n", note.Trim()));
+        AuditTrail.Record(transaction, "QcHold", Id(id), AuditTrail.Created, "Note", null, note.Trim());
+        transaction.Commit();
+        return id;
     }
 
     /// <summary>Clears every open hold of the unit with one note (required).</summary>
     public static void ClearHold(int unitId, string note, string? by, DateTime day)
     {
+        ClientAccess.EnsureCanEdit();
         if (string.IsNullOrWhiteSpace(note)) throw new ArgumentException("Clearing a QC hold needs a note.", nameof(note));
-        Db.Execute("UPDATE QcHolds SET ClearedDate = $d, ClearedBy = $b, ClearNote = $n WHERE UnitID = $u AND ClearedDate IS NULL",
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var open = Db.Query(transaction, "SELECT ID FROM QcHolds WHERE UnitID = $u AND ClearedDate IS NULL", r => r.Int(0) ?? 0, ("$u", unitId));
+        Db.Execute(transaction, "UPDATE QcHolds SET ClearedDate = $d, ClearedBy = $b, ClearNote = $n WHERE UnitID = $u AND ClearedDate IS NULL",
             ("$u", unitId), ("$d", day.ToIsoDay()), ("$b", by), ("$n", note.Trim()));
+        foreach (var id in open) AuditTrail.Record(transaction, "QcHold", Id(id), AuditTrail.Changed, "ClearNote", null, note.Trim());
+        transaction.Commit();
     }
 }
