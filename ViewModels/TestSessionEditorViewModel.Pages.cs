@@ -187,7 +187,7 @@ public partial class TestSessionEditorViewModel
         var conflict = PageConflicts.First(c => ReferenceEquals(c.Page, page));
         PageConflicts.Remove(conflict);
         RefreshPageLocks();   // the other locks (Not performed, preview) still apply
-        OnPropertyChanged(nameof(HasPageConflicts)); OnPropertyChanged(nameof(ShowPageConflictHint)); CompleteCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasPageConflicts)); OnPropertyChanged(nameof(ShowPageConflictHint)); CompleteCommand.NotifyCanExecuteChanged(); FinishCommand.NotifyCanExecuteChanged();
         PageChanged();
     }
     internal void AppendPageValues(TestEntryViewModel entry, Dictionary<string, string?> values)

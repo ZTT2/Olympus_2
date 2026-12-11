@@ -413,6 +413,23 @@ internal sealed class ReadingsBlock : IBlockRenderer
         if (showNotes && !string.IsNullOrWhiteSpace(r.Notes))
             test.Item().Text($"Notes: {r.Notes}").FontSize(8);
 
+        // TST.02: the test's photos, three to a row, under its notes.
+        if (showNotes)
+        {
+            var photos = new List<byte[]>();
+            for (var p = 0; context.Bitmaps.TryGetValue(ReportContextBuilder.TestPhotoKey(r.TestId, p), out var photo); p++) photos.Add(photo);
+            for (var p = 0; p < photos.Count; p += 3)
+            {
+                var rowPhotos = photos.Skip(p).Take(3).ToList();
+                test.Item().ShowEntire().Row(row =>
+                {
+                    row.Spacing(6);
+                    foreach (var photo in rowPhotos) row.RelativeItem().MaxHeight(140).Image(photo).FitArea();
+                    for (var pad = rowPhotos.Count; pad < 3; pad++) row.RelativeItem();
+                });
+            }
+        }
+
         // Typeset formulas, shown work and step images need the resolved suite; an unlinked legacy session has none.
         if (context.Suite is null) return;
         if (showFormula && context.Bitmaps.TryGetValue($"formula:{r.TestId}", out var formula))

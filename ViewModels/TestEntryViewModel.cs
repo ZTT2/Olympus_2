@@ -40,6 +40,7 @@ public partial class TestEntryViewModel : ObservableObject
         _notPerformed = notPerformed ?? (stored?.Status == TestStatus.NotPerformed);
         PreviousValue = previous?.ResultValue;
         PreviousStatus = previous?.Status;
+        LoadStoredExtras(stored);
 
         var values = stored?.Inputs ?? new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         var first = true;
@@ -188,7 +189,9 @@ public partial class TestEntryViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Status), nameof(ResultText), nameof(Detail), nameof(HasDetail), nameof(IsPass),
-        nameof(IsFail), nameof(IsRecorded), nameof(IsPending), nameof(IsSharpChange), nameof(ChangeText), nameof(ShowFindingPicker))]
+        nameof(IsFail), nameof(IsRecorded), nameof(IsPending), nameof(IsSharpChange), nameof(ChangeText), nameof(ShowFindingPicker),
+        nameof(ShowFailActions), nameof(AttemptsText), nameof(IsMarginal), nameof(MarginText), nameof(ShowRepeatMarginal),
+        nameof(SparkPoints), nameof(HistoryText), nameof(WhyText))]
     private TestEvaluation _evaluation = new(null, TestStatus.Incomplete, string.Empty);
 
     public string Status => Evaluation.Status;
@@ -233,7 +236,7 @@ public partial class TestEntryViewModel : ObservableObject
     public TestResult ToResult()
     {
         if (SuiteResult is { } suiteResult)
-            return new TestResult
+            return WithExtras(new TestResult
             {
                 TestId = Definition.Id,
                 TestName = Definition.Name,
@@ -249,10 +252,10 @@ public partial class TestEntryViewModel : ObservableObject
                 LimitMaxExclusive = suiteResult.LimitMaxExclusive,
                 Notes = Notes.NullIfBlank(),
                 Inputs = Values()
-            };
+            });
 
         var evaluation = TestEvaluator.Evaluate(Definition, Values(), NotPerformed);
-        return new TestResult
+        return WithExtras(new TestResult
         {
             TestId = Definition.Id,
             TestName = Definition.Name,
@@ -266,6 +269,6 @@ public partial class TestEntryViewModel : ObservableObject
             LimitMax = Definition.Limits?.Max,
             Notes = Notes.NullIfBlank(),
             Inputs = Values()
-        };
+        });
     }
 }

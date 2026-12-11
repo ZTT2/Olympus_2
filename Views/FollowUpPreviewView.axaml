@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="560"
+             x:Class="Olympus_2.Views.FollowUpPreviewView"
+             x:DataType="vm:FollowUpPreviewViewModel"
+             controls:DialogKeys.SaveCommand="{Binding ConfirmCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- TST.10: the follow-ups Complete will open, one editable row per failed test (wording, severity, responsible) -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Follow-ups to open" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Classes="StackMd">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FollowUpPreviewRow">
+                            <Border Classes="Panel Padded">
+                                <StackPanel Classes="StackSm">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding TestName}" />
+                                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Wording" Text="{Binding Title}"
+                                                 PlaceholderText="What needs fixing" />
+                                        <ComboBox Grid.Column="1" shadUi:ControlAssist.Label="Severity" MinWidth="{DynamicResource ComboMinWidth}"
+                                                  ItemsSource="{Binding $parent[UserControl].((vm:FollowUpPreviewViewModel)DataContext).Severities}"
+                                                  SelectedItem="{Binding Severity}" />
+                                        <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Responsible" Text="{Binding Responsible}"
+                                                 PlaceholderText="Who fixes it (optional)" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <CheckBox Content="Show this before every Complete" IsChecked="{Binding ShowBeforeComplete}"
+                          ToolTip.Tip="Untick to complete at once; follow-ups then open as Major with the test's name" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Complete" PrimaryIcon="CircleCheck" PrimaryCommand="{Binding ConfirmCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

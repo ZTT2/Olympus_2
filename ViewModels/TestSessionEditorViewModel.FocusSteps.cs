@@ -86,7 +86,7 @@ public partial class TestSessionEditorViewModel
         Walkthrough = id => Walkthrough.FirstOrDefault(w => string.Equals(w.Test.Definition.Id, id, StringComparison.Ordinal)),
         Gauge = FocusGauge,
         Exit = _ => IsFocusMode = false,
-        Complete = () => { if (CompleteCommand.CanExecute(null)) CompleteCommand.Execute(null); },
+        Complete = () => { if (FinishCommand.CanExecute(null)) FinishCommand.Execute(null); },
         FieldFocused = FocusFieldFocused,
         ToggleVoice = CanUseVoice && CanEdit ? ToggleFocusVoice : null,
     };

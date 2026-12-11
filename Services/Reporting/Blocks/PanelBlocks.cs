@@ -121,7 +121,23 @@ internal sealed class InstrumentsBlock : IBlockRenderer
             return;
         }
 
-        ReportStyle.Section(container, block.Str("title") ?? "Test equipment", body => body.Table(t =>
+        // TST.06: the room conditions print under the table when the test recorded them (the table alone otherwise, as before).
+        if (context.Session.RoomConditions is { IsEmpty: false } room)
+        {
+            ReportStyle.Section(container, block.Str("title") ?? "Test equipment", body => body.Column(col =>
+            {
+                col.Spacing(4);
+                col.Item().Table(t => EquipmentTable(t, context, culture));
+                col.Item().Text($"Room conditions: {room.Text}").FontSize(8);
+            }));
+            return;
+        }
+
+        ReportStyle.Section(container, block.Str("title") ?? "Test equipment", body => body.Table(t => EquipmentTable(t, context, culture)));
+    }
+
+    private static void EquipmentTable(TableDescriptor t, ReportContext context, CultureInfo culture)
+    {
         {
             t.ColumnsDefinition(cols =>
             {
@@ -146,6 +162,6 @@ internal sealed class InstrumentsBlock : IBlockRenderer
                 ReportStyle.Cell(t, shade, context, last).Text(instrument.SerialNumber ?? "—");
                 ReportStyle.Cell(t, shade, context, last).Text(instrument.CalibrationDue?.ToString("d", culture) ?? "Not recorded");
             }
-        }));
+        }
     }
 }

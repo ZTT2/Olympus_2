@@ -103,4 +103,37 @@ public static class TestingLayoutStore
             LogService.Warn("Could not keep the testing dialog layout.", e);
         }
     }
+
+    /// <summary>
+    /// An on/off choice of the signed-in account ("Testing.&lt;user id&gt;.&lt;name&gt;": the follow-up preview before Complete, TST.10);
+    /// <paramref name="fallback"/> when no one is signed in, nothing is kept or it cannot be read (logged).
+    /// </summary>
+    public static bool LoadFlag(string name, bool fallback)
+    {
+        if (GlobalConfig.currentUser?.UserId is not { } id) return fallback;
+        try
+        {
+            return AppSettings.Get($"Testing.{id}.{name}") switch { On => true, Off => false, _ => fallback };
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn($"Could not read the testing dialog's {name} choice.", e);
+            return fallback;
+        }
+    }
+
+    /// <summary>Keeps an on/off choice of the signed-in account (nothing when no one is signed in; a failure is logged).</summary>
+    public static void SaveFlag(string name, bool on)
+    {
+        if (GlobalConfig.currentUser?.UserId is not { } id) return;
+        try
+        {
+            using var connection = Db.Open();
+            AppSettings.Set(connection, $"Testing.{id}.{name}", on ? On : Off);
+        }
+        catch (Exception e) when (e is SqliteException or InvalidOperationException)
+        {
+            LogService.Warn($"Could not keep the testing dialog's {name} choice.", e);
+        }
+    }
 }

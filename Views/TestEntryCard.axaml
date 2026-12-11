@@ -122,6 +122,46 @@
                                 ToolTip.Tip="Add a note to this test (shown on the report)" Command="{Binding AddNoteCommand}">
                             <LucideIcon Kind="NotebookPen" />
                         </Button>
+                        <!-- TST.02: a photo or file on this test, printed under it in the report -->
+                        <Button Name="AddPhotoButton" Classes="Ghost IconButton" IsVisible="{Binding CanAddPhoto}"
+                                ToolTip.Tip="Add a photo to this test (printed under it in the report)" AutomationProperties.Name="Add photo"
+                                Command="{Binding AddPhotoCommand}" CommandParameter="{Binding $self}">
+                            <LucideIcon Kind="Camera" />
+                        </Button>
+                        <!-- TST.09: how the result was reached (the formula with your numbers, the limit, the margin, the source) -->
+                        <Button Name="WhyButton" Classes="Ghost IconButton" IsVisible="{Binding ShowWhy}"
+                                ToolTip.Tip="Why this result: the formula with your numbers, the limit and its source" AutomationProperties.Name="Why this result">
+                            <LucideIcon Kind="MessageCircleQuestionMark" />
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Classes="StackXs" MaxWidth="{DynamicResource DialogWidthSm}">
+                                        <TextBlock Classes="FieldLabel" Text="Why this result" />
+                                        <SelectableTextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding WhyText}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <!-- TST.05: flag the test to check later; flagged tests block signing until cleared -->
+                        <Button Name="FlagButton" Classes="Ghost IconButton" IsVisible="{Binding ShowFlagButton}"
+                                ToolTip.Tip="Flag this test to check later (signing waits until the flag is cleared)" AutomationProperties.Name="Flag to check">
+                            <LucideIcon Kind="Flag" />
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Classes="StackXs">
+                                        <TextBlock Classes="FieldLabel" Text="Flag to check" />
+                                        <ItemsControl ItemsSource="{x:Static vm:TestEntryViewModel.FlagReasons}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="{Binding}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).FlagCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
                         <!-- A failed test: insert a standard finding and recommendation into the notes -->
                         <Panel VerticalAlignment="Center" IsVisible="{Binding ShowFindingPicker}">
                             <views:StandardFindingPicker Compact="True" DataContext="{Binding FindingPicker}" />
@@ -203,6 +243,79 @@
 
                 <!-- How the result was reached (e.g. which readings it used): a muted line under the row -->
                 <TextBlock Classes="Hint" IsVisible="{Binding HasDetail}" TextWrapping="Wrap" Text="{Binding Detail}" />
+
+                <!-- TST.01: a failed test's quick actions, right under the row -->
+                <WrapPanel Name="FailActions" IsVisible="{Binding ShowFailActions}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                    <Button Classes="Outline" Command="{Binding RemeasureCommand}"
+                            ToolTip.Tip="Keep this result as an earlier attempt, empty the readings and measure again">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="RotateCcw" />
+                            <TextBlock Text="Re-measure" />
+                        </StackPanel>
+                    </Button>
+                    <ComboBox MinWidth="{DynamicResource ComboMinWidth}" PlaceholderText="Likely cause…"
+                              ToolTip.Tip="Add the likely cause to this test's notes"
+                              ItemsSource="{x:Static vm:TestEntryViewModel.LikelyCauses}" SelectedItem="{Binding PickedCause}" />
+                    <Button Classes="Outline" Command="{Binding CreateFollowUpNowCommand}" IsVisible="{Binding !HasFollowUpNow}"
+                            ToolTip.Tip="Open a follow-up for this failure now (the test is saved as a draft first when it is new)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ClipboardPlus" />
+                            <TextBlock Text="Create Follow-up Now" />
+                        </StackPanel>
+                    </Button>
+                    <controls:StatusPill Tone="Info" Text="Follow-up opened" IsVisible="{Binding HasFollowUpNow}" VerticalAlignment="Center" />
+                </WrapPanel>
+
+                <!-- TST.16: a passing result close to a limit, with Repeat Once; every attempt and their mean once repeated -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsMarginal}">
+                    <controls:StatusPill Tone="Warn" Text="Marginal" VerticalAlignment="Center" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding MarginText}" />
+                    <Button Classes="Link" IsVisible="{Binding ShowRepeatMarginal}" Command="{Binding RepeatMarginalCommand}" Content="Repeat Once"
+                            ToolTip.Tip="Keep this result as the first attempt and measure once more; both and their mean are kept" />
+                </StackPanel>
+                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasEarlierAttempts}" Text="{Binding AttemptsText}" />
+
+                <!-- TST.08: this test's last results on the unit, with today's at the end -->
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHistory}">
+                    <controls:Sparkline Width="{DynamicResource ComboMinWidth}" Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding SparkPoints}" />
+                    <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding HistoryText}" />
+                </StackPanel>
+
+                <!-- TST.05: the review flag, until it is cleared -->
+                <Border Classes="Callout Warning" IsVisible="{Binding IsFlagged}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Grid.Column="0" VerticalAlignment="Center" Kind="Flag" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
+                                   Text="{Binding ReviewFlag, StringFormat='Flagged to check: {0}'}" />
+                        <Button Grid.Column="2" Classes="Outline" Content="Clear Flag" IsVisible="{Binding CanEdit}" Command="{Binding ClearFlagCommand}"
+                                ToolTip.Tip="Checked or no longer needed: signing is no longer held up by this test" />
+                    </Grid>
+                </Border>
+
+                <!-- TST.02: the test's photos and files; click to open -->
+                <ItemsControl Name="TestPhotoChips" ItemsSource="{Binding Photos}" IsVisible="{Binding HasPhotos}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TestPhotoItem">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Outline" ToolTip.Tip="Open this photo"
+                                        Command="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).OpenPhotoCommand}" CommandParameter="{Binding}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Image" />
+                                        <TextBlock Text="{Binding Name}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="Ghost IconButton" ToolTip.Tip="Remove this photo" AutomationProperties.Name="Remove photo"
+                                        IsVisible="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).CanAddPhoto}"
+                                        Command="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).RemovePhotoCommand}" CommandParameter="{Binding}">
+                                    <LucideIcon Kind="X" />
+                                </Button>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- The sample's note: a large change since the previous test, under the row only when it applies -->
                 <Border Classes="Callout Warning" IsVisible="{Binding IsSharpChange}">

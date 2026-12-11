@@ -226,6 +226,18 @@ public static class SuiteTestEvaluator
         IReadOnlyDictionary<string, SuiteTestResult>? others, IReadOnlyDictionary<string, UnitAttributeValue>? unit,
         IReadOnlyCollection<string>? leftOut, IReadOnlyDictionary<string,PageSlots>? pages, FormulaRuleSet rules)
     {
+        var (scope, missing, firstMissingText) = ScopeFor(test, values, constants, others, unit, leftOut, pages, rules);
+        return NumericIn(test, scope, missing, firstMissingText);
+    }
+
+    /// <summary>
+    /// The scope a numeric test's formula and limits are evaluated in: its readings, the unit attributes, the suite constants and the other
+    /// tests' results; with the count of inputs still missing a reading and the first one's text. Also used by <see cref="FormulaTrace"/>.
+    /// </summary>
+    internal static (FormulaScope Scope, int Missing, string? FirstMissingText) ScopeFor(SuiteTest test, IReadOnlyDictionary<string, string?> values,
+        IReadOnlyList<SuiteConstant> constants, IReadOnlyDictionary<string, SuiteTestResult>? others, IReadOnlyDictionary<string, UnitAttributeValue>? unit,
+        IReadOnlyCollection<string>? leftOut, IReadOnlyDictionary<string, PageSlots>? pages, FormulaRuleSet rules)
+    {
         var scope = new FormulaScope { Rules = rules };
         if (pages is not null) foreach (var page in pages) scope.Pages[page.Key] = page.Value;
         var missing = 0;
@@ -277,7 +289,12 @@ public static class SuiteTestEvaluator
         {
             foreach (var id in leftOut) scope.Tests[id] = new TestOutcome(id, OutcomeState.LeftOut, null);
         }
+        return (scope, missing, firstMissingText);
+    }
 
+    /// <summary>The numeric part of <see cref="EvaluateCore"/>, after the scope is built.</summary>
+    private static SuiteTestResult NumericIn(SuiteTest test, FormulaScope scope, int missing, string? firstMissingText)
+    {
         SuiteTestResult Stop(FormulaError error) => error.IsNotPerformed ? Propagated(test, error) : Incomplete(test, error);
 
         var formula = FormulaParser.Parse(test.Formula);

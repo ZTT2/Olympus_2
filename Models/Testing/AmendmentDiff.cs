@@ -168,6 +168,8 @@ public static class AmendmentDiff
         if (key == ":markedNotPerformed") return "Marked not performed";
         if (key == TestResult.LeftOutByRulesKey) return "Left out by the formula rules";
         if (key == TestResult.StrictLimitsKey) return "Strict limits";
+        if (key == TestResult.ReviewFlagKey) return "Review flag";
+        if (key == TestResult.AttemptsKey) return "Earlier attempts";
         if (key.StartsWith(':')) return key[1..];
         var hash = key.LastIndexOf('#');
         return hash > 0 && int.TryParse(key[(hash + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)

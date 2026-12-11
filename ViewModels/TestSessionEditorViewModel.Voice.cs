@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using Olympus_2.Models;
 using System.Globalization;
 using System.IO;
 using System.Threading;
@@ -50,10 +53,33 @@ public sealed class VoiceField
     private PageCellViewModel? _pageCell;
     private bool _pageText;
 
+    /// <summary>The Data Entry reading cell, or null.</summary>
+    public PageCellViewModel? PageCell => _pageCell;
+
+    /// <summary>The number boxes after this one in its row (the test's next readings, or the page row's next cells): a dictated sequence fills them (TST.11).</summary>
+    public IReadOnlyList<VoiceField> Following { get; private init; } = [];
+
+    /// <summary>This field with the boxes a dictated sequence goes on into.</summary>
+    public VoiceField WithFollowing(IReadOnlyList<VoiceField> following) =>
+        new(Label, Reading, _getNotes, _setNotes) { _pageCell = _pageCell, _pageText = _pageText, Following = following };
+
+    /// <summary>True for a box that takes a number (a reading or a page reading cell).</summary>
+    public bool TakesNumber => Reading is not null || _pageCell is not null;
+
     /// <summary>Puts what was heard in the field: a reading takes the number in it, notes get it added at the end. Returns what to show.</summary>
     public string Fill(string heard)
     {
         var text = heard.Trim().TrimEnd('.');
+        // TST.11: a whole row said at once ("twelve point one, twelve point three") goes into this box and the ones after it.
+        if (TakesNumber && Following.Count > 0 && SpokenSequence.Parse(text) is { Count: > 1 } sequence)
+        {
+            var boxes = new[] { this }.Concat(Following.Where(f => f.TakesNumber)).ToList();
+            var filled = new List<string>();
+            for (var i = 0; i < sequence.Count && i < boxes.Count; i++)
+                filled.Add(boxes[i].Put(sequence[i]));
+            var extra = sequence.Count > boxes.Count ? $" {(sequence.Count - boxes.Count).Plural("number")} left over: the row has no more boxes." : string.Empty;
+            return $"Filled {filled.Count.Plural("box", "boxes")}: {string.Join(", ", filled)} (heard \"{text}\").{extra}";
+        }
         if (_pageCell is { } cell)
         {
             if (SpokenNumber.Parse(text) is not { } value) return $"Heard \"{text}\": no single number in it. {Label} is unchanged.";
@@ -77,6 +103,21 @@ public sealed class VoiceField
         var notes = _getNotes!();
         _setNotes!(string.IsNullOrWhiteSpace(notes) ? text : notes.TrimEnd() + " " + text);
         return $"Added to {Label}: \"{text}\".";
+    }
+
+    /// <summary>Puts one number of a sequence in this box (a box that can't be changed keeps its value); returns the value shown.</summary>
+    private string Put(decimal value)
+    {
+        var shown = value.ToString(CultureInfo.CurrentCulture);
+        if (_pageCell is { } cell)
+        {
+            if (!cell.CanEdit) return $"{Label} unchanged";
+            cell.Text = shown;
+            cell.Leave();
+            return cell.Text ?? shown;
+        }
+        if (Reading is { CanEdit: true } reading) reading.Value = shown;
+        return shown;
     }
 }
 
@@ -135,7 +176,34 @@ public partial class TestSessionEditorViewModel
     /// <summary>The reading or notes box that has focus now (the view tells), or null.</summary>
     internal void SetVoiceField(VoiceField? field)
     {
-        if (!IsListening) _voiceField = field;
+        if (!IsListening) _voiceField = field is null ? null : field.WithFollowing(FollowingBoxes(field));
+    }
+
+    /// <summary>
+    /// The number boxes after <paramref name="field"/> in its row (TST.11): the test's next readings (across its inputs) for a reading,
+    /// the next cells of its table row for a page cell.
+    /// </summary>
+    private IReadOnlyList<VoiceField> FollowingBoxes(VoiceField field)
+    {
+        if (field.Reading is { } reading)
+        {
+            var all = reading.Input.Entry.Inputs.SelectMany(i => i.Readings).ToList();
+            var at = all.IndexOf(reading);
+            return at < 0 ? [] : all.Skip(at + 1).Select(VoiceField.ForReading).ToList();
+        }
+        if (field.PageCell is { } cell)
+            foreach (var row in InputPages.SelectMany(p => p.Tables).SelectMany(t => t.Rows))
+            {
+                var at = IndexOf(row.Cells, cell);
+                if (at >= 0) return row.Cells.Skip(at + 1).Select(VoiceField.ForPageCell).OfType<VoiceField>().ToList();
+            }
+        return [];
+
+        static int IndexOf(IReadOnlyList<PageCellViewModel> cells, PageCellViewModel cell)
+        {
+            for (var i = 0; i < cells.Count; i++) if (ReferenceEquals(cells[i], cell)) return i;
+            return -1;
+        }
     }
 
     internal VoiceField? VoiceFieldNow => _voiceField;

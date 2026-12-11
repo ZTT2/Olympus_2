@@ -220,18 +220,49 @@ public static partial class TestIssues
                 ("$s", sessionId), ("$t", result.TestId));
             if (existing > 0) continue;
 
-            var issueId = Db.Insert(transaction, """
-                                    INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, OpenedDate, Uid)
-                                    VALUES ($s, $t, $n, $sev, $opened, $uid)
-                                    """,
-                ("$s", sessionId), ("$t", result.TestId), ("$n", result.TestName), ("$sev", Major), ("$opened", now),
-                ("$uid", SyncStore.TestIssueUid(transaction, sessionId, result.TestId)));
-            AuditTrail.Record(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
-                "TestName", null, result.TestName, now);
+            // TST.10: the wording, severity and responsible person the physicist chose before Complete, else the defaults.
+            var plan = session.FollowUpPlans.GetValueOrDefault(result.TestId);
+            Insert(transaction, sessionId, result.TestId, plan?.Title.NullIfBlank() ?? result.TestName,
+                plan is not null && Severities.Contains(plan.Severity) ? plan.Severity : Major, plan?.Responsible.NullIfBlank(), now);
             opened++;
         }
 
         return opened;
+    }
+
+    private static int Insert(SqliteTransaction transaction, int sessionId, string testId, string name, string severity, string? responsible,
+        DateTime now)
+    {
+        var issueId = (int)Db.Insert(transaction, """
+                                                  INSERT INTO TestIssues (SessionID, TestID, TestName, Severity, Responsible, OpenedDate, Uid)
+                                                  VALUES ($s, $t, $n, $sev, $resp, $opened, $uid)
+                                                  """,
+            ("$s", sessionId), ("$t", testId), ("$n", name), ("$sev", severity), ("$resp", responsible), ("$opened", now),
+            ("$uid", SyncStore.TestIssueUid(transaction, sessionId, testId)));
+        AuditTrail.Record(transaction, Entity, issueId.ToString(CultureInfo.InvariantCulture), AuditTrail.Created,
+            "TestName", null, name, now);
+        return issueId;
+    }
+
+    /// <summary>
+    /// Opens a follow-up for one failed test of a saved session now (TST.01, the failed test's Create follow-up now), before the test is
+    /// completed. Returns the follow-up's id, or the existing one's when the test already has one. Completing the test later opens no
+    /// second follow-up for it.
+    /// </summary>
+    public static int OpenForTest(int sessionId, string testId, string testName, string severity, DateTime now)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (!Severities.Contains(severity)) throw new ArgumentException("Choose Minor, Major or Critical.", nameof(severity));
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM TestSessions WHERE ID = $s", ("$s", sessionId)) == 0)
+            throw new InvalidOperationException("Save the test first.");
+        var existing = Db.Query(transaction, "SELECT ID FROM TestIssues WHERE SessionID = $s AND TestID = $t", r => r.Int(0),
+            ("$s", sessionId), ("$t", testId)).FirstOrDefault();
+        if (existing is { } id) return id;
+        var issueId = Insert(transaction, sessionId, testId, testName, severity, null, now);
+        transaction.Commit();
+        return issueId;
     }
 
     /// <summary>
