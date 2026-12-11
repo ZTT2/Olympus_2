@@ -37,6 +37,10 @@ public partial class TestEquipmentViewModel : PageViewModel, IPageLeaveGuard
         Dialog = new DialogManager();
         Dialog.Register<InstrumentBookingView, InstrumentBookingViewModel>();
         Dialog.Register<ConstancyReadingView, ConstancyReadingViewModel>();
+        Dialog.Register<SendToLabView, SendToLabViewModel>();
+        Dialog.Register<InstrumentLogEntryView, InstrumentLogEntryViewModel>();
+        Dialog.Register<ShipmentListView, ShipmentListViewModel>();
+        Dialog.Register<SourceInventoryView, SourceInventoryViewModel>();
         Toast = new ToastManager();
 
         // Grouped by instrument category; the instrument's name is each row's own text. Make / model, source / range
@@ -81,6 +85,7 @@ public partial class TestEquipmentViewModel : PageViewModel, IPageLeaveGuard
     public static string StatusBadgeClass(TestInstrument instrument)
     {
         if (instrument.IsRetired) return StatusBadgeCell.Neutral;
+        if (instrument.IsAtLab) return StatusBadgeCell.Info;   // TEQ.02
         return instrument.StateOn(DateTime.Today) switch
         {
             CalibrationState.Expired => StatusBadgeCell.Bad,
@@ -199,7 +204,7 @@ public partial class TestEquipmentViewModel : PageViewModel, IPageLeaveGuard
         if (existing is not null && Sheet.Editor?.Existing?.Id == existing.Id) return;   // already open
         if (!CanReplaceSheet()) return;
 
-        var editor = new InstrumentEditorViewModel(Dialog, existing) { Sheet = Sheet };
+        var editor = new InstrumentEditorViewModel(Dialog, existing, Items.ToList()) { Sheet = Sheet };
         Sheet.Open(editor, (closed, saved) =>
         {
             if (!saved) return;

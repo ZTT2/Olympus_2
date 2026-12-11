@@ -76,5 +76,27 @@ public sealed partial class SessionEquipmentViewModel : ViewModelBase
     /// <summary>The ticked instruments as the session stores them.</summary>
     public List<SessionInstrument> Selected() => Instruments.Where(i => i.IsSelected).Select(i => i.ToSessionInstrument()).ToList();
 
-    internal void InstrumentsChanged() => OnPropertyChanged(nameof(InstrumentsSummary));
+    internal void InstrumentsChanged()
+    {
+        OnPropertyChanged(nameof(InstrumentsSummary));
+        OnPropertyChanged(nameof(PairingWarning));
+        OnPropertyChanged(nameof(HasPairingWarning));
+    }
+
+    /// <summary>
+    /// A chamber and electrometer calibrated together used apart (TEQ.08): "Farmer FC65 is calibrated with Dose 1 (S/N 12), but this
+    /// test uses it without it." Null when the ticked instruments keep their pairings.
+    /// </summary>
+    public string? PairingWarning
+    {
+        get
+        {
+            var ticked = Instruments.Where(i => i.IsSelected && i.Instrument is not null).Select(i => i.Instrument!).ToList();
+            var all = Instruments.Where(i => i.Instrument is not null).Select(i => i.Instrument!).ToList();
+            var problems = InstrumentPairing.Problems(ticked, all);
+            return problems.Count == 0 ? null : string.Join(" ", problems);
+        }
+    }
+
+    public bool HasPairingWarning => PairingWarning is not null;
 }

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="480"
+             x:Class="Olympus_2.Views.InstrumentLogEntryView"
+             x:DataType="vm:InstrumentLogEntryViewModel"             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" CloseCommand="{Binding CancelCommand}" ShowRequiredLegend="True" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Kind *"
+                              ItemsSource="{Binding KindOptions}" SelectedItem="{Binding Kind}" />
+                    <controls:DateField Grid.Column="1" Label="Date *" SelectedDate="{Binding EntryDate}" />
+                </Grid>
+
+                <!-- Maintenance: a pass / fail result and when it is next due -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding IsMaintenance}">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Result"
+                              ItemsSource="{Binding ResultChoices}" SelectedItem="{Binding Result}" />
+                    <controls:DateField Grid.Column="1" Label="Next Due" PlaceholderText="yyyy-mm-dd" SelectedDate="{Binding NextDue}" />
+                </Grid>
+
+                <!-- Cross-check: both instruments' readings of the same field -->
+                <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Compared With *" IsVisible="{Binding IsCrossCheck}"
+                          ItemsSource="{Binding OtherOptions}" SelectedItem="{Binding Other}" />
+                <TextBlock Classes="Caption" IsVisible="{Binding IsConstancy}" Text="{Binding ReferenceText}" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsMaintenance}">
+                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="This Instrument *" Text="{Binding ReadingText}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Other Instrument *" IsVisible="{Binding IsCrossCheck}" Text="{Binding OtherReadingText}" />
+                    <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Unit" PlaceholderText="e.g. µSv/h" Text="{Binding Unit}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsMaintenance}">
+                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Tolerance (%)" Text="{Binding ToleranceText}" />
+                    <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Bottom" TextWrapping="Wrap" Text="{Binding ComparisonText}" />
+                </Grid>
+                <TextBox shadUi:ControlAssist.Label="Notes" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Notes}" />
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Add Entry" PrimaryIcon="NotebookPen" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card></UserControl>

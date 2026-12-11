@@ -53,16 +53,30 @@ public static class InstrumentManager
             ("ActivityReferenceTime", "TEXT"),
             ("MaxReading", "REAL"), ("ReadingUnit", "TEXT"));
 
+        // Lab lead time and at-the-lab status (TEQ.01, TEQ.02), pairing (TEQ.08), correction factors and calibrated range
+        // (TEQ.03, TEQ.09), the exempt activity of a check source (TEQ.13) and the constancy reference (TEQ.06).
+        Db.EnsureColumns(connection, "TestInstruments",
+            ("CalibrationLeadDays", "INTEGER"), ("LabSentDate", "TEXT"), ("LabReturnDue", "TEXT"), ("PairedInstrumentID", "INTEGER"),
+            ("CalibrationCoefficient", "REAL"), ("CoefficientUnit", "TEXT"), ("ReferenceTemperature", "REAL"), ("ReferencePressure", "REAL"),
+            ("QualityFactors", "TEXT"), ("CalibratedKvpMin", "REAL"), ("CalibratedKvpMax", "REAL"), ("CalibratedRateMin", "REAL"),
+            ("CalibratedRateMax", "REAL"), ("CalibratedRateUnit", "TEXT"), ("BeamQualities", "TEXT"), ("ExemptActivity", "REAL"),
+            ("ConstancyReference", "REAL"), ("ConstancyUnit", "TEXT"), ("ConstancyTolerance", "REAL"));
+
         // Equipment kits, checkouts and bookings, check-source constancy readings.
         InstrumentKits.CreateTables();
         InstrumentBookings.CreateTables();
         CheckSourceConstancy.CreateTables();
         InstrumentCalibrations.CreateTables();
+        InstrumentLog.CreateTables();
+        SourceLicenceLimits.CreateTables();
     }
 
     private const string Columns =
         "ID, Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue, CalibratedBy, CertificateNumber, Notes, " +
-        "Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime";
+        "Retired, CreatedDate, ModifiedDate, Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime, " +
+        "CalibrationLeadDays, LabSentDate, LabReturnDue, PairedInstrumentID, CalibrationCoefficient, CoefficientUnit, ReferenceTemperature, " +
+        "ReferencePressure, QualityFactors, CalibratedKvpMin, CalibratedKvpMax, CalibratedRateMin, CalibratedRateMax, CalibratedRateUnit, " +
+        "BeamQualities, ExemptActivity, ConstancyReference, ConstancyUnit, ConstancyTolerance";
 
     private static TestInstrument Read(SqliteDataReader r) => new()
     {
@@ -71,7 +85,12 @@ public static class InstrumentManager
         CertificateNumber = r.Str(9), Notes = r.Str(10), IsRetired = r.Bool(11) ?? false, CreatedDate = r.Date(12),
         ModifiedDate = r.Date(13), Nuclide = r.Str(14), Activity = r.Real(15), ActivityUnit = r.Str(16),
         ActivityReferenceDate = r.Date(17), MaxReading = r.Real(18), ReadingUnit = r.Str(19),
-        ActivityReferenceTime = ReferenceTimes.Parse(r.Str(20))
+        ActivityReferenceTime = ReferenceTimes.Parse(r.Str(20)),
+        CalibrationLeadDays = r.Int(21), LabSentDate = r.Date(22), LabReturnDue = r.Date(23), PairedInstrumentId = r.Int(24),
+        CalibrationCoefficient = r.Real(25), CoefficientUnit = r.Str(26), ReferenceTemperature = r.Real(27), ReferencePressure = r.Real(28),
+        QualityFactors = r.Str(29), CalibratedKvpMin = r.Real(30), CalibratedKvpMax = r.Real(31), CalibratedRateMin = r.Real(32),
+        CalibratedRateMax = r.Real(33), CalibratedRateUnit = r.Str(34), BeamQualities = r.Str(35), ExemptActivity = r.Real(36),
+        ConstancyReference = r.Real(37), ConstancyUnit = r.Str(38), ConstancyTolerance = r.Real(39)
     };
 
     /// <summary>Instruments in name order (retired ones only when asked for).</summary>
@@ -101,7 +120,96 @@ public static class InstrumentManager
         if (instrument.MaxReading is { } m && m <= 0) return "The maximum reading must be greater than zero.";
         if (instrument.MaxReading is not null && string.IsNullOrWhiteSpace(instrument.ReadingUnit)) return "Choose the maximum reading's unit.";
         if (instrument.ReadingUnit is { } ru && !ReadingUnits.All.Contains(ru)) return $"Unknown reading unit '{ru}'.";
+        if (instrument.CalibrationLeadDays is { } lead && lead is < 0 or > 365) return "The lab turnaround must be from 0 to 365 days.";
+        if (instrument.LabSentDate is { } sent && instrument.LabReturnDue is { } back && back.Date < sent.Date)
+            return "The expected return is before the day it was sent to the lab.";
+        if (instrument.PairedInstrumentId is { } paired && paired == instrument.Id) return "An instrument can't be paired with itself.";
+        if (instrument.CalibrationCoefficient is { } n && n <= 0) return "The calibration coefficient must be greater than zero.";
+        if (instrument.ReferencePressure is { } p && p <= 0) return "The reference pressure must be greater than zero.";
+        if ((instrument.ReferenceTemperature is null) != (instrument.ReferencePressure is null))
+            return "Enter both the reference temperature and pressure (or neither).";
+        if (instrument.CalibratedKvpMin is { } kLo && instrument.CalibratedKvpMax is { } kHi && kHi < kLo)
+            return "The highest calibrated voltage is below the lowest.";
+        if (instrument.CalibratedRateMin is { } rLo && instrument.CalibratedRateMax is { } rHi && rHi < rLo)
+            return "The highest calibrated dose rate is below the lowest.";
+        if ((instrument.CalibratedRateMin is not null || instrument.CalibratedRateMax is not null) && string.IsNullOrWhiteSpace(instrument.CalibratedRateUnit))
+            return "Choose the unit of the calibrated dose rates.";
+        if (instrument.CalibratedRateUnit is { Length: > 0 } rateUnit && !InstrumentCorrections.DoseRateUnits.Contains(rateUnit))
+            return $"Unknown dose-rate unit '{rateUnit}'.";
+        if (instrument.ExemptActivity is { } exempt && exempt <= 0) return "The exempt activity must be greater than zero.";
+        if (instrument.ConstancyTolerance is { } tol && tol <= 0) return "The constancy tolerance must be greater than zero.";
+        if (instrument.ConstancyReference is { } cref && cref == 0) return "The constancy reference reading can't be zero.";
         return null;
+    }
+
+    // ------------------------------------------------------------------ the calibration lab (TEQ.02)
+
+    /// <summary>
+    /// Send to Lab: marks the instrument as at the calibration lab from <paramref name="sent"/>, expected back on
+    /// <paramref name="expectedBack"/> (audited). Refused while it is checked out.
+    /// </summary>
+    public static void SendToLab(int instrumentId, DateTime sent, DateTime? expectedBack)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var instrument = GetInstrument(transaction, instrumentId) ?? throw new InvalidOperationException("This instrument no longer exists.");
+        var open = Db.ScalarLong(transaction, "SELECT COUNT(*) FROM InstrumentBookings WHERE InstrumentID = $id AND Kind = $kind AND EndDate IS NULL",
+            ("$id", instrumentId), ("$kind", InstrumentBooking.CheckoutKind));
+        if (open > 0) throw new InvalidOperationException($"{instrument.Name} is checked out. Return it before sending it to the lab.");
+        instrument.LabSentDate = sent.Date;
+        instrument.LabReturnDue = expectedBack?.Date;
+        Save(transaction, instrument);
+        transaction.Commit();
+    }
+
+    /// <summary>Mark Returned: the instrument is back from the lab (audited).</summary>
+    public static void MarkReturned(int instrumentId)
+    {
+        ClientAccess.EnsureCanEdit();
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var instrument = GetInstrument(transaction, instrumentId) ?? throw new InvalidOperationException("This instrument no longer exists.");
+        if (!instrument.IsAtLab) throw new InvalidOperationException($"{instrument.Name} is not at the lab.");
+        instrument.LabSentDate = null;
+        instrument.LabReturnDue = null;
+        Save(transaction, instrument);
+        transaction.Commit();
+    }
+
+    // ------------------------------------------------------------------ paired chamber and electrometer (TEQ.08)
+
+    /// <summary>
+    /// Pairs two instruments calibrated together (each points at the other; an earlier partner of either is unpaired), or unpairs
+    /// <paramref name="instrumentId"/> when <paramref name="partnerId"/> is null. Audited on each instrument changed.
+    /// </summary>
+    public static void Pair(int instrumentId, int? partnerId)
+    {
+        ClientAccess.EnsureCanEdit();
+        if (partnerId == instrumentId) throw new ArgumentException("An instrument can't be paired with itself.");
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var instrument = GetInstrument(transaction, instrumentId) ?? throw new InvalidOperationException("This instrument no longer exists.");
+        var partner = partnerId is { } pid ? GetInstrument(transaction, pid) ?? throw new InvalidOperationException("The other instrument no longer exists.") : null;
+        foreach (var old in new[] { instrument.PairedInstrumentId, partner?.PairedInstrumentId }.OfType<int>().Distinct())
+        {
+            if (old == instrumentId || old == partnerId) continue;
+            if (GetInstrument(transaction, old) is { } former && (former.PairedInstrumentId == instrumentId || former.PairedInstrumentId == partnerId))
+            {
+                former.PairedInstrumentId = null;
+                Save(transaction, former);
+            }
+        }
+
+        instrument.PairedInstrumentId = partnerId;
+        Save(transaction, instrument);
+        if (partner is not null)
+        {
+            partner.PairedInstrumentId = instrumentId;
+            Save(transaction, partner);
+        }
+
+        transaction.Commit();
     }
 
     /// <summary>Adds or updates an instrument (sets the id of a new one).</summary>
@@ -135,7 +243,14 @@ public static class InstrumentManager
             ("$modified", instrument.ModifiedDate), ("$nuclide", instrument.Nuclide.NullIfBlank()), ("$activity", instrument.Activity),
             ("$aunit", instrument.ActivityUnit.NullIfBlank()), ("$aref", instrument.ActivityReferenceDate?.Date),
             ("$max", instrument.MaxReading), ("$runit", instrument.ReadingUnit.NullIfBlank()),
-            ("$atime", ReferenceTimes.Text(instrument.ActivityReferenceTime))
+            ("$atime", ReferenceTimes.Text(instrument.ActivityReferenceTime)),
+            ("$lead", instrument.CalibrationLeadDays), ("$labsent", instrument.LabSentDate?.Date), ("$labback", instrument.LabReturnDue?.Date),
+            ("$paired", instrument.PairedInstrumentId), ("$ncal", instrument.CalibrationCoefficient), ("$ncalunit", instrument.CoefficientUnit.NullIfBlank()),
+            ("$reft", instrument.ReferenceTemperature), ("$refp", instrument.ReferencePressure), ("$kq", instrument.QualityFactors.NullIfBlank()),
+            ("$kvpmin", instrument.CalibratedKvpMin), ("$kvpmax", instrument.CalibratedKvpMax), ("$ratemin", instrument.CalibratedRateMin),
+            ("$ratemax", instrument.CalibratedRateMax), ("$rateunit", instrument.CalibratedRateUnit.NullIfBlank()),
+            ("$qualities", instrument.BeamQualities.NullIfBlank()), ("$exempt", instrument.ExemptActivity),
+            ("$cref", instrument.ConstancyReference), ("$cunit", instrument.ConstancyUnit.NullIfBlank()), ("$ctol", instrument.ConstancyTolerance)
         ];
 
         if (instrument.Id is null)
@@ -143,9 +258,14 @@ public static class InstrumentManager
             instrument.Id = (int)Db.Insert(transaction, """
                                    INSERT INTO TestInstruments (Name, Category, Make, Model, SerialNumber, CalibrationDate, CalibrationDue,
                                        CalibratedBy, CertificateNumber, Notes, Retired, CreatedDate, ModifiedDate,
-                                       Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime)
+                                       Nuclide, Activity, ActivityUnit, ActivityReferenceDate, MaxReading, ReadingUnit, ActivityReferenceTime,
+                                       CalibrationLeadDays, LabSentDate, LabReturnDue, PairedInstrumentID, CalibrationCoefficient, CoefficientUnit,
+                                       ReferenceTemperature, ReferencePressure, QualityFactors, CalibratedKvpMin, CalibratedKvpMax, CalibratedRateMin,
+                                       CalibratedRateMax, CalibratedRateUnit, BeamQualities, ExemptActivity, ConstancyReference, ConstancyUnit, ConstancyTolerance)
                                    VALUES ($name, $cat, $make, $model, $sn, $cal, $due, $by, $cert, $notes, $retired, $created, $modified,
-                                       $nuclide, $activity, $aunit, $aref, $max, $runit, $atime)
+                                       $nuclide, $activity, $aunit, $aref, $max, $runit, $atime,
+                                       $lead, $labsent, $labback, $paired, $ncal, $ncalunit, $reft, $refp, $kq, $kvpmin, $kvpmax, $ratemin,
+                                       $ratemax, $rateunit, $qualities, $exempt, $cref, $cunit, $ctol)
                                    """, p);
             AuditTrail.Record(transaction, Entity, instrument.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, null, null,
                 $"{instrument.Name.Trim()}{(string.IsNullOrWhiteSpace(instrument.SerialNumber) ? "" : ", S/N " + instrument.SerialNumber.Trim())}, {instrument.Category}");
@@ -157,7 +277,12 @@ public static class InstrumentManager
                                        CalibrationDate = $cal, CalibrationDue = $due, CalibratedBy = $by, CertificateNumber = $cert,
                                        Notes = $notes, Retired = $retired, ModifiedDate = $modified, Nuclide = $nuclide,
                                        Activity = $activity, ActivityUnit = $aunit, ActivityReferenceDate = $aref, MaxReading = $max,
-                                       ReadingUnit = $runit, ActivityReferenceTime = $atime
+                                       ReadingUnit = $runit, ActivityReferenceTime = $atime, CalibrationLeadDays = $lead, LabSentDate = $labsent,
+                                       LabReturnDue = $labback, PairedInstrumentID = $paired, CalibrationCoefficient = $ncal, CoefficientUnit = $ncalunit,
+                                       ReferenceTemperature = $reft, ReferencePressure = $refp, QualityFactors = $kq, CalibratedKvpMin = $kvpmin,
+                                       CalibratedKvpMax = $kvpmax, CalibratedRateMin = $ratemin, CalibratedRateMax = $ratemax,
+                                       CalibratedRateUnit = $rateunit, BeamQualities = $qualities, ExemptActivity = $exempt,
+                                       ConstancyReference = $cref, ConstancyUnit = $cunit, ConstancyTolerance = $ctol
                                    WHERE ID = $id
                                    """, p);
             if (updated == 0)
@@ -183,6 +308,25 @@ public static class InstrumentManager
                     ("ActivityReferenceTime", ReferenceTimes.Text(before.ActivityReferenceTime), ReferenceTimes.Text(instrument.ActivityReferenceTime)),
                     ("MaxReading", before.MaxReading?.ToString(CultureInfo.InvariantCulture), instrument.MaxReading?.ToString(CultureInfo.InvariantCulture)),
                     ("ReadingUnit", before.ReadingUnit, instrument.ReadingUnit.NullIfBlank()),
+                    ("CalibrationLeadDays", Num(before.CalibrationLeadDays), Num(instrument.CalibrationLeadDays)),
+                    ("LabSentDate", DateText(before.LabSentDate), DateText(instrument.LabSentDate)),
+                    ("LabReturnDue", DateText(before.LabReturnDue), DateText(instrument.LabReturnDue)),
+                    ("PairedInstrumentID", Num(before.PairedInstrumentId), Num(instrument.PairedInstrumentId)),
+                    ("CalibrationCoefficient", Num(before.CalibrationCoefficient), Num(instrument.CalibrationCoefficient)),
+                    ("CoefficientUnit", before.CoefficientUnit, instrument.CoefficientUnit.NullIfBlank()),
+                    ("ReferenceTemperature", Num(before.ReferenceTemperature), Num(instrument.ReferenceTemperature)),
+                    ("ReferencePressure", Num(before.ReferencePressure), Num(instrument.ReferencePressure)),
+                    ("QualityFactors", before.QualityFactors, instrument.QualityFactors.NullIfBlank()),
+                    ("CalibratedKvpMin", Num(before.CalibratedKvpMin), Num(instrument.CalibratedKvpMin)),
+                    ("CalibratedKvpMax", Num(before.CalibratedKvpMax), Num(instrument.CalibratedKvpMax)),
+                    ("CalibratedRateMin", Num(before.CalibratedRateMin), Num(instrument.CalibratedRateMin)),
+                    ("CalibratedRateMax", Num(before.CalibratedRateMax), Num(instrument.CalibratedRateMax)),
+                    ("CalibratedRateUnit", before.CalibratedRateUnit, instrument.CalibratedRateUnit.NullIfBlank()),
+                    ("BeamQualities", before.BeamQualities, instrument.BeamQualities.NullIfBlank()),
+                    ("ExemptActivity", Num(before.ExemptActivity), Num(instrument.ExemptActivity)),
+                    ("ConstancyReference", Num(before.ConstancyReference), Num(instrument.ConstancyReference)),
+                    ("ConstancyUnit", before.ConstancyUnit, instrument.ConstancyUnit.NullIfBlank()),
+                    ("ConstancyTolerance", Num(before.ConstancyTolerance), Num(instrument.ConstancyTolerance)),
                 });
         }
     }
@@ -191,6 +335,9 @@ public static class InstrumentManager
     public const string Entity = "TestInstrument";
 
     private static string? DateText(DateTime? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string? Num(double? d) => d?.ToString(CultureInfo.InvariantCulture);
+    private static string? Num(int? i) => i?.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>How many test sessions and shielding verifications recorded the instrument.</summary>
     public static int UsageCount(int instrumentId)
@@ -224,6 +371,9 @@ public static class InstrumentManager
         InstrumentKits.ForgetInstrument(transaction, instrumentId);
         InstrumentBookings.ForgetInstrument(transaction, instrumentId);
         CheckSourceConstancy.ForgetInstrument(transaction, instrumentId);
+        InstrumentLog.ForgetInstrument(transaction, instrumentId);
+        Db.Execute(transaction, "UPDATE TestInstruments SET PairedInstrumentID = NULL WHERE PairedInstrumentID = $id", ("$id", instrumentId));
+        RecordAttachments.DeleteFor(transaction, "TestInstruments", "ID = $id", ("$id", instrumentId));
         var certificates = InstrumentCalibrations.ForgetInstrument(transaction, instrumentId);
         Db.Execute(transaction, "DELETE FROM TestInstruments WHERE ID = $id", ("$id", instrumentId));
         if (existing is not null)

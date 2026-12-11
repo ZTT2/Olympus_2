@@ -37,6 +37,9 @@ public sealed record InstrumentKitRow(InstrumentKit Kit, string Readiness, strin
         if (notReady.Count > 0)
             return new InstrumentKitRow(kit, "Not ready", StatusBadgeCell.Bad,
                 string.Join(", ", notReady.Select(i => i is null ? "a deleted instrument" : i.IsRetired ? $"{i.Name} (retired)" : $"{i.Name} (expired)")), heldBy);
+        var atLab = members.Where(i => i!.IsAtLab).ToList();
+        if (atLab.Count > 0)
+            return new InstrumentKitRow(kit, "At the lab", StatusBadgeCell.Info, string.Join(", ", atLab.Select(i => $"{i!.Name}: {i.LabText}")), heldBy);
         var dueSoon = members.Where(i => i!.StateOn(today) == CalibrationState.DueSoon).ToList();
         if (dueSoon.Count > 0)
             return new InstrumentKitRow(kit, "Due soon", StatusBadgeCell.Warn, string.Join(", ", dueSoon.Select(i => i!.StatusText)), heldBy);

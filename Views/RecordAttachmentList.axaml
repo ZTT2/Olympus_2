@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="300"
+             x:DataType="vm:RecordAttachmentListViewModel"
+             x:Class="Olympus_2.Views.RecordAttachmentList">
+    <!-- The photos and files of one record (shared block 1): Attach Files…, Open, Remove. Any page can place it. -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <Button x:Name="AttachButton" Classes="Secondary" HorizontalAlignment="Left" IsVisible="{Binding CanEdit}"
+                Command="{Binding AddCommand}" CommandParameter="{Binding #AttachButton}"
+                ToolTip.Tip="Attach photos (the instrument, its serial plate, the certificate) or files, at most 10 MB each">
+            <StackPanel Classes="ButtonContent">
+                <LucideIcon Kind="Paperclip" />
+                <TextBlock Text="Attach Files…" />
+            </StackPanel>
+        </Button>
+        <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasNoFiles}" Text="No photos or files." />
+        <ItemsControl ItemsSource="{Binding Files}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:RecordAttachment">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="{DynamicResource ListRowMargin}">
+                        <LucideIcon Grid.Column="0" Kind="Image" VerticalAlignment="Center" IsVisible="{Binding IsImage}" />
+                        <LucideIcon Grid.Column="0" Kind="File" VerticalAlignment="Center" IsVisible="{Binding !IsImage}" />
+                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                        <Button Grid.Column="2" Classes="Secondary" Content="Open"
+                                Command="{Binding $parent[UserControl].((vm:RecordAttachmentListViewModel)DataContext).OpenCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Grid.Column="3" Classes="Ghost" Content="Remove"
+                                IsVisible="{Binding $parent[UserControl].((vm:RecordAttachmentListViewModel)DataContext).CanEdit}"
+                                Command="{Binding $parent[UserControl].((vm:RecordAttachmentListViewModel)DataContext).RemoveCommand}"
+                                CommandParameter="{Binding}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding Message}"
+                   IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+</UserControl>

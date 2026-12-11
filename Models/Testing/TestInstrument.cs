@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Olympus_2.Data;
 using Olympus_2.Models.Shielding;
 using Olympus_2.Services;
 
@@ -87,6 +88,62 @@ public sealed class TestInstrument
     /// <summary>See <see cref="ReadingUnits"/>.</summary>
     public string? ReadingUnit { get; set; }
 
+    // ---- Calibration lead time and the calibration lab (TEQ.01, TEQ.02)
+    /// <summary>The calibration lab's turnaround in days: the instrument must be sent out this many days before its due date.</summary>
+    public int? CalibrationLeadDays { get; set; }
+
+    /// <summary>The day the instrument was sent to the calibration lab; null when it is not at the lab.</summary>
+    public DateTime? LabSentDate { get; set; }
+
+    /// <summary>The day it is expected back from the lab (while <see cref="LabSentDate"/> is set).</summary>
+    public DateTime? LabReturnDue { get; set; }
+
+    /// <summary>The chamber or electrometer this instrument is calibrated together with (TEQ.08); null when not paired.</summary>
+    public int? PairedInstrumentId { get; set; }
+
+    // ---- Correction factors and calibrated range (TEQ.03, TEQ.09; shared block 21, see InstrumentCorrections)
+    /// <summary>The calibration coefficient (N<sub>cal</sub> or N<sub>K</sub>) from the certificate, in <see cref="CoefficientUnit"/>.</summary>
+    public double? CalibrationCoefficient { get; set; }
+
+    /// <summary>"Gy/C", "mGy/nC", or empty for a factor without unit.</summary>
+    public string? CoefficientUnit { get; set; }
+
+    /// <summary>The certificate's reference temperature in °C (air-density correction of a vented chamber).</summary>
+    public double? ReferenceTemperature { get; set; }
+
+    /// <summary>The certificate's reference pressure in kPa.</summary>
+    public double? ReferencePressure { get; set; }
+
+    /// <summary>Beam-quality factors by tube voltage, stored as text ("70=1.012;80=1.005"); see <see cref="QualityFactor"/>.</summary>
+    public string? QualityFactors { get; set; }
+
+    public double? CalibratedKvpMin { get; set; }
+    public double? CalibratedKvpMax { get; set; }
+
+    /// <summary>The lowest dose rate (air kerma rate) the calibration covers, in <see cref="CalibratedRateUnit"/>.</summary>
+    public double? CalibratedRateMin { get; set; }
+
+    public double? CalibratedRateMax { get; set; }
+
+    /// <summary>A <see cref="ReadingUnits"/> rate unit.</summary>
+    public string? CalibratedRateUnit { get; set; }
+
+    /// <summary>The beam qualities the certificate names ("RQR 5 to RQR 9").</summary>
+    public string? BeamQualities { get; set; }
+
+    // ---- Check-source disposal (TEQ.13)
+    /// <summary>The activity below which the check source is exempt (may be disposed of), in <see cref="ActivityUnit"/>.</summary>
+    public double? ExemptActivity { get; set; }
+
+    // ---- Constancy of chambers and meters (TEQ.06)
+    /// <summary>The reference reading with the constancy source or LED; later readings are compared with it.</summary>
+    public double? ConstancyReference { get; set; }
+
+    public string? ConstancyUnit { get; set; }
+
+    /// <summary>The allowed difference from <see cref="ConstancyReference"/> in percent (null = <see cref="InstrumentLog.DefaultTolerancePercent"/>).</summary>
+    public double? ConstancyTolerance { get; set; }
+
     public DateTime? CreatedDate { get; set; }
     public DateTime? ModifiedDate { get; set; }
 
@@ -120,6 +177,25 @@ public sealed class TestInstrument
         ActivityReferenceTime = other.ActivityReferenceTime;
         MaxReading = other.MaxReading;
         ReadingUnit = other.ReadingUnit;
+        CalibrationLeadDays = other.CalibrationLeadDays;
+        LabSentDate = other.LabSentDate;
+        LabReturnDue = other.LabReturnDue;
+        PairedInstrumentId = other.PairedInstrumentId;
+        CalibrationCoefficient = other.CalibrationCoefficient;
+        CoefficientUnit = other.CoefficientUnit;
+        ReferenceTemperature = other.ReferenceTemperature;
+        ReferencePressure = other.ReferencePressure;
+        QualityFactors = other.QualityFactors;
+        CalibratedKvpMin = other.CalibratedKvpMin;
+        CalibratedKvpMax = other.CalibratedKvpMax;
+        CalibratedRateMin = other.CalibratedRateMin;
+        CalibratedRateMax = other.CalibratedRateMax;
+        CalibratedRateUnit = other.CalibratedRateUnit;
+        BeamQualities = other.BeamQualities;
+        ExemptActivity = other.ExemptActivity;
+        ConstancyReference = other.ConstancyReference;
+        ConstancyUnit = other.ConstancyUnit;
+        ConstancyTolerance = other.ConstancyTolerance;
         CreatedDate = other.CreatedDate;
         ModifiedDate = other.ModifiedDate;
     }
@@ -187,8 +263,47 @@ public sealed class TestInstrument
         return d.Date <= day.Date.AddDays(DueSoonDays) ? CalibrationState.DueSoon : CalibrationState.Current;
     }
 
-    public CalibrationState StateOn(DateTime day) => StateOf(CalibrationDue, day);
+    /// <summary>
+    /// The state on <paramref name="day"/>. With a lab lead time (TEQ.01) the warning starts <see cref="DueSoonDays"/> days before
+    /// the send-out day, not before the due date; Expired still means past the due date.
+    /// </summary>
+    public CalibrationState StateOn(DateTime day)
+    {
+        var state = StateOf(CalibrationDue, day);
+        if (state == CalibrationState.Current && SendOutBy is { } send && send.Date <= day.Date.AddDays(DueSoonDays))
+            return CalibrationState.DueSoon;
+        return state;
+    }
+
     public bool IsExpiredOn(DateTime day) => StateOn(day) == CalibrationState.Expired;
+
+    /// <summary>The last day to send the instrument to the lab so it is back by its due date (due date − lead time); null without both.</summary>
+    public DateTime? SendOutBy => CalibrationDue is { } due && CalibrationLeadDays is > 0 and var lead ? due.Date.AddDays(-lead) : null;
+
+    /// <summary>"Due 2027-01-20. Send out by 2026-12-30." (the detail pane), or null without a lead time.</summary>
+    public string? SendOutText => SendOutBy is { } send ? $"Due {CalibrationDue!.Value.ToIsoDay()}. Send out by {send.ToIsoDay()}." : null;
+
+    /// <summary>At the calibration lab now (sent, not yet marked returned; TEQ.02).</summary>
+    public bool IsAtLab => LabSentDate is not null;
+
+    /// <summary>
+    /// At the lab on <paramref name="day"/>: on or before <paramref name="today"/> while it is at the lab; on a later day while that
+    /// day is before the expected return.
+    /// </summary>
+    public bool IsAtLabOn(DateTime day, DateTime today)
+    {
+        if (LabSentDate is not { } sent || day.Date < sent.Date) return false;
+        if (day.Date <= today.Date) return true;
+        return LabReturnDue is not { } back || day.Date <= back.Date;
+    }
+
+    /// <summary>"At the lab, back 2026-12-15".</summary>
+    public string LabText => LabReturnDue is { } back ? $"At the lab, back {back.ToIsoDay()}" : "At the lab";
+
+    /// <summary>"Sent 2026-12-01, back 2026-12-15" (the detail pane).</summary>
+    public string? LabDetailText => LabSentDate is { } sent
+        ? $"Sent {sent.ToIsoDay()}" + (LabReturnDue is { } back ? $", back {back.ToIsoDay()}" : string.Empty)
+        : null;
 
     public static string StateText(CalibrationState state, DateTime? due, DateTime day) => state switch
     {
@@ -203,7 +318,18 @@ public sealed class TestInstrument
         _ => $"Calibrated until {due!.Value.ToString("d", C)}"
     };
 
-    public string StatusText => IsRetired ? "Retired" : StateText(StateOn(DateTime.Today), CalibrationDue, DateTime.Today);
+    public string StatusText => StatusTextOn(DateTime.Today);
+
+    /// <summary>The status pill's words on <paramref name="day"/>: Retired, At the lab, Send out by …, or the calibration state.</summary>
+    public string StatusTextOn(DateTime day)
+    {
+        if (IsRetired) return "Retired";
+        if (IsAtLab) return LabText;
+        var state = StateOn(day);
+        if (state == CalibrationState.DueSoon && SendOutBy is { } send)
+            return send.Date < day.Date ? $"Send out now, due {CalibrationDue!.Value.ToIsoDay()}" : $"Send out by {send.ToIsoDay()}";
+        return StateText(state, CalibrationDue, day);
+    }
 
     /// <summary>What a session stores about the instrument as it was when used.</summary>
     public SessionInstrument ToSessionInstrument() =>

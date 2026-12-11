@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
              xmlns:services="clr-namespace:Olympus_2.Services"
@@ -65,6 +66,23 @@
                         <LucideIcon Kind="Ellipsis" />
                         <Button.Flyout>
                             <MenuFlyout>
+                                <MenuItem Header="Send to Lab…" IsVisible="{Binding ShowsSendToLab}" Command="{Binding SendToLabCommand}"
+                                          ToolTip.Tip="Mark it at the calibration lab: kits show it as away and it can't be booked">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="Truck" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Mark Returned" IsVisible="{Binding ShowsMarkReturned}" Command="{Binding MarkReturnedCommand}"
+                                          ToolTip.Tip="Back from the lab without a new calibration (Record Calibration can mark it returned too)">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="PackageCheck" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="Add Log Entry…" IsVisible="{Binding CanEdit}" Command="{Binding AddLogEntryCommand}">
+                                    <MenuItem.Icon>
+                                        <LucideIcon Kind="NotebookPen" Size="{DynamicResource IconSizeSm}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem Header="QR Label…" Command="{Binding SaveInstrumentLabelCommand}" CommandParameter="{Binding #MoreButton}">
                                     <MenuItem.Icon>
                                         <LucideIcon Kind="QrCode" Size="{DynamicResource IconSizeSm}" />
@@ -93,7 +111,7 @@
 
             <Grid Grid.Row="2" RowDefinitions="Auto,*" IsVisible="{Binding HasSelected}">
                 <!-- Key facts -->
-                <Grid Grid.Row="0" Margin="{DynamicResource PanelPadding}" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                <Grid Grid.Row="0" Margin="{DynamicResource PanelPadding}" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceSm}">
                     <TextBlock Grid.Row="0" Classes="FieldLabel" Text="Type" />
                     <TextBlock Grid.Row="0" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SelectedType}" />
@@ -106,6 +124,25 @@
                     <TextBlock Grid.Row="3" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Selected.InventoryDetail, FallbackValue={x:Null}}" />
                     <TextBlock Grid.Row="4" Classes="FieldLabel" Text="With" />
                     <TextBlock Grid.Row="4" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding SelectedWithText}" />
+                    <!-- TEQ.01, TEQ.02: the send-out day or the lab trip; TEQ.08 pairing; TEQ.03, TEQ.09 the certificate's factors and range; TEQ.06 constancy -->
+                    <TextBlock Grid.Row="6" Classes="FieldLabel" Text="Calibration lab" IsVisible="{Binding SelectedSendOutText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedSendOutText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Text="{Binding SelectedSendOutText}" />
+                    <TextBlock Grid.Row="7" Classes="FieldLabel" Text="At the lab" IsVisible="{Binding SelectedIsAtLab}" />
+                    <TextBlock Grid.Row="7" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedIsAtLab}" Text="{Binding SelectedLabText}" />
+                    <TextBlock Grid.Row="8" Classes="FieldLabel" Text="Paired with" IsVisible="{Binding SelectedPairText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Grid.Row="8" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedPairText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Text="{Binding SelectedPairText}" />
+                    <TextBlock Grid.Row="9" Classes="FieldLabel" Text="Factors / range" IsVisible="{Binding HasCorrections}" />
+                    <StackPanel Grid.Row="9" Grid.Column="1" Classes="StackXs" IsVisible="{Binding HasCorrections}">
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedCorrectionsText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   Text="{Binding SelectedCorrectionsText}" />
+                        <TextBlock Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedRangeText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   Text="{Binding SelectedRangeText}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="10" Classes="FieldLabel" Text="Constancy" IsVisible="{Binding SelectedConstancyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Grid.Row="10" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" IsVisible="{Binding SelectedConstancyText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               Text="{Binding SelectedConstancyText}" />
                     <TextBlock Grid.Row="5" Classes="FieldLabel" Text="Notes" />
                     <TextBlock Grid.Row="5" Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap"
                                Text="{Binding Selected.Notes, FallbackValue={x:Null}, TargetNullValue='—'}" />
@@ -119,6 +156,16 @@
                                 <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
                                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding SelectedCalibrationText, StringFormat='Current: {0}'}" />
                                     <TextBlock Classes="Caption" IsVisible="{Binding !CalibrationHistory.Count}" Text="No calibration recorded yet." />
+                                    <!-- TEQ.04: the calibration factor over the certificates; a change above 2 % is flagged -->
+                                    <StackPanel Classes="StackXs" IsVisible="{Binding HasFactorTrend}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                            <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Calibration factor" />
+                                            <controls:StatusPill Tone="{Binding FactorTrendTone}" Text="{Binding FactorTrend.ChangeText, FallbackValue={x:Null}}"
+                                                                 ToolTip.Tip="Change since the calibration before; above 2 % may mean chamber damage" />
+                                        </StackPanel>
+                                        <controls:Sparkline Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding FactorTrend.Values, FallbackValue={x:Null}}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding FactorTrend.Text, FallbackValue={x:Null}}" />
+                                    </StackPanel>
                                     <ItemsControl ItemsSource="{Binding CalibrationHistory}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -281,8 +328,74 @@
                             </Grid>
                         </controls:Skeleton>
                     </TabItem>
-                </TabControl>
-            </Grid>
+
+                    <!-- Log (TEQ.05, TEQ.06, TEQ.10): maintenance, cross-checks and constancy readings, newest first -->
+                    <TabItem Header="Log">
+                        <controls:Skeleton IsActive="{Binding LogTabState.ShowsSkeleton}" Rows="4">
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                                    <Button HorizontalAlignment="Left" Classes="Secondary" IsVisible="{Binding CanEdit}" Command="{Binding AddLogEntryCommand}"
+                                            ToolTip.Tip="A battery change, zero check, leak test, service, cross-check or constancy reading">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="NotebookPen" />
+                                            <TextBlock Text="Add Log Entry…" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Border Classes="Callout Warning" IsVisible="{Binding LogDueOverdue}">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding LogDueText}" />
+                                    </Border>
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !LogDueOverdue}" Text="{Binding LogDueText}" />
+                                    <StackPanel Classes="StackXs" IsVisible="{Binding HasConstancyTrend}">
+                                        <TextBlock Classes="FieldLabel" Text="Constancy, % from the reference" />
+                                        <controls:Sparkline Height="{DynamicResource DashboardSparklineHeight}" Points="{Binding ConstancyTrend}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="Caption" IsVisible="{Binding !HasLogEntries}" Text="Nothing logged yet." />
+                                    <ItemsControl ItemsSource="{Binding LogEntries}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:InstrumentLogRow">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <StackPanel Grid.Column="0" Classes="StackXs">
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                                        <TextBlock Classes="Caption" Text="{Binding DateText}" />
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding Notes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                                   Text="{Binding Notes}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Classes="Ghost IconButton" VerticalAlignment="Top" ToolTip.Tip="Delete this entry"
+                                                            IsVisible="{Binding IsOwn}"
+                                                            IsEnabled="{Binding $parent[UserControl].((vm:TestEquipmentViewModel)DataContext).CanEdit}"
+                                                            Command="{Binding $parent[UserControl].((vm:TestEquipmentViewModel)DataContext).DeleteLogEntryCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <LucideIcon Kind="Trash" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </controls:Skeleton>
+                    </TabItem>
+
+                    <!-- Photos and files (TEQ.17): damage photos, a probe's label, the service report -->
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Text="Photos and files" />
+                                <Border Classes="TabCount" IsVisible="{Binding Files.HasFiles}">
+                                    <TextBlock Text="{Binding Files.CountText}" />
+                                </Border>
+                            </StackPanel>
+                        </TabItem.Header>
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <views:RecordAttachmentList Margin="{DynamicResource PanelPadding}" DataContext="{Binding Files}" />
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>            </Grid>
         </Grid>
     </Border>
 </UserControl>

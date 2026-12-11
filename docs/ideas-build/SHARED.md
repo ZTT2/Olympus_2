@@ -15,7 +15,7 @@ Rules for every worker:
 
 | # | Block | Ideas that use it | Owner (wave) | Existing code to extend | Built as |
 |---|---|---|---|---|---|
-| 1 | Record attachments (photos, files on any record) | FUP.12, TST.02, TEQ.17, QC.13, MSG.15 (preview), SHD.12 | FUP (1) | `CalendarTaskAttachments`, `MessageAttachments`, `AttachableFileTypes`, `PhotoLoader`, `ImageService` | Models/RecordAttachments.cs (FUP) |
+| 1 | Record attachments (photos, files on any record) | FUP.12, TST.02, TEQ.17, QC.13, MSG.15 (preview), SHD.12 | FUP (1) | `CalendarTaskAttachments`, `MessageAttachments`, `AttachableFileTypes`, `PhotoLoader`, `ImageService` | Models/RecordAttachments.cs (FUP); UI tab ViewModels/RecordAttachmentListViewModel.cs + Views/RecordAttachmentList.axaml (TEQ) |
 | 2 | Comment thread with mentions on any record (kinds: comment, pinned note, private note) | BRD.12, CBT.11, TST.15, SWS.03, CBT.07, RES.11 notes, MSG.02 | BRD (1) | `ViewModels/Notifications/NotificationBuilder` for mention notices | Models/Records/RecordComments.cs (RecordComments, RecordComment, CommentKind); NotificationBuilder.Mentions (BRD) |
 | 3 | Tags / labels on any record | BRD.10, RES.03, CBT.15 | BRD (1) | | Models/Records/RecordTags.cs (RecordTags, TagPalette, TagDefinition, RecordUid) (BRD) |
 | 4 | Bulk selection, bulk edit and one-step undo journal | EQM.03, EQM.04, BRD.11, FUP.18, SUI.09, RES.07, SHL.12 | EQM (1) | `Services/UndoOffers`, `Services/PendingDeletes`, `EquipmentManager.Bulk` | Services/UndoJournal.cs (UndoJournal, BulkEdit<TKey>), ViewModels/GroupedRows.SelectAll (EQM) |
@@ -35,7 +35,7 @@ Rules for every worker:
 | 18 | Analytics workspace with pluggable panels | EQM.18, FUP.14, QC.17, SUI.05, SUI.06, RES.12, BRD.16, DOS.10 | EQM (1) | `DashboardCharts`, `DataChartView` | Models/Analytics/AnalyticsPanels.cs (IAnalyticsPanel, AnalyticsPanel, AnalyticsCard), AnalyticsWorkspaceViewModel, Views/Shared/AnalyticsWorkspaceView (EQM) |
 | 19 | Map / floor view of sites and units | EQM.17, SWS.17, SHD.17, SHD.18, SPH.19 | existing | `SiteMap`, `FloorMaps`, `FloorMapCanvas`, `RoomFloorPlan` | |
 | 20 | Time entries (timer per test / section / visit) | TST.03, SHL.13, SUI.16, DSH.13, SMD.13 | TST (2) | `VisitTravel` | |
-| 21 | Instrument correction factors and calibrated range | TEQ.03, TEQ.09, TST.07, DOS.12, DOS.17 | TEQ (2); TST after TEQ | `TestInstrument`, `InstrumentCalibrations` | |
+| 21 | Instrument correction factors and calibrated range | TEQ.03, TEQ.09, TST.07, DOS.12, DOS.17 | TEQ (2); TST after TEQ | `TestInstrument`, `InstrumentCalibrations` | Models/Testing/InstrumentCorrections.cs (InstrumentCorrections.Apply, RangeProblems; CalibratedRange.Check/Covers) (TEQ) |
 | 22 | Formula / pass-fail evaluation trace | TST.09, SUI.07, SUI.01 | TST (2) | formula engine `Models/Testing/Suites/Formulas` | |
 | 23 | Document page reference (document + page) and citations | RES.10, RES.18, SUI.03, SUI.04, QC.13, TST.17, CBT.12 | RES (3); **SUI starts after RES merges** | `DocumentIndex`, `DocumentReaders`, `ReferenceUsage` | |
 | 24 | Offline pack (cache a site's data and files before travel) | SWS.20, RES.17, CBT.18, SET.18 prefetch, SHL.16 | SWS (4); RES.17 and CBT.18 add providers after SWS.20 merges | sync attachment cache, `AssetBackupService` | |

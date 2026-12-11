@@ -48,6 +48,25 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
+                    <!-- The calibration lab round trip (TEQ.15 shipment list, TEQ.11 costs) and check-source inventory (TEQ.13) -->
+                    <Button x:Name="LabButton" Classes="Secondary" IsEnabled="{Binding !HasNoItems}"
+                            ToolTip.Tip="Shipment list for the calibration lab, calibration costs and the check-source inventory">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Truck" />
+                            <TextBlock Text="Calibration Lab" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="Shipment List…" Command="{Binding ShipmentListCommand}" />
+                                <Separator />
+                                <MenuItem Header="Calibration Costs, This Year…" Command="{Binding ExportCalibrationCostsCommand}" CommandParameter="this" />
+                                <MenuItem Header="Calibration Costs, Last Year…" Command="{Binding ExportCalibrationCostsCommand}" CommandParameter="last" />
+                                <MenuItem Header="Calibration Costs, All Years…" Command="{Binding ExportCalibrationCostsCommand}" CommandParameter="all" />
+                                <Separator />
+                                <MenuItem Header="Source Inventory…" Command="{Binding SourceInventoryCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
                     <!-- Export List… is a button of its own (it was the only item of the ⋯ menu) -->
                     <Button x:Name="ExportListButton" Classes="Secondary" IsEnabled="{Binding !HasNoItems}" Command="{Binding ExportListCommand}"
                             CommandParameter="{Binding #PageHeader}" ToolTip.Tip="Save the instruments shown as a spreadsheet (CSV)">
@@ -159,8 +178,34 @@
                     controls:ListShortcuts.EditCommand="{Binding EditKitCommand}"
                     controls:ListShortcuts.DeleteCommand="{Binding DeleteKitCommand}"
                     controls:ListShortcuts.OpenCommand="{Binding EditKitCommand}">
-                <Grid>
-                    <controls:Skeleton IsActive="{Binding !KitsLoaded}" Rows="6">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <!-- Who is free (TEQ.12): which kits are ready on a day, for a modality; a toggle, off by default -->
+                    <WrapPanel Grid.Row="0" Margin="{DynamicResource PanelPadding}" ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceSm}">
+                        <CheckBox VerticalAlignment="Center" IsChecked="{Binding ShowAvailability}" Content="Who is free"
+                                  ToolTip.Tip="Show which kits are ready on a day: free, in calibration and not at the lab" />
+                        <controls:DateField MinWidth="160" IsVisible="{Binding ShowAvailability}" SelectedDate="{Binding AvailabilityDay}" />
+                        <ComboBox MinWidth="160" IsVisible="{Binding ShowAvailability}" ItemsSource="{Binding AvailabilityModalityOptions}"
+                                  SelectedItem="{Binding AvailabilityModality}" />
+                    </WrapPanel>
+                    <ItemsControl Grid.Row="2" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding ShowAvailability}" ItemsSource="{Binding Availability}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:KitAvailabilityRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <StackPanel Grid.Column="0" Classes="StackXs">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" />
+                                    </StackPanel>
+                                    <controls:StatusPill Grid.Column="1" VerticalAlignment="Center" Tone="{Binding Tone}" Text="{Binding State}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <controls:Skeleton Grid.Row="1" IsActive="{Binding !KitsLoaded}" Rows="6">
                         <ListBox x:Name="KitList" ItemsSource="{Binding KitRows}" SelectedItem="{Binding SelectedKit, Mode=TwoWay}"
                                  AutomationProperties.Name="Equipment kits">
                             <ListBox.Styles>
@@ -182,7 +227,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </controls:Skeleton>
-                    <controls:EmptyState IsVisible="{Binding HasNoKits}" Icon="Package" Title="No equipment kits yet"
+                    <controls:EmptyState Grid.Row="1" IsVisible="{Binding HasNoKits}" Icon="Package" Title="No equipment kits yet"
                                          Hint="A kit lists the instruments taken together for a modality: the testing dialog's Use Kit ticks them in one go."
                                          ActionText="Add Kit" ActionCommand="{Binding AddKitCommand}" />
                 </Grid>

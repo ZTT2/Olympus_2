@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="480"
+             x:Class="Olympus_2.Views.SourceInventoryView"
+             x:DataType="vm:SourceInventoryViewModel"             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Caption" IsVisible="{Binding !HasSources}" Text="No check sources in use." />
+                <TextBlock Classes="FieldLabel" Text="Activity per nuclide" IsVisible="{Binding HasSources}" />
+                <ItemsControl ItemsSource="{Binding Totals}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:NuclideInventoryItem">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Grid.Column="0" Classes="ItemTitle" Text="{Binding Nuclide}" />
+                                <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                <controls:StatusPill Grid.Column="2" Tone="{Binding Tone}" Text="{Binding ToneText}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Nuclide"
+                              ItemsSource="{Binding NuclideOptions}" SelectedItem="{Binding LimitNuclide}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Licence Limit" PlaceholderText="Empty removes it" Text="{Binding LimitText}" />
+                    <ComboBox Grid.Column="2" MinWidth="90" VerticalAlignment="Bottom" ItemsSource="{Binding ActivityUnitOptions}" SelectedItem="{Binding LimitUnit}" />
+                    <Button Grid.Column="3" VerticalAlignment="Bottom" Classes="Secondary" Command="{Binding SetLimitCommand}" Content="Set Limit" />
+                </Grid>
+                <TextBlock Classes="FieldLabel" Text="Disposal" IsVisible="{Binding HasSources}" />
+                <ItemsControl ItemsSource="{Binding Disposal}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="testing:SourceDisposalRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBlock Grid.Column="0" Classes="Body" TextWrapping="Wrap" Text="{Binding Name}" />
+                                <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding ExemptText}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CloseCommand}" CancelText="Close" />
+        </shadUi:Card.Footer>
+    </shadUi:Card></UserControl>

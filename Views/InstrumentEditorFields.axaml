@@ -73,8 +73,58 @@
             <TextBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Calibrated By"
                      PlaceholderText="Calibration laboratory" Text="{Binding CalibratedBy}" />
             <TextBox Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"
-                     PlaceholderText="Correction factors, accessories, anything worth knowing"
+                     PlaceholderText="Accessories, anything worth knowing"
                      AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Notes}" />
         </Grid>
+
+        <!-- TEQ.01: the lab's turnaround, so Olympus warns before the send-out day; TEQ.08: calibrated together with -->
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Lab Turnaround (days)" PlaceholderText="e.g. 21: warns before the send-out day"
+                     Text="{Binding LeadDaysText}" />
+            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Top" shadUi:ControlAssist.Label="Calibrated Together With"
+                      IsVisible="{Binding ShowPairing}" ItemsSource="{Binding PartnerOptions}" SelectedItem="{Binding Partner}"
+                      ToolTip.Tip="A chamber and electrometer calibrated as one system: a test that uses one without the other is warned" />
+        </Grid>
+
+        <!-- TEQ.13: a check source's exempt activity (the decay-to-exempt day of Source Inventory) -->
+        <TextBox IsVisible="{Binding IsCheckSource}" shadUi:ControlAssist.Label="Exempt Activity"
+                 PlaceholderText="In the activity's unit: below it the source may be disposed of" Text="{Binding ExemptActivityText}" />
+
+        <!-- TEQ.06: the constancy reference of a chamber or meter (a stable source or LED) -->
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding ShowMeterFields}">
+            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Constancy Reference" PlaceholderText="Reading with the constancy source"
+                     Text="{Binding ConstancyReferenceText}" />
+            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Unit" PlaceholderText="e.g. nC, µSv/h" Text="{Binding ConstancyUnit}" />
+            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Tolerance (%)" PlaceholderText="5 if left empty" Text="{Binding ConstancyToleranceText}" />
+        </Grid>
+
+        <!-- TEQ.03, TEQ.09: correction factors and the calibrated range, from the certificate (tests and dose worksheets apply them) -->
+        <Expander Header="Correction factors and calibrated range" IsExpanded="{Binding ShowCorrections}" HorizontalAlignment="Stretch"
+                  IsVisible="{Binding !IsCheckSource}">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                  ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
+                <TextBox Grid.Row="0" Grid.Column="0" shadUi:ControlAssist.Label="Calibration Coefficient (Ncal)" PlaceholderText="e.g. 4.83e7"
+                         Text="{Binding CoefficientText}" />
+                <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Coefficient Unit" PlaceholderText="e.g. Gy/C, mGy/nC"
+                         Text="{Binding CoefficientUnit}" />
+                <TextBox Grid.Row="1" Grid.Column="0" shadUi:ControlAssist.Label="Reference Temperature (°C)" PlaceholderText="e.g. 20"
+                         Text="{Binding ReferenceTemperatureText}" />
+                <TextBox Grid.Row="1" Grid.Column="1" shadUi:ControlAssist.Label="Reference Pressure (kPa)" PlaceholderText="e.g. 101.325"
+                         Text="{Binding ReferencePressureText}" />
+                <TextBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Beam-Quality Factors (kQ)"
+                         PlaceholderText="One per line: 80 kVp 1.005" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding QualityFactorsText}" />
+                <TextBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Beam Qualities"
+                         PlaceholderText="As on the certificate, e.g. RQR 5 to RQR 9" Text="{Binding BeamQualities}" />
+                <TextBox Grid.Row="4" Grid.Column="0" shadUi:ControlAssist.Label="Calibrated From (kVp)" Text="{Binding KvpMinText}" />
+                <TextBox Grid.Row="4" Grid.Column="1" shadUi:ControlAssist.Label="Calibrated To (kVp)" Text="{Binding KvpMaxText}" />
+                <Grid Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                    <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Dose Rate From" Text="{Binding RateMinText}" />
+                    <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Dose Rate To" Text="{Binding RateMaxText}" />
+                    <ComboBox Grid.Column="2" MinWidth="110" VerticalAlignment="Top" shadUi:ControlAssist.Label="Unit"
+                              ItemsSource="{Binding DoseRateUnitOptions}" SelectedItem="{Binding RateUnit}" />
+                </Grid>
+            </Grid>
+        </Expander>
     </StackPanel>
 </UserControl>

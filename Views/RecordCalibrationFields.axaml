@@ -40,7 +40,15 @@
                 </Button>
             </Grid>
         </StackPanel>
-        <TextBox shadUi:ControlAssist.Label="Notes" PlaceholderText="Correction factors, findings, anything worth knowing"
+        <!-- TEQ.04: the factor is charted over the calibrations; TEQ.11: cost and turnaround for the yearly cost list -->
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+            <TextBox Grid.Column="0" shadUi:ControlAssist.Label="Calibration Factor" PlaceholderText="From the certificate"
+                     Text="{Binding FactorText}" ToolTip.Tip="Becomes the instrument's calibration coefficient; a change above 2 % is flagged" />
+            <TextBox Grid.Column="1" shadUi:ControlAssist.Label="Cost" PlaceholderText="e.g. 450" Text="{Binding CostText}" />
+            <TextBox Grid.Column="2" shadUi:ControlAssist.Label="Days at the Lab" PlaceholderText="Turnaround" Text="{Binding TurnaroundText}" />
+        </Grid>
+        <CheckBox IsVisible="{Binding IsAtLab}" IsChecked="{Binding MarkReturned}" Content="Back from the lab (mark it returned)" />
+        <TextBox shadUi:ControlAssist.Label="Notes" PlaceholderText="Findings, anything worth knowing"
                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" Text="{Binding Notes}" />
         <TextBlock Classes="Caption" TextWrapping="Wrap"
                    Text="Past calibrations are kept on the Calibration tab. A calibration older than the instrument's latest goes into the history only." />
