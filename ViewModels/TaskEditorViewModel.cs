@@ -302,6 +302,7 @@ public partial class TaskEditorViewModel : PageViewModel
         HasDate = IsNew && draft is null ? !startUndated : _task.IsScheduled;
         LoadBoardsAndLinks(newTaskColumnId);
         InitKind();
+        InitPlan();
         Attachments.CollectionChanged += (_, _) => IsDirty = true;
         _ready = true;
     }
@@ -546,6 +547,12 @@ public partial class TaskEditorViewModel : PageViewModel
         // A unit already says which site it is at; the site link is for a task about a site and no one unit.
         _task.SiteId = _task.UnitId is null ? SelectedSite?.Id : null;
         _task.FollowUpId = _task.UnitId is null ? null : SelectedFollowUp?.Id;
+        if (ApplyPlan() is { } planProblem)
+        {
+            ErrorMessage = planProblem;
+            return;
+        }
+
         if (ApplyKind() is { } kindProblem)
         {
             ErrorMessage = kindProblem;

@@ -114,6 +114,8 @@ public static class RecordComments
     {
         var name = user.DisplayName;
         if (string.IsNullOrWhiteSpace(name)) return new List<RecordComment>();
+        using (var connection = Db.Open())
+            if (!Db.TableExists(connection, Table)) return new List<RecordComment>();
         return Db.Query($"""
                          {Select}
                          WHERE c.Kind <> 'Private' AND (c.UserID IS NULL OR c.UserID <> $me) AND c.CreatedAt >= $since

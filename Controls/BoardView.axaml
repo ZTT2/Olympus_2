@@ -52,9 +52,9 @@
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" controls:ListContextMenu.SelectsRow="True">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="boards:BoardCardViewModel">
-                                <Border Classes="BoardCard" AutomationProperties.Name="{Binding AccessibleName}">
+                                <Border Classes="BoardCard" Classes.Checked="{Binding IsChecked}" AutomationProperties.Name="{Binding AccessibleName}">
                                     <Border.ContextMenu>
-                                        <ContextMenu>
+                                        <ContextMenu Opening="OnCardMenuOpening">
                                             <MenuItem Header="Open" IsVisible="{Binding OpenCommand, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding OpenCommand}" CommandParameter="{Binding}">
                                                 <MenuItem.Icon>
                                                     <LucideIcon Kind="SquarePen" Size="{DynamicResource IconSizeSm}" />
@@ -82,6 +82,18 @@
                                             <controls:StatusPill Tone="Info" HorizontalAlignment="Left" Text="{Binding KindText}" IsVisible="{Binding HasKindText}" />
                                             <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
                                             <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                                            <ItemsControl ItemsSource="{Binding Pills}" IsVisible="{Binding HasPills}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="boards:CardPill">
+                                                        <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Text}" ToolTip.Tip="{Binding ToolTip}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                             <TextBlock Classes="Caption" Text="{Binding Progress}" IsVisible="{Binding HasProgress}" />
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                                 <WrapPanel Grid.Column="0" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">

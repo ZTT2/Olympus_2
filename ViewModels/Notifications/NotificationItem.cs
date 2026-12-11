@@ -19,6 +19,9 @@ public enum NotificationKind
     /// <summary>Conversations where the site has waited for the practice longer than the practice's answer time (staff, option 11).</summary>
     MessageWaiting,
 
+    /// <summary>Comments on a record (a board task) that mention the signed-in account (shared block #2, BRD.12).</summary>
+    Mention,
+
     /// <summary>Units past their test due date, or never tested.</summary>
     UnitOverdue,
 
@@ -59,6 +62,7 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         NotificationKind.ClientRequest => "Client requests",
         NotificationKind.Message => "New messages",
         NotificationKind.MessageWaiting => "Waiting too long",
+        NotificationKind.Mention => "Mentions",
         NotificationKind.UnitOverdue => "Overdue for testing",
         NotificationKind.UnitDueThisWeek => "Due this week",
         NotificationKind.Calibration => "Test equipment calibration",

@@ -79,7 +79,7 @@ public partial class TaskEditorViewModel
     /// <summary>Called once from the constructor: the kind and, for a visit, its units.</summary>
     private void InitKind()
     {
-        SelectedKind = KindChoices.FirstOrDefault(c => c.Kind == _task.Kind) ?? KindChoices.Last();
+        SelectedKind = KindChoices.FirstOrDefault(c => c.Kind == _task.Kind) ?? KindChoices.First(c => c.Kind == TaskKind.Task);
         if (_task.Kind == TaskKind.Visit)
         {
             if (!IsNew && _task.VisitUnitIds is null) Attempt(() => _task.VisitUnitIds = CalendarTaskRepository.GetVisitUnits(_task.Id));

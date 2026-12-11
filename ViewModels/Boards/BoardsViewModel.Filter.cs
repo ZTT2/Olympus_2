@@ -125,11 +125,14 @@ public partial class BoardsViewModel
         if (!ShowsTaskTools) return;
         foreach (var card in Board.AllColumns.SelectMany(c => c.Cards))
             if (card.Tag is CalendarTask task) card.IsShown = Matches(task);
+        Board.CanCheck = ClientAccess.CanEdit(CurrentUser);
+        Filters.SelectedCount = Board.CheckedCards.Count;
         UpdateSummary();
     }
 
     private bool Matches(CalendarTask task)
     {
+        if (!MatchesPlan(task)) return false;
         if (!IsMyTasks && SelectedAssignee?.UserId is { } userId && task.AssignedUserId != userId) return false;
         if (DayFilter is { } day && !(task.IsScheduled && task.StartAt < day.AddDays(1) && task.EndAt > day)) return false;
         if (string.IsNullOrWhiteSpace(Filters.Search)) return true;

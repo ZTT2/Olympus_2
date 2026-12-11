@@ -25,10 +25,14 @@ public sealed record NotificationSources(
     IReadOnlyList<CalendarTask> MyTasks,
     IReadOnlyList<QcFailedRecord> QcFailures,
     int SyncConflicts = 0,
-    MessageSources? Mail = null)
+    MessageSources? Mail = null,
+    IReadOnlyList<Models.Records.RecordComment>? Mentions = null)
 {
     /// <summary>Daily QC records out of limit are listed for this many days, today included.</summary>
     public const int QcDays = 7;
+
+    /// <summary>Comments that mention the account are listed for this many days (BRD.12).</summary>
+    public const int MentionDays = 14;
 
     public static NotificationSources Empty { get; } = new(Array.Empty<DueItem>(), Array.Empty<CalibrationDueItem>(),
         Array.Empty<TestIssue>(), new Dictionary<int, Units>(), Array.Empty<ExpiringSiteDocument>(), Array.Empty<CalendarTask>(),
@@ -66,7 +70,8 @@ public sealed record NotificationSources(
             SiteDocumentManager.GetExpiring(today),
             CalendarTaskRepository.GetTasksAssignedTo(userId, now),
             QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)),
-            Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null);
+            Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null,
+            Mentions: UserManager.GetUser(userId) is { } mentioned ? Models.Records.RecordComments.MentionsOf(mentioned, now.AddDays(-MentionDays)) : null);
     }
 
     /// <summary>A client account's bell (item 30, D309): only its requests' decisions and its unread messages (any thread).</summary>

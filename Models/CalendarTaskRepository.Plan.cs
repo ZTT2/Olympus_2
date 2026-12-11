@@ -179,4 +179,54 @@ public static partial class CalendarTaskRepository
         if (list.Count == 0) return new List<CalendarTask>();
         return QueryTasks($"WHERE t.ID IN ({string.Join(",", list.Select(i => i.ToString(CultureInfo.InvariantCulture)))}) ORDER BY t.ID");
     }
+
+    /// <summary>
+    /// Marks a task blocked with a reason and note (BRD.07), or clears it (null <paramref name="reason"/>). Only the assignee or
+    /// an administrator may; the change is in the audit trail.
+    /// </summary>
+    public static void SetBlocked(int taskId, string? reason, string? note, User actor)
+    {
+        if (reason is not null && !BlockedReasons.All.Contains(reason)) throw new ArgumentException("Choose a reason from the list.", nameof(reason));
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        RefuseOthersTask(transaction, taskId, actor);
+        var was = ReadAuditFields(transaction, taskId);
+        Db.Execute(transaction, "UPDATE CalendarTasks SET BlockedReason = $r, BlockedNote = $n WHERE ID = $id",
+            ("$r", reason), ("$n", reason is null ? null : note.NullIfBlank()), ("$id", taskId));
+        var now = ReadAuditFields(transaction, taskId);
+        AuditTrail.RecordChanges(transaction, Entity, TaskKey(taskId), new (string, string?, string?)[] { ("Blocked", was.Plan.Blocked, now.Plan.Blocked) });
+        transaction.Commit();
+    }
+
+    /// <summary>Adds (or with <paramref name="remove"/> removes) one task label on each task (BRD.11 bulk action); returns the count changed.</summary>
+    public static int SetLabel(IEnumerable<int> taskIds, string label, bool remove, User actor)
+    {
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var changed = 0;
+        foreach (var id in taskIds.Distinct())
+        {
+            RefuseOthersTask(transaction, id, actor);
+            var tags = RecordTags.Get(transaction, TaskLabels.Entity, id);
+            var before = string.Join(";", tags);
+            if (remove) tags.RemoveAll(t => string.Equals(t, label, StringComparison.CurrentCultureIgnoreCase));
+            else tags.Add(label);
+            if (!RecordTags.Set(transaction, TaskLabels.Entity, id, tags)) continue;
+            AuditTrail.Record(transaction, Entity, TaskKey(id), AuditTrail.Changed, "Labels", before.NullIfBlank(),
+                string.Join(";", RecordTags.Get(transaction, TaskLabels.Entity, id)).NullIfBlank());
+            changed++;
+        }
+
+        transaction.Commit();
+        return changed;
+    }
+
+    /// <summary>Refuses a client account, and a physicist changing a task that is not theirs.</summary>
+    private static void RefuseOthersTask(SqliteTransaction transaction, int taskId, User actor)
+    {
+        if (!ClientAccess.CanEdit(actor)) throw new UnauthorizedAccessException(BoardRules.ClientRefusal);
+        var owner = Db.Query(transaction, "SELECT AssignedUserID FROM CalendarTasks WHERE ID = $id", r => r.Int(0), ("$id", taskId));
+        if (owner.Count == 0) throw new InvalidOperationException(TaskGone);
+        if (!actor.IsAdministrator && owner[0] != actor.UserId) throw new UnauthorizedAccessException(OthersTasksRefusal);
+    }
 }

@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:boards="clr-namespace:Olympus_2.ViewModels.Boards"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="400"
+             x:Class="Olympus_2.Views.Boards.BlockedReasonView"
+             x:DataType="boards:BlockedReasonViewModel"
+             controls:DialogKeys.SaveCommand="{Binding SaveCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Mark blocked (BRD.07): the reason, from the same list as the follow-ups' "waiting on", and a note. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthSm}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <StackPanel Classes="DialogBody" Spacing="{DynamicResource SpaceMd}">
+            <ComboBox x:Name="ReasonBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Reasons}" SelectedItem="{Binding Reason}"
+                      shadUi:ControlAssist.Label="Waiting on" />
+            <TextBox Text="{Binding Note}" PlaceholderText="e.g. back order until 12 Jan" MaxLength="200"
+                     shadUi:ControlAssist.Label="Note" />
+        </StackPanel>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Mark Blocked" PrimaryIcon="Ban" PrimaryCommand="{Binding SaveCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

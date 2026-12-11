@@ -2025,6 +2025,12 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingColor}" />
         <Setter Property="BorderThickness" Value="2" />
     </Style>
+    <!-- A card ticked for a bulk action (Ctrl+click or Shift+click, BRD.11) -->
+    <Style Selector="Border.BoardCard.Checked">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
+    </Style>
     <Style Selector="Border.BoardDay">
         <Setter Property="Background" Value="{DynamicResource InsetSurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InsetEdgeBrush}" />

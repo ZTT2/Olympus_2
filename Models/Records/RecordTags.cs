@@ -52,6 +52,11 @@ public static class RecordTags
         Db.Query("SELECT Tag FROM RecordTags WHERE Entity = $e AND EntityID = $id ORDER BY ID", r => r.GetString(0),
             ("$e", entity), ("$id", Key(id)));
 
+    /// <summary>The tags of one record, read inside the caller's transaction.</summary>
+    public static List<string> Get(SqliteTransaction transaction, string entity, int id) =>
+        Db.Query(transaction, "SELECT Tag FROM RecordTags WHERE Entity = $e AND EntityID = $id ORDER BY ID", r => r.GetString(0),
+            ("$e", entity), ("$id", Key(id)));
+
     /// <summary>
     /// Sets the tags of one record inside the caller's write transaction (the caller checks access and records the change in
     /// its audit trail). Returns true when the set changed.

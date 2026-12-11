@@ -181,7 +181,7 @@ public partial class BoardsViewModel
         task.EndAt = end;
         ReplaceCard(card, task);
         LoadWeek();
-        OfferUndo($"Scheduled for {day.Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)}",
+        OfferUndo($"Scheduled for {day.Date.ToString("dddd d MMMM", CultureInfo.CurrentCulture)}" + OverbookedText(task),
             () => CalendarTaskRepository.SetSchedule(task.Id, oldStart, oldEnd, CurrentUser));
         return true;
     }

@@ -33,6 +33,17 @@ public sealed partial class BoardCardViewModel : ObservableObject
     public string? KindText { get; init; }
     public bool HasKindText => !string.IsNullOrWhiteSpace(KindText);
 
+    /// <summary>More status pills under the title (labels, Blocked, card age, checklist progress), in order.</summary>
+    public IReadOnlyList<CardPill> Pills { get; init; } = Array.Empty<CardPill>();
+    public bool HasPills => Pills.Count > 0;
+
+    /// <summary>More context-menu items after the standard ones (Duplicate, Mark Blocked…).</summary>
+    public IReadOnlyList<CardMenuItem> MenuItems { get; init; } = Array.Empty<CardMenuItem>();
+    public bool HasMenuItems => MenuItems.Count > 0;
+
+    /// <summary>Ticked for a bulk action (Ctrl+click or Shift+click); the owner reads the ticked cards.</summary>
+    [ObservableProperty] private bool _isChecked;
+
     /// <summary>A visit's progress ("3 of 5 units tested"); null otherwise.</summary>
     public string? Progress { get; init; }
     public bool HasProgress => !string.IsNullOrWhiteSpace(Progress);
@@ -107,6 +118,12 @@ public sealed partial class BoardCardViewModel : ObservableObject
     public string AccessibleName =>
         string.Join(", ", new[] { KindText, Title, Detail, Progress, Chip, Flag, PersonName }.Where(part => !string.IsNullOrWhiteSpace(part)));
 }
+
+/// <summary>A small status pill on a card: its text, its <c>StatusPill</c> tone and an optional tooltip.</summary>
+public sealed record CardPill(string Text, string Tone, string? ToolTip = null);
+
+/// <summary>A context-menu item a card's owner adds: the header, its command (run with the card), an icon and a key hint.</summary>
+public sealed record CardMenuItem(string Header, ICommand Command, LucideIconKind Icon, string? Gesture = null);
 
 /// <summary>The states a card's status chip can take; they map to the <c>StatusBadge</c> classes.</summary>
 public enum BoardFlagKind
@@ -249,6 +266,48 @@ public sealed partial class BoardViewModel : ObservableObject
     public BoardColumnViewModel? ColumnOf(BoardCardViewModel card) => AllColumns.FirstOrDefault(c => c.Cards.Contains(card));
 
     public BoardCardViewModel? Find(string key) => AllColumns.SelectMany(c => c.Cards).FirstOrDefault(c => c.Key == key);
+
+    // ------------------------------------------------------------------ ticked cards (BRD.11)
+
+    /// <summary>True when the owner takes bulk actions: Ctrl+click and Shift+click then tick cards.</summary>
+    public bool CanCheck { get; set; }
+
+    /// <summary>Raised when a card is ticked or unticked.</summary>
+    public event EventHandler? CheckedChanged;
+
+    private BoardCardViewModel? _lastChecked;
+
+    /// <summary>The ticked cards that are shown, in board order.</summary>
+    public IReadOnlyList<BoardCardViewModel> CheckedCards => AllColumns.SelectMany(c => c.Cards).Where(c => c.IsChecked && c.IsShown).ToList();
+
+    /// <summary>
+    /// Ticks or unticks <paramref name="card"/>; with <paramref name="extend"/> (Shift+click) it ticks every shown card between the
+    /// last ticked card and this one in the same column.
+    /// </summary>
+    public void ToggleChecked(BoardCardViewModel card, bool extend)
+    {
+        if (!CanCheck) return;
+        var column = ColumnOf(card);
+        if (extend && _lastChecked is { } last && column is not null && column.Cards.IndexOf(last) is var from and >= 0)
+        {
+            var to = column.Cards.IndexOf(card);
+            for (var i = Math.Min(from, to); i <= Math.Max(from, to); i++)
+                if (column.Cards[i].IsShown) column.Cards[i].IsChecked = true;
+        }
+        else
+            card.IsChecked = !card.IsChecked;
+
+        _lastChecked = card.IsChecked ? card : null;
+        CheckedChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Unticks every card.</summary>
+    public void ClearChecked()
+    {
+        foreach (var card in AllColumns.SelectMany(c => c.Cards).Where(c => c.IsChecked)) card.IsChecked = false;
+        _lastChecked = null;
+        CheckedChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Moves a card one column to the left (-1) or right (+1), to the end of that column (Ctrl+Left, Ctrl+Right).</summary>
     public bool MoveSideways(BoardCardViewModel card, int direction)
