@@ -48,7 +48,8 @@
 
         <!-- A label and value (details pane, Unit details card, the reference model) -->
         <DataTemplate x:DataType="vm:WorkspaceFact">
-            <Grid ColumnDefinitions="2*,3*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,2">
+            <!-- Equal columns: a label such as "Serial number" stays on one line in a narrow card -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}" Margin="0,2">
                 <TextBlock Grid.Column="0" Classes="FieldLabel" Text="{Binding Label}" TextWrapping="Wrap" />
                 <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
                            Classes.ErrorText="{Binding IsAlert}"
@@ -93,7 +94,7 @@
                     <Border Grid.Row="0" Classes="PanelHeader">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding Title}" />
-                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Meta}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Meta}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Meta}" />
                             <Button Grid.Column="2" Classes="Ghost" IsVisible="{Binding HasViewAll}" Command="{Binding ViewAll}"
                                     Content="{Binding ViewAllLabel}" ToolTip.Tip="{Binding Title, StringFormat='Show every item: {0}'}" />
                             <Button Grid.Column="3" Classes="Ghost" IsVisible="{Binding CanExpand}" Command="{Binding Expand}"
@@ -118,7 +119,9 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:WorkspaceSpecSection">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource InsetRowPadding}">
-                                            <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                                            <Border Classes="GroupHeading">
+                                                <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
+                                            </Border>
                                             <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasNote}" Text="{Binding Note}" />
                                             <ItemsControl ItemsSource="{Binding Facts}" />
                                         </StackPanel>
@@ -218,13 +221,14 @@
         <views:SitePicker Grid.Row="1"
                           Cards="{Binding SiteCards}"
                           OpenCommand="{Binding OpenSiteCardCommand}"
+                          AddCommand="{Binding AddSiteIfAllowed}"
                           ReloadCommand="{Binding ReloadAllCommand}"
                           FilterText="{Binding SiteFilterString, Mode=TwoWay}"
                           States="{Binding SiteStates}"
                           SelectedState="{Binding SelectedSiteState, Mode=TwoWay}"
                           SummaryText="{Binding SiteSummaryText}"
                           ClearFilterCommand="{Binding ClearSiteFilterCommand}"
-                          EmptyHint="Add a site on the Equipment Manager."
+                          EmptyHint="Add a site to start."
                           ShowEmptyStates="{Binding !Loading.HasError}" />
         </Grid>
 
@@ -262,10 +266,16 @@
                     controls:ListShortcuts.FilterBox="{Binding #TreeFilter}">
                 <Grid RowDefinitions="Auto,Auto,*">
                     <Border Grid.Row="0" Classes="PanelBar">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                            <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="Sites and units" />
-                            <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding TreeSummary}"
-                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TreeSummary}" />
+                        <!-- The title over its count (so the count is read whole, not cut to "2 sit…"), then Add Site and the tools -->
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Classes="PanelTitle" Text="Sites and units" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="Caption" Text="{Binding TreeSummary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TreeSummary}" />
+                            </StackPanel>
+                            <Button x:Name="TreeAddSiteButton" Grid.Column="1" Classes="Outline IconButton" ToolTip.Tip="Add Site…" AutomationProperties.Name="Add Site"
+                                    IsVisible="{Binding CanAddSite}" Command="{Binding AddSiteCommand}">
+                                <LucideIcon Kind="Plus" />
+                            </Button>
                             <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="All sites as cards" AutomationProperties.Name="All sites"
                                     Command="{Binding ShowSitePickerCommand}">
                                 <LucideIcon Kind="LayoutGrid" />
@@ -388,7 +398,8 @@
                     <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding HasNoSites}">
                         <LucideIcon Kind="Hospital" />
                         <TextBlock Text="No sites yet" />
-                        <TextBlock Classes="Hint" Text="Add a site on the Equipment Manager." />
+                        <TextBlock Classes="Hint" Text="Add a site to start." />
+                        <Button Classes="Primary" HorizontalAlignment="Center" IsVisible="{Binding CanAddSite}" Command="{Binding AddSiteCommand}" Content="Add Site…" />
                     </StackPanel>
                     <StackPanel Grid.Row="2" Classes="EmptyState" IsVisible="{Binding NoNodesMatch}">
                         <LucideIcon Kind="Search" />
@@ -466,6 +477,17 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
+                        <!-- The record's most used edit (Edit Site… / Edit Unit…) as a button, not hidden in the ⋯ menu -->
+                        <ItemsControl ItemsSource="{Binding HeaderActions}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WorkspaceAction">
+                                    <Button Classes="Secondary" Content="{Binding Label}" Command="{Binding Command}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <Button Classes="Secondary" IsVisible="{Binding SecondaryAction, Converter={x:Static ObjectConverters.IsNotNull}}"
                                 Content="{Binding SecondaryAction.Label, FallbackValue=''}" Command="{Binding SecondaryAction.Command}" />
                         <Button Classes="Primary" Content="{Binding PrimaryAction.Label, FallbackValue=''}" Command="{Binding PrimaryAction.Command}"
@@ -530,7 +552,7 @@
                             <Border Grid.Row="0" Classes="PanelHeader">
                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                                     <TextBlock Grid.Column="0" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ListTitle}" />
-                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ListSummary}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding ListSummary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ListSummary}" />
                                     <!-- The Units tab's view: List | Floor Plan (kept per account) -->
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center"
                                                 IsVisible="{Binding ShowsUnitsViewSwitch}">
@@ -597,18 +619,29 @@
                                     <!-- A group heading line (a modality on the Units tab) is not a record: it takes no click, hover or focus -->
                                     <Style Selector="ListBox > ListBoxItem" x:DataType="vm:WorkspaceRow">
                                         <Setter Property="Focusable" Value="{Binding IsRecord}" />
-                                        <Setter Property="IsHitTestVisible" Value="{Binding IsRecord}" />
+                                        <Setter Property="IsHitTestVisible" Value="{Binding TakesPointer}" />
                                     </Style>
                                 </ListBox.Styles>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:WorkspaceRow">
                                         <Panel>
-                                        <Border Classes="GroupHeading" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding IsGroupHeader}">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding Subtitle}" />
-                                            </Grid>
-                                        </Border>
+                                        <!-- A modality heading: the whole line folds its units (a button, so a click never selects the line) -->
+                                        <Button Classes="StretchRow" Background="Transparent" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding IsGroupHeader}"
+                                                Command="{Binding ToggleCommand}"
+                                                ToolTip.Tip="{Binding ToggleTip}" AutomationProperties.Name="{Binding ToggleTip}">
+                                            <Border Classes="GroupHeading">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                    <Panel Grid.Column="0" IsVisible="{Binding CanToggle}" VerticalAlignment="Center">
+                                                        <LucideIcon Kind="ChevronDown" IsVisible="{Binding IsExpanded}"
+                                                                    Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}" />
+                                                        <LucideIcon Kind="ChevronRight" IsVisible="{Binding !IsExpanded}"
+                                                                    Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}" />
+                                                    </Panel>
+                                                    <TextBlock Grid.Column="1" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="2" Classes="Hint" VerticalAlignment="Center" Text="{Binding Subtitle}" />
+                                                </Grid>
+                                            </Border>
+                                        </Button>
                                         <Grid ColumnSpacing="{DynamicResource SpaceMd}" MinHeight="40" IsVisible="{Binding IsRecord}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -617,8 +650,10 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
-                                                <TextBlock Classes="Secondary" IsVisible="{Binding HasSubtitle}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                                <!-- A narrow list wraps the title and second line to two lines each before it trims -->
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                                <TextBlock Classes="Secondary" IsVisible="{Binding HasSubtitle}" Text="{Binding Subtitle}" TextWrapping="Wrap" MaxLines="2"
+                                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Subtitle}" />
                                             </StackPanel>
                                             <controls:NotSyncedBadge Grid.Column="1" IsVisible="{Binding NotSynced}" />
                                             <ItemsControl Grid.Column="2" ItemsSource="{Binding Cells}" VerticalAlignment="Center">
@@ -773,22 +808,48 @@
                                 <StackPanel Grid.Row="1" Margin="{DynamicResource CardPadding}" Spacing="{DynamicResource SpaceMd}">
                                     <TextBlock Classes="PanelIntro" TextWrapping="Wrap"
                                                Text="This unit takes the reference model's values. Fill the empty ones on the Resources page." />
-                                    <ItemsControl ItemsSource="{Binding ReferenceSections}">
+                                    <!-- Each section is its own boxed card: a banded heading with how many values are set, then
+                                         striped label / value rows in two aligned columns, so the sections never run together -->
+                                    <ItemsControl x:Name="ReferenceSectionCards" ItemsSource="{Binding ReferenceSections}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel ItemSpacing="{DynamicResource SpaceXl}" LineSpacing="{DynamicResource SpaceLg}" />
+                                                <WrapPanel ItemSpacing="{DynamicResource SpaceLg}" LineSpacing="{DynamicResource SpaceLg}" />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:WorkspaceSpecSection">
-                                                <StackPanel Width="{DynamicResource SpecColumnWidth}" Spacing="{DynamicResource SpaceXs}">
-                                                    <TextBlock Classes="GroupLabel" Text="{Binding Title}" />
-                                                    <ItemsControl ItemsSource="{Binding Facts}" />
-                                                </StackPanel>
+                                                <Border Classes="Panel" Width="{DynamicResource SpecColumnWidth}" VerticalAlignment="Top">
+                                                    <StackPanel>
+                                                        <Border Classes="GroupHeading" Margin="{DynamicResource StackGapSm}">
+                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="{Binding Title}"
+                                                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                                                <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" Text="{Binding FilledText}" />
+                                                            </Grid>
+                                                        </Border>
+                                                        <ItemsControl ItemsSource="{Binding Facts}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:WorkspaceFact">
+                                                                    <Border Classes="ZebraRow">
+                                                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                                                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                                            <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
+                                                                                       Classes.ErrorText="{Binding IsAlert}" VerticalAlignment="Center"
+                                                                                       Text="{Binding Shown}" TextWrapping="Wrap" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <TextBlock Classes="Hint" Margin="{DynamicResource CardPadding}" IsVisible="{Binding HasNote}" Text="{Binding Note}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Classes="GroupLabel" IsVisible="{Binding HasSameModelUnits}" Text="{Binding SameModelTitle}" />
+                                    <Border Classes="GroupHeading" IsVisible="{Binding HasSameModelUnits}">
+                                        <TextBlock Classes="GroupLabel" Text="{Binding SameModelTitle}" />
+                                    </Border>
                                     <ItemsControl ItemsSource="{Binding SameModelUnits}" IsVisible="{Binding HasSameModelUnits}" />
                                 </StackPanel>
                             </Grid>

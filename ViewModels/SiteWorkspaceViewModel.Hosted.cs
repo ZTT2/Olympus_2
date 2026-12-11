@@ -87,6 +87,21 @@ public sealed partial class SiteWorkspaceViewModel
         UnitTabs.UseTestingUnit(unit, r.Site);
     }
 
+    /// <summary>The account may start a test (Start Test shows on the Units list, a unit's details pane and its Tests tab).</summary>
+    private static bool CanStartTest => ClientAccess.CanTest(GlobalConfig.currentUser);
+
+    /// <summary>
+    /// Start Test on a unit of the Units list (its row or details pane): opens the unit's record, then its testing screen once
+    /// the record is on screen (as a hand-off's Start Test does).
+    /// </summary>
+    internal void StartTestOn(Units unit)
+    {
+        if (IsHostingEditor || unit.IsRetired || unit.SiteID is not { } siteId || unit.id is not { } unitId) return;
+        _pendingStart = ((siteId, unitId), null);
+        Show(siteId, unitId);
+        RunPendingStart();
+    }
+
     /// <summary>Open Test (a Tests row, its details pane): the test in the hub's testing screen.</summary>
     private void OpenTest(WorkspaceSession s)
     {
