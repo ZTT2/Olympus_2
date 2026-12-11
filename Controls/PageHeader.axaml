@@ -10,9 +10,21 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Template">
             <ControlTemplate TargetType="controls:PageHeader">
-                <Border Name="PART_Bar" Classes="PageBar">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                        <StackPanel Grid.Column="0" Classes="StackSm" VerticalAlignment="Center">
+                <Border Name="PART_Bar" Classes="PageBar" ClipToBounds="True">
+                  <Panel>
+                    <!-- Colour coding (item 9, Styles/ColourCoding.axaml): the section's motif behind the header and the page's
+                         icon in a chip before the title, both hidden at Off. Colours come from the page scope (PageHue*). -->
+                    <Canvas Name="PART_MotifHost" HorizontalAlignment="Right" VerticalAlignment="Center" Width="0" Height="0"
+                            IsHitTestVisible="False" IsVisible="False">
+                        <Path Name="PART_Motif" Canvas.Right="{DynamicResource PageHeaderMotifRight}" Canvas.Top="{DynamicResource PageHeaderMotifTop}"
+                              Width="{DynamicResource PageHeaderMotifWidth}" Height="{DynamicResource PageHeaderMotifHeight}" Stretch="Uniform"
+                              Data="{DynamicResource PageHueMotif}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" />
+                    </Canvas>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <Border Name="PART_HueIcon" Grid.Column="0" Classes="PageHueIcon" VerticalAlignment="Center" IsVisible="False">
+                            <LucideIcon Kind="{DynamicResource PageHueIcon}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Classes="StackSm" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                 <TextBlock Name="PART_Title" Classes="PageTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            Text="{TemplateBinding Title}" />
@@ -30,7 +42,7 @@
                                               IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         </StackPanel>
 
-                        <StackPanel Name="PART_Actions" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                        <StackPanel Name="PART_Actions" Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
                                     VerticalAlignment="Top">
                             <Button Name="PART_OverflowButton" Classes="Ghost IconButton" VerticalAlignment="Center"
                                     ToolTip.Tip="More actions" IsVisible="{TemplateBinding HasOverflow}">
@@ -48,6 +60,7 @@
                             </Button>
                         </StackPanel>
                     </Grid>
+                  </Panel>
                 </Border>
             </ControlTemplate>
         </Setter>

@@ -36,7 +36,17 @@ Each section's heading has a chip that says where its settings are kept:
 1. Open **Appearance**.
 2. Choose a **Mode**: **Dark**, **Light** or **System**. **System** follows your operating system's light or dark setting.
 3. Under **Colours**, click a card to pick a colour family. Each card shows three sample colours, the family's name and a pill with the contrast of body text on a card in those colours: **AAA** (7:1 or more), **AA** (4.5:1 or more, little to spare) or **Low**. **Reading Room** is marked "For dim rooms".
-4. Under **Style**, click a card to choose how panels, buttons and fields are drawn. Each card shows a small picture of the style in your colours.
+4. Under **Colour coding**, choose how much colour marks places, status and modalities:
+
+   | Colour coding | What it looks like |
+   |---|---|
+   | **Off** | No colour coding: teal is the only accent. |
+   | **Quiet** | Each sidebar icon in its page's colour and each section label in its section's colour; a thin coloured line and a faint drawing on the page header. Status pills stay soft. |
+   | **Balanced** (the default) | Sidebar icons in coloured chips; the page header drawn in the page's colour with a drawing of its section; attention tiles filled by their status and status pills drawn solid. |
+   | **Bold** | Balanced, and the current page in the sidebar and the panel headers in the page's colour; modality tags filled. |
+
+   Each sidebar section has its own colour (Work teal, Across all sites indigo, Physics tools purple, Education and training magenta, Client applications sky), and each page a shade of it. A modality is shown as a short code in an outline of its own colour (**CT**, **MR**, **MG** …): never a status. A status always keeps its word, and teal stays the colour of the main button, the focus ring and the selected row. The key under the buttons shows the colours. Colour coding is kept for your account on this computer. (It is not the **Bold** style below.)
+5. Under **Style**, click a card to choose how panels, buttons and fields are drawn. Each card shows a small picture of the style in your colours.
 
    | Style | What it looks like |
    |---|---|
@@ -52,7 +62,7 @@ Each section's heading has a chip that says where its settings are kept:
    | **Bold** | Hard edges and hard offset shadows in the accent. |
 
    A style never changes a colour, the layout, the text size, images, reports or charts. In a colour family with little contrast to spare, a style is toned down where text would otherwise be hard to read; its card then says so, for example "Toned down in Synthwave".
-5. Under **Density**, choose **Comfortable** (the standard spacing) or **Compact** (lower rows and smaller gaps, so more fits on a small screen).
+6. Under **Density**, choose **Comfortable** (the standard spacing) or **Compact** (lower rows and smaller gaps, so more fits on a small screen).
 
 The **Live preview** beside the choices draws a slice of Olympus (a header, two rows with status pills, a field and buttons) in the look you chose, and at a Text size you have not applied yet.
 

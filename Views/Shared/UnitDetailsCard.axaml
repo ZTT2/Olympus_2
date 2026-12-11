@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              x:Class="Olympus_2.Views.UnitDetailsCard"
@@ -29,8 +30,12 @@
                     <TextBlock Classes="PanelTitle" TextWrapping="Wrap">
                         <Run Text="{Binding $parent[views:UnitDetailsCard].Details.Make}" /><Run Text=" " /><Run Text="{Binding $parent[views:UnitDetailsCard].Details.Model}" />
                     </TextBlock>
-                    <TextBlock Classes="Secondary" TextWrapping="Wrap"
-                               Text="{Binding $parent[views:UnitDetailsCard].Details.Modality}" />
+                    <!-- The modality tag (colour coding, item 9) before the modality's name -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <controls:ModalityTag Modality="{Binding $parent[views:UnitDetailsCard].Details.Modality}" />
+                        <TextBlock Classes="Secondary" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Text="{Binding $parent[views:UnitDetailsCard].Details.Modality}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <Rectangle Classes="HDivider" IsVisible="{Binding $parent[views:UnitDetailsCard].ShowTitle}" />
