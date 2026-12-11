@@ -86,6 +86,7 @@ public partial class BoardsViewModel : PageViewModel, IKeptPage
         Dialog.Register<BoardEditorView, BoardEditorViewModel>();
         Dialog.Register<WorkloadView, WorkloadViewModel>();
         RegisterPlanDialogs();
+        LoadTemplates();
         Board.Move = MoveCard;
         SetUpFilters();
         SetUpPlanFilters();

@@ -198,4 +198,45 @@ public class BoardPlanningTests
         Assert.Single(WorkLoad.OverbookedBy(items, extra, 8));
         Assert.Equal("7.5 h", WorkLoad.HoursText(7.5));
     }
+
+    [Fact]
+    public void Task_templates_save_by_name_replace_a_starter_and_start_a_task()
+    {
+        using var db = TestDatabase.Create();
+        CalendarTaskRepository.EnsureTables();
+        var admin = TestUsers.AddAccount("brd-tpl", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        try
+        {
+            Assert.Equal(TaskTemplates.Starters.Count, TaskTemplates.GetAll().Count);
+
+            var source = new CalendarTask
+            {
+                Name = "Annual CT survey", Kind = TaskKind.Visit, Description = "Ours",
+                Checklist = TaskChecklist.Format([new ChecklistItem("Pack meter", true)]), EstimateHours = 5, Labels = "Urgent"
+            };
+            var id = TaskTemplates.Save(TaskTemplate.From(source), admin);
+            Assert.Equal(id, TaskTemplates.Save(TaskTemplate.From(source) with { Description = "Ours, again" }, admin));
+
+            var all = TaskTemplates.GetAll();
+            Assert.Equal(TaskTemplates.Starters.Count, all.Count);   // the saved one takes the starter's place
+            var saved = all.Single(t => t.Name == "Annual CT survey");
+            Assert.False(saved.IsStarter);
+            Assert.Equal("Ours, again", saved.Description);
+
+            var task = new CalendarTask();
+            saved.ApplyTo(task);
+            Assert.Equal(TaskKind.Visit, task.Kind);
+            Assert.Equal("0 of 1", task.ChecklistText);
+            Assert.Equal(5, task.EstimateHours);
+            Assert.Equal("Urgent", task.Labels);
+
+            TaskTemplates.Delete(id, admin);
+            Assert.True(TaskTemplates.GetAll().Single(t => t.Name == "Annual CT survey").IsStarter);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
 }

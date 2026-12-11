@@ -85,6 +85,27 @@
                                       ToolTip.Tip="Any other piece of work">
                                 <MenuItem.Icon><LucideIcon Kind="SquareCheck" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
                             </MenuItem>
+                            <Separator />
+                            <!-- Task templates (BRD.03) -->
+                            <MenuItem Header="From template" ItemsSource="{Binding TemplateChoices}"
+                                      ToolTip.Tip="A new task with the template's kind, description, checklist, estimate and labels">
+                                <MenuItem.Icon><LucideIcon Kind="LayoutTemplate" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                                <MenuItem.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="boards:BulkChoice">
+                                        <Setter Property="Header" Value="{Binding Label}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                    </ControlTheme>
+                                </MenuItem.ItemContainerTheme>
+                            </MenuItem>
+                            <MenuItem Header="Remove template" ItemsSource="{Binding RemoveTemplateChoices}" IsVisible="{Binding CanRemoveTemplates}"
+                                      ToolTip.Tip="Remove a saved task template (Undo puts it back)">
+                                <MenuItem.ItemContainerTheme>
+                                    <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="boards:BulkChoice">
+                                        <Setter Property="Header" Value="{Binding Label}" />
+                                        <Setter Property="Command" Value="{Binding Command}" />
+                                    </ControlTheme>
+                                </MenuItem.ItemContainerTheme>
+                            </MenuItem>
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
@@ -486,6 +507,10 @@
                     </StackPanel>
                 </controls:SideSheet.Secondary>
                 <controls:SideSheet.MenuItems>
+                    <MenuItem Header="Save as Template" Command="{Binding SaveAsTemplateCommand}"
+                              ToolTip.Tip="Keep this task's name, kind, description, checklist, estimate and labels as a template for New ▾ › From template">
+                        <MenuItem.Icon><LucideIcon Kind="LayoutTemplate" Size="{DynamicResource IconSizeSm}" /></MenuItem.Icon>
+                    </MenuItem>
                     <MenuItem Header="Delete task…" Classes="Destructive" IsEnabled="{Binding Sheet.Editor.CanDelete}"
                               Command="{Binding Sheet.Editor.RequestDeleteCommand}">
                         <MenuItem.Icon>

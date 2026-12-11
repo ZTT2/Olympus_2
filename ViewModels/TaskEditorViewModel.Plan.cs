@@ -206,6 +206,25 @@ public partial class TaskEditorViewModel
         return null;
     }
 
+    /// <summary>
+    /// The fields on screen as a task for Save as Template (BRD.03): name, kind, description, checklist, estimate and labels;
+    /// null when the name is empty. The open task itself is not changed.
+    /// </summary>
+    public CalendarTask? TemplateDraft()
+    {
+        if (string.IsNullOrWhiteSpace(Name)) return null;
+        double? estimate = double.TryParse(EstimateText?.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out var hours) && hours > 0 ? hours : null;
+        return new CalendarTask
+        {
+            Name = Name.Trim(),
+            Kind = Kind,
+            Description = Description,
+            Checklist = TaskChecklist.Format(Checklist.Select(r => new ChecklistItem(r.Text, false))),
+            EstimateHours = estimate,
+            Labels = string.Join(";", LabelToggles.Where(l => l.IsOn).Select(l => l.Name)).NullIfBlank()
+        };
+    }
+
     // ------------------------------------------------------------------ comments (BRD.12)
 
     public ObservableCollection<RecordComment> Comments { get; } = new();
