@@ -26,6 +26,8 @@ public sealed partial class FloorMapsViewModel
         FloorMapTool.BlankOut => "Drag boxes over the parts to hide. Esc stops.",
         FloorMapTool.SetScale => ToolPoints.Count < 2 ? "Click the two ends of a length you know." : "Type the length in the side panel, then Save.",
         FloorMapTool.Measure => MeasureText ?? "Click two points to measure between them. Esc stops.",
+        FloorMapTool.DrawOutline => "Drag a box round the selected unit's room. Esc stops.",
+        FloorMapTool.FindRoom => RoomMessage ?? "Click inside the selected unit's room. Esc stops.",
         _ => null
     };
     private partial bool ShowsPoints => true;
@@ -33,9 +35,11 @@ public sealed partial class FloorMapsViewModel
     private partial void ToolClicked(MapPoint point, ViewPoint view)
     {
         if (Tool is FloorMapTool.SetScale or FloorMapTool.Measure) TwoPointClicked(point);
+        else if (Tool == FloorMapTool.FindRoom) RoomFound(view);
     }
     private partial void ToolDragged(ViewPoint from, ViewPoint to)
     {
         if (Tool is FloorMapTool.Crop or FloorMapTool.BlankOut) SimplifyDragged(from, to);
+        else if (Tool == FloorMapTool.DrawOutline) RoomDragged(from, to);
     }
 }

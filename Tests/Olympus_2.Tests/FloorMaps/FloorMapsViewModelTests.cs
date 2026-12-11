@@ -210,6 +210,49 @@ public class FloorMapsViewModelTests
         Assert.StartsWith("5.0 m", vm.MeasureText);
     }
 
+    [AvaloniaFact]
+    public void A_room_is_drawn_or_found_and_a_click_inside_it_shows_its_unit()
+    {
+        using var db = TestDatabase.Create();
+        var (site, unit) = db.AddSiteAndUnit();
+        var siteId = site.SiteID!.Value;
+        var map = FloorMapManagerTests.AddFloor(siteId);
+        var id = unit.id!.Value;
+        FloorMapManager.PlaceMarker(id, map, new MapPoint(0.35, 0.45));
+        var vm = new FloorMapsViewModel(siteId, "Test Hospital", new[] { Unit(id, PinTone.Success, "3") }, canEdit: true, _ => { }, (_, _, _) => { });
+        vm.MarkerClicked(id);
+        Assert.True(vm.CanOutlineSelected);
+        Assert.False(vm.SelectedHasRoom);
+
+        vm.StartFindRoomCommand.Execute(null);
+        Assert.Equal(FloorMapTool.FindRoom, vm.Tool);
+        vm.DrawingClicked(new MapPoint(0.9, 0.9), new ViewPoint(180, 110));   // outside the room: the fill reaches the edge
+        Assert.NotNull(vm.RoomMessage);
+        vm.DrawingClicked(new MapPoint(0.35, 0.45), new ViewPoint(70, 55));
+        Assert.Null(vm.RoomMessage);
+        Assert.Equal(FloorMapTool.Select, vm.Tool);
+        Assert.True(vm.SelectedHasRoom);
+        var outline = FloorMapManager.ForSite(siteId).MarkerOf(id)!.Outline!;
+        Assert.True(FloorMapGeometry.Contains(outline, new MapPoint(0.5, 0.5)));
+        Assert.False(FloorMapGeometry.Contains(outline, new MapPoint(0.8, 0.5)));
+        Assert.True(vm.Scene!.Markers.Single().ShowOutline);
+
+        // The lookup: a click inside the room shows its unit, outside clears.
+        vm.DrawingClicked(new MapPoint(0.8, 0.9), default);
+        Assert.Null(vm.SelectedUnitId);
+        vm.DrawingClicked(new MapPoint(0.2, 0.3), default);
+        Assert.Equal(id, vm.SelectedUnitId);
+
+        FloorMapManager.SaveScale(map, 0.1);   // 200 px = 20 m across
+        vm.Reload();
+        vm.StartDrawRoomCommand.Execute(null);
+        vm.DrawingDragged(new ViewPoint(20, 20), new ViewPoint(120, 70));   // 10 m by 5 m
+        Assert.Equal(4, FloorMapManager.ForSite(siteId).MarkerOf(id)!.Outline!.Count);
+        Assert.Equal("Room about 50 m²", vm.SelectedRoomArea);
+        vm.ClearRoomCommand.Execute(null);
+        Assert.False(vm.SelectedHasRoom);
+    }
+
     [Fact]
     public void Layout_rules_initials_suggestions_snap_and_routes()
     {

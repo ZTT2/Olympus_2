@@ -200,12 +200,14 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
         if (key == _renderedFor && _picture is not null) return;
         _renderedFor = key;
         var shown = FloorMapImage.Render(working, adjustments);
+        _shown = shown;
         SetPicture(DocumentViewerViewModel.ToBitmap(new RenderedPage(shown.Bgra, shown.Width, shown.Height)),
             new FloorMapTransform(working.Width, working.Height, adjustments));
     }
 
     private FloorMapTransform? _transform;
     private string? _renderedFor;
+    private MapBitmap? _shown;
 
     private void SetPicture(Bitmap? picture, FloorMapTransform? transform)
     {
@@ -379,6 +381,7 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
         OnPropertyChanged(nameof(FloorSummary));
         OnPropertyChanged(nameof(ShowsTray));
         OnPropertyChanged(nameof(SelectedUnit));
+        RaiseRoomState();
         RaiseScene();
     }
 
@@ -494,7 +497,7 @@ public sealed partial class FloorMapsViewModel : ViewModelBase, IFloorMapCanvasH
                 Place(id, point);
                 break;
             case FloorMapTool.Select:
-                SelectedUnitId = null;
+                DrawingSelectClicked(point);
                 break;
             default:
                 ToolClicked(point, view);
