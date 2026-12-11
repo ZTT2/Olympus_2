@@ -11,10 +11,27 @@
     <Border Classes="Panel">
         <Grid RowDefinitions="Auto,Auto,*">
             <Border Grid.Row="0" Classes="SectionHeader">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Report preview" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Grid.Column="0" Classes="PanelTitle" Text="Report preview" TextTrimming="CharacterEllipsis" />
                     <TextBlock Grid.Column="1" x:Name="UpdatingText" Classes="Secondary" VerticalAlignment="Center" Text="Updating…"
                                IsVisible="{Binding IsUpdating}" />
+                    <!-- Zoom (also Ctrl+wheel over the pages, Ctrl+= and Ctrl+-, Ctrl+0 fits the width); kept while the test is open -->
+                    <StackPanel Grid.Column="2" x:Name="ZoomBar" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                        <Button x:Name="ZoomOutButton" Classes="Ghost IconButton" Command="{Binding ZoomOutCommand}"
+                                ToolTip.Tip="Zoom out (Ctrl+-)" AutomationProperties.Name="Zoom out">
+                            <LucideIcon Kind="ZoomOut" />
+                        </Button>
+                        <TextBlock Classes="Secondary" VerticalAlignment="Center" MinWidth="{DynamicResource StepNumberMinWidth}"
+                                   TextAlignment="Center" Text="{Binding ZoomText}" />
+                        <Button x:Name="ZoomInButton" Classes="Ghost IconButton" Command="{Binding ZoomInCommand}"
+                                ToolTip.Tip="Zoom in (Ctrl+=)" AutomationProperties.Name="Zoom in">
+                            <LucideIcon Kind="ZoomIn" />
+                        </Button>
+                        <Button x:Name="FitWidthButton" Classes="Ghost IconButton" Command="{Binding FitWidthCommand}"
+                                ToolTip.Tip="Fit the page to the pane's width (Ctrl+0)" AutomationProperties.Name="Fit width">
+                            <LucideIcon Kind="MoveHorizontal" />
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -26,8 +43,8 @@
                 <Panel>
                     <TextBlock Classes="Secondary" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Making the report…"
                                IsVisible="{Binding ShowPlaceholder}" />
-                    <ScrollViewer x:Name="PagesScroll" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl x:Name="PagesList" ItemsSource="{Binding Pages}" Margin="{DynamicResource ScrollGutterMargin}">
+                    <ScrollViewer x:Name="PagesScroll" HorizontalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="PagesList" ItemsSource="{Binding Pages}" Margin="{DynamicResource ScrollGutterMargin}" HorizontalAlignment="Left">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceMd}" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>

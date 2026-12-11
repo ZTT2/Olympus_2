@@ -105,7 +105,7 @@ public partial class TestSessionEditorViewModel
 
     /// <summary>What the phone shows: every test of the session with its readings.</summary>
     internal PhoneSessionView PhoneSnapshot() =>
-        new(Title, Subtitle, Tests.Select(PhoneTestOf).ToList());
+        new(Title, Subtitle, Tests.Select(PhoneTestOf).ToList(), PhonePages());
 
     private static PhoneTest PhoneTestOf(TestEntryViewModel t) =>
         new(t.Definition.Id, t.Number, t.Name, t.NotPerformed ? "Not performed" : t.Status,
@@ -206,6 +206,8 @@ public partial class TestSessionEditorViewModel
         public Task<PhoneSessionView> SnapshotAsync() => OnUi(owner.PhoneSnapshot);
 
         public Task<PhoneFillResult> FillAsync(PhoneFill fill) => OnUi(() => owner.PhoneFill(fill));
+
+        public Task<PhoneCellFillResult> FillCellAsync(PhoneCellFill fill) => OnUi(() => owner.PhoneFillCell(fill));
 
         public Task<string?> AddPhotoAsync(byte[] image, string? testId) =>
             Dispatcher.UIThread.CheckAccess() ? owner.SavePhonePhotoAsync(image, testId) : Dispatcher.UIThread.InvokeAsync(() => owner.SavePhonePhotoAsync(image, testId));

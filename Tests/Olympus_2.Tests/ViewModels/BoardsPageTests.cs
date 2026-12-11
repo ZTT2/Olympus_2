@@ -183,6 +183,48 @@ public class BoardsPageTests
     }
 
     [AvaloniaFact]
+    public void The_Month_view_shows_the_month_as_a_calendar_and_a_dropped_card_takes_its_day()
+    {
+        using var db = TestDatabase.Create();
+        var admin = AddAccount("bp-admin", AccessLevels.Administrator);
+        GlobalConfig.currentUser = admin;
+        AddTask(admin, admin, "Annual survey");
+        AddTask(admin, admin, "No date", dated: false);
+        var page = new BoardsViewModel();
+        try
+        {
+            Assert.True(page.IsTwoWeekView);
+            page.IsMonthView = true;
+
+            var month = MonthGrid.FirstOf(DateTime.Today);
+            Assert.Equal(month, page.MonthStart);
+            Assert.Equal(MonthGrid.Days(month), page.WeekDays.Select(d => d.Date));
+            Assert.Equal(7, page.LaneColumns);
+            Assert.Equal(month.ToString("MMMM yyyy"), page.WeekTitle);
+            Assert.Equal("1", page.WeekDays.Single(d => d.IsToday).CountText);
+            Assert.All(page.WeekDays, d => Assert.Equal(d.Date.Month != month.Month, d.IsOtherMonth));
+
+            // The arrows step a month; a card dropped on a day of the month is scheduled for it.
+            page.NextWeekCommand.Execute(null);
+            Assert.Equal(month.AddMonths(1), page.MonthStart);
+            var day = page.WeekDays.First(d => d.Date == month.AddMonths(1).AddDays(9));
+            Assert.True(page.DropOnDay(Card(page, "No date"), day));
+            Assert.Equal("1", day.CountText);
+            page.ThisWeekCommand.Execute(null);
+            Assert.Equal(month, page.MonthStart);
+
+            // Back to two weeks: the strip shows a week of the month it was on.
+            page.IsTwoWeekView = true;
+            Assert.Equal(BoardsViewModel.LaneDays, page.WeekDays.Count);
+            Assert.Equal(14, page.LaneColumns);
+        }
+        finally
+        {
+            page.IsMonthView = false;   // the choice is kept for the next page
+        }
+    }
+
+    [AvaloniaFact]
     public void Dropping_a_card_on_a_day_schedules_the_task_and_keeps_its_length()
     {
         using var db = TestDatabase.Create();

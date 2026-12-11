@@ -47,6 +47,8 @@ public partial class HomeView : UserControl
             old.DailySummaryShown -= OnDailySummaryShown;
             Olympus_2.Models.Audit.AuditTrail.EntryWritten -= OnAuditEntryWritten;
         }
+        // The header clock reads the time again on each whole minute.
+        ViewModel?.Clock.AttachTimer(new DispatcherDraftTimer());
         _notificationCentre = ViewModel?.NotificationCentre;
         if (_notificationCentre is not { } centre) return;
         centre.OpenRequested += OnNotificationOpened;

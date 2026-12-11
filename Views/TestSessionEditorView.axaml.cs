@@ -35,6 +35,7 @@ public partial class TestSessionEditorView : UserControl
         _imageSeriesItems.AddRange(ImageSeriesMenu.AddTo((MenuFlyout)AddImageSeriesButton.Flyout!));
         BindImageSeriesItems();
         AttachVoice();
+        AttachUndoKeys();
     }
 
     /// <summary>The Add image series items of the Data menu and of the Images tab's button (built by <see cref="ImageSeriesMenu" />).</summary>

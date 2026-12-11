@@ -102,7 +102,7 @@ public class HostedViewerTests
             var tabs = view.FindControl<ViewerRibbonTabs>("RibbonTabs")!;
             Assert.Same(tabs.FindControl<TabControl>("Ribbon"), view.FindControl<TabControl>("Ribbon"));
             Assert.Same(tabs.FindControl<ListBox>("ToolList"), view.FindControl<ListBox>("ToolList"));
-            Assert.Equal([ViewerRibbonLayout.HomeTab, "Layout", "Image"],
+            Assert.Equal([ViewerRibbonLayout.HomeTab, "Layout", "Image", ViewerRibbonLayout.AnalysisTab],
                 view.FindControl<TabControl>("Ribbon")!.Items.OfType<TabItem>().Select(t => t.Header as string));
 
             // The same control on its own (the Ribbon workspace's View tab) shows the same ribbon for the same view model.

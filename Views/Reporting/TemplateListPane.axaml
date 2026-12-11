@@ -25,18 +25,26 @@
                             <StackPanel>
                                 <!-- The template row -->
                                 <Border Classes="GroupBar">
-                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                         <TextBlock Grid.Column="0" Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding Name}"
                                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                                         <controls:StatusPill Grid.Column="1" Tone="Neutral" Text="{Binding Scope}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}" />
-                                        <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="More actions for this template"
+                                        <TextBlock Grid.Column="2" Classes="Caption" VerticalAlignment="Center" Text="{Binding CountText}"
+                                                   TextWrapping="Wrap" />
+                                        <!-- New draft on the row itself (it was only in the ⋯ menu); hidden while the template has a draft -->
+                                        <Button Grid.Column="3" Classes="Ghost" VerticalAlignment="Center" IsVisible="{Binding !HasDraft}" CommandParameter="{Binding}"
+                                                ToolTip.Tip="Start an empty draft of this template"
+                                                Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).NewDraftOfCommand}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="FilePlus" />
+                                                <TextBlock Text="New draft" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="4" Classes="Ghost IconButton" ToolTip.Tip="More actions for this template"
                                                 AutomationProperties.Name="More actions for this template">
                                             <LucideIcon Kind="Ellipsis" />
                                             <Button.Flyout>
                                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                    <MenuItem Header="New draft" IsEnabled="{Binding !HasDraft}" CommandParameter="{Binding}"
-                                                              Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).NewDraftOfCommand}" />
                                                     <MenuItem Header="Delete template" Classes="Destructive" CommandParameter="{Binding}"
                                                               Command="{Binding $parent[views:TemplateListPane].((vm:ReportTemplatesViewModel)DataContext).DeleteTemplateOfCommand}" />
                                                 </MenuFlyout>
@@ -45,7 +53,7 @@
                                     </Grid>
                                 </Border>
                                 <TextBlock Classes="Caption" Margin="{DynamicResource SectionBodyPadding}" IsVisible="{Binding HasNoVersions}"
-                                           Text="No versions yet. Use New draft in the ⋯ menu to start one." />
+                                           Text="No versions yet. Use New draft to start one." />
                                 <!-- Its versions -->
                                 <ItemsControl ItemsSource="{Binding Versions}">
                                     <ItemsControl.ItemTemplate>

@@ -150,10 +150,11 @@ public class EquipmentManagerLayoutTests
                 var r = page.Register!;
                 foreach (var (command, name) in new (object, string)[]
                          {
-                             (r.AddUnitCommand, "Add Unit"), (r.ImportCommand, "Import"), (r.ExportCommand, "Export"), (r.ReloadCommand, "Reload")
+                             (r.AddUnitCommand, "Add Unit"), (r.ImportCommand, "Import"), (r.ExportCommand, "Export"), (r.ReloadCommand, "Reload"),
+                             (r.AddSiteCommand, "Add Site")
                          })
                     Assert.True(registerCommands.Any(c => ReferenceEquals(c, command)), name);
-                Assert.Contains(header.MenuItems.OfType<MenuItem>(), m => Equals(m.Header, "Add Site…"));   // its command binds when the menu opens
+                Assert.DoesNotContain(header.MenuItems.OfType<MenuItem>(), m => Equals(m.Header, "Add Site…"));   // a visible button now (31 corrections, item 6)
 
                 // EQM-04: no site band, units pane or unit tabs; a unit opened without the hub shows its tests and All Units.
                 Assert.Empty(view.GetVisualDescendants().OfType<SiteBand>());

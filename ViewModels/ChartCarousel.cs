@@ -138,10 +138,12 @@ public sealed partial class ChartCarousel(string placeholderTitle = "", string e
         if (Charts.Count > 0) Index = (Index - 1 + Charts.Count) % Charts.Count;
     }
 
-    private static Axis CountAxis()
+    /// <summary>The value axis from 0 to a nice number at or just above <paramref name="dataMax"/> (<see cref="NiceAxis"/>).</summary>
+    private static Axis CountAxis(double dataMax)
     {
         var axis = ChartStyle.Axis(labeler: v => v.ToString("0", CultureInfo.CurrentCulture));
         axis.MinLimit = 0;
+        axis.MaxLimit = NiceAxis.Max(dataMax);
         axis.MinStep = 1;
         return axis;
     }
@@ -174,7 +176,7 @@ public sealed partial class ChartCarousel(string placeholderTitle = "", string e
             }).ToList();
             Series = lines.Select((l, i) => (ISeries)ChartStyle.Line(l.Name, l.Values, SliceColor(i))).ToArray();
             XAxes = new[] { ChartStyle.Axis(chart.Values.Select(v => v.Name).ToArray()) };
-            YAxes = new[] { CountAxis() };
+            YAxes = new[] { CountAxis(lines.SelectMany(l => l.Values).Select(v => v ?? 0).DefaultIfEmpty(0).Max()) };
         }
         else if (chart is { HasData: true, Kind: DashboardChartKind.Columns or DashboardChartKind.Line })
         {
@@ -186,13 +188,13 @@ public sealed partial class ChartCarousel(string placeholderTitle = "", string e
                     : ChartStyle.Columns(chart.Title, values, SliceColor(0))
             };
             XAxes = new[] { ChartStyle.Axis(chart.Values.Select(v => v.Name).ToArray()) };
-            YAxes = new[] { CountAxis() };
+            YAxes = new[] { CountAxis(chart.Values.Select(v => (double)v.Count).DefaultIfEmpty(0).Max()) };
         }
         else if (chart is { HasData: true, Kind: DashboardChartKind.Rows })
         {
             var rows = chart.Values.Reverse().ToList();   // a row chart draws its first value at the bottom
             Series = new ISeries[] { ChartStyle.Rows(chart.Title, rows.Select(v => (double?)v.Count), SliceColor(0)) };
-            XAxes = new[] { CountAxis() };
+            XAxes = new[] { CountAxis(chart.Values.Select(v => (double)v.Count).DefaultIfEmpty(0).Max()) };
             YAxes = new[] { ChartStyle.Axis(rows.Select(v => ChartStyle.ShortName(v.Name, 28)).ToArray()) };
         }
 

@@ -64,6 +64,19 @@ public partial class DashboardViewModel
         HiddenCards = _state.HiddenCards.ToList();
     }
 
+    /* ===== More charts: the carousel (one card at a time), or the grid while customising ===== */
+
+    /// <summary>The "More charts" carousel: one chart card at a time, moving on by itself until the user picks one.</summary>
+    public ChartCardCarousel Carousel { get; } = new();
+
+    partial void OnChartCardsChanged(IReadOnlyList<ChartCard> value) => Carousel.Load(value);
+
+    /// <summary>The carousel is on screen: the charts are shown, no detail is open and Customise is off.</summary>
+    public bool ShowsCarousel => ShowsChartGrid && !IsCustomising;
+
+    /// <summary>Customise shows every card in a grid, each with Move up, Move down and Hide.</summary>
+    public bool ShowsCardGrid => ShowsChartGrid && IsCustomising;
+
     /* ===== Customise (DSH-24) ===== */
 
     /// <summary>Customise is on: each chart card shows Move up, Move down and Hide; hidden cards can be shown again.</summary>
@@ -86,6 +99,8 @@ public partial class DashboardViewModel
     {
         OnPropertyChanged(nameof(CustomiseText));
         if (value) DetailCard = null;   // Customise works on the grid
+        OnPropertyChanged(nameof(ShowsCarousel));
+        OnPropertyChanged(nameof(ShowsCardGrid));
     }
 
     /// <summary>
@@ -173,7 +188,8 @@ public partial class DashboardViewModel
 
     /// <summary>The chart open full width in place of the grid; null shows the grid (Esc).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDetailOpen), nameof(ShowsChartGrid), nameof(DetailHasRanges), nameof(ShownDetailChart))]
+    [NotifyPropertyChangedFor(nameof(IsDetailOpen), nameof(ShowsChartGrid), nameof(DetailHasRanges), nameof(ShownDetailChart),
+        nameof(ShowsCarousel), nameof(ShowsCardGrid))]
     private ChartCard? _detailCard;
 
     partial void OnDetailCardChanged(ChartCard? value) => ShowDetail();

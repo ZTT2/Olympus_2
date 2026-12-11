@@ -78,7 +78,7 @@ public sealed partial class SiteWorkspaceViewModel
             var tabs = new List<WorkspaceTab>
             {
                 new(WorkspaceTabKind.Overview, "Overview"),
-                new(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
+                new(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count + r.Drafts.Count),
                 new(WorkspaceTabKind.Qc, "QC"),
                 new(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
                 new(WorkspaceTabKind.Performance, "Performance"),
@@ -99,7 +99,7 @@ public sealed partial class SiteWorkspaceViewModel
             new WorkspaceTab(WorkspaceTabKind.Overview, "Overview"),
             new WorkspaceTab(WorkspaceTabKind.Units, "Units", r.Units.Count),
             new WorkspaceTab(WorkspaceTabKind.Visits, "Visits", Visits(r).Count),
-            new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count),
+            new WorkspaceTab(WorkspaceTabKind.Tests, "Tests", r.Sessions.Count + r.Drafts.Count),
             new WorkspaceTab(WorkspaceTabKind.Qc, "QC"),
             new WorkspaceTab(WorkspaceTabKind.FollowUps, "Follow-ups", open, CountIsWarning: true),
             new WorkspaceTab(WorkspaceTabKind.Shielding, "Shielding", r.Shielding.Count),
@@ -337,12 +337,12 @@ public sealed partial class SiteWorkspaceViewModel
                     ? new[] { new WorkspaceColumn("Test"), new WorkspaceColumn("Result", 150), new WorkspaceColumn("Physicist", 180) }
                     : new[] { new WorkspaceColumn("Unit"), new WorkspaceColumn("Date", 136), new WorkspaceColumn("Result", 150) };
                 SetList(isUnit ? "Test history" : "Tests",
-                    isUnit ? r.Sessions.Count.Plural("completed test") : $"{r.Sessions.Count.Plural("completed test")} in the last {SiteWorkspaceData.SiteTestYears} years",
+                    DraftsPrefix(r) + (isUnit ? r.Sessions.Count.Plural("completed test") : $"{r.Sessions.Count.Plural("completed test")} in the last {SiteWorkspaceData.SiteTestYears} years"),
                     testColumns,
-                    r.Sessions.Select(s => isUnit
+                    DraftRows(r, isUnit).Concat(r.Sessions.Select(s => isUnit
                         ? new WorkspaceRow(SessionKey(s), s.Session.TestDate.ToIsoDay(), SessionLine(s), new[] { ResultCell(s), new WorkspaceCell(s.Session.Physicist ?? "—") }, SessionActions(r, s))
-                        : new WorkspaceRow(SessionKey(s), Units.MakeModelLabel(s.Unit), $"{UnitLine(s.Unit)} · {SessionLine(s)}", new[] { new WorkspaceCell(s.Session.TestDate.ToIsoDay()), ResultCell(s) }, SessionActions(r, s))),
-                    key => SessionDetail(r, key), "No completed tests", "Start a test to see it here.",
+                        : new WorkspaceRow(SessionKey(s), Units.MakeModelLabel(s.Unit), $"{UnitLine(s.Unit)} · {SessionLine(s)}", new[] { new WorkspaceCell(s.Session.TestDate.ToIsoDay()), ResultCell(s) }, SessionActions(r, s)))),
+                    key => DraftDetail(r, key) ?? SessionDetail(r, key), "No completed tests", "Start a test to see it here.",
                     isUnit ? "Each completed test of this unit." : "Older tests are in each unit's record.",
                     r.Unit is { IsRetired: false } && CanStartTest ? WorkspaceAction.Of("Start Test", StartTest) : null);
                 break;

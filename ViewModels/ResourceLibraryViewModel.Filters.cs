@@ -45,6 +45,9 @@ public sealed record LibraryOverviewSection(string Heading, string CountText, IR
 
     /// <summary>The entries as shown: under a product line's heading (two or more models), or alone.</summary>
     public IReadOnlyList<LibraryOverviewLine> Lines { get; init; } = new[] { new LibraryOverviewLine(string.Empty, string.Empty, Entries) };
+
+    /// <summary>Whether a headed section shows its entries; a section without a heading always shows them when its group is open.</summary>
+    public LibraryFold Fold { get; init; } = new(true, _ => { });
 }
 
 /// <summary>A product line of a manufacturer's section in the overview ("Revolution 16") with its models, or a lone model without a heading.</summary>

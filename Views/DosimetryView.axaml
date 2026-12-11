@@ -252,19 +252,21 @@
                                         <TextBlock Text="Edit" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="ReportMoreButton" Classes="Ghost IconButton" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
+                                <!-- Open in Site Workspace as a button (it was only in the ⋯ menu) -->
+                                <Button x:Name="OpenInSiteWorkspaceButton" Classes="Secondary" IsVisible="{Binding CanOpenInSiteWorkspace}"
+                                        Command="{Binding OpenInSiteWorkspaceCommand}" ToolTip.Tip="Open the report's site in the Site Workspace (Enter)">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ArrowUpRight" />
+                                        <TextBlock Text="Open in Site Workspace" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="ReportMoreButton" Classes="Ghost IconButton" IsVisible="{Binding CanEdit}" ToolTip.Tip="More actions" AutomationProperties.Name="More actions">
                                     <LucideIcon Kind="Ellipsis" />
                                     <Button.Flyout>
                                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
                                             <MenuItem Header="Duplicate Report" IsVisible="{Binding CanEdit}" Command="{Binding DuplicateCommand}">
                                                 <MenuItem.Icon>
                                                     <LucideIcon Kind="Copy" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem Header="Open in Site Workspace" InputGesture="Enter" IsVisible="{Binding CanOpenInSiteWorkspace}"
-                                                      Command="{Binding OpenInSiteWorkspaceCommand}">
-                                                <MenuItem.Icon>
-                                                    <LucideIcon Kind="ArrowUpRight" />
                                                 </MenuItem.Icon>
                                             </MenuItem>
                                             <Separator IsVisible="{Binding CanEdit}" />

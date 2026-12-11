@@ -32,7 +32,11 @@
             </views:PageCellTemplateSelector.Choice>
             <views:PageCellTemplateSelector.Text>
                 <DataTemplate x:DataType="vm:PageCellViewModel">
-                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}">
+                    <!-- Free text (a phantom's name, a note): wider than a reading. In a table it keeps its column's width; a page
+                         cell grows with its text up to TextCellMaxWidth, then wraps. -->
+                    <StackPanel Classes="StackXs" ToolTip.Tip="{Binding Error}" Width="{Binding Converter={x:Static views:InputPageEntryView.TextCellWidth}}"
+                                MinWidth="{Binding Label, Converter={x:Static views:InputPageEntryView.TextCellMin}}"
+                                MaxWidth="{x:Static views:InputPageEntryView.TextCellMaxWidth}">
                         <TextBox Text="{Binding Text, Mode=TwoWay}" TextWrapping="Wrap"
                                  AcceptsReturn="False" MaxLines="4" IsReadOnly="{Binding IsReadOnly}" Focusable="{Binding CanEdit}" />
                     </StackPanel>
@@ -86,7 +90,7 @@
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="suite:PageColumn">
-                                                <StackPanel Width="{Binding Label, Converter={x:Static views:InputPageEntryView.ColumnWidth}}" VerticalAlignment="Bottom">
+                                                <StackPanel Width="{Binding Converter={x:Static views:InputPageEntryView.HeaderWidth}}" VerticalAlignment="Bottom">
                                                     <TextBlock Classes="PageColumnTitle" Text="{Binding Label}" />
                                                     <TextBlock Classes="PageColumnUnit" Text="{Binding Unit}" />
                                                 </StackPanel>

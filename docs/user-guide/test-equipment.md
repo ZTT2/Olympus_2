@@ -8,12 +8,12 @@ The page is in the sidebar group PHYSICS TESTING and is shown to Administrator a
 
 ## Review the list
 
-1. Open **Test Equipment**. The header reads "Keep every meter, chamber, phantom and check source in calibration, and know where each one is." On the right are **QR Labels**, the **⋯** menu (**Export List…**) and **Add Instrument** (Ctrl+N). F5 reloads the list.
+1. Open **Test Equipment**. The header reads "Keep every meter, chamber, phantom and check source in calibration, and know where each one is." On the right are the **⋯** menu (Reload), **QR Labels**, **Export List…** and **Add Instrument** (Ctrl+N). F5 reloads the list.
 2. Under the header is the filter bar. Type in "Filter by name, type, make, model or serial" (Ctrl+F); the list follows once you stop typing. The chips **Expired**, **Due in 30 days**, **Checked out**, **Check sources** and **Retired** show how many instruments each would list; click one to narrow the list, and **Clear all** to show everything again. **Retired** lists only retired instruments. If nothing matches, the list says so with **Clear all**.
 3. The list is grouped by category. Columns: **Instrument** (the name), **Type**, **Serial number**, **Calibration due** and **Status**.
 4. Select an instrument to see it in the panel on the right; press Enter to move there from the list. **Status** is Calibration not recorded, Calibration expired {date}, Calibration due today / tomorrow / in {n} days (within 30 days), or Calibrated until {date}.
 5. The panel's tabs are **Calibration** (the calibration history, see below), **Bookings**, **Constancy** (check sources only) and **Used in**. Each tab is read the first time you open it.
-6. At the top of the panel is one action bar: the next step as the main button (**Record Calibration** when the calibration has expired or is due, **Return** when the instrument is checked out to you, otherwise **Check Out**), **Book…**, and **⋯** with **Edit** (F2), **Record Calibration**, **QR Label…**, **Retire** and **Delete**. The same actions are on the list's right-click menu.
+6. At the top of the panel is one action bar: the next step as the main button (**Record Calibration** when the calibration has expired or is due, **Return** when the instrument is checked out to you, otherwise **Check Out**), **Record Calibration** (when it is not the main button), **Book…**, **Edit** (F2), and **⋯** with **QR Label…**, **Retire** and **Delete**. The same actions are on the list's right-click menu.
 
 Calibrations due within 30 days are also listed on the [Dashboard](dashboard.md).
 
@@ -44,7 +44,7 @@ The switch on the right of the filter bar changes the page between **Instruments
 
 ## Record a new calibration
 
-1. Select the instrument and click **Record Calibration** (the main button when the calibration has expired or is due, otherwise in **⋯**). A side sheet opens with only the calibration's fields.
+1. Select the instrument and click **Record Calibration** (the main button when the calibration has expired or is due, otherwise the button beside it). A side sheet opens with only the calibration's fields.
 2. Pick **Calibrated** and, if it differs from one year on, **Calibration Due**. Enter **Laboratory**, **Certificate Number** and **Notes**.
 3. **Choose File…** attaches the certificate (PDF or a picture); it is kept with this calibration.
 4. **Once saved** shows the status the instrument will have. Click **Record Calibration**.

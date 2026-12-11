@@ -69,7 +69,7 @@ public sealed record WorkspaceRecordData(
     /// <summary>Where each follow-up logged from an out-of-range QC value came from, by follow-up ID (QC-05).</summary>
     public IReadOnlyDictionary<int, QcFollowUpSource> QcSources => FollowUpQcSources ?? new Dictionary<int, QcFollowUpSource>();
 
-    /// <summary>A unit record's tests still in Draft, newest first (the Overview's "Draft in progress" strip); empty for a site.</summary>
+    /// <summary>The record's tests still in Draft, newest first: the unit Overview's "Draft in progress" strip and the Tests tab's draft rows.</summary>
     public IReadOnlyList<WorkspaceDraft> Drafts => UnitDrafts ?? Array.Empty<WorkspaceDraft>();
 
     /// <summary>The service calls of the units in the record (the unit timeline and the Activity card).</summary>
@@ -179,7 +179,8 @@ public static class SiteWorkspaceData
         var deliveries = unit is null ? ReportDeliveries.ForSite(siteId) : ReportDeliveries.ForUnit(unit.id!.Value);
         var unitAudit = unit is null ? new List<AuditEntry>() : AuditTrail.For("Unit", unit.id!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-        var drafts = unit is null ? new List<WorkspaceDraft>() : ReadDrafts(unit.id!.Value);
+        var drafts = scope.Where(u => u.id is not null).SelectMany(u => ReadDrafts(u.id!.Value))   // a site's drafts too (Tests tab)
+            .OrderByDescending(d => d.TestDate).ThenByDescending(d => d.SessionId).ToList();
         var qcSources = TestIssues.QcSources(followUps.Where(i => i.SessionId == 0).Select(i => i.Id));
 
         return new WorkspaceRecordData(site, unit, due, workspaceSessions, followUps, doses, shielding, reports, contacts,
