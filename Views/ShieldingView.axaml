@@ -40,12 +40,12 @@
                 <controls:PageHeader x:Name="PageHeader" Title="Shielding" Lead="{x:Static vm:ShieldingLensViewModel.Lead}"
                                      ScopeText="{Binding Lens.ScopeText}"
                                      PrimaryText="New Design" PrimaryIcon="Plus" PrimaryKey="Create"
-                                     PrimaryTip="Start a shielding design for the selected design's room, or pick a room in Rooms"
+                                     PrimaryTip="Start a shielding design: choose the site and the room"
                                      PrimaryCommand="{Binding Lens.NewDesignCommand}"
                                      RefreshCommand="{Binding LoadSourceCommand}">
                     <controls:PageHeader.Secondary>
                         <Button x:Name="HeaderStartVerification" Classes="Secondary"
-                                ToolTip.Tip="{controls:KeyTip 'Start a verification of the selected design', CreateSecondary}"
+                                ToolTip.Tip="{controls:KeyTip 'Start a verification of the selected design (select a design with barriers first)', CreateSecondary}" ToolTip.ShowOnDisabled="True"
                                 IsEnabled="{Binding HasDesignBarriers}"
                                 Command="{Binding NewVerificationCommand}">
                             <StackPanel Classes="ButtonContent">
@@ -301,8 +301,7 @@
                                     <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Designs" />
                                     <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding SiteDesignCountText}" />
                                 </StackPanel>
-                                <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="Create a new shielding design for the selected unit (Ctrl+N)"
-                                        IsEnabled="{Binding UnitSelected}"
+                                <Button Grid.Column="2" Classes="Primary" ToolTip.Tip="Create a new shielding design for the selected unit, or choose the room (Ctrl+N)"
                                         Command="{Binding NewDesignCommand}">
                                     <StackPanel Classes="ButtonContent">
                                         <LucideIcon Kind="Plus" />
@@ -351,7 +350,7 @@
                                         </MenuItem.Icon>
                                     </MenuItem>
                                     <Separator />
-                                    <MenuItem Header="New Design" InputGesture="Ctrl+N" IsEnabled="{Binding UnitSelected}" Command="{Binding Lens.NewDesignCommand}">
+                                    <MenuItem Header="New Design" InputGesture="Ctrl+N" Command="{Binding Lens.NewDesignCommand}">
                                         <MenuItem.Icon>
                                             <LucideIcon Kind="Plus" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>

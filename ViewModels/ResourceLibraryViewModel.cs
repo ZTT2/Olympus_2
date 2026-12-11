@@ -137,6 +137,9 @@ public sealed record LibraryOverviewGroup(string Heading, int Count, IReadOnlyLi
     public string EmptyText { get; init; } = string.Empty;
 
     public bool HasEmptyText => EmptyText.Length > 0;
+
+    /// <summary>Whether the group shows its entries (the overview starts folded; see <see cref="LibraryFold"/>).</summary>
+    public LibraryFold Fold { get; init; } = new(true, _ => { });
 }
 
 /// <summary>
@@ -224,7 +227,8 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
                 ? "Documents that are not about one modality. Pick one to read it, or search above."
                 : $"Reference models, components and documents for {Tab.Name}. Pick one to read its spec sheet, or search above.";
 
-    public bool OverviewIsEmpty => Overview.Count == 0;
+    /// <summary>The tab has nothing in scope (not: the overview's filter box hides everything, which is <see cref="OverviewNoMatch"/>).</summary>
+    public bool OverviewIsEmpty => Overview.Count == 0 && !HasOverviewFilter;
 
     /// <summary>The category the empty overview offers to create into: the scope's, else the tab's first list.</summary>
     private string? CreateView => Tab is not { } tab
@@ -314,11 +318,8 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
             RefreshAfterFilter();   // a filter the new tab doesn't have went back to All
             return;
         }
-        if (Tab is { } tab && Categories.FirstOrDefault(c => c.Tab == tab) is { IsExpanded: false } category)
-        {
-            category.IsExpanded = true;
-            category.Groups = GroupsOf(tab);
-        }
+        // The tree starts folded: a tab's node opens by itself only to show an open entry (OnSelectionChanged), or on a click.
+        if (HasOverviewFilter) OverviewFilter = string.Empty;   // the filter box is for the tab it was typed on
         RebuildOverview();
         OnSelectionChanged();
     }
@@ -327,6 +328,12 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     internal void OnSelectionChanged()
     {
         var current = Tab?.Article?.Item;
+        // The tree starts folded; an open entry's tab node opens to show it.
+        if (Tab is { } withEntry && current is not null && Categories.FirstOrDefault(c => c.Tab == withEntry) is { IsExpanded: false } closed)
+        {
+            closed.IsExpanded = true;
+            closed.Groups = GroupsOf(withEntry);
+        }
         if (Tab is { } shown && current is ReferenceModel model && RevealModel(shown, model) &&
             Categories.FirstOrDefault(c => c.Tab == shown) is { IsExpanded: true } open)
             open.Groups = GroupsOf(shown);
@@ -448,11 +455,21 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
             Pill = item is ReferenceModel model ? ModelSpecStatus.TablePill(model) : ResourceArticleViewModel.FillChip(filled, total)
         };
 
-        var groups = new List<LibraryOverviewGroup>();
+        // A group's count says "n of m" while the filter box hides some of its entries; a group the filter box empties is left out.
+        LibraryOverviewGroup? Group(string heading, int all, IReadOnlyList<LibraryOverviewEntry> entries) => entries.Count == 0 && HasOverviewFilter
+            ? null
+            : new LibraryOverviewGroup(heading, entries.Count, entries)
+            {
+                CountText = entries.Count == all ? entries.Count.ToString(System.Globalization.CultureInfo.CurrentCulture) : $"{entries.Count} of {all}",
+                Fold = FoldFor(tab.Name, heading)
+            };
+
+        var groups = new List<LibraryOverviewGroup?>();
         if (InScope(ResourceEntryKind.ReferenceModel) && tab.Models.Count > 0)
             groups.Add(ModelOverview(tab, Entry));
         if (InScope(ResourceEntryKind.Component) && tab.Components.Count > 0)
-            groups.Add(new LibraryOverviewGroup(tab.ComponentsHeading, tab.Components.Count, tab.Components
+            groups.Add(Group(tab.ComponentsHeading, tab.Components.Count, tab.Components
+                .Where(PassesOverviewFilter)
                 .OrderBy(c => c.DisplayName, StringComparer.CurrentCultureIgnoreCase)
                 .Select(c =>
                 {
@@ -460,11 +477,14 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
                     return Entry(c, $"{c.KindLabel} · {filled} of {total} filled", filled, total);
                 }).ToList()));
         if (InScope(ResourceEntryKind.Resource) && tab.Resources.Count > 0)
-            groups.Add(new LibraryOverviewGroup("Documents", tab.Resources.Count, tab.Resources
+            groups.Add(Group("Documents", tab.Resources.Count, tab.Resources
+                .Where(PassesOverviewFilter)
                 .OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)
                 .Select(r => Entry(r, string.Join(" · ", new[] { r.SubType, r.Year, r.FileType }.Where(s => !string.IsNullOrWhiteSpace(s) && s != "—")), 0, 0))
                 .ToList()));
-        Overview = groups;
+        Overview = groups.OfType<LibraryOverviewGroup>().ToList();
+        OnPropertyChanged(nameof(OverviewNoMatch));
+        OnPropertyChanged(nameof(CanFoldOverview));
         OnPropertyChanged(nameof(NeedsSpecsCount));
         OnPropertyChanged(nameof(OverviewLede));
         OnPropertyChanged(nameof(OverviewCreateText));

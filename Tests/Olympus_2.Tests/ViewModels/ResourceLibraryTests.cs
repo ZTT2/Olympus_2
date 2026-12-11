@@ -50,8 +50,11 @@ public class ResourceLibraryTests
         Assert.Equal(page.Tabs.Select(t => t.Name), library.Categories.Select(c => c.Name));
         var xray = library.Categories.Single(c => c.Name == ModalityGroup.XRay);
         Assert.Equal(3, xray.Count);   // two models and one document
-        Assert.True(xray.IsExpanded);   // the selected tab is open
+        Assert.False(xray.IsExpanded);   // the tree starts folded, the selected tab too
         Assert.True(xray.IsCurrent);
+        Assert.Empty(xray.Groups);
+        xray.Pick.Execute(null);   // its overview is shown already: a click opens the node
+        Assert.True(xray.IsExpanded);
         Assert.Equal(new[] { "Reference models", "Documents" }, xray.Groups.Select(g => g.Label));
         Assert.Empty(library.Categories.Single(c => c.Name == ModalityGroup.CT).Groups);   // built only when opened
 
@@ -127,6 +130,7 @@ public class ResourceLibraryTests
         // A filter that hides the entry is cleared so its row can be selected.
         xray.FilterText = "carestream";
         var ysio = Item<ReferenceModel>(xray, m => m.Make == "Siemens");
+        page.Library.Categories.Single(c => c.Name == ModalityGroup.XRay).Pick.Execute(null);   // the tree starts folded
         page.Library.Categories.Single(c => c.Name == ModalityGroup.XRay).Groups[0].Leaves.Single(l => l.Item == ysio).Open.Execute(null);
         Assert.Equal(string.Empty, xray.FilterText);
         Assert.Same(ysio, page.Article!.Item);
@@ -224,5 +228,48 @@ public class ResourceLibraryTests
             Assert.NotNull(window.CaptureRenderedFrame());
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void The_overview_starts_folded_folds_by_group_and_manufacturer_and_has_its_own_filter_box()
+    {
+        using var db = TestDatabase.Create();
+        Seed();
+        var library = new ResourceViewModel().Library;
+
+        var models = library.Overview.Single(g => g.Heading == "Reference models");
+        var documents = library.Overview.Single(g => g.Heading == "Documents");
+        Assert.False(models.Fold.IsExpanded);   // folded at the start
+        Assert.False(documents.Fold.IsExpanded);
+        Assert.All(models.Sections, s => Assert.False(s.Fold.IsExpanded));
+        Assert.True(library.CanFoldOverview);
+
+        library.ExpandAllOverviewCommand.Execute(null);
+        Assert.True(models.Fold.IsExpanded);
+        Assert.All(models.Sections, s => Assert.True(s.Fold.IsExpanded));
+
+        // A rebuild (here a scope change and back) keeps what was opened; Collapse All folds everything again.
+        library.Scopes.Single(s => s.Scope == LibraryScope.Documents).IsChecked = true;
+        library.Scopes.Single(s => s.Scope == LibraryScope.All).IsChecked = true;
+        Assert.True(library.Overview.Single(g => g.Heading == "Reference models").Fold.IsExpanded);
+        library.CollapseAllOverviewCommand.Execute(null);
+        Assert.All(library.Overview, g => Assert.False(g.Fold.IsExpanded));
+
+        // The filter box keeps the matches, opened, and says "n of m".
+        library.OverviewFilter = "ysio";
+        var filtered = Assert.Single(library.Overview);
+        Assert.Equal("Reference models", filtered.Heading);
+        Assert.Equal("1 of 2", filtered.CountText);
+        Assert.True(filtered.Fold.IsExpanded);
+        Assert.True(Assert.Single(filtered.Sections).Fold.IsExpanded);
+        Assert.Equal("Ysio Max", Assert.Single(filtered.Entries).Title);
+
+        library.OverviewFilter = "nothing like this";
+        Assert.Empty(library.Overview);
+        Assert.True(library.OverviewNoMatch);
+        Assert.False(library.OverviewIsEmpty);   // not "no reference data yet"
+        library.ClearOverviewFilterCommand.Execute(null);
+        Assert.Equal(2, library.Overview.Count);
+        Assert.False(library.Overview[0].Fold.IsExpanded);   // folded again once the filter is cleared
     }
 }

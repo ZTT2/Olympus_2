@@ -49,16 +49,18 @@ public sealed partial class EquipmentRegisterViewModel : ObservableObject, IDisp
             if (e.PropertyName == nameof(FilterBarState.ViewMode)) _ = ApplyFilters();
         };
 
-        Source = EquipmentManagerViewModel.StretchedGrouped(Rows, "Unit", TrimmedGridColumns.Share(2))
-            .WithItemTrimmedText<EquipmentRegisterRow>("Site", r => r.SiteName, TrimmedGridColumns.Share(2))
-            .WithItemText<EquipmentRegisterRow, string>("Modality", r => r.Modality)
+        // Readable at 1700 and 2133 wide: the unit, site, modality and physicist share the room and wrap (never split a word) rather than
+        // being cut off; the short columns size to their content.
+        Source = EquipmentManagerViewModel.StretchedGrouped(Rows, "Unit", TrimmedGridColumns.Share(4), minWidth: 170, wrapItems: true)
+            .WithItemWrappedText<EquipmentRegisterRow>("Site", r => r.SiteName, TrimmedGridColumns.Share(3), minWidth: 130)
+            .WithItemWrappedText<EquipmentRegisterRow>("Modality", r => r.Modality, TrimmedGridColumns.Share(2), minWidth: 135)
             .WithItemText<EquipmentRegisterRow, string>("Serial", r => r.Serial)
             .WithItemText<EquipmentRegisterRow, string>("Room", r => r.Room)
             .WithItemTemplate<EquipmentRegisterRow>("Last tested", r => TextCell(r.LastTestedText), r => EquipmentRegisterRow.DateKey(r.LastTested))
             .WithItemTemplate<EquipmentRegisterRow>("Next due", r => TextCell(r.NextDueText), r => EquipmentRegisterRow.DateKey(r.NextDue))
             .WithItemTemplate<EquipmentRegisterRow>("Status", r => StatusBadgeCell.Create(r.StatusWord, r.StatusTone, r.StatusTip), r => r.StatusSortKey)
             .WithItemText<EquipmentRegisterRow, string>("Follow-ups", r => r.FollowUpsText)
-            .WithItemTrimmedText<EquipmentRegisterRow>("Primary physicist", r => r.PrimaryPhysicist, TrimmedGridColumns.Share());
+            .WithItemWrappedText<EquipmentRegisterRow>("Primary physicist", r => r.PrimaryPhysicist, TrimmedGridColumns.Share(2), minWidth: 110);
         Source.RowSelection!.SingleSelect = false;
         Source.RowSelection.SelectionChanged += (_, _) => OnSelectionChanged();
         Filters.ClearSelectionRequested += (_, _) => Source.RowSelection?.Clear();

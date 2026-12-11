@@ -16,8 +16,9 @@ public sealed partial class ResourceLibraryViewModel
     /// The overview's reference models that pass the filters: a section per manufacturer; in it a product line of two or more
     /// models under its own heading, its models without the line's name, and a lone model by its name without the make.
     /// </summary>
-    private LibraryOverviewGroup ModelOverview(ModalityResourcesViewModel tab, Func<object, string, int, int, LibraryOverviewEntry> entry)
+    private LibraryOverviewGroup? ModelOverview(ModalityResourcesViewModel tab, Func<object, string, int, int, LibraryOverviewEntry> entry)
     {
+        const string heading = "Reference models";
         LibraryOverviewEntry EntryOf(ReferenceModel m, string name)
         {
             var total = ResourceArticleViewModel.CoreTotal(m);
@@ -28,7 +29,8 @@ public sealed partial class ResourceLibraryViewModel
 
         static string Count(int n) => n.ToString(CultureInfo.CurrentCulture);
 
-        var shown = tab.Models.Where(m => PassesModelFilter(tab, m)).ToList();
+        var shown = tab.Models.Where(m => PassesModelFilter(tab, m) && PassesOverviewFilter(m)).ToList();
+        if (shown.Count == 0 && HasOverviewFilter) return null;   // the filter box hides the group
         var sections = new List<LibraryOverviewSection>();
         foreach (var brand in shown.GroupBy(m => ProductLines.Manufacturer(m.Make), StringComparer.OrdinalIgnoreCase)
                      .OrderBy(g => g.Key == ProductLines.NoManufacturer).ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
@@ -43,14 +45,18 @@ public sealed partial class ResourceLibraryViewModel
                     : new LibraryOverviewLine(string.Empty, string.Empty,
                         l.Models.Select(m => EntryOf(m, ProductLines.WithoutMake(m.Make, m.Model))).ToList()))
                 .ToList();
-            sections.Add(new LibraryOverviewSection(brand.Key, Count(brand.Count()), lines.SelectMany(l => l.Entries).ToList()) { Lines = lines });
+            sections.Add(new LibraryOverviewSection(brand.Key, Count(brand.Count()), lines.SelectMany(l => l.Entries).ToList())
+            {
+                Lines = lines, Fold = FoldFor(tab.Name, heading, brand.Key)
+            });
         }
 
-        return new LibraryOverviewGroup("Reference models", shown.Count, sections.SelectMany(s => s.Entries).ToList())
+        return new LibraryOverviewGroup(heading, shown.Count, sections.SelectMany(s => s.Entries).ToList())
         {
             CountText = shown.Count == tab.Models.Count ? Count(shown.Count) : $"{shown.Count} of {tab.Models.Count}",
             Sections = sections,
-            EmptyText = shown.Count == 0 ? NoModelsMatch : string.Empty
+            EmptyText = shown.Count == 0 ? NoModelsMatch : string.Empty,
+            Fold = FoldFor(tab.Name, heading)
         };
     }
 }

@@ -130,10 +130,12 @@ public class ViewerRibbonTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void The_ribbon_has_three_tabs_with_a_few_labelled_groups(bool hosted)
+    public void The_ribbon_has_three_tabs_and_the_page_an_analysis_tab_with_a_few_labelled_groups(bool hosted)
     {
         var tabs = ViewerRibbonLayout.TabsFor(hosted);
-        Assert.Equal(new[] { ViewerRibbonLayout.HomeTab, ViewerRibbonLayout.LayoutTab, ViewerRibbonLayout.ImageTab }, tabs.Select(t => t.Name));
+        var expected = new List<string> { ViewerRibbonLayout.HomeTab, ViewerRibbonLayout.LayoutTab, ViewerRibbonLayout.ImageTab };
+        if (!hosted) expected.Add(ViewerRibbonLayout.AnalysisTab);
+        Assert.Equal(expected, tabs.Select(t => t.Name));
         Assert.All(tabs, t => Assert.InRange(t.Groups.Count, 1, 4));
         Assert.All(tabs.SelectMany(t => t.Groups), g => Assert.False(string.IsNullOrWhiteSpace(g.Title)));
         var tools = Assert.Single(tabs.SelectMany(t => t.Groups), g => g.CommandNames.Contains(nameof(DicomViewerViewModel.SelectedToolOption)));
@@ -213,6 +215,39 @@ public class ViewerRibbonTests
             var ribbon = view.FindControl<TabControl>("Ribbon")!;
             var shown = ribbon.Items.OfType<TabItem>().Where(t => t.IsVisible).Select(t => t.Header as string).ToList();
             Assert.Equal(ViewerRibbonLayout.TabsFor(hosted).Select(t => t.Name), shown);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_analysis_tab_has_a_tile_per_phantom_analysis_and_opens_the_QA_tab()
+    {
+        using var vm = new DicomViewerViewModel();
+        Assert.Equal(Olympus.PhantomQa.PhantomAnalyzers.All.Count, vm.PhantomTools.Count);
+        Assert.All(vm.PhantomTools, t => Assert.False(string.IsNullOrWhiteSpace(t.Label)));
+        Assert.Contains(vm.PhantomTools, t => t.Label == "ACR CT");
+        Assert.Contains(vm.PhantomTools, t => t.Label == "ACR MRI");
+
+        vm.RunPhantomAnalysisCommand.Execute(vm.PhantomTools[0]);   // no series yet: the QA tab opens and says what to open
+        Assert.Equal(Olympus_2.Models.Imaging.SidePanelTab.PhantomAnalysis, vm.SelectedSideTab);
+        Assert.True(vm.PhantomAnalysis.IsActive);
+
+        var view = new DicomViewerView { DataContext = vm };
+        var window = new Window { Width = 2133, Height = 1200, Content = view };
+        window.Show();
+        try
+        {
+            vm.SelectedRibbonTab = 3;
+            var ribbon = view.FindControl<TabControl>("Ribbon")!;
+            var analysis = ribbon.Items.OfType<TabItem>().ElementAt(3);
+            Assert.Equal(ViewerRibbonLayout.AnalysisTab, analysis.Header);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var texts = (analysis.Content as Control)!.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            foreach (var tool in vm.PhantomTools) Assert.Contains(tool.Label, texts);
+            Assert.Contains("QA tab", texts);
         }
         finally
         {

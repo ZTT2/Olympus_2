@@ -24,17 +24,28 @@ public static class TrimmedGridColumns
     /// <summary>A grouped list's text column that takes <paramref name="width"/>, trims long text and shows it in full in a tooltip.</summary>
     public static HierarchicalTreeDataGridSource<GroupRow<T>> WithItemTrimmedText<T>(
         this HierarchicalTreeDataGridSource<GroupRow<T>> source, string header, Func<T, string?> value, GridLength width)
+        where T : class => source.AddTextColumn(header, value, width, wrap: false);
+
+    /// <summary>A grouped list's text column that takes <paramref name="width"/> (never less than <paramref name="minWidth"/> pixels, so words are not
+    /// split) and wraps long text onto more lines (nothing is cut off).</summary>
+    public static HierarchicalTreeDataGridSource<GroupRow<T>> WithItemWrappedText<T>(
+        this HierarchicalTreeDataGridSource<GroupRow<T>> source, string header, Func<T, string?> value, GridLength width, double minWidth = 0)
+        where T : class => source.AddTextColumn(header, value, width, wrap: true, minWidth);
+
+    private static HierarchicalTreeDataGridSource<GroupRow<T>> AddTextColumn<T>(
+        this HierarchicalTreeDataGridSource<GroupRow<T>> source, string header, Func<T, string?> value, GridLength width, bool wrap, double minWidth = 0)
         where T : class
     {
         int Compare(GroupRow<T>? left, GroupRow<T>? right) =>
             string.Compare(left?.Get(value), right?.Get(value), StringComparison.CurrentCultureIgnoreCase);
 
         source.Columns.Add(new TemplateColumn<GroupRow<T>>(header,
-            new FuncDataTemplate<GroupRow<T>>((row, _) => TrimmedCell(row?.Get(value))), null!, width,
+            new FuncDataTemplate<GroupRow<T>>((row, _) => wrap ? WrappedCell(row?.Get(value)) : TrimmedCell(row?.Get(value))), null!, width,
             new TemplateColumnOptions<GroupRow<T>>
             {
                 CanUserResizeColumn = true,
                 CanUserSortColumn = true,
+                MinWidth = new GridLength(Math.Max(minWidth, 30)),
                 CompareAscending = Compare,
                 CompareDescending = (left, right) => Compare(right, left)
             }));
@@ -80,6 +91,13 @@ public static class TrimmedGridColumns
             }));
         return source;
     }
+
+    private static Control WrappedCell(string? text) => new TextBlock
+    {
+        Text = text ?? string.Empty,
+        TextWrapping = TextWrapping.Wrap,
+        VerticalAlignment = VerticalAlignment.Center
+    };
 
     private static Control TrimmedCell(string? text)
     {
