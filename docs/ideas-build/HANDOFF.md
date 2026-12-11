@@ -33,8 +33,8 @@ merge or status change (commit it to `master`, docs-only, no build needed).
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | Email (MSG.20 bridge, SET.03 email channel) | **Not answered yet** (A: sync service SMTP + IMAP replies; B: mail-app draft only) |
-| 2 | Calendar sync (BRD.19) | **C: both Outlook / Microsoft 365 and Google.** Needs app registrations that Zack creates (an agent can't create accounts); build the code with config fields for client ids |
+| 1 | Email (MSG.20 bridge, SET.03 email channel) | **Lead decided (Zack: "most flexible and performant"): A, the sync service sends by SMTP and reads replies from one IMAP mailbox (settings in Administration), with "open a draft in the mail app" (mailto) as the fallback when no mail server is set** |
+| 2 | Calendar sync (BRD.19) | **C: both Outlook / Microsoft 365 and Google.** Zack has no app registrations and the practice is not online yet: build the provider code behind config fields (client id, tenant), off until set, plus a one-way calendar feed that works with no registration. Walk Zack through registering when the sync server is online |
 | 3 | AI (SHL.20, RES.06) | **B: Claude API with a key in Administration, with A (rule-based, no AI) as the fallback** when no key is set or the call fails |
 | 4 | DICOM listener (DCM.19) | **In the desktop app, off by default** (AE title and port in Settings) |
 | 5 | Roles (ADM.16) | **A: editable capabilities, the four access levels kept as presets** (approved access-rule change) |
@@ -42,7 +42,7 @@ merge or status change (commit it to `master`, docs-only, no build needed).
 | 7 | QR labels (QC.18) | **A: Olympus prints labels; USB scanner or Phone companion camera reads them** |
 | 8 | Session recording (SMD.17) | **A: LibVLC records the monitor window and microphone** |
 
-Blocked until answered: MSG.20 and the email channel of SET.03 (question 1).
+All questions are answered; nothing is blocked on Zack.
 Wave 6 holds the items that needed these answers: BRD.17, BRD.19, QC.18, MSG.04, MSG.20, RES.06, RES.14,
 SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
 
