@@ -581,6 +581,43 @@
                                 </Button>
                             </StackPanel>
 
+                            <!-- ===== DICOM Listener (administrators and physicists, this computer; DCM.19) ===== -->
+                            <StackPanel x:Name="DicomListenerSection" IsVisible="{Binding IsDicomListenerShown}" Spacing="{DynamicResource SpaceSm}"
+                                        MaxWidth="{DynamicResource FormCardMaxWidth}" HorizontalAlignment="Left">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="Receive images from scanners" />
+                                    <ToggleSwitch x:Name="DicomListenerSwitch" Grid.Column="1" IsChecked="{Binding DicomListenerEnabled}"
+                                                  AutomationProperties.Name="Receive images from scanners" OnContent="" OffContent="" />
+                                </Grid>
+                                <controls:StatusPill x:Name="DicomListenerStatusPill" HorizontalAlignment="Left"
+                                                     Tone="{Binding DicomListenerTone}" Text="{Binding DicomListenerStatus}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding DicomListenerActivity}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <TextBox x:Name="DicomListenerAeTitleBox" shadUi:ControlAssist.Label="AE title" AutomationProperties.Name="AE title"
+                                             MaxLength="16" Text="{Binding DicomListenerAeTitle, UpdateSourceTrigger=LostFocus}" />
+                                    <NumericUpDown x:Name="DicomListenerPortBox" Grid.Column="1" shadUi:ControlAssist.Label="Port"
+                                                   AutomationProperties.Name="Port" Increment="1" FormatString="0"
+                                                   Minimum="{Binding DicomListenerPortMinimum}" Maximum="{Binding DicomListenerPortMaximum}"
+                                                   Value="{Binding DicomListenerPort}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBox x:Name="DicomListenerFolderBox" shadUi:ControlAssist.Label="Import folder" AutomationProperties.Name="Import folder"
+                                             Text="{Binding DicomListenerFolder, UpdateSourceTrigger=LostFocus}" />
+                                    <Button x:Name="BrowseDicomListenerFolderButton" Grid.Column="1" Classes="Secondary" VerticalAlignment="Bottom"
+                                            Command="{Binding BrowseDicomListenerFolderCommand}"
+                                            CommandParameter="{Binding RelativeSource={RelativeSource Self}}" ToolTip.Tip="Choose the folder for received images">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="FolderOpen" />
+                                            <TextBlock Text="Browse" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" IsVisible="{Binding HasDicomListenerProblem}"
+                                           Text="{Binding DicomListenerProblem}" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="The computer's firewall may ask you to allow this port the first time the listener starts." />
+                            </StackPanel>
+
                             <!-- ===== About Olympus (this computer) ===== -->
                             <StackPanel x:Name="AboutSection" IsVisible="{Binding IsAboutShown}" Spacing="{DynamicResource SpaceMd}">
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto"

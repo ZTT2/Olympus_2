@@ -59,6 +59,7 @@ public partial class SettingsViewModel : IDisposable
     {
         if (_followingCompute) ComputeSetup.Changed -= OnComputeChanged;
         _followingCompute = false;
+        StopFollowingDicomListener();
         MultiUserSync?.Dispose();
         GC.SuppressFinalize(this);
     }
