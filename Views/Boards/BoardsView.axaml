@@ -20,10 +20,10 @@
         <DataTemplate x:Key="TrayCardTemplate" x:DataType="boards:BoardCardViewModel">
             <Border Classes="BoardCard" AutomationProperties.Name="{Binding AccessibleName}">
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                    <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}">
                         <controls:StatusPill Tone="Info" Text="{Binding KindText}" IsVisible="{Binding HasKindText}" />
                         <controls:StatusPill Tone="{Binding FlagTone}" Text="{Binding Flag}" IsVisible="{Binding HasFlag}" />
-                    </StackPanel>
+                    </WrapPanel>
                     <TextBlock Classes="Body" FontWeight="Medium" TextWrapping="Wrap" Text="{Binding Title}" />
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
                 </StackPanel>
@@ -183,7 +183,7 @@
                  Clear all, the result count and Group by (BRD-06) -->
             <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <TextBlock Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Summary}">
+                    <TextBlock Classes="Secondary" TextWrapping="Wrap" Text="{Binding Summary}">
                         <!-- The Archive tab shows its own empty state: no second "No archived tasks" here -->
                         <TextBlock.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.Or}">
@@ -192,7 +192,7 @@
                             </MultiBinding>
                         </TextBlock.IsVisible>
                     </TextBlock>
-                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding BoardHint}" ToolTip.Tip="{Binding BoardHint}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding BoardHint}" />
                 </StackPanel>
                 <controls:FilterBar x:Name="Filters" State="{Binding Filters}" IsVisible="{Binding ShowsTaskTools}"
                                     Watermark="Filter tasks" SearchTip="Filter by task, kind, unit, site or person (Ctrl+F)" />
@@ -211,7 +211,7 @@
                                 <LucideIcon Kind="ChevronRight" />
                             </Button>
                             <Button Grid.Column="3" Classes="Ghost" Command="{Binding ThisWeekCommand}" Content="This Week" />
-                            <TextBlock Grid.Column="4" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                            <TextBlock Grid.Column="4" Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap"
                                        Text="Click a day to show its cards. Drag a card onto a day to schedule it." />
                             <TextBlock Grid.Column="5" Classes="Caption" VerticalAlignment="Center" Text="{Binding UnscheduledText}"
                                        IsVisible="{Binding HasUnscheduled}" />
@@ -242,7 +242,7 @@
                                             AutomationProperties.Name="{Binding AccessibleName}">
                                         <StackPanel Spacing="{DynamicResource SpaceXs}">
                                             <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Grid.Column="0" Classes="Secondary" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                                <TextBlock Grid.Column="0" Classes="Secondary" TextWrapping="WrapWithOverflow" Text="{Binding Title}" />
                                                 <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding CountText}" />
                                             </Grid>
                                             <ItemsControl ItemsSource="{Binding Chips}">

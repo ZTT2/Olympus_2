@@ -247,13 +247,15 @@
                                             <ColumnDefinition SharedSizeGroup="Actions" />
                                         </Grid.ColumnDefinitions>
                                         <controls:StatusPill Grid.Column="0" VerticalAlignment="Center" Tone="{Binding SeverityTone}" Text="{Binding Issue.Severity}" />
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                                            <TextBlock Classes="ItemTitle" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                        <!-- The test name takes the column's width and wraps (a horizontal stack let a long name run
+                                             over the Unit · Site column); its pills sit after it -->
+                                        <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                            <TextBlock Grid.Column="0" Classes="ItemTitle" TextWrapping="Wrap" VerticalAlignment="Center"
                                                        Text="{Binding Issue.TestName}" ToolTip.Tip="{Binding Issue.TestName}" />
                                             <!-- Escalated: site not told after 7 days, or Critical open over 30 days -->
-                                            <controls:StatusPill IsVisible="{Binding IsEscalated}" Tone="Bad" Icon="Clock" Text="{Binding EscalationText}" ToolTip.Tip="{Binding EscalationTip}" />
-                                            <controls:NotSyncedBadge IsVisible="{Binding NotSynced}" />
-                                        </StackPanel>
+                                            <controls:StatusPill Grid.Column="1" IsVisible="{Binding IsEscalated}" Tone="Bad" Icon="Clock" Text="{Binding EscalationText}" ToolTip.Tip="{Binding EscalationTip}" />
+                                            <controls:NotSyncedBadge Grid.Column="2" IsVisible="{Binding NotSynced}" />
+                                        </Grid>
                                         <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding PlaceText}" ToolTip.Tip="{Binding PlaceText}" />
                                         <TextBlock Grid.Column="3" Classes="Body" VerticalAlignment="Center" TextAlignment="Right" Text="{Binding AgeText}" />
                                         <Panel Grid.Column="4" VerticalAlignment="Center">
