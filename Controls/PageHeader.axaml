@@ -42,7 +42,7 @@
                             <TextBlock Name="PART_Lead" Classes="ScreenLead" Text="{TemplateBinding Lead}"
                                        IsVisible="{TemplateBinding Lead, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
-                        <ContentPresenter Name="PART_ContentPresenter" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"Margin="{DynamicResource StackGapSm}"
+                        <ContentPresenter Name="PART_ContentPresenter" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="{DynamicResource StackGapSm}"
                                           Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                           IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
