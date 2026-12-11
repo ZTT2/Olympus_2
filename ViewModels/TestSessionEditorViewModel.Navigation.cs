@@ -93,6 +93,7 @@ public partial class TestSessionEditorViewModel
         CloseVoice();
         ReleaseWalkthroughImages();
         CloseReportPreview();
+        CloseFocusSteps();
     }
 
     /// <summary>Raised as the dialog closes (every way of closing), before it leaves the screen.</summary>
