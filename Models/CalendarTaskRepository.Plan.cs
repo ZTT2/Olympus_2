@@ -218,7 +218,7 @@ public static partial class CalendarTaskRepository
         QueryTasks("WHERE t.BoardID = $board AND (t.IsCompleted = 0 OR t.CompletedAt >= $since OR t.CreatedAt >= $since) ORDER BY t.ID",
             ("$board", boardId), ("$since", Iso(since)));
 
-    /// <summary>The tasks with these IDs (for the Timeline and Visit reports tabs).</summary>
+    /// <summary>The tasks with these IDs, in ID order.</summary>
     public static List<CalendarTask> GetTasks(IEnumerable<int> ids)
     {
         var list = ids.Distinct().ToList();

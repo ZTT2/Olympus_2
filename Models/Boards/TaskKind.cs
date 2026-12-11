@@ -21,7 +21,7 @@ public enum TaskKind
     /// <summary>A unit's routine test that is due, linked to the unit.</summary>
     TestDue,
 
-    /// <summary>A person away (leave, training, a day off): their days are shaded on the Timeline and count as no capacity (BRD.14).</summary>
+    /// <summary>A person away (leave, training, a day off): counts as away in the planning lane's hours, with no capacity (BRD.05).</summary>
     Away
 }
 
