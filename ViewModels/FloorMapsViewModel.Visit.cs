@@ -173,10 +173,14 @@ public sealed partial class FloorMapsViewModel
                 () => Task.Run(() => FloorMapPrintService.GeneratePdf(site, FloorMapPrintService.Pages(data, units))));
             if (saved is not null) NotifyUser("Floor maps saved", $"{data.Maps.Count.Plural("floor")} saved to {Path.GetFileName(saved)}.");
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
-        {
-            LogService.Warn("The floor maps PDF could not be made.", e);
-            NotifyUser("Floor maps not saved", "The floor maps PDF could not be made. " + e.Message, false);
-        }
+        catch (IOException e) { PrintFailed(e); }
+        catch (UnauthorizedAccessException e) { PrintFailed(e); }
+        catch (InvalidOperationException e) { PrintFailed(e); }
+    }
+
+    private void PrintFailed(Exception e)
+    {
+        LogService.Warn("The floor maps PDF could not be made.", e);
+        NotifyUser("Floor maps not saved", "The floor maps PDF could not be made. " + e.Message, false);
     }
 }
