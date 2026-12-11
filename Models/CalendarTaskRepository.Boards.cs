@@ -56,7 +56,9 @@ public static partial class CalendarTaskRepository
             MoveEffect.Reopen => ", IsCompleted = 0, CompletedAt = NULL, IsApproved = 0, ApprovedByUserID = NULL, ApprovedAt = NULL",
             _ => string.Empty
         };
-        Db.Execute(transaction, $"UPDATE CalendarTasks SET BoardID = $board, ColumnID = $column{effectSql} WHERE ID = $id",
+        // The card's age (BRD.08) starts again when it enters another column (the right-hand sides read the old row).
+        Db.Execute(transaction,
+            $"UPDATE CalendarTasks SET ColumnSince = CASE WHEN ColumnID = $column THEN ColumnSince ELSE $now END, BoardID = $board, ColumnID = $column{effectSql} WHERE ID = $id",
             ("$board", target.Board), ("$column", columnId), ("$now", now), ("$id", taskId));
 
         if (target.Type == BoardColumnType.Done && index <= 0)
@@ -115,6 +117,7 @@ public static partial class CalendarTaskRepository
         if (!BoardRules.CanChange(actor, assigned[0]))
             throw new UnauthorizedAccessException(ClientAccess.CanEdit(actor) ? "You can schedule only the tasks assigned to you." : BoardRules.ClientRefusal);
 
+        if (startAt is not null) RefuseWhileWaiting(transaction, taskId);
         var was = ReadAuditFields(transaction, taskId);
         if (startAt is { } start && endAt is { } end)
             Db.Execute(transaction, "UPDATE CalendarTasks SET StartAt = $s, EndAt = $e, IsScheduled = 1 WHERE ID = $id",

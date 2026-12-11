@@ -55,7 +55,9 @@ public static partial class CalendarTaskRepository
     /// own), oldest first: the Needs planning tray's Undated group (BRD-03).
     /// </summary>
     public static List<CalendarTask> GetUndatedTasks(User viewer) =>
-        QueryTasks("WHERE t.IsScheduled = 0 AND t.IsCompleted = 0 AND COALESCE(b.IsClosed, 0) = 0 AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId) ORDER BY t.ID",
+        QueryTasks("WHERE t.IsScheduled = 0 AND t.IsCompleted = 0 AND COALESCE(b.IsClosed, 0) = 0 AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId) " +
+                   // A task waiting on another that is not completed (BRD.13) is not ready to plan yet.
+                   "AND NOT (t.WaitingOnTaskID IS NOT NULL AND COALESCE(wt.IsCompleted, 1) = 0) ORDER BY t.ID",
             ("$viewerId", ViewerFilter(viewer)));
 
     /// <summary>

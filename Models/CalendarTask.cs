@@ -59,6 +59,7 @@ public partial class CalendarTask : ObservableObject
         UnitSiteId = other.UnitSiteId;
         VisitUnitIds = other.VisitUnitIds is null ? null : new System.Collections.Generic.List<int>(other.VisitUnitIds);
         VisitUnitsTested = other.VisitUnitsTested;
+        CopyPlanFrom(other);
     }
 
     public int Id { get; set; }

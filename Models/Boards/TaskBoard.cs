@@ -32,6 +32,9 @@ public sealed class TaskBoardColumn
     /// <summary>The number of tasks the column should hold at most; null for no limit. A limit warns, it never blocks.</summary>
     public int? TaskLimit { get; set; }
 
+    /// <summary>Days a card may stay in the column before its age shows as a warning (BRD.08); null for no limit.</summary>
+    public int? AgeLimitDays { get; set; }
+
     public TaskBoardColumn Clone() => (TaskBoardColumn)MemberwiseClone();
 }
 
@@ -55,6 +58,9 @@ public sealed class TaskBoard
 
     /// <summary>The board every database starts with. It takes tasks added without a board and cannot be closed.</summary>
     public bool IsDefault { get; set; }
+
+    /// <summary>The board's task labels as <see cref="Records.TagPalette"/> text (BRD.10); null when never set (the starter labels).</summary>
+    public string? Labels { get; set; }
 
     /// <summary>The board's columns in display order.</summary>
     public List<TaskBoardColumn> Columns { get; set; } = new();

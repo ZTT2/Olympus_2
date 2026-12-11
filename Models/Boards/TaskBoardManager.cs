@@ -54,6 +54,9 @@ public static class TaskBoardManager
                                    SeedKey     TEXT);
                                """);
         Db.Execute(connection, "CREATE INDEX IF NOT EXISTS IX_TaskBoardColumns_Board ON TaskBoardColumns(BoardID)");
+        // A board's task labels (BRD.10, NULL = the starter labels) and a column's age limit in days (BRD.08).
+        Db.EnsureColumns(connection, "TaskBoards", ("Labels", "TEXT"));
+        Db.EnsureColumns(connection, "TaskBoardColumns", ("AgeLimitDays", "INTEGER"));
 
         using var transaction = Db.BeginWrite(connection);
         SeedDefaultBoard(transaction);
@@ -160,23 +163,24 @@ public static class TaskBoardManager
     private static List<TaskBoard> ReadBoards(SqliteTransaction transaction, string where, params (string Name, object? Value)[] parameters)
     {
         var boards = Db.Query(transaction, $"""
-                                            SELECT b.ID, b.Name, b.SortOrder, b.ArchiveAfterDays, b.IsClosed, b.IsDefault
+                                            SELECT b.ID, b.Name, b.SortOrder, b.ArchiveAfterDays, b.IsClosed, b.IsDefault, b.Labels
                                             FROM TaskBoards b {where}
                                             ORDER BY b.IsDefault DESC, b.SortOrder, b.ID
                                             """,
             r => new TaskBoard
             {
                 Id = r.GetInt32(0), Name = r.GetString(1), SortOrder = r.Int(2) ?? 0,
-                ArchiveAfterDays = r.Int(3) ?? TaskBoard.DefaultArchiveAfterDays, IsClosed = r.Bool(4) ?? false, IsDefault = r.Bool(5) ?? false
+                ArchiveAfterDays = r.Int(3) ?? TaskBoard.DefaultArchiveAfterDays, IsClosed = r.Bool(4) ?? false, IsDefault = r.Bool(5) ?? false,
+                Labels = r.Str(6)
             }, parameters);
         if (boards.Count == 0) return boards;
 
         var byId = boards.ToDictionary(b => b.Id);
-        foreach (var column in Db.Query(transaction, "SELECT ID, BoardID, Name, ColumnType, SortOrder, TaskLimit FROM TaskBoardColumns ORDER BY SortOrder, ID",
+        foreach (var column in Db.Query(transaction, "SELECT ID, BoardID, Name, ColumnType, SortOrder, TaskLimit, AgeLimitDays FROM TaskBoardColumns ORDER BY SortOrder, ID",
                      r => new TaskBoardColumn
                      {
                          Id = r.GetInt32(0), BoardId = r.GetInt32(1), Name = r.GetString(2), Type = BoardRules.ParseType(r.Str(3)),
-                         SortOrder = r.Int(4) ?? 0, TaskLimit = r.Int(5)
+                         SortOrder = r.Int(4) ?? 0, TaskLimit = r.Int(5), AgeLimitDays = r.Int(6)
                      }))
             if (byId.TryGetValue(column.BoardId, out var board)) board.Columns.Add(column);
         return boards;
@@ -213,22 +217,23 @@ public static class TaskBoardManager
             if (board.Id == 0)
             {
                 var order = Db.ScalarLong(transaction, "SELECT COALESCE(MAX(SortOrder), 0) + 1 FROM TaskBoards");
-                board.Id = (int)Db.Insert(transaction, "INSERT INTO TaskBoards (Name, SortOrder, ArchiveAfterDays, IsClosed, IsDefault, CreatedByUserID, CreatedAt) VALUES ($n, $o, $d, 0, 0, $by, $at)",
-                    ("$n", name), ("$o", order), ("$d", board.ArchiveAfterDays), ("$by", actor.UserId),
+                board.Id = (int)Db.Insert(transaction, "INSERT INTO TaskBoards (Name, SortOrder, ArchiveAfterDays, IsClosed, IsDefault, CreatedByUserID, CreatedAt, Labels) VALUES ($n, $o, $d, 0, 0, $by, $at, $labels)",
+                    ("$labels", board.Labels), ("$n", name), ("$o", order), ("$d", board.ArchiveAfterDays), ("$by", actor.UserId),
                     ("$at", DateTime.Now.ToString(IsoFormat, CultureInfo.InvariantCulture)));
                 AuditTrail.Record(transaction, Entity, Key(board.Id), AuditTrail.Created, null, null, name);
             }
             else
             {
-                var before = Db.Query(transaction, "SELECT Name, ArchiveAfterDays FROM TaskBoards WHERE ID = $id",
-                    r => (Name: r.Str(0), Days: r.Int(1)), ("$id", board.Id));
+                var before = Db.Query(transaction, "SELECT Name, ArchiveAfterDays, Labels FROM TaskBoards WHERE ID = $id",
+                    r => (Name: r.Str(0), Days: r.Int(1), Labels: r.Str(2)), ("$id", board.Id));
                 if (before.Count == 0) throw new InvalidOperationException("That board no longer exists.");
-                Db.Execute(transaction, "UPDATE TaskBoards SET Name = $n, ArchiveAfterDays = $d WHERE ID = $id",
-                    ("$n", name), ("$d", board.ArchiveAfterDays), ("$id", board.Id));
+                Db.Execute(transaction, "UPDATE TaskBoards SET Name = $n, ArchiveAfterDays = $d, Labels = $labels WHERE ID = $id",
+                    ("$labels", board.Labels), ("$n", name), ("$d", board.ArchiveAfterDays), ("$id", board.Id));
                 AuditTrail.RecordChanges(transaction, Entity, Key(board.Id), new (string, string?, string?)[]
                 {
                     ("Name", before[0].Name, name),
                     ("ArchiveAfterDays", Text(before[0].Days), Text(board.ArchiveAfterDays)),
+                    ("Labels", before[0].Labels, board.Labels),
                 });
             }
 
@@ -249,8 +254,8 @@ public static class TaskBoardManager
 
     private static void SaveColumns(SqliteTransaction transaction, TaskBoard board, string boardName)
     {
-        var stored = Db.Query(transaction, "SELECT ID, Name, ColumnType, TaskLimit FROM TaskBoardColumns WHERE BoardID = $b",
-            r => (Id: r.GetInt32(0), Name: r.GetString(1), Type: BoardRules.ParseType(r.Str(2)), Limit: r.Int(3)), ("$b", board.Id));
+        var stored = Db.Query(transaction, "SELECT ID, Name, ColumnType, TaskLimit, AgeLimitDays FROM TaskBoardColumns WHERE BoardID = $b",
+            r => (Id: r.GetInt32(0), Name: r.GetString(1), Type: BoardRules.ParseType(r.Str(2)), Limit: r.Int(3), Age: r.Int(4)), ("$b", board.Id));
         var storedById = stored.ToDictionary(c => c.Id);
         var kept = board.Columns.Where(c => c.Id != 0).Select(c => c.Id).ToHashSet();
 
@@ -272,8 +277,8 @@ public static class TaskBoardManager
             column.SortOrder = i;
             if (column.Id == 0)
             {
-                column.Id = (int)Db.Insert(transaction, "INSERT INTO TaskBoardColumns (BoardID, Name, ColumnType, SortOrder, TaskLimit) VALUES ($b, $n, $t, $o, $l)",
-                    ("$b", board.Id), ("$n", columnName), ("$t", BoardRules.TypeKey(column.Type)), ("$o", i), ("$l", column.TaskLimit));
+                column.Id = (int)Db.Insert(transaction, "INSERT INTO TaskBoardColumns (BoardID, Name, ColumnType, SortOrder, TaskLimit, AgeLimitDays) VALUES ($b, $n, $t, $o, $l, $age)",
+                    ("$b", board.Id), ("$n", columnName), ("$t", BoardRules.TypeKey(column.Type)), ("$o", i), ("$l", column.TaskLimit), ("$age", column.AgeLimitDays));
                 AuditTrail.Record(transaction, Entity, Key(board.Id), AuditTrail.Changed, "Column added", null, columnName);
                 continue;
             }
@@ -284,13 +289,14 @@ public static class TaskBoardManager
             if (doneChanged && TaskCount(transaction, column.Id) > 0)
                 throw new InvalidOperationException(
                     $"\"{was.Name}\" holds tasks, so it can't change between Done and another type. Move its tasks out first.");
-            Db.Execute(transaction, "UPDATE TaskBoardColumns SET Name = $n, ColumnType = $t, SortOrder = $o, TaskLimit = $l WHERE ID = $id",
-                ("$n", columnName), ("$t", BoardRules.TypeKey(column.Type)), ("$o", i), ("$l", column.TaskLimit), ("$id", column.Id));
+            Db.Execute(transaction, "UPDATE TaskBoardColumns SET Name = $n, ColumnType = $t, SortOrder = $o, TaskLimit = $l, AgeLimitDays = $age WHERE ID = $id",
+                ("$n", columnName), ("$t", BoardRules.TypeKey(column.Type)), ("$o", i), ("$l", column.TaskLimit), ("$age", column.AgeLimitDays), ("$id", column.Id));
             AuditTrail.RecordChanges(transaction, Entity, Key(board.Id), new (string, string?, string?)[]
             {
                 ($"Column \"{was.Name}\" name", was.Name, columnName),
                 ($"Column \"{was.Name}\" type", BoardRules.TypeText(was.Type), BoardRules.TypeText(column.Type)),
                 ($"Column \"{was.Name}\" task limit", Text(was.Limit), Text(column.TaskLimit)),
+                ($"Column \"{was.Name}\" age limit", Text(was.Age), Text(column.AgeLimitDays)),
             });
         }
     }

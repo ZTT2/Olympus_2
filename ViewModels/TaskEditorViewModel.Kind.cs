@@ -61,6 +61,7 @@ public partial class TaskEditorViewModel
         TaskKind.Visit => "A visit to a site. Tick the units to test there.",
         TaskKind.Retest => "A retest of a unit that failed. Choose the unit and its follow-up.",
         TaskKind.TestDue => "A unit's routine test. Choose the unit.",
+        TaskKind.Away => "Time the person is away (leave, training). Their capacity on these days is 0.",
         _ => "Any other piece of work."
     };
 
