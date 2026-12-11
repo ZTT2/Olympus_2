@@ -60,8 +60,12 @@ public sealed record ChartMark(string Chart, string Name, string ValueText, IRea
 {
     public string AccessibleName => $"{Name}: {ValueText}" + (CanOpen ? ". Opens the list." : string.Empty);
 
-    /// <summary>A column's short label (months and weeks).</summary>
-    public string ShortName => Name.Length > 6 ? Name[..6] : Name;
+    /// <summary>A column's short label: a week's day number (its month is on <see cref="MonthLabel"/>), else up to 6 letters.</summary>
+    public string ShortName => Chart == "Horizon" && Day is { } d ? d.Day.ToString(CultureInfo.CurrentCulture)
+        : Name.Length > 6 ? Name[..6] : Name;
+
+    /// <summary>A week column's month ("Dec") on the first week and where the month changes; empty on the others.</summary>
+    public string MonthLabel { get; init; } = string.Empty;
 }
 
 /// <summary>One small-multiple chart card of the grid (DSH-08): a title, one sentence of takeaway and its marks.</summary>
@@ -265,9 +269,13 @@ public partial class DashboardViewModel
             $"{p.Overdue} overdue · {p.Due30} due in 30 days · {p.Due90} in 90" + (p.OpenFollowUps > 0 ? $" · {p.OpenFollowUps.Plural("follow-up")}" : ""),
             [new(p.Overdue, "Bad"), new(p.Due30, "Warn"), new(p.Due90, "ChartSeries1")], workMax, p.Physicist != DashboardOverview.Unassigned)).ToList();
         var weekMax = NiceAxis.Max(o.Horizon.Select(w => w.Total).DefaultIfEmpty(0).Max());
-        HorizonMarks = o.Horizon.Select(w => new ChartMark("Horizon", w.IsThisWeek ? "This wk" : w.Label,
+        HorizonMarks = o.Horizon.Select((w, n) => new ChartMark("Horizon", w.IsThisWeek ? "This week" : "Week of " + w.Label,
             w.Total.Plural("unit") + " due" + (w.Total > 0 ? ": " + string.Join(", ", w.ByModality.Where(v => v.Count > 0).Select(v => $"{v.Name} {v.Count}")) : ""),
-            w.ByModality.Select((v, i) => new BarPart(v.Count, $"ChartSeries{i + 1}")).ToList(), weekMax, BoardsNavigator.IsAvailable, w.WeekStart)).ToList();
+            w.ByModality.Select((v, i) => new BarPart(v.Count, $"ChartSeries{i + 1}")).ToList(), weekMax, BoardsNavigator.IsAvailable, w.WeekStart)
+        {
+            MonthLabel = n == 0 || w.WeekStart.Month != o.Horizon[n - 1].WeekStart.Month
+                ? w.WeekStart.ToString("MMM", CultureInfo.CurrentCulture) : string.Empty,
+        }).ToList();
         OnPropertyChanged(nameof(HasMoreSites));
         OnPropertyChanged(nameof(ViewAllSitesText));
     }

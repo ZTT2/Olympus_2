@@ -105,7 +105,7 @@ public partial class DashboardView : UserControl
     private bool MoveFocus(Visual? from, Key key)
     {
         if (from is null) return false;
-        foreach (var (list, columns) in new[] { (TileList, 4), (SiteList, 1), (ChartGrid, 3) })
+        foreach (var (list, columns) in new[] { (TileList, 4), (SiteList, 1), (ChartGrid, 2) })
         {
             if (list is null || !list.IsVisible) continue;
             var containers = list.GetRealizedContainers().ToList();

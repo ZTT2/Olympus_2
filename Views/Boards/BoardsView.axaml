@@ -95,6 +95,14 @@
                         <TextBlock Text="Plan Week…" />
                     </StackPanel>
                 </Button>
+                <!-- Out of the ⋯ menu: the board's columns are edited often enough to show the button -->
+                <Button x:Name="EditColumnsButton" Classes="Secondary" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"
+                        ToolTip.Tip="Rename the board, and add, rename, reorder and limit its columns">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Columns3" />
+                        <TextBlock Text="Edit columns…" />
+                    </StackPanel>
+                </Button>
                 </StackPanel>
             </controls:PageHeader.Secondary>
             <controls:PageHeader.MenuItems>
@@ -102,12 +110,6 @@
                           ToolTip.Tip="Each physicist's sites and units due, with Reassign">
                     <MenuItem.Icon>
                         <LucideIcon Kind="ChartBar" Size="{DynamicResource IconSizeSm}" />
-                    </MenuItem.Icon>
-                </MenuItem>
-                <MenuItem Header="Edit columns…" IsVisible="{Binding CanEditBoard}" Command="{Binding EditColumnsCommand}"
-                          ToolTip.Tip="Rename the board, and add, rename, reorder and limit its columns">
-                    <MenuItem.Icon>
-                        <LucideIcon Kind="Columns3" Size="{DynamicResource IconSizeSm}" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Header="Add board…" IsVisible="{Binding IsAdmin}" Command="{Binding AddBoardCommand}" ToolTip.Tip="Add a shared board">
@@ -198,7 +200,7 @@
                             </MultiBinding>
                         </TextBlock.IsVisible>
                     </TextBlock>
-                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding BoardHint}" ToolTip.Tip="{Binding BoardHint}" />
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding BoardHint}" ToolTip.Tip="{Binding BoardHint}" />
                 </StackPanel>
                 <controls:FilterBar x:Name="Filters" State="{Binding Filters}" IsVisible="{Binding ShowsTaskTools}"
                                     Watermark="Filter tasks" SearchTip="Filter by task, kind, unit, site or person (Ctrl+F)" />
@@ -281,7 +283,7 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="boards:DayChip">
                                                         <Border Classes="Pill Neutral" HorizontalAlignment="Stretch" Margin="0,0,0,2" ToolTip.Tip="{Binding Tip}">
-                                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                                            <TextBlock Classes="Caption" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
                                                         </Border>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
