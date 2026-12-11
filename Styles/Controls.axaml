@@ -70,6 +70,11 @@
     <Style Selector=":is(TextBox):not(#PART_TextBox):not(#PART_MonthTextBox):not(#PART_DayTextBox):not(#PART_YearTextBox)">
         <Setter Property="Background" Value="{DynamicResource InputWellBrush}" />
     </Style>
+    <!-- Their edge is one pixel of the screen at any UI scale (UiScaleService.ApplyScale sets InputBorderThickness): a 1 px
+         edge scaled down to 0.66 or 0.83 drew faint and partly missing. -->
+    <Style Selector=":is(TextBox):not(#PART_TextBox):not(#PART_MonthTextBox):not(#PART_DayTextBox):not(#PART_YearTextBox)">
+        <Setter Property="BorderThickness" Value="{DynamicResource InputBorderThickness}" />
+    </Style>
     <Style Selector=":is(TextBox):not(#PART_TextBox):not(#PART_MonthTextBox):not(#PART_DayTextBox):not(#PART_YearTextBox) /template/ Border#Border">
         <Setter Property="BoxShadow" Value="{DynamicResource InputShadow}" />
     </Style>
@@ -1183,6 +1188,10 @@
             </ControlTemplate>
         </Setter>
     </Style>
+    <!-- A section list entry drawn as a stretched row (Settings' section list): the hover fill ShadUI's Ghost face drew -->
+    <Style Selector="Button.StretchRow.Segment:pointerover /template/ Border#RowFace">
+        <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+    </Style>
     <!-- Keyboard focus: the hover fill and an accent edge (rows with no edge of their own still show the fill) -->
     <Style Selector="Button.StretchRow:focus-visible /template/ Border#RowFace">
         <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
@@ -1985,8 +1994,10 @@
         <Setter Property="CornerRadius" Value="{DynamicResource MdCornerRadius}" />
         <Setter Property="Padding" Value="{DynamicResource CardPadding}" />
     </Style>
+    <!-- No sideways scrolling: a card is given the list's width, so its title and detail wrap instead of running off the edge -->
     <Style Selector="ListBox.BoardCards">
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
         <Setter Property="Padding" Value="{DynamicResource ScrollGutterMargin}" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
@@ -2306,6 +2317,31 @@
     </Style>
     <Style Selector="Button.JobsIndicator.Compact TextBlock">
         <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- The header's notification bell: its height follows its content, so the unread count (1, 42 or 99+) is never cut
+         by ShadUI's fixed button height at any text size or scale. Border.CountBadge is the count: a pill at least as
+         wide as it is high, its text centred, never wrapped or trimmed. -->
+    <Style Selector="Button.BellButton">
+        <Setter Property="Height" Value="NaN" />
+        <Setter Property="MinHeight" Value="{DynamicResource IconButtonSize}" />
+        <Setter Property="MinWidth" Value="{DynamicResource IconButtonSize}" />
+        <Setter Property="Padding" Value="{DynamicResource BadgePadding}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.CountBadge">
+        <Setter Property="Padding" Value="{DynamicResource CountBadgePadding}" />
+        <Setter Property="MinWidth" Value="{DynamicResource CountBadgeMinSize}" />
+        <Setter Property="MinHeight" Value="{DynamicResource CountBadgeMinSize}" />
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="Border.CountBadge TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="TextTrimming" Value="None" />
     </Style>
 
     <!-- Worklist row (Studies, Phantoms, Simulated Units): Border.WorklistRow around a grid of a Border.WorklistThumbnail,

@@ -16,7 +16,7 @@ The page is in the sidebar group RADIATION SAFETY and is shown to Administrator 
 3. The list is grouped by exam month, newest first, with the columns **Site**, **Patient**, **MRN**, **Exam type**, **Result** and **Level**. To keep patients private on a shared screen, the list shows only the patient's initials and the last four characters of the MRN; the panel on the right shows them in full. **Level** is a pill: **Above level**, **Below level** or **No level set** (point at it to see the level, for example "Above 1 Gy"). If nothing matches, click **Clear Filters**.
 4. The page keeps your place: go to another page and come back, and the scope, filters, view and selected report are as you left them. The list is read again when you come back, so reports added elsewhere meanwhile are there. Beside the list title, a small note says how fresh the list is: **Updating…** while it is read again, then **Updated just now** (later **Updated 5 min ago**). Reload is in the header's **⋯** menu (F5).
 5. Select a row to read it in the panel on the right. It shows the **Patient**, **MRN**, **Date of birth**, **Exam date**, **Result**, **Exam type**, **Method**, **Site**, **Units** and **Physicist**, then **RESULTS**, **VALUES USED**, **CALCULATION** and **NOTES**.
-6. Press Enter on a row, or choose **Open in Site Workspace** in the row's right-click menu or the panel's **⋯** menu, to open the report's site in the [Site Workspace](site-workspace.md) on its Dosimetry tab with the report selected. **Back to Dosimetry · All sites** there brings you back to the list as you left it. You can add, edit and duplicate the site's reports there too, in the same editor.
+6. Press Enter on a row, or click **Open in Site Workspace** on the panel (also in the row's right-click menu), to open the report's site in the [Site Workspace](site-workspace.md) on its Dosimetry tab with the report selected. **Back to Dosimetry · All sites** there brings you back to the list as you left it. You can add, edit and duplicate the site's reports there too, in the same editor.
 
 ## Add a report
 
@@ -45,7 +45,7 @@ The panel on the right has one row of actions at the top. A report above a notif
 
 1. **Export PDF…** saves the report as a PDF; choose where to save it.
 2. **Edit** (F2) opens the report in the editor. Click **Save Report**.
-3. **⋯** holds **Duplicate Report** (a new report with the same values and today's exam date), **Open in Site Workspace** and **Delete Report…**. Delete asks first; after **Delete** a message offers **Undo** for 10 seconds. The Delete key also deletes the selected report.
+3. **⋯** holds **Duplicate Report** (a new report with the same values and today's exam date) and **Delete Report…**. Delete asks first; after **Delete** a message offers **Undo** for 10 seconds. The Delete key also deletes the selected report.
 
 The patient MRN and name are never written to the audit trail; only the exam facts are.
 

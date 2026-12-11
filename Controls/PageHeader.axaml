@@ -1,6 +1,6 @@
 <!-- Theme for Controls/PageHeader.cs (FND-01, standards S1): the header every page starts with, on the PageBar header bar.
      Left: the title (PageTitle) with the scope chip or scope picker beside it, the one-line lead (ScreenLead), then the
-     optional row under the lead (Content). Right, in this order: the ⋯ overflow (PART_OverflowButton, filled in code with
+     optional row under the lead (Content), which takes the header's full width. Right, in this order: the ⋯ overflow (PART_OverflowButton, filled in code with
      Refresh and MenuItems), the secondary buttons, the one Primary button. Built from shared classes and tokens only. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -11,9 +11,13 @@
         <Setter Property="Template">
             <ControlTemplate TargetType="controls:PageHeader">
                 <Border Name="PART_Bar" Classes="PageBar">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <!-- Row 0: title and lead (left), actions (right). Row 1: the optional row under the lead, the full width of the
+                         header, so a wide row (workspace switch, insight pills) never runs under the actions. -->
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                         <StackPanel Grid.Column="0" Classes="StackSm" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <!-- The title, then the scope: the scope moves under the title when the row has no room for both, so a
+                                 wide scope picker never runs under the actions on the right -->
+                            <WrapPanel Name="PART_TitleRow" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
                                 <TextBlock Name="PART_Title" Classes="PageTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                            Text="{TemplateBinding Title}" />
                                 <Border Name="PART_ScopeChip" Classes="ScopeChip" VerticalAlignment="Center"
@@ -22,13 +26,13 @@
                                 </Border>
                                 <ContentPresenter Name="PART_Scope" VerticalAlignment="Center" Content="{TemplateBinding Scope}"
                                                   IsVisible="{TemplateBinding Scope, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                            </StackPanel>
+                            </WrapPanel>
                             <TextBlock Name="PART_Lead" Classes="ScreenLead" Text="{TemplateBinding Lead}"
                                        IsVisible="{TemplateBinding Lead, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
-                                              ContentTemplate="{TemplateBinding ContentTemplate}"
-                                              IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         </StackPanel>
+                        <ContentPresenter Name="PART_ContentPresenter" Grid.Row="1" Grid.ColumnSpan="2" Margin="{DynamicResource StackGapSm}"
+                                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
                         <StackPanel Name="PART_Actions" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
                                     VerticalAlignment="Top">

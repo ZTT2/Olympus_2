@@ -373,6 +373,8 @@
     <!-- Line height of Body text in inputs (1.45 x FontSizeBody) and the least height of a text box or drop-down -->
     <x:Double x:Key="LineHeightBody">28</x:Double>
     <x:Double x:Key="InputMinHeight">44</x:Double>
+    <!-- A text box's edge; UiScaleService.ApplyScale raises it to one screen pixel when the UI is scaled down -->
+    <Thickness x:Key="InputBorderThickness">1</Thickness>
     <!-- The Teaching notebook's prose (Simulation, Phase 6B). The UI family for now, so the Notebook can move to a reading face
     by changing this token alone. "Reading" here is reading text, not a test reading. -->
     <FontFamily x:Key="FontFamilyReading">fonts:IBMPlexSans#IBM Plex Sans</FontFamily>
@@ -475,6 +477,9 @@
     <Thickness x:Key="BadgePadding">8,2</Thickness>
     <Thickness x:Key="BadgePaddingLg">14,4</Thickness>
     <x:Double x:Key="BadgeIconSize">12</x:Double>
+    <!-- Count badge (Border.CountBadge, the bell's unread count): padding and the smallest width and height -->
+    <Thickness x:Key="CountBadgePadding">6,1</Thickness>
+    <x:Double x:Key="CountBadgeMinSize">24</x:Double>
     <!-- Underline tabs (TabControl that is not a Strip): a tab's padding; the count pill after a tab's name (Border.TabCount) -->
     <Thickness x:Key="TabItemPadding">16,8</Thickness>
     <Thickness x:Key="TabBodyGap">0,8,0,0</Thickness>

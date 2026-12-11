@@ -57,11 +57,11 @@
                         <ItemsControl ItemsSource="{Binding AccountSections}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SettingsSection">
-                                    <Button Classes="Ghost Segment" Classes.Active="{Binding IsSelected}"
+                                    <Button Classes="Ghost Segment StretchRow" Classes.Active="{Binding IsSelected}"
                                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                             Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ShowSectionCommand}"
                                             CommandParameter="{Binding Key}" AutomationProperties.Name="{Binding Title}">
-                                        <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
                                     </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -70,11 +70,11 @@
                         <ItemsControl ItemsSource="{Binding ComputerSections}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SettingsSection">
-                                    <Button Classes="Ghost Segment" Classes.Active="{Binding IsSelected}"
+                                    <Button Classes="Ghost Segment StretchRow" Classes.Active="{Binding IsSelected}"
                                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                             Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ShowSectionCommand}"
                                             CommandParameter="{Binding Key}" AutomationProperties.Name="{Binding Title}">
-                                        <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
                                     </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -180,7 +180,7 @@
                                             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
                                                 <controls:StatusPill Grid.Column="0" Tone="Neutral" Text="{Binding KindText}" VerticalAlignment="Center" />
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Classes="Body" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
                                                     <TextBlock Classes="Caption" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                                 <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up"
