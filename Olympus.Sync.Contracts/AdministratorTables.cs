@@ -16,7 +16,7 @@ public static class AdministratorTables
     /// <summary>Whole record tables (their aggregate children go with them).</summary>
     public static FrozenSet<string> Tables { get; } = new[]
     {
-        "PracticeBrand", "DoseNotificationLevels", "TestSuites", "TestSuiteVersions", "Releases", "ReportTemplates",
+        "PracticeBrand", "DoseNotificationLevels", "DoseSiteNotificationLevels", "TestSuites", "TestSuiteVersions", "Releases", "ReportTemplates",
         "ReportTemplateVersions", "TestLibrary", "TaskBoards", "TaskBoardColumns"
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 

@@ -71,6 +71,7 @@ public class DosimetryIdeasTests
         {
             GlobalConfig.currentUser = new User { UserId = 41, Username = "phys", AccessLevel = AccessLevels.Physicist };
             Assert.Throws<UnauthorizedAccessException>(() => DoseNotificationLevels.SetForSite(site.SiteID!.Value, DoseReport.Ct, new[] { 1000.0 }));
+            Assert.Contains("DoseSiteNotificationLevels", (IEnumerable<string>)Olympus.Sync.Contracts.AdministratorTables.Tables);   // the service refuses it too
         }
         finally { GlobalConfig.currentUser = null; }
     }
