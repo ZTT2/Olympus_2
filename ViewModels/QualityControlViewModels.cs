@@ -407,15 +407,26 @@ public partial class QualityControlViewModel : PageViewModel
             var images = unitId is { } u
                 ? ImageSeriesManager.ForQcCheck(u, id).ToLookup(s => s.QcRecordId!.Value)
                 : Enumerable.Empty<ImageSeries>().ToLookup(s => 0);
-            var records = QualityControl.History(id).AsEnumerable().Reverse().Take(60).ToList();
+            var all = QualityControl.History(id);
+            var records = all.AsEnumerable().Reverse().Take(60).ToList();
             // The follow-ups logged from these records (QC-05).
             var followUps = Olympus_2.Models.Testing.TestIssues.ForQcRecords(records.Where(r => r.Status == QualityControl.Fail).Select(r => r.Id));
-            return (Records: records, Images: images, FollowUps: followUps);
-        }, loaded => History.ReplaceAll(loaded.Records.Select(r => new QcHistoryRow(r, loaded.Images[r.Id].ToList(), this)
+            // QC.09: the limit changes, from the audit trail; QC.19: the service calls the follow-ups are linked to.
+            var audit = Olympus_2.Models.Audit.AuditTrail.For("QcCheck", id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var calls = QcServiceCalls.CallsOfIssues(followUps.Values);
+            return (Records: records, Images: images, FollowUps: followUps, All: all, Audit: audit, Calls: calls);
+        }, loaded =>
         {
-            IsHighlighted = SelectedDay is { } day && r.Performed.Date == day.Date,
-            FollowUpId = loaded.FollowUps.TryGetValue(r.Id, out var issue) ? issue : null
-        })));
+            var repeats = QcRepeats.Classify(loaded.All);
+            History.ReplaceAll(loaded.Records.Select(r => new QcHistoryRow(r, loaded.Images[r.Id].ToList(), this)
+            {
+                IsHighlighted = SelectedDay is { } day && r.Performed.Date == day.Date,
+                FollowUpId = loaded.FollowUps.TryGetValue(r.Id, out var issue) ? issue : null,
+                ServiceCallId = loaded.FollowUps.TryGetValue(r.Id, out var i2) && loaded.Calls.TryGetValue(i2, out var call) ? call : null,
+                RepeatKind = repeats.GetValueOrDefault(r.Id)
+            }));
+            ApplyInsights(loaded.All, loaded.Audit);
+        });
     }
 
     /// <summary>Adds the starting checklist for the unit's modality (limits from the ACR QC manuals where set).</summary>

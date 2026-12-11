@@ -22,7 +22,7 @@ public sealed partial class QcHistoryRow
     public bool CanLogFollowUp => _owner?.CanEdit == true && IsFail && FollowUpId is null;
 
     /// <summary>The row's follow-up line shows (Log follow-up, or Follow-up logged).</summary>
-    public bool HasFollowUpRow => CanLogFollowUp || HasFollowUp;
+    public bool HasFollowUpRow => CanLogFollowUp || HasFollowUp || CanOpenServiceCall || HasServiceCall;
 
     [RelayCommand]
     private Task LogFollowUp() => _owner?.LogFollowUpAsync(this) ?? Task.CompletedTask;

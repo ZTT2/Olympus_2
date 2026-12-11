@@ -29,9 +29,30 @@ public sealed class QcTrendChart : QcCanvas
     public static readonly StyledProperty<DateTime?> SelectedDayProperty =
         AvaloniaProperty.Register<QcTrendChart, DateTime?>(nameof(SelectedDay));
 
+    /// <summary>The check's limit history (QC.09): earlier limits are drawn as thin steps up to the day they changed.</summary>
+    public static readonly StyledProperty<IReadOnlyList<QcLimitPeriod>?> LimitPeriodsProperty =
+        AvaloniaProperty.Register<QcTrendChart, IReadOnlyList<QcLimitPeriod>?>(nameof(LimitPeriods));
+
+    /// <summary>Other units' records of the same check (QC.04), drawn as thin lines behind this unit's values.</summary>
+    public static readonly StyledProperty<IReadOnlyList<QcTrendSeries>?> CompareSeriesProperty =
+        AvaloniaProperty.Register<QcTrendChart, IReadOnlyList<QcTrendSeries>?>(nameof(CompareSeries));
+
     private QcTrendLayout? _layout;
 
-    static QcTrendChart() => AffectsRender<QcTrendChart>(RecordsProperty, LowLimitProperty, HighLimitProperty, SelectedDayProperty);
+    static QcTrendChart() => AffectsRender<QcTrendChart>(RecordsProperty, LowLimitProperty, HighLimitProperty, SelectedDayProperty,
+        LimitPeriodsProperty, CompareSeriesProperty);
+
+    public IReadOnlyList<QcLimitPeriod>? LimitPeriods
+    {
+        get => GetValue(LimitPeriodsProperty);
+        set => SetValue(LimitPeriodsProperty, value);
+    }
+
+    public IReadOnlyList<QcTrendSeries>? CompareSeries
+    {
+        get => GetValue(CompareSeriesProperty);
+        set => SetValue(CompareSeriesProperty, value);
+    }
 
     /// <summary>The records to plot (<see cref="QcTrend.Points"/> picks them; records without a value are skipped).</summary>
     public IReadOnlyList<QcRecord>? Records
@@ -84,7 +105,10 @@ public sealed class QcTrendChart : QcCanvas
     {
         _layout = null;
         var points = QcTrend.Points(Records ?? Array.Empty<QcRecord>());
-        if (QcTrend.Scale(points, LowLimit, HighLimit) is not { } scale) return;
+        var compare = CompareSeries ?? Array.Empty<QcTrendSeries>();
+        var extra = QcTrend.StepValues(LimitPeriods, points)
+            .Concat(compare.SelectMany(s => QcTrend.InRange(s, points)).Select(r => r.Value!.Value));
+        if (QcTrend.Scale(points, LowLimit, HighLimit, extra) is not { } scale) return;
         var p = Palette;
         var gap = p.MarkSize / 3;
         var tickTexts = scale.Ticks.Select(t => Text(scale.Format(t), p.Caption, p.Muted)).ToList();
@@ -92,7 +116,7 @@ public sealed class QcTrendChart : QcCanvas
         var area = new QcTrendArea(tickTexts.Max(t => t.Width) + 2 * gap, caption, Bounds.Width - gap,
             Bounds.Height - caption - gap);
         if (area.Width < 1 || area.Height < 1) return;
-        var layout = QcTrend.Layout(points, scale, LowLimit, HighLimit, SelectedDay, area);
+        var layout = QcTrend.Layout(points, scale, LowLimit, HighLimit, SelectedDay, area, LimitPeriods);
         _layout = layout;
 
         if (layout.BandTop is { } bandTop && layout.BandBottom is { } bandBottom)
@@ -113,6 +137,27 @@ public sealed class QcTrendChart : QcCanvas
             context.DrawLine(dashed, new Point(area.Left, limit.Y), new Point(area.Right, limit.Y));
             var label = Text(limit.Label, p.Caption, p.Muted);
             context.DrawText(label, new Point(area.Right - label.Width - gap / 2, limit.Y - label.Height));
+        }
+
+        // QC.09: the limits that applied before a change, as thin dotted steps ending at the change with its date.
+        var stepPen = new Pen(p.Muted, 1, new DashStyle(new double[] { 1, 3 }, 0));
+        foreach (var step in layout.Steps)
+        {
+            foreach (var yv in new[] { step.LowY, step.HighY })
+                if (yv is { } y) context.DrawLine(stepPen, new Point(step.X1, y), new Point(step.X2, y));
+            context.DrawLine(stepPen, new Point(step.X2, area.Top), new Point(step.X2, area.Bottom));
+            var changed = Text(step.ChangedText, p.Caption, p.Muted);
+            context.DrawText(changed, new Point(Math.Max(area.Left, step.X2 - changed.Width - gap / 2), area.Top));
+        }
+
+        // QC.04: the same check on similar units, thin lines behind this unit's values (an outlier in the warning colour).
+        foreach (var series in compare)
+        {
+            var line = QcTrend.Line(series, points, scale, area);
+            var pen = new Pen(series.IsOutlier ? p.Limit : p.Muted, 1);
+            for (var i = 1; i < line.Count; i++)
+                context.DrawLine(pen, new Point(line[i - 1].X, line[i - 1].Y), new Point(line[i].X, line[i].Y));
+            foreach (var (x, y) in line) context.DrawEllipse(series.IsOutlier ? p.Limit : p.Muted, null, new Point(x, y), gap * 0.25, gap * 0.25);
         }
 
         if (layout.SelectedX is { } selectedX)
