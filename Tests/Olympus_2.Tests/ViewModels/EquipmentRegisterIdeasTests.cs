@@ -195,4 +195,30 @@ public class EquipmentRegisterIdeasTests
         Assert.Contains(table.Rows, r => r.Label == "Serial number");
         Assert.DoesNotContain(table.Rows, r => r.Label == "Site");   // the same site: hidden with Only differences
     }
+    [Fact]
+    public void An_import_update_lists_each_changed_field_from_the_stored_value_to_the_new_one()
+    {
+        var unit = new Units { Modality = Modalities.CT, Make = "GE", Model = "Revolution", Room = "Room 4", TestIntervalMonths = 12 };
+        var values = new ImportUnitValues("SN-1", null, null, "GE", null, "Room 6", null, 6, null);
+        Assert.Equal(["Room: Room 4 to Room 6", "Test interval: 12 months to 6 months"], EquipmentImport.UnitChangeList(unit, values));
+        Assert.Empty(EquipmentImport.UnitChangeList(unit, values with { Room = "room 4", TestIntervalMonths = null }));
+    }
+
+    [AvaloniaFact]
+    public async Task The_inventory_has_a_section_per_site_with_its_units_in_use_and_makes_a_pdf()
+    {
+        using var db = TestDatabase.Create();
+        var (alpha, _) = db.AddSiteAndUnit("Alpha Clinic", "SN-A");
+        db.AddSiteAndUnit("Beta Clinic", "SN-B");
+        AddUnit(alpha, "SN-OLD", u => u.ServiceStatus = UnitServiceStatus.Retired);
+        var register = new EquipmentManagerViewModel().Register!;
+        await register.ApplyFilters();
+
+        var sites = EquipmentManagerViewModel.InventorySites(register.AllRows, EquipmentManager.GetSites());
+        Assert.Equal(["Alpha Clinic", "Beta Clinic"], sites.Select(s => s.Name));
+        Assert.Equal(["SN-A"], sites[0].Units.Select(u => u.Serial));
+        var pdf = EquipmentInventoryService.GeneratePdf(new EquipmentInventory(ReportLetterhead.None, sites, DateTime.Now));
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+        Assert.Equal("Equipment Inventory_2026-12-11.pdf", EquipmentInventoryService.FileName(sites, new DateTime(2026, 12, 11)));
+    }
 }

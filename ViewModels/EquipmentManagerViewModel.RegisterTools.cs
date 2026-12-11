@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Olympus_2.Models;
 using Olympus_2.Models.FloorMaps;
 using Olympus_2.Models.Testing;
+using Olympus_2.Services;
 using Olympus_2.Services.Maps;
 using Olympus_2.Views;
 using ShadUI;
@@ -65,5 +66,35 @@ public partial class EquipmentManagerViewModel
     }
 
     /// <summary>Export Inventory (EQM.12): one PDF with a page per site of the units, for the clients' own records.</summary>
-    private Task ExportInventory(Control? anchor, IReadOnlyList<EquipmentRegisterRow> rows) => Task.CompletedTask;
+    private Task ExportInventory(Control? anchor, IReadOnlyList<EquipmentRegisterRow> rows)
+    {
+        var sites = InventorySites(rows, SiteList.ToList());
+        if (sites.Count == 0)
+        {
+            NotifyUser("Export Inventory", "No units in use to list.", false);
+            return Task.CompletedTask;
+        }
+
+        return TryAsync("Export Inventory", async () =>
+        {
+            var saved = await ExportService.SaveAsync(anchor, "Save equipment inventory", EquipmentInventoryService.FileName(sites, DateTime.Today),
+                ExportService.PdfFile, () => Task.Run(() => EquipmentInventoryService.GeneratePdf(
+                    new EquipmentInventory(PracticeBrandManager.LoadLetterhead(), sites, DateTime.Now))));
+            if (saved is not null) NotifyUser("Export Inventory", $"Inventory of {sites.Count.Plural("site")} saved: {saved}");
+        }, failure: "Could not make the inventory.");
+    }
+
+    /// <summary>The inventory's sites: the rows' units in use (retired left out), a section per site in name order.</summary>
+    internal static IReadOnlyList<InventorySite> InventorySites(IReadOnlyList<EquipmentRegisterRow> rows, IReadOnlyList<Sites> sites) =>
+        rows.Where(r => !r.Unit.IsRetired).GroupBy(r => r.SiteId)
+            .Select(g =>
+            {
+                var site = sites.FirstOrDefault(s => s.SiteID == g.Key);
+                var address = site is null ? null : SiteLocation.Address(site);
+                return new InventorySite(g.First().SiteName, string.IsNullOrWhiteSpace(address) ? null : address,
+                    g.OrderBy(r => r.Modality, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Room, StringComparer.CurrentCultureIgnoreCase)
+                        .Select(r => new InventoryUnit(r.Modality, r.UnitText, r.Serial, r.Room, r.LastTestedText, r.NextDueText,
+                            r.StatusWord ?? r.ServiceStatus)).ToList());
+            })
+            .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 }

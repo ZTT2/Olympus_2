@@ -133,7 +133,7 @@ public class SharedBlocksTests
     // ------------------------------------------------------------------ block #18
 
     [Fact]
-    public void The_analytics_workspace_builds_shown_panels_keeps_a_failing_one_apart_and_saves_its_choice()
+    public void The_analytics_workspace_builds_shown_panels_and_saves_its_choice()
     {
         var builds = 0;
         var workspace = new AnalyticsWorkspaceViewModel(
@@ -143,7 +143,7 @@ public class SharedBlocksTests
                 builds++;
                 return new AnalyticsCard("Alpha", "", [new AnalyticsBar("One", 2, "2"), new AnalyticsBar("Two", 4, "4")]);
             }),
-            new AnalyticsPanel("b", "Broken", () => throw new InvalidOperationException("no"))
+            new AnalyticsPanel("b", "Broken", () => new AnalyticsCard("Broken", "", []))
         ]);
 
         workspace.Refresh();

@@ -78,6 +78,14 @@ public sealed class ImportRow
     public ImportContactValues? Contact { get; init; }
     public IReadOnlyList<string> Problems { get; init; } = Array.Empty<string>();
 
+    /// <summary>An updated unit's changes, field by field ("Room: Room 4 to Room 6", EQM.10); empty otherwise.</summary>
+    public IReadOnlyList<string> UnitChanges { get; init; } = Array.Empty<string>();
+
+    /// <summary>The changes in one line for the preview ("Room: Room 4 to Room 6 · Make: GE to Siemens").</summary>
+    public string ChangesText => IsSkipped ? string.Empty : string.Join(" · ", UnitChanges);
+
+    public bool HasChanges => ChangesText.Length > 0;
+
     public bool IsSkipped => Problems.Count > 0;
     public string SiteText { get; init; } = string.Empty;
     public string UnitText { get; init; } = string.Empty;
@@ -259,6 +267,7 @@ public static class EquipmentImport
             ImportUnitValues? unit = null;
             Units? existingUnit = null;
             var unitAction = ImportAction.NoChange;
+            IReadOnlyList<string> unitChanges = [];
             var unitFields = new[]
             {
                 ImportField.SerialNumber, ImportField.LocalId, ImportField.Modality, ImportField.Make, ImportField.Model, ImportField.Room,
@@ -295,6 +304,7 @@ public static class EquipmentImport
                         Get(ImportField.Room), install, interval, lastTested);
                     unitAction = existingUnit is null ? ImportAction.Create
                         : UnitChanges(existingUnit, unit) ? ImportAction.Update : ImportAction.NoChange;
+                    if (existingUnit is not null) unitChanges = UnitChangeList(existingUnit, unit);
                 }
             }
 
@@ -309,7 +319,7 @@ public static class EquipmentImport
             {
                 RowNumber = rowNumber, ExistingSiteId = site?.SiteID, Site = siteValues with { Name = site?.Name ?? siteValues.Name },
                 SiteAction = siteAction, Unit = unit, ExistingUnitId = existingUnit?.id, UnitAction = unitAction, Contact = contact,
-                Problems = problems,
+                Problems = problems, UnitChanges = unitChanges,
                 SiteText = site?.Name ?? siteValues.Name ?? "—",
                 UnitText = unit is null ? "—" : UnitText(unit, existingUnit),
             });
@@ -340,6 +350,32 @@ public static class EquipmentImport
         || (v.LastTested is not null && unit.LastTested is null);
 
     private static bool Differs(string? stored, string? imported) => imported is not null && stored.Norm() != imported.Norm();
+
+    /// <summary>
+    /// What an update changes on the stored unit, field by field (EQM.10): "Room: Room 4 to Room 6", "Make: (none) to GE". The same
+    /// fields <see cref="UnitChanges"/> compares; empty when nothing changes.
+    /// </summary>
+    public static IReadOnlyList<string> UnitChangeList(Units unit, ImportUnitValues v)
+    {
+        var list = new List<string>();
+        static string Show(string? s) => string.IsNullOrWhiteSpace(s) ? "(none)" : s.Trim();
+        static string Day(DateTime? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "(none)";
+        void Text(string label, string? stored, string? imported)
+        {
+            if (Differs(stored, imported)) list.Add($"{label}: {Show(stored)} to {Show(imported)}");
+        }
+
+        if (v.Modality is not null && !Modalities.Is(unit.Modality, v.Modality)) list.Add($"Modality: {Show(unit.Modality)} to {v.Modality}");
+        Text("Make", unit.Make, v.Make);
+        Text("Model", unit.Model, v.Model);
+        Text("Room", unit.Room, v.Room);
+        Text("Local ID", unit.LocalID, v.LocalId);
+        if (v.InstallDate is { } install && unit.InstallDate?.Date != install.Date) list.Add($"Installed: {Day(unit.InstallDate)} to {Day(install)}");
+        if (v.TestIntervalMonths is { } months && unit.TestIntervalMonths != months)
+            list.Add($"Test interval: {(unit.TestIntervalMonths is { } m ? m.Plural("month") : "standard")} to {months.Plural("month")}");
+        if (v.LastTested is not null && unit.LastTested is null) list.Add($"Last tested: (none) to {Day(v.LastTested)}");
+        return list;
+    }
 
     private static string UnitText(ImportUnitValues unit, Units? existing)
     {

@@ -5,7 +5,6 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Controls;
 using Olympus_2.Models.Analytics;
-using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels.Analytics;
 
@@ -68,21 +67,10 @@ public sealed class AnalyticsWorkspaceViewModel : ObservableObject
 
     public bool HasNoneShown => Slots.All(s => !s.IsShown);
 
-    /// <summary>Builds the shown panels' cards again (a panel that throws shows its error instead of breaking the others).</summary>
+    /// <summary>Builds the shown panels' cards again (panels read no database, so a failure is a bug and is not caught here).</summary>
     public void Refresh()
     {
-        foreach (var slot in Slots.Where(s => s.IsShown))
-        {
-            try
-            {
-                slot.Card = slot.Panel.Build();
-            }
-            catch (Exception e)
-            {
-                LogService.Error($"Analytics panel {slot.Panel.Key} failed", e);
-                slot.Card = new AnalyticsCard(slot.Title, string.Empty, [], EmptyText: "Could not work this out.");
-            }
-        }
+        foreach (var slot in Slots.Where(s => s.IsShown)) slot.Card = slot.Panel.Build();
         OnPropertyChanged(nameof(ShownSlots));
         OnPropertyChanged(nameof(HasNoneShown));
     }
