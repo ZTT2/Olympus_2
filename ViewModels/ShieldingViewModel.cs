@@ -433,6 +433,7 @@ public partial class ShieldingViewModel : PageViewModel
     {
         DesignSelected = SelectedDesign != null;
         RefreshRadionuclideDataNotice();
+        RefreshStaleDesignNotice();
         LoadDesignDetail();
         var select = _selectVerificationAfterLoad;
         _selectVerificationAfterLoad = null;

@@ -514,6 +514,8 @@
                             <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}">
                                 <!-- radionuclide-data.json notice (A14-22): while a nuclear medicine design is selected and the file is blocked, changes values or has problems. -->
                                 <controls:Banner Tone="Warn" Text="{Binding RadionuclideDataNotice}" />
+                                <!-- Stale design after a unit swap (SHD.16) -->
+                                <controls:Banner Name="StaleDesignBanner" Tone="Warn" Text="{Binding StaleDesignNotice}" />
 
                                 <!-- The floor plan, as large as the pane allows (keeps its aspect), decoded off the UI thread (SHD-05) -->
                                 <controls:Skeleton IsActive="{Binding IsFloorplanLoading}" IsVisible="{Binding IsFloorplanLoading}"

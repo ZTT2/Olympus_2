@@ -937,7 +937,14 @@
                             <ContentControl.ContentTemplate>
                                 <DataTemplate x:DataType="vm:ShieldingDesignEditorViewModel">
                         <StackPanel Spacing="{DynamicResource SpaceMd}">
-                            <TextBlock Classes="GroupLabel" Text="CT WORKLOAD (NCRP 147 DLP METHOD)" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="CT WORKLOAD (NCRP 147 DLP METHOD)" />
+                                <Button Grid.Column="1" Classes="Link" Content="Fill from Dose Monitoring"
+                                        ToolTip.Tip="Fill procedures per week and mean DLP from this unit's imported dose monitoring studies (last 26 weeks)"
+                                        IsVisible="{Binding IsEditable}" Command="{Binding FillFromDoseMonitoringCommand}" />
+                            </Grid>
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding DoseMonitoringBasis}"
+                                       IsVisible="{Binding DoseMonitoringBasis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. 40"
                                          shadUi:ControlAssist.Label="Head Procedures per Week"
