@@ -5,7 +5,7 @@ using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.ViewModels;
 namespace Olympus_2.Tests.Suites;
 
-/// <summary>Schema 6: jagged rows (<see cref="PageColumn.InRows"/>) and table cell settings (<see cref="PageTableCell"/>), architecture.md D???.</summary>
+/// <summary>Schema 6: jagged rows (<see cref="PageColumn.InRows"/>) and table cell settings (<see cref="PageTableCell"/>), architecture.md D308.</summary>
 public class JaggedPageTests
 {
     // Station 1: set (fixed 60), meas, err. Station 2: set (fixed 80), meas, err, time (only here). Station 3: set (entry, starts at 100), meas.

@@ -4,7 +4,7 @@
              xmlns:views="clr-namespace:Olympus_2.Views"
              x:Class="Olympus_2.Views.PageStudioView"
              x:DataType="vm:PageStudioViewModel">
-    <!-- The page studio (item 31, D???): each table of the page as jagged rows of cell tiles; a selected tile opens the
+    <!-- The page studio (item 31, D308): each table of the page as jagged rows of cell tiles; a selected tile opens the
          Properties panel at the right. Styles use theme tokens only. -->
     <UserControl.Resources>
         <!-- Sizes of the studio: the row name box, the widest cell tile and the Properties panel. -->

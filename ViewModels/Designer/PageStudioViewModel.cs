@@ -105,7 +105,7 @@ public sealed class StudioTableViewModel
 }
 
 /// <summary>
-/// The studio grid of one input page (item 31, architecture.md D???): each table as jagged rows of cells, the page cells, and the
+/// The studio grid of one input page (item 31, architecture.md D308): each table as jagged rows of cells, the page cells, and the
 /// Properties panel of the selected cell. Every edit is made on a copy of the page and written through the card's scope (the base suite or
 /// a make or model layer), so it is undoable and saved like any draft edit. Holds no Avalonia type.
 /// </summary>

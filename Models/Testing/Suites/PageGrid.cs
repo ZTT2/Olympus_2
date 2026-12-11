@@ -36,7 +36,7 @@ public sealed record GridCell(PageTable Table, PageColumn Column, int Row, PageT
 public sealed record GridRow(PageTable Table, int Row, string Label, IReadOnlyList<GridCell> Cells);
 
 /// <summary>
-/// The jagged-row view of a page table (schema 6, architecture.md D???) and the edits the test designer makes through it. A table keeps
+/// The jagged-row view of a page table (schema 6, architecture.md D308) and the edits the test designer makes through it. A table keeps
 /// its shared column shape (kind, formula, unit, items), so row statistics, paste and meter import work as before; a column may have
 /// cells in some fixed rows only (<see cref="PageColumn.InRows"/>), and a cell may have its own settings (<see cref="PageTableCell"/>).
 /// Pure: no Avalonia, SQLite or GlobalConfig.
