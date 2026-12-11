@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Olympus_2.Models;
 using Olympus_2.Models.Qc;
 
 namespace Olympus_2.Controls;
@@ -30,8 +31,8 @@ public sealed class QcTrendChart : QcCanvas
         AvaloniaProperty.Register<QcTrendChart, DateTime?>(nameof(SelectedDay));
 
     /// <summary>The check's limit history (QC.09): earlier limits are drawn as thin steps up to the day they changed.</summary>
-    public static readonly StyledProperty<IReadOnlyList<QcLimitPeriod>?> LimitPeriodsProperty =
-        AvaloniaProperty.Register<QcTrendChart, IReadOnlyList<QcLimitPeriod>?>(nameof(LimitPeriods));
+    public static readonly StyledProperty<IReadOnlyList<LimitPeriod>?> LimitPeriodsProperty =
+        AvaloniaProperty.Register<QcTrendChart, IReadOnlyList<LimitPeriod>?>(nameof(LimitPeriods));
 
     /// <summary>Other units' records of the same check (QC.04), drawn as thin lines behind this unit's values.</summary>
     public static readonly StyledProperty<IReadOnlyList<QcTrendSeries>?> CompareSeriesProperty =
@@ -42,7 +43,7 @@ public sealed class QcTrendChart : QcCanvas
     static QcTrendChart() => AffectsRender<QcTrendChart>(RecordsProperty, LowLimitProperty, HighLimitProperty, SelectedDayProperty,
         LimitPeriodsProperty, CompareSeriesProperty);
 
-    public IReadOnlyList<QcLimitPeriod>? LimitPeriods
+    public IReadOnlyList<LimitPeriod>? LimitPeriods
     {
         get => GetValue(LimitPeriodsProperty);
         set => SetValue(LimitPeriodsProperty, value);

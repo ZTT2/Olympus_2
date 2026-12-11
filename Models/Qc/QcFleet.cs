@@ -37,26 +37,9 @@ public static class QcFleet
 
     private static string NameKey(string name) => name.Trim().ToLowerInvariant();
 
-    /// <summary>
-    /// Units whose mean is an outlier among the family (QC.04): more than two standard deviations of the others' values away
-    /// from the others' mean. Each unit needs at least three values; the others together at least five.
-    /// </summary>
-    public static HashSet<string> Outliers(IReadOnlyDictionary<string, IReadOnlyList<double>> valuesByUnit)
-    {
-        var outliers = new HashSet<string>();
-        foreach (var (unit, values) in valuesByUnit)
-        {
-            if (values.Count < 3) continue;
-            var others = valuesByUnit.Where(kv => kv.Key != unit).SelectMany(kv => kv.Value).ToList();
-            if (others.Count < 5) continue;
-            var mean = others.Average();
-            var sd = Math.Sqrt(others.Sum(v => (v - mean) * (v - mean)) / (others.Count - 1));
-            if (sd < 1e-9) sd = 1e-9;
-            if (Math.Abs(values.Average() - mean) > 2 * sd) outliers.Add(unit);
-        }
-
-        return outliers;
-    }
+    /// <summary>Units whose mean is an outlier among the family (QC.04): the shared rule <see cref="TrendStatistics.Outliers{TKey}"/>.</summary>
+    public static HashSet<string> Outliers(IReadOnlyDictionary<string, IReadOnlyList<double>> valuesByUnit) =>
+        TrendStatistics.Outliers(valuesByUnit);
 
     /// <summary>
     /// The same check (by name) on the unit's model family since <paramref name="since"/> (QC.04): one series per other unit with

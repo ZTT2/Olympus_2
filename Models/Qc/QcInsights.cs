@@ -11,58 +11,29 @@ namespace Olympus_2.Models.Qc;
 public sealed record QcDriftWarning(bool Up, string Title, string Text, int LastRecordId);
 
 /// <summary>
-/// Early drift warning (QC.01, pure): a check is flagged before it fails when its last <see cref="Run"/> values all sit on one
-/// side of the mean of the values before them, or move the same way <see cref="Run"/> times in a row toward a limit. A check
-/// whose latest value already failed is not flagged (it is out of limit, not drifting).
+/// Early drift warning on a QC check (QC.01): the shared rule <see cref="TrendStatistics.Drift"/> on the check's values and
+/// limits, put into words. A check whose latest value already failed is not flagged (it is out of limit, not drifting).
 /// </summary>
 public static class QcDrift
 {
-    /// <summary>The values in a row that make a drift.</summary>
-    public const int Run = 5;
-
-    /// <summary>The values before the run that the mean needs (fewer: only a trend toward a limit is looked for).</summary>
-    public const int MinBaseline = 5;
-
     public static QcDriftWarning? Detect(QcCheck check, IEnumerable<QcRecord> records)
     {
         var values = records.Where(r => r.Value is not null).OrderBy(r => r.Performed).ThenBy(r => r.Id).ToList();
-        if (values.Count < Run) return null;
-        var last = values[^1];
-        if (last.Status == QualityControl.Fail) return null;
-        var run = values.Skip(values.Count - Run).Select(r => r.Value!.Value).ToList();
-        var before = values.Take(values.Count - Run).Select(r => r.Value!.Value).ToList();
+        if (values.Count == 0) return null;
+        var drift = TrendStatistics.Drift(values.Select(r => r.Value!.Value).ToList(), check.LowLimit, check.HighLimit,
+            values[^1].Status == QualityControl.Fail);
+        if (drift is null) return null;
         var units = check.Units is { Length: > 0 } u ? " " + u : string.Empty;
-        var lastText = $"last {Num(run[^1])}{units}";
-
-        bool rising = true, falling = true;
-        for (var i = 1; i < run.Count; i++)
+        var lastText = $"last {Num(drift.Last)}{units}";
+        var side = drift.Up ? "above" : "below";
+        var said = drift.Kind switch
         {
-            rising &= run[i] > run[i - 1];
-            falling &= run[i] < run[i - 1];
-        }
-
-        if (before.Count >= MinBaseline)
-        {
-            var mean = before.Average();
-            var above = run.All(v => v > mean);
-            var below = run.All(v => v < mean);
-            if (above || below)
-            {
-                var limit = above ? check.HighLimit : check.LowLimit;
-                var moving = above && rising ? $"{Run} values rising, all above the mean"
-                    : below && falling ? $"{Run} values falling, all below the mean"
-                    : $"{Run} values in a row {(above ? "above" : "below")} the mean";
-                var limitText = limit is { } l ? $" Limit {Num(l)}{units}, {lastText}." : $" Mean {Num(mean)}{units}, {lastText}.";
-                return new QcDriftWarning(above, above ? "Drifting up" : "Drifting down", moving + "." + limitText, last.Id);
-            }
-        }
-
-        // A steady climb toward the upper limit (or fall toward the lower one) with no baseline to compare against.
-        if (rising && check.HighLimit is { } high)
-            return new QcDriftWarning(true, "Drifting up", $"{Run} values rising toward the upper limit. Limit {Num(high)}{units}, {lastText}.", last.Id);
-        if (falling && check.LowLimit is { } low)
-            return new QcDriftWarning(false, "Drifting down", $"{Run} values falling toward the lower limit. Limit {Num(low)}{units}, {lastText}.", last.Id);
-        return null;
+            TrendDriftKind.RunMoving => $"{drift.Run} values {(drift.Up ? "rising" : "falling")}, all {side} the mean",
+            TrendDriftKind.RunOneSide => $"{drift.Run} values in a row {side} the mean",
+            _ => $"{drift.Run} values {(drift.Up ? "rising toward the upper" : "falling toward the lower")} limit"
+        };
+        var tail = drift.Limit is { } l ? $"Limit {Num(l)}{units}, {lastText}." : $"Mean {Num(drift.Mean ?? 0)}{units}, {lastText}.";
+        return new QcDriftWarning(drift.Up, drift.Up ? "Drifting up" : "Drifting down", $"{said}. {tail}", values[^1].Id);
     }
 
     internal static string Num(double value) => Math.Round(value, 2).ToString("0.##", CultureInfo.CurrentCulture);
@@ -72,8 +43,8 @@ public static class QcDrift
 public sealed record QcBaselineSuggestion(int Count, double Mean, double Sd, double Low, double High);
 
 /// <summary>
-/// Suggest limits from baseline values (QC.02, pure): a check with no limits and at least <see cref="MinRecords"/> values gets
-/// mean ± 2 SD of its last <see cref="MinRecords"/> values, for the physicist to accept.
+/// Suggest limits from baseline values (QC.02): a check with no limits and at least <see cref="MinRecords"/> values gets mean ± 2
+/// SD (<see cref="TrendStatistics.Spread"/>) of its last <see cref="MinRecords"/> values, for the physicist to accept.
 /// </summary>
 public static class QcBaseline
 {
@@ -84,64 +55,35 @@ public static class QcBaseline
         if (check.HasLimits) return null;
         var values = records.Where(r => r.Value is not null).OrderBy(r => r.Performed).ThenBy(r => r.Id)
             .Select(r => r.Value!.Value).ToList();
-        if (values.Count < MinRecords) return null;
-        var last = values.Skip(values.Count - MinRecords).ToList();
-        var mean = last.Average();
-        var sd = Math.Sqrt(last.Sum(v => (v - mean) * (v - mean)) / (last.Count - 1));
-        return new QcBaselineSuggestion(last.Count, Round(mean), Round(sd), Round(mean - 2 * sd), Round(mean + 2 * sd));
+        if (values.Count < MinRecords || TrendStatistics.Spread(values.Skip(values.Count - MinRecords).ToList()) is not { } s) return null;
+        return new QcBaselineSuggestion(s.Count, Round(s.Mean), Round(s.Sd), Round(s.Low()), Round(s.High()));
     }
 
     private static double Round(double v) => Math.Round(v, 2);
 }
 
-/// <summary>One stretch of time in which a check had the same limits (QC.09): from <see cref="From"/> (null: since the check was added) to <see cref="Until"/> (null: still in force).</summary>
-public sealed record QcLimitPeriod(DateTime? From, DateTime? Until, double? Low, double? High);
-
 /// <summary>
-/// The limit history of a check (QC.09, pure), rebuilt from the audit trail's LowLimit and HighLimit changes: the current limits,
-/// then, walking back through each change, the limits that applied before it.
+/// The limit history of a check (QC.09): the audit trail's LowLimit and HighLimit changes turned into
+/// <see cref="TrendStatistics.LimitPeriods"/>.
 /// </summary>
 public static class QcLimitHistory
 {
     /// <summary>The check's limit periods, oldest first; one period when its limits never changed.</summary>
-    public static IReadOnlyList<QcLimitPeriod> Periods(QcCheck check, IEnumerable<AuditEntry> entries)
-    {
-        var changes = entries.Where(e => e.Field is "LowLimit" or "HighLimit")
-            .OrderByDescending(e => e.At).ThenByDescending(e => e.Id)
-            .GroupBy(e => e.At)
-            .ToList();
-        var periods = new List<QcLimitPeriod>();
-        double? low = check.LowLimit, high = check.HighLimit;
-        DateTime? until = null;
-        foreach (var change in changes)
-        {
-            periods.Add(new QcLimitPeriod(change.Key, until, low, high));
-            foreach (var e in change)
-            {
-                if (e.Field == "LowLimit") low = Parse(e.OldValue);
-                else high = Parse(e.OldValue);
-            }
-
-            until = change.Key;
-        }
-
-        periods.Add(new QcLimitPeriod(null, until, low, high));
-        periods.Reverse();
-        return periods;
-    }
+    public static IReadOnlyList<LimitPeriod> Periods(QcCheck check, IEnumerable<AuditEntry> entries) =>
+        TrendStatistics.LimitPeriods(check.LowLimit, check.HighLimit,
+            entries.Where(e => e.Field is "LowLimit" or "HighLimit").Select(e => new LimitChange(e.At, e.Field == "LowLimit", Parse(e.OldValue))));
 
     /// <summary>The limits that applied on a day.</summary>
-    public static QcLimitPeriod At(IReadOnlyList<QcLimitPeriod> periods, DateTime day) =>
-        periods.LastOrDefault(p => p.From is not { } from || from.Date <= day.Date) ?? periods[^1];
+    public static LimitPeriod At(IReadOnlyList<LimitPeriod> periods, DateTime day) => TrendStatistics.At(periods, day);
 
     /// <summary>"Limits changed 2026-11-02: -7 to 7 → -5 to 5" for each change, newest first.</summary>
-    public static IEnumerable<string> ChangeTexts(IReadOnlyList<QcLimitPeriod> periods)
+    public static IEnumerable<string> ChangeTexts(IReadOnlyList<LimitPeriod> periods)
     {
         for (var i = periods.Count - 1; i > 0; i--)
             yield return $"Limits changed {periods[i].From?.ToIsoDay()}: {Range(periods[i - 1])} → {Range(periods[i])}";
     }
 
-    public static string Range(QcLimitPeriod p) => new QcCheck { LowLimit = p.Low, HighLimit = p.High }.LimitText;
+    public static string Range(LimitPeriod p) => new QcCheck { LowLimit = p.Low, HighLimit = p.High }.LimitText;
 
     private static double? Parse(string? text) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;

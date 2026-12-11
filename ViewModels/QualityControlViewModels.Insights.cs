@@ -87,7 +87,7 @@ public partial class QualityControlViewModel
 
     /// <summary>QC.09: the selected check's limit history, for the trend's steps.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasLimitChanges), nameof(LimitChangesText))]
-    private IReadOnlyList<QcLimitPeriod>? _limitPeriods;
+    private IReadOnlyList<LimitPeriod>? _limitPeriods;
 
     public bool HasLimitChanges => LimitPeriods is { Count: > 1 };
 

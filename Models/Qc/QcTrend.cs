@@ -101,7 +101,7 @@ public static class QcTrend
     /// single point sits at the left. The selected day gets a line only when it falls within the plotted dates.
     /// </summary>
     public static QcTrendLayout Layout(IReadOnlyList<QcRecord> points, QcTrendScale scale, double? low, double? high, DateTime? selectedDay, QcTrendArea area,
-        IReadOnlyList<QcLimitPeriod>? periods = null)
+        IReadOnlyList<LimitPeriod>? periods = null)
     {
         var first = points.Count > 0 ? points[0].Performed.Date : DateTime.Today;
         var last = points.Count > 0 ? points[^1].Performed.Date : first;
@@ -123,7 +123,7 @@ public static class QcTrend
     }
 
     /// <summary>The earlier limit periods that overlap the plotted dates (QC.09), each as a step that ends where its limits changed.</summary>
-    public static IReadOnlyList<QcTrendStep> Steps(IReadOnlyList<QcLimitPeriod>? periods, DateTime first, DateTime last,
+    public static IReadOnlyList<QcTrendStep> Steps(IReadOnlyList<LimitPeriod>? periods, DateTime first, DateTime last,
         Func<DateTime, double> x, Func<double, double> y)
     {
         if (periods is null || periods.Count < 2) return Array.Empty<QcTrendStep>();
@@ -162,7 +162,7 @@ public static class QcTrend
     }
 
     /// <summary>The earlier limits' values inside the plotted dates, so the scale shows them (QC.09).</summary>
-    public static IEnumerable<double> StepValues(IReadOnlyList<QcLimitPeriod>? periods, IReadOnlyList<QcRecord> points)
+    public static IEnumerable<double> StepValues(IReadOnlyList<LimitPeriod>? periods, IReadOnlyList<QcRecord> points)
     {
         if (periods is null || periods.Count < 2 || points.Count == 0) yield break;
         var first = points[0].Performed.Date;
