@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:services="clr-namespace:Olympus_2.Services"
              mc:Ignorable="d" d:DesignWidth="1700" d:DesignHeight="1100"
              x:Class="Olympus_2.Views.ShieldingDesignEditorView"
              x:DataType="vm:ShieldingDesignEditorViewModel"
@@ -597,6 +598,15 @@
                                                       ItemsSource="{Binding AreaTypeOptions}"
                                                       SelectedItem="{Binding SelectedZone.AreaType}" />
                                         </Grid>
+                                        <!-- SHD.07: T suggested from the room name (NCRP 147 Table 4.1) -->
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowZoneOccupancySuggestion}">
+                                            <LucideIcon Kind="Lightbulb" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                       Text="{Binding SelectedZoneOccupancySuggestion.Display, FallbackValue=''}" />
+                                            <Button Classes="Link" Content="Apply" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Use the suggested occupancy factor"
+                                                    Command="{Binding ApplyZoneOccupancySuggestionCommand}" />
+                                        </StackPanel>
                                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="{DynamicResource SpaceXs}">
                                             <TextBox Grid.Column="0" shadUi:ControlAssist.Label="x" Text="{Binding SelectedZone.X}" />
                                             <TextBox Grid.Column="1" shadUi:ControlAssist.Label="y" Text="{Binding SelectedZone.Y}" />
@@ -900,6 +910,25 @@
                                           ItemsSource="{Binding CalculationMethodOptions}"
                                           SelectedItem="{Binding CalculationMethod}" />
                             </Grid>
+                            <!-- Approval readiness (SHD.06): while the status is In Review or Approved, the gaps are listed -->
+                            <Border Name="ReadinessPanel" Classes="Callout" IsVisible="{Binding ShowReadiness}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <controls:StatusPill HorizontalAlignment="Left" Text="{Binding ReadinessTitle}" Tone="{Binding ReadinessTone}" />
+                                    <ItemsControl ItemsSource="{Binding ReadinessItems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="services:ReadinessItem">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource SuccessColor}"
+                                                                IsVisible="{Binding Ok}" />
+                                                    <LucideIcon Kind="CircleX" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource DestructiveColor}"
+                                                                IsVisible="{Binding !Ok}" />
+                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
 
                         <!-- ============ CT workload (NCRP 147 DLP method) ============ -->
@@ -908,7 +937,14 @@
                             <ContentControl.ContentTemplate>
                                 <DataTemplate x:DataType="vm:ShieldingDesignEditorViewModel">
                         <StackPanel Spacing="{DynamicResource SpaceMd}">
-                            <TextBlock Classes="GroupLabel" Text="CT WORKLOAD (NCRP 147 DLP METHOD)" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="GroupLabel" VerticalAlignment="Center" Text="CT WORKLOAD (NCRP 147 DLP METHOD)" />
+                                <Button Grid.Column="1" Classes="Link" Content="Fill from Dose Monitoring"
+                                        ToolTip.Tip="Fill procedures per week and mean DLP from this unit's imported dose monitoring studies (last 26 weeks)"
+                                        IsVisible="{Binding IsEditable}" Command="{Binding FillFromDoseMonitoringCommand}" />
+                            </Grid>
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding DoseMonitoringBasis}"
+                                       IsVisible="{Binding DoseMonitoringBasis, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBox Grid.Column="0" PlaceholderText="e.g. 40"
                                          shadUi:ControlAssist.Label="Head Procedures per Week"
@@ -1114,6 +1150,9 @@
                                            Text="BARRIERS" />
                                 <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center"
                                            Text="{Binding BarrierCountDisplay}" />
+                                <CheckBox Grid.Column="2" HorizontalAlignment="Right" Content="Stock lead sheets"
+                                          ToolTip.Tip="Show under each barrier the thinnest commercial lead sheet that meets its requirement, with its weight"
+                                          IsChecked="{Binding ShowStockSheets}" />
                                 <Button Grid.Column="3" Classes="Outline"
                                         IsVisible="{Binding IsEditable}"
                                         Command="{Binding AddBarrierCommand}">
@@ -1166,7 +1205,7 @@
                                 <controls:VirtualItemsControl ItemsSource="{Binding Barriers}">
                                     <controls:VirtualItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:BarrierRowViewModel">
-                                            <Grid Classes="BarrierRow"
+                                            <Grid Classes="BarrierRow" RowDefinitions="Auto,Auto"
                                                   ColumnSpacing="{DynamicResource SpaceSm}"
                                                   Margin="{DynamicResource RowGapBottom}">
                                                 <Grid.ColumnDefinitions>
@@ -1265,6 +1304,27 @@
                                                             Foreground="{DynamicResource MutedColor}"
                                                             ToolTip.Tip="Calculated from the floorplan – edit it on the Floorplan tab"
                                                             IsVisible="{Binding IsLinked}" />
+                                                <!-- Second line: suggested T from the area's name (SHD.07), stock lead sheet (SHD.08) -->
+                                                <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="10" Orientation="Horizontal"
+                                                            Spacing="{DynamicResource SpaceMd}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
+                                                                IsVisible="{Binding ShowOccupancySuggestion}">
+                                                        <LucideIcon Kind="Lightbulb" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" />
+                                                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding OccupancySuggestionText}" />
+                                                        <Button Classes="Link" Content="Apply" VerticalAlignment="Center"
+                                                                ToolTip.Tip="Use the suggested occupancy factor (NCRP 147 Table 4.1)"
+                                                                Command="{Binding ApplySuggestedOccupancyCommand}" />
+                                                    </StackPanel>
+                                                    <TextBlock Classes="Caption" VerticalAlignment="Center"
+                                                               Text="{Binding StockSheetText, StringFormat='Stock lead: {0}'}">
+                                                        <TextBlock.IsVisible>
+                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                <Binding Path="StockSheetText" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                                                                <Binding Path="$parent[ItemsControl].((vm:ShieldingDesignEditorViewModel)DataContext).ShowStockSheets" />
+                                                            </MultiBinding>
+                                                        </TextBlock.IsVisible>
+                                                    </TextBlock>
+                                                </StackPanel>
                                             </Grid>
                                         </DataTemplate>
                                     </controls:VirtualItemsControl.ItemTemplate>

@@ -25,6 +25,9 @@ public sealed record ShieldingVerificationReportData(Sites Site, Units Unit, Shi
 
     /// <summary>True when <see cref="Floorplan"/> is the stored snapshot; false prints <see cref="ShieldingVerificationReportService.TodaysDesignNote"/>.</summary>
     public bool FloorplanIsSnapshot { get; init; }
+
+    /// <summary>Print the plain-language summary as the first page (SHD.14); on by default.</summary>
+    public bool IncludePlainSummary { get; init; } = true;
 }
 
 /// <summary>Reports recorded verification values without recalculating or changing the saved record.</summary>
@@ -121,6 +124,13 @@ public static class ShieldingVerificationReportService
             page.Content().PaddingVertical(12).Column(col =>
             {
                 col.Spacing(8);
+                if (data.IncludePlainSummary)
+                {
+                    col.Item().Element(c => PlainSummaryPdf.Compose(c, ShieldingPlainSummary.ForVerification(v),
+                        $"Shielding survey of {ExportService.UnitLabel(data.Unit)}", $"{data.Site.Name} · surveyed {v.Date:d}"));
+                    col.Item().PageBreak();
+                }
+
                 Line(col, "Record", $"{Status(v)} · Result: {Text(v.Result)} · {Text(v.ResultReason)}");
                 Line(col, "Design reference (current)", $"{data.Design.Name} · {data.Design.RevisionDisplay}");
                 Line(col, "Unit", $"{data.Unit.Modality} · S/N {data.Unit.SerialNumber}");

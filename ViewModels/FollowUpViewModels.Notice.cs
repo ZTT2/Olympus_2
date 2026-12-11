@@ -62,7 +62,9 @@ public partial class FollowUpsViewModel
             var contact = input.Site is { } siteId ? SiteContacts.ForSite(siteId).OrderByDescending(c => c.IsPrimary).FirstOrDefault() : null;
             return FollowUpNotices.Build(new FollowUpNoticeInput(input.SiteName, contact?.Name, contact?.Email, input.Unit, input.Test,
                 input.Severity, TestIssues.ResultFacts(input.Id), input.Opened, input.Impact, input.Note,
-                FollowUpNotices.RecommendationFor(input.TestId, input.Test, input.Modality), GlobalConfig.currentUser?.DisplayName));
+                // A failed shielding barrier states its shortfall and remedy (SHD.11), else the standard finding's recommendation.
+                TestIssues.VerificationShortfall(input.Id) ?? FollowUpNotices.RecommendationFor(input.TestId, input.Test, input.Modality),
+                GlobalConfig.currentUser?.DisplayName));
         }), "Could not draft the notice.");
         if (failure is not null)
         {

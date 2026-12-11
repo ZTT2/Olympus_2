@@ -69,7 +69,8 @@ public class VerificationFollowUpTests
         var issue = Assert.Single(TestIssues.Get());
         Assert.Equal(unitId, issue.UnitId);
         Assert.Equal(0, issue.SessionId);
-        Assert.Equal("Shielding verification · North", issue.TestName);
+        Assert.Equal("Shielding verification · North · short 1.38 mm Pb", issue.TestName);   // SHD.11: the shortfall is in the name
+        Assert.Contains("Add at least 1.4 mm Pb", TestIssues.VerificationShortfall(issue.Id));
         Assert.Equal(TestIssues.VerificationTestId(v.Id!.Value, "w1"), issue.TestId);
         Assert.Single(TestIssues.Get(unitId));
 

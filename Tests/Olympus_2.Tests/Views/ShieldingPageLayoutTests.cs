@@ -145,10 +145,10 @@ public class ShieldingPageLayoutTests
             Dispatcher.UIThread.RunJobs();
             var entries = menu.Items.OfType<Control>().ToList();
             var items = entries.OfType<MenuItem>().ToList();
-            Assert.Equal(new[] { "View report", "Save as PDF…", "Delete verification…" }, items.Select(m => m.Header as string));
+            Assert.Equal(new[] { "View report", "Save as PDF…", "Re-verify failed barriers…", "Delete verification…" }, items.Select(m => m.Header as string));
             Assert.Same(page.ViewVerificationReportCommand, items[0].Command);
             Assert.Same(page.GenerateVerificationReportCommand, items[1].Command);
-            Assert.Same(page.DeleteVerificationCommand, items[2].Command);
+            Assert.Same(page.DeleteVerificationCommand, items[^1].Command);
             Assert.All(items, m => Assert.Same(row, m.CommandParameter));
             Assert.All(items, m => Assert.NotNull(m.Icon));
             Assert.IsType<Separator>(entries[^2]);
@@ -383,7 +383,7 @@ public class ShieldingPageLayoutTests
 
             // Verb-first, sentence case, an icon on every item, destructive last after a separator.
             // Archive design… shows with an approved design, Return to Draft… only for an administrator (D127).
-            Assert.Equal(new[] { "Edit design", "View report", "Export PDF…", "Archive design…", "Return to Draft…", "Delete design…" }, items.Select(m => m.Header as string));
+            Assert.Equal(new[] { "Edit design", "View report", "Export PDF…", "Duplicate design…", "Revision history…", "Archive design…", "Return to Draft…", "Delete design…" }, items.Select(m => m.Header as string));
             Assert.All(items, m => Assert.NotNull(m.Icon));
             Assert.IsType<Separator>(entries[^2]);
             Assert.Same(items[^1], entries[^1]);

@@ -57,7 +57,7 @@ SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
 | 1 | Follow-ups | FUP | claude/ideas-followups | built; FUP.10 not done | 2.79.0 (7f10a4ce), D311, SyncSchema 37 |
 | 2 | Test Equipment | TEQ | claude/ideas-test-equipment | 14 built; TEQ.07 deferred (reuse VisitPackingList) | 2.80.0, SyncSchema 41 |
 | 2 | Testing dialog and Focus mode | TST | | waiting (after TEQ: TST.07 uses TEQ.03 factors) | |
-| 2 | Shielding | SHD | claude/ideas-shielding | running | |
+| 2 | Shielding | SHD | claude/ideas-shielding | 11 built; SHD.03, 05, 12, 15, 17, 18, 19 not done | 2.80.1 |
 | 2 | Dosimetry | DOS | | waiting | |
 | 3 | DICOM Viewer | DCM | | waiting | |
 | 3 | Resources | RES | | waiting | |
@@ -85,6 +85,7 @@ Add a line per area when its worker reports: ids built, ids that existed, ids bl
 - **Sync review of BRD + EQM (2026-12-11):** no client read/write of new data. Fixed in 2.79.4: TaskBoardRules is administrator-only on the service; invalid pulled rules are skipped. **Open (MEDIUM):** RecordComments has no author rule on the service (a physicist push can write in another name, edit or delete others' comments): add a StaffMessageCheck-style rule + RecordCommentWritesTests. Open (LOW): private comments sync in clear (choose localOnlyRows or label as hidden-not-confidential); TaskTemplates delete is not admin-only on the service; pin the new clientHidden columns in SyncSchemaTests.
 - **TEQ:** TEQ.13 per-site totals not built (instruments have no site). TEQ.07 now possible: show VisitPackingList on Test Equipment. Also built a generic attachments tab ViewModels/RecordAttachmentListViewModel.cs + Views/RecordAttachmentList.axaml (use it for block 1 UIs). No screenshots.
 - **Sync review of TEQ:** fixed in 2.80.0: SourceLicenceLimits natural key Nuclide + update in place; InstrumentLogEntry in AuditEntities; licence-limit audit names the nuclide in the field; pairing audit records the partner label, not a local ID. Open (LOW): pairing symmetry after concurrent pulls; InstrumentLogEntries updates should be refused on the service (insert/delete only); add sync tests that clients cannot pull/push InstrumentLogEntries or SourceLicenceLimits.
+- **SHD:** not done (time): SHD.03 wall assembly library, SHD.05 assumptions vs actual use, SHD.12 scan lane (use RecordAttachments), SHD.15 state filing pack, SHD.17 rooms from Floor maps, SHD.18 dose heat map, SHD.19 3D preview. **Debt:** SHD.02 revision compare was built as its own ShieldingRevisionCompare instead of CompareTable (#5): fold it into CompareTable. No schema change; Floorplan.ScaleSet in FloorplanData JSON only when true.
 
 ## 6. Traps
 

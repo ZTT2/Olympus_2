@@ -435,6 +435,13 @@
                                                             <TextBlock Text="Add Point" />
                                                         </StackPanel>
                                                     </Button>
+                                                    <ToggleButton Classes="Outline" IsChecked="{Binding ShowMeterLog}" IsEnabled="{Binding CanAddPoint}"
+                                                                  ToolTip.Tip="Paste readings from a meter log into this barrier's points">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="ClipboardPaste" />
+                                                            <TextBlock Text="Paste Meter Log" />
+                                                        </StackPanel>
+                                                    </ToggleButton>
                                                     <Button Classes="Destructive" IsEnabled="{Binding CanRemovePoint}" Command="{Binding RemovePointCommand}">
                                                         <StackPanel Classes="ButtonContent">
                                                             <LucideIcon Kind="Trash" />
@@ -443,7 +450,25 @@
                                                     </Button>
                                                 </StackPanel>
 
-                                                <Grid Grid.Row="1" Classes="TableHeader" Margin="{DynamicResource TableHeaderInset}"
+                                                <StackPanel Grid.Row="1" Spacing="{DynamicResource SpaceSm}">
+                                                <!-- Paste readings from a meter log (SHD.13) -->
+                                                <Border Classes="Callout" Name="MeterLogPanel" IsVisible="{Binding ShowMeterLog}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                                                   Text="Paste the meter's logged CSV or a column of readings. They fill this barrier's points in order." />
+                                                        <TextBox AcceptsReturn="True" MinHeight="80" MaxHeight="160" TextWrapping="NoWrap"
+                                                                 PlaceholderText="Reading&#x0a;0.12&#x0a;0.08" Text="{Binding MeterLogText}" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                                            <CheckBox Content="Open readings" IsChecked="{Binding MeterLogOpenReadings}"
+                                                                      ToolTip.Tip="Fill the open readings instead of the shielded readings" />
+                                                            <CheckBox Content="Replace typed readings" IsChecked="{Binding MeterLogReplace}" />
+                                                            <Button Classes="Secondary" Content="Apply" Command="{Binding ApplyMeterLogCommand}" />
+                                                        </StackPanel>
+                                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding MeterLogMessage}"
+                                                                   IsVisible="{Binding MeterLogMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Grid Classes="TableHeader" Margin="{DynamicResource TableHeaderInset}"
                                                       ColumnDefinitions="28,150,96,96,96,96,96,96,96,120,96,170,*" ColumnSpacing="{DynamicResource SpaceSm}">
                                                     <TextBlock Grid.Column="0" Text="#" />
                                                     <TextBlock Grid.Column="1" Text="Point" />
@@ -459,6 +484,7 @@
                                                     <TextBlock Grid.Column="11" Text="Inferred Pb-eq" />
                                                     <TextBlock Grid.Column="12" Text="Result" />
                                                 </Grid>
+                                                </StackPanel>
 
                                                 <ListBox Grid.Row="2" Classes="Rows" ItemsSource="{Binding SelectedBarrier.Points, FallbackValue={x:Null}}"
                                                          SelectedItem="{Binding SelectedPoint}">

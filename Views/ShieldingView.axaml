@@ -456,6 +456,23 @@
                                                     <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                                 </MenuItem.Icon>
                                             </MenuItem>
+                                            <MenuItem Header="Duplicate design…"
+                                                      ToolTip.Tip="Copy this design with its barriers, floor plan and workload to another room"
+                                                      IsVisible="{Binding CanDuplicateDesign}"
+                                                      IsEnabled="{Binding DesignSelected}"
+                                                      Command="{Binding DuplicateDesignCommand}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="Copy" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem Header="Revision history…"
+                                                      ToolTip.Tip="List this design's revisions and compare two of them"
+                                                      IsEnabled="{Binding DesignSelected}"
+                                                      Command="{Binding ShowRevisionHistoryCommand}">
+                                                <MenuItem.Icon>
+                                                    <LucideIcon Kind="GitCompare" Size="{DynamicResource IconSizeSm}" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
                                             <MenuItem Header="Archive design…"
                                                       ToolTip.Tip="Set this approved design's status to Archived (it stays locked)"
                                                       IsVisible="{Binding CanArchiveDesign}"
@@ -497,6 +514,8 @@
                             <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceXl}">
                                 <!-- radionuclide-data.json notice (A14-22): while a nuclear medicine design is selected and the file is blocked, changes values or has problems. -->
                                 <controls:Banner Tone="Warn" Text="{Binding RadionuclideDataNotice}" />
+                                <!-- Stale design after a unit swap (SHD.16) -->
+                                <controls:Banner Name="StaleDesignBanner" Tone="Warn" Text="{Binding StaleDesignNotice}" />
 
                                 <!-- The floor plan, as large as the pane allows (keeps its aspect), decoded off the UI thread (SHD-05) -->
                                 <controls:Skeleton IsActive="{Binding IsFloorplanLoading}" IsVisible="{Binding IsFloorplanLoading}"
@@ -573,6 +592,15 @@
                                                                           CommandParameter="{Binding}">
                                                                     <MenuItem.Icon>
                                                                         <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
+                                                                    </MenuItem.Icon>
+                                                                </MenuItem>
+                                                                <MenuItem Header="Re-verify failed barriers…"
+                                                                          ToolTip.Tip="Start a new verification that copies the passing barriers and reopens only the failed ones"
+                                                                          IsVisible="{Binding HasFailedBarriers}"
+                                                                          Command="{Binding #VerificationRows.((vm:ShieldingViewModel)DataContext).ReverifyFailedCommand}"
+                                                                          CommandParameter="{Binding}">
+                                                                    <MenuItem.Icon>
+                                                                        <LucideIcon Kind="RotateCcw" Size="{DynamicResource IconSizeSm}" />
                                                                     </MenuItem.Icon>
                                                                 </MenuItem>
                                                                 <Separator />
@@ -662,6 +690,9 @@
                                                                              ToolTip.Tip="{Binding AdditionalText}"
                                                                              Text="{Binding OkText}" Tone="{Binding OkTone}" />
                                                     </Grid>
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                                               IsVisible="{Binding Barrier.StockSheetText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                               Text="{Binding Barrier.StockSheetText}" />
                                                     <TextBlock Classes="Caption" TextWrapping="Wrap"
                                                                IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                                Text="{Binding Note}" />
