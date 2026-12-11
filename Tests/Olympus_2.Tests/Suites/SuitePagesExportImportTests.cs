@@ -55,9 +55,9 @@ public class SuitePagesExportImportTests : IDisposable
         ReleaseManager.SaveDraftRelease(r.Id,"Page fixture",null,Release.StandardTemplate,new[] { new ReleaseItem { Modality = "CT", SuiteVersionId = version.Id } });
         var bytes = ReleaseBundle.Export(r.Id); var read = ReleaseBundle.Read(bytes); Assert.True(read.Ok,string.Join("; ",read.Errors)); Assert.Equal(version.ContentHash,Assert.Single(read.Items).SuiteHash);
     }
-    [Fact] public void A_schema_6_file_is_refused_with_the_existing_message()
+    [Fact] public void A_schema_7_file_is_refused_with_the_existing_message()
     {
-        var n = JsonNode.Parse(PageFixtures.D2Example)!; n["schemaVersion"] = 6; var read = SuiteJson.Read(n.ToJsonString()); Assert.Equal(SuiteJson.NewerSchemaMessage,Assert.Single(read.Errors).Message);
+        var n = JsonNode.Parse(PageFixtures.D2Example)!; n["schemaVersion"] = 7; var read = SuiteJson.Read(n.ToJsonString()); Assert.Equal(SuiteJson.NewerSchemaMessage,Assert.Single(read.Errors).Message);
         var before = SuiteManager.GetVersions(Suite.Id).Count; Assert.Throws<SuiteLifecycleException>(() => SuiteManager.ImportDraft(read,null,false)); Assert.Equal(before,SuiteManager.GetVersions(Suite.Id).Count);
     }
     [Fact] public void A_bad_page_file_stores_nothing()

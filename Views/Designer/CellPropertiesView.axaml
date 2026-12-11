@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:Class="Olympus_2.Views.CellPropertiesView"
+             x:DataType="vm:CellPropertiesViewModel">
+    <!-- The Properties panel of the selected studio cell (item 31). Every box writes when it loses focus. -->
+    <Grid RowDefinitions="Auto,*">
+        <Border Grid.Row="0" Classes="SectionHeader">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <StackPanel Grid.Column="0" Classes="StackXs">
+                    <TextBlock Classes="PanelTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="Hint" Text="{Binding Where}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="Ghost" VerticalAlignment="Top" ToolTip.Tip="Close the Properties panel"
+                        Command="{Binding $parent[views:PageStudioView].((vm:PageStudioViewModel)DataContext).ClosePropertiesCommand}">
+                    <LucideIcon Kind="X" />
+                </Button>
+            </Grid>
+        </Border>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Classes="StackMd" Margin="{DynamicResource PanelPadding}">
+                <Border Classes="Callout" IsVisible="{Binding IsLayer}">
+                    <TextBlock Classes="Body" TextWrapping="Wrap"
+                               Text="This is a make or model layer: change names and values here. Change rows, cells, ids and value types in the base suite." />
+                </Border>
+
+                <!-- Border.GroupHeading > GroupLabel: the project's section heading. -->
+                <Border Classes="GroupHeading"><TextBlock Classes="GroupLabel" Text="Cell" /></Border>
+                <StackPanel Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Name" />
+                    <TextBox x:Name="CellName" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding NameWatermark}" />
+                </StackPanel>
+                <StackPanel Classes="StackXs" IsVisible="{Binding IsTableCell}">
+                    <TextBlock Classes="FieldLabel" Text="ID" />
+                    <TextBox Text="{Binding Id, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding IdWatermark}" IsEnabled="{Binding CanEditId}"
+                             ToolTip.Tip="Unique on this page. A make or model layer names the cell by it." />
+                    <TextBlock Classes="ErrorText" Text="{Binding IdProblem}" TextWrapping="Wrap"
+                               IsVisible="{Binding IdProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="In a formula" />
+                    <SelectableTextBlock Classes="Body" Text="{Binding Reference}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Border Classes="GroupHeading"><TextBlock Classes="GroupLabel" Text="Value" /></Border>
+                <StackPanel Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Value type" />
+                    <ComboBox ItemsSource="{Binding KindChoices}" SelectedItem="{Binding Kind}" IsEnabled="{Binding CanEditStructure}"
+                              IsVisible="{Binding IsTableCell}" HorizontalAlignment="Stretch" />
+                    <ComboBox AutomationProperties.Name="Value type" ItemsSource="{Binding PageCellKindChoices}" SelectedItem="{Binding Kind}" IsEnabled="{Binding CanEditStructure}"
+                              IsVisible="{Binding IsPageCell}" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="Hint" Text="{Binding SharedText}" TextWrapping="Wrap"
+                               IsVisible="{Binding SharedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Classes="StackXs" IsVisible="{Binding HasSource}">
+                    <TextBlock Classes="FieldLabel" Text="Who gives the value" />
+                    <ComboBox x:Name="CellSource" ItemsSource="{Binding SourceChoices}" SelectedItem="{Binding Source}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Classes="StackXs" IsVisible="{Binding HasValue}">
+                    <TextBlock Classes="FieldLabel" Text="{Binding ValueLabel}" />
+                    <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Value" />
+                    <TextBlock Classes="ErrorText" Text="{Binding ValueProblem}" TextWrapping="Wrap"
+                               IsVisible="{Binding ValueProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <StackPanel Classes="StackXs" IsVisible="{Binding IsCalculated}">
+                    <TextBlock Classes="FieldLabel" Text="Formula" />
+                    <TextBox Text="{Binding Formula, UpdateSourceTrigger=LostFocus}" AcceptsReturn="False" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Classes="StackXs" IsVisible="{Binding IsChoice}">
+                    <TextBlock Classes="FieldLabel" Text="Choice items (comma between)" />
+                    <TextBox Text="{Binding Items, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding CanEditStructure}" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsNumeric}">
+                    <StackPanel Grid.Column="0" Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Unit" />
+                        <TextBox Text="{Binding Unit, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding UnitWatermark}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Decimals" />
+                        <TextBox Text="{Binding Decimals, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding DecimalsWatermark}" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Classes="ErrorText" Text="{Binding DecimalsProblem}" TextWrapping="Wrap"
+                           IsVisible="{Binding DecimalsProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <StackPanel Classes="StackSm" IsVisible="{Binding HasTolerance}">
+                    <Border Classes="GroupHeading"><TextBlock Classes="GroupLabel" Text="Tolerance (optional)" /></Border>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <StackPanel Grid.Column="0" Classes="StackXs">
+                            <TextBlock Classes="FieldLabel" Text="Within ±" />
+                            <TextBox Text="{Binding ToleranceWithin, UpdateSourceTrigger=LostFocus}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Classes="StackXs">
+                            <TextBlock Classes="FieldLabel" Text="Unit" />
+                            <ComboBox ItemsSource="{Binding ToleranceUnits}" SelectedItem="{Binding ToleranceUnit}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Classes="StackXs">
+                        <TextBlock Classes="FieldLabel" Text="Of the column" />
+                        <ComboBox ItemsSource="{Binding ToleranceOfChoices}" SelectedItem="{Binding ToleranceOf}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <StackPanel Grid.Column="0" Classes="StackXs">
+                            <TextBlock Classes="FieldLabel" Text="Minimum" />
+                            <TextBox Text="{Binding ToleranceMin, UpdateSourceTrigger=LostFocus}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Classes="StackXs">
+                            <TextBlock Classes="FieldLabel" Text="Maximum" />
+                            <TextBox Text="{Binding ToleranceMax, UpdateSourceTrigger=LostFocus}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Classes="Hint" Text="{Binding ToleranceText}" TextWrapping="Wrap" />
+                    <TextBlock Classes="ErrorText" Text="{Binding ToleranceProblem}" TextWrapping="Wrap"
+                               IsVisible="{Binding ToleranceProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+
+                <StackPanel x:Name="ModelValues" Classes="StackSm" IsVisible="{Binding HasModelRows}">
+                    <Border Classes="GroupHeading"><TextBlock Classes="GroupLabel" Text="By make and model" /></Border>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="Leave a box empty to use the value of the layer below." />
+                    <ItemsControl ItemsSource="{Binding ModelRows}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Classes="StackSm" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModelValueRow">
+                                <StackPanel Classes="StackXs">
+                                    <TextBlock Classes="FieldLabel" Text="{Binding Layer}" TextTrimming="CharacterEllipsis" />
+                                    <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding Inherited}" />
+                                    <TextBlock Classes="ErrorText" Text="{Binding Problem}" TextWrapping="Wrap"
+                                               IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                    <Button Classes="Outline" Command="{Binding ClearSettingsCommand}" IsVisible="{Binding IsTableCell}"
+                            ToolTip.Tip="Drop this cell's own name, unit, value and tolerance: it follows its column again">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Eraser" /><TextBlock Text="Clear Cell Settings" /></StackPanel>
+                    </Button>
+                    <Button Classes="Ghost Danger" IsVisible="{Binding CanEditStructure}"
+                            Command="{Binding $parent[views:PageStudioView].((vm:PageStudioViewModel)DataContext).RemoveCellCommand}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove Cell" /></StackPanel>
+                    </Button>
+                </WrapPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

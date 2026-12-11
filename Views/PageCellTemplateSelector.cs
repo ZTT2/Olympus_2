@@ -20,8 +20,11 @@ public sealed class PageCellTemplateSelector : IDataTemplate
 
     public bool Match(object? data) => data is PageCellViewModel;
 
+    /// <summary>A jagged row's missing cell (schema 6): an empty gap of the column's width; null draws nothing.</summary>
+    public IDataTemplate? Absent { get; set; }
+
     public Control? Build(object? param) => param is PageCellViewModel cell
-        ? (cell.Kind switch
+        ? cell.IsAbsent ? Absent?.Build(cell) ?? new Panel() : (cell.Kind switch
         {
             PageColumn.Choice => Choice,
             PageColumn.Text => Text,

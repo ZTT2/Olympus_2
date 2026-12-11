@@ -21,6 +21,12 @@ public sealed class TableSlots
     public Dictionary<(string Column, int Row), CellSlot> Cells { get; } = new();
     public IReadOnlyList<string> StatColumns { get; init; } = Array.Empty<string>();
     public CellSlot Cell(string column, int row) => Cells.GetValueOrDefault((column,row)) ?? new CellSlot();
+
+    /// <summary>The cells a jagged row leaves out (schema 6): they have no slot and are skipped by row statistics and column lists.</summary>
+    public HashSet<(string Column, int Row)> Missing { get; } = new();
+
+    /// <summary>True when the row has a cell in the column.</summary>
+    public bool Has(string column, int row) => !Missing.Contains((column,row));
 }
 public sealed class PageSlots
 {
@@ -44,8 +50,19 @@ public sealed class PageSlots
             for (var row=1;row<=count;row++)
                 foreach (var column in table.Columns)
                 {
+                    if (!PageGrid.HasCell(table,column,row)) { slots.Missing.Add((column.Id,row)); continue; }
+                    var def = PageGrid.Value(table,column,row);
+                    // A fixed value (schema 6) is the suite's, never an entry: it does not make the row used.
+                    if (column.Kind != PageColumn.Calculated && PageGrid.IsFixed(table,column.Id,row))
+                    {
+                        var fixedText = def?.ToString();
+                        var fixedNumber = ReadingKeys.ParseNumber(fixedText);
+                        FormulaValue? fixedValue = column.Kind == PageColumn.Reading && fixedNumber is { } fn ? FormulaValue.Of(fn)
+                            : column.Kind == PageColumn.Choice && !string.IsNullOrEmpty(fixedText) ? FormulaValue.Of(fixedText) : null;
+                        slots.Cells[(column.Id,row)] = new CellSlot { Label = column.Label ?? column.Id,Kind = column.Kind,Text = fixedText,Value = fixedValue };
+                        continue;
+                    }
                     var text = entries.TableCell(table.Id,column.Id,row);
-                    var def = table.Rows.Mode == PageRows.Fixed && column.Defaults is { } defaults && row<=defaults.Count ? defaults[row-1] : null;
                     // A missing reading stays missing. The entry view stores untouched defaults when a row becomes used.
                     var number = ReadingKeys.ParseNumber(text);
                     if (column.Kind == PageColumn.Reading && number is { } entered && (def is null || ReadingKeys.ParseNumber(def.ToJsonString()) != entered)) slots.UsedRows.Add(row);

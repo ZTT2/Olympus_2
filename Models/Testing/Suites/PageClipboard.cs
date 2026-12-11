@@ -103,6 +103,8 @@ public static class PageClipboard
                 if (string.IsNullOrWhiteSpace(raw)) continue;
                 if (r+row > max || c >= columns.Count) { result.Dropped++; continue; }
                 var target = columns[c]; var position = r+row; var text = raw.Trim();
+                // A jagged row's missing cell and a fixed value (schema 6) take nothing.
+                if (!PageGrid.HasCell(table,target,position) || PageGrid.IsFixed(table,target.Id,position)) { result.Dropped++; continue; }
                 if (target.Kind == PageColumn.Reading)
                 {
                     var number = ParseNumber(text,block.Culture,target.Unit);

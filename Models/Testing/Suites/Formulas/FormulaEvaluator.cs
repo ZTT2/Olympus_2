@@ -272,9 +272,10 @@ public static class FormulaEvaluator
             {
                 var row = Position(reference.Item[1..]);
                 if (!table.UsedRows.Contains(row)) throw new EvalAbort(FormulaError.UnusedRow(label,row,v.Start,v.Length));
-                if (reference.Property == "count") return FormulaValue.Of((double)table.StatColumns.Count);
+                if (reference.Property == "count") return FormulaValue.Of((double)table.StatColumns.Count(c => table.Has(c,row)));
                 if (rowOnly && reference.Property is not null) return FormulaValue.Of(1.0);
-                var values = rowOnly ? new double[table.StatColumns.Count] : table.StatColumns.Select(c => AsNumber(PageCellValue(table.Cell(c,row),table,row,v),v)).ToArray();
+                var present = table.StatColumns.Where(c => table.Has(c,row)).ToList();
+                var values = rowOnly ? new double[present.Count] : present.Select(c => AsNumber(PageCellValue(table.Cell(c,row),table,row,v),v)).ToArray();
                 return reference.Property is null ? FormulaValue.Of(values) : PageStatistic(reference.Property,values,v);
             }
             if (reference.Property is { } index)
@@ -284,14 +285,15 @@ public static class FormulaEvaluator
                 if (rowOnly) return FormulaValue.Of(1.0);
                 return PageCellValue(table.Cell(reference.Item,row),table,row,v);
             }
-            return FormulaValue.Of(rowOnly ? new double[table.UsedRows.Count] : table.UsedRows.Select(row => AsNumber(PageCellValue(table.Cell(reference.Item,row),table,row,v),v)).ToArray());
+            var rows = table.UsedRows.Where(row => table.Has(reference.Item,row)).ToList();
+            return FormulaValue.Of(rowOnly ? new double[rows.Count] : rows.Select(row => AsNumber(PageCellValue(table.Cell(reference.Item,row),table,row,v),v)).ToArray());
         }
         private FormulaValue RowVariable(VariableExpr v)
         {
             if (_scope.Row is not { } row) throw Fail("E300","Row variables need a calculated column",v);
             if (v.Property == "n") return FormulaValue.Of((double)row.Row);
-            if (v.Property == "count") return FormulaValue.Of((double)row.Table.StatColumns.Count);
-            return PageStatistic(v.Property ?? "",row.Table.StatColumns.Select(c => AsNumber(PageCellValue(row.Table.Cell(c,row.Row),row.Table,row.Row,v),v)).ToArray(),v);
+            if (v.Property == "count") return FormulaValue.Of((double)row.Table.StatColumns.Count(c => row.Table.Has(c,row.Row)));
+            return PageStatistic(v.Property ?? "",row.Table.StatColumns.Where(c => row.Table.Has(c,row.Row)).Select(c => AsNumber(PageCellValue(row.Table.Cell(c,row.Row),row.Table,row.Row,v),v)).ToArray(),v);
         }
         private FormulaValue PageCellValue(CellSlot cell, TableSlots? table, int? row, VariableExpr v)
         {
