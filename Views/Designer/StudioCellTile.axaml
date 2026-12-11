@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             x:Class="Olympus_2.Views.StudioCellTile"
+             x:DataType="vm:StudioCellViewModel">
+    <!-- One cell of the page studio: its name, value type, value or formula and model chip. Click: the Properties panel. -->
+    <Button Classes="Outline CellTile" Classes.Selected="{Binding IsSelected}" Classes.Changed="{Binding IsChangedInLayer}"
+            Classes.Fixed="{Binding IsFixed}"
+            ToolTip.Tip="{Binding Title}"
+            Command="{Binding $parent[views:PageStudioView].((vm:PageStudioViewModel)DataContext).SelectCellCommand}" CommandParameter="{Binding}">
+        <StackPanel Classes="StackXs">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Grid.Column="0" Classes="RowTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding Badge}" />
+            </Grid>
+            <TextBlock Classes="Hint" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                       IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Border Classes="StatusBadge Info" HorizontalAlignment="Left" IsVisible="{Binding HasModelChip}"
+                    ToolTip.Tip="Make and model layers that give this cell another value">
+                <TextBlock Text="{Binding ModelChip}" />
+            </Border>
+        </StackPanel>
+    </Button>
+</UserControl>

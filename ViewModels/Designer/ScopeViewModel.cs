@@ -523,6 +523,61 @@ public sealed partial class ScopeViewModel : ObservableObject, IPageScope, IDisp
         WriteOp(id, null);
         Refresh(id);
     }
+
+    /// <summary>
+    /// Edit Layer (the Input Pages screen's layer bar): gives a layer another make or model. Refused (with the reason) when another layer
+    /// has that make and model, or when a make layer would get a model while model layers of its make lean on it.
+    /// </summary>
+    public string? RenameLayer(OverrideLayer layer, string make, string? model)
+    {
+        make = make.Trim();
+        model = string.IsNullOrWhiteSpace(model) || Same(model, MakeModelChoices.AllModels) ? null : model.Trim();
+        if (make.Length == 0) return "Pick a make.";
+        if (_definition.Overrides.Any(l => !ReferenceEquals(l, layer) && Same(l.Make, make) && Same(l.Model, model)))
+            return "Another layer is already for " + (model is null ? make + " (all models)" : make + " " + model) + ".";
+        layer.Make = make;
+        layer.Model = model;
+        _changed();
+        var index = Layers.IndexOf(layer);
+        if (index >= 0) { Layers[index] = layer; }
+        Refresh(null);
+        return null;
+    }
+
+    /// <summary>Removes a layer and every change it holds.</summary>
+    public void RemoveLayer(OverrideLayer layer)
+    {
+        _definition.Overrides.Remove(layer);
+        Layers.Remove(layer);
+        _changed();
+        if (ReferenceEquals(SelectedLayer, layer)) SelectedLayer = null;
+        else Refresh(null);
+    }
+
+    /// <summary>
+    /// The resolved page with this id in <paramref name="layer"/> (the make layer below a model layer included), or null. Used by the
+    /// Properties panel's By make and model values; it does not change the selected layer.
+    /// </summary>
+    public SuitePage? PageIn(OverrideLayer layer, string pageId) => Resolved(layer).Pages.FirstOrDefault(p => Same(p.Id, pageId));
+
+    /// <summary>
+    /// Writes a page edit into <paramref name="layer"/> (a page patch against the page below it) without moving the layer selection.
+    /// Throws <see cref="InvalidOperationException"/> when the edit changes an identity field.
+    /// </summary>
+    public void WritePageIn(OverrideLayer layer, string pageId, SuitePage? edited)
+    {
+        var makeLayer = MakeLayerOf(layer);
+        var below = IsModelLayer(layer) ? SuiteResolver.ResolveLayers(_definition, makeLayer, null) : SuiteResolver.ResolveLayers(_definition, null, null);
+        var op = OverrideOpBuilder.DerivePage(below.Pages.FirstOrDefault(p => Same(p.Id, pageId)), edited);
+        var at = layer.Ops.FindIndex(o => IsPageOp(o) && Same(KeyOf(o), pageId));
+        if (op == null) { if (at >= 0) layer.Ops.RemoveAt(at); }
+        else if (at >= 0) layer.Ops[at] = op;
+        else layer.Ops.Add(op);
+        _resolvedCache = null;
+        _pagesCache = null;
+        _changed();
+        if (ReferenceEquals(SelectedLayer, layer)) OnPropertyChanged(nameof(Pages));
+    }
 }
 
 /// <summary>One field of the side-by-side comparison of a scope's test with the base test.</summary>
