@@ -168,8 +168,44 @@ public partial class DosimetryViewModel
 
     // ------------------------------------------------------------------ Reference line (DOS.14) and skin dose map (DOS.03)
 
+    /// <summary>Draw the radiograph projections' typical values on the Levels chart (DOS.14); on by default.</summary>
+    [ObservableProperty] private bool _showReferenceLines = true;
+
+    partial void OnShowReferenceLinesChanged(bool value) => BuildChart(_shown);
+
+    public string ReferenceSource => RadiographyReferenceLevels.Source;
+
     public string? SelectedReferenceText => Selected?.ReferenceText;
     public bool HasSelectedReference => SelectedReferenceText is not null;
     public SkinDoseMap? SelectedSkinDoseMap => Selected?.SkinDoseMap;
     public bool HasSelectedSkinDoseMap => SelectedSkinDoseMap is not null;
+
+    // ------------------------------------------------------------------ Year Summary PDF (DOS.10)
+
+    /// <summary>The years the scope's reports cover, newest first (this year always).</summary>
+    public IReadOnlyList<int> SummaryYears => Items.Select(i => i.Report.ExamDate.Year).Append(DateTime.Today.Year).Distinct().OrderByDescending(y => y).ToList();
+
+    [ObservableProperty] private int _summaryYear = DateTime.Today.Year;
+
+    /// <summary>The summary is of one site: the scope must be a site.</summary>
+    public bool CanYearSummary => SelectedSite is not null;
+
+    /// <summary>Year Summary PDF…: the site's reports of the year chosen, per exam type: count, median level quantity, above a level, notified.</summary>
+    [RelayCommand]
+    private async Task SaveYearSummary(Control? anchor)
+    {
+        if (SelectedSite is not { } site)
+        {
+            NotifyUser("Dosimetry", "Choose a site first: the summary is of one site.", success: false);
+            return;
+        }
+
+        var summary = DoseYearSummaryService.Build(site.Name ?? "Site", SummaryYear, Items.Where(i => i.Report.SiteId == site.SiteID));
+        await TryAsync("Dosimetry", async () =>
+        {
+            var saved = await ExportService.SaveAsync(anchor, "Save Year Summary", DoseYearSummaryService.FileName(summary), ExportService.PdfFile,
+                () => Task.Run(() => DoseYearSummaryService.GeneratePdf(summary, PracticeBrandManager.LoadLetterhead())));
+            if (saved is not null) NotifyUser("Dosimetry", $"Saved {saved}");
+        }, failure: "Could not save the year summary.");
+    }
 }

@@ -147,6 +147,9 @@ public static class DoseReportService
                     col.Item().Element(c => List(c, "Results", d.Results, bold: true));
                     col.Item().Element(c => List(c, "Values used", d.Inputs));
                     col.Item().Element(c => List(c, "Calculation", d.Steps));
+                    if (d.ReferenceText is { } reference) col.Item().Text(reference).FontSize(8.5f).FontColor(Muted);
+                    if (d.SkinDoseMap is { } map)   // DOS.03: the estimate, labelled as one
+                        col.Item().Element(c => List(c, "Skin dose map (estimate)", new[] { map.PeakText + ".", map.AssumptionsText }));
                     if (d.RecalculationNote is { } recalculated) col.Item().Text(recalculated).FontSize(8.5f).FontColor(Warn);
                     if (d.HasFollowUpPlan) col.Item().Element(c => List(c, "Follow-up plan", new[] { d.Report.FollowUpPlan! }));
                     if (d.HasNotes) col.Item().Element(c => List(c, "Notes", new[] { d.Report.Notes! }));

@@ -110,16 +110,22 @@ public partial class DosimetryViewModel
     private void ApplyMonitoring()
     {
         var unitId = MonitoringUnit?.Unit?.id;
-        var studies = _monitoringStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt && (unitId is null || s.UnitId == unitId)).ToList();
+        var unitStudies = _monitoringStudies.Where(s => unitId is null || s.UnitId == unitId).ToList();
+        var studies = unitStudies.Where(s => s.Kind == DoseMonitoringStats.KindCt).ToList();
         var ctLevels = ScopeLevels(DoseReport.Ct) is { Count: > 0 } l ? l : null;
+        var keepTrend = TrendProtocol?.Protocol;
         MonitoringRows.ReplaceAll(DoseMonitoringStats.ByProtocol(studies, ctLevels));
+        TrendProtocol = MonitoringRows.FirstOrDefault(r => keepTrend is not null && r.Protocol == keepTrend);
         var above = MonitoringRows.Count(r => r.State == DrlState.Above);
+        var extras = ApplyMonitoringExtras(unitStudies);
         MonitoringSummary = !_monitoringLoaded ? string.Empty
+            : !IsCtMonitoring ? extras
             : studies.Count == 0 ? (unitId is null ? (IsAllSites ? "No CT studies imported yet" : "No CT studies imported for this site") : "No CT studies imported for this unit")
             : $"{studies.Count.Plural("study", "studies")} · {MonitoringRows.Count.Plural("protocol")}" +
               (above > 0 ? $" · {above.Plural("median")} above a DRL" : string.Empty);
         OnPropertyChanged(nameof(HasNoMonitoringStudies));
         OnPropertyChanged(nameof(HasMonitoringRows));
+        OnPropertyChanged(nameof(HasShownMonitoringRows));
         ExportMonitoringCsvCommand.NotifyCanExecuteChanged();
     }
 
@@ -213,6 +219,9 @@ public partial class DosimetryViewModel
                 CompareDescending = (left, right) => string.Compare(right?.StateText, left?.StateText, StringComparison.CurrentCultureIgnoreCase)
             }));
         source.WithReadOnlyText("At a notification level", r => r.AboveNotificationText);
+        // DOS.04: picking a protocol shows its monthly trend under the table.
+        if (source.RowSelection is { } selection)
+            selection.SelectionChanged += (_, _) => TrendProtocol = selection.SelectedItem;
         return source;
     }
 }

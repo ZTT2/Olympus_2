@@ -166,6 +166,16 @@ public sealed class DoseChart : QcCanvas
                 context.DrawText(label, new Point(right - label.Width - 2, y - label.Height));
             }
 
+            // DOS.14: typical values (radiography projections) dotted in the muted colour, named at the left; not notification levels.
+            var dotted = new Pen(p.Muted, 1, new DashStyle(new double[] { 1, 3 }, 0));
+            foreach (var reference in s.References)
+            {
+                var y = Y(reference.EsdMgy);
+                context.DrawLine(dotted, new Point(left, y), new Point(right, y));
+                var label = Text($"{reference.Projection} {DoseChartScale.Label(reference.EsdMgy)}", p.Caption, p.Muted);
+                context.DrawText(label, new Point(left + 2, y - label.Height));
+            }
+
             foreach (var point in s.Points.Where(pt => pt.Value is not null && window.Contains(pt.Date)).OrderBy(pt => pt.IsAbove))
                 DrawPoint(context, point, new Point(X(point.Date), Y(point.Value!.Value)), showValue: point.IsAbove);
         }

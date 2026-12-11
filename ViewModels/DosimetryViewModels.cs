@@ -305,8 +305,14 @@ public partial class DosimetryViewModel : PageViewModel, IKeptPage
             var points = Items.Where(i => i.Report.ExamType == q.ExamType)
                 .Select(r => new DoseChartPoint(r, r.Report.ExamDate, r.Level?.Value, r.Level?.IsAbove == true, !kept.Contains(r)))
                 .ToList();
-            var scale = DoseChartScale.For(points.Where(p => window.Contains(p.Date)).Select(p => p.Value ?? 0), levels);
-            return new DoseChartSeries(q, levels, points, scale);
+            // DOS.14: the typical values of the radiograph projections the reports name, while Reference Lines is on.
+            var references = q.ExamType == DoseReport.Radiography && ShowReferenceLines
+                ? Items.Where(i => i.Report.ExamType == DoseReport.Radiography)
+                    .Select(i => RadiographyReferenceLevels.For(i.Report.Inputs.TryGetValue(DoseWorksheet.ProjectionKey, out var name) ? name : null))
+                    .OfType<RadiographyReferenceLevel>().Distinct().OrderBy(r => r.EsdMgy).ToList()
+                : new List<RadiographyReferenceLevel>();
+            var scale = DoseChartScale.For(points.Where(p => window.Contains(p.Date)).Select(p => p.Value ?? 0), levels.Concat(references.Select(r => r.EsdMgy)));
+            return new DoseChartSeries(q, levels, points, scale) { References = references };
         }).ToList();
         OnPropertyChanged(nameof(ChartHint));
         OnPropertyChanged(nameof(SelectedGaugeScale));

@@ -198,6 +198,8 @@ public partial class DosimetryViewModel
         Select(keep is not null && (_shown.Contains(keep) || _pickedOnChart) ? keep : null);
         OnPropertyChanged(nameof(NoMatches));
         OnPropertyChanged(nameof(ChartHint));
+        OnPropertyChanged(nameof(SummaryYears));
+        OnPropertyChanged(nameof(CanYearSummary));
     }
 
     private void Select(DoseReportDisplay? item)
