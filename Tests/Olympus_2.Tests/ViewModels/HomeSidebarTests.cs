@@ -29,7 +29,7 @@ public class HomeSidebarTests
     /// <summary>The sidebar's pages in the approved order: route and label.</summary>
     private static readonly (string Route, string Label)[] SidebarPages =
     [
-        ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("SiteWorkspace", "Site Workspace"),
+        ("Dashboard", "Dashboard"), ("Boards", "Boards"), ("Messages", "Messages"), ("SiteWorkspace", "Site Workspace"),
         ("EquipmentManager", "Equipment Manager"), ("QualityControl", "QC"), ("FollowUps", "Follow-ups"),
         ("TestEquipment", "Test Equipment"),
         ("Shielding", "Shielding"), ("Dosimetry", "Dosimetry"),
@@ -334,7 +334,7 @@ public class HomeSidebarTests
         var shown = all.Where(i => i.IsEffectivelyVisible).ToList();
         Assert.Equal(new[]
         {
-            "Dashboard", "Boards", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
+            "Dashboard", "Boards", "Messages", "Site Workspace", "Equipment Manager", "QC", "Follow-ups", "Test Equipment", "Shielding", "Dosimetry",
             "DICOM Viewer", "Resources", "Sim Rad", "Sim Physics", "Sim Med", "CBT", "Client Dashboard", "Client Report Viewer",
         }, shown.Select(i => i.Content as string));
         Assert.False(all.Single(i => i.Route == "TestSuites").IsEffectivelyVisible);

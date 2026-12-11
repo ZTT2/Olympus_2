@@ -198,7 +198,7 @@ public class ShellPageLifetimeTests
             ApplicationPageNames.Shielding, ApplicationPageNames.ClientReportViewer, ApplicationPageNames.TestEquipment,
             ApplicationPageNames.QualityControl, ApplicationPageNames.Dosimetry, ApplicationPageNames.FollowUps, ApplicationPageNames.Boards,
             ApplicationPageNames.SimPhysics, ApplicationPageNames.UnlockDatabase, ApplicationPageNames.SiteWorkspace,
-            ApplicationPageNames.ClientDashboard, ApplicationPageNames.DailyQc,
+            ApplicationPageNames.ClientDashboard, ApplicationPageNames.DailyQc, ApplicationPageNames.Messages,
         ];
         // Home and these: a page that becomes IDisposable must be created outside the container (App.BuildServices) and join the list above.
         Assert.DoesNotContain(plain, name => factory.GetPageViewModel(name) is IDisposable);

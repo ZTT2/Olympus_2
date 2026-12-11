@@ -112,6 +112,7 @@ public static class ConversationList
         {
             if (!followUpSites.TryGetValue(issue.Id, out var site)) continue;
             var conversations = byIssue.GetValueOrDefault(issue.Id) ?? [];
+            if (!issue.IsOpen && conversations.Count == 0) continue;   // a resolved follow-up nobody wrote about stays on the Follow-ups page
             var messages = MessagesOf(conversations);
             var last = new[] { issue.NotifiedDate ?? issue.OpenedDate, issue.Response?.Date ?? DateTime.MinValue, issue.ResolvedDate ?? DateTime.MinValue }.Max();
             entries.Add(new ConversationEntry(FollowUpKey(issue.Id), ConversationEntryKind.FollowUp, site, issue.TestName, conversations, null, issue,

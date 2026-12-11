@@ -77,6 +77,7 @@ public static class SearchActions
         new(ApplicationPageNames.ClientDashboard, "Client Dashboard", ClientPage),
         new(ApplicationPageNames.ClientReportViewer, "Client Report Viewer", ClientPage),
         new(ApplicationPageNames.DailyQc, "Daily QC", static u => u?.IsDailyQcTechnologist == true),
+        new(ApplicationPageNames.Messages, "Messages", static u => u is { IsTrainee: false }),
         new(ApplicationPageNames.Settings, "Settings", static _ => true),
         new(ApplicationPageNames.Admin, "Administration", Administrator),
     };
