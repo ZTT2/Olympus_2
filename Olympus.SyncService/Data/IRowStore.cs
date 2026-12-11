@@ -112,6 +112,15 @@ public interface IRowWriter : IDisposable
     /// <summary>A live record of <paramref name="table"/> with the natural key, other than <paramref name="exceptUid"/>.</summary>
     StoredRow? LiveWithKey(string table, string naturalKey, string exceptUid);
 
+    /// <summary>
+    /// How many records of <paramref name="table"/> the client account <paramref name="changedBy"/> (username) added at or after
+    /// <paramref name="since"/> (service time, <see cref="LogClientWrite"/>), and their files' bytes: a client's daily limit (D???).
+    /// </summary>
+    (int Rows, long Bytes) AddedBy(string table, string changedBy, DateTimeOffset since);
+
+    /// <summary>Notes a client account's accepted insert at the service's time <paramref name="at"/>, for <see cref="AddedBy"/>.</summary>
+    void LogClientWrite(string table, string changedBy, long bytes, DateTimeOffset at);
+
     /// <summary>The records whose client visibility follows <paramref name="uid"/> (§10.2, <c>Col&gt;Table</c> filters).</summary>
     IReadOnlyList<StoredRow> VisibleVia(string uid);
 

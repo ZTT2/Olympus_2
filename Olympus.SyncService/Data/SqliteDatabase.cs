@@ -182,6 +182,13 @@ public sealed class SqliteDatabase
         CREATE INDEX IF NOT EXISTS IX_Rows_DeleteGroup ON Rows (DeleteGroup);
         CREATE INDEX IF NOT EXISTS IX_Rows_VisibleVia ON Rows (VisibleVia);
         CREATE INDEX IF NOT EXISTS IX_Rows_OwnerUid ON Rows (OwnerUid);
+        CREATE TABLE IF NOT EXISTS ClientWriteLog (
+            ChangedBy TEXT NOT NULL,
+            TableName TEXT NOT NULL,
+            Bytes INTEGER NOT NULL,
+            At TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS IX_ClientWriteLog ON ClientWriteLog (ChangedBy, TableName, At);
         CREATE TABLE IF NOT EXISTS RowFiles (
             Uid TEXT NOT NULL,
             Sha256 TEXT NOT NULL,

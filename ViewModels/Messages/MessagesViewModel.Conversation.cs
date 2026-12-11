@@ -386,10 +386,7 @@ public sealed partial class MessagesViewModel
         if (!Try("Open file", () =>
             {
                 var data = Conversations.AttachmentData(file.Id) ?? throw new InvalidOperationException("That file is no longer there.");
-                var folder = Path.Combine(Path.GetTempPath(), "Olympus", "Messages");
-                Directory.CreateDirectory(folder);
-                path = Path.Combine(folder, $"{file.Id}-{Path.GetFileName(file.FileName)}");
-                File.WriteAllBytes(path, data);
+                path = MessageFiles.SaveForOpening(Path.Combine(Path.GetTempPath(), "Olympus", "Messages"), file.Id, file.FileName, data);
             }))
             return;
         if (path is not null) OpenFileRequested?.Invoke(path);

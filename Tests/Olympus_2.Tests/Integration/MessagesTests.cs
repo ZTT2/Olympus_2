@@ -78,6 +78,8 @@ public class MessagesTests
         Assert.Throws<UnauthorizedAccessException>(() =>
             Conversations.Send(mine, "A test", new MessageCard(MessageCardKind.TestSession, session), null, Now));
         Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Bad file", null, [Pdf("setup.exe")], Now));
+        foreach (var risky in new[] { "scan.dcm", "old.doc", "old.xls" })   // patient data and macro formats (D???)
+            Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Risky file", null, [Pdf(risky)], Now));
         Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "Big file", null, [Pdf(bytes: (int)SyncPayload.MaxBlobColumnBytes + 1)], Now));
         Assert.Throws<ArgumentException>(() => Conversations.Send(mine, "  ", null, null, Now));
 
@@ -232,5 +234,25 @@ public class MessagesTests
         Assert.Contains(QuickReplies.All(), r => r.Id == id && r.Name == "Booked");
         QuickReplies.Remove(id);
         Assert.DoesNotContain(QuickReplies.All(), r => r.Id == id);
+    }
+
+    [Fact]
+    public void A_received_file_is_saved_for_opening_only_when_allowed_and_with_the_internet_zone_mark()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "olympus-message-files-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            foreach (var name in new[] { "old.doc", "old.xls", "scan.dcm", "run.exe", "..\\evil.pdf", null })
+                Assert.Throws<InvalidOperationException>(() => MessageFiles.SaveForOpening(folder, 1, name, [1, 2, 3]));
+
+            var path = MessageFiles.SaveForOpening(folder, 7, "Service report.pdf", [1, 2, 3]);
+            Assert.Equal(Path.Combine(folder, "7-Service report.pdf"), path);
+            Assert.Equal([1, 2, 3], File.ReadAllBytes(path));
+            if (OperatingSystem.IsWindows()) Assert.Equal(MessageFiles.InternetZoneMark, File.ReadAllText(path + ":Zone.Identifier"));
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
     }
 }

@@ -12,7 +12,8 @@ namespace Olympus.SyncService.Sync;
 /// itself), every required link (and the link the record's site comes through) points at a live record, so a client write
 /// never brings back a deleted record (§8.4's "an edit beats a delete" is for staff), an update is of a record the account can
 /// see (the pull's own rule), the values pass <see cref="ClientWrites.ValueProblem"/>, a QC record's check belongs to its
-/// unit, every record a client links to is one it can see, a file goes on the account's own message (D???), and a
+/// unit, every record a client links to is one it can see, a file goes on the account's own message (D???), a retest names a
+/// follow-up of its own unit, the account stays within its daily limits (<see cref="ClientWrites.DailyLimits"/>), and a
 /// technologist-only rule meets a technologist's account. Anything else is refused (<c>forbidden</c>), as a
 /// non-administrator's change to an administrator-only table is (D297). On accept, a rule's name column is set to the
 /// account's display name (it is never the client's free text).
@@ -84,12 +85,37 @@ public static class ClientWriteCheck
             if (rows.Find(target) is not { Deleted: false }) return false;
         }
 
+        // A retest request names a follow-up of its own unit only (as the app checks, D???).
+        if (string.Equals(table.Name, "ClientRequests", StringComparison.OrdinalIgnoreCase)
+            && SyncPayload.LinkUid(row, "TestIssueID") is { } issueUid
+            && (UnitOfIssue(rows, issueUid) is not { } issueUnit || issueUnit != SyncPayload.LinkUid(row, "UnitID")))
+            return false;
+
+        // A client adds only so many messages, receipts and files a day (D???): a runaway or hostile computer can't fill the service.
+        if (kind == ClientWriteKind.Insert && ClientWrites.DailyLimits.TryGetValue(table.Name, out var limit))
+        {
+            var (added, bytes) = rows.AddedBy(table.Name, account.Username, now.AddDays(-1));
+            var size = SyncPayload.LargestBlobBytes(row, null);
+            if (added + 1 > limit.Rows || bytes + size > limit.Bytes) return false;
+            // Written in the push's transaction: a change rolled back takes its entry with it.
+            rows.LogClientWrite(table.Name, account.Username, size, now);
+        }
+
         if (rule.SameParent is { } same
             && (SyncPayload.LinkUid(row, same.Link) is not { } child || rows.Find(child)?.ParentUid != SyncPayload.LinkUid(row, same.Parent)))
             return false;
 
         if (rule.NameColumn is { } name) row[name] = ClientWrites.DisplayName(userRow);
         return true;
+    }
+
+    /// <summary>The unit of a follow-up's test session (TestIssues.SessionID → TestSessions.UnitID), or null.</summary>
+    private static string? UnitOfIssue(IRowWriter rows, string issueUid)
+    {
+        if (rows.Find(issueUid) is not { Deleted: false, Table: "TestIssues" } issue) return null;
+        if (SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(issue.Payload)!.AsObject()), "SessionID") is not { } sessionUid) return null;
+        if (rows.Find(sessionUid) is not { Deleted: false, Table: "TestSessions" } session) return null;
+        return SyncPayload.LinkUid(SyncPayload.Row(JsonNode.Parse(session.Payload)!.AsObject()), "UnitID");
     }
 
     /// <summary>The link columns a table's site path starts with (<c>SessionID</c> of <c>SessionID&gt;TestSessions.UnitID&gt;…</c>).</summary>

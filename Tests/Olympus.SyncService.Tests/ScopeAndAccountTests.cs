@@ -339,9 +339,11 @@ public sealed class ScopeAndAccountTests : IDisposable
         // A new record: administrators always; physicists anything but an account and the administrator-only settings (D297);
         // clients only a row they own.
         var staffTable = tableName != "Users" && !AdministratorTables.Tables.Contains(tableName);
-        Assert.True(AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
+        // The Messages tables (D???) are checked row by row (MessageWritesTests): staff write only in their own name, so an empty row is refused.
+        var messages = StaffMessageCheck.Covers(tableName);
+        Assert.Equal(!messages, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         // A peer review row (D306) is checked row by row (ReviewWritesTests): an empty one is refused.
-        Assert.Equal(staffTable && tableName != ReviewWrites.Table, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));
+        Assert.Equal(staffTable && tableName != ReviewWrites.Table && !messages, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));
         Assert.Equal(ClientOwned(tableName), AccessRules.CanUpsert(Level(AccessLevel.Client), table, uid, payload, null, null));
 
         // Deletes follow the same split; nobody but an administrator deletes an account.

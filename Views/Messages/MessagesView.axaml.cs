@@ -63,7 +63,7 @@ public partial class MessagesView : UserControl
         {
             Title = "Attach files",
             AllowMultiple = true,
-            FileTypeFilter = [new FilePickerFileType("PDF, pictures, documents and DICOM") { Patterns = ClientWrites.AttachmentTypes.Select(t => "*" + t).ToList() }]
+            FileTypeFilter = [new FilePickerFileType("PDF, pictures and documents") { Patterns = ClientWrites.AttachmentTypes.Select(t => "*" + t).ToList() }]
         });
         var files = new List<AttachmentFile>();
         foreach (var file in picked)

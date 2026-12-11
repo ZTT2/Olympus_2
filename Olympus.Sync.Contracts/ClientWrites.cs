@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Olympus.Sync.Contracts;
@@ -61,11 +62,31 @@ public static class ClientWrites
     public const int MaxSubjectLength = 200, MaxBodyLength = 10_000;
 
     /// <summary>
-    /// The file types a message attachment may have (D???), by extension: common documents, pictures and DICOM. The size limit is
-    /// the in-row file limit (<see cref="SyncPayload.MaxBlobColumnBytes"/>, 10 MB).
+    /// The file types a message attachment may have (D???), by extension: PDF, pictures, text and the macro-free Office formats.
+    /// Never DICOM (no patient data on the service, D28) and never .doc or .xls (they can carry macros). The size limit is the
+    /// in-row file limit (<see cref="SyncPayload.MaxBlobColumnBytes"/>, 10 MB).
     /// </summary>
     public static IReadOnlyList<string> AttachmentTypes { get; } =
-        [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".csv", ".doc", ".docx", ".xls", ".xlsx", ".dcm"];
+        [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".csv", ".docx", ".xlsx"];
+
+    /// <summary>The columns that hold a file inside the row (<c>{"blob": base64}</c>), as <c>Table.Column</c> (D???).</summary>
+    private static readonly FrozenSet<string> FileColumns = new[] { "MessageAttachments.Data" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>True when the column holds a file inside the row (<c>{"blob": base64}</c>): a client may send a file only there.</summary>
+    public static bool IsFileColumn(string table, string column) => FileColumns.Contains(table + "." + column);
+
+    /// <summary>
+    /// How much one client account may add in a day (the last 24 hours), by table (D???): rows, and for files their total size in
+    /// bytes. A table not listed has no daily limit.
+    /// </summary>
+    public static IReadOnlyDictionary<string, (int Rows, long Bytes)> DailyLimits { get; } =
+        new Dictionary<string, (int Rows, long Bytes)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Conversations"] = (50, long.MaxValue),
+            ["Messages"] = (200, long.MaxValue),
+            ["MessageReads"] = (2_000, long.MaxValue),
+            ["MessageAttachments"] = (50, 50L * 1024 * 1024),
+        };
 
     /// <summary>True when <paramref name="fileName"/> is a plain file name (no folder) of an allowed attachment type.</summary>
     public static bool IsAllowedAttachment(string? fileName) =>
@@ -162,6 +183,11 @@ public static class ClientWrites
         if (rule.Kind == ClientWriteKind.Update && stored is null) return "there is no record to change";
         if (rule.Kind == ClientWriteKind.Insert && stored is not null) return "the record already exists";
 
+        // Every column the client sets has the shape of its kind: a plain value, a link ({"uid": …}) only in a link column, a file
+        // ({"blob": …}) only in a file column. Anything else would slip past the value checks below.
+        foreach (var column in rule.Columns)
+            if (ShapeProblem(rule.Table, column, written[column]) is { } shape) return shape;
+
         var names = written.Select(p => p.Key).Concat(stored?.Select(p => p.Key) ?? []).Distinct(StringComparer.Ordinal);
         foreach (var column in names)
         {
@@ -175,6 +201,26 @@ public static class ClientWrites
         if (rule.After is { } after && !RowPredicate.Parse(after).Matches(written)) return "the values are not ones a client may write";
         if (rule.OwnColumn is { } own && SyncPayload.LinkUid(written, own) != userUid) return $"{own} must name the client account itself";
         return null;
+    }
+
+    /// <summary>
+    /// Null when <paramref name="node"/> is a value the column may hold: null, a plain text, number or true/false in a plain
+    /// column, <c>{"uid": text}</c> in a link column, <c>{"blob": base64}</c> in a file column (<see cref="IsFileColumn"/>).
+    /// </summary>
+    public static string? ShapeProblem(string table, string column, JsonNode? node)
+    {
+        if (node is null) return null;
+        var isLink = SyncSchema.Find(table)?.Column(column) is { Kind: ColumnKind.Link };
+        var isFile = IsFileColumn(table, column);
+        var ok = node switch
+        {
+            JsonObject { Count: 1 } o when isLink => o["uid"] is JsonValue u && u.GetValueKind() == JsonValueKind.String,
+            JsonObject { Count: 1 } o when isFile => o["blob"] is JsonValue b && b.GetValueKind() == JsonValueKind.String,
+            JsonValue v when !isLink && !isFile =>
+                v.GetValueKind() is JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False,
+            _ => false
+        };
+        return ok ? null : $"{column} is not a value a client may write";
     }
 
     /// <summary>Dates a client writes for something that has happened: never later than tomorrow (clock skew allowed).</summary>
@@ -222,14 +268,21 @@ public static class ClientWrites
             }
             if (Numbers.Contains(column) && !IsNumber(value)) return $"{column} is not a number";
         }
+        foreach (var column in rule.Columns)
+            if (ShapeProblem(rule.Table, column, row[column]) is { } shape) return shape;
         foreach (var (column, max) in TextLimits)
         {
-            if (!rule.Allows(column) || row[column] is not JsonValue text) continue;
+            if (!rule.Allows(column)) continue;
+            if (row[column] is not JsonValue text) return $"{column} is empty";
             if (!text.TryGetValue<string>(out var s) || s.Trim().Length == 0) return $"{column} is empty";
             if (s.Length > max) return $"{column} is longer than {max} characters";
         }
         if (rule.Allows("FileName") && !IsAllowedAttachment(row["FileName"] is JsonValue f && f.TryGetValue<string>(out var name) ? name : null))
             return "the file is not a type a message may carry";
+        foreach (var column in rule.Columns.Where(c => IsFileColumn(rule.Table, c)))
+            if (row[column] is not JsonObject { Count: 1 } file || file["blob"] is not JsonValue blob || !blob.TryGetValue<string>(out _))
+                return $"{column} is not a file";
+        if (SyncPayload.LargestBlobBytes(row, null) > SyncPayload.MaxBlobColumnBytes) return "the file is larger than the file limit";
         foreach (var (earlier, later) in DateOrder)
         {
             if (!rule.Allows(later) || DateOf(row, later) is not { } after || DateOf(row, earlier) is not { } before) continue;

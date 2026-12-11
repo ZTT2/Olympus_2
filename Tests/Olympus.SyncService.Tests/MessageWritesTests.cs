@@ -19,6 +19,7 @@ public sealed class MessageWritesTests : IDisposable
     public void Dispose() => _s.Dispose();
 
     private SyncDriver _admin = null!;
+    private readonly string _adminUid = NewUid();
     private readonly string _siteA = NewUid(), _siteB = NewUid(), _unitA = NewUid(), _unitB = NewUid();
     private readonly string _sessionA = NewUid(), _draftA = NewUid(), _deliveryA = NewUid(), _issueA = NewUid(), _untoldA = NewUid();
     private readonly string _staffConversationB = NewUid(), _practiceMessageA = NewUid(), _staffConversationA = NewUid();
@@ -30,14 +31,14 @@ public sealed class MessageWritesTests : IDisposable
     {
         _s.AddAccount("admin", AccessLevel.Administrator);
         _admin = new SyncDriver(_s, await _s.SignInAsync("admin"));
-        await _admin.PushOneAsync(User(NewUid(), "admin", AccessLevel.Administrator));
+        await _admin.PushOneAsync(User(_adminUid, "admin", AccessLevel.Administrator));
         var response = await _admin.PushAsync(
             Site(_siteA, "A"), Site(_siteB, "B"), Unit(_unitA, _siteA, "SN-A"), Unit(_unitB, _siteB, "SN-B"),
             TestSession(_sessionA, _unitA, "Complete", "2026-11-01"), TestSession(_draftA, _unitA, "Draft"),
             Up("ReportDeliveries", _deliveryA, Row(("SessionID", Link(_sessionA)), ("SentDate", "2026-11-03"), ("AcknowledgedDate", null))),
             Issue(_issueA, _sessionA, "2026-11-02"), Issue(_untoldA, _sessionA, null),
-            Conversation(_staffConversationA, _siteA, null), Conversation(_staffConversationB, _siteB, null),
-            Message(_practiceMessageA, _staffConversationA, null, side: ClientWrites.PracticeSide));
+            Conversation(_staffConversationA, _siteA, _adminUid), Conversation(_staffConversationB, _siteB, _adminUid),
+            Message(_practiceMessageA, _staffConversationA, _adminUid, side: ClientWrites.PracticeSide));
         Assert.All(response.Results, r => Assert.Equal(ChangeStatus.Accepted, r.Status));
         foreach (var r in response.Results) _seq[r.Uid] = r.Seq!.Value;
     }
@@ -162,7 +163,7 @@ public sealed class MessageWritesTests : IDisposable
         var (client, me) = await ClientAsync("cli");
         var (_, other) = await ClientAsync("cli2");
         var practiceB = NewUid();
-        Accepted(await _admin.PushOneAsync(Message(practiceB, _staffConversationB, null, side: ClientWrites.PracticeSide)));
+        Accepted(await _admin.PushOneAsync(Message(practiceB, _staffConversationB, _adminUid, side: ClientWrites.PracticeSide)));
 
         Forbidden(await client.PushOneAsync(Read(NewUid(), _practiceMessageA, other)));
         Forbidden(await client.PushOneAsync(Read(NewUid(), practiceB, me)));
@@ -219,11 +220,9 @@ public sealed class MessageWritesTests : IDisposable
     public async Task A_physicist_can_not_change_the_answer_time_and_a_trainee_writes_no_message()
     {
         await SetUpAsync();
-        _s.AddAccount("phys", AccessLevel.Physicist);
-        await _admin.PushOneAsync(User(NewUid(), "phys", AccessLevel.Physicist));
-        var physicist = new SyncDriver(_s, await _s.SignInAsync("phys", device: "phys PC"));
+        var (physicist, phys) = await PhysicistAsync();
         Forbidden(await physicist.PushOneAsync(Up("AppSettings", SyncUid.Deterministic("AppSettings", "MessageAnswerDays"), Row(("Value", "5")))));
-        Accepted(await physicist.PushOneAsync(Message(NewUid(), _staffConversationA, null, side: ClientWrites.PracticeSide)));
+        Accepted(await physicist.PushOneAsync(Message(NewUid(), _staffConversationA, phys, side: ClientWrites.PracticeSide)));
 
         var (trainee, traineeUid) = await ClientAsync("trainee", AccessLevel.Trainee);
         Forbidden(await trainee.PushOneAsync(Conversation(NewUid(), _siteA, traineeUid)));
@@ -243,5 +242,154 @@ public sealed class MessageWritesTests : IDisposable
         Assert.Contains(_practiceMessageA, pulled);
         Assert.DoesNotContain(_staffConversationB, pulled);
         Assert.DoesNotContain(reply, pulled);
+    }
+
+    private async Task<(SyncDriver Driver, string UserUid)> PhysicistAsync()
+    {
+        _s.AddAccount("phys", AccessLevel.Physicist);
+        var uid = NewUid();
+        Accepted(await _admin.PushOneAsync(User(uid, "phys", AccessLevel.Physicist)));
+        return (new SyncDriver(_s, await _s.SignInAsync("phys", device: "phys PC")), uid);
+    }
+
+    private static JsonObject Blob(string text) => new() { ["blob"] = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(text)) };
+
+    [Fact]
+    public async Task Staff_write_messages_receipts_files_and_conversations_only_in_their_own_name()
+    {
+        await SetUpAsync();
+        var (_, client) = await ClientAsync("cli");
+        var (physicist, phys) = await PhysicistAsync();
+
+        Forbidden(await physicist.PushOneAsync(Message(NewUid(), _staffConversationA, client)));                                    // a site's name
+        Forbidden(await physicist.PushOneAsync(Message(NewUid(), _staffConversationA, client, side: ClientWrites.PracticeSide)));
+        Forbidden(await physicist.PushOneAsync(Message(NewUid(), _staffConversationA, phys, side: ClientWrites.SiteSide)));         // as the site
+        Forbidden(await physicist.PushOneAsync(Read(NewUid(), _practiceMessageA, client)));
+        Forbidden(await physicist.PushOneAsync(Conversation(NewUid(), _siteA, client)));
+        Forbidden(await physicist.PushOneAsync(File(NewUid(), _practiceMessageA)));                                                  // another's message
+
+        var sent = NewUid();
+        Accepted(await physicist.PushOneAsync(Message(sent, _staffConversationA, phys, side: ClientWrites.PracticeSide)));
+        Assert.Equal("phys", StoredText(sent, "SentByName"));                                                                     // the service names it
+        Accepted(await physicist.PushOneAsync(File(NewUid(), sent)));
+        Accepted(await physicist.PushOneAsync(Read(NewUid(), _practiceMessageA, phys)));
+        var started = NewUid();
+        Accepted(await physicist.PushOneAsync(Conversation(started, _siteA, phys)));
+        Assert.Equal("phys", StoredText(started, "StartedByName"));
+
+        // A sent message never changes; a conversation is assigned but keeps who started it.
+        Forbidden(await physicist.PushOneAsync(Up("Messages", sent, Row(("Body", "Edited")), Store.Find(sent)!.Seq, Clock.At(1))));
+        Accepted(await physicist.PushOneAsync(Up("Conversations", _staffConversationA, Row(("AssignedUserID", Link(phys))),
+            Store.Find(_staffConversationA)!.Seq, Clock.At(2))));
+        Forbidden(await physicist.PushOneAsync(Up("Conversations", _staffConversationA, Row(("StartedByUserID", Link(phys))),
+            Store.Find(_staffConversationA)!.Seq, Clock.At(3))));
+        Forbidden(await _admin.PushOneAsync(Message(NewUid(), _staffConversationA, client)));                                       // administrators too
+    }
+
+    [Fact]
+    public async Task A_physicist_deletes_conversations_and_messages_only_with_their_site()
+    {
+        await SetUpAsync();
+        var (physicist, phys) = await PhysicistAsync();
+        Assert.Equal(ChangeStatus.Rejected, (await physicist.PushOneAsync(Del("Conversations", _staffConversationA, Store.Find(_staffConversationA)!.Seq))).Status);
+        Assert.Equal(ChangeStatus.Rejected, (await physicist.PushOneAsync(Del("Messages", _practiceMessageA, Store.Find(_practiceMessageA)!.Seq))).Status);
+        Assert.False(Store.Find(_staffConversationA)!.Deleted);
+        Assert.False(Store.Find(_practiceMessageA)!.Deleted);
+
+        var (siteC, conversation, message) = (NewUid(), NewUid(), NewUid());
+        var setUp = await physicist.PushAsync(Site(siteC, "C"), Conversation(conversation, siteC, phys),
+            Message(message, conversation, phys, side: ClientWrites.PracticeSide));
+        Assert.All(setUp.Results, Accepted);
+        var deleted = await physicist.PushAsync(Del("Sites", siteC, Store.Find(siteC)!.Seq),
+            Del("Conversations", conversation, Store.Find(conversation)!.Seq, siteC),
+            Del("Messages", message, Store.Find(message)!.Seq, conversation));
+        Assert.All(deleted.Results, Accepted);
+        Assert.True(Store.Find(message)!.Deleted);
+    }
+
+    [Fact]
+    public async Task Client_values_of_the_wrong_shape_or_type_are_refused()
+    {
+        await SetUpAsync();
+        var (client, me) = await ClientAsync("cli");
+        var mine = NewUid();
+        Accepted(await client.PushOneAsync(Message(mine, _staffConversationA, me)));
+
+        var futureDate = Message(NewUid(), _staffConversationA, me);
+        futureDate.Row!["SentDate"] = Blob("2099-01-01");                       // a date hidden in a file skips no check
+        Forbidden(await client.PushOneAsync(futureDate));
+        var numberBody = Message(NewUid(), _staffConversationA, me);
+        numberBody.Row!["Body"] = 42;
+        Forbidden(await client.PushOneAsync(numberBody));
+        var blobBody = Message(NewUid(), _staffConversationA, me);
+        blobBody.Row!["Body"] = Blob(new string('x', ClientWrites.MaxBodyLength + 1));
+        Forbidden(await client.PushOneAsync(blobBody));
+        var textLink = Message(NewUid(), _staffConversationA, me);
+        textLink.Row!["UnitID"] = _unitA;                                        // a link as plain text
+        Forbidden(await client.PushOneAsync(textLink));
+
+        foreach (var data in new JsonNode[] { JsonValue.Create("AAAA"), new JsonArray("AAAA"), new JsonObject { ["blob"] = "AAAA", ["x"] = 1 } })
+        {
+            var file = File(NewUid(), mine);
+            file.Row!["Data"] = data;
+            Forbidden(await client.PushOneAsync(file));
+        }
+        foreach (var name in new[] { "scan.dcm", "old.doc", "old.xls", "macro.docm" })
+            Forbidden(await client.PushOneAsync(File(NewUid(), mine, name)));
+    }
+
+    [Fact]
+    public async Task A_client_adds_only_so_many_messages_and_file_bytes_a_day()
+    {
+        await SetUpAsync();
+        var (client, me) = await ClientAsync("cli");
+        var limit = ClientWrites.DailyLimits["Messages"].Rows;
+        var many = await client.PushAsync(Enumerable.Range(0, limit).Select(_ => Message(NewUid(), _staffConversationA, me)).ToArray());
+        Assert.All(many.Results, Accepted);
+        Forbidden(await client.PushOneAsync(Message(NewUid(), _staffConversationA, me)));
+
+        // Files: the bytes count too (five 10 MB files reach the 50 MB limit).
+        var (client2, other) = await ClientAsync("cli2");
+        var own = NewUid();
+        Accepted(await client2.PushOneAsync(Message(own, _staffConversationA, other)));
+        var size = (int)SyncPayload.MaxBlobColumnBytes;
+        for (var i = 0; i < ClientWrites.DailyLimits["MessageAttachments"].Bytes / size; i++)
+            Accepted(await client2.PushOneAsync(File(NewUid(), own, bytes: size)));
+        Forbidden(await client2.PushOneAsync(File(NewUid(), own, bytes: 16)));
+    }
+
+    [Fact]
+    public async Task A_retest_request_names_only_a_follow_up_of_its_own_unit()
+    {
+        await SetUpAsync();
+        var (client, me) = await ClientAsync("cli");
+        var otherUnit = NewUid();
+        Accepted(await _admin.PushOneAsync(Unit(otherUnit, _siteA, "SN-A2")));
+        PushChange Retest(string unit) => Up("ClientRequests", NewUid(), Row(("SiteID", Link(_siteA)), ("UnitID", Link(unit)), ("Kind", "Retest"),
+            ("Status", ClientWrites.Open), ("CreatedByUserID", Link(me)), ("CreatedDate", "2026-11-08 10:00:00"), ("TestIssueID", Link(_issueA))));
+        Forbidden(await client.PushOneAsync(Retest(otherUnit)));
+        Accepted(await client.PushOneAsync(Retest(_unitA)));
+    }
+
+    public static TheoryData<string, ClientWriteKind, string> RuleDateColumns()
+    {
+        var data = new TheoryData<string, ClientWriteKind, string>();
+        foreach (var rule in ClientWrites.Rules)
+            foreach (var column in rule.Columns.Where(c => c.EndsWith("Date", StringComparison.Ordinal) || c.StartsWith("Preferred", StringComparison.Ordinal)))
+                data.Add(rule.Table, rule.Kind, column);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(RuleDateColumns))]
+    public void Every_client_date_column_refuses_an_object_or_a_file(string table, ClientWriteKind kind, string column)
+    {
+        var rule = ClientWrites.Find(table, kind)!;
+        foreach (var value in new JsonNode[] { Blob("2099-01-01"), new JsonObject { ["date"] = "2099-01-01" }, new JsonArray("2099-01-01") })
+        {
+            var written = new JsonObject { [column] = value.DeepClone() };
+            Assert.Contains("not a value", ClientWrites.ColumnProblem(rule, written, kind == ClientWriteKind.Update ? new JsonObject() : null, "u"));
+            Assert.Contains("not a value", ClientWrites.ValueProblem(rule, new JsonObject { [column] = value.DeepClone() }, DateTimeOffset.UtcNow));
+        }
     }
 }
