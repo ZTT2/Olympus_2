@@ -73,6 +73,8 @@ public static class DailySummary
                 NotificationKind.SiteDocument => $"{n.Plural("site document")} expiring",
                 NotificationKind.Task => $"{n.Plural("task")} due today",
                 NotificationKind.QcOutOfLimit => $"{n.Plural("QC result")} out of limit",
+                NotificationKind.QcMissedStreak => $"{n.Plural("QC check")} missed days running",
+                NotificationKind.QcWeeklyDigest => n.Plural("weekly QC digest"),
                 _ => n.Plural("sync conflict")
             });
         }

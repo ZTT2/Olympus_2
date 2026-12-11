@@ -27,6 +27,24 @@ public sealed record NotificationSources(
     int SyncConflicts = 0,
     MessageSources? Mail = null)
 {
+    /// <summary>Daily QC checks missed three working days running or more (QC.03).</summary>
+    public IReadOnlyList<QcMissedStreak> QcStreaks { get; init; } = Array.Empty<QcMissedStreak>();
+
+    /// <summary>Last week's QC digest of each site with checks (QC.12).</summary>
+    public IReadOnlyList<QcWeeklyDigest> QcDigests { get; init; } = Array.Empty<QcWeeklyDigest>();
+
+    private static (DateTime Week, DateTime ReadAt, IReadOnlyList<QcWeeklyDigest> Digests)? _digestCache;
+
+    /// <summary>Last week's digests, read at most every 15 minutes (the week is over, so they rarely change).</summary>
+    private static IReadOnlyList<QcWeeklyDigest> LastWeekDigests(DateTime now)
+    {
+        var week = QcWeeklyDigest.LastWeek(now.Date);
+        if (_digestCache is { } c && c.Week == week && now - c.ReadAt < TimeSpan.FromMinutes(15)) return c.Digests;
+        var digests = QcWeeklyDigest.Read(week, now.Date);
+        _digestCache = (week, now, digests);
+        return digests;
+    }
+
     /// <summary>Daily QC records out of limit are listed for this many days, today included.</summary>
     public const int QcDays = 7;
 
@@ -66,7 +84,11 @@ public sealed record NotificationSources(
             SiteDocumentManager.GetExpiring(today),
             CalendarTaskRepository.GetTasksAssignedTo(userId, now),
             QualityControl.DailyOutOfLimitSince(today.AddDays(1 - QcDays)),
-            Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null);
+            Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null)
+        {
+            QcStreaks = QcMissedStreaks.Read(today),
+            QcDigests = LastWeekDigests(now)
+        };
     }
 
     /// <summary>A client account's bell (item 30, D309): only its requests' decisions and its unread messages (any thread).</summary>

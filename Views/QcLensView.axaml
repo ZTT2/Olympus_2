@@ -30,7 +30,18 @@
     <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}"
           controls:ListShortcuts.ReloadCommand="{Binding ReloadCommand}">
         <controls:PageHeader x:Name="LensHeader" Grid.Row="0" Title="QC" Lead="{x:Static vm:QcLensViewModel.Lead}"
-                             ScopeText="{Binding ScopeText}" RefreshCommand="{Binding ReloadCommand}" />
+                             ScopeText="{Binding ScopeText}" RefreshCommand="{Binding ReloadCommand}">
+            <controls:PageHeader.Secondary>
+                <!-- QC.12: last week's digest per site, as a PDF to print -->
+                <Button x:Name="WeeklyDigestButton" Classes="Secondary" IsVisible="{Binding CanReview}" Command="{Binding SaveWeeklyDigestCommand}"
+                        ToolTip.Tip="Save last week's QC digest (done, missed, out of range, open items) as a PDF, one page per site (the Site chip picks one site)">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="FileText" />
+                        <TextBlock Text="Weekly Digest…" />
+                    </StackPanel>
+                </Button>
+            </controls:PageHeader.Secondary>
+        </controls:PageHeader>
 
         <controls:FilterBar x:Name="Filters" Grid.Row="1" State="{Binding Filters}"
                             Watermark="Filter by unit, site, modality, room or serial"
@@ -124,6 +135,13 @@
                                         Command="{Binding MarkReviewedCommand}" ToolTip.Tip="Mark the ticked records reviewed" />
                                 <Button x:Name="RejectButton" Classes="Secondary" Content="Reject…" IsEnabled="{Binding HasChecked}"
                                         Command="{Binding RejectCommand}" ToolTip.Tip="Reject the ticked records with a note" />
+                                <!-- QC.11: review by exception -->
+                                <CheckBox x:Name="ExceptionsOnlyBox" Content="Exceptions only" IsChecked="{Binding ExceptionsOnly}" VerticalAlignment="Center"
+                                          ToolTip.Tip="Show only values out of limit or with a note (failures first). Passing values with no note are hidden." />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding PassingText}" />
+                                <Button x:Name="MarkAllPassingButton" Classes="Secondary" Content="Mark All Passing Reviewed" IsVisible="{Binding HasPassing}"
+                                        Command="{Binding MarkAllPassingReviewedCommand}"
+                                        ToolTip.Tip="Mark every passing value with no note reviewed, shown or hidden" />
                             </StackPanel>
                         </Border>
                         <Grid Grid.Row="1" Classes="QcLensRow">
@@ -147,7 +165,10 @@
                                                   IsVisible="{Binding $parent[UserControl].((vm:QcLensViewModel)DataContext).CanReview}" />
                                         <TextBlock Grid.Column="1" Classes="Body" Text="{Binding UnitText}" TextWrapping="Wrap" />
                                         <TextBlock Grid.Column="2" Classes="Body" Text="{Binding SiteName}" TextWrapping="Wrap" />
-                                        <TextBlock Grid.Column="3" Classes="Body" Text="{Binding CheckName}" TextWrapping="Wrap" />
+                                        <StackPanel Grid.Column="3">
+                                            <TextBlock Classes="Body" Text="{Binding CheckName}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="Caption" Text="{Binding Notes}" IsVisible="{Binding HasNotes}" TextWrapping="Wrap" />
+                                        </StackPanel>
                                         <TextBlock Grid.Column="4" Classes="Body" Text="{Binding ValueText}" />
                                         <TextBlock Grid.Column="5" Classes="Caption" Text="{Binding LimitText}" TextTrimming="CharacterEllipsis" />
                                         <controls:StatusPill Grid.Column="6" HorizontalAlignment="Left" Tone="{Binding ResultTone}" Text="{Binding ResultWord}" />
@@ -160,8 +181,26 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
-                        <controls:EmptyState Grid.Row="2" IsVisible="{Binding HasNoReview}" Icon="CircleCheck" Title="Nothing awaiting review"
+                        <controls:EmptyState Grid.Row="2" IsVisible="{Binding HasNoReview}" Icon="CircleCheck" Title="{Binding ReviewEmptyTitle}"
                                              Hint="Values a site technologist records on Daily QC wait here for your review." />
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- QC.17: units across, checks down, each cell a z-score colour (the shared HeatMapGrid) -->
+            <TabItem x:Name="HeatmapTab" Header="Fleet heat map">
+                <Border Classes="Panel" Margin="{DynamicResource StackGapSm}">
+                    <Grid RowDefinitions="Auto,*">
+                        <Border Grid.Row="0" Classes="PanelBar">
+                            <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding HeatmapKey}" />
+                        </Border>
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                            <controls:HeatMapGrid x:Name="FleetHeatmap" Margin="{DynamicResource SectionPadding}" HorizontalAlignment="Left"
+                                                  Data="{Binding Heatmap}" Scale="{Binding HeatmapScale}"
+                                                  AutomationProperties.Name="Fleet heat map of QC checks" />
+                        </ScrollViewer>
+                        <controls:EmptyState Grid.Row="1" IsVisible="{Binding HasNoHeatmap}" Icon="Grid3x3" Title="Nothing to compare yet"
+                                             Hint="The heat map needs units with at least 8 recorded values of a check in the last 90 days." />
                     </Grid>
                 </Border>
             </TabItem>

@@ -125,7 +125,11 @@
                                                                         <StackPanel IsVisible="{Binding NeedsValue}">
                                                                             <TextBox Classes="QcValue" Text="{Binding Input}" PlaceholderText="{Binding Placeholder}"
                                                                                      KeyDown="OnValueKeyDown"
-                                                                                     ToolTip.Tip="Type the value and press Enter to record it" />
+                                                                                     ToolTip.Tip="Type the value and press Enter to record it. Ctrl+D copies the last value." />
+                                                                            <!-- QC.16: quick fill from the last value -->
+                                                                            <Button Classes="Link" HorizontalAlignment="Left" IsVisible="{Binding CanQuickFill}"
+                                                                                    Content="{Binding QuickFillText}" Command="{Binding QuickFillValueCommand}"
+                                                                                    ToolTip.Tip="Copy the last value into the box (Ctrl+D), then press Enter to record it" />
                                                                             <TextBlock Classes="ErrorText" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                                                         </StackPanel>
                                                                         <TextBlock Classes="Body" IsVisible="{Binding !NeedsValue}" Text="{Binding ValueText}" />

@@ -40,6 +40,12 @@ public enum NotificationKind
     /// <summary>Daily QC records out of limit in the last seven days.</summary>
     QcOutOfLimit,
 
+    /// <summary>Daily QC checks missed three working days running or more (QC.03).</summary>
+    QcMissedStreak,
+
+    /// <summary>The weekly QC digest of each site, ready to print (QC.12).</summary>
+    QcWeeklyDigest,
+
     /// <summary>The signed-in account's sync conflicts (one notification for all of them).</summary>
     SyncConflict
 }
@@ -66,6 +72,8 @@ public sealed record NotificationItem(NotificationKind Kind, string Key, string 
         NotificationKind.SiteDocument => "Site documents",
         NotificationKind.Task => "My tasks due",
         NotificationKind.QcOutOfLimit => "QC out of limit",
+        NotificationKind.QcMissedStreak => "QC missed days running",
+        NotificationKind.QcWeeklyDigest => "Weekly QC digest",
         _ => "Sync conflicts"
     };
 

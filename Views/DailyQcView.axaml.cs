@@ -49,6 +49,14 @@ public partial class DailyQcView : UserControl
 
     private void OnValueKeyDown(object? sender, KeyEventArgs e)
     {
+        // QC.16: Ctrl+D copies the last value into the box ("same as last time"); Enter then records it.
+        if (e.Key == Key.D && e.KeyModifiers == KeyModifiers.Control && sender is TextBox { DataContext: DailyQcRow last } box)
+        {
+            e.Handled = true;
+            if (last.QuickFill()) box.CaretIndex = box.Text?.Length ?? 0;
+            return;
+        }
+
         if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None) return;
         if (sender is TextBox { DataContext: DailyQcRow row } && _page is not null)
         {

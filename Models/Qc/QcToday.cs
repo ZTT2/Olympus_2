@@ -11,7 +11,7 @@ namespace Olympus_2.Models.Qc;
 /// One check of the Daily QC page's Today list (DQC-02): its standing today (<see cref="QualityControl.StandingFor"/>) and the
 /// newest record of its current period (today for a daily check, this week for a weekly one), with the record's review state.
 /// </summary>
-public sealed record QcTodayCheck(QcCheck Check, QcDueState State, QcRecord? Latest);
+public sealed record QcTodayCheck(QcCheck Check, QcDueState State, QcRecord? Latest, QcRecord? Previous = null);
 
 /// <summary>A unit of the site and its active checks (none: the unit has no checks set up yet, DQC-09).</summary>
 public sealed record QcTodayUnit(Units Unit, IReadOnlyList<QcTodayCheck> Checks)
@@ -57,7 +57,8 @@ public static class QcToday
             .OrderBy(u => u.Modality, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(Units.MakeModelLabel, StringComparer.CurrentCultureIgnoreCase).ToList();
         var standing = QualityControl.StandingFor(units.Select(u => u.id!.Value).ToList(), day, day, withUnitRecords: false);
-        var from = new[] { QualityControl.StartOfWeek(day), day.AddDays(1 - RecentDays) }.Min();
+        // Last week too, so a weekly check has its last value for quick fill (QC.16).
+        var from = new[] { QualityControl.StartOfWeek(day).AddDays(-7), day.AddDays(1 - RecentDays) }.Min();
         var records = RecordsForSite(open, from);
         var checks = standing.Items.Values.SelectMany(i => i).ToDictionary(i => i.Check.Id ?? 0, i => i.Check);
         var labels = new Dictionary<int, string>();
@@ -65,7 +66,7 @@ public static class QcToday
         var rows = units.Select(unit =>
         {
             var row = new QcTodayUnit(unit, standing.Items[unit.id!.Value]
-                .Select(item => new QcTodayCheck(item.Check, item.State, Latest(item.Check, records, day))).ToList());
+                .Select(item => new QcTodayCheck(item.Check, item.State, Latest(item.Check, records, day), Previous(item.Check, records, day))).ToList());
             labels[unit.id.Value] = row.Label;
             return row;
         }).ToList();
@@ -78,6 +79,13 @@ public static class QcToday
     /// <summary>The first day of the check's current period: today for a daily check, Monday for a weekly one.</summary>
     public static DateTime PeriodStart(QcCheck check, DateTime today) =>
         check.Frequency == QcCheck.Weekly ? QualityControl.StartOfWeek(today) : today.Date;
+
+    /// <summary>QC.16: the newest record of the check before its current period that is not rejected, or null.</summary>
+    public static QcRecord? Previous(QcCheck check, IReadOnlyList<QcRecord> records, DateTime today)
+    {
+        var start = PeriodStart(check, today);
+        return records.Where(r => r.CheckId == check.Id && r.Performed < start && !r.IsRejected).MaxBy(r => (r.Performed, r.Id));
+    }
 
     /// <summary>The newest record of the check in its current period, or null.</summary>
     private static QcRecord? Latest(QcCheck check, IReadOnlyList<QcRecord> records, DateTime today)

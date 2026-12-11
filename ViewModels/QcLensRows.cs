@@ -111,4 +111,15 @@ public sealed partial class QcReviewRow : ObservableObject
 
     /// <summary>Ticked for Mark Reviewed or Reject (several at once).</summary>
     [ObservableProperty] private bool _isChecked;
+
+    /// <summary>The technologist's note on the value, or null.</summary>
+    public string? Notes => string.IsNullOrWhiteSpace(Item.Record.Notes) ? null : Item.Record.Notes.Trim();
+
+    public bool HasNotes => Notes is not null;
+
+    /// <summary>QC.11: a value the review must look at: out of limit, or with a note. A passing value with no note is not.</summary>
+    public bool IsException => IsOutOfLimit || HasNotes;
+
+    /// <summary>Review by exception's order (QC.11): failures, then notes, then the rest.</summary>
+    public int ExceptionRank => IsOutOfLimit ? 0 : HasNotes ? 1 : 2;
 }
