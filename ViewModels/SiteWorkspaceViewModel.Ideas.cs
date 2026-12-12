@@ -57,6 +57,7 @@ public sealed partial class SiteWorkspaceViewModel
         Dialog.Register<DecisionNoteView, DecisionNoteViewModel>();
         Dialog.Register<ReportEmailView, ReportEmailViewModel>();
         Dialog.Register<VisitCompareView, VisitCompareViewModel>();
+        Dialog.Register<VisitPlannerView, VisitPlannerViewModel>();
     }
 
     // ---- Units tab columns (SWS.10) ----
@@ -357,6 +358,7 @@ public sealed partial class SiteWorkspaceViewModel
         if (CanStartTest)
         {
             yield return WorkspaceAction.Of("Briefing Sheet…", () => _ = SaveBriefing(r));
+            yield return WorkspaceAction.Of("Plan Visit Days…", () => PlanVisitDays(r));
             yield return WorkspaceAction.Of("Prepare Offline Pack", () => _ = PrepareOfflinePack(r));
         }
         if (ClientAccess.CanEdit(GlobalConfig.currentUser))

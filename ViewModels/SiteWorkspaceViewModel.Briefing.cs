@@ -7,6 +7,7 @@ using Olympus_2.Models;
 using Olympus_2.Models.Planning;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
+using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
@@ -32,6 +33,33 @@ public sealed partial class SiteWorkspaceViewModel
         return new VisitBriefingData(r.Site.Name.TextOr("Site"), AddressOf(r.Site), visitDay, units, followUps, contacts,
             r.Access.Lines(), notes, packing);
     }
+
+    /// <summary>
+    /// The units of a multi-day visit (SWS.16): the briefing's due units (overdue first), each with its room's availability window
+    /// (site access) and the hours a test of its modality takes (<paramref name="hours"/>).
+    /// </summary>
+    internal static IReadOnlyList<PlanUnit> PlanUnits(WorkspaceRecordData r, DateTime firstDay, Func<string?, double> hours)
+    {
+        var windows = SiteAccess.ParseRoomWindows(r.Access.RoomHours);
+        return VisitBriefing.DueUnits(r.Units, firstDay)
+            .Select(d => new PlanUnit(d.Unit.id!.Value, Units.MakeModelLabel(d.Unit), d.Unit.Modality, d.Unit.Room,
+                SiteAccess.WindowFor(windows, d.Unit.Room), hours(d.Unit.Modality),
+                d.NextDue is { } n ? $"{d.StateText} · {n.ToIsoDay()}" : d.StateText, d.State is DueState.Overdue or DueState.NeverTested))
+            .ToList();
+    }
+
+    private void PlanVisitDays(WorkspaceRecordData r) => _ = TryAsync("Plan Visit Days", async () =>
+    {
+        var first = r.Today.AddDays(1);
+        var past = await Task.Run(DueForecast.LoadHoursByModality);
+        var units = PlanUnits(r, first, m => m is not null && past.TryGetValue(m, out var h) ? h : DueForecast.StandardHours(m));
+        var user = GlobalConfig.currentUser?.UserId;
+        RegisterIdeaDialogs();
+        Dialog.CreateDialog(new VisitPlannerViewModel(Dialog, r.Site.Name.TextOr("Site"), units, first,
+                (modalities, day) => VisitPackingList.Summary(VisitPackingList.Read(modalities, day, user))))
+            .Dismissible()
+            .Show();
+    }, failure: "Could not plan the visit days.");
 
     private Task SaveBriefing(WorkspaceRecordData r) => TryAsync("Briefing Sheet", async () =>
     {

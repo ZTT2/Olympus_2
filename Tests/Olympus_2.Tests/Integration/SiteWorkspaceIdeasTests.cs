@@ -287,6 +287,37 @@ public class SiteWorkspaceIdeasTests
         Assert.Equal("Mammo 1,AGD,Minor,2026-12-06,Open,", lines[2]);
     }
 
+    [Fact]
+    public void The_visit_planner_skips_weekends_fills_days_by_hours_and_follows_a_moved_unit()
+    {
+        var friday = new DateTime(2026, 12, 11);
+        Assert.Equal(new[] { friday, friday.AddDays(3), friday.AddDays(4) }, Olympus_2.Models.Planning.VisitDayPlan.Days(friday, 3));
+
+        var units = new[]
+        {
+            new Olympus_2.Models.Planning.PlanUnit(1, "CT 1", "CT", "CT 1", "after 17:00", 4, "Overdue", true),
+            new Olympus_2.Models.Planning.PlanUnit(2, "CT 2", "CT", "CT 2", null, 4, "Due soon", false),
+            new Olympus_2.Models.Planning.PlanUnit(3, "Mammo", "MG", "Room 4", null, 3, "Due soon", false),
+            new Olympus_2.Models.Planning.PlanUnit(4, "DR", "DX", null, null, 9, "Due soon", false)
+        };
+        Assert.Equal(new[] { 0, 1, 1, 1 }, Olympus_2.Models.Planning.VisitDayPlan.Assign(units, 2, 7.5));   // the last day takes the rest
+
+        var vm = new Olympus_2.ViewModels.VisitPlannerViewModel(null, "Test Hospital", units, friday, (m, d) => $"{m.Count} kits {d:dd}")
+        {
+            DayCount = 2
+        };
+        Assert.Equal(new[] { "1 units · 4 h", "3 units · 16 h" }, vm.Days.Select(d => d.Summary));
+        Assert.True(vm.Days[1].IsOver);
+        Assert.Equal("1 kits 11", vm.Days[0].Packing);
+        Assert.Equal("CT 1 · after 17:00 · 4 h", vm.Rows[0].Details);
+
+        vm.Rows[3].Day = vm.Rows[3].DayChoices[0];
+        Assert.Equal(new[] { "2 units · 13 h", "2 units · 7 h" }, vm.Days.Select(d => d.Summary));
+        var text = vm.PlanText();
+        Assert.Contains("Visit plan: Test Hospital", text);
+        Assert.Contains("  CT 1 · CT 1 (after 17:00) · Overdue", text);
+    }
+
     private sealed class FakeProvider(string key, int order, bool fail) : Olympus_2.Services.OfflinePack.IOfflinePackProvider
     {
         public string Key => key;

@@ -360,14 +360,14 @@ public sealed class ScopeAndAccountTests : IDisposable
     public void Client_accounts_pull_only_the_tables_the_Client_Report_Viewer_shows_and_the_reference_data()
     {
         // CalendarTasks and TestIssues: the Client Dashboard's planned visits and told follow-ups (ADD-014), their hidden columns stripped.
-        // Conversations, Messages, MessageReads and MessageAttachments: the Messages page of the account's sites (D309). SiteFloorMaps and UnitMapMarkers: the Floor Maps tab (D310); never the room notes.
-        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcClosedDays", "QcHolds", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "Sites",
+        // Conversations, Messages, MessageReads and MessageAttachments: the Messages page of the account's sites (D309). SiteFloorMaps and UnitMapMarkers: the Floor Maps tab (D310); never the room notes. SiteTestRules: the due rule beside a due date (SWS.07); never SiteAccess.
+        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcClosedDays", "QcHolds", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "SiteTestRules", "Sites",
             "TestIssues", "TestSessions", "UnitMapMarkers", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }
             .Where(t => SyncSchema.Find(t) is { IsRecord: true }).Order(StringComparer.Ordinal), ClientScopes.GlobalTables.Order(StringComparer.Ordinal));
         // §10.2: never other accounts, the audit trail, task attachments or test instruments.
-        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "ShieldingVerifications" })
+        foreach (var never in new[] { "AuditLog", "CalendarTaskAttachments", "TestInstruments", "Users", "ShieldingVerifications", "SiteAccess" })
             Assert.DoesNotContain(never, ClientScopes.SiteTables.Concat(ClientScopes.GlobalTables));
     }
 }

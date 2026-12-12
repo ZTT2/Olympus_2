@@ -154,6 +154,7 @@ public class SyncSchemaTests
         var issues = SyncSchema.Find("TestIssues")!;
         Assert.True(issues.Column("Responsible")!.ClientHidden);
         Assert.True(issues.Column("Resolution")!.ClientHidden);
+        Assert.True(SyncSchema.Find("SiteContacts")!.Column("Receives")!.ClientHidden);   // who receives notices (SWS.14): staff only
         Assert.False(issues.Column("Severity")!.ClientHidden);
         Assert.Equal(ColumnKind.Link, issues.Column("QcRecordID")!.Kind);               // QC-05: a follow-up logged from a QC value
         Assert.Equal("QcRecords", issues.Column("QcRecordID")!.Target);
