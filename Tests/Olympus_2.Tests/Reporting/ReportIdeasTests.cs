@@ -238,6 +238,21 @@ public class ReportIdeasTests
     }
 
     [Fact]
+    public void Verification_code_covers_notes_and_overall_result_and_ignores_the_signed_date_kind()
+    {
+        var context = Signed();
+        var code = ReportVerification.Code(context.Session)!;
+        // A reload reads the stored UTC sign date back without a kind: the code must not move with the time zone.
+        context.Session.SignedDate = DateTime.SpecifyKind(context.Session.SignedDate!.Value, DateTimeKind.Unspecified);
+        Assert.Equal(code, ReportVerification.Code(context.Session));
+        context.Session.Notes = "edited after signing";
+        Assert.NotEqual(code, ReportVerification.Code(context.Session));
+        context = Signed();
+        context.Session.OverallResult = "Changed after signing";
+        Assert.NotEqual(code, ReportVerification.Code(context.Session));
+    }
+
+    [Fact]
     public void Report_link_parses_with_its_code()
     {
         var link = RecordLinks.Parse("olympus://report/ab12-cd/7F3A-91C2-0B5D");

@@ -383,9 +383,15 @@ public static class ReportTemplateManager
         var problems = TemplateValidator.Validate(read.Layout, scope, null, new TemplateChecks(ImageExists: TemplateImages.Exists));
         if (problems.Any(p => p.Severity == ProblemSeverity.Error)) return new TemplatePublishResult(false, problems);
 
+        // RPT.07: a Shared Text block must name a shared text that exists, or the version would print whatever the text becomes later.
+        var texts = ReportSnippets.TextsByName();
+        var missing = ReportSnippets.NamesIn(read.Layout).Where(name => !texts.ContainsKey(name)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (missing.Count > 0)
+            return new TemplatePublishResult(false, missing.Select(name => new TemplateProblem("R621", ProblemSeverity.Error, null, $"The shared text \"{name}\" does not exist. Create it or remove the block.")).ToList());
+
         var number = Store.NextVersionNumber(transaction, draft.TemplateId) ?? 1;
         // RPT.07: the published version keeps the shared texts it shows now, so a signed report never changes with them.
-        var published = ReportSnippets.Freeze(read.Layout, ReportSnippets.TextsByName());
+        var published = ReportSnippets.Freeze(read.Layout, texts);
         if (!ReferenceEquals(published, read.Layout) && ReportSnippets.NamesIn(published).Any())
             Db.Execute(transaction, "UPDATE ReportTemplateVersions SET Layout = $l WHERE ID = $id", ("$l", LayoutJson.Write(published)), ("$id", versionId));
         var hash = LayoutJson.ComputeHash(LayoutJson.Canonical(ReportSnippets.NamesIn(published).Any() ? published : read.Layout));
