@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:imp="clr-namespace:Olympus_2.Models.Import"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="400"
+             x:Class="Olympus_2.Views.CsvColumnsStep">
+
+    <!-- The Columns step of a CSV import (shared block #17): header | sample cells | the field it fills.
+         DataContext: the import's columns (a list of CsvColumnRow). -->
+    <StackPanel Spacing="{DynamicResource SpaceSm}">
+        <TextBlock Classes="GroupLabel" Text="COLUMNS" />
+        <ItemsControl ItemsSource="{ReflectionBinding}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CsvColumnRow">
+                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                        <Grid ColumnDefinitions="2*,3*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Header}" ToolTip.Tip="{Binding Header}" />
+                            <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Sample}" ToolTip.Tip="{Binding Sample}" />
+                            <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{Binding Header}"
+                                      ItemsSource="{Binding Options}" SelectedItem="{Binding Field}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="imp:ICsvField">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

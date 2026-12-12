@@ -54,6 +54,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         Dialog = new DialogManager();
         Dialog.Register<UserEditorView, UserEditorViewModel>();
         Dialog.Register<SetPasswordView, SetPasswordViewModel>();
+        Dialog.Register<ImportAccountsView, ImportAccountsViewModel>();
         Dialog.Register<RecoveryKeyView, RecoveryKeyViewModel>();
         Dialog.Register<BackupRecoveryKeyView, BackupRecoveryKeyViewModel>();
         Toast = new ToastManager();

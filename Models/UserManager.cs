@@ -179,6 +179,45 @@ public static class UserManager
         }
     }
 
+    /// <summary>
+    /// Import Accounts… (ADM.12): creates every row's account in one transaction with <paramref name="temporaryPassword"/>,
+    /// which each must change at first sign-in, and a client account's sites. Administrators only; administrator accounts are
+    /// refused. Any failure (a username taken meanwhile) writes nothing. Returns how many accounts were created.
+    /// </summary>
+    public static int ImportAccounts(IReadOnlyList<AccountImportRow> rows, string temporaryPassword)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ClientAccess.EnsureAdministrator("Only an administrator can import accounts.");
+        ValidatePassword(temporaryPassword);
+        if (rows.Any(r => r.IsSkipped)) throw new ArgumentException("Leave the skipped rows out.");
+        foreach (var row in rows)
+        {
+            ValidateProfile(row.User);
+            if (row.User.AccessLevel == AccessLevels.Administrator)
+                throw new InvalidOperationException("Administrator accounts are not imported: add them one at a time.");
+        }
+
+        using var connection = Olympus_2.Data.Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        try
+        {
+            foreach (var row in rows)
+            {
+                row.User.PasswordResetRequired = true;
+                EnsureUniqueUsername(connection, transaction, row.User.Username!, null);
+                var id = InsertUser(transaction, row.User, temporaryPassword);
+                if (row.User.AccessLevel == AccessLevels.Client && row.SiteIds.Count > 0) ClientAccess.SetSites(transaction, id, row.SiteIds);
+            }
+            transaction.Commit();
+        }
+        catch
+        {
+            foreach (var row in rows) row.User.UserId = null;   // the inserts were rolled back
+            throw;
+        }
+        return rows.Count;
+    }
+
     private const string LastAdministratorRefusal = "This is the only administrator account. Make another account an administrator first.";
 
     /// <summary>Inserts the account and its audit row in the caller's transaction; sets <see cref="User.UserId"/> and returns it.</summary>

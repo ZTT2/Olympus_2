@@ -148,6 +148,7 @@ public partial class AdminViewModel
     {
         Intervals.ReplaceAll(data.Intervals.OrderBy(i => Array.IndexOf(Modalities.All, i.Key))
             .Select(i => new ModalityIntervalRow(i.Key, i.Value, data.UnitsOnStandardInterval.GetValueOrDefault(i.Key), OnIntervalChanged)));
+        RefreshIntervalPreset();
         NotificationLevels.ReplaceAll(DoseNotificationLevels.Quantities
             .Select(q => new NotificationLevelsRow(q, data.Levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>(), SaveNotificationLevels)));
         ApplySiteLevels(data);

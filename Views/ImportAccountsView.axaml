@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:m="clr-namespace:Olympus_2.Models"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
+             mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.ImportAccountsView"
+             x:DataType="vm:ImportAccountsViewModel"
+             controls:DialogKeys.SaveCommand="{Binding NextCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- Import Accounts… (ADM.12): Columns (shared block #17), then Preview with the temporary password -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Import Accounts" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <Panel>
+                <!-- Step 1: Columns, and the access level of rows that have none -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsColumns}">
+                    <ComboBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}"
+                              shadUi:ControlAssist.Label="Access level when the file has none"
+                              ItemsSource="{Binding LevelChoices}" SelectedItem="{Binding DefaultLevel}" />
+                    <views:CsvColumnsStep DataContext="{Binding Columns}" />
+                </StackPanel>
+
+                <!-- Step 2: Preview -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPreview}">
+                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding BackCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ArrowLeft" />
+                            <TextBlock Text="Back to Columns" />
+                        </StackPanel>
+                    </Button>
+                    <TextBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" PasswordChar="•"
+                             shadUi:ControlAssist.Label="Temporary password *"
+                             shadUi:ControlAssist.Hint="Every new account signs in with it once, then must choose its own."
+                             Text="{Binding TemporaryPassword}" />
+                    <TextBlock Classes="GroupLabel" Text="ROWS" />
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:AccountImportRow">
+                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
+                                    <Grid ColumnDefinitions="Auto,2*,3*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Grid.Column="0" Classes="Secondary" VerticalAlignment="Center" Text="{Binding RowNumber, StringFormat='Row {0}'}" />
+                                        <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding AccountText}" ToolTip.Tip="{Binding AccountText}" />
+                                        <TextBlock Grid.Column="2" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding DetailText}" ToolTip.Tip="{Binding DetailText}" />
+                                        <Border Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center" Classes="StatusBadge Neutral">
+                                            <TextBlock Text="{Binding ActionText}" />
+                                        </Border>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="ErrorText" TextWrapping="Wrap"
+                                                   IsVisible="{Binding IsSkipped}" Text="{Binding ProblemsText}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Classes="Caption" TextWrapping="Wrap"
+                                                   IsVisible="{Binding HasNotes}" Text="{Binding NotesText}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Panel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter Message="{Binding ValidationMessage}" CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="{Binding PrimaryText}" PrimaryIcon="Import" PrimaryCommand="{Binding NextCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

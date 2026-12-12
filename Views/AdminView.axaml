@@ -91,9 +91,19 @@
                 <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,*" Margin="{DynamicResource UnitTabInset}"
                       RowSpacing="{DynamicResource SpaceMd}" ColumnSpacing="{DynamicResource SpaceMd}"
                       controls:ListShortcuts.AddCommand="{Binding AddUserCommand}">
-                    <controls:FilterBar x:Name="AccountFilters" Grid.Row="0" Grid.Column="0" State="{Binding Filters}"
-                                        Watermark="Filter accounts"
-                                        SearchTip="Filter by username, name, title, role or access (Ctrl+F)" />
+                    <Grid Grid.Row="0" Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <controls:FilterBar x:Name="AccountFilters" Grid.Column="0" State="{Binding Filters}"
+                                            Watermark="Filter accounts"
+                                            SearchTip="Filter by username, name, title, role or access (Ctrl+F)" />
+                        <!-- ADM.12: many client accounts from a CSV file, checked in a preview first -->
+                        <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Top" Command="{Binding ImportAccountsCommand}" CommandParameter="{Binding $self}"
+                                ToolTip.Tip="Create many accounts from a CSV file of names, access levels and sites; a preview shows problems before anything is saved">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Import" />
+                                <TextBlock Text="Import Accounts…" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
                     <Border Grid.Row="1" Grid.Column="0" Classes="Panel"
                             controls:ListShortcuts.EditCommand="{Binding EditUserCommand}"
                             controls:ListShortcuts.OpenCommand="{Binding EditUserCommand}"

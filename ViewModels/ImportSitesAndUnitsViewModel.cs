@@ -10,26 +10,6 @@ using ShadUI;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>One column of the file in the Columns step: its header, a sample of its cells and the field it fills.</summary>
-public sealed partial class ImportColumnRow : ObservableObject
-{
-    public ImportColumnRow(string header, string sample, ImportFieldInfo field)
-    {
-        Header = string.IsNullOrWhiteSpace(header) ? "(no header)" : header;
-        Sample = sample;
-        _field = field;
-    }
-
-    public string Header { get; }
-
-    /// <summary>The first filled cells of the column ("e.g. CT, MRI").</summary>
-    public string Sample { get; }
-
-    public IReadOnlyList<ImportFieldInfo> Options => EquipmentImport.Fields;
-
-    [ObservableProperty] private ImportFieldInfo _field;
-}
-
 /// <summary>
 /// Import Sites and Units… (Equipment Manager, physicists and administrators): the Columns step maps each column of a CSV
 /// file to a field (guessed from the headers, editable); Preview checks every row against the database and shows what it will
@@ -52,12 +32,7 @@ public sealed partial class ImportSitesAndUnitsViewModel : ViewModelBase
         _existing = existing;
         _import = import;
         FileName = fileName;
-        var guess = EquipmentImport.GuessMapping(table.Headers);
-        for (var i = 0; i < table.Headers.Count; i++)
-        {
-            var sample = string.Join(", ", table.Rows.Select(r => CsvTable.Cell(r, i)).Where(c => c.Length > 0).Distinct().Take(3));
-            Columns.Add(new ImportColumnRow(table.Headers[i], sample.Length == 0 ? "(empty)" : "e.g. " + sample, EquipmentImport.Info(guess[i])));
-        }
+        Columns = CsvColumnRow.For(table, EquipmentImport.Fields, EquipmentImport.GuessMapping(table.Headers).Select(EquipmentImport.Info).ToList());
     }
 
     /// <summary>The dialog over the database of this installation.</summary>
@@ -73,7 +48,7 @@ public sealed partial class ImportSitesAndUnitsViewModel : ViewModelBase
         ? $"{FileName}: {Plan?.Summary}. Sites are matched by Site ID or name, units by serial number; blank cells change nothing."
         : $"{FileName}: {_table.Rows.Count.Plural("row")}. Choose the field each column fills; columns set to (don't import) are left out.";
 
-    public ObservableCollection<ImportColumnRow> Columns { get; } = new();
+    public ObservableCollection<CsvColumnRow> Columns { get; }
     public ObservableCollection<ImportRow> Rows { get; } = new();
 
     [ObservableProperty]
@@ -92,7 +67,7 @@ public sealed partial class ImportSitesAndUnitsViewModel : ViewModelBase
     /// <summary>What Import wrote; null until it ran.</summary>
     public ImportResult? Result { get; private set; }
 
-    public IReadOnlyList<ImportField> Mapping => Columns.Select(c => c.Field.Field).ToList();
+    public IReadOnlyList<ImportField> Mapping => Columns.Select(c => ((ImportFieldInfo)c.Field).Field).ToList();
 
     /// <summary>Preview in the Columns step, Import in Preview (Enter in the dialog).</summary>
     [RelayCommand]
