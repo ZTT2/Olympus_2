@@ -29,6 +29,16 @@ public class DocumentReferenceTests
     }
 
     [Fact]
+    public void Readable_turns_a_token_into_title_and_page_and_keeps_free_text()
+    {
+        var doc = new ResourceItem { Uid = "u1", Title = "ACR CT Manual 2022" };
+        Assert.Equal("ACR CT Manual 2022 · p. 31", DocumentReference.Readable("doc:u1#p31", new[] { doc }));
+        Assert.Equal("AAPM TG-233", DocumentReference.Readable(" AAPM TG-233 ", new[] { doc }));
+        Assert.Equal(string.Empty, DocumentReference.Readable(null, new[] { doc }));
+        Assert.Equal("Missing document", DocumentReference.Readable("doc:gone", new[] { doc }));
+    }
+
+    [Fact]
     public void A_saved_document_has_a_Uid_and_a_reference_describes_and_finds_it()
     {
         using var db = TestDatabase.Create();

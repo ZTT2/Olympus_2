@@ -1723,6 +1723,11 @@
     <Style Selector="TextBox.CbtSource">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
     </Style>
+    <!-- A formula trace line in the test designer's live preview (SUI.07): the same monospace as the code chip. -->
+    <Style Selector="SelectableTextBlock.TraceLine">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
     <Style Selector="Border.CodeChip > TextBlock">
         <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
         <Setter Property="FontSize" Value="{DynamicResource FontSizeSmall}" />

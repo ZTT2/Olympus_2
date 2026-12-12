@@ -39,6 +39,8 @@ public sealed class PublishSuiteTests : AdminDatabaseTests
         var draft = NewDraft();
         var vm = new PublishSuiteViewModel(new DialogManager(), draft.Id);
         Assert.False(vm.HasErrors);
+        Assert.False(string.IsNullOrWhiteSpace(vm.ChangeNote)); // SUI.11: written from the diff
+        vm.ChangeNote = string.Empty;
         Assert.False(vm.CanPublish);
 
         vm.ChangeNote = "Second version";

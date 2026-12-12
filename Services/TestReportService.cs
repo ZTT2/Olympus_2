@@ -55,7 +55,7 @@ public static class TestReportService
             Id = t.Id,
             Name = t.Name,
             Section = t.Section,
-            Reference = t.Reference,
+            Reference = t.Reference is null ? null : Olympus_2.Models.Documents.DocumentReference.Readable(t.Reference),
             Method = t.IsChecklist ? TestMethods.Checklist : t.IsInformational ? "informational" : "formula",
             FormulaUsesTargets = t.Formula.ContainsText(".target}", StringComparison.Ordinal),
             ResultUnit = t.ResultUnit,

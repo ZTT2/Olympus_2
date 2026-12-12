@@ -5,11 +5,32 @@
              x:DataType="vm:OutlineViewModel"
              x:Class="Olympus_2.Views.OutlinePane">
     <!-- The grouped, draggable list of the suite's tests. The page ribbon holds the commands; the Find Tests tab holds the filter. -->
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*">
         <TextBlock Grid.Row="0" Classes="ErrorText" Text="{Binding RenameMessage}" Margin="{DynamicResource SectionBodyPadding}"
                    IsVisible="{Binding RenameMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <Grid Grid.Row="1" x:Name="Host">
-            <ListBox x:Name="RowList" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <!-- SUI.09: the selection bar, while Shift or Ctrl has selected more than one test -->
+        <Border Grid.Row="1" x:Name="SelectionBar" Classes="Callout" IsVisible="{Binding HasManySelected}">
+            <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                <TextBlock Classes="RowTitle" Text="{Binding SelectionText}" VerticalAlignment="Center" />
+                <AutoCompleteBox MinWidth="{DynamicResource FieldMinWidth}" ItemsSource="{Binding GroupNames}" Text="{Binding BulkGroup}"
+                                 PlaceholderText="Group" FilterMode="ContainsOrdinal" ToolTip.Tip="A group name; a new name makes a new group" />
+                <Button Classes="Outline" Command="{Binding MoveSelectionToGroupCommand}" ToolTip.Tip="Move the selected tests to this group">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="FolderInput" /><TextBlock Text="Move" /></StackPanel>
+                </Button>
+                <Button Classes="Outline" Command="{Binding DuplicateSelectionCommand}">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Copy" /><TextBlock Text="Duplicate" /></StackPanel>
+                </Button>
+                <Button Classes="Outline" Command="{Binding $parent[views:TestSuitesView].((vm:TestSuitesViewModel)DataContext).SaveSelectedToLibraryCommand}">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="BookOpen" /><TextBlock Text="Copy To Library" /></StackPanel>
+                </Button>
+                <Button Classes="Outline" Command="{Binding RemoveCommand}">
+                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Trash" /><TextBlock Text="Remove" /></StackPanel>
+                </Button>
+                <Button Classes="Ghost" Content="Clear" Command="{Binding ClearSelectionCommand}" />
+            </WrapPanel>
+        </Border>
+        <Grid Grid.Row="2" x:Name="Host">
+            <ListBox x:Name="RowList" SelectionMode="Multiple" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
                         <!-- Only the rows in view are built (TST-04, P3); the drop line is drawn over the list, not by the panel -->

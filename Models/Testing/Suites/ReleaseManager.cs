@@ -564,7 +564,13 @@ public static class ReleaseManager
     /// Sets the published release as the practice default. When it has <see cref="CoverageGaps"/> nothing changes until
     /// <paramref name="acknowledgedGaps"/> is true; the answer is written into the audit entry. Administrators only.
     /// </summary>
-    public static PracticeDefaultResult SetPracticeDefault(int releaseId, bool acknowledgedGaps)
+    /// <param name="releaseId">The published release.</param>
+    /// <param name="acknowledgedGaps">True when the administrator answered the coverage gaps question.</param>
+    /// <param name="endPilot">
+    /// Promote To Default (SUI.14): also removes the release pins of the pilot users pinned to this release, in the same transaction, so
+    /// everyone follows the new default.
+    /// </param>
+    public static PracticeDefaultResult SetPracticeDefault(int releaseId, bool acknowledgedGaps, bool endPilot = false)
     {
         ClientAccess.EnsureAdministrator("Only an administrator can set the practice default release.");
         var release = GetRelease(releaseId) ?? throw new SuiteLifecycleException("There is no such release.");
@@ -580,8 +586,26 @@ public static class ReleaseManager
         if (gaps.Count > 0)
             AuditTrail.Record(transaction, "PracticeDefaultRelease", "default", AuditTrail.Changed, "CoverageGapsAcknowledged", null,
                 string.Join(", ", gaps.Select(g => $"{g.Modality} ({g.ActiveUnitCount} units)")));
+        if (endPilot)
+            foreach (var user in Db.Query(transaction, "SELECT UserID FROM UserReleasePins WHERE ReleaseID = $r", r => r.GetInt32(0), ("$r", releaseId)))
+                ClearPin(transaction, user);
         transaction.Commit();
         return new PracticeDefaultResult(true, gaps);
+    }
+
+    /// <summary>
+    /// The pilot group of a published release (SUI.14): the users in <paramref name="userIds"/> are pinned to it (replacing their earlier
+    /// pin) and the users pinned to it who are not in the list lose their pin, in one transaction (each change audited). Administrators only.
+    /// </summary>
+    public static void SetPilotGroup(int releaseId, IReadOnlyCollection<int> userIds)
+    {
+        ClientAccess.EnsureAdministrator("Only an administrator can pin a user to a release.");
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var pinned = Db.Query(transaction, "SELECT UserID FROM UserReleasePins WHERE ReleaseID = $r", r => r.GetInt32(0), ("$r", releaseId));
+        foreach (var user in pinned.Where(u => !userIds.Contains(u))) ClearPin(transaction, user);
+        foreach (var user in userIds.Where(u => !pinned.Contains(u))) SetPin(transaction, user, releaseId);
+        transaction.Commit();
     }
 
     /// <summary>Removes a user's release pin (audited). Administrators only.</summary>

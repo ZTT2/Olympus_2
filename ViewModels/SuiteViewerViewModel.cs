@@ -82,7 +82,7 @@ public sealed class SuiteViewerTest
             ResolvedOrigin.Model => "From the model override layer",
             _ => string.Empty
         };
-        Reference = test.Reference ?? string.Empty;
+        Reference = Olympus_2.Models.Documents.DocumentReference.Readable(test.Reference);
         Inputs = test.Inputs.Select(i => new SuiteViewerInput(i)).ToList();
         if (pageSet is not null || suite is not null) Pages = (pageSet ?? new SuiteViewerPageSet(suite!)).PagesFor(test.Id);
         Formula = test.Formula ?? string.Empty;

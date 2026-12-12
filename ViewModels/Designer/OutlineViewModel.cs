@@ -287,7 +287,8 @@ public sealed partial class OutlineViewModel : ObservableObject
     public int GroupCount => Groups().Count;
 
     /// <summary>"N tests · N groups" for the header of the outline section.</summary>
-    public string CountText => TestCount.Plural("test") + " · " + GroupCount.Plural("group");
+    public string CountText => TestCount.Plural("test") + " · " + GroupCount.Plural("group")
+        + (SuiteMinutes.Estimate(_definition) is { HasEstimate: true } estimate ? " · " + estimate.Text : string.Empty);   // SUI.16
 
     /// <summary>The number of tests <see cref="FindRows"/> lists, as "N of N tests".</summary>
     public string FindCountText => FindRows.Count + " of " + TestCount.Plural("test");

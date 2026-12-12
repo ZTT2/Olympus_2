@@ -41,6 +41,10 @@
                                     <Button Classes="Outline" Command="{Binding ExportCommand}" IsEnabled="{Binding CanExport}">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Download" /><TextBlock Text="Export…" /></StackPanel>
                                     </Button>
+                                    <Button x:Name="PrintBookButton" Classes="Outline" Command="{Binding PrintBookCommand}" IsEnabled="{Binding CanPrintBook}" IsVisible="{Binding HasPrintBook}"
+                                            ToolTip.Tip="The selected version as a PDF procedure: purpose, equipment, steps with pictures, limits and sources">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Printer" /><TextBlock Text="Procedure Book…" /></StackPanel>
+                                    </Button>
                                     <Rectangle Classes="VDivider Toolbar" />
                                     <Button Classes="Outline" Command="{Binding RetireCommand}" IsEnabled="{Binding CanRetire}">
                                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Archive" /><TextBlock Text="Retire" /></StackPanel>

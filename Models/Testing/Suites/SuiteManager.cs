@@ -387,6 +387,9 @@ public static class SuiteManager
     /// <summary>Whether a step image's stored path names a file in the step image folder (what S410 checks at publish).</summary>
     public static bool StepImageExists(string storedPath) => StepImages.Exists(storedPath);
 
+    /// <summary>The bytes of a stored step picture, or null when it is missing (the procedure book, SUI.17).</summary>
+    public static byte[]? ReadStepImage(string storedPath) => StepImages.ReadBytes(storedPath);
+
     /// <summary>
     /// The stored paths of every step image that a suite version (draft, published or retired) or a test library
     /// entry names, including the tests inside override ops and the steps of a patch op. Read from the database

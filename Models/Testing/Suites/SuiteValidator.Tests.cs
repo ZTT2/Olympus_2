@@ -13,7 +13,7 @@ namespace Olympus_2.Models.Testing.Suites;
 public static partial class SuiteValidator
 {
     /// <summary>The non-formula codes <see cref="ValidateTests"/> works out again for a test.</summary>
-    private static readonly HashSet<string> PerTestCodes = new(StringComparer.Ordinal) { "S409", "W508", "W514", "S413", "S410", "S411", "S412", "W502" };
+    private static readonly HashSet<string> PerTestCodes = new(StringComparer.Ordinal) { "S409", "W508", "W514", "S413", "S410", "S411", "S412", "W502", "W515" };
 
     /// <summary>
     /// True for a problem <see cref="ValidateTests"/> gives again for <paramref name="testIds"/>: a base problem of one of them with a
@@ -57,6 +57,7 @@ public static partial class SuiteValidator
                 problems.Add(new SuiteProblem("S413", ProblemSeverity.Error, "base", test.Id,
                     $"Input '{input.Id}' has the readings rule '{input.ReadingRule}'; it must be \"1\" to \"20\" or \"n\"."));
             AddWalkthroughProblems(problems, test, "base", string.Empty, imageExists);
+            AddTestCaseProblems(problems, test, "base", string.Empty, resolved.Constants);
             if (!test.IsChecklist) AddUnusedInputs(problems, test, byId, constantIds);
         }
 

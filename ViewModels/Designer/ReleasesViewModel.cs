@@ -258,6 +258,7 @@ public sealed partial class ReleasesViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsDraftSelected));
         OnPropertyChanged(nameof(IsPublishedSelected));
         OnPropertyChanged(nameof(CanSetDefault));
+        if (IsPiloting) LoadPilotUsers();   // SUI.14
     }
 
     /// <summary>
