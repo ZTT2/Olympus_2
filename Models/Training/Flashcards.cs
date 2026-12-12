@@ -93,9 +93,10 @@ public static class Flashcards
         ArgumentNullException.ThrowIfNull(progress);
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
-        Db.Execute(tx, "DELETE FROM TrainingFlashcards WHERE UserID = $user AND CardKey = $card", ("$user", userId), ("$card", progress.CardKey));
-        Db.Execute(tx, "INSERT INTO TrainingFlashcards (UserID, CardKey, Box, DueAt, AnsweredAt) VALUES ($user, $card, $box, $due, $now)",
-            ("$user", userId), ("$card", progress.CardKey), ("$box", progress.Box), ("$due", progress.DueAt), ("$now", now));
+        (string, object?)[] values = [("$user", userId), ("$card", progress.CardKey), ("$box", progress.Box), ("$due", progress.DueAt), ("$now", now)];
+        // In place, so the row keeps its Uid and syncs as an edit (no delete and new row per answer).
+        if (Db.Execute(tx, "UPDATE TrainingFlashcards SET Box = $box, DueAt = $due, AnsweredAt = $now WHERE UserID = $user AND CardKey = $card", values) == 0)
+            Db.Execute(tx, "INSERT INTO TrainingFlashcards (UserID, CardKey, Box, DueAt, AnsweredAt) VALUES ($user, $card, $box, $due, $now)", values);
         tx.Commit();
     }
 }

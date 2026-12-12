@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models.Training;
 
@@ -151,12 +152,22 @@ public static class Competencies
         var status = StatusOf(ResultsOf(traineeId), SignOffsOf(traineeId)).FirstOrDefault(s => s.Competency.Key == competencyKey)
                      ?? throw new ArgumentException("Unknown competency.", nameof(competencyKey));
         if (SignProblem(signer, traineeId, status) is { } problem) throw new InvalidOperationException(problem);
-        Db.Execute("""
-                   INSERT INTO TrainingSignOffs (UserID, Competency, SignedByUserID, SignedBy, SignedAt, Note)
-                   VALUES ($user, $competency, $by, $name, $at, $note)
-                   """, ("$user", traineeId), ("$competency", competencyKey), ("$by", signer.UserId), ("$name", signer.DisplayName),
+        var trainee = UserManager.GetUser(traineeId);
+        using var c = Db.Open();
+        using var tx = Db.BeginWrite(c);
+        var id = Db.Insert(tx, """
+                               INSERT INTO TrainingSignOffs (UserID, Competency, SignedByUserID, SignedBy, SignedAt, Note)
+                               VALUES ($user, $competency, $by, $name, $at, $note)
+                               """, ("$user", traineeId), ("$competency", competencyKey), ("$by", signer.UserId), ("$name", signer.DisplayName),
             ("$at", DateTime.UtcNow), ("$note", string.IsNullOrWhiteSpace(note) ? null : note.Trim()));
+        // Names, not local IDs: the entry links the sign-off by Uid on other computers (SyncSchema.AuditEntities).
+        AuditTrail.Record(tx, AuditEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Signed, field: "Competency",
+            newValue: $"{status.Competency.Name} for {trainee?.DisplayName ?? "(deleted account)"}", user: AuditTrail.NameOf(signer));
+        tx.Commit();
     }
+
+    /// <summary>The <c>AuditLog.Entity</c> of a competency sign-off.</summary>
+    public const string AuditEntity = "TrainingSignOff";
 
     /// <summary>"6 of 14": the competencies signed of all of them.</summary>
     public static string Summary(IReadOnlyList<CompetencyStatus> statuses) =>

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using System.Globalization;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 
 namespace Olympus_2.Models.Training;
 
@@ -68,25 +70,45 @@ public static class TrainingCaseStore
             ("$part", physicsCase.Part.ToString()), ("$hints", Join(physicsCase.Hints)), ("$by", physicsCase.CreatedBy), ("$now", now)
         ];
         using var c = Db.Open();
+        using var tx = Db.BeginWrite(c);
         if (physicsCase.Id is { } id)
         {
-            Db.Execute(c, """
+            Db.Execute(tx, """
                           UPDATE TrainingCases SET Title = $title, Modality = $modality, UnitLabel = $unit, PhantomLabel = $phantom,
                               ServiceLog = $log, QcNumbers = $qc, Symptom = $symptom, Causes = $causes, Answer = $answer,
                               Explanation = $explanation, Artifact = $artifact, Strength = $strength, Part = $part, Hints = $hints,
                               ModifiedAt = $now
                           WHERE ID = $id
                           """, [.. values, ("$id", id)]);
+            AuditTrail.Record(tx, AuditEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Changed, newValue: physicsCase.Title.Trim());
+            tx.Commit();
             return id;
         }
 
-        return (int)Db.Insert(c, """
+        var added = (int)Db.Insert(tx, """
                                  INSERT INTO TrainingCases (Title, Modality, UnitLabel, PhantomLabel, ServiceLog, QcNumbers, Symptom, Causes,
                                      Answer, Explanation, Artifact, Strength, Part, Hints, CreatedBy, CreatedAt, ModifiedAt)
                                  VALUES ($title, $modality, $unit, $phantom, $log, $qc, $symptom, $causes, $answer, $explanation,
                                      $artifact, $strength, $part, $hints, $by, $now, $now)
                                  """, values);
+        // The title, not the local ID: the entry links the case by Uid on other computers (SyncSchema.AuditEntities).
+        AuditTrail.Record(tx, AuditEntity, added.ToString(CultureInfo.InvariantCulture), AuditTrail.Created, newValue: physicsCase.Title.Trim());
+        tx.Commit();
+        return added;
     }
 
-    public static void Delete(int id) => Db.Execute("DELETE FROM TrainingCases WHERE ID = $id", ("$id", id));
+    /// <summary>Deletes a case; the audit entry keeps its title.</summary>
+    public static void Delete(int id)
+    {
+        using var c = Db.Open();
+        using var tx = Db.BeginWrite(c);
+        var title = Db.Query(tx, "SELECT Title FROM TrainingCases WHERE ID = $id", r => r.Str(0), ("$id", id)).FirstOrDefault();
+        if (title is null) return;
+        Db.Execute(tx, "DELETE FROM TrainingCases WHERE ID = $id", ("$id", id));
+        AuditTrail.Record(tx, AuditEntity, id.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted, oldValue: title);
+        tx.Commit();
+    }
+
+    /// <summary>The <c>AuditLog.Entity</c> of a training case.</summary>
+    public const string AuditEntity = "TrainingCase";
 }
