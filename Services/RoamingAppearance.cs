@@ -20,6 +20,9 @@ public static class RoamingAppearance
 
         /// <summary>The Text size adjustment (0.7–1.5) while the scale is automatic.</summary>
         public double? TextSize { get; set; }
+
+        /// <summary>The design system version the values were stored under (<see cref="Services.DesignSystem" />); 0 before it.</summary>
+        public int DesignSystem { get; set; }
     }
 
     private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
@@ -39,7 +42,8 @@ public static class RoamingAppearance
                 ReduceTransparency = s.ReduceTransparency, Density = UiDensityService.Normalize(s.Density),
                 ColourCoding = ColourCodingService.Level.ToString()
             },
-            TextSize = Math.Round(s.UserScaleMultiplier, 2)
+            TextSize = Math.Round(s.UserScaleMultiplier, 2),
+            DesignSystem = DesignSystem.Version
         };
     }
 
@@ -78,6 +82,9 @@ public static class RoamingAppearance
     public static bool ApplyForSignedIn()
     {
         if (Read(AccountPreferences.Appearance()) is not { } values) return false;
+        // Stored before the current design system (an older version wrote it): Crystal and Balanced once, then stored
+        // again under the current version, so it is not moved back at the next sign-in (D333).
+        var migrated = DesignSystem.Migrate(values);
         var s = UiScaleService.Settings;
         var a = values.Appearance;
         s.Theme = ThemeService.NormalizeMode(a.Mode ?? s.Theme);
@@ -95,9 +102,10 @@ public static class RoamingAppearance
         {
             var level = ColourCodingService.Parse(a.ColourCoding);
             ColourCodingService.Apply(level);
-            ColourCodingStore.Default.Save(id, new ColourCodingState { Level = level.ToString() });
+            ColourCodingStore.Default.Save(id, ColourCodingState.Chosen(level));
         }
         UiScaleService.Save();
+        if (migrated) Push();
         return true;
     }
 }

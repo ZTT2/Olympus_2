@@ -194,10 +194,18 @@
                                IsVisible="{Binding $parent[shadUi:Sidebar].Expanded}"
                                Margin="{DynamicResource SidebarGroupLabelMargin}"
                                controls:ColourCoding.Section="PhysicsTools" Text="PHYSICS TOOLS" />
-                    <!-- A supervised trainee tests units under its supervisor (D306); physicists have it under Physics testing -->
-                    <shadUi:SidebarItem Content="Equipment Manager" Route="EquipmentManager" Command="{Binding GoToEquipmentManagerCommand}"
+                    <!-- A supervised trainee tests units under its supervisor (D306); physicists have it under Physics testing. The
+                         route is set only while the item shows (as the client Messages item): a hidden item with the same route
+                         took the highlight from the one under Across all sites. -->
+                    <shadUi:SidebarItem Content="Equipment Manager" Command="{Binding GoToEquipmentManagerCommand}"
                                         IsVisible="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsSupervisedTrainee}"
+                                        Classes.TraineeRoute="{Binding $parent[Window].((viewmodel:MainViewModel)DataContext).IsSupervisedTrainee}"
                                         ToolTip.Tip="Equipment Manager" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Styles>
+                            <Style Selector="shadUi|SidebarItem.TraineeRoute">
+                                <Setter Property="Route" Value="EquipmentManager" />
+                            </Style>
+                        </shadUi:SidebarItem.Styles>
                         <shadUi:SidebarItem.Icon>
                             <Viewbox>
                                 <LucideIcon Kind="Factory" />
@@ -338,10 +346,17 @@
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
                 </StackPanel>
-                <!-- Clients run Sim Med too (D152); everyone else has it under Education and training -->
-                <shadUi:SidebarItem Content="Sim Med" Route="SimMed" Command="{Binding GoToSimMedCommand}"
+                <!-- Clients run Sim Med too (D152); everyone else has it under Education and training. The route is set only
+                     while the item shows, so this hidden item never takes the highlight from that one. -->
+                <shadUi:SidebarItem Content="Sim Med" Command="{Binding GoToSimMedCommand}"
                                     IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUseEducationApplications}"
+                                    Classes.ClientRoute="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUseEducationApplications}"
                                     ToolTip.Tip="Sim Med" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                    <shadUi:SidebarItem.Styles>
+                        <Style Selector="shadUi|SidebarItem.ClientRoute">
+                            <Setter Property="Route" Value="SimMed" />
+                        </Style>
+                    </shadUi:SidebarItem.Styles>
                     <shadUi:SidebarItem.Icon>
                         <Viewbox>
                             <LucideIcon Kind="Stethoscope" />

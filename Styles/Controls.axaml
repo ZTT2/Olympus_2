@@ -340,6 +340,12 @@
     <Style Selector="Border.Panel.Padded">
         <Setter Property="Padding" Value="{DynamicResource PanelPadding}" />
     </Style>
+    <!-- A panel that floats over the page with no scrim (tour cards, offers, overlays): the solid card colour in every
+         style, so the page under it never shows through its text -->
+    <Style Selector="Border.Panel.Floating">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundColor}" />
+        <Setter Property="BoxShadow" Value="{DynamicResource DialogShadow}" />
+    </Style>
     <!-- Header strip at the top of a Panel (title + toolbar) -->
     <!-- Border.PanelHeader: moved to Styles/HeaderBars.axaml (FND-01 header bars) -->
     <!-- Photo frame for site/unit images -->

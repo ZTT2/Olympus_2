@@ -106,6 +106,11 @@ public static class TestEnvironment
 
         GlobalConfig.EnsureFolders();
 
+        // Tests run in the Modern style (the plain look the style and colour tests are written against), not the app's
+        // default Crystal (D333): App start-up applies the saved style, so the test data folder saves Modern.
+        File.WriteAllText(Path.Combine(GlobalConfig.appFolder, "display-settings.json"),
+            $$"""{ "Style": "Modern", "DesignSystem": {{Olympus_2.Services.DesignSystem.Version}} }""");
+
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             try

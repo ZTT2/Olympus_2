@@ -201,7 +201,7 @@ public partial class SettingsViewModel : PageViewModel
         var level = ColourCodingService.Parse(value);
         ColourCodingService.Apply(level);
         if (GlobalConfig.currentUser?.UserId is { } id)
-            ColourCodingStore.Default.Save(id, new ColourCodingState { Level = level.ToString() });
+            ColourCodingStore.Default.Save(id, ColourCodingState.Chosen(level));
         PushRoamingAppearance();
     }
 

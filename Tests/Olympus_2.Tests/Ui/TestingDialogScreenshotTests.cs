@@ -52,29 +52,41 @@ public sealed class TestingDialogScreenshotTests
         };
         var suite = new ResolvedSuite { Pages = new[] { page }, Tests = new[] {
             new ResolvedTest(new SuiteTest { Id = "a", Name = "AEC reproducibility", Formula = "{data.aec.t.dose.1}" }, ResolvedOrigin.Base) } };
-        var session = new TestSession { UnitType = "CT", TestDate = new DateTime(2026, 10, 1), Results = new() { new() { TestId = "a", Method = "formula" } } };
-        var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, suite, session);
-
-        ThemeService.Apply("Light");
-        var window = new Window { Width = 2133, Height = 1200, Content = new TestSessionEditorView { DataContext = editor } };
-        window.Show();
-        Settle();
-        var table = editor.InputPages[0].Tables[0];
-        table.Rows[0].Cells[0].Text = "11\" x 10\" Cu";
-        table.Rows[1].Cells[0].Text = "Acrylic 20 cm with 1 mm Cu filter";
-        editor.SelectedTabIndex = TestSessionEditorViewModel.TestsTab;
-        editor.SelectDataEntryCommand.Execute(null);
-        Settle();
-        Save(window, folder, "TestingDialog-dataentry");
-        editor.IsReportPreviewShown = true;
-        Settle();
-        Save(window, folder, "TestingDialog-preview");
-        window.Close();
+        var (mode, colours) = (UiScaleService.Settings.Theme, UiScaleService.Settings.Colours);
+        try
+        {
+            PageScreenshotTests.ApplyShotStyle();
+            foreach (var theme in new[] { "Light", "Dark" })
+            {
+                ThemeService.Apply(theme);
+                var session = new TestSession { UnitType = "CT", TestDate = new DateTime(2026, 10, 1), Results = new() { new() { TestId = "a", Method = "formula" } } };
+                var editor = new TestSessionEditorViewModel(new DialogManager(), site, unit, suite, session);
+                var window = new Window { Width = 2133, Height = 1200, Content = new TestSessionEditorView { DataContext = editor } };
+                window.Show();
+                Settle();
+                var table = editor.InputPages[0].Tables[0];
+                table.Rows[0].Cells[0].Text = "11\" x 10\" Cu";
+                table.Rows[1].Cells[0].Text = "Acrylic 20 cm with 1 mm Cu filter";
+                editor.SelectedTabIndex = TestSessionEditorViewModel.TestsTab;
+                editor.SelectDataEntryCommand.Execute(null);
+                Settle();
+                Save(window, folder, "TestingDialog-dataentry", theme);
+                editor.IsReportPreviewShown = true;
+                Settle();
+                Save(window, folder, "TestingDialog-preview", theme);
+                window.Close();
+            }
+        }
+        finally
+        {
+            PageScreenshotTests.RestoreStyle();
+            ThemeService.Apply(mode, colours);
+        }
     }
 
-    private static void Save(Window window, string folder, string name)
+    private static void Save(Window window, string folder, string name, string theme)
     {
         using var frame = window.CaptureRenderedFrame();
-        frame!.Save(Path.Combine(folder, name + "-light-laptop.png"), new PngBitmapEncoderOptions());
+        frame!.Save(Path.Combine(folder, $"{name}-{theme.ToLowerInvariant()}-laptop.png"), new PngBitmapEncoderOptions());
     }
 }

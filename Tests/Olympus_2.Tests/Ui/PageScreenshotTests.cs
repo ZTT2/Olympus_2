@@ -85,6 +85,25 @@ public sealed class PageScreenshotTests
         _ => new PageViewModel { PageName = page },
     };
 
+    /// <summary>
+    ///     The Style the screenshots are taken in: OLYMPUS_UI_SHOTS_STYLE, else the default style (Crystal). Applied for the
+    ///     run and set back to Modern (the style tests run in) afterwards.
+    /// </summary>
+    internal static void ApplyShotStyle()
+    {
+        // OLYMPUS_UI_SHOTS_SOLID=1: with Reduce transparency on (the translucent styles draw their panels solid).
+        UiScaleService.Settings.ReduceTransparency = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SOLID") == "1";
+        UiStyleService.Apply(Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") is { Length: > 0 } style ? style : UiStyleService.DefaultName);
+        UiStyleService.Refresh();
+    }
+
+    internal static void RestoreStyle()
+    {
+        UiScaleService.Settings.ReduceTransparency = false;
+        UiStyleService.Apply(UiStyleService.ModernName);
+        UiStyleService.Refresh();
+    }
+
     private static void Settle()
     {
         for (var i = 0; i < 12; i++)
@@ -107,13 +126,12 @@ public sealed class PageScreenshotTests
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var mode = UiScaleService.Settings.Theme;
         var colours = UiScaleService.Settings.Colours;
-        var style = UiStyleService.Current.Name;
         var failures = new List<string>();
         try
         {
-            // OLYMPUS_UI_SHOTS_STYLE: the style to shoot in ("Crystal"), each file named with it. Unset: the account's style.
+            // OLYMPUS_UI_SHOTS_STYLE: the style to shoot in, each file named with it. Unset: the default style (Crystal), names without it.
+            ApplyShotStyle();
             var shotStyle = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") ?? "";
-            if (shotStyle.Length > 0) UiStyleService.Apply(shotStyle);
             // OLYMPUS_UI_SHOTS_CODING: colour coding levels to shoot ("Off,Quiet,Balanced,Bold"), each file named with its level;
             // OLYMPUS_UI_SHOTS_SIZES: sizes to shoot ("laptop"). Unset: the account's level and every size.
             var levels = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -153,7 +171,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
-            UiStyleService.Apply(style);
+            RestoreStyle();
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }
@@ -197,13 +215,12 @@ public sealed class PageScreenshotTests
 
         var mode = UiScaleService.Settings.Theme;
         var colours = UiScaleService.Settings.Colours;
-        var style = UiStyleService.Current.Name;
         var failures = new List<string>();
         try
         {
             // The same OLYMPUS_UI_SHOTS_STYLE, _CODING (one level) and _SIZES (each size in both themes) as above.
+            ApplyShotStyle();
             var shotStyle = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") ?? "";
-            if (shotStyle.Length > 0) UiStyleService.Apply(shotStyle);
             var level = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
             var sizes = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SIZES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
             var shots = sizes.Length == 0
@@ -255,7 +272,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
-            UiStyleService.Apply(style);
+            RestoreStyle();
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }
