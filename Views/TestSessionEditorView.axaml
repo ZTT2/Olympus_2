@@ -411,6 +411,10 @@
                                             <LucideIcon Kind="FileDown" Size="{DynamicResource IconSizeSm}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <!-- QC.15: the unit's QC trend beside tests with a QC twin; remembered per account -->
+                                    <MenuItem Name="ShowQcTwinsItem" Header="Show QC beside matching tests" ToggleType="CheckBox"
+                                              IsChecked="{Binding ShowQcTwins}"
+                                              ToolTip.Tip="Beside a test that routine QC also measures (water CT number, noise, uniformity …), show the unit's QC values over the year before the test" />
                                     <!-- The three Add image series items are added after this separator in code-behind (ImageSeriesMenu):
                                          one definition, shared with the Images tab's Add image series button. -->
                                     <Separator Name="ImageSeriesSeparator" IsVisible="{Binding CanLinkImages}" />

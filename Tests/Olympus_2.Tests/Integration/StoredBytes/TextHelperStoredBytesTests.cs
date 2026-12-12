@@ -224,6 +224,8 @@ public class TextHelperStoredBytesTests
         CreatedDate=text:'9999-99-99T99:99:99.9999999-99:99'
         Active=integer:1
         WorkingDays=integer:31
+        Procedure=null:NULL
+        ChecklistVersionID=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- QcChecks
         ID=integer:2
@@ -236,6 +238,8 @@ public class TextHelperStoredBytesTests
         CreatedDate=text:'9999-99-99T99:99:99.9999999-99:99'
         Active=integer:1
         WorkingDays=integer:31
+        Procedure=null:NULL
+        ChecklistVersionID=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- QcRecords
         ID=integer:1

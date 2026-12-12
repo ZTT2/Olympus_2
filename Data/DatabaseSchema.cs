@@ -160,6 +160,7 @@ public static class DatabaseSchema
         Models.FloorMaps.FloorMapManager.CreateTables();
         QualityControl.CreateTables();
         Olympus_2.Models.Qc.QcUnitStatus.CreateTables();
+        Olympus_2.Models.Qc.QcChecklistLibrary.CreateTables();
         DoseReports.CreateTables();
         DoseNotificationLevels.CreateTables();
         DoseMonitoringStudies.CreateTables();
