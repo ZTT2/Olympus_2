@@ -326,20 +326,6 @@ public partial class TestSessionEditorViewModel : ViewModelBase
         entry.ApplySuiteResult(result);
     }
 
-    /// <summary>True when a formula, limit or condition of the test reads the result of a test that a condition left out of this unit's suite.</summary>
-    private static bool ReadsLeftOut(SuiteTest test, IReadOnlyList<string> leftOutIds)
-    {
-        if (leftOutIds.Count == 0 || test.IsChecklist) return false;
-        foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass, test.When })
-        {
-            if (string.IsNullOrWhiteSpace(text)) continue;
-            var parsed = FormulaParser.Parse(text);
-            if (parsed.Root is not null && FormulaWalker.TestIds(parsed.Root).Any(id => leftOutIds.Contains(id, StringComparer.Ordinal))) return true;
-        }
-
-        return false;
-    }
-
     /// <summary>True when an earlier result can be compared with this suite test: same kind and the same unit of the result.</summary>
     private static bool Comparable(TestResult earlier, SuiteTest test) =>
         TestMethods.Is(earlier.Method, TestMethods.Checklist) == test.IsChecklist &&

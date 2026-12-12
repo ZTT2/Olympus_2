@@ -159,6 +159,48 @@ public class TestSessionEditorExtrasTests
     }
 
     [AvaloniaFact]
+    public void Review_mode_shows_only_the_tests_to_look_at_and_approve_waits_for_the_checklist()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = OpenNew(site, unit);
+            Test(editor, "a").Inputs[0].Readings[0].Value = "12";   // fails
+            Test(editor, "b").Inputs[0].Readings[0].Value = "1";
+            Test(editor, "b").Inputs[1].Readings[0].Value = "1";    // passes well inside the limit
+
+            editor.ReviewFocusOnly = true;
+
+            Assert.True(Test(editor, "a").IsShownInReview);
+            Assert.False(Test(editor, "b").IsShownInReview);
+            Assert.False(editor.ApproveReviewCommand.CanExecute(null));
+            foreach (var check in editor.ReviewChecklist) check.IsChecked = true;
+            Assert.True(editor.ApproveReviewCommand.CanExecute(null));
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_dose_report_fills_the_displayed_reading()
+    {
+        var (db, site, unit) = Setup();
+        using (db)
+        {
+            var editor = OpenNew(site, unit);
+            var study = new Olympus_2.Models.Dosimetry.RdsrStudy
+            {
+                Acquisitions = [new Olympus_2.Models.Dosimetry.RdsrAcquisition { CtdivolMgy = 12.4, DlpMgyCm = 400 }]
+            };
+            var preview = editor.DoseReportPreview(study, "report.dcm");
+            var row = preview.Rows.Single(r => r.Value.Key == DoseReportPrefill.Dlp);
+            row.Target = row.Targets.Single(t => t.Target.Label == "Output · Output");
+            row.Use = true;
+
+            Assert.Equal(1, editor.ApplyDoseReport(preview.Rows.Where(r => r == row)));
+            Assert.Equal("400", Test(editor, "a").Inputs[0].Readings[0].Value);
+        }
+    }
+
+    [AvaloniaFact]
     public void A_dictated_row_fills_the_test_readings_in_order()
     {
         var (db, site, unit) = Setup();

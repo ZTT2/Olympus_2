@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
@@ -33,13 +32,10 @@ public partial class TestSessionEditorViewModel
     internal bool OpenFollowUpNow(TestEntryViewModel entry)
     {
         if (IsReadOnly || IsTrial || !EnsureSessionSaved() || _sessionId is not { } sessionId) return false;
-        try
+        if (Attempt(() => TestIssues.OpenForTest(sessionId, entry.Definition.Id, entry.Name, TestIssues.Major, DateTime.UtcNow),
+                "Could not open the follow-up.") is { } problem)
         {
-            TestIssues.OpenForTest(sessionId, entry.Definition.Id, entry.Name, TestIssues.Major, DateTime.UtcNow);
-        }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or SqliteException or ArgumentException)
-        {
-            ValidationMessage = e.Message;
+            ValidationMessage = problem;
             return false;
         }
         ValidationMessage = $"Follow-up opened for {entry.Name}.";
@@ -80,13 +76,8 @@ public partial class TestSessionEditorViewModel
     private void RefreshTestPhotos()
     {
         if (_sessionId is not { } id) return;
-        Dictionary<string, List<RecordAttachment>> byTest;
-        try { byTest = TestPhotos.For(id); }
-        catch (SqliteException e)
-        {
-            LogService.Warn("The test photos could not be read.", e);
-            return;
-        }
+        Dictionary<string, List<RecordAttachment>> byTest = new();
+        if (Attempt(() => byTest = TestPhotos.For(id), "The test photos could not be read.") is not null) return;
         foreach (var entry in Tests)
             entry.SetPhotos(byTest.GetValueOrDefault(TestPhotos.KeyOf(entry.Definition.Id)) ?? new List<RecordAttachment>());
     }

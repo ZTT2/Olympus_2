@@ -56,7 +56,7 @@ public partial class TestSessionEditorViewModel
     /// <summary>Raised after Approve or Return with the toast text (the Test Results tab reloads).</summary>
     public event Action<string>? Reviewed;
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(ReviewChecklistDone))]
     private void ApproveReview() => Decide(approve: true);
 
     [RelayCommand]

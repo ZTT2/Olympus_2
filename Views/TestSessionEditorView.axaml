@@ -129,6 +129,19 @@
             <Border Classes="Callout" IsVisible="{Binding IsReviewing}">
                 <StackPanel Spacing="{DynamicResource SpaceSm}">
                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ReviewRequestText}" />
+                    <!-- TST.15: show only the tests to look at, and the checklist Approve waits for -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <ToggleSwitch Name="ReviewFocusSwitch" IsChecked="{Binding ReviewFocusOnly}" OnContent="Only tests to look at" OffContent="All tests"
+                                      ToolTip.Tip="Show only failed, marginal and flagged tests, sharp changes and tests with notes" />
+                        <TextBlock Classes="Hint" VerticalAlignment="Center" Text="{Binding ReviewFocusText}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding ReviewChecklist}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ReviewCheck">
+                                <CheckBox Content="{Binding Text}" IsChecked="{Binding IsChecked}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <TextBox shadUi:ControlAssist.Label="Comment" Text="{Binding ReviewComment}" AcceptsReturn="True" TextWrapping="Wrap"
                              PlaceholderText="Optional to approve; required to return" AutomationProperties.Name="Review comment" />
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -295,6 +308,13 @@
                                     IsVisible="{Binding CanPlan}" ToolTip.Tip="Test plan: the unit, the test equipment, the typical time, and tests to skip"
                                     AutomationProperties.Name="Test plan">
                                 <LucideIcon Kind="ListChecks" />
+                            </Button>
+                            <!-- TST.13: prefill readings from a CT dose structured report or a mammography RDSR, with a diff against what was typed -->
+                            <Button Name="ImportDoseReportButton" Classes="Ghost IconButton" VerticalAlignment="Top"
+                                    Command="{Binding ImportDoseReportCommand}" CommandParameter="{Binding $self}" IsVisible="{Binding CanImportDoseReport}"
+                                    ToolTip.Tip="Fill readings from a dose report (DICOM RDSR) of the unit; you see each value against what you typed first"
+                                    AutomationProperties.Name="Import dose report">
+                                <LucideIcon Kind="ScanLine" />
                             </Button>
                         </StackPanel>
                         <ComboBox Grid.Column="3" Name="JumpToTest" MinWidth="{DynamicResource DialogWidthMd}" VerticalAlignment="Top"

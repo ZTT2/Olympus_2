@@ -1,6 +1,8 @@
 using System;
-using Microsoft.Data.Sqlite;
+using System.Collections.Generic;
+using System.Linq;
 using Olympus_2.Models.Testing;
+using Olympus_2.Models.Testing.Suites;
 using Olympus_2.Models.Testing.Suites.Formulas;
 using Olympus_2.Services;
 
@@ -16,16 +18,11 @@ public partial class TestSessionEditorViewModel
     private void InitHistory()
     {
         if (Unit.id is not { } unitId) return;
-        try
-        {
-            var history = ResultHistory.Recent(unitId, _sessionId, TestDate ?? DateTime.Today);
-            foreach (var entry in Tests)
-                if (history.TryGetValue(entry.Definition.Id, out var values)) entry.SetHistory(values);
-        }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException)
-        {
-            LogService.Warn("The unit's recent results could not be read for the test cards.", e);
-        }
+        Dictionary<string, List<double>> history = new();
+        if (Attempt(() => history = ResultHistory.Recent(unitId, _sessionId, TestDate ?? DateTime.Today),
+                "The unit's recent results could not be read for the test cards.") is not null) return;
+        foreach (var entry in Tests)
+            if (history.TryGetValue(entry.Definition.Id, out var values)) entry.SetHistory(values);
     }
 
     /// <summary>How the card's result was reached; null for a test that is not from a suite.</summary>
@@ -33,5 +30,19 @@ public partial class TestSessionEditorViewModel
     {
         if (_suite is null || entry.SuiteTest is not { } test || !_suiteResults.TryGetValue(test.Id, out var result)) return null;
         return FormulaTrace.Explain(test, result, entry.Values(), _suite.Constants, _suiteResults, _unitAttributes, _pageSlots, Rules);
+    }
+
+    /// <summary>True when a formula, limit or condition of the test reads the result of a test that a condition left out of this unit's suite.</summary>
+    private static bool ReadsLeftOut(SuiteTest test, IReadOnlyList<string> leftOutIds)
+    {
+        if (leftOutIds.Count == 0 || test.IsChecklist) return false;
+        foreach (var text in new[] { test.Formula, test.Limits?.Min, test.Limits?.Max, test.Limits?.Pass, test.When })
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            var parsed = FormulaParser.Parse(text);
+            if (parsed.Root is not null && FormulaWalker.TestIds(parsed.Root).Any(id => leftOutIds.Contains(id, StringComparer.Ordinal))) return true;
+        }
+
+        return false;
     }
 }

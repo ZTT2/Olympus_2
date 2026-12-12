@@ -40,13 +40,7 @@ public partial class TestSessionEditorViewModel
     private void InitTimer()
     {
         if (_sessionId is { } id && !IsTrial)
-        {
-            try { _timer.Seed(TimeEntries.ByPart(TimeEntries.For("TestSessions", id))); }
-            catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
-            {
-                Services.LogService.Warn("The test's time entries could not be read.", e);
-            }
-        }
+            Attempt(() => _timer.Seed(TimeEntries.ByPart(TimeEntries.For("TestSessions", id))), "The test's time entries could not be read.");
         PropertyChanged += SwitchTimerPart;
         RefreshTimerText();
     }
@@ -115,11 +109,7 @@ public partial class TestSessionEditorViewModel
         if (IsTrial || _sessionId is not { } id) return;
         var spans = _timer.Drain(TimerClock());
         if (spans.Count == 0) return;
-        try { TimeEntries.Add("TestSessions", id, spans); }
-        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException or UnauthorizedAccessException)
-        {
-            Services.LogService.Warn("The test timer's time could not be saved.", e);
-        }
+        Attempt(() => TimeEntries.Add("TestSessions", id, spans), "The test timer's time could not be saved.");
     }
 
     /// <summary>Closing: the clock stops and the time so far is kept when the test is saved.</summary>

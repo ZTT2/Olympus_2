@@ -156,6 +156,33 @@ public sealed class TestingDialogExtrasTests
     public void A_dictated_row_with_a_word_that_is_no_number_is_refused() =>
         Assert.Null(SpokenSequence.Parse("twelve, phantom"));
 
+    [Fact]
+    public void A_dose_report_value_goes_to_the_displayed_reading_and_shows_the_difference()
+    {
+        var study = new Olympus_2.Models.Dosimetry.RdsrStudy
+        {
+            DlpTotalMgyCm = 410,
+            Acquisitions = [new Olympus_2.Models.Dosimetry.RdsrAcquisition { CtdivolMgy = 12.4, DlpMgyCm = 410, Kvp = 120, PhantomCm = 32 }]
+        };
+        var values = DoseReportPrefill.Values(study);
+        var ctdi = values.Single(v => v.Key == DoseReportPrefill.Ctdivol);
+        PrefillTarget[] targets =
+        [
+            new("a", "CTDI · Measured CTDIvol", "CTDI Measured CTDIvol measured", "12.0"),
+            new("b", "CTDI · Displayed CTDIvol", "CTDI Displayed CTDIvol displayed", null),
+            new("c", "Noise · SD", "Noise SD sd", null)
+        ];
+
+        Assert.Equal(12.4, ctdi.Value);
+        Assert.Contains(values, v => v.Key == DoseReportPrefill.Kvp && v.Value == 120);
+        Assert.Equal("b", DoseReportPrefill.BestTarget(ctdi, targets)!.Key);
+        Assert.Null(DoseReportPrefill.BestTarget(values.Single(v => v.Key == DoseReportPrefill.Phantom), targets));
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
+        Assert.Equal("Typed 12, report 12.4 (+3.3%)", DoseReportPrefill.Diff("12.0", 12.4, culture));
+        Assert.Equal("Empty, report 12.4", DoseReportPrefill.Diff(null, 12.4, culture));
+        Assert.Equal("Same as typed", DoseReportPrefill.Diff("12.4", 12.4, culture));
+    }
+
     private static int SaveSession(string name, Action<TestSession>? fill = null)
     {
         var session = new TestSession

@@ -21,7 +21,7 @@
          reading column. The row's columns share their widths across the cards (Grid.IsSharedSizeScope on TestsList).
          Under the row: the formula, the readings it uses (read-only; entered on the Data Entry tab) and the report's charts of
          the test. Input pages are entered on the Data Entry tab, never on the card. -->
-    <StackPanel Classes="StackSm GapBottomSm">
+    <StackPanel Classes="StackSm GapBottomSm" IsVisible="{Binding IsShownInReview}">
         <TextBlock Classes="Hint" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding HasForEachHeader}"
                    Text="{Binding ForEachHeader}" />
         <Border Classes="GroupHeading" Margin="{DynamicResource StackGapSm}" IsVisible="{Binding ShowSectionHeader}">

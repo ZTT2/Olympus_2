@@ -263,6 +263,16 @@ public partial class TestEntryViewModel
         }
     }
 
+    // ------------------------------------------------------------------ TST.15 review mode
+
+    /// <summary>A test the reviewer should look at: failed, marginal, flagged, a sharp change, or with notes.</summary>
+    public bool NeedsReviewerLook => IsFail || IsMarginal || IsFlagged || IsSharpChange || !string.IsNullOrWhiteSpace(Notes) || HasEarlierAttempts;
+
+    /// <summary>False when the reviewer shows only the tests to look at and this is not one.</summary>
+    public bool IsShownInReview => !_owner.ReviewFocusOnly || NeedsReviewerLook;
+
+    internal void RefreshReviewFocus() => OnPropertyChanged(nameof(IsShownInReview));
+
     // ------------------------------------------------------------------ TST.09 why popover (evaluation trace)
 
     /// <summary>The Why button shows on a suite test with a result or a reason it has none.</summary>

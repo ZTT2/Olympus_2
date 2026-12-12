@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Data.Sqlite;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Services;
@@ -63,40 +62,31 @@ public partial class TestSessionEditorViewModel
     private IReadOnlyList<string> PlanContext()
     {
         if (Unit.id is not { } unitId) return [];
-        try
-        {
-            var context = UnitContext.Read(unitId);
-            var lines = new List<string>();
-            lines.Add(context.OpenFollowUps.Count == 0 ? "No open follow-ups"
-                : $"{context.OpenFollowUps.Count.Plural("open follow-up")}: {string.Join(", ", context.OpenFollowUps.Take(4).Select(f => f.TestName))}");
-            if (context.LastSignedTest is { } last) lines.Add($"Last signed test {last:yyyy-MM-dd}");
-            if (context.OpenServiceCalls.Count > 0) lines.Add(context.OpenServiceCalls.Count.Plural("open service call"));
-            lines.Add($"QC: {context.QcTrendText}");
-            return lines;
-        }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException)
-        {
-            LogService.Warn("The unit context could not be read for the test plan.", e);
+        UnitContextSummary? context = null;
+        if (Attempt(() => context = UnitContext.Read(unitId), "The unit context could not be read for the test plan.") is not null || context is null)
             return [];
-        }
+        var lines = new List<string>
+        {
+            context.OpenFollowUps.Count == 0 ? "No open follow-ups"
+                : $"{context.OpenFollowUps.Count.Plural("open follow-up")}: {string.Join(", ", context.OpenFollowUps.Take(4).Select(f => f.TestName))}"
+        };
+        if (context.LastSignedTest is { } last) lines.Add($"Last signed test {last:yyyy-MM-dd}");
+        if (context.OpenServiceCalls.Count > 0) lines.Add(context.OpenServiceCalls.Count.Plural("open service call"));
+        lines.Add($"QC: {context.QcTrendText}");
+        return lines;
     }
 
     /// <summary>"About 1 h 20 min (typical of 4 earlier tests)", or empty without timed earlier tests.</summary>
     private string TypicalTimeText()
     {
         if (Unit.id is not { } unitId) return string.Empty;
-        try
+        int? minutes = null;
+        Attempt(() =>
         {
             var ids = TestManager.GetSessions(unitId).Where(s => s.Id is { } id && id != _sessionId).Select(s => s.Id!.Value).ToList();
-            return TimeEntries.TypicalMinutes("TestSessions", ids) is { } minutes
-                ? $"About {TimeEntries.Text(minutes * 60)} (typical of the timed earlier tests of this unit)"
-                : string.Empty;
-        }
-        catch (Exception e) when (e is SqliteException or InvalidOperationException)
-        {
-            LogService.Warn("The typical test time could not be read for the test plan.", e);
-            return string.Empty;
-        }
+            minutes = TimeEntries.TypicalMinutes("TestSessions", ids);
+        }, "The typical test time could not be read for the test plan.");
+        return minutes is { } m ? $"About {TimeEntries.Text(m * 60)} (typical of the timed earlier tests of this unit)" : string.Empty;
     }
 }
 

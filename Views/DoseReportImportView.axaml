@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="560"
+             x:Class="Olympus_2.Views.DoseReportImportView"
+             x:DataType="vm:DoseReportImportViewModel"
+             controls:DialogKeys.SaveCommand="{Binding FillCommand}"
+             controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
+    <!-- TST.13: the dose report's values, the reading each goes into, and the difference with what is typed -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Fill from dose report" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DoseReportRow">
+                        <Grid ColumnDefinitions="Auto,*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding Use}" AutomationProperties.Name="Use this value" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Classes="Body" Text="{Binding Value.Label}" />
+                                <TextBlock Classes="FieldValue" Text="{Binding ValueText}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Classes="StackXs">
+                                <ComboBox HorizontalAlignment="Stretch" PlaceholderText="Reading to fill…" ItemsSource="{Binding Targets}"
+                                          SelectedItem="{Binding Target}" AutomationProperties.Name="Reading to fill" />
+                                <TextBlock Classes="Hint" Text="{Binding Diff}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CancelCommand}"
+                                   PrimaryText="Fill Readings" PrimaryIcon="FileDown" PrimaryCommand="{Binding FillCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
