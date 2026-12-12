@@ -34,7 +34,7 @@
                     Command="{Binding ToggleSkippedListCommand}" ToolTip.Tip="Show or hide the files that were not imported, and why">
                 <Border Classes="Pill Warn">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                        <LucideIcon Kind="TriangleAlert" />
+                        <LucideIcon Kind="TriangleExclamationPoint" />
                         <TextBlock Text="{Binding SkippedPillText}" />
                     </StackPanel>
                 </Border>

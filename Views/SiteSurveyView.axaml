@@ -75,7 +75,7 @@
                         <Button Classes="Outline" HorizontalAlignment="Center" Command="{Binding UndoSkipCommand}" Content="Undo Skip" />
                     </StackPanel>
                     <StackPanel Classes="EmptyState" IsVisible="{Binding HasUnitProblem}">
-                        <LucideIcon Kind="TriangleAlert" />
+                        <LucideIcon Kind="TriangleExclamationPoint" />
                         <TextBlock Text="This unit's test can't be opened" />
                         <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding UnitProblem}" />
                     </StackPanel>

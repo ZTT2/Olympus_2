@@ -174,7 +174,7 @@
                     </Button>
                     <Button x:Name="BulkSeverity" Classes="Secondary" IsEnabled="{Binding CanBulkChange}" ToolTip.Tip="Give every selected follow-up one severity">
                         <StackPanel Classes="ButtonContent">
-                            <LucideIcon Kind="TriangleAlert" />
+                            <LucideIcon Kind="TriangleExclamationPoint" />
                             <TextBlock Text="Set Severity" />
                         </StackPanel>
                         <Button.Flyout>

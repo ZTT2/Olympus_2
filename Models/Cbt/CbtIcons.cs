@@ -39,8 +39,8 @@ public static class CbtIcons
         new("Calculator", "calculation maths"),
         new("ChartLine", "chart trend graph"),
         new("ShieldCheck", "safety protection shielding"),
-        new("ShieldAlert", "risk warning safety"),
-        new("TriangleAlert", "warning hazard caution"),
+        new("ShieldExclamationPoint", "risk warning safety"),
+        new("TriangleExclamationPoint", "warning hazard caution"),
         new("Siren", "emergency alarm"),
         new("Biohazard", "infection biohazard"),
         new("HardHat", "construction site safety"),
@@ -76,7 +76,17 @@ public static class CbtIcons
         new("Box", "equipment box"),
     ];
 
-    public static bool IsKnown(string? name) => name is not null && All.Any(e => e.Name == name);
+    /// <summary>Names saved before Lucide 0.2.34 renamed the icons, with their names today (stored sections keep the old name).</summary>
+    private static readonly Dictionary<string, string> Renamed = new(StringComparer.Ordinal)
+    {
+        ["ShieldAlert"] = "ShieldExclamationPoint",
+        ["TriangleAlert"] = "TriangleExclamationPoint",
+    };
+
+    /// <summary>The icon's name today: an old name (<see cref="Renamed"/>) becomes the new one; any other name stays as it is.</summary>
+    public static string? Current(string? name) => name is not null && Renamed.TryGetValue(name, out var now) ? now : name;
+
+    public static bool IsKnown(string? name) => Current(name) is { } current && All.Any(e => e.Name == current);
 
     /// <summary>
     /// Icons that fit a section's title (the editor's suggestions): each title word of two letters or more ("CT") is matched by its first

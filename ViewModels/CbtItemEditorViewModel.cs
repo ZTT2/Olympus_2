@@ -59,7 +59,7 @@ public partial class CbtItemEditorViewModel : ViewModelBase
         _body = existing.Body;
         _url = existing.Url;
         _storedPath = existing.FilePath;
-        _icon = existing.Icon;
+        _icon = CbtIcons.Current(existing.Icon);
         _color = existing.Color;
         _isTypst = existing.IsTypst;
         _isSourceOpen = string.IsNullOrWhiteSpace(existing.Body);

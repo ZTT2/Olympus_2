@@ -52,7 +52,7 @@
                                         <Border Grid.Column="3" Classes="StatusBadge Warning" HorizontalAlignment="Left" VerticalAlignment="Center"
                                                 IsVisible="{Binding HasProblems}">
                                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                <LucideIcon Kind="TriangleAlert" />
+                                                <LucideIcon Kind="TriangleExclamationPoint" />
                                                 <TextBlock Text="{Binding ProblemCount}" />
                                             </StackPanel>
                                         </Border>

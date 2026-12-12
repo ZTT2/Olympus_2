@@ -231,7 +231,7 @@
                                             <TextBlock Grid.Column="1" Classes="FieldValue" VerticalAlignment="Center" TextAlignment="Right"
                                                        Text="{Binding Record.Value, TargetNullValue='—'}" />
                                             <controls:StatusBadge Grid.Column="2" Kind="Pass" IsVisible="{Binding IsPass}" Text="{Binding Record.Status}" />
-                                            <controls:StatusBadge Grid.Column="2" Kind="Fail" Icon="TriangleAlert" IsVisible="{Binding IsFail}" Text="{Binding Record.Status}" />
+                                            <controls:StatusBadge Grid.Column="2" Kind="Fail" Icon="TriangleExclamationPoint" IsVisible="{Binding IsFail}" Text="{Binding Record.Status}" />
                                             <controls:StatusBadge Grid.Column="2" Kind="Neutral" Icon="Circle" IsVisible="{Binding IsOtherStatus}" Text="{Binding Record.Status}" />
                                             <Panel Grid.Column="3">
                                                 <Button Classes="Ghost" Padding="{DynamicResource InlineRowButtonPadding}" Height="NaN" IsVisible="{Binding HasImages}"

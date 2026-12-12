@@ -41,7 +41,7 @@ public static partial class BlockCatalogue
             SkipFirstPage(),
         ]));
 
-        entries.Add(new BlockDescription("heading", "Heading", "heading", Everywhere,
+        entries.Add(new BlockDescription("heading", "Heading", "letter-h", Everywhere,
         [
             Prop("text", "Text", PropertyKind.TokenText, Str("")),
             Prop("level", "Level", PropertyKind.Integer, Int(2), min: 1, max: 3),

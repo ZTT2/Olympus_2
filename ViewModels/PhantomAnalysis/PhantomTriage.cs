@@ -22,7 +22,7 @@ public static class PhantomTriage
     public static StudyStateChip NotFoundChip { get; } = new("Phantom not found", LucideIconKind.SearchX, StudyStates.Warning);
     public static StudyStateChip PassedChip { get; } = new("Passed", LucideIconKind.CircleCheck, StudyStates.Pass);
     public static StudyStateChip AnalysedChip { get; } = new("Analysed", LucideIconKind.Check, StudyStates.Info);
-    public static StudyStateChip FailedToRunChip { get; } = new("Not analysed", LucideIconKind.TriangleAlert, StudyStates.Warning);
+    public static StudyStateChip FailedToRunChip { get; } = new("Not analysed", LucideIconKind.TriangleExclamationPoint, StudyStates.Warning);
 
     /// <summary>The header words that name a QA phantom or QC scan.</summary>
     private static readonly HashSet<string> PhantomWords = new(StringComparer.Ordinal)
@@ -43,7 +43,7 @@ public static class PhantomTriage
         int failed = list.Count(l => l.Verdict?.IsFail == true);
         if (failed > 0) return new StudyStateChip(failed == 1 ? "1 failed" : $"{failed} failed", LucideIconKind.CircleX, StudyStates.Fail);
         int near = list.Count(l => l.Verdict?.IsWarning == true);
-        if (near > 0) return new StudyStateChip($"{near} near limit", LucideIconKind.TriangleAlert, StudyStates.Warning);
+        if (near > 0) return new StudyStateChip($"{near} near limit", LucideIconKind.TriangleExclamationPoint, StudyStates.Warning);
         return list.Any(l => l.Verdict?.IsPass == true) ? PassedChip : AnalysedChip;
     }
 

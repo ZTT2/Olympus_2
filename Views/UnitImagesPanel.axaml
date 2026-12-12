@@ -118,7 +118,7 @@
                                     <TextBlock Classes="ItemTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
                                     <Border Classes="StatusBadge Warning" IsVisible="{Binding FilesMissing}">
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                            <LucideIcon Kind="TriangleAlert" />
+                                            <LucideIcon Kind="TriangleExclamationPoint" />
                                             <TextBlock Text="Some files are missing" />
                                         </StackPanel>
                                     </Border>

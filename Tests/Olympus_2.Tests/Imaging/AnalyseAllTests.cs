@@ -29,7 +29,7 @@ public class AnalyseAllTests
     {
         var pass = new StudyStateChip("Pass", LucideIconKind.CircleCheck, StudyStates.Pass);
         var fail = new StudyStateChip("Fail", LucideIconKind.CircleX, StudyStates.Fail);
-        var warn = new StudyStateChip("Pass (must only)", LucideIconKind.TriangleAlert, StudyStates.Warning);
+        var warn = new StudyStateChip("Pass (must only)", LucideIconKind.TriangleExclamationPoint, StudyStates.Warning);
         Assert.Equal("2 failed", PhantomTriage.Summary([Line(fail), Line(fail), Line(warn), Line(pass)]).Label);
         Assert.Equal("1 near limit", PhantomTriage.Summary([Line(warn), Line(pass)]).Label);
         Assert.Same(PhantomTriage.PassedChip, PhantomTriage.Summary([Line(pass), Line(null)]));

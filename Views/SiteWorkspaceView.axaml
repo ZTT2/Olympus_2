@@ -742,7 +742,7 @@
                                                         <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasSerial}" Text="{Binding Serial}" />
                                                         <StackPanel Classes="RoomTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                             <Panel>
-                                                                <LucideIcon Kind="TriangleAlert" Classes="Bad" IsVisible="{Binding IsOverdue}" />
+                                                                <LucideIcon Kind="TriangleExclamationPoint" Classes="Bad" IsVisible="{Binding IsOverdue}" />
                                                                 <LucideIcon Kind="Clock" Classes="Warn" IsVisible="{Binding IsDueSoon}" />
                                                                 <LucideIcon Kind="CircleCheck" Classes="Ok" IsVisible="{Binding IsUpToDate}" />
                                                                 <LucideIcon Kind="Minus" Classes="Quiet" IsVisible="{Binding IsNotScheduled}" />
@@ -751,7 +751,7 @@
                                                         </StackPanel>
                                                         <StackPanel Classes="RoomTileStatus" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}"
                                                                     IsVisible="{Binding HasOpenFollowUps}">
-                                                            <LucideIcon Kind="CircleAlert" Classes="Warn" />
+                                                            <LucideIcon Kind="CircleExclamationPoint" Classes="Warn" />
                                                             <TextBlock Classes="Warn" VerticalAlignment="Center" Text="{Binding FollowUpsText}" />
                                                         </StackPanel>
                                                     </StackPanel>

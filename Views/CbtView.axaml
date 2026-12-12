@@ -139,7 +139,7 @@
                 </ItemsControl>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
                             IsVisible="{Binding TypstError, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <LucideIcon Kind="TriangleAlert" Foreground="{DynamicResource WarningForegroundColor}" VerticalAlignment="Top" />
+                    <LucideIcon Kind="TriangleExclamationPoint" Foreground="{DynamicResource WarningForegroundColor}" VerticalAlignment="Top" />
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding TypstError}" />
                 </StackPanel>
 
@@ -710,7 +710,7 @@
                                                                 <MenuItem.Icon><LucideIcon Kind="CopyPlus" /></MenuItem.Icon>
                                                                 <MenuItem Header="Text" InputGesture="Ctrl+Shift+A" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddTextAddendumCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="FileText" /></MenuItem.Icon></MenuItem>
                                                                 <MenuItem Header="Video" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddVideoAddendumCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="CirclePlay" /></MenuItem.Icon></MenuItem>
-                                                                <MenuItem Header="Sound" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddAudioAddendumCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="Music" /></MenuItem.Icon></MenuItem>
+                                                                <MenuItem Header="Sound" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddAudioAddendumCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="EighthNotes" /></MenuItem.Icon></MenuItem>
                                                                 <MenuItem Header="Picture" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddPictureAddendumCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="Image" /></MenuItem.Icon></MenuItem>
                                                                 <MenuItem Header="File" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddFileAddendumCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="Paperclip" /></MenuItem.Icon></MenuItem>
                                                                 <MenuItem Header="Web Link" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddLinkAddendumCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="Link" /></MenuItem.Icon></MenuItem>
@@ -968,7 +968,7 @@
                                     <Button Classes="Primary" ToolTip.Tip="Play, show or open it" Command="{Binding OpenInspectedCommand}"
                                             CommandParameter="{Binding $self}">
                                         <StackPanel Classes="ButtonContent">
-                                            <LucideIcon Kind="SquareArrowOutUpRight" />
+                                            <LucideIcon Kind="SquareArrowUpRightExit" />
                                             <TextBlock Text="Open" />
                                         </StackPanel>
                                     </Button>
@@ -986,7 +986,7 @@
         <MenuItem.Icon><LucideIcon Kind="CirclePlay" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="Sound" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddAudioAddendumCommand}" CommandParameter="{Binding}">
-        <MenuItem.Icon><LucideIcon Kind="Music" /></MenuItem.Icon>
+        <MenuItem.Icon><LucideIcon Kind="EighthNotes" /></MenuItem.Icon>
     </MenuItem>
     <MenuItem Header="Picture" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).AddPictureAddendumCommand}" CommandParameter="{Binding}">
         <MenuItem.Icon><LucideIcon Kind="Image" /></MenuItem.Icon>

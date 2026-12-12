@@ -47,7 +47,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource WarningColor60}" />
         </Style>
         <Style Selector="^:warn /template/ LucideIcon#PART_Icon">
-            <Setter Property="Kind" Value="TriangleAlert" />
+            <Setter Property="Kind" Value="TriangleExclamationPoint" />
             <Setter Property="Foreground" Value="{DynamicResource WarningForegroundColor}" />
         </Style>
         <Style Selector="^:bad /template/ Border#PART_Surface">
@@ -55,7 +55,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor60}" />
         </Style>
         <Style Selector="^:bad /template/ LucideIcon#PART_Icon">
-            <Setter Property="Kind" Value="CircleAlert" />
+            <Setter Property="Kind" Value="CircleExclamationPoint" />
             <Setter Property="Foreground" Value="{DynamicResource ErrorForegroundColor}" />
         </Style>
         <Style Selector="^:ok /template/ Border#PART_Surface">

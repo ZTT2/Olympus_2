@@ -91,7 +91,7 @@ public partial class CbtView : UserControl
     private static readonly (string Kind, string Header, LucideIconKind Icon)[] AddKinds =
     [
         (CbtKinds.Section, "Section", LucideIconKind.FolderPlus), (CbtKinds.Text, "Text", LucideIconKind.FileText),
-        (CbtKinds.Video, "Video", LucideIconKind.CirclePlay), (CbtKinds.Audio, "Sound", LucideIconKind.Music),
+        (CbtKinds.Video, "Video", LucideIconKind.CirclePlay), (CbtKinds.Audio, "Sound", LucideIconKind.EighthNotes),
         (CbtKinds.Picture, "Picture", LucideIconKind.Image), (CbtKinds.File, "File", LucideIconKind.Paperclip),
         (CbtKinds.Link, "Web Link", LucideIconKind.Link), (CbtKinds.Exercise, "Exercise", LucideIconKind.Target)
     ];

@@ -296,7 +296,7 @@
                                     </StackPanel>
                                     <Border Grid.Row="1" Classes="Callout Warning" IsVisible="{Binding HasPageProblems}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
-                                            <LucideIcon Grid.Column="0" Kind="TriangleAlert" VerticalAlignment="Top" />
+                                            <LucideIcon Grid.Column="0" Kind="TriangleExclamationPoint" VerticalAlignment="Top" />
                                             <TextBlock Grid.Column="1" Classes="Body" Text="{Binding PageProblemText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                             <Button Grid.Column="2" Classes="Outline" Command="{Binding OpenProblemsCommand}" VerticalAlignment="Center">
                                                 <StackPanel Classes="ButtonContent"><TextBlock Text="Open Problems" /></StackPanel>

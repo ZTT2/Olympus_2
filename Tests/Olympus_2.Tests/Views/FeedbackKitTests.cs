@@ -186,7 +186,7 @@ public class FeedbackKitTests
 
         Assert.True(surface.IsVisible);
         Assert.Equal(banner.Text, Part<TextBlock>(banner, "PART_Text").Text);
-        Assert.Equal(LucideIconKind.TriangleAlert, Part<LucideIcon>(banner, "PART_Icon").Kind);
+        Assert.Equal(LucideIconKind.TriangleExclamationPoint, Part<LucideIcon>(banner, "PART_Icon").Kind);
         var action = Part<Button>(banner, "PART_Action");
         Assert.True(action.IsVisible);
         action.Command!.Execute(action.CommandParameter);   // the button runs the banner's command
@@ -194,7 +194,7 @@ public class FeedbackKitTests
 
         banner.Tone = "Bad";
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(LucideIconKind.CircleAlert, Part<LucideIcon>(banner, "PART_Icon").Kind);
+        Assert.Equal(LucideIconKind.CircleExclamationPoint, Part<LucideIcon>(banner, "PART_Icon").Kind);
         banner.Tone = "nonsense";
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(LucideIconKind.Info, Part<LucideIcon>(banner, "PART_Icon").Kind);

@@ -52,7 +52,7 @@
                         <Border Classes="Callout Warning" IsVisible="{Binding PreviewHasProblems}">
                             <StackPanel Classes="StackSm">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <LucideIcon Kind="TriangleAlert" VerticalAlignment="Center" />
+                                    <LucideIcon Kind="TriangleExclamationPoint" VerticalAlignment="Center" />
                                     <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding PreviewProblemsTitle}" />
                                 </StackPanel>
                                 <TextBlock Classes="Body" Text="{Binding PreviewProblemsSummary}" />

@@ -14,7 +14,7 @@
                      PlaceholderText="{Binding Placeholder}"
                      Text="{Binding Value}" />
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasNumberCheck}">
-                <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
+                <LucideIcon Kind="TriangleExclamationPoint" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
                 <TextBlock Grid.Column="1" Classes="Hint" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding NumberCheck}" />
             </Grid>
             <ComboBox IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
@@ -59,7 +59,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                     <TextBlock Text="{Binding Text}" IsVisible="{Binding !IsCheck}" />
                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsCheck}">
-                                        <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
+                                        <LucideIcon Kind="TriangleExclamationPoint" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
                                         <TextBlock Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding CheckText}" />
                                     </StackPanel>
                                     <Button Classes="Ghost IconButton" ToolTip.Tip="Remove"

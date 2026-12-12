@@ -240,7 +240,7 @@
                                     Command="{Binding RestoreSelectedBackupCommand}"
                                     ToolTip.Tip="Replace the current database with the backup selected in the list above">
                                 <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="ArchiveRestore" />
+                                    <LucideIcon Kind="ArchiveArrowUp" />
                                     <TextBlock Text="Restore Selected" />
                                 </StackPanel>
                             </Button>
@@ -255,7 +255,7 @@
                             <Button Classes="Destructive" Command="{Binding AssetBackup.RestoreAssetsCommand}" CommandParameter="{Binding $self}"
                                     ToolTip.Tip="Put the files of an asset backup back into the asset folder, replacing files with the same name">
                                 <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="ArchiveRestore" />
+                                    <LucideIcon Kind="ArchiveArrowUp" />
                                     <TextBlock Text="Restore Assets…" />
                                 </StackPanel>
                             </Button>

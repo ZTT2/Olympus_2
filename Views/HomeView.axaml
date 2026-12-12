@@ -504,7 +504,7 @@
                         <Button x:Name="PopOutButton" Classes="Ghost IconButton" Command="{Binding PopOutCommand}"
                                 AutomationProperties.Name="Pop out"
                                 ToolTip.Tip="Pop out: open this page in a window of its own (Ctrl+Shift+O); this window goes back to the start page">
-                            <LucideIcon Kind="SquareArrowOutUpRight" Size="{DynamicResource IconSizeSm}" />
+                            <LucideIcon Kind="SquareArrowUpRightExit" Size="{DynamicResource IconSizeSm}" />
                         </Button>
                     </Panel>
                     </StackPanel>
@@ -551,7 +551,7 @@
                                                 <DataTemplate x:DataType="offline:OfflineReadinessSite">
                                                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                                                         <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsReady}" />
-                                                        <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding !IsReady}" />
+                                                        <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding !IsReady}" />
                                                         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
                                                     </StackPanel>
                                                 </DataTemplate>
@@ -584,7 +584,7 @@
                                 <LucideIcon Kind="CircleCheck" IsVisible="{Binding SyncStatus.ShowsSyncedIcon}" />
                                 <LucideIcon Kind="RefreshCw" IsVisible="{Binding SyncStatus.ShowsSyncingIcon}" />
                                 <LucideIcon Kind="CloudOff" IsVisible="{Binding SyncStatus.ShowsOfflineIcon}" />
-                                <LucideIcon Kind="TriangleAlert" IsVisible="{Binding SyncStatus.ShowsProblemIcon}" />
+                                <LucideIcon Kind="TriangleExclamationPoint" IsVisible="{Binding SyncStatus.ShowsProblemIcon}" />
                                 <LucideIcon Kind="CloudUpload" IsVisible="{Binding SyncStatus.ShowsNotYetIcon}" />
                                 <TextBlock x:Name="SyncStatusLabel" Text="{Binding SyncStatus.Label}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>

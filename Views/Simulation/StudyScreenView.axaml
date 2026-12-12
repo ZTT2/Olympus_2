@@ -199,7 +199,7 @@
                 </MultiBinding>
             </Border.IsVisible>
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
+                <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
                             Foreground="{DynamicResource WarningForegroundColor}" />
                 <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Message}" />
                 <Button x:Name="CopyDetailsButton" Grid.Column="2" Classes="Secondary" Command="{Binding CopyDetailsCommand}"
