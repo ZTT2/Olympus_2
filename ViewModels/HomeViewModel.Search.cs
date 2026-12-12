@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
+using Olympus_2.Services.Assistant;
 
 namespace Olympus_2.ViewModels;
 
@@ -78,6 +79,7 @@ public partial class HomeViewModel
         });
         if (run != _searchRun) return;
         SearchResults.Clear();
+        var asked = AddAskRow(text);
         foreach (var hit in found.Hits.Concat(found.Actions)) SearchResults.Add(hit);
         SelectedHit = SearchResults.FirstOrDefault();
         IsSearchOpen = true;
@@ -86,7 +88,7 @@ public partial class HomeViewModel
         var documents = await Loader.Heavy(() => GlobalSearch.ScopedDocuments(index, text, t => DocumentIndex.Hits(t, user)));
         if (run != _searchRun) return;
         // The Documents group sits between the records and the Actions group, as before.
-        var at = found.Hits.Count;
+        var at = asked + found.Hits.Count;
         foreach (var hit in documents) SearchResults.Insert(at++, hit);
         SelectedHit ??= SearchResults.FirstOrDefault();
         IsSearchingDocuments = false;
@@ -142,5 +144,48 @@ public partial class HomeViewModel
         foreach (var hit in recent) SearchResults.Add(hit);
         SelectedHit = SearchResults.FirstOrDefault();
         IsSearchOpen = SearchResults.Count > 0;
+    }
+}
+
+/// <summary>
+/// Ask Olympus in the search box (SHL.20): a typed question gets an Ask row first in the results; opening it reads the question into
+/// unit filters (the Claude API with a key on this computer, else the rules: <see cref="AskOlympusReader"/>) and lists the units from
+/// the search index, with the filters read in the caption so the user can check them. Nothing is saved.
+/// </summary>
+public partial class HomeViewModel
+{
+    /// <summary>A question is being read (an "Asking Olympus…" line shows).</summary>
+    [ObservableProperty] private bool _isAsking;
+
+    partial void OnIsAskingChanged(bool value) => OnPropertyChanged(nameof(HasNoSearchResults));
+
+    /// <summary>Adds the Ask row when the text reads like a question; returns how many rows were added (0 or 1).</summary>
+    private int AddAskRow(string? text)
+    {
+        if (GlobalConfig.currentUser is { IsTrainee: true } || !AskOlympus.LooksLikeQuestion(text)) return 0;
+        SearchResults.Add(AskOlympus.AskRow(text!, ClaudeClient.HasKey));
+        return 1;
+    }
+
+    /// <summary>Reads the question and shows its answer in the results (the search stays open).</summary>
+    internal async Task AskAsync(string question)
+    {
+        if (_searchIndex is null) RefreshSearchIndex();
+        if (_searchIndex is not { } index) return;
+        var run = ++_searchRun;
+        IsAsking = true;
+        try
+        {
+            var (filter, note) = await AskOlympusReader.ReadAsync(question, index);
+            if (run != _searchRun) return;
+            SearchResults.Clear();
+            foreach (var hit in AskOlympus.Answer(index, filter, note)) SearchResults.Add(hit);
+            SelectedHit = SearchResults.FirstOrDefault(h => h.Kind != SearchHit.Ask) ?? SearchResults.FirstOrDefault();
+            IsSearchOpen = true;
+        }
+        finally
+        {
+            IsAsking = false;
+        }
     }
 }

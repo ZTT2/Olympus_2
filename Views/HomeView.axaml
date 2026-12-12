@@ -619,7 +619,7 @@
                            IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).IsTrainee}">
                         <TextBox Name="SearchBox"
                                  PlaceholderText="Search sites, units, tests, documents, actions…  (Ctrl+K)"
-                                 ToolTip.Tip="Search sites, units, serial numbers, tests and the text of attached documents, or go to a page or start an action (Ctrl+K). Narrow it with s: u: t: m: d: or in:site"
+                                 ToolTip.Tip="Search sites, units, serial numbers, tests and the text of attached documents, or go to a page or start an action (Ctrl+K). Narrow it with s: u: t: m: d: or in:site, or ask a question such as: which CT units are overdue at North Clinic?"
                                  AutomationProperties.Name="Search"
                                  Text="{Binding SearchText}"
                                  GotFocus="OnSearchGotFocus"
@@ -637,6 +637,9 @@
                                     <!-- The Documents group arrives after the records (SHL-04) -->
                                     <TextBlock Grid.Row="2" x:Name="SearchingDocuments" Classes="Caption" Margin="8"
                                                IsVisible="{Binding IsSearchingDocuments}" Text="Searching documents…" />
+                                    <!-- Ask Olympus (SHL.20): a question is being read -->
+                                    <TextBlock Grid.Row="2" x:Name="AskingOlympus" Classes="Caption" Margin="8"
+                                               IsVisible="{Binding IsAsking}" Text="Asking Olympus…" />
                                     <StackPanel Grid.Row="0" Margin="8" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasNoSearchResults}">
                                         <TextBlock Classes="Hint" Text="Nothing matches. Try a serial number, room, make or site name." />
                                         <!-- Search operators (SHL.08) -->

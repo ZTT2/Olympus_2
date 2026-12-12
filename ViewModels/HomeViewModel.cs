@@ -531,7 +531,7 @@ public partial class HomeViewModel : PageViewModel
 
     [ObservableProperty] private bool _isSearchOpen;
 
-    public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0 && !IsSearchingDocuments;
+    public bool HasNoSearchResults => !string.IsNullOrWhiteSpace(SearchText) && SearchResults.Count == 0 && !IsSearchingDocuments && !IsAsking;
 
     /// <summary>Raised by <see cref="ResetSearch"/>: an index load started before it is for another account and is dropped.</summary>
     private int _searchGeneration;
@@ -585,6 +585,8 @@ public partial class HomeViewModel : PageViewModel
                 // Built at once (inline loading): its apply step has already searched this text, so the hits are not added twice (A18-02).
                 if (_searchIndex is not null) return;
             }
+            // A question gets the Ask Olympus row first (SHL.20).
+            AddAskRow(value);
             // A failed index load leaves no index: the search finds nothing until the next focus or Retry
             // (typing does not re-run the failed build).
             if (_searchIndex is not null)
@@ -617,6 +619,12 @@ public partial class HomeViewModel : PageViewModel
     {
         hit ??= SelectedHit;
         if (hit is null || GlobalConfig.currentUser is { IsTrainee: true }) return;
+        if (hit.Kind == SearchHit.Ask)
+        {
+            // Ask Olympus (SHL.20): the question is read and its units listed in the results; an Ask row that only tells opens nothing.
+            if (hit.AskQuestion is { } question && !IsAsking) _ = AskAsync(question);
+            return;
+        }
         RememberPlace(hit);   // the Recent group and the site switcher (SHL-01, SHL-04)
         if (hit.Kind == SearchHit.Document)
         {
