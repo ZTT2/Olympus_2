@@ -47,12 +47,23 @@ public static class PhantomAnalysisChoicesStore
     }
 
     /// <summary>The account's Show history switch of the analysis results (DCM.07); on when unset, no one is signed in or it cannot be read.</summary>
-    public static bool LoadShowHistory()
+    public static bool LoadShowHistory() => LoadSwitch("ShowHistory");
+
+    /// <summary>Keeps the account's Show history switch (nothing when no one is signed in; a failure is logged).</summary>
+    public static void SaveShowHistory(bool on) => SaveSwitch("ShowHistory", on);
+
+    /// <summary>The account's Analyse phantoms after import switch of the DICOM Viewer (DCM.09); on when unset.</summary>
+    public static bool LoadAnalyseAfterImport() => LoadSwitch("AnalyseAfterImport");
+
+    /// <summary>Keeps the account's Analyse phantoms after import switch.</summary>
+    public static void SaveAnalyseAfterImport(bool on) => SaveSwitch("AnalyseAfterImport", on);
+
+    private static bool LoadSwitch(string name)
     {
         if (Prefix is not { } prefix) return true;
         try
         {
-            return AppSettings.Get(prefix + "ShowHistory") != "0";
+            return AppSettings.Get(prefix + name) != "0";
         }
         catch (Exception e) when (e is SqliteException or InvalidOperationException)
         {
@@ -61,14 +72,13 @@ public static class PhantomAnalysisChoicesStore
         }
     }
 
-    /// <summary>Keeps the account's Show history switch (nothing when no one is signed in; a failure is logged).</summary>
-    public static void SaveShowHistory(bool show)
+    private static void SaveSwitch(string name, bool on)
     {
         if (Prefix is not { } prefix) return;
         try
         {
             using var connection = Db.Open();
-            AppSettings.Set(connection, prefix + "ShowHistory", show ? "1" : "0");
+            AppSettings.Set(connection, prefix + name, on ? "1" : "0");
         }
         catch (Exception e) when (e is SqliteException or InvalidOperationException)
         {
