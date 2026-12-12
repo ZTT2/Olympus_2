@@ -186,6 +186,13 @@ public static class AuditTrail
                  """, Read, ("$n", limit));
 
     /// <summary>
+    /// ADM.01: every entry the same filters keep, newest first, with no page limit (the CSV export of the filtered trail).
+    /// </summary>
+    public static List<AuditEntry> Filtered(string? user = null, string? entity = null, DateTime? sinceUtc = null,
+        IReadOnlyList<string>? terms = null) =>
+        Page(null, -1, user, entity, sinceUtc, terms);   // SQLite reads LIMIT -1 as no limit
+
+    /// <summary>
     /// One page of the whole trail for Administration › Security (ADM-05), newest first: entries older than
     /// <paramref name="beforeId"/> (null for the newest), by <paramref name="user"/> and about <paramref name="entity"/> when
     /// given, written at or after <paramref name="sinceUtc"/> when given, and containing every one of <paramref name="terms"/>

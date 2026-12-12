@@ -239,6 +239,34 @@ public class IdleLockTests
         }
     }
 
+    [Fact]
+    public void Suspended_account_cannot_unlock()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            TestSupport.TestUsers.SignInAsAdmin(db);
+            var pat = TestSupport.TestUsers.AddAccount("pat", AccessLevels.Physicist);
+            Assert.True(IdleLock.IsOwnPassword(pat, "test-pass"));
+
+            // ADM.03: suspended on this computer (or by a pulled row) while the lock screen showed: the right password no longer unlocks.
+            UserManager.SetSuspended(pat.UserId!.Value, suspended: true);
+            Assert.False(IdleLock.IsOwnPassword(pat, "test-pass"));
+
+            // ADM.10: the same for an access end date that has passed.
+            UserManager.SetSuspended(pat.UserId!.Value, suspended: false);
+            Assert.True(IdleLock.IsOwnPassword(pat, "test-pass"));
+            var ended = UserManager.GetUser(pat.UserId)!;
+            ended.ActiveUntil = DateTime.Today.AddDays(-1);
+            UserManager.UpdateUser(ended);
+            Assert.False(IdleLock.IsOwnPassword(pat, "test-pass"));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
     [AvaloniaFact]
     public void Sign_out_instead_signs_out_and_lifts_the_lock()
     {

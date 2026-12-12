@@ -141,10 +141,11 @@ public interface IRowWriter : IDisposable
     /// <summary>
     /// Keeps the account of a synced <c>Users</c> record in step (design §10.3, D147): matched by its Uid, else (the bootstrap
     /// administrator, before the founding upload) by username; a new account gets an unusable password and must change it.
-    /// A deleted record disables its account and revokes its devices. Returns false when the access level is not one the
-    /// service knows.
+    /// A deleted or suspended record (<paramref name="disabled"/>, ADM.03) disables its account and revokes its devices; a
+    /// lifted suspension enables it again without its old devices. <paramref name="activeUntil"/> is the record's last day
+    /// to sign in (ADM.10). Returns false when the access level is not one the service knows.
     /// </summary>
-    bool SyncAccount(string userUid, string username, string accessLevel, bool deleted, DateTimeOffset now);
+    bool SyncAccount(string userUid, string username, string accessLevel, bool disabled, DateOnly? activeUntil, DateTimeOffset now);
 
     /// <summary>Flags client accounts to pull their whole scope again (§6.5): one account by its <c>Users</c> Uid, or all.</summary>
     void RequireScopeReset(string? userUid);

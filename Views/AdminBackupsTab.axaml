@@ -15,6 +15,7 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
             <controls:Banner Tone="Warn" Text="{Binding IntegrityWarning}" />
+            <controls:Banner Tone="Warn" Text="{Binding DiskWarning}" />
 
             <!-- Protection summary: database backup, asset backup, recovery key, sync; each with its one action -->
             <ItemsControl ItemsSource="{Binding ProtectionTiles}">
@@ -125,12 +126,23 @@
                                  MaxHeight="{DynamicResource ListHeightMd}" IsVisible="{Binding HasBackups}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="services:BackupInfo">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
                                         <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
-                                            <TextBlock Classes="Body" Text="{Binding CreatedDisplay}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                <LucideIcon Kind="Pin" Width="{DynamicResource IconSizeSm}" Height="{DynamicResource IconSizeSm}"
+                                                            IsVisible="{Binding IsPinned}" ToolTip.Tip="Kept forever: automatic cleanup leaves this backup" />
+                                                <TextBlock Classes="Body" Text="{Binding CreatedDisplay}" />
+                                                <TextBlock Classes="ItemTitle" Text="{Binding Label}" IsVisible="{Binding HasLabel}" />
+                                            </StackPanel>
                                             <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding FileName}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Right">
+                                        <!-- ADM.07: the last Verify -->
+                                        <Panel Grid.Column="1" VerticalAlignment="Center" ToolTip.Tip="{Binding VerifiedTip}">
+                                            <controls:StatusPill Tone="Ok" Text="{Binding VerifiedText}" IsVisible="{Binding IsVerified}" />
+                                            <controls:StatusPill Tone="Bad" Text="{Binding VerifiedText}" IsVisible="{Binding VerifyFailed}" />
+                                            <TextBlock Classes="Caption" Text="{Binding VerifiedText}" IsVisible="{Binding IsUnchecked}" />
+                                        </Panel>
+                                        <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}" HorizontalAlignment="Right">
                                             <TextBlock Classes="Caption" HorizontalAlignment="Right" Text="{Binding Kind}" />
                                             <TextBlock Classes="Caption" HorizontalAlignment="Right" Text="{Binding SizeDisplay}" />
                                         </StackPanel>
@@ -140,6 +152,36 @@
                         </ListBox>
                         <controls:EmptyState IsVisible="{Binding !HasBackups}" Icon="DatabaseBackup" Title="No backups in the Backups folder yet"
                                              Hint="Back Up Now makes one; automatic backups are made when Olympus starts." />
+                        <!-- ADM.04, ADM.07: the selected backup's label, keep forever and Verify -->
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasSelectedBackup}">
+                            <TextBox Grid.Column="0" Text="{Binding BackupLabel}" PlaceholderText="Label, e.g. Year-end 2026"
+                                     AutomationProperties.Name="Backup label" MaxLength="60">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding SaveBackupLabelCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Classes="Secondary" Command="{Binding SaveBackupLabelCommand}"
+                                    ToolTip.Tip="Save the label shown on the selected backup (Enter)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Tag" />
+                                    <TextBlock Text="Save Label" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Classes="Secondary" Command="{Binding ToggleKeepBackupCommand}"
+                                    ToolTip.Tip="Keep the selected backup forever: automatic cleanup never removes it (the year-end copy, the one before a big import)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Pin" />
+                                    <TextBlock Text="{Binding SelectedBackupPinText}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="3" Classes="Secondary" Command="{Binding VerifyBackupCommand}"
+                                    ToolTip.Tip="Open the selected backup read-only, run the integrity check and count the main tables, without restoring it">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="ShieldCheck" />
+                                    <TextBlock Text="Verify" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
                     </StackPanel>
                 </Grid>
             </Border>

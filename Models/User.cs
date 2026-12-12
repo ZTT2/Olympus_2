@@ -43,6 +43,26 @@ public class User
     /// </summary>
     public int? SupervisorId { get; set; }
 
+    /// <summary>
+    /// ADM.03: when an administrator suspended the account (UTC), or null. A suspended account can't sign in; its name stays on
+    /// audit entries and tests. Set by administrators only.
+    /// </summary>
+    public DateTime? SuspendedDate { get; set; }
+
+    /// <summary>
+    /// ADM.10: the last day the account may sign in (a trainee's, locum's or contractor's access end date), or null for no end.
+    /// Set by administrators only.
+    /// </summary>
+    public DateTime? ActiveUntil { get; set; }
+
+    public bool IsSuspended => SuspendedDate is not null;
+
+    /// <summary>ADM.10: the access end date has passed on <paramref name="today"/>.</summary>
+    public bool AccessEnded(DateTime today) => ActiveUntil is { } last && today.Date > last.Date;
+
+    /// <summary>ADM.03, ADM.10: neither suspended nor past its access end date.</summary>
+    public bool CanSignIn(DateTime today) => !IsSuspended && !AccessEnded(today);
+
     /// <summary>A trainee account with a supervisor (D306): it may test units (Draft and Complete), never sign.</summary>
     public bool IsSupervisedTrainee => IsTrainee && SupervisorId is not null;
 

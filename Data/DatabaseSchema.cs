@@ -139,6 +139,8 @@ public static class DatabaseSchema
             Db.EnsureColumns(connection, "Users", ("CanEnterDailyQc", "INTEGER NOT NULL DEFAULT 0"));
             // A trainee's supervisor, the physicist who reviews and signs its tests (D306; administrators set it).
             Db.EnsureColumns(connection, "Users", ("SupervisorID", "INTEGER"));
+            // ADM.03, ADM.10: a suspended account and the last day an account may sign in (administrators set both).
+            Db.EnsureColumns(connection, "Users", ("SuspendedDate", "TEXT"), ("ActiveUntil", "TEXT"));
 
             SeedDefaultAdministrator(connection);
         }
@@ -147,6 +149,7 @@ public static class DatabaseSchema
         UserManager.UpgradeStoredPasswords();
 
         AuditTrail.CreateTables();
+        using (var historyConnection = Db.Open()) SignInHistory.CreateTables(historyConnection);   // ADM.09, local only
         TestIssues.CreateTables();
         SiteContacts.CreateTables();
         SiteDocumentManager.CreateTables();

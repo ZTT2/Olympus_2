@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
              x:Class="Olympus_2.Views.ImportSitesAndUnitsView"
              x:DataType="vm:ImportSitesAndUnitsViewModel"
@@ -18,33 +19,8 @@
 
         <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
             <Panel>
-                <!-- Step 1: Columns -->
-                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsColumns}">
-                    <TextBlock Classes="GroupLabel" Text="COLUMNS" />
-                    <ItemsControl ItemsSource="{Binding Columns}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ImportColumnRow">
-                                <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}" Margin="{DynamicResource RowGapSm}">
-                                    <Grid ColumnDefinitions="2*,3*,2*" ColumnSpacing="{DynamicResource SpaceMd}">
-                                        <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                   Text="{Binding Header}" ToolTip.Tip="{Binding Header}" />
-                                        <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                   Text="{Binding Sample}" ToolTip.Tip="{Binding Sample}" />
-                                        <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                                                  AutomationProperties.Name="{Binding Header}"
-                                                  ItemsSource="{Binding Options}" SelectedItem="{Binding Field}">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate x:DataType="m:ImportFieldInfo">
-                                                    <TextBlock Text="{Binding Label}" />
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+                <!-- Step 1: Columns (shared block #17) -->
+                <Panel IsVisible="{Binding IsColumns}"><views:CsvColumnsStep DataContext="{Binding Columns}" /></Panel>
 
                 <!-- Step 2: Preview -->
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPreview}">

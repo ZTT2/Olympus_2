@@ -64,7 +64,30 @@ public partial class MainViewModel : PageViewModel
             () => CurrentUser, () => LogoutCommand.Execute(null)) { DescribeKept = DescribeKeptWhileLocked };
         // A changed idle lock setting (Administration › Data) applies at once.
         Services.IdleLock.SettingSaved += (_, _) => ReadIdleLockSetting();
+        // A pulled Users row may suspend, end or delete the signed-in account (ADM.03, ADM.10): it is signed out.
+        Services.Sync.AppSync.Scheduler.RunFinished += result =>
+        {
+            if (result.Pulled > 0) Avalonia.Threading.Dispatcher.UIThread.Post(SignOutIfAccountEnded);
+        };
         GoToLogin();
+    }
+
+    /// <summary>
+    /// After a sync run that pulled changes: when the signed-in account's own row now keeps it from signing in (suspended,
+    /// past its access end date, or deleted), it is signed out at once, as it could not sign in again.
+    /// </summary>
+    private void SignOutIfAccountEnded()
+    {
+        if (CurrentUser?.UserId is not { } id) return;
+        User? fresh = null;
+        if (Attempt(() => fresh = UserManager.GetUser(id), "Could not reload the signed-in account.") is not null) return;
+        if (fresh is not null && fresh.CanSignIn(DateTime.Today)) return;
+        Services.LogService.Warn($"Signed out {CurrentUser.Username}: the account was suspended, ended or deleted on another computer");
+        SignOut();
+        ToastManager.CreateToast("Signed out")
+            .WithContent("Your account was suspended or its access ended. Ask an administrator.")
+            .DismissOnClick()
+            .Show();
     }
 
     /// <summary>The idle lock screen (D227): locks the app after the set time without input; nothing is signed out.</summary>
@@ -407,9 +430,13 @@ public partial class MainViewModel : PageViewModel
 
         if (result == SignInResult.Succeeded && !UserAuthentication.CompleteSignIn(account!))
             result = SignInResult.Unavailable;
+        SignInHistory.TryRecord(username, result, DateTime.UtcNow);   // ADM.09: this computer's sign-in history
 
         switch (result)
         {
+            case SignInResult.Disabled:
+                LoginFailed(AccountDisabledMessage, 4);
+                break;
             case SignInResult.Succeeded:
                 Services.LastSignIn.Save(username);   // filled in at the next sign-in here (SHL-07)
                 CurrentUser = GlobalConfig.currentUser;
@@ -428,6 +455,9 @@ public partial class MainViewModel : PageViewModel
                 break;
         }
     }
+
+    /// <summary>ADM.03, ADM.10: shown when the password was right but the account is suspended or its access has ended.</summary>
+    public const string AccountDisabledMessage = "This account can't sign in: it is suspended or its access has ended. Ask an administrator.";
 
     /// <summary>Shown when the credentials could not be checked or the sign-in not recorded (a busy or locked database): nothing is wrong with the password.</summary>
     public const string SignInUnavailableMessage = "Could not sign in right now. Wait a moment and try again.";

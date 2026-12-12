@@ -79,7 +79,8 @@ public static class SyncEndpoints
 
         // Needs no token: an account flagged "password change required" cannot sign in, so this is its only way in (§10.3).
         // It guesses passwords like /auth/login does, so it shares that endpoint's back-off.
-        app.MapPost("/auth/password", (ForcedPasswordRequest request, HttpContext context, AccountStore accounts, TokenService tokens, LoginThrottle throttle, IOptions<SyncOptions> options) =>
+        app.MapPost("/auth/password", (ForcedPasswordRequest request, HttpContext context, AccountStore accounts, TokenService tokens, LoginThrottle throttle, IOptions<SyncOptions> options,
+            TimeProvider time) =>
         {
             if (string.IsNullOrWhiteSpace(request.Username) || request.CurrentPassword is null) return Error(400, "invalid_request");
             if ((request.NewPassword?.Length ?? 0) < MinPasswordLength) return Error(400, "invalid_request");
@@ -87,7 +88,7 @@ public static class SyncEndpoints
             if (admission.Ticket is null) return TooManyAttempts(context, admission.RetryAfterSeconds!.Value);
             var account = accounts.FindByUsername(request.Username);
             var ok = PasswordHasher.Verify(request.CurrentPassword, account?.PasswordHash ?? tokens.DummyHash);
-            if (account is null || account.Disabled || !ok) return Error(401, "invalid_credentials");
+            if (account is null || !account.CanSignIn(time.GetUtcNow()) || !ok) return Error(401, "invalid_credentials");
             throttle.Succeeded(admission.Ticket);
             accounts.SetPassword(account.AccountUid, PasswordHasher.Hash(request.NewPassword!, options.Value.PasswordIterations));
             tokens.RevokeOtherDevices(account.AccountUid, "");

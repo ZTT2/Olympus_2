@@ -192,13 +192,28 @@ public static class TestSchedule
     /// Sets a modality's standard interval (months; 0 = not scheduled). A change is audited like a unit's own interval:
     /// entity <c>TestInterval</c> keyed by the modality, field <c>TestIntervalMonths</c> (WP-03d, M03-6).
     /// </summary>
-    public static void SetInterval(string modality, int months)
+    public static void SetInterval(string modality, int months) => SetIntervals(new[] { (modality, months) });
+
+    /// <summary>
+    /// Sets several modalities' standard intervals in one transaction (an interval preset, ADM.08); each change is audited
+    /// as <see cref="SetInterval"/> audits one. Nothing is saved when any interval is negative.
+    /// </summary>
+    public static void SetIntervals(IEnumerable<(string Modality, int Months)> intervals)
     {
+        ArgumentNullException.ThrowIfNull(intervals);
         ClientAccess.EnsureCanEdit();
-        if (months < 0) throw new ArgumentOutOfRangeException(nameof(months), "The interval can't be negative.");
-        var key = Modalities.Normalize(modality) ?? modality;
+        var list = intervals.ToList();
+        if (list.Any(i => i.Months < 0)) throw new ArgumentOutOfRangeException(nameof(intervals), "The interval can't be negative.");
+        if (list.Count == 0) return;
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
+        foreach (var (modality, months) in list) SetInterval(transaction, modality, months);
+        transaction.Commit();
+    }
+
+    private static void SetInterval(SqliteTransaction transaction, string modality, int months)
+    {
+        var key = Modalities.Normalize(modality) ?? modality;
         var before = Db.Query(transaction, "SELECT IntervalMonths FROM TestIntervals WHERE Modality = $m", r => r.Int(0), ("$m", key))
             .FirstOrDefault() ?? DefaultIntervalMonths;
         Db.Execute(transaction, """
@@ -209,7 +224,6 @@ public static class TestSchedule
         {
             ("TestIntervalMonths", before.ToString(CultureInfo.InvariantCulture), months.ToString(CultureInfo.InvariantCulture))
         });
-        transaction.Commit();
     }
 
     /// <summary>The audit entity of a modality's standard interval (the entity ID is the modality).</summary>

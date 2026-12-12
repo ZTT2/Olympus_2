@@ -22,6 +22,12 @@ public partial class AdminViewModel
     /// <summary>Older than this, a database or asset backup shows as a warning.</summary>
     internal static readonly TimeSpan StaleBackupAge = TimeSpan.FromDays(7);
 
+    /// <summary>ADM.05: the free space of the Backups drive (replaced by tests).</summary>
+    internal Func<long?> FreeBytes { get; set; } = () => BackupService.FreeBytes();
+
+    /// <summary>ADM.05: the Backups drive is nearly full (shown as a banner over the tab and on the Database backup tile), or null.</summary>
+    [ObservableProperty] private string? _diskWarning;
+
     /// <summary>Database backup, Asset backup, Recovery key and Sync, in that order.</summary>
     [ObservableProperty] private IReadOnlyList<ProtectionTile> _protectionTiles = Array.Empty<ProtectionTile>();
 
@@ -38,7 +44,13 @@ public partial class AdminViewModel
     {
         var now = DateTime.Now;
         var newest = Backups.FirstOrDefault();
-        var database = newest is null
+        // ADM.05: a nearly full Backups drive is a warning on the tile (and a banner over the tab) before backups start failing.
+        var free = FreeBytes();
+        DiskWarning = BackupService.DiskWarning(free, newest?.Size ?? 0);
+        var database = DiskWarning is { } disk
+            ? new ProtectionTile("Database backup", $"Low disk: {BackupService.FormatGigabytes(free ?? 0)} free", StatusBadgeCell.Warn,
+                "Open Folder", OpenBackupFolderCommand, disk)
+            : newest is null
             ? new ProtectionTile("Database backup", "None yet", StatusBadgeCell.Bad, "Back Up Now", BackupNowCommand,
                 "No backup of the database is in the Backups folder.")
             : new ProtectionTile("Database backup", Ago(newest.Created, now),

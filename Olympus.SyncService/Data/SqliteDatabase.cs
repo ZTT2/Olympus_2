@@ -61,6 +61,7 @@ public sealed class SqliteDatabase
         EnsureColumn(connection, "AccessLog", "Refused", "INTEGER NULL");       // Stage 5: changes refused as forbidden (D211)
         EnsureColumn(connection, "ServerState", "ServiceId", "TEXT NULL");      // the service identity (D229)
         EnsureColumn(connection, "Devices", "ResumeKey", "TEXT NULL");          // the device's public resume key, for resuming after a restore (D299)
+        EnsureColumn(connection, "Accounts", "ActiveUntil", "TEXT NULL");      // the last day the account may sign in (ADM.10), from its Users record
         ServiceId = EnsureServiceId(connection);
         using (var index = connection.CreateCommand())
         {
