@@ -195,11 +195,6 @@ public sealed class PageScreenshotTests
             if (page is not ApplicationPageNames.SiteWorkspace and not ApplicationPageNames.EquipmentManager)
                 scenarios.Add((page.ToString(), h => ((System.Windows.Input.ICommand)typeof(HomeViewModel).GetProperty(command)!.GetValue(h)!).Execute(null)));
 
-        // OLYMPUS_UI_SHOTS_SIZES ("laptop,narrow"): each named size in both themes. Unset: dark narrow and light wide.
-        var named = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SIZES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
-        var shots = named.Length == 0
-            ? new[] { ("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0) }
-            : Sizes.Where(s => named.Contains(s.Name)).SelectMany(s => new[] { ("Dark", s.Name, s.Width, s.Height), ("Light", s.Name, s.Width, s.Height) }).ToArray();
         var mode = UiScaleService.Settings.Theme;
         var colours = UiScaleService.Settings.Colours;
         var style = UiStyleService.Current.Name;
