@@ -152,7 +152,7 @@ public class StudyFlowTests
         using var page = As(() => new SimulationViewModel());
         var tab = page.Studies;
         await PumpUntil(() => tab.Studies.Any(r => r.Id == complete), "the Studies tab did not list the study");
-        Assert.Equal(["Reconstruct…", "Export DICOM…", "Open in DICOM Viewer", "Duplicate", "Delete"], tab.MoreEntries.Select(e => e.Header));
+        Assert.Equal(["Reconstruct…", "Export DICOM…", "Open in DICOM Viewer", "Compare with…", "Duplicate", "Delete"], tab.MoreEntries.Select(e => e.Header));
         Assert.True(tab.MoreEntries[^1].IsDestructive);
 
         tab.Select(complete);
@@ -172,6 +172,41 @@ public class StudyFlowTests
         Assert.Equal(complete, page.OpenStudy!.StudyId);
         page.OpenStudy.ChooseExportFolder = () => Task.FromResult<string?>(null);
         await page.RunTask;
+    }
+
+    [AvaloniaFact]
+    public async Task Compare_with_keeps_one_study_and_compares_the_next_one_selected_SRD_18()
+    {
+        using var db = TestDatabase.Create();
+        var first = ReconstructionsTests.CompleteStudy(ReconstructionsTests.FilesHere);
+        var second = ReconstructionsTests.CompleteStudy(ReconstructionsTests.FilesHere);
+        using var page = As(() => new SimulationViewModel());
+        var tab = page.Studies;
+        await PumpUntil(() => tab.Studies.Any(r => r.Id == first) && tab.Studies.Any(r => r.Id == second), "the Studies tab did not list the studies");
+        (IReadOnlyList<string> Current, IReadOnlyList<string> Reference)? compared = null;
+        tab.CompareInViewer = (current, reference, _, _) =>
+        {
+            compared = (current, reference);
+            return Task.CompletedTask;
+        };
+
+        tab.Select(first);
+        Assert.True(tab.CompareWithCommand.CanExecute(null));
+        tab.CompareWithCommand.Execute(null);
+        Assert.True(tab.IsChoosingCompare);
+        Assert.False(tab.CompareCommand.CanExecute(null));   // the same study is not compared with itself
+        var reference = tab.SelectedStudy!.ReconstructionFolder;
+
+        tab.Select(second);
+        Assert.True(tab.CompareCommand.CanExecute(null));
+        await tab.CompareCommand.ExecuteAsync(null);
+        Assert.Equal(tab.SelectedStudy!.ReconstructionFolder, Assert.Single(compared!.Value.Current));
+        Assert.Equal(reference, Assert.Single(compared.Value.Reference));
+        Assert.False(tab.IsChoosingCompare);
+
+        tab.CompareWithCommand.Execute(null);
+        tab.CancelCompareCommand.Execute(null);
+        Assert.False(tab.IsChoosingCompare);
     }
 
     [AvaloniaFact]
