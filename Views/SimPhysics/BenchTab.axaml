@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sp="using:Olympus_2.ViewModels.SimPhysics"
+             xmlns:controls="using:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+             x:DataType="sp:BenchViewModel"
+             x:Class="Olympus_2.Views.SimPhysics.BenchTab">
+
+    <!-- Sim Physics › QC Bench (SPH.02): a daily CT test on a simulated CT with a hidden fault, scored against the truth. -->
+    <Border Classes="Panel">
+        <ScrollViewer>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceSm}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Daily CT test" VerticalAlignment="Center" />
+                        <controls:StatusPill Tone="Warn" Text="SIMULATED" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" MaxWidth="{DynamicResource DialogWidthSm}"
+                               Text="Water phantom, 20 cm. Click the image to place an ROI; each ROI's mean and SD are listed." />
+                    <controls:TrainingImageView x:Name="BenchImage" Width="{DynamicResource DialogWidthSm}"
+                                                Image="{Binding Image}" Marks="{Binding Marks}" PickCommand="{Binding MeasureCommand}" />
+                    <ItemsControl ItemsSource="{Binding Measurements}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Classes="Body" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Link" HorizontalAlignment="Left" Content="Clear the ROIs" Command="{Binding ClearRoisCommand}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="SectionLabel" Text="Your readings" />
+                    <ItemsControl x:Name="BenchItems" ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceMd}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="sp:BenchItemRow">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <Grid ColumnDefinitions="3*,2*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Test}" />
+                                            <TextBlock Classes="Caption" Text="{Binding Limit}" />
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Classes="Reading" Text="{Binding Reading}" PlaceholderText="Reading (HU)" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="2" VerticalAlignment="Center" MinWidth="{DynamicResource FilterBoxMinWidth}" PlaceholderText="Verdict"
+                                                  ItemsSource="{x:Static sp:BenchItemRow.Verdicts}" SelectedItem="{Binding Verdict}" />
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}"
+                                                IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                        <controls:StatusPill Tone="{Binding Tone}" Text="Scored" />
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Result}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button x:Name="ScoreButton" Classes="Primary" Content="Score me" Command="{Binding ScoreCommand}" IsEnabled="{Binding CanScore}" />
+                        <Button Classes="Secondary" Content="New simulated unit" Command="{Binding NewUnitCommand}" />
+                    </StackPanel>
+                    <Border Classes="Callout" IsVisible="{Binding IsScored}">
+                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Classes="ItemTitle" Text="{Binding ResultText}" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding FaultText}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Border>
+</UserControl>

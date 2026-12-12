@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sp="using:Olympus_2.ViewModels.SimPhysics"
+             xmlns:training="using:Olympus_2.Models.Training"
+             xmlns:controls="using:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+             x:DataType="sp:SurveyViewModel"
+             x:Class="Olympus_2.Views.SimPhysics.SurveyTab">
+
+    <!-- Sim Physics › Room Survey (SPH.19): the room on the Shielding floor plan canvas (read-only); clicks take survey readings. -->
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Border Grid.Column="0" Classes="Panel">
+            <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+                <StackPanel Grid.Row="0" Spacing="{DynamicResource SpaceXs}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="CT room survey" VerticalAlignment="Center" />
+                        <controls:StatusPill Tone="Warn" Text="SIMULATED" />
+                    </StackPanel>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding LimitText}" />
+                </StackPanel>
+                <controls:FloorplanCanvas x:Name="SurveyCanvas" Grid.Row="1" Model="{Binding Plan}" IsReadOnly="True" ShowGrid="True"
+                                          Markers="{Binding Markers}" PickCommand="{Binding PickCommand}" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Column="1" Classes="Panel" Width="{DynamicResource SidebarWidth}">
+            <ScrollViewer>
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding LastReadingText}" />
+                    <TextBlock Classes="SectionLabel" Text="Readings" />
+                    <ItemsControl x:Name="SurveyReadings" ItemsSource="{Binding Readings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="training:SurveyReading">
+                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Text}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="FieldLabel" Text="The leaking wall" />
+                    <ComboBox x:Name="LeakWallPicker" HorizontalAlignment="Stretch" ItemsSource="{Binding WallNames}" SelectedItem="{Binding SelectedWall}"
+                              IsEnabled="{Binding CanMark}" PlaceholderText="Pick a wall" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button x:Name="MarkLeakButton" Classes="Primary" Content="Mark leak" Command="{Binding MarkLeakCommand}" IsEnabled="{Binding CanMark}" />
+                        <Button Classes="Secondary" Content="New room" Command="{Binding NewRoomCommand}" />
+                    </StackPanel>
+                    <Border Classes="Callout" IsVisible="{Binding IsMarked}">
+                        <TextBlock TextWrapping="Wrap" Text="{Binding ResultText}" />
+                    </Border>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsMarked}">
+                        <TextBlock Classes="SectionLabel" Text="Compared with the shielding design" />
+                        <ItemsControl ItemsSource="{Binding Comparison}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="sp:SurveyWallRow">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                        <TextBlock Classes="Caption">
+                                            <Run Text="Design" />
+                                            <Run Text="{Binding Design}" />
+                                            <Run Text="· in the wall" />
+                                            <Run Text="{Binding Actual}" />
+                                        </TextBlock>
+                                        <controls:StatusPill Tone="{Binding Tone}" Text="{Binding State}" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

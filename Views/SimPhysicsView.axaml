@@ -4,18 +4,56 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="using:Olympus_2.Controls"
+             xmlns:sp="using:Olympus_2.Views.SimPhysics"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              mc:Ignorable="d" d:DesignWidth="2200" d:DesignHeight="1300"
              x:DataType="vm:SimPhysicsViewModel"
              x:Class="Olympus_2.Views.SimPhysicsView">
 
-    <!-- The Sim Physics page: a header (title and lead) and an empty state until the page is built (backlog ADD-017). -->
-    <Grid RowDefinitions="Auto,*">
-        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Sim Physics" Lead="{x:Static vm:SimPhysicsViewModel.Lead}" />
+    <!-- The Sim Physics page: a training bench for physics tasks (SPH ideas). Each tab is its own view under Views/SimPhysics. -->
+    <Grid RowDefinitions="Auto,*" RowSpacing="{DynamicResource SpaceMd}">
+        <controls:PageHeader x:Name="PageHeader" Grid.Row="0" Title="Sim Physics" Lead="{x:Static vm:SimPhysicsViewModel.Lead}">
+            <controls:PageHeader.Secondary>
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <Button x:Name="FlashcardWindowButton" Classes="Secondary" Click="OnFlashcardWindow"
+                            ToolTip.Tip="Practise artifact flashcards in a small window, for a few minutes between site visits">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Layers" />
+                            <TextBlock Text="Practise flashcards" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="NewCaseButton" Classes="Secondary" Command="{Binding NewCaseCommand}" IsVisible="{Binding Cases.CanEditCases}"
+                            ToolTip.Tip="Make a case: a unit, a phantom, a fault, the case file and the model answer. Other staff get it when they sync.">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="FilePlus" />
+                            <TextBlock Text="New case" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </controls:PageHeader.Secondary>
+        </controls:PageHeader>
 
-        <StackPanel Grid.Row="1" Classes="EmptyState">
-            <LucideIcon Kind="Wrench" />
-            <TextBlock Text="Sim Physics is on its way" />
-            <TextBlock Text="Machine faults, the artifacts they leave in the images, and how to find them will live here." />
-        </StackPanel>
+        <TabControl x:Name="SimPhysicsTabs" Grid.Row="1" Classes="Tabs" SelectedIndex="{Binding SelectedTab}">
+            <TabItem x:Name="CasesTabItem" Header="Cases">
+                <sp:CasesTab DataContext="{Binding Cases}" />
+            </TabItem>
+            <TabItem x:Name="DrillsTabItem" Header="Drills">
+                <sp:DrillsTab />
+            </TabItem>
+            <TabItem x:Name="BenchTabItem" Header="QC Bench">
+                <sp:BenchTab DataContext="{Binding Bench}" />
+            </TabItem>
+            <TabItem x:Name="SurveyTabItem" Header="Room Survey">
+                <sp:SurveyTab DataContext="{Binding Survey}" />
+            </TabItem>
+            <TabItem x:Name="FlashcardsTabItem" Header="Flashcards">
+                <sp:FlashcardsTab DataContext="{Binding Flashcards}" />
+            </TabItem>
+            <TabItem x:Name="CompetenciesTabItem" Header="Competencies">
+                <sp:CompetenciesTab DataContext="{Binding Competencies}" />
+            </TabItem>
+        </TabControl>
+
+        <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="2" Manager="{Binding Toast}" />
     </Grid>
 </UserControl>

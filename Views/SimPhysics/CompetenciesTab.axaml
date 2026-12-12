@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sp="using:Olympus_2.ViewModels.SimPhysics"
+             xmlns:models="using:Olympus_2.Models"
+             xmlns:controls="using:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+             x:DataType="sp:CompetenciesViewModel"
+             x:Class="Olympus_2.Views.SimPhysics.CompetenciesTab">
+
+    <!-- Sim Physics › Competencies (SPH.10): each task's passed drills and its supervisor sign-off. -->
+    <Border Classes="Panel">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceSm}">
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                <ComboBox x:Name="AccountPicker" AutomationProperties.Name="Account" MinWidth="{DynamicResource FormFieldWidth}" ItemsSource="{Binding Accounts}"
+                          SelectedItem="{Binding SelectedAccount}" IsVisible="{Binding CanPickAccount}" ToolTip.Tip="Whose competency list is shown">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:User">
+                            <TextBlock>
+                                <Run Text="{Binding DisplayName}" />
+                                <Run Text="·" />
+                                <Run Text="{Binding AccessLevelName}" />
+                            </TextBlock>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Classes="ItemTitle" VerticalAlignment="Center" Text="{Binding Summary}" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Classes="Hint" TextWrapping="Wrap"
+                       Text="Passed drills count toward each task. A physicist or administrator signs a task once enough drills are passed; nobody signs their own list." />
+            <ScrollViewer Grid.Row="2">
+                <ItemsControl x:Name="CompetencyRows" ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="sp:CompetencyRow">
+                            <Grid ColumnDefinitions="3*,3*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding Name}" />
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Drills, StringFormat='Drills: {0}'}" />
+                                </StackPanel>
+                                <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding StateText}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Classes="Secondary" Content="Sign off" Command="{Binding SignCommand}" IsEnabled="{Binding CanSign}"
+                                        ToolTip.Tip="{Binding SignTip}" ToolTip.ShowOnDisabled="True" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

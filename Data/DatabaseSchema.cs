@@ -184,6 +184,7 @@ public static class DatabaseSchema
         Models.Simulation.SimulationSchema.CreateTables();
         Models.SimMed.SimMedSchema.CreateTables();
         Models.Simulation.ScanScoreHistory.CreateTables();
+        Models.Training.TrainingSchema.CreateTables();
 
         // The calendar tables exist before the sync schema: the Uid column and trigger need them (design §4.4).
         CalendarTaskRepository.EnsureTables();

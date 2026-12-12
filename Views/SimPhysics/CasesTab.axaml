@@ -1,0 +1,256 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sp="using:Olympus_2.ViewModels.SimPhysics"
+             xmlns:training="using:Olympus_2.Models.Training"
+             xmlns:controls="using:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
+             x:DataType="sp:CasesTabViewModel"
+             x:Class="Olympus_2.Views.SimPhysics.CasesTab">
+
+    <!-- Sim Physics › Cases: the case list (left) and the case being worked or the case builder (right). SPH.03, 13, 15, 16, 17. -->
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+        <Border Grid.Column="0" Classes="Panel" Width="{DynamicResource SidebarWidth}">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource SpaceSm}">
+                <ComboBox x:Name="FamilyPicker" AutomationProperties.Name="Modality family" Grid.Row="0" HorizontalAlignment="Stretch" ItemsSource="{x:Static sp:CasesTabViewModel.Families}"
+                          SelectedItem="{Binding Family}" ToolTip.Tip="Show the cases of one modality family" />
+                <CheckBox x:Name="CaseFileFirstBox" Grid.Row="1" IsChecked="{Binding CaseFileFirst}" Content="Show the case file first"
+                          ToolTip.Tip="On: read the service log, QC numbers and symptom, name the cause, then see the images. Off: the image shows from the start." />
+                <ListBox x:Name="CaseList" Grid.Row="2" ItemsSource="{Binding Cases}" SelectedItem="{Binding SelectedCase}"
+                         AutomationProperties.Name="Cases">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="training:PhysicsCase">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                                <TextBlock Classes="Caption" TextWrapping="Wrap">
+                                    <Run Text="{Binding Modality}" />
+                                    <Run Text="·" />
+                                    <Run Text="{Binding UnitLabel}" />
+                                </TextBlock>
+                                <TextBlock Classes="Hint" IsVisible="{Binding !IsBuiltIn}" Text="{Binding CreatedBy, StringFormat='Made by {0}'}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanChangeSelected}">
+                    <Button x:Name="EditCaseButton" Classes="Secondary" Content="Edit case" Command="{Binding EditCaseCommand}" />
+                    <Button x:Name="DeleteCaseButton" Classes="Secondary" Content="Delete case" Command="{Binding DeleteCaseCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Panel Grid.Column="1">
+            <ContentControl x:Name="SessionHost" Content="{Binding Session}" IsVisible="{Binding HasSession}">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="sp:CaseSessionViewModel">
+                        <Border Classes="Panel">
+                            <ScrollViewer>
+                                <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="PanelTitle" Text="{Binding Case.Title}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="Caption" Text="{Binding Header}" />
+                                    </StackPanel>
+                                    <!-- SPH.13: every artifact and test name opens its Physics library section in CBT -->
+                                    <ItemsControl x:Name="TermLinks" ItemsSource="{Binding Terms}" IsVisible="{Binding HasTerms}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="sp:CaseTermLink">
+                                                <Button Classes="Link" Content="{Binding Term}" Command="{Binding OpenCommand}"
+                                                        ToolTip.Tip="Open this topic's section of the Physics library in CBT" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                        <!-- SPH.03: the case file -->
+                                        <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceMd}">
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasServiceLog}">
+                                                <TextBlock Classes="SectionLabel" Text="Service log" />
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Case.ServiceLog}" />
+                                            </StackPanel>
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasQcNumbers}">
+                                                <TextBlock Classes="SectionLabel" Text="QC numbers" />
+                                                <ItemsControl ItemsSource="{Binding Case.QcNumbers}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSymptom}">
+                                                <TextBlock Classes="SectionLabel" Text="Symptom" />
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Case.Symptom}" />
+                                            </StackPanel>
+
+                                            <!-- SPH.17: questions to the service engineer, each with a cost -->
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasQuestions}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <TextBlock Classes="SectionLabel" Text="Ask the service engineer" VerticalAlignment="Center" />
+                                                    <controls:StatusPill Tone="Info" Text="{Binding PointsText}" />
+                                                </StackPanel>
+                                                <ItemsControl x:Name="Questions" ItemsSource="{Binding Questions}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="sp:CaseQuestionRow">
+                                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                                    <TextBlock Grid.Column="0" Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Text}" />
+                                                                    <Button Grid.Column="1" Classes="Secondary" Command="{Binding AskCommand}" IsEnabled="{Binding CanAsk}"
+                                                                            Content="{Binding CostText, StringFormat='Ask ({0})'}"
+                                                                            ToolTip.Tip="Asking costs points; the best path is shown after you answer" />
+                                                                </Grid>
+                                                                <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding IsAsked}" Text="{Binding Answer}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <ItemsControl ItemsSource="{Binding ShownHints}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Classes="Callout">
+                                                                <TextBlock TextWrapping="Wrap" Text="{Binding}" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Button Classes="Link" Content="Show a hint" Command="{Binding ShowHintCommand}" IsVisible="{Binding HasMoreHints}" />
+                                            </StackPanel>
+
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="SectionLabel" Text="What is the likely cause?" />
+                                                <ListBox x:Name="Causes" ItemsSource="{Binding Case.Causes}" SelectedItem="{Binding SelectedCause}"
+                                                         IsEnabled="{Binding !IsChecked}" AutomationProperties.Name="Causes" />
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                    <Button x:Name="CheckAnswerButton" Classes="Primary" Content="Check my answer" Command="{Binding CheckAnswerCommand}"
+                                                            IsEnabled="{Binding CanCheck}" />
+                                                    <Button x:Name="RevealButton" Classes="Secondary" Content="Reveal images" Command="{Binding RevealCommand}"
+                                                            IsVisible="{Binding ShowsRevealButton}" />
+                                                    <Button Classes="Secondary" Content="Start again"
+                                                            Command="{Binding $parent[UserControl].((sp:CasesTabViewModel)DataContext).RestartCommand}" />
+                                                </StackPanel>
+                                                <Border Classes="Callout" IsVisible="{Binding IsChecked}">
+                                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                                        <controls:StatusPill Tone="Ok" Text="Right" IsVisible="{Binding IsRight}" />
+                                                        <controls:StatusPill Tone="Bad" Text="Not right" IsVisible="{Binding !IsRight}" />
+                                                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding ResultText}" />
+                                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding Case.Explanation}" />
+                                                        <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BestPathText}"
+                                                                   IsVisible="{Binding BestPathText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <!-- The images, then (once answered) the part picture: SPH.16 -->
+                                        <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceMd}">
+                                            <Panel>
+                                                <controls:TrainingImageView x:Name="CaseImage" Image="{Binding Image}" IsVisible="{Binding IsRevealed}"
+                                                                            MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left" />
+                                                <controls:EmptyState Icon="EyeOff" IsVisible="{Binding !IsRevealed}" Title="Images hidden"
+                                                                     Hint="Read the case file and name the likely cause first. Reveal images shows them now." />
+                                            </Panel>
+                                            <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding IsChecked}">
+                                                <TextBlock Classes="SectionLabel" Text="Where the part sits" />
+                                                <controls:MachinePartDiagram Part="{Binding Case.Part}" MaxWidth="{DynamicResource DialogWidthSm}" HorizontalAlignment="Left" />
+                                                <TextBlock Classes="ItemTitle" Text="{Binding PartLabel}" />
+                                                <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding PartWhere}" />
+                                                <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding CatalogueText}" IsVisible="{Binding HasCatalogueText}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+
+            <ContentControl x:Name="BuilderHost" Content="{Binding Builder}" IsVisible="{Binding IsBuilding}">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="sp:CaseBuilderViewModel">
+                        <Border Classes="Panel">
+                            <ScrollViewer>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                    <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="PanelTitle" Text="{Binding Heading}" />
+                                        <TextBlock Classes="FieldLabel" Text="Title" />
+                                        <TextBox x:Name="BuilderTitle" Text="{Binding Title}" PlaceholderText="CT uniformity after a tube change" />
+                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldLabel" Text="Modality" />
+                                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Static sp:CaseBuilderViewModel.Modalities}" SelectedItem="{Binding Modality}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldLabel" Text="Unit" />
+                                                <AutoCompleteBox ItemsSource="{Binding Units}" Text="{Binding UnitLabel}" FilterMode="Contains" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldLabel" Text="Phantom" />
+                                                <AutoCompleteBox ItemsSource="{Binding Phantoms}" Text="{Binding PhantomLabel}" FilterMode="Contains" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldLabel" Text="Fault shown" />
+                                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Static sp:CaseBuilderViewModel.Artifacts}" SelectedItem="{Binding ArtifactChoice}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldLabel" Text="Fault size (HU)" />
+                                                <NumericUpDown Value="{Binding StrengthValue}" Minimum="0" Maximum="300" Increment="1" FormatString="0.#" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldLabel" Text="Part" />
+                                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Static sp:CaseBuilderViewModel.Parts}" SelectedItem="{Binding PartChoice}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Classes="FieldLabel" Text="Service log" />
+                                        <TextBox Text="{Binding ServiceLog}" AcceptsReturn="True" TextWrapping="Wrap" />
+                                        <TextBlock Classes="FieldLabel" Text="QC numbers (one per line)" />
+                                        <TextBox Text="{Binding QcNumbers}" AcceptsReturn="True" TextWrapping="Wrap" />
+                                        <TextBlock Classes="FieldLabel" Text="Symptom" />
+                                        <TextBox Text="{Binding Symptom}" AcceptsReturn="True" TextWrapping="Wrap" />
+                                        <TextBlock Classes="FieldLabel" Text="Causes to choose from (one per line)" />
+                                        <TextBox x:Name="BuilderCauses" Text="{Binding Causes}" AcceptsReturn="True" TextWrapping="Wrap" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                                <TextBlock Classes="FieldLabel" Text="Model answer (one of the causes)" />
+                                                <TextBox x:Name="BuilderAnswer" Text="{Binding Answer}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="Link" VerticalAlignment="Bottom" Content="Use the first cause" Command="{Binding UseFirstCauseCommand}" />
+                                        </Grid>
+                                        <TextBlock Classes="FieldLabel" Text="Explanation" />
+                                        <TextBox Text="{Binding Explanation}" AcceptsReturn="True" TextWrapping="Wrap" />
+                                        <TextBlock Classes="FieldLabel" Text="Hints (one per line)" />
+                                        <TextBox Text="{Binding Hints}" AcceptsReturn="True" TextWrapping="Wrap" />
+                                        <TextBlock Classes="ErrorText" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                            <Button x:Name="SaveCaseButton" Classes="Primary" Content="Save case" Command="{Binding SaveCommand}" />
+                                            <Button Classes="Secondary" Content="Cancel" Command="{Binding CancelCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="SectionLabel" Text="Preview" />
+                                        <controls:TrainingImageView Image="{Binding Preview}" Width="{DynamicResource PhotoSize}" />
+                                    </StackPanel>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
+            </ContentControl>
+        </Panel>
+    </Grid>
+</UserControl>
