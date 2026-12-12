@@ -38,6 +38,7 @@ public class UserManagerStoredBytesTests
         SuspendedDate=null:NULL
         ActiveUntil=null:NULL
         SeniorReviewer=integer:0
+        PermissionOverrides=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Users
         ID=integer:2
@@ -64,6 +65,7 @@ public class UserManagerStoredBytesTests
         SuspendedDate=null:NULL
         ActiveUntil=null:NULL
         SeniorReviewer=integer:0
+        PermissionOverrides=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Users
         ID=integer:2
@@ -90,6 +92,7 @@ public class UserManagerStoredBytesTests
         SuspendedDate=null:NULL
         ActiveUntil=null:NULL
         SeniorReviewer=integer:0
+        PermissionOverrides=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Users
         ID=integer:2
@@ -116,6 +119,7 @@ public class UserManagerStoredBytesTests
         SuspendedDate=null:NULL
         ActiveUntil=null:NULL
         SeniorReviewer=integer:0
+        PermissionOverrides=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:1
@@ -263,6 +267,7 @@ public class UserManagerStoredBytesTests
         SuspendedDate=null:NULL
         ActiveUntil=null:NULL
         SeniorReviewer=integer:0
+        PermissionOverrides=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:3

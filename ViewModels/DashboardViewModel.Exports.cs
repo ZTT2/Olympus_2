@@ -14,7 +14,7 @@ namespace Olympus_2.ViewModels;
 public partial class DashboardViewModel
 {
     /// <summary>Billing Export is for administrators and physicists.</summary>
-    public bool CanExportBilling => CurrentUser.CanUsePhysicistApplications;
+    public bool CanExportBilling => Permissions.Has(CurrentUser, Permission.ExportBilling);
 
     private void RegisterExportDialogs()
     {

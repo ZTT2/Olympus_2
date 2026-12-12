@@ -21,7 +21,8 @@ namespace Olympus.SyncService.Sync;
 /// trainee writes its own drill results and flashcards; a sign-off is added only and deleted by an administrator only. Comments
 /// and private notes on any record (<see cref="RecordCommentWriteCheck"/>) and the CBT library's saved items and text versions
 /// (<see cref="CbtWriteCheck"/>) are written by staff only under their own rules (D321). Staff write visit answers and requested
-/// documents (D325) only as <see cref="StaffSiteAnswerCheck"/> allows: never in a site's name.
+/// documents (D325) only as <see cref="StaffSiteAnswerCheck"/> allows: never in a site's name. A physicist's permission overrides
+/// (ADM.16, <see cref="PermissionCheck"/>) may take away signing or amending a test session, deleting one, and deciding a peer review.
 /// </summary>
 public static class AccessRules
 {
@@ -31,7 +32,7 @@ public static class AccessRules
     /// The administrator-only <c>Users</c> columns added after the first synced release: a stored record from before one lacks
     /// its key, and its owner's re-push may send the column's default. Never the username or the access level.
     /// </summary>
-    private static readonly string[] LaterUserColumns = ["SeniorReviewer", "CanEnterDailyQc", "SuspendedDate", "ActiveUntil", "SupervisorID"];
+    private static readonly string[] LaterUserColumns = ["SeniorReviewer", "CanEnterDailyQc", "SuspendedDate", "ActiveUntil", "SupervisorID", PermissionOverrides.Column];
 
     /// <param name="rows">The push's writer, for a client write's sites and links (D305); without it a client write is refused.</param>
     /// <param name="now">The push's time, for a client write's dates (D305); the current time when not given.</param>
@@ -70,6 +71,11 @@ public static class AccessRules
         // session can't be taken over to self-approve it (D326).
         if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && storedPayload is not null
             && SyncPayload.Canonical(SyncPayload.Row(merged)[TraineeWrites.CreatorColumn]) != SyncPayload.Canonical(SyncPayload.Row(storedPayload)[TraineeWrites.CreatorColumn]))
+            return false;
+        // ADM.16: a physicist whose synced permission overrides take Sign Tests away neither signs a test session nor changes a
+        // signed one (an amendment).
+        if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && account.AccessLevel == AccessLevel.Physicist
+            && PermissionCheck.Signs(merged, storedPayload) && (rows is null || PermissionCheck.Denies(rows, account.UserUid, PermissionOverrides.SignTests)))
             return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         // A supervised trainee's testing (D306): test sessions without a signature, and its own review requests.
@@ -113,6 +119,11 @@ public static class AccessRules
         // remove a trainee's work, or its review trail, from the record.
         if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false }
             && (rows is null || ReviewWriteCheck.TraineeTouched(rows, stored)))
+            return false;
+        // ADM.16: a physicist whose synced permission overrides take Delete Tests away deletes no test session (a unit's delete
+        // that takes its sessions along included).
+        if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false }
+            && account.AccessLevel == AccessLevel.Physicist && (rows is null || PermissionCheck.Denies(rows, account.UserUid, PermissionOverrides.DeleteTests)))
             return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         if (ClientWrites.Covers(table.Name)) return false;   // a client account never deletes what it may write (D305)

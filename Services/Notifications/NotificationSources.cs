@@ -102,7 +102,7 @@ public sealed record NotificationSources(
                 : Array.Empty<Models.Records.RecordComment>(),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now),
-            TasksAwaitingApproval = UserManager.GetUser(userId) is { IsAdministrator: true } ? CalendarTaskRepository.CountAwaitingApproval() : 0
+            TasksAwaitingApproval = Permissions.Has(UserManager.GetUser(userId), Permission.ApproveTasks) ? CalendarTaskRepository.CountAwaitingApproval() : 0
         };
     }
 

@@ -204,6 +204,11 @@
                     <views:AdminMaintenanceTab />
                 </controls:Skeleton>
             </TabItem>
+
+            <!-- ================= Permissions: access level presets and one physicist account's permissions (ADM.16) ================= -->
+            <TabItem Header="Permissions">
+                <views:AdminPermissionsTab Margin="{DynamicResource UnitTabInset}" DataContext="{Binding PermissionMatrix}" />
+            </TabItem>
         </TabControl>
 
         <shadUi:DialogHost Grid.RowSpan="3" Manager="{Binding Dialog}" />

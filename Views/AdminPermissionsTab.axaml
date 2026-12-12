@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:models="clr-namespace:Olympus_2.Models"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
+             x:DataType="vm:PermissionMatrixViewModel"
+             x:Class="Olympus_2.Views.AdminPermissionsTab">
+    <!-- Administration › Permissions (ADM.16): the permission catalogue against the four access levels (the presets, read-only),
+         then one physicist account's permissions; the editable ones are changed here and saved with Save (audited). -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ScrollGutterMargin}">
+            <!-- Presets: rows = permissions, columns = access levels -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Access Level Presets" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}" Grid.IsSharedSizeScope="True">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="What each access level may open and do. Every account starts from its access level. An administrator can change the permissions marked Per physicist account for one physicist account below. The other permissions stay fixed, because the sync service or a safety rule decides them by access level." />
+                        <Grid ColumnSpacing="{DynamicResource SpaceMd}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="LevelA" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="LevelP" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="LevelT" />
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="LevelC" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Permission" />
+                            <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Administrator" />
+                            <TextBlock Grid.Column="2" Classes="FieldLabel" Text="Physicist" />
+                            <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Trainee" />
+                            <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Client" />
+                            <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Change" />
+                        </Grid>
+                        <Rectangle Classes="HDivider" />
+                        <ItemsControl ItemsSource="{Binding PresetRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PermissionPresetRow">
+                                    <Grid ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowPadding}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="LevelA" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="LevelP" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="LevelT" />
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="LevelC" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Description}" />
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" IsChecked="{Binding Administrator, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                                                  VerticalAlignment="Center" AutomationProperties.Name="Administrator" />
+                                        <CheckBox Grid.Column="2" IsChecked="{Binding Physicist, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                                                  VerticalAlignment="Center" AutomationProperties.Name="Physicist" />
+                                        <CheckBox Grid.Column="3" IsChecked="{Binding Trainee, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                                                  VerticalAlignment="Center" AutomationProperties.Name="Trainee" />
+                                        <CheckBox Grid.Column="4" IsChecked="{Binding Client, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
+                                                  VerticalAlignment="Center" AutomationProperties.Name="Client" />
+                                        <TextBlock Grid.Column="5" Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Change}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- One physicist account: its permissions, the editable ones changeable -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Physicist Account Permissions" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="Turn a permission on or off for one physicist account. Each change is recorded in the audit trail and syncs to every computer. The sync service also refuses a signature, a test delete or a review decision that the account's permissions take away." />
+                        <TextBlock Classes="Caption" Text="No physicist accounts yet." IsVisible="{Binding HasNoAccounts}" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}" IsVisible="{Binding !HasNoAccounts}">
+                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Account" />
+                            <ComboBox Grid.Column="1" Width="{DynamicResource FormFieldWidth}" HorizontalAlignment="Left"
+                                      AutomationProperties.Name="Account"
+                                      ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:User">
+                                        <TextBlock Text="{Binding DisplayName}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding AccountRows}" IsVisible="{Binding HasAccount}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PermissionAccountRow">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowPadding}">
+                                        <CheckBox Grid.Column="0" VerticalAlignment="Center" IsChecked="{Binding Allowed}" IsEnabled="{Binding Editable}"
+                                                  AutomationProperties.Name="{Binding Label}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Description}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Classes="Pill Neutral" VerticalAlignment="Center" IsVisible="{Binding !Editable}">
+                                            <TextBlock Text="Fixed by access level" />
+                                        </Border>
+                                        <Border Grid.Column="2" Classes="Pill Info" VerticalAlignment="Center" IsVisible="{Binding IsChanged}">
+                                            <TextBlock Text="Changed from preset" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <Border Grid.Row="2" Classes="SectionFooter" IsVisible="{Binding HasAccount}">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" Text="Unsaved changes" IsVisible="{Binding HasChanges}" />
+                            <Button Grid.Column="1" Classes="Secondary" Command="{Binding UsePresetCommand}"
+                                    ToolTip.Tip="Set every changeable permission back to the Physicist preset (saved with Save)">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="RotateCcw" />
+                                    <TextBlock Text="Use Preset" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Classes="Primary" Command="{Binding SaveCommand}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="Save" />
+                                    <TextBlock Text="Save" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -76,7 +76,8 @@ public partial class UnitTestingViewModel
     /// </summary>
     internal static bool MayDecide(TestReview waiting, ReviewerRule rule) =>
         GlobalConfig.currentUser is { UserId: { } me } user && waiting.RequestedById != me
-        && (rule != ReviewerRule.SeniorReviewers || waiting.Supervised || user.IsSeniorReviewer);
+        && (rule != ReviewerRule.SeniorReviewers || waiting.Supervised || user.IsSeniorReviewer)
+        && (waiting.Supervised || Permissions.Has(user, Permission.ReviewTests));
 
     /// <summary>The review actions' tooltip: what they do, or the rule that keeps the signed-in account from deciding.</summary>
     public string DecideReviewTip => SelectedSession?.Review?.Latest is not { IsRequested: true } waiting
@@ -100,6 +101,8 @@ public partial class UnitTestingViewModel
             $"Who reviews: {TestReviews.Label(rule)}. {TestReviews.SelfReviewMessage} Only {waiting.RequestedToName}, who was asked, can approve or return it.",
         { UserId: { } me } user when waiting.RequestedToId == me && rule == ReviewerRule.SeniorReviewers && !waiting.Supervised && !user.IsSeniorReviewer =>
             $"{TestReviews.NotSeniorReviewerMessage} You are not marked as one.",
+        { UserId: { } me } user when waiting.RequestedToId == me && !waiting.Supervised && !Permissions.Has(user, Permission.ReviewTests) =>
+            Permissions.ReviewRefusal,
         _ => $"Who reviews: {TestReviews.Label(rule)}. This review was asked of {waiting.RequestedToName}. Only they can approve or return it."
     };
 

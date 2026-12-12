@@ -431,7 +431,7 @@ public static partial class CalendarTaskRepository
         nextTaskId = null;
         if (actor is null) throw new UnauthorizedAccessException(ApproveRefusal);
         if (!ClientAccess.CanEdit(actor)) throw new UnauthorizedAccessException(BoardRules.ClientRefusal);
-        if (!actor.IsAdministrator) throw new UnauthorizedAccessException(ApproveRefusal);
+        if (!Permissions.Has(actor, Permission.ApproveTasks)) throw new UnauthorizedAccessException(ApproveRefusal);
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var approved = Db.Execute(transaction, """

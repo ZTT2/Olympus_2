@@ -17,11 +17,11 @@ namespace Olympus_2.Models;
 /// those at start-up, so existing accounts keep their passwords.
 /// </para>
 /// </summary>
-public static class UserManager
+public static partial class UserManager
 {
     private const string Columns =
         "ID, Username, FirstName, LastName, Title, Role, AccessLevel, PasswordResetFlag, Photopath, AddressLine1, " +
-        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID, SuspendedDate, ActiveUntil, SeniorReviewer";
+        "AddressLine2, City, State, ZIP, OfficeNumber, Email, Phone, LastLoggedIn, CanEnterDailyQc, SupervisorID, SuspendedDate, ActiveUntil, SeniorReviewer, PermissionOverrides";
 
     public static List<User> GetUsers() =>
         Olympus_2.Data.Db.Query($"SELECT {Columns} FROM Users ORDER BY AccessLevel, LastName COLLATE NOCASE, FirstName COLLATE NOCASE, Username COLLATE NOCASE", Read);
@@ -604,7 +604,8 @@ public static class UserManager
         SupervisorId = r.FieldCount > 19 ? r.Int(19) : null,
         SuspendedDate = r.FieldCount > 20 ? r.Date(20) : null,
         ActiveUntil = r.FieldCount > 21 ? r.Date(21) : null,
-        SeniorReviewer = r.FieldCount > 22 && r.Bool(22) == true
+        SeniorReviewer = r.FieldCount > 22 && r.Bool(22) == true,
+        PermissionOverrides = r.FieldCount > 23 ? r.Str(23) : null
     };
 
 }

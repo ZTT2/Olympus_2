@@ -40,6 +40,9 @@ public partial class AdminViewModel : PageViewModel, IDisposable
     /// <summary>Admin › Multi-user Sync (child view model, 3b).</summary>
     public MultiUserSyncViewModel MultiUserSync { get; }
 
+    /// <summary>Admin › Permissions (ADM.16): the presets matrix and one physicist account's permissions.</summary>
+    public PermissionMatrixViewModel PermissionMatrix { get; }
+
     public void Dispose()
     {
         PracticeBrand.Dispose();
@@ -61,6 +64,7 @@ public partial class AdminViewModel : PageViewModel, IDisposable
         AssetBackup = new AssetBackupViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         PracticeBrand = new PracticeBrandViewModel((title, message, success) => NotifyUser(title, message, success), Loading);
         MultiUserSync = new MultiUserSyncViewModel((title, message, success) => NotifyUser(title, message, success));
+        PermissionMatrix = new PermissionMatrixViewModel((title, message, success) => NotifyUser(title, message, success));
         MultiUserSync.UseConfirm((title, message, action, yes) => Dialog.CreateDialog(title, message)
             .WithPrimaryButton(action, () =>
                 {

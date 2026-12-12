@@ -33,7 +33,7 @@ public static class TaskCards
             : task.IsAwaitingApproval ? ("Awaiting approval", BoardFlagKind.Warning)
             : task.IsOverdue ? ("Overdue", BoardFlagKind.Fail)
             : ((string?)null, BoardFlagKind.Neutral);
-        var canApprove = approve is not null && user.IsAdministrator && task.IsAwaitingApproval;
+        var canApprove = approve is not null && Permissions.Has(user, Permission.ApproveTasks) && task.IsAwaitingApproval;
         return new BoardCardViewModel($"task:{task.Id.ToString(CultureInfo.InvariantCulture)}", task.Name)
         {
             Detail = detail,
