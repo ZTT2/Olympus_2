@@ -94,6 +94,9 @@
                       IsEnabled="{Binding CanSaveSelectedToLibrary}">
                 <MenuItem.Icon><LucideIcon Kind="Library" /></MenuItem.Icon>
             </MenuItem>
+            <MenuItem x:Name="FindReplaceItem" Header="Find and replace in drafts&#8230;" Command="{Binding OpenFindReplaceCommand}">
+                <MenuItem.Icon><LucideIcon Kind="Replace" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem x:Name="TryOnUnitItem" Header="Try draft on unit&#8230;" Command="{Binding Draft.TryOnUnitCommand}">
                 <MenuItem.Icon><LucideIcon Kind="Play" /></MenuItem.Icon>
             </MenuItem>

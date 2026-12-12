@@ -313,6 +313,16 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// After a change made to <see cref="Definition"/> from outside the editor (Find And Replace, SUI.08): one Undo step, then everything
+    /// made from the definition is rebuilt as after Undo.
+    /// </summary>
+    public void AcceptOutsideEdit()
+    {
+        MarkEdited(null);
+        OnCoreRestored(this, EventArgs.Empty);
+    }
+
     /// <summary>After Undo or Redo: rebuilds everything that was made from the old definition and keeps the selected test (by id).</summary>
     private void OnCoreRestored(object? sender, EventArgs e)
     {
