@@ -320,6 +320,7 @@ public sealed class SqliteRowStore : IRowStore
             {
                 Execute("UPDATE Devices SET RevokedAt = $a WHERE AccountUid = $b AND RevokedAt IS NULL", SqliteDatabase.ToText(now), accountUid);
                 Execute("DELETE FROM AccessTokens WHERE DeviceUid IN (SELECT DeviceUid FROM Devices WHERE AccountUid = $a)", accountUid);
+                Execute("DELETE FROM CalendarFeeds WHERE AccountUid = $a", accountUid);   // its calendar feed address ends too (BRD.19)
                 _revocations?.Account(accountUid, now);   // a restore must not let its devices resume (D299)
             }
             return true;

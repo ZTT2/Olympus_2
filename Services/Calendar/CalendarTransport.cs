@@ -88,7 +88,18 @@ public sealed class TcpLoopbackRedirect : ILoopbackRedirect
             using var client = await _listener.AcceptTcpClientAsync(cancel).ConfigureAwait(false);
             await using var stream = client.GetStream();
             using var reader = new StreamReader(stream, Encoding.ASCII, false, 4096, leaveOpen: true);
-            var line = await reader.ReadLineAsync(cancel).ConfigureAwait(false) ?? "";
+            // A connection that sends nothing is dropped after 5 seconds, so it can't hold the sign-in open.
+            using var slow = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            slow.CancelAfter(TimeSpan.FromSeconds(5));
+            string line;
+            try
+            {
+                line = await reader.ReadLineAsync(slow.Token).ConfigureAwait(false) ?? "";
+            }
+            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+            {
+                continue;
+            }
             var parts = line.Split(' ');
             var target = parts.Length >= 2 && parts[0] == "GET" ? parts[1] : null;
             const string page = "<!DOCTYPE html><html><body style=\"font-family:sans-serif\"><p>Olympus has your answer. You can close this window.</p></body></html>";
@@ -97,7 +108,7 @@ public sealed class TcpLoopbackRedirect : ILoopbackRedirect
             await stream.WriteAsync(head, cancel).ConfigureAwait(false);
             await stream.WriteAsync(body, cancel).ConfigureAwait(false);
             // A browser may ask for /favicon.ico first: only an answer with a query counts.
-            if (target is not null && target.Contains('?', StringComparison.Ordinal)) return target;
+            if (target is not null && target.Contains("state=", StringComparison.Ordinal)) return target;
         }
     }
 

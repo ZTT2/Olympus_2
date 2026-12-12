@@ -118,6 +118,18 @@ public sealed class CalendarFeedTests : IDisposable
     }
 
     [Fact]
+    public async Task A_new_password_ends_the_feed_address()
+    {
+        await SetUpAsync();
+        var token = await NewTokenAsync(_pat);
+        var accounts = _s.Get<AccountStore>();
+
+        accounts.SetPassword(accounts.FindByUsername("pat")!.AccountUid, PasswordHasher.Hash("another password", 1000));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await _s.GetAsync($"/calendar/feed/{token}.ics", null)).StatusCode);
+    }
+
+    [Fact]
     public async Task Only_signed_in_staff_make_a_feed()
     {
         await SetUpAsync();

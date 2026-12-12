@@ -150,16 +150,45 @@ public partial class SettingsViewModel
             return;
         }
 
-        try
-        {
-            var active = await new SyncClient(context).CalendarFeedActiveAsync(CancellationToken.None);
-            CalendarFeedState = !active ? "Off"
-                : HasCalendarFeedAddress ? "On" : "On. The address was made on another computer: Reset Address shows a new one here.";
-            if (!active && HasCalendarFeedAddress) ForgetFeedAddress();
-        }
-        catch (Exception e) when (e is SyncRefusedException or System.Net.Http.HttpRequestException or TaskCanceledException)
+        var active = false;
+        if (await CalendarCallAsync(async () => active = await new SyncClient(context).CalendarFeedActiveAsync(CancellationToken.None)) is not null)
         {
             CalendarFeedState = "The sync server could not be reached.";
+            return;
+        }
+
+        CalendarFeedState = !active ? "Off"
+            : HasCalendarFeedAddress ? "On" : "On. The address was made on another computer: Reset Address shows a new one here.";
+        if (!active && HasCalendarFeedAddress) ForgetFeedAddress();
+    }
+
+    /// <summary>Runs a call to the sync server or a calendar service; returns the failure it ended with, or null. Other errors propagate.</summary>
+    private static async Task<Exception?> CalendarCallAsync(Func<Task> call)
+    {
+        try
+        {
+            await call();
+            return null;
+        }
+        catch (CalendarException e)
+        {
+            return e;
+        }
+        catch (SyncRefusedException e)
+        {
+            return e;
+        }
+        catch (System.Net.Http.HttpRequestException e)
+        {
+            return e;
+        }
+        catch (System.Net.Sockets.SocketException e)
+        {
+            return e;
+        }
+        catch (OperationCanceledException e)
+        {
+            return e;
         }
     }
 
@@ -180,23 +209,20 @@ public partial class SettingsViewModel
         }
 
         IsCalendarBusy = true;
-        try
+        string? address = null;
+        var failure = await CalendarCallAsync(async () => address = (await new SyncClient(context).ResetCalendarFeedAsync(CancellationToken.None)).AbsoluteUri);
+        IsCalendarBusy = false;
+        if (failure is not null || address is null)
         {
-            var address = (await new SyncClient(context).ResetCalendarFeedAsync(CancellationToken.None)).AbsoluteUri;
-            Tokens?.SaveFeedAddress(address);
-            CalendarFeedAddress = address;
-            CalendarFeedState = "On";
-            NotifyUser("Calendar", "New feed address made. Subscribe to it in your calendar; an older address no longer works.");
-        }
-        catch (Exception e) when (e is SyncRefusedException or System.Net.Http.HttpRequestException or TaskCanceledException)
-        {
-            LogService.Warn("Calendar feed: the address could not be made", e);
+            LogService.Warn("Calendar feed: the address could not be made", failure);
             NotifyUser("Calendar", "The sync server could not make the address. Try again later.", false);
+            return;
         }
-        finally
-        {
-            IsCalendarBusy = false;
-        }
+
+        Tokens?.SaveFeedAddress(address);
+        CalendarFeedAddress = address;
+        CalendarFeedState = "On";
+        NotifyUser("Calendar", "New feed address made. Subscribe to it in your calendar; an older address no longer works.");
     }
 
     /// <summary>Turn Off Feed: the address stops working.</summary>
@@ -205,21 +231,17 @@ public partial class SettingsViewModel
     {
         if (CalendarSyncContext() is not { } context) return;
         IsCalendarBusy = true;
-        try
+        var failure = await CalendarCallAsync(() => new SyncClient(context).EndCalendarFeedAsync(CancellationToken.None));
+        IsCalendarBusy = false;
+        if (failure is not null)
         {
-            await new SyncClient(context).EndCalendarFeedAsync(CancellationToken.None);
-            ForgetFeedAddress();
-            CalendarFeedState = "Off";
-        }
-        catch (Exception e) when (e is SyncRefusedException or System.Net.Http.HttpRequestException or TaskCanceledException)
-        {
-            LogService.Warn("Calendar feed: it could not be turned off", e);
+            LogService.Warn("Calendar feed: it could not be turned off", failure);
             NotifyUser("Calendar", "The sync server could not be reached. Try again later.", false);
+            return;
         }
-        finally
-        {
-            IsCalendarBusy = false;
-        }
+
+        ForgetFeedAddress();
+        CalendarFeedState = "Off";
     }
 
     /// <summary>Copy Address: the feed address to the clipboard.</summary>
@@ -243,22 +265,18 @@ public partial class SettingsViewModel
     {
         if (row is null || Tokens is not { } tokens) return;
         IsCalendarBusy = true;
-        try
+        var failure = await CalendarCallAsync(() => CalendarConnect.ConnectAsync(row.Kind, _calendarRegistration, tokens, CalendarHttp(), CalendarBrowser(),
+            CalendarListen, TimeProvider.System, CancellationToken.None));
+        IsCalendarBusy = false;
+        RefreshCalendarServices();
+        if (failure is null)
         {
-            await CalendarConnect.ConnectAsync(row.Kind, _calendarRegistration, tokens, CalendarHttp(), CalendarBrowser(), CalendarListen, TimeProvider.System,
-                CancellationToken.None);
             NotifyUser("Calendar", $"{row.Title} is connected. Sync Now puts your planned visits and tasks on it.");
+            return;
         }
-        catch (Exception e) when (e is CalendarException or System.Net.Http.HttpRequestException or System.Net.Sockets.SocketException)
-        {
-            LogService.Warn($"Calendar: connecting {row.Kind} failed", e);
-            NotifyUser("Calendar", e is CalendarException ? e.Message : "The calendar service could not be reached.", false);
-        }
-        finally
-        {
-            IsCalendarBusy = false;
-            RefreshCalendarServices();
-        }
+
+        LogService.Warn($"Calendar: connecting {row.Kind} failed", failure);
+        NotifyUser("Calendar", failure is CalendarException ? failure.Message : "The calendar service could not be reached.", false);
     }
 
     /// <summary>Disconnect: forgets the tokens and links on this computer. The events already added stay in the calendar.</summary>
@@ -283,9 +301,9 @@ public partial class SettingsViewModel
     [RelayCommand]
     private async Task SyncCalendarsNow()
     {
-        if (GlobalConfig.currentUser is not { UserId: { } userId } user || Tokens is not { } tokens) return;
+        if (GlobalConfig.currentUser?.UserId is not { } userId || Tokens is not { } tokens) return;
         IsCalendarBusy = true;
-        try
+        var failure = await CalendarCallAsync(async () =>
         {
             var now = DateTime.Now;
             var tasks = CalendarSync.Snapshots(CalendarTaskRepository.GetTasksAssignedTo(userId, now), now.Date);
@@ -308,19 +326,16 @@ public partial class SettingsViewModel
             CalendarSyncStatus = services == 0
                 ? "Connect a calendar first."
                 : $"Synced at {DateTime.Now:HH:mm}: {added} added, {updated} updated, {proposed} {(proposed == 1 ? "change" : "changes")} to review.";
-            _ = user;
-        }
-        catch (Exception e) when (e is CalendarException or System.Net.Http.HttpRequestException or TaskCanceledException)
+        });
+        if (failure is not null)
         {
-            LogService.Warn("Calendar sync failed", e);
-            CalendarSyncStatus = e is CalendarException ? e.Message : "The calendar service could not be reached.";
+            LogService.Warn("Calendar sync failed", failure);
+            CalendarSyncStatus = failure is CalendarException ? failure.Message : "The calendar service could not be reached.";
         }
-        finally
-        {
-            IsCalendarBusy = false;
-            RefreshCalendarServices();
-            RefreshCalendarProposals();
-        }
+
+        IsCalendarBusy = false;
+        RefreshCalendarServices();
+        RefreshCalendarProposals();
     }
 
     /// <summary>Accept: the task takes the calendar's time (or leaves the calendar), with the usual task rules and audit.</summary>
@@ -349,7 +364,15 @@ public partial class SettingsViewModel
             CalendarStore.Save(userId, state);
             NotifyUser("Calendar", accept ? $"{stored.TaskName} is changed." : $"{stored.TaskName} keeps its time; the next sync puts it back.");
         }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or ArgumentException)
+        catch (InvalidOperationException e)
+        {
+            NotifyUser("Calendar", e.Message, false);
+        }
+        catch (UnauthorizedAccessException e)
+        {
+            NotifyUser("Calendar", e.Message, false);
+        }
+        catch (ArgumentException e)
         {
             NotifyUser("Calendar", e.Message, false);
         }
