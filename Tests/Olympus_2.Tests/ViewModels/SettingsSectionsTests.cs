@@ -26,7 +26,7 @@ public class SettingsSectionsTests
         {
             var vm = new SettingsViewModel();
             Assert.Equal([SettingsViewModel.ProfileSection, SettingsViewModel.PasswordSection, SettingsViewModel.StartSection,
-                    SettingsViewModel.NotificationsSection],
+                    SettingsViewModel.NotificationsSection, SettingsViewModel.HistorySection],
                 vm.AccountSections.Select(s => s.Key));
             Assert.Equal([SettingsViewModel.AppearanceSection, SettingsViewModel.DisplaySection, SettingsViewModel.SimulationSection,
                     SettingsViewModel.DicomListenerSection, SettingsViewModel.AboutSection],

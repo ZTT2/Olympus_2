@@ -45,6 +45,7 @@ public partial class HomeView : UserControl
             old.SyncStatusRequested -= OnSyncStatusRequested;
             old.ShowRequested -= OnNotificationsShowRequested;
             old.DailySummaryShown -= OnDailySummaryShown;
+            old.AttentionRequested -= OnDailySummaryShown;
             Olympus_2.Models.Audit.AuditTrail.EntryWritten -= OnAuditEntryWritten;
         }
         // The header clock reads the time again on each whole minute.
@@ -55,6 +56,7 @@ public partial class HomeView : UserControl
         centre.SyncStatusRequested += OnSyncStatusRequested;
         centre.ShowRequested += OnNotificationsShowRequested;
         centre.DailySummaryShown += OnDailySummaryShown;
+        centre.AttentionRequested += OnDailySummaryShown;
         centre.AttachTimer(new DispatcherDraftTimer(), afterSave: new DispatcherDraftTimer());
         Olympus_2.Models.Audit.AuditTrail.EntryWritten += OnAuditEntryWritten;
         // The search box waits for a pause in typing and searches in the background (SHL-04).

@@ -92,10 +92,16 @@
             <Border Grid.Column="1" Classes="Panel">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <Border Grid.Row="0" Classes="PanelBar">
-                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
-                            <TextBlock x:Name="SectionTitle" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding CurrentTitle}" />
-                            <controls:StatusPill x:Name="ScopeChip" VerticalAlignment="Center" Tone="Neutral" Text="{Binding CurrentChip}" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock x:Name="SectionTitle" Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding CurrentTitle}" />
+                                <controls:StatusPill x:Name="ScopeChip" VerticalAlignment="Center" Tone="Neutral" Text="{Binding CurrentChip}" />
+                            </StackPanel>
+                            <!-- Reset Section (SET.11): only this section back to its defaults, with Undo -->
+                            <Button x:Name="ResetSectionButton" Grid.Column="1" Classes="Ghost" Content="Reset Section"
+                                    IsVisible="{Binding CanResetSection}" Command="{Binding ResetSectionCommand}"
+                                    ToolTip.Tip="Put this section back to its defaults (you can undo it)" />
+                        </Grid>
                     </Border>
 
                     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
@@ -209,21 +215,74 @@
                                 <CheckBox x:Name="DailySummaryBox" Content="Daily summary" IsChecked="{Binding DailySummary}" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="Once a day, from 07:00, a notice counts what needs attention; its Open shows the bell. Changes apply at once." />
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <!-- Quiet hours (SET.02): new notices wait silently, then one notice counts them -->
+                                <CheckBox x:Name="QuietHoursBox" Content="Quiet hours" IsChecked="{Binding QuietHoursOn}" />
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" IsEnabled="{Binding QuietHoursOn}">
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="From" />
+                                    <ComboBox x:Name="QuietFromBox" ItemsSource="{Binding QuietTimes}" SelectedItem="{Binding QuietFrom}"
+                                              AutomationProperties.Name="Quiet hours from" />
+                                    <TextBlock Classes="Body" VerticalAlignment="Center" Text="to" />
+                                    <ComboBox x:Name="QuietUntilBox" ItemsSource="{Binding QuietTimes}" SelectedItem="{Binding QuietUntil}"
+                                              AutomationProperties.Name="Quiet hours until" />
+                                    <CheckBox Content="All weekend" IsChecked="{Binding QuietWeekends}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="During quiet hours the bell shows no count and nothing pops up; when they end, one notice says how many new notices came in." />
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Kind of notice" />
                                     <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Show in bell" Width="{DynamicResource LabelColumnWidth}" />
                                     <TextBlock Grid.Column="2" Classes="FieldLabel" Text="In daily summary" Width="{DynamicResource LabelColumnWidth}" />
+                                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Toast" Width="{DynamicResource LabelColumnWidth}"
+                                               ToolTip.Tip="A new notice of this kind pops up in a toast with Open" />
+                                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Taskbar" Width="{DynamicResource LabelColumnWidth}"
+                                               ToolTip.Tip="A new notice of this kind flashes Olympus's taskbar button while it is in the background" />
                                 </Grid>
                                 <ItemsControl x:Name="NotificationKinds" ItemsSource="{Binding NotificationKindChoices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:NotificationKindChoice">
-                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                                 <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Title}" />
                                                 <ToggleSwitch Grid.Column="1" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding InBell}"
                                                               AutomationProperties.Name="Show in bell" OnContent="" OffContent="" />
                                                 <ToggleSwitch Grid.Column="2" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding InSummary}"
                                                               AutomationProperties.Name="In daily summary" OnContent="" OffContent=""
                                                               IsEnabled="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).DailySummary}" />
+                                                <ToggleSwitch Grid.Column="3" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding AsToast}"
+                                                              AutomationProperties.Name="Toast" OnContent="" OffContent="" />
+                                                <ToggleSwitch Grid.Column="4" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding OnTaskbar}"
+                                                              AutomationProperties.Name="Taskbar" OnContent="" OffContent="" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- ===== Change history (your account, this computer): SET.20 ===== -->
+                            <StackPanel x:Name="HistorySectionPanel" IsVisible="{Binding IsHistoryShown}" Spacing="{DynamicResource SpaceMd}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               Text="Your recent changes on this page, newest first. Undo puts a setting back to what it was before that change." />
+                                    <Button Grid.Column="1" Classes="Secondary" Content="Clear History" Command="{Binding ClearHistoryCommand}"
+                                            IsEnabled="{Binding HasChanges}" />
+                                </Grid>
+                                <controls:EmptyState Icon="RotateCcwClock" Title="No changes yet"
+                                                     Hint="Choices you make in Settings are listed here."
+                                                     IsVisible="{Binding !HasChanges}" />
+                                <ItemsControl x:Name="ChangeHistory" ItemsSource="{Binding ChangeRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SettingsChangeRow">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource ListRowMargin}">
+                                                <TextBlock Grid.Column="0" Classes="Caption" VerticalAlignment="Center" Text="{Binding WhenText}" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding What}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap">
+                                                        <Run Text="{Binding SectionTitle}" />
+                                                        <Run Text=" · " />
+                                                        <Run Text="{Binding ChangeText}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Classes="Secondary" Content="Undo" IsVisible="{Binding CanUndo}"
+                                                        Command="{Binding UndoCommand}" AutomationProperties.Name="Undo this change" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

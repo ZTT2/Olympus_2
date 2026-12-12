@@ -45,6 +45,8 @@ public partial class SettingsViewModel : PageViewModel
         _passwordChangeRequired = GlobalConfig.currentUser?.PasswordResetRequired == true;
         CanUseMultiUserSync = GlobalConfig.currentUser is { IsAdministrator: false };
         // Each section is read when it is first shown (SET-06); a forced password change opens on Password.
+        RegisterHistorySetters();
+        RegisterResets();
         BuildSections();
         ShowSection(PasswordChangeRequired ? PasswordSection : AppearanceSection);
     }
@@ -68,11 +70,15 @@ public partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private void SetMode(string? mode) => ChooseWithUndo("Mode", Mode, ThemeService.NormalizeMode(mode), v => Mode = v);
 
-    /// <summary>An appearance choice applies at once and offers Undo ("Style: Glass · Undo", SET-03).</summary>
-    private static void ChooseWithUndo(string what, string before, string after, Action<string> set)
+    /// <summary>
+    /// An appearance choice applies at once and offers Undo ("Style: Glass · Undo", SET-03); it is recorded in the change history
+    /// under its name (SET.20).
+    /// </summary>
+    private void ChooseWithUndo(string what, string before, string after, Action<string> set, string section = AppearanceSection)
     {
         if (before == after) return;
         set(after);
+        RecordChange(section, what, before, after, what, before);
         OfferUndo($"{what}: {after}", () => set(before));
     }
 
