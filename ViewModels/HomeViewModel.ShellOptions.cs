@@ -11,6 +11,16 @@ namespace Olympus_2.ViewModels;
 /// </summary>
 public partial class HomeViewModel
 {
+    /// <summary>
+    /// The signed-in account's per-computer preferences, applied when the shell opens: Settings › Appearance › Colour coding
+    /// and the account's own keys for the shell's shortcuts (Settings › Keyboard shortcuts, SET.14).
+    /// </summary>
+    private static void ApplyAccountPreferences()
+    {
+        ColourCodingService.ApplyFor(GlobalConfig.currentUser?.UserId);
+        ShortcutBindings.ApplyFor(GlobalConfig.currentUser?.UserId);
+    }
+
     /// <summary>Where the shell options are kept (tests use their own).</summary>
     internal StartPageStore ShellOptionsStore { get; set; } = StartPageStore.Default;
 

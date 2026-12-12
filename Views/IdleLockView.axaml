@@ -38,9 +38,9 @@
                 </StackPanel>
                 <!-- The password, or the account's unlock PIN on this computer (SET.06) -->
                 <TextBox x:Name="PasswordBox"
-                         PlaceholderText="{Binding EntryLabel}"
-                         shadUi:ControlAssist.Label="{Binding EntryLabel}"
-                         AutomationProperties.Name="{Binding EntryLabel}"
+                         PlaceholderText="{Binding EntryLabel, FallbackValue=Password}"
+                         shadUi:ControlAssist.Label="{Binding EntryLabel, FallbackValue=Password}"
+                         AutomationProperties.Name="{Binding EntryLabel, FallbackValue=Password}"
                          PasswordChar="•"
                          Text="{Binding Password}" />
                 <TextBlock Classes="ErrorText" TextWrapping="Wrap"
