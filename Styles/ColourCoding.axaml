@@ -186,16 +186,16 @@
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Button#PART_OverflowButton LucideIcon">
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary Button">
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button)">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary Button /template/ ContentPresenter">
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) /template/ ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary Button LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary Button TextBlock">
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary :is(Button) TextBlock">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
 

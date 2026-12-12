@@ -1384,9 +1384,9 @@ The Style (Settings › Appearance › Style, architecture D121): the list of st
 
 | Member | Inputs | Output | What it does |
 |---|---|---|---|
-| `UiStyleService.ModernName` | - | string | "Modern" |
+| `UiStyleService.ModernName` / `DefaultName` | - | string | "Modern" (the plain style) / "Crystal" (the default, D-NEW-DS; `DesignSystem` moves older settings to it once) |
 | `UiStyleService.All` / `Options` / `Current` | - | recipes / names / recipe | The styles in picker order (Modern, Glass, Deep Glass, Crystal, Skeuomorphic, High Contrast, Flat, Classic, Soft, Bold); the one in use |
-| `UiStyleService.Find` / `Normalize` | `name` (string?) | StyleRecipe? / string | Case-insensitive lookup; a known style or Modern |
+| `UiStyleService.Find` / `Normalize` | `name` (string?) | StyleRecipe? / string | Case-insensitive lookup; a known style or the default (Crystal) |
 | `UiStyleService.TransparencyReduced` | - | bool | The Reduce transparency setting, or a Remote Desktop session (`IsRemoteSession`: `GetSystemMetrics(SM_REMOTESESSION)` on Windows, false elsewhere) |
 | `UiStyleService.Changed` (event) | - | - | Raised after `Apply` changed the style |
 | `UiStyleService.Install` | `app` | void | Builds the material dictionary (Dark and Light sets from Styles/Theme.axaml's colours) and adds or replaces it in the app's merged dictionaries; called from `App.Initialize` |

@@ -89,8 +89,20 @@ public sealed class PageScreenshotTests
     ///     The Style the screenshots are taken in: OLYMPUS_UI_SHOTS_STYLE, else the default style (Crystal). Applied for the
     ///     run and set back to Modern (the style tests run in) afterwards.
     /// </summary>
-    private static void ApplyShotStyle() =>
+    internal static void ApplyShotStyle()
+    {
+        // OLYMPUS_UI_SHOTS_SOLID=1: with Reduce transparency on (the translucent styles draw their panels solid).
+        UiScaleService.Settings.ReduceTransparency = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SOLID") == "1";
         UiStyleService.Apply(Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") is { Length: > 0 } style ? style : UiStyleService.DefaultName);
+        UiStyleService.Refresh();
+    }
+
+    internal static void RestoreStyle()
+    {
+        UiScaleService.Settings.ReduceTransparency = false;
+        UiStyleService.Apply(UiStyleService.ModernName);
+        UiStyleService.Refresh();
+    }
 
     /// <summary>The tab shots: dark narrow and light wide, or both themes at each OLYMPUS_UI_SHOTS_SIZES size when set.</summary>
     private static (string Theme, string Size, double Width, double Height)[] TabShots()
@@ -165,7 +177,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
-            UiStyleService.Apply(UiStyleService.ModernName);
+            RestoreStyle();
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }
@@ -257,7 +269,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
-            UiStyleService.Apply(UiStyleService.ModernName);
+            RestoreStyle();
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }
