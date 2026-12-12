@@ -24,6 +24,7 @@ public partial class DicomViewerView : UserControl
         SidePanelHost.Child = SidePanel;
         RibbonTabs.PaneFocusRequested += (_, _) => FocusActivePane();
         AddHandler(KeyDownEvent, OnKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, OnKeyUp, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnAnyPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         ViewerFileDrop.Attach(this, () => Vm);
         // The expanded width follows the page's size; the mode change is handled in OnViewModelPropertyChanged.
@@ -191,6 +192,12 @@ public partial class DicomViewerView : UserControl
     /// page keys run (<see cref="RunsPageKey"/>) and every other key passes through (Ctrl+1/2/3 to a hosting page's tabs, Ctrl+arrows,
     /// Ctrl+Space). Ignored as <see cref="LeavesKeyAlone"/> says; clicking a pane focuses it again.
     /// </summary>
+    /// <summary>Releasing M hides the loupe (DCM.10).</summary>
+    private void OnKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.M && Vm is { IsLoupeShown: true } vm) vm.IsLoupeShown = false;
+    }
+
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (Vm is not { } vm) return;
@@ -208,6 +215,7 @@ public partial class DicomViewerView : UserControl
             case Key.PageUp: pane.Step(-10); break;
             case Key.PageDown: pane.Step(10); break;
             case Key.Space: pane.ToggleCine(); break;
+            case Key.M: vm.IsLoupeShown = true; break;   // held: the loupe (DCM.10); released in OnKeyUp
             case Key.T: vm.ShowImageText = !vm.ShowImageText; break;
             case Key.Escape: vm.Tool = ViewerTool.Pointer; break;
             case Key.Delete or Key.Back: pane.DeleteSelected(); break;

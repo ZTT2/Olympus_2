@@ -34,6 +34,7 @@ public static class DicomHeaderSummary
         AddSection(sections, "Series", SeriesRows(header, sliceNumber, sliceCount));
         AddSection(sections, "Device", DeviceRows(header));
         AddSection(sections, "Technique", TechniqueRows(header));
+        AddSection(sections, "Exposure index", ExposureIndexRows(header));
         AddSection(sections, "Dose", DoseRows(header));
         if (header.Image is { } image)
         {
@@ -90,7 +91,7 @@ public static class DicomHeaderSummary
 
         var order = TechniqueFormat.CornerOrder.ToList();
         var entries = header.Image.Technique
-            .Where(p => p.Key != "CTDIvol")
+            .Where(p => p.Key != "CTDIvol" && !ExposureNames.Contains(p.Key))
             .OrderBy(p => order.Contains(p.Key) ? order.IndexOf(p.Key) : order.Count);
         foreach (var entry in entries)
         {
@@ -103,10 +104,49 @@ public static class DicomHeaderSummary
         return rows;
     }
 
+    private static readonly HashSet<string> ExposureNames =
+        [Models.Imaging.ExposureIndexReading.EiName, Models.Imaging.ExposureIndexReading.TargetName, Models.Imaging.ExposureIndexReading.DiName];
+
+    /// <summary>EI, target EI and DI of a DX, CR or mammography image (DCM.14); the DI is flagged outside ±1.</summary>
+    private static List<HeaderSummaryRow> ExposureIndexRows(DicomHeader header)
+    {
+        var rows = new List<HeaderSummaryRow>();
+        if (Models.Imaging.ExposureIndexReading.From(header.Image?.Technique) is not { } ei) return rows;
+        var c = CultureInfo.CurrentCulture;
+        if (ei.Ei is { } value) rows.Add(new HeaderSummaryRow("EI", value.ToString("0", c)));
+        if (ei.TargetEi is { } target) rows.Add(new HeaderSummaryRow("Target EI", target.ToString("0", c)));
+        if (ei.Di is { } di)
+            rows.Add(new HeaderSummaryRow("DI", di.ToString("+0.0;-0.0;0.0", c) + (ei.IsOutside ? " · outside ±1" : string.Empty), ei.IsOutside));
+        return rows;
+    }
+
+    /// <summary>
+    /// CTDIvol and DLP, each flagged when above the diagnostic reference level of the exam the series names (DCM.15:
+    /// <see cref="Models.Dosimetry.DoseReferenceLevels.For"/> from the series and study descriptions), with the DRL as a row.
+    /// </summary>
+    private static void AddCtDoseRows(List<HeaderSummaryRow> rows, DicomHeader header)
+    {
+        var drl = header.Ctdivol is null && header.Dlp is null ? null
+            : Models.Dosimetry.DoseReferenceLevels.For(header.SeriesDescription, header.StudyDescription);
+        var c = CultureInfo.CurrentCulture;
+        if (header.Ctdivol is { } ctdivol)
+        {
+            var above = drl is { } d && ctdivol > d.CtdivolMgy;
+            rows.Add(new HeaderSummaryRow("CTDIvol", TechniqueFormat.CtdivolText(ctdivol) + (above ? " · above DRL" : string.Empty), above));
+        }
+        if (header.Dlp is { } dlp)
+        {
+            var above = drl is { } d && dlp > d.DlpMgyCm;
+            rows.Add(new HeaderSummaryRow("DLP", dlp.ToString("0.#", c) + " mGy·cm" + (above ? " · above DRL" : string.Empty), above));
+        }
+        if (drl is not null)
+            rows.Add(new HeaderSummaryRow($"DRL ({drl.Exam})", $"{drl.CtdivolMgy.ToString("0.#", c)} mGy · {drl.DlpMgyCm.ToString("0", c)} mGy·cm ({drl.PhantomCm} cm phantom)"));
+    }
+
     private static List<HeaderSummaryRow> DoseRows(DicomHeader header)
     {
         var rows = new List<HeaderSummaryRow>();
-        if (header.Ctdivol is { } ctdivol) rows.Add(new HeaderSummaryRow("CTDIvol", TechniqueFormat.CtdivolText(ctdivol)));
+        AddCtDoseRows(rows, header);
         AddNumber(rows, "KAP", header.Kap, "Gy·cm²");
         AddNumber(rows, "Organ dose", header.OrganDose, "mGy");
         AddNumber(rows, "Entrance dose", header.EntranceDose, "mGy");

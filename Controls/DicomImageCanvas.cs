@@ -109,6 +109,7 @@ public partial class DicomImageCanvas : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        OnCompareOrLoupeChanged(change);
         if (change.Property == PaneProperty)
         {
             Watch(change.OldValue as ViewerPaneViewModel, listen: false);
@@ -133,6 +134,7 @@ public partial class DicomImageCanvas : Control
         _bitmap?.Dispose();
         _bitmap = null;
         _bitmapFrame = null;
+        _overlayBitmap?.Dispose(); _overlayBitmap = null; _overlayKey = null;
         _bitmapStale = true;
     }
 
@@ -218,6 +220,7 @@ public partial class DicomImageCanvas : Control
             using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = interpolation }))
                 context.DrawImage(_bitmap!, new Rect(0, 0, frame.Width, frame.Height), dest);
             DrawBlackout(context, pane);
+            DrawCompareOverlay(context, pane, dest);
             if (pane.IsFrameCurrent)
             {
                 DrawMprOverlay(context, pane);
@@ -247,6 +250,8 @@ public partial class DicomImageCanvas : Control
             context.DrawRectangle(null, OverlayPalette.DropTargetBorder, new Rect(Bounds.Size).Deflate(1));
             DrawCenteredMessage(context, "Drop to open here", OverlayPalette.CornerText);
         }
+
+        DrawLoupe(context, pane);
 
         if (pane.IsActive)
             context.DrawRectangle(null, OverlayPalette.ActivePaneBorder, new Rect(Bounds.Size).Deflate(1));
@@ -497,6 +502,7 @@ public partial class DicomImageCanvas : Control
             return;
         }
         if (point.Properties.IsMiddleButtonPressed) { _windowDrag = point.Position; e.Handled = true; return; }
+        if (point.Properties.IsLeftButtonPressed && TryStartSwipeDrag(point.Position)) { e.Handled = true; return; }
         if (point.Properties.IsLeftButtonPressed && Tool == ViewerTool.Pan) { _panDrag = point.Position; e.Handled = true; return; }
         if (point.Properties.IsLeftButtonPressed) e.Handled = OnToolPressed(e, point.Position);
     }
@@ -507,6 +513,8 @@ public partial class DicomImageCanvas : Control
         var pane = Pane;
         if (pane is null) return;
         var p = e.GetPosition(this);
+        TrackPointer(p);
+        if (MoveSwipe(p)) return;
         if (_windowDrag is { } w)
         {
             pane.AdjustWindow(p.X - w.X, p.Y - w.Y);
@@ -530,10 +538,11 @@ public partial class DicomImageCanvas : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (EndSwipe()) return;
         if (_windowDrag is not null || _panDrag is not null)
         {
             var clicked = _rightPress;
-            _windowDrag = null; _panDrag = null; _rightPress = null;
+            _windowDrag = null; _panDrag = null; _rightPress = null; _swipeDrag = false;
             if (clicked is { } at) OpenContextMenu(at);
             return;
         }
@@ -543,7 +552,7 @@ public partial class DicomImageCanvas : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
-        _windowDrag = null; _panDrag = null; _rightPress = null;
+        _windowDrag = null; _panDrag = null; _rightPress = null; _swipeDrag = false;
         CancelTool();
     }
 

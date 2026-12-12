@@ -71,7 +71,7 @@ public static class ViewerRibbonLayout
             new(HomeTab, home),
             new(LayoutTab, new[]
             {
-                new RibbonGroupInfo("Panes", new[] { nameof(DicomViewerViewModel.SetLayoutCommand) }),
+                new RibbonGroupInfo("Panes", new[] { nameof(DicomViewerViewModel.SetLayoutCommand), nameof(DicomViewerViewModel.Compare) }),
                 new RibbonGroupInfo("MPR", new[]
                 {
                     nameof(DicomViewerViewModel.OpenMprCommand), nameof(DicomViewerViewModel.CloseMprCommand),
@@ -94,6 +94,7 @@ public static class ViewerRibbonLayout
                 new RibbonGroupInfo("Display", new[]
                 {
                     nameof(DicomViewerViewModel.ToggleInvertCommand), nameof(DicomViewerViewModel.ToggleImageTextCommand),
+                    nameof(DicomViewerViewModel.ShowSliceStrip),
                 }),
                 new RibbonGroupInfo("This image", thisImage),
                 new RibbonGroupInfo("Export", new[] { nameof(DicomViewerViewModel.ExportPngCommand) }),

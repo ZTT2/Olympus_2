@@ -5,6 +5,7 @@
              xmlns:img="clr-namespace:Olympus_2.Models.Imaging"
              xmlns:dicom="clr-namespace:Olympus_2.Services.Dicom"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              mc:Ignorable="d"
              x:DataType="vm:DicomViewerViewModel"
@@ -35,7 +36,7 @@
                 <ListBox ItemsSource="{Binding ActivePane.Annotations}" SelectedItem="{Binding ActivePane.Selected}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="img:Annotation">
-                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
                                 <TextBox Grid.Row="0" Grid.Column="0" Text="{Binding Label}" PlaceholderText="{Binding Kind}" />
                                 <!-- Send to reading: one value goes straight in; several (an ROI's mean, SD, area, min, max) open a menu. -->
                                 <Button Grid.Row="0" Grid.Column="1" Classes="Ghost IconButton" Click="OnSendToReadingClick"
@@ -53,6 +54,11 @@
                                 <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="Secondary" TextWrapping="Wrap" Text="{Binding ValueText}" />
                                 <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Classes="Secondary" TextWrapping="Wrap" Text="{Binding DetailText}"
                                            IsVisible="{Binding DetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <!-- The ROI's histogram (DCM.04): shows streaks, bubbles or a bimodal region; Show histograms turns it off -->
+                                <Panel Grid.Row="3" Grid.ColumnSpan="3" IsVisible="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ShowRoiHistograms}">
+                                    <controls:HistogramBars Height="{DynamicResource DashboardSparklineHeight}" Heights="{Binding Histogram.Heights}"
+                                                            IsVisible="{Binding Histogram, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                </Panel>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -62,8 +68,29 @@
                     <TextBlock Text="No measurements on this slice" />
                     <TextBlock Classes="Caption" Text="Choose a tool, then draw on the image." />
                 </StackPanel>
-                <TextBlock Grid.Row="1" Classes="Caption" Margin="{DynamicResource PanelPadding}" TextWrapping="Wrap"
-                           Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one. Send enters a value in the reading you clicked in the testing dialog." />
+                <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                    <!-- The series' measurements as a table (DCM.13): every slice, paste-ready or CSV -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Secondary" Command="{Binding CopyMeasurementsCommand}"
+                                ToolTip.Tip="Copy every measurement of this series (name, slice, mean, SD, area, value) as a table to paste into a spreadsheet">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Copy" />
+                                <TextBlock Text="Copy Table" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Secondary" Command="{Binding SaveMeasurementsCsvCommand}"
+                                ToolTip.Tip="Save every measurement of this series as a CSV file">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="FileDown" />
+                                <TextBlock Text="Save CSV…" />
+                            </StackPanel>
+                        </Button>
+                        <CheckBox VerticalAlignment="Center" Content="Show histograms" IsChecked="{Binding ShowRoiHistograms}"
+                                  ToolTip.Tip="Show a histogram of the pixel values under each ROI" />
+                    </StackPanel>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                               Text="Measurements belong to the slice they were drawn on. Choose a tool, draw on the image; Delete removes the selected one. Send enters a value in the reading you clicked in the testing dialog." />
+                </StackPanel>
             </Grid>
         </TabItem>
         <TabItem Header="Header">

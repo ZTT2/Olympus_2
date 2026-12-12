@@ -453,6 +453,10 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
                 _ => fit.Note ?? "Not in this series",
             };
         }
+        // The slice strip marks the stations found (DCM.12).
+        if (_pane is not null)
+            _pane.StationSlices = Stations.Where(s => s.ViewerIndex is not null)
+                .GroupBy(s => s.ViewerIndex!.Value).ToDictionary(g => g.Key, g => string.Join(", ", g.Select(s => s.Label)));
         var notes = new List<string>();
         // a rotation means something for a phantom in a volume (CT, MRI), not on a projection image
         if (_analyzer?.Modality is "CT" or "MR" && result.Fit.Stations.Any(s => s.State != StationState.Missing))

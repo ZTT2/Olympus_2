@@ -36,6 +36,9 @@ public sealed partial class Annotation : ObservableObject
     /// <summary>ROI statistics (ellipse, rectangle, freehand), else null.</summary>
     public RoiStats? Stats { get; private set; }
 
+    /// <summary>The histogram of the ROI's pixel values (DCM.04), else null. Set with <see cref="Stats"/>.</summary>
+    [ObservableProperty] private RoiHistogram? _histogram;
+
     /// <summary>The sampled profile (profile tool), else null.</summary>
     public ProfileData? Profile { get; private set; }
 
@@ -81,7 +84,7 @@ public sealed partial class Annotation : ObservableObject
 
     public void Measure(ImageFrame f)
     {
-        Stats = null; Profile = null; Fwhm = null;
+        Stats = null; Profile = null; Fwhm = null; Histogram = null;
         DetailText = string.Empty;
         var c = CultureInfo.CurrentCulture;
         var units = f.Units.Length > 0 ? " " + f.Units : string.Empty;
@@ -108,6 +111,7 @@ public sealed partial class Annotation : ObservableObject
             case AnnotationKind.Ellipse or AnnotationKind.Rectangle or AnnotationKind.Freehand:
                 var shape = Kind switch { AnnotationKind.Ellipse => RoiShape.Ellipse, AnnotationKind.Rectangle => RoiShape.Rectangle, _ => RoiShape.Freehand };
                 Stats = RoiStatistics.Compute(f, shape, Points);
+                Histogram = Stats is null ? null : RoiHistogram.Of(RoiStatistics.ValuesIn(f, shape, Points));
                 if (Stats is null) { text = "No pixels"; lines.Add(new LabelLine("", text)); break; }
                 text = $"Mean {Stats.Mean.ToString("0.0", c)}{units}  SD {Stats.StandardDeviation.ToString("0.0", c)}";
                 lines.Add(new LabelLine("Mean", Stats.Mean.ToString("0.0", c) + units));
@@ -118,7 +122,8 @@ public sealed partial class Annotation : ObservableObject
                     lines.Add(new LabelLine("Area", area.ToString("0.0", c) + " mm²"));
                 }
                 if (Suffix is not null) lines.Add(new LabelLine("Δ", Suffix.Replace("Δ", "").Trim()));
-                DetailText = $"Min {Stats.Min.ToString("0.0", c)}  Max {Stats.Max.ToString("0.0", c)}  Pixels {Stats.PixelCount.ToString(c)}";
+                DetailText = $"Min {Stats.Min.ToString("0.0", c)}  Max {Stats.Max.ToString("0.0", c)}  Pixels {Stats.PixelCount.ToString(c)}"
+                    + (Histogram is { } h ? $"  Skew {h.Skewness.ToString("0.00", c)}" : string.Empty);
                 values.Add(new MeasurementValue("Mean", Math.Round(Stats.Mean, 1), f.Units));
                 values.Add(new MeasurementValue("SD", Math.Round(Stats.StandardDeviation, 1), f.Units));
                 if (Stats.AreaMm2 is { } roiArea) values.Add(new MeasurementValue("Area", Math.Round(roiArea, 1), "mm²"));
@@ -161,7 +166,7 @@ public sealed partial class Annotation : ObservableObject
     /// <summary>Forgets the value (while an ROI is being drawn or before its slice is decoded).</summary>
     public void ClearMeasurement()
     {
-        Stats = null; Profile = null; Fwhm = null;
+        Stats = null; Profile = null; Fwhm = null; Histogram = null;
         ValueText = string.Empty;
         DetailText = string.Empty;
         LabelLines = Array.Empty<LabelLine>();

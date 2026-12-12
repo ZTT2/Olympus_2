@@ -22,7 +22,7 @@ public sealed partial class DicomViewerViewModel
     [ObservableProperty] private bool _syncZoom;
 
     /// <summary>Columns of the pane grid: one pane fills the page, two sit side by side, four make a 2 × 2 grid.</summary>
-    public int PaneColumns => Layout == 1 ? 1 : 2;
+    public int PaneColumns => Layout == 1 ? 1 : Layout == 2 && Compare.IsDifference ? 3 : 2;
 
     /// <summary>Which layout button is current, for the selected style in the toolbar.</summary>
     public bool IsLayout1 => Layout == 1;
@@ -52,6 +52,7 @@ public sealed partial class DicomViewerViewModel
         OnPropertyChanged(nameof(IsLayout1));
         OnPropertyChanged(nameof(IsLayout2));
         OnPropertyChanged(nameof(IsLayout4));
+        UpdateCompare();
     }
 
     [RelayCommand]

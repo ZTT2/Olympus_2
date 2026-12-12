@@ -194,10 +194,33 @@
             <ScrollViewer Classes="RibbonRow" IsVisible="{Binding !IsRibbonMinimised}">
                 <StackPanel Classes="RibbonGroups">
                     <controls:RibbonGroup Header="Panes">
+                        <StackPanel Classes="RibbonControls">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
                             <Button Classes="Secondary Segment" Classes.Active="{Binding IsLayout1}" Content="1 × 1" ToolTip.Tip="One pane" Command="{Binding SetLayoutCommand}" CommandParameter="1" />
                             <Button Classes="Secondary Segment" Classes.Active="{Binding IsLayout2}" Content="1 × 2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
                             <Button Classes="Secondary Segment" Classes.Active="{Binding IsLayout4}" Content="2 × 2" ToolTip.Tip="Four panes" Command="{Binding SetLayoutCommand}" CommandParameter="4" />
+                        </StackPanel>
+                        <!-- Compare the two panes of the 1 × 2 layout (block #25): difference image (DCM.03), blink and swipe (DCM.11) -->
+                        <StackPanel Classes="RibbonControls" IsVisible="{Binding CanCompare}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">
+                                <Button Classes="Secondary Segment" Classes.Active="{Binding Compare.IsSideBySide}" Content="Side by side"
+                                        ToolTip.Tip="The two panes next to each other" Command="{Binding Compare.SetModeCommand}" CommandParameter="SideBySide" />
+                                <Button Classes="Secondary Segment" Classes.Active="{Binding Compare.IsDifference}" Content="Difference"
+                                        ToolTip.Tip="A third pane with the left image minus the right one in colour (blue below zero, red above); draw an ROI on it for the Δ of a region"
+                                        Command="{Binding Compare.SetModeCommand}" CommandParameter="Difference" />
+                                <Button Classes="Secondary Segment" Classes.Active="{Binding Compare.IsBlink}" Content="Blink"
+                                        ToolTip.Tip="The left pane switches between the two images in place" Command="{Binding Compare.SetModeCommand}" CommandParameter="Blink" />
+                                <Button Classes="Secondary Segment" Classes.Active="{Binding Compare.IsSwipe}" Content="Swipe"
+                                        ToolTip.Tip="The left pane shows the right image past a divider; drag the divider" Command="{Binding Compare.SetModeCommand}" CommandParameter="Swipe" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding Compare.IsDifference}">
+                                <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Scale ±" />
+                                <NumericUpDown Width="{DynamicResource ViewerWindowFieldWidth}" ShowButtonSpinner="False" Minimum="0.1" Maximum="100000" Increment="1" FormatString="0.#"
+                                               Value="{Binding Compare.DifferenceRange}" AutomationProperties.Name="Difference scale"
+                                               ToolTip.Tip="The difference shown at full blue or red, in the image units (±5 HU on CT)" />
+                                <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding Compare.DifferenceSummary}" />
+                            </StackPanel>
+                        </StackPanel>
                         </StackPanel>
                     </controls:RibbonGroup>
                     <!-- Live multiplanar reformat (D251): axial, coronal, sagittal and a MIP of the active pane's series -->
@@ -297,6 +320,16 @@
                                     <TextBlock Text="Image text" />
                                 </StackPanel>
                             </ToggleButton>
+                            <ToggleButton Classes="Outline RibbonTile" IsChecked="{Binding ShowSliceStrip, Mode=TwoWay}"
+                                          ToolTip.Tip="Show or hide the slice strip beside each pane: click a slice to jump; ticks mark measurements, key images and phantom stations">
+                                <StackPanel Classes="RibbonTileContent">
+                                    <LucideIcon Kind="GalleryVertical" />
+                                    <TextBlock Text="Slice strip" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <Border Classes="Pill Neutral" VerticalAlignment="Center" ToolTip.Tip="Hold M over a pane for a 4× magnifier">
+                                <TextBlock Text="Loupe: hold M" />
+                            </Border>
                         </StackPanel>
                     </controls:RibbonGroup>
                     <controls:RibbonGroup Header="This image" IsVisible="{Binding ActivePane.HasSavedSeries}">
