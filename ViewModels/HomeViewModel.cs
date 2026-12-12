@@ -400,6 +400,24 @@ public partial class HomeViewModel : PageViewModel
     }
 
     /// <summary>
+    /// A scanned unit label's Record today's QC (QC.18): a site technologist lands on Daily QC with only that unit's checks and the
+    /// cursor in the first value box; staff get the unit's QC tab in the Site Workspace.
+    /// </summary>
+    internal void OpenUnitQc(int siteId, int unitId)
+    {
+        if (GlobalConfig.currentUser is { IsDailyQcTechnologist: true })
+        {
+            Open<DailyQcViewModel>(ApplicationPageNames.DailyQc, DailyQcViewModel.Title, page =>
+            {
+                page.OpenAllChecks = GoToQualityControl;
+                page.FocusUnit(siteId, unitId);
+            });
+            return;
+        }
+        if (CanOpenPhysicistApplications) OpenSiteWorkspace(Services.SiteWorkspaceRequest.Unit(siteId, unitId, WorkspaceTabKind.Qc));
+    }
+
+    /// <summary>
     /// Daily QC (wave 7): a site technologist's Today list of its site's checks. View last 4 weeks opens the QC page. Staff use
     /// the QC page itself.
     /// </summary>
@@ -575,7 +593,8 @@ public partial class HomeViewModel : PageViewModel
             // A scanned QR label (a barcode scanner types the record link and Enter): only the record it names.
             SearchHit? scanned = null;
             if (Attempt(() => scanned = RecordLinks.Resolve(link, GlobalConfig.currentUser), "Could not read the label.") is null && scanned is not null)
-                SearchResults.Add(scanned);
+                // QC.18: a unit label also offers Record today's QC (first for a site technologist, so the scanner's Enter opens it).
+                foreach (var hit in Models.Qc.QcLabelScan.Results(scanned, GlobalConfig.currentUser)) SearchResults.Add(hit);
         }
         else if (!string.IsNullOrWhiteSpace(value))
         {
@@ -705,6 +724,9 @@ public partial class HomeViewModel : PageViewModel
                 break;
             case SearchActionKind.SignOut:
                 SignOut?.Invoke();
+                break;
+            case SearchActionKind.RecordQc when action is { SiteId: { } qcSite, UnitId: { } qcUnit }:
+                OpenUnitQc(qcSite, qcUnit);
                 break;
             case SearchActionKind.OpenInstrument when action.InstrumentId is { } instrumentId:
                 if (!CanOpenPhysicistApplications) return;
