@@ -34,7 +34,7 @@
                 <Border Classes="DropdownSurface" Width="{DynamicResource SearchBoxWidth}">
                     <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
                         <TextBlock Classes="PanelTitle" Text="Quick capture" />
-                        <TextBox x:Name="QuickCaptureText" Text="{Binding QuickCapture.Text}" Watermark="What needs doing or noting?"
+                        <TextBox x:Name="QuickCaptureText" Text="{Binding QuickCapture.Text}" PlaceholderText="What needs doing or noting?"
                                  AcceptsReturn="False" AutomationProperties.Name="Quick capture text" />
                         <Border Classes="Segmented">
                             <StackPanel Orientation="Horizontal">

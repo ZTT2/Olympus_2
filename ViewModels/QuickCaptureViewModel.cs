@@ -125,11 +125,16 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
             IsOpen = false;
             Error = null;
         }
-        catch (Exception e) when (e is UnauthorizedAccessException or InvalidOperationException or ArgumentException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            Services.LogService.Error("Quick capture could not be saved", e);
-            Error = e is Microsoft.Data.Sqlite.SqliteException ? "The database could not save it. Try again." : e.Message;
-        }
+        catch (UnauthorizedAccessException e) { Failed(e, e.Message); }
+        catch (InvalidOperationException e) { Failed(e, e.Message); }
+        catch (ArgumentException e) { Failed(e, e.Message); }
+        catch (Microsoft.Data.Sqlite.SqliteException e) { Failed(e, "The database could not save it. Try again."); }
+    }
+
+    private void Failed(Exception e, string message)
+    {
+        Services.LogService.Error("Quick capture could not be saved", e);
+        Error = message;
     }
 
     /// <summary>Why the line can't be saved yet, or null.</summary>

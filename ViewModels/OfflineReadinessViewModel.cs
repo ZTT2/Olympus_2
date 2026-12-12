@@ -53,16 +53,15 @@ public sealed partial class OfflineReadinessViewModel : ObservableObject
     {
         var me = _user();
         var day = OfflineReadiness.NextWorkingDay(_today());
-        List<OfflineReadinessSite> sites;
+        List<OfflineReadinessSite> sites = [];
+        Exception? failure = null;
         try
         {
             sites = await Task.Run(() => OfflineReadiness.Sites(me, day));
         }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            Services.LogService.Warn("Could not read the offline readiness of the next day's sites", e);
-            sites = [];
-        }
+        catch (Microsoft.Data.Sqlite.SqliteException e) { failure = e; }
+        catch (InvalidOperationException e) { failure = e; }   // also a database closed meanwhile (ObjectDisposedException)
+        if (failure is not null) Services.LogService.Warn("Could not read the offline readiness of the next day's sites", failure);
         Apply(day, sites);
     }
 
@@ -87,6 +86,7 @@ public sealed partial class OfflineReadinessViewModel : ObservableObject
     {
         if (IsPreparing || Sites.Count == 0) return;
         IsPreparing = true;
+        Exception? failure = null;
         try
         {
             foreach (var site in Sites.ToList())
@@ -97,14 +97,18 @@ public sealed partial class OfflineReadinessViewModel : ObservableObject
             }
             Progress = null;
         }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            Services.LogService.Warn("Prepare Offline Packs failed", e);
-            Progress = "Could not prepare every site. Try again.";
-        }
+        // A provider's failure is a problem line of its pack; only reading the units or saving the result can fail here.
+        catch (Microsoft.Data.Sqlite.SqliteException e) { failure = e; }
+        catch (InvalidOperationException e) { failure = e; }
+        catch (System.IO.IOException e) { failure = e; }
         finally
         {
             IsPreparing = false;
+        }
+        if (failure is not null)
+        {
+            Services.LogService.Warn("Prepare Offline Packs failed", failure);
+            Progress = "Could not prepare every site. Try again.";
         }
         await RefreshAsync();
         Services.UserNotices.Info("Prepare Offline Packs", IsReady

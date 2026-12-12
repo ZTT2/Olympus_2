@@ -77,11 +77,15 @@ public sealed partial class UndoListViewModel : ObservableObject
         {
             Status = _journal.Undo(item.Action) ? "Undone: " + item.Message : item.Action.TooLateMessage;
         }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
-        {
-            LogService.Error("Undo from the Undo list failed", e);
-            Status = "It could not be undone: " + e.Message;
-        }
+        catch (InvalidOperationException e) { Failed(e); }
+        catch (UnauthorizedAccessException e) { Failed(e); }
+        catch (Microsoft.Data.Sqlite.SqliteException e) { Failed(e); }
+    }
+
+    private void Failed(Exception e)
+    {
+        LogService.Error("Undo from the Undo list failed", e);
+        Status = "It could not be undone: " + e.Message;
     }
 
     /// <summary>A new account signs in: the last account's changes can't be undone from here.</summary>

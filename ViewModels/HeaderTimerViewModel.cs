@@ -72,18 +72,22 @@ public sealed partial class HeaderTimerViewModel : ObservableObject
         if (_tracker is not { } tracker || SiteId is not { } siteId) return true;
         var now = _now();
         tracker.Pause(now);
+        var seconds = tracker.Total(now);
+        Exception? failure = null;
         try
         {
             TimeEntries.Add("Sites", siteId, tracker.Drain(now));
         }
-        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        catch (InvalidOperationException e) { failure = e; }
+        catch (UnauthorizedAccessException e) { failure = e; }
+        catch (Microsoft.Data.Sqlite.SqliteException e) { failure = e; }
+        if (failure is not null)
         {
-            Services.LogService.Error("The header timer could not save its time", e);
-            Error = "The time could not be saved: " + e.Message;
+            Services.LogService.Error("The header timer could not save its time", failure);
+            Error = "The time could not be saved: " + failure.Message;
             Changed();
             return false;
         }
-        var seconds = tracker.Total(now);
         _tracker = null;
         SiteId = null;
         Error = null;
