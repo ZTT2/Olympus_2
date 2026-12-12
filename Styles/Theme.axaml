@@ -393,6 +393,8 @@
     <x:Double x:Key="SpaceLg">16</x:Double>
     <x:Double x:Key="SpaceXl">24</x:Double>
     <x:Double x:Key="Space2Xl">32</x:Double>
+    <!-- SpaceXs as a Thickness, for Padding and Margin (a double resource cannot fill a Thickness property) -->
+    <Thickness x:Key="InsetXs">4</Thickness>
 
     <!-- Vertical gap between form rows and between blocks of a panel -->
     <Thickness x:Key="StackGap">0,16,0,0</Thickness>
