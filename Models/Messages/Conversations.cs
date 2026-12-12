@@ -77,6 +77,7 @@ public static partial class Conversations
         if (!Db.HasColumn(connection, "Conversations", "TaskID")) Db.Execute(connection, "ALTER TABLE Conversations ADD COLUMN TaskID INTEGER");
         if (!Db.HasColumn(connection, "Messages", "Notice")) Db.Execute(connection, "ALTER TABLE Messages ADD COLUMN Notice TEXT");
         TeamChannels.CreateTables(connection);
+        RequestedDocuments.CreateTables(connection);   // documents asked of a site (MSG.04)
     }
 
     // ------------------------------------------------------------------ reads
@@ -194,6 +195,10 @@ public static partial class Conversations
     /// <summary>Sends a practice message with a notice kind inside the caller's transaction (the arrival notice, MSG.05).</summary>
     internal static int SendIn(SqliteTransaction transaction, int conversationId, string body, DateTime now, string? notice) =>
         Send(transaction, conversationId, body, null, null, now, notice);
+
+    /// <summary>Sends a message with files inside the caller's transaction (a requested document, MSG.04); the same checks as Send.</summary>
+    internal static int SendFilesIn(SqliteTransaction transaction, int conversationId, string body, IReadOnlyList<AttachmentFile>? files, DateTime now) =>
+        Send(transaction, conversationId, body, null, files, now);
 
     /// <summary>
     /// The sent reports the record cards point at (MSG.16), by ReportDeliveries ID: the test session and the day the site
@@ -350,6 +355,7 @@ public static partial class Conversations
     {
         if (Db.ScalarLong(transaction, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'Conversations'") == 0) return;
         const string messages = "SELECT m.ID FROM Messages m JOIN Conversations c ON c.ID = m.ConversationID WHERE c.SiteID = $s";
+        RequestedDocuments.DeleteForSite(transaction, siteId);
         Db.Execute(transaction, $"DELETE FROM MessageReads WHERE MessageID IN ({messages})", ("$s", siteId));
         Db.Execute(transaction, $"DELETE FROM MessageAttachments WHERE MessageID IN ({messages})", ("$s", siteId));
         Db.Execute(transaction, "DELETE FROM Messages WHERE ConversationID IN (SELECT ID FROM Conversations WHERE SiteID = $s)", ("$s", siteId));

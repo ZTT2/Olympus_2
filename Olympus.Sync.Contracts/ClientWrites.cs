@@ -21,7 +21,8 @@ public enum ClientWriteKind
 /// first link names must belong to the record the second names (a QC check of the same unit). <see cref="NameColumn"/>: a
 /// column holding the account's name as text, which the sync service sets to the account's display name on accept.
 /// <see cref="OwnLink"/>: the record the link names must have the column naming the client account itself (a file on the
-/// account's own message).
+/// account's own message). <see cref="StampColumn"/>: a date column the sync service sets to its own time (UTC, <see cref="ClientWrites.Stamp"/>) on
+/// accept, so the date of an answer is never the client's clock.
 /// </summary>
 public sealed record ClientWriteRule(
     string Table,
@@ -33,7 +34,8 @@ public sealed record ClientWriteRule(
     bool TechnologistOnly = false,
     (string Link, string Parent)? SameParent = null,
     string? NameColumn = null,
-    (string Link, string Column)? OwnLink = null)
+    (string Link, string Column)? OwnLink = null,
+    string? StampColumn = null)
 {
     public bool Allows(string column) => Columns.Contains(column, StringComparer.OrdinalIgnoreCase);
 }
@@ -61,6 +63,12 @@ public static class ClientWrites
     /// <summary>The longest subject and message text a client may write (characters).</summary>
     public const int MaxSubjectLength = 200, MaxBodyLength = 10_000;
 
+    /// <summary>The longest note a client writes with a visit answer, and the longest requested document's name (characters).</summary>
+    public const int MaxNoteLength = 2_000, MaxLabelLength = 200;
+
+    /// <summary>A site's visit answer to a planned visit (BRD.17): the visit suits the site, or the site asks to move it.</summary>
+    public const string VisitConfirmed = "Confirmed", VisitMoveAsked = "Asked to move";
+
     /// <summary>The columns that hold a file inside the row (<c>{"blob": base64}</c>), as <c>Table.Column</c> (D309).</summary>
     private static readonly FrozenSet<string> FileColumns = new[] { "MessageAttachments.Data" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
@@ -78,6 +86,7 @@ public static class ClientWrites
             ["Messages"] = (200, long.MaxValue),
             ["MessageReads"] = (2_000, long.MaxValue),
             ["MessageAttachments"] = (50, 50L * 1024 * 1024),
+            ["VisitAnswers"] = (50, long.MaxValue),
         };
 
     /// <summary>
@@ -136,6 +145,21 @@ public static class ClientWrites
         new("MessageAttachments", ClientWriteKind.Insert, ["MessageID", "FileName", "Data", "AddedDate"],
             After: "FileName IS NOT NULL AND Data IS NOT NULL AND AddedDate IS NOT NULL",
             OwnLink: ("MessageID", "SentByUserID")),
+
+        // BRD.17: confirm a planned visit of the site, or ask to move it (preferred days and a note). Insert only: the newest answer
+        // is the one shown.
+        new("VisitAnswers", ClientWriteKind.Insert,
+            ["TaskID", "VisitDate", "Answer", "PreferredFrom", "PreferredTo", "Note", "AnsweredByUserID", "AnsweredByName", "AnsweredDate"],
+            After: "AnsweredDate IS NOT NULL AND VisitDate IS NOT NULL AND (Answer = '" + VisitMoveAsked + "' OR (Answer = '" + VisitConfirmed + "' " +
+                   "AND PreferredFrom IS NULL AND PreferredTo IS NULL AND Note IS NULL))",
+            OwnColumn: "AnsweredByUserID", NameColumn: "AnsweredByName", StampColumn: "AnsweredDate"),
+
+        // MSG.04: send a document the practice asked for. The file is on the account's own message in the item's conversation
+        // (the sync service checks it); once, until staff ask again.
+        new("RequestedDocuments", ClientWriteKind.Update, ["AttachmentID", "ProvidedByUserID", "ProvidedByName", "ProvidedDate"],
+            Before: "AttachmentID IS NULL AND ProvidedDate IS NULL",
+            After: "AttachmentID IS NOT NULL AND ProvidedDate IS NOT NULL",
+            OwnColumn: "ProvidedByUserID", NameColumn: "ProvidedByName", StampColumn: "ProvidedDate"),
 
         // #39: a site technologist adds a Daily QC record, which waits for a physicist's review.
         new("QcRecords", ClientWriteKind.Insert,
@@ -219,7 +243,8 @@ public static class ClientWrites
 
     /// <summary>Dates a client writes for something that has happened: never later than tomorrow (clock skew allowed).</summary>
     private static readonly FrozenSet<string> EventDates =
-        new[] { "AcknowledgedDate", "ClientResponseDate", "CreatedDate", "PerformedDate", "StartedDate", "SentDate", "ReadDate", "AddedDate" }
+        new[] { "AcknowledgedDate", "ClientResponseDate", "CreatedDate", "PerformedDate", "StartedDate", "SentDate", "ReadDate", "AddedDate",
+                "AnsweredDate", "ProvidedDate" }
             .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Text a client writes with a length limit (characters).</summary>
@@ -271,6 +296,13 @@ public static class ClientWrites
             if (!text.TryGetValue<string>(out var s) || s.Trim().Length == 0) return $"{column} is empty";
             if (s.Length > max) return $"{column} is longer than {max} characters";
         }
+        if (string.Equals(rule.Table, "VisitAnswers", StringComparison.OrdinalIgnoreCase)
+            && row["Note"] is JsonValue note && note.TryGetValue<string>(out var noteText) && noteText.Length > MaxNoteLength)
+            return $"Note is longer than {MaxNoteLength} characters";
+        // A preferred day of a visit answer is not in the past (yesterday allowed for time zones), as the app checks.
+        if (string.Equals(rule.Table, "VisitAnswers", StringComparison.OrdinalIgnoreCase))
+            foreach (var column in PlanDates)
+                if (DateOf(row, column) is { } planned && planned.Date < now.UtcDateTime.Date.AddDays(-1)) return $"{column} is in the past";
         if (rule.Allows("FileName") && !IsAllowedAttachment(row["FileName"] is JsonValue f && f.TryGetValue<string>(out var name) ? name : null))
             return "the file name is not a plain file name";
         foreach (var column in rule.Columns.Where(c => IsFileColumn(rule.Table, c)))
@@ -299,6 +331,9 @@ public static class ClientWrites
         var name = string.Join(" ", new[] { firstName, lastName }.Where(s => !string.IsNullOrWhiteSpace(s)));
         return name.Length > 0 ? name : username ?? string.Empty;
     }
+
+    /// <summary>A date the sync service or the app stamps (<see cref="ClientWriteRule.StampColumn"/>): UTC, the same on every computer.</summary>
+    public static string Stamp(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
     /// <summary>The display name of a <c>Users</c> row (synced columns).</summary>
     public static string DisplayName(JsonObject userRow) =>

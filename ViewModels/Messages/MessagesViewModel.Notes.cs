@@ -158,23 +158,40 @@ public sealed partial class MessagesViewModel
 
     private CalendarTask? _linkedTask;
     private ArrivalNoticeState? _arrival;
+    private VisitAnswer? _visitAnswer;
 
-    /// <summary>Reads the linked task and its arrival notice for the open row (staff).</summary>
+    /// <summary>Reads the linked task, its arrival notice and the site's visit answer for the open row (staff).</summary>
     private void LoadLinkedTask()
     {
         _linkedTask = null;
         _arrival = null;
+        _visitAnswer = null;
         if (IsStaff && LinkedTaskId is { } id)
             Attempt(() =>
             {
                 _linkedTask = CalendarTaskRepository.GetTask(id);
                 _arrival = ConversationLinks.ArrivalState(id);
+                _visitAnswer = VisitAnswers.Latest([id]).GetValueOrDefault(id);
             });
         OnPropertyChanged(nameof(CanSendArrivalNotice));
         OnPropertyChanged(nameof(ArrivalText));
         OnPropertyChanged(nameof(HasArrivalText));
+        OnPropertyChanged(nameof(VisitAnswerText));
+        OnPropertyChanged(nameof(VisitAnswerTone));
+        OnPropertyChanged(nameof(VisitAnswerPill));
+        OnPropertyChanged(nameof(HasVisitAnswer));
         OnPropertyChanged(nameof(LinkedTaskText));
     }
+
+    /// <summary>The site's Confirm or Ask to Move on the linked visit from its Client Dashboard (BRD.17), or null.</summary>
+    public string? VisitAnswerText => _visitAnswer?.Text;
+
+    public string VisitAnswerTone => _visitAnswer?.Tone ?? "Neutral";
+
+    /// <summary>"Site confirmed" or "Site asks to move", the pill before the answer's text.</summary>
+    public string? VisitAnswerPill => _visitAnswer?.ShortText;
+
+    public bool HasVisitAnswer => _visitAnswer is not null && _linkedTask is { IsCompleted: false };
 
     /// <summary>The linked task is a planned visit that is not done: the practice may tell the site when it arrives.</summary>
     public bool CanSendArrivalNotice => IsStaff && _linkedTask is { Kind: TaskKind.Visit, IsScheduled: true, IsCompleted: false } && Selected?.Entry.CanWrite == true;

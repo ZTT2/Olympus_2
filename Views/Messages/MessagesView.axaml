@@ -268,6 +268,13 @@
                                                 <TextBlock Text="Create Visit" />
                                             </StackPanel>
                                         </Button>
+                                        <Button x:Name="RequestDocumentsButton" Classes="Ghost" Command="{Binding StartDocumentRequestCommand}" IsVisible="{Binding CanRequestDocuments}"
+                                                ToolTip.Tip="Ask the site for documents as a checklist; the site sends a file for each">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="FilePlus" />
+                                                <TextBlock Text="Request Documents" />
+                                            </StackPanel>
+                                        </Button>
                                         <Button x:Name="ContextRailButton" Classes="Ghost" Command="{Binding ToggleContextRailCommand}" IsVisible="{x:Static vm:MessagesViewModel.IsStaff}"
                                                 ToolTip.Tip="Show or hide the site and unit facts beside the conversation">
                                             <StackPanel Classes="ButtonContent">
@@ -288,6 +295,11 @@
                                         </Button>
                                     </StackPanel>
                                     <TextBlock Classes="Caption" Text="{Binding ArrivalText}" IsVisible="{Binding HasArrivalText}" TextWrapping="Wrap" />
+                                    <!-- The site's Confirm or Ask to Move from its Client Dashboard (BRD.17) -->
+                                    <Grid x:Name="VisitAnswerLine" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasVisitAnswer}">
+                                        <controls:StatusPill Grid.Column="0" Tone="{Binding VisitAnswerTone}" Text="{Binding VisitAnswerPill}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding VisitAnswerText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    </Grid>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top">
                                     <Button x:Name="AssignToMeButton" Classes="Secondary" Content="Assign to me" Command="{Binding AssignToMeCommand}"
@@ -356,6 +368,58 @@
                                                 <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelResolveCommand}" />
                                             </StackPanel>
                                         </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Request Documents (MSG.04, staff): one name per line and an optional due day -->
+                                <Border x:Name="DocumentRequestForm" Classes="Callout" IsVisible="{Binding IsRequestingDocuments}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <TextBox x:Name="DocumentNamesBox" AutomationProperties.Name="Documents to request" Text="{Binding DocumentNames}"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}"
+                                                 PlaceholderText="One document per line, for example: Floor plan of the MR suite" />
+                                        <controls:DateField Label="Needed by (optional)" SelectedDate="{Binding DocumentsDueDate}" HorizontalAlignment="Left" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button x:Name="SendDocumentRequestButton" Classes="Primary" Content="Request" Command="{Binding SendDocumentRequestCommand}" />
+                                            <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelDocumentRequestCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Requested documents (MSG.04): a checklist the site ticks off by sending a file for each -->
+                                <Border x:Name="RequestedDocumentsCard" Classes="Callout" IsVisible="{Binding HasRequestedDocuments}">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="ItemTitle" Text="Requested documents" />
+                                            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding RequestedDocumentsSummary}" />
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{Binding RequestedDocumentRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RequestedDocumentRow">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                                        <controls:StatusPill Grid.Column="0" Tone="{Binding Tone}" Text="{Binding PillText}" VerticalAlignment="Center" />
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                                            <TextBlock Classes="Caption" Text="{Binding StateText}" TextWrapping="Wrap" />
+                                                            <Button Classes="Link" HorizontalAlignment="Left" Content="{Binding File.Text, FallbackValue=''}" IsVisible="{Binding HasFile}"
+                                                                    Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).ShowFileCommand}"
+                                                                    CommandParameter="{Binding File}" ToolTip.Tip="Show the file (a picture or PDF opens in the preview)" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                            <Button Classes="Secondary" Content="Send File" IsVisible="{Binding CanSend}"
+                                                                    AutomationProperties.Name="{Binding Label, StringFormat='Send the file for {0}'}"
+                                                                    Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).SendDocumentFileCommand}"
+                                                                    CommandParameter="{Binding}" ToolTip.Tip="Pick the file; it goes to your physicist as a message in this conversation" />
+                                                            <Button Classes="Ghost" Content="Ask Again" IsVisible="{Binding CanAskAgain}"
+                                                                    Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).AskForDocumentAgainCommand}"
+                                                                    CommandParameter="{Binding}" ToolTip.Tip="Ask the site to send this document again (the sent file stays)" />
+                                                            <Button Classes="Ghost" Content="Remove" IsVisible="{Binding CanManage}"
+                                                                    Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).RemoveRequestedDocumentCommand}"
+                                                                    CommandParameter="{Binding}" ToolTip.Tip="Take this document off the list (a sent file stays)" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

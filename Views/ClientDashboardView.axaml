@@ -181,7 +181,7 @@
                                      IsVisible="{Binding HasVisits}" controls:ListShortcuts.OpenCommand="{Binding OpenVisitCommand}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:PlannedVisit">
-                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center" MinWidth="{DynamicResource RowHeightTall}"
                                                         ToolTip.Tip="{Binding DateText}">
                                                 <TextBlock Classes="Caption" HorizontalAlignment="Center" Text="{Binding Weekday}" />
@@ -190,6 +190,24 @@
                                             <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
                                                 <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding SiteName}" />
                                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding UnitsText}" />
+                                                <!-- The site's answer (BRD.17) -->
+                                                <controls:StatusPill HorizontalAlignment="Left" Tone="{Binding AnswerTone}" Text="{Binding AnswerText}"
+                                                                     ToolTip.Tip="{Binding AnswerTip}" IsVisible="{Binding HasAnswer}" />
+                                            </StackPanel>
+                                            <!-- Confirm or Ask to Move (BRD.17): disabled in a staff preview -->
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                                                <Button Classes="Secondary" Content="Confirm" ToolTip.ShowOnDisabled="True"
+                                                        AutomationProperties.Name="{Binding DateText, StringFormat='Confirm the visit on {0}'}"
+                                                        ToolTip.Tip="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).ConfirmVisitTip}"
+                                                        IsEnabled="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).CanRespond}"
+                                                        Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).ConfirmVisitCommand}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Classes="Ghost" Content="Ask to Move" ToolTip.ShowOnDisabled="True"
+                                                        AutomationProperties.Name="{Binding DateText, StringFormat='Ask to move the visit on {0}'}"
+                                                        ToolTip.Tip="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).AskToMoveVisitTip}"
+                                                        IsEnabled="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).CanRespond}"
+                                                        Command="{Binding $parent[UserControl].((viewmodel:ClientDashboardViewModel)DataContext).AskToMoveVisitCommand}"
+                                                        CommandParameter="{Binding}" />
                                             </StackPanel>
                                         </Grid>
                                     </DataTemplate>

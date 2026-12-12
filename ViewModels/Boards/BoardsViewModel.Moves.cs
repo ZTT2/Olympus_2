@@ -102,6 +102,7 @@ public partial class BoardsViewModel
         // Patch the moved task and its card only.
         fresh.VisitUnitIds = task.VisitUnitIds;
         fresh.VisitUnitsTested = task.VisitUnitsTested;
+        fresh.SiteAnswer = task.SiteAnswer;
         task.CopyFrom(fresh);
         _tasks.Remove(task);
         var position = beforeTask is not null ? _tasks.IndexOf(beforeTask) : -1;
