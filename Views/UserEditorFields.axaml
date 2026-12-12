@@ -37,7 +37,9 @@
                 </StackPanel>
             </Grid>
             <CheckBox IsVisible="{Binding IsNew}" IsChecked="{Binding RequirePasswordChange}"
-                      Content="Make them choose a new password when they next sign in" />
+                      AutomationProperties.Name="Make them choose a new password when they next sign in">
+                <TextBlock TextWrapping="Wrap" Text="Make them choose a new password when they next sign in" />
+            </CheckBox>
             <!-- ADM.10: trainees, locums and contractors lose access on their own -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                 <controls:DateField Grid.Column="0" Label="Active until" SelectedDate="{Binding ActiveUntil}"

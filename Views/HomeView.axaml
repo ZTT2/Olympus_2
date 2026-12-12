@@ -301,10 +301,18 @@
                             </Viewbox>
                         </shadUi:SidebarItem.Icon>
                     </shadUi:SidebarItem>
-                    <!-- A client account writes to its physicists (item 30, D309); staff have Messages under Work -->
-                    <shadUi:SidebarItem x:Name="SidebarClientMessages" Route="Messages" Command="{Binding GoToMessagesCommand}"
+                    <!-- A client account writes to its physicists (item 30, D309); staff have Messages under Work. The route is
+                         set only while the item shows: the sidebar highlights the last item with the current route, so a
+                         hidden item with "Messages" took the highlight from the staff item under Work. -->
+                    <shadUi:SidebarItem x:Name="SidebarClientMessages" Command="{Binding GoToMessagesCommand}"
                                         IsVisible="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}"
+                                        Classes.ClientRoute="{Binding !$parent[Window].((viewmodel:MainViewModel)DataContext).CanUsePhysicistApplications}"
                                         ToolTip.Tip="Messages" ToolTip.ServiceEnabled="{Binding !$parent[shadUi:Sidebar].Expanded}">
+                        <shadUi:SidebarItem.Styles>
+                            <Style Selector="shadUi|SidebarItem.ClientRoute">
+                                <Setter Property="Route" Value="Messages" />
+                            </Style>
+                        </shadUi:SidebarItem.Styles>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                             <TextBlock Grid.Column="0" Text="Messages" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             <!-- SHL.07: the count beside the entry (Settings › Start page › Show counts in the sidebar) -->
@@ -645,7 +653,8 @@
                                         <!-- Search operators (SHL.08) -->
                                         <TextBlock x:Name="SearchOperatorsHelp" Classes="Caption" TextWrapping="Wrap" Text="{x:Static m:SearchQuery.Help}" />
                                     </StackPanel>
-                                    <ListBox Grid.Row="1" Name="SearchList" ItemsSource="{Binding SearchResults}"
+                                    <!-- No horizontal scrolling: a long row (an Ask Olympus question) trims with an ellipsis instead of running out of the popup -->
+                                    <ListBox Grid.Row="1" Name="SearchList" ItemsSource="{Binding SearchResults}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                              SelectedItem="{Binding SelectedHit}" Tapped="OnSearchListTapped">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="m:SearchHit">

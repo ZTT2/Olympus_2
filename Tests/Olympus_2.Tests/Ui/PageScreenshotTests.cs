@@ -104,14 +104,6 @@ public sealed class PageScreenshotTests
         UiStyleService.Refresh();
     }
 
-    /// <summary>The tab shots: dark narrow and light wide, or both themes at each OLYMPUS_UI_SHOTS_SIZES size when set.</summary>
-    private static (string Theme, string Size, double Width, double Height)[] TabShots()
-    {
-        var sizes = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SIZES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
-        if (sizes.Length == 0) return [("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0)];
-        return [.. from theme in new[] { "Dark", "Light" } from s in Sizes where sizes.Contains(s.Name) select (theme, s.Name, s.Width, s.Height)];
-    }
-
     private static void Settle()
     {
         for (var i = 0; i < 12; i++)
@@ -137,7 +129,9 @@ public sealed class PageScreenshotTests
         var failures = new List<string>();
         try
         {
+            // OLYMPUS_UI_SHOTS_STYLE: the style to shoot in, each file named with it. Unset: the default style (Crystal), names without it.
             ApplyShotStyle();
+            var shotStyle = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") ?? "";
             // OLYMPUS_UI_SHOTS_CODING: colour coding levels to shoot ("Off,Quiet,Balanced,Bold"), each file named with its level;
             // OLYMPUS_UI_SHOTS_SIZES: sizes to shoot ("laptop"). Unset: the account's level and every size.
             var levels = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -163,7 +157,7 @@ public sealed class PageScreenshotTests
                             go.Execute(null);
                             Settle();
                             using var frame = window.CaptureRenderedFrame();
-                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}{(level.Length > 0 ? "-" + level.ToLowerInvariant() : "")}.png"), new PngBitmapEncoderOptions());
+                            frame!.Save(Path.Combine(folder, $"{page}-{theme.ToLowerInvariant()}-{size}{(level.Length > 0 ? "-" + level.ToLowerInvariant() : "")}{(shotStyle.Length > 0 ? "-" + shotStyle.ToLowerInvariant() : "")}.png"), new PngBitmapEncoderOptions());
                             window.Close();
                             (home.CurrentView as IDisposable)?.Dispose();
                         }
@@ -224,16 +218,25 @@ public sealed class PageScreenshotTests
         var failures = new List<string>();
         try
         {
+            // The same OLYMPUS_UI_SHOTS_STYLE, _CODING (one level) and _SIZES (each size in both themes) as above.
             ApplyShotStyle();
+            var shotStyle = Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") ?? "";
+            var level = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+            var sizes = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SIZES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+            var shots = sizes.Length == 0
+                ? new[] { ("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0) }
+                : Sizes.Where(s => sizes.Contains(s.Name)).SelectMany(s => new[] { ("Dark", s.Name, s.Width, s.Height), ("Light", s.Name, s.Width, s.Height) }).ToArray();
+            var suffix = (level.Length > 0 ? "-" + level.ToLowerInvariant() : "") + (shotStyle.Length > 0 ? "-" + shotStyle.ToLowerInvariant() : "");
             foreach (var (name, go) in scenarios)
             {
                 if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(o => name.StartsWith(o, StringComparison.Ordinal))) continue;
-                foreach (var (theme, size, width, height) in TabShots())
+                foreach (var (theme, size, width, height) in shots)
                 {
                     try
                     {
                         ThemeService.Apply(theme);
                         var home = new HomeViewModel(new PageFactory(Create));
+                        if (level.Length > 0) ColourCodingService.Apply(ColourCodingService.Parse(level));
                         var window = new Window { Width = width, Height = height, Content = new HomeView { DataContext = home } };
                         window.Show();
                         Settle();
@@ -254,7 +257,7 @@ public sealed class PageScreenshotTests
                             }
 
                             using var frame = window.CaptureRenderedFrame();
-                            frame!.Save(Path.Combine(folder, $"{name}-tab{i}-{header}-{theme.ToLowerInvariant()}-{size}.png"), new PngBitmapEncoderOptions());
+                            frame!.Save(Path.Combine(folder, $"{name}-tab{i}-{header}-{theme.ToLowerInvariant()}-{size}{suffix}.png"), new PngBitmapEncoderOptions());
                         }
 
                         window.Close();

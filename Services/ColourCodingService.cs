@@ -96,6 +96,7 @@ public static class ColourCodingService
     [
         new(nameof(ApplicationPageNames.Dashboard), "Work", 0, LucideIconKind.House),
         new(nameof(ApplicationPageNames.Boards), "Work", -10, LucideIconKind.SquareKanban),
+        new(nameof(ApplicationPageNames.Messages), "Work", 24, LucideIconKind.MessagesSquare),
         new(nameof(ApplicationPageNames.SiteWorkspace), "Work", 13, LucideIconKind.Hospital),
         // Equipment Manager and QC sit 14° apart (they were 7°): the two most used cross-site lists.
         new(nameof(ApplicationPageNames.EquipmentManager), "AcrossAllSites", -22, LucideIconKind.Factory),

@@ -271,32 +271,33 @@
                                 </StackPanel>
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="During quiet hours the bell shows no count and nothing pops up; when they end, one notice says how many new notices came in." />
-                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
+                                <!-- Star columns, not fixed ones: at a narrow window five fixed toggle columns left the kind column no width -->
+                                <Grid ColumnDefinitions="2*,*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
                                     <TextBlock Grid.Column="0" Classes="FieldLabel" Text="Kind of notice" />
-                                    <TextBlock Grid.Column="1" Classes="FieldLabel" Text="Show in bell" Width="{DynamicResource LabelColumnWidth}" />
-                                    <TextBlock Grid.Column="2" Classes="FieldLabel" Text="In daily summary" Width="{DynamicResource LabelColumnWidth}" />
-                                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Toast" Width="{DynamicResource LabelColumnWidth}"
+                                    <TextBlock Grid.Column="1" Classes="FieldLabel" TextWrapping="Wrap" Text="Show in bell" />
+                                    <TextBlock Grid.Column="2" Classes="FieldLabel" TextWrapping="Wrap" Text="In daily summary" />
+                                    <TextBlock Grid.Column="3" Classes="FieldLabel" Text="Toast"
                                                ToolTip.Tip="A new notice of this kind pops up in a toast with Open" />
-                                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Taskbar" Width="{DynamicResource LabelColumnWidth}"
+                                    <TextBlock Grid.Column="4" Classes="FieldLabel" Text="Taskbar"
                                                ToolTip.Tip="A new notice of this kind flashes Olympus's taskbar button while it is in the background" />
-                                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Email" Width="{DynamicResource LabelColumnWidth}"
+                                    <TextBlock Grid.Column="5" Classes="FieldLabel" Text="Email"
                                                ToolTip.Tip="The sync service emails each new notice of this kind to the address in your profile" />
                                 </Grid>
                                 <ItemsControl x:Name="NotificationKinds" ItemsSource="{Binding NotificationKindChoices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:NotificationKindChoice">
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
-                                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" Text="{Binding Title}" />
-                                                <ToggleSwitch Grid.Column="1" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding InBell}"
+                                            <Grid ColumnDefinitions="2*,*,*,*,*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                                                <TextBlock Grid.Column="0" Classes="Body" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Title}" />
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding InBell}"
                                                               AutomationProperties.Name="Show in bell" OnContent="" OffContent="" />
-                                                <ToggleSwitch Grid.Column="2" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding InSummary}"
+                                                <ToggleSwitch Grid.Column="2" IsChecked="{Binding InSummary}"
                                                               AutomationProperties.Name="In daily summary" OnContent="" OffContent=""
                                                               IsEnabled="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).DailySummary}" />
-                                                <ToggleSwitch Grid.Column="3" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding AsToast}"
+                                                <ToggleSwitch Grid.Column="3" IsChecked="{Binding AsToast}"
                                                               AutomationProperties.Name="Toast" OnContent="" OffContent="" />
-                                                <ToggleSwitch Grid.Column="4" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding OnTaskbar}"
+                                                <ToggleSwitch Grid.Column="4" IsChecked="{Binding OnTaskbar}"
                                                               AutomationProperties.Name="Taskbar" OnContent="" OffContent="" />
-                                                <ToggleSwitch Grid.Column="5" Width="{DynamicResource LabelColumnWidth}" IsChecked="{Binding ByEmail}"
+                                                <ToggleSwitch Grid.Column="5" IsChecked="{Binding ByEmail}"
                                                               AutomationProperties.Name="Email" OnContent="" OffContent=""
                                                               IsEnabled="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanEmailNotices}" />
                                             </Grid>
@@ -417,15 +418,22 @@
                                 <TextBlock Classes="Caption" TextWrapping="Wrap"
                                            Text="What your new work starts with, on every computer you sign in on. Leave a field empty for the usual default." />
                                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
-                                    <TextBox Grid.Row="0" Grid.Column="0" x:Name="UsualStartTimeBox" shadUi:ControlAssist.Label="Usual start time"
-                                             PlaceholderText="09:00" Text="{Binding UsualStartTime}"
-                                             shadUi:ControlAssist.Hint="New tasks and visits start at this time." />
-                                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="MileageRateBox" shadUi:ControlAssist.Label="Mileage rate (per mile)"
-                                             PlaceholderText="0.67" Text="{Binding MileageRate}"
-                                             shadUi:ControlAssist.Hint="The Mileage Export adds an Amount column: miles times this rate." />
-                                    <ComboBox Grid.Row="1" Grid.Column="0" x:Name="FavouriteKitBox" shadUi:ControlAssist.Label="Favourite equipment kit"
-                                              HorizontalAlignment="Stretch" ItemsSource="{Binding KitChoices}" SelectedItem="{Binding FavouriteKit}"
-                                              shadUi:ControlAssist.Hint="Use Kit in the testing dialog picks it first when it fits the unit." />
+                                    <!-- Hints as wrapping captions: ControlAssist.Hint is one line and was cut at the narrow size -->
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBox x:Name="UsualStartTimeBox" shadUi:ControlAssist.Label="Usual start time"
+                                                 PlaceholderText="09:00" Text="{Binding UsualStartTime}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="New tasks and visits start at this time." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBox x:Name="MileageRateBox" shadUi:ControlAssist.Label="Mileage rate (per mile)"
+                                                 PlaceholderText="0.67" Text="{Binding MileageRate}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="The Mileage Export adds an Amount column: miles times this rate." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
+                                        <ComboBox x:Name="FavouriteKitBox" shadUi:ControlAssist.Label="Favourite equipment kit"
+                                                  HorizontalAlignment="Stretch" ItemsSource="{Binding KitChoices}" SelectedItem="{Binding FavouriteKit}" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Use Kit in the testing dialog picks it first when it fits the unit." />
+                                    </StackPanel>
                                 </Grid>
                                 <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding WorkDefaultsProblem}"
                                            IsVisible="{Binding WorkDefaultsProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />

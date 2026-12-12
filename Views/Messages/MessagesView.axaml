@@ -212,11 +212,20 @@
                                                     <MenuItem Header="Mute or Unmute" Command="{Binding $parent[UserControl].((vm:MessagesViewModel)DataContext).ToggleMuteCommand}" CommandParameter="{Binding}" />
                                                 </ContextMenu>
                                             </Grid.ContextMenu>
-                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                <LucideIcon Kind="Flag" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" IsVisible="{Binding IsFlagged}" ToolTip.Tip="Flagged" />
-                                                <LucideIcon Kind="BellOff" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center" IsVisible="{Binding IsMuted}" ToolTip.Tip="Muted: no bell notices until the case changes" />
-                                                <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
+                                            <!-- A Grid, not a StackPanel, so a long title trims before the time instead of running under it -->
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource FilterIconMargin}" VerticalAlignment="Center">
+                                                    <StackPanel.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                                            <Binding Path="IsFlagged" />
+                                                            <Binding Path="IsMuted" />
+                                                        </MultiBinding>
+                                                    </StackPanel.IsVisible>
+                                                    <LucideIcon Kind="Flag" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsFlagged}" ToolTip.Tip="Flagged" />
+                                                    <LucideIcon Kind="BellOff" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsMuted}" ToolTip.Tip="Muted: no bell notices until the case changes" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            </Grid>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                                                 <Border Classes="TabCount" IsVisible="{Binding IsUnread}" ToolTip.Tip="Unread messages">
                                                     <TextBlock Text="{Binding UnreadText}" />
@@ -226,10 +235,10 @@
                                             <TextBlock Grid.Row="1" Classes="Caption" Text="{Binding Subline}" TextTrimming="CharacterEllipsis" />
                                             <controls:StatusPill Grid.Row="1" Grid.Column="1" Tone="{Binding StatusTone}" Text="{Binding StatusText}"
                                                                  IsVisible="{Binding HasStatus}" HorizontalAlignment="Right" />
-                                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                <TextBlock Classes="Caption" Text="Draft ·" IsVisible="{Binding HasDraft}" />
-                                                <TextBlock Classes="Caption" Text="{Binding PreviewText}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
+                                            <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
+                                                <TextBlock Classes="Caption" Text="Draft · " IsVisible="{Binding HasDraft}" />
+                                                <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding PreviewText}" TextTrimming="CharacterEllipsis" />
+                                            </Grid>
                                             <controls:StatusPill Grid.Row="2" Grid.Column="1" Tone="Warn" Text="{Binding WaitingText}"
                                                                  IsVisible="{Binding IsWaitingTooLong}" HorizontalAlignment="Right" />
                                             <!-- Needs reply (MSG.06): why the row ranks here, and how long the site has waited -->
@@ -619,7 +628,8 @@
                 <!-- The context rail (MSG.01, staff): the site's and unit's facts beside the conversation -->
                 <Border x:Name="ContextRail" Grid.Column="2" Classes="Panel Padded" Width="{DynamicResource InspectorWidth}" IsVisible="{Binding ShowsContextRail}">
                     <ScrollViewer>
-                        <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <!-- The gutter keeps the scroll bar off the text -->
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ScrollGutterMargin}">
                             <Border Classes="GroupHeading">
                                 <TextBlock Classes="GroupLabel" Text="Context" />
                             </Border>
