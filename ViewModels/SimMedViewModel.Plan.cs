@@ -111,6 +111,7 @@ public sealed partial class SimMedViewModel
         var p = Physiology;
         RunClock = SimMedText.Clock(p.Seconds);
         RecordRun();
+        TickRecording();   // SMD.17
         RefreshTreat(pumps: !onScreenOnly || ArePumpsOnScreen);
         RefreshAssess(lists: !onScreenOnly || IsAssessOnScreen);
         if (IsDevicesMode) RefreshRigs();

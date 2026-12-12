@@ -99,6 +99,41 @@
                         </ItemsControl>
                     </StackPanel>
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ReviewMessage}" />
+                    <!-- SMD.17: the session recordings made during this run on this computer; a mark plays the video from there -->
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasReviewRecordings}">
+                        <TextBlock Classes="SectionLabel" Text="RECORDINGS" />
+                        <ItemsControl x:Name="ReviewRecordingList" ItemsSource="{Binding ReviewRecordings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:SimRecordingRow">
+                                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                            <StackPanel>
+                                                <TextBlock Classes="Body" Text="{Binding Title}" />
+                                                <TextBlock Classes="Caption" Text="{Binding Detail}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="Secondary" ToolTip.Tip="Play the recording with the run's events as chapters and captions"
+                                                    Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).PlayRecordingCommand}" CommandParameter="{Binding}">
+                                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Play" /><TextBlock Text="Play" /></StackPanel>
+                                            </Button>
+                                        </Grid>
+                                            <ItemsControl ItemsSource="{Binding MarkRows}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="simMed:RecordingMarkRow">
+                                                        <Button Classes="Outline" ToolTip.Tip="{Binding Text}"
+                                                                Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).PlayRecordingAtCommand}" CommandParameter="{Binding}">
+                                                            <TextBlock><Run Text="{Binding Time}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Text}" /></TextBlock>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <!-- SMD.04: replay the saved run: scrub or play the vitals and events again -->
                     <TextBlock Classes="SectionLabel" Text="REPLAY" />
                     <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
@@ -188,6 +223,18 @@
                                 ToolTip.Tip="Start a new run without saving this one" />
                     </StackPanel>
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding RunMessage}" />
+                    <!-- SMD.17: record the session (opt-in): the monitor window, the room's sound on Windows; the video stays on this computer -->
+                    <TextBlock Classes="FieldLabel" Text="Session recording" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <Button x:Name="RecordSessionButton" Classes="Secondary" Classes.Active="{Binding IsRecording}" Command="{Binding ToggleRecordingCommand}"
+                                ToolTip.Tip="{Binding RecordButtonTip}">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Video" /><TextBlock Text="{Binding RecordButtonText}" /></StackPanel>
+                        </Button>
+                        <CheckBox Content="Record the room's sound" IsChecked="{Binding RecordMicrophone}" IsVisible="{Binding CanRecordMicrophone}"
+                                  IsEnabled="{Binding !IsRecording}" ToolTip.Tip="Add the sound from this computer's default microphone" />
+                        <controls:StatusPill VerticalAlignment="Center" Text="{Binding RecordingText}" Tone="Bad" IsVisible="{Binding IsRecording}" />
+                    </StackPanel>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding RecordingMessage}" />
                     <TextBlock Classes="FieldLabel" Text="Team" />
                     <TextBox AutomationProperties.Name="Team" Text="{Binding RunTeamLabel}" PlaceholderText="For example: Night shift, Team B" />
                     <TextBlock Classes="FieldLabel" Text="Trainees" />
