@@ -290,6 +290,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         }
         OnPropertyChanged(nameof(HasAnalyzer));
         OnPropertyChanged(nameof(HasCriteria));
+        RefreshWorksheet();   // the accepted series of this phantom's worksheet (PhantomAnalysisViewModel.Worksheet.cs)
         AnalyzerName = _analyzer?.Name ?? string.Empty;
         Presets = _analyzer?.RoiPresets ?? [];
         SelectedPreset = Presets.FirstOrDefault();
@@ -557,13 +558,7 @@ public sealed partial class PhantomAnalysisViewModel : ViewModelBase, IDisposabl
         foreach (var roi in _result.Rois)
         {
             if (_result.Fit.Stations.FirstOrDefault(s => s.Station == roi.Station)?.ViewerIndex is not { } index) continue;
-            if (PhantomQaSeries.Geometry(series, index) is not { } g) continue;
-            double[] origin = g.Position;
-            double cs = g.ColumnSpacingMm, rs = g.RowSpacingMm, ry = roi.RadiusYMm ?? roi.RadiusMm;
-            double cx = (roi.XMm - origin[0]) / cs + PixelCentre, cy = (roi.YMm - origin[1]) / rs + PixelCentre;
-            var a = new Annotation(AnnotationKind.Ellipse) { Label = roi.Label, IsTransient = true };
-            a.Points.Add(new PixelPoint(cx - roi.RadiusMm / cs, cy - ry / rs));
-            a.Points.Add(new PixelPoint(cx + roi.RadiusMm / cs, cy + ry / rs));
+            if (RoiAnnotation(series, index, roi) is not { } a) continue;
             _pane.AnnotationsOf(index).Add(a);
             _rois.Add((index, a, roi.Id));
             if (index == _pane.SliceIndex) _pane.Remeasure(a);
