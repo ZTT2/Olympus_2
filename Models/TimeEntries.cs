@@ -47,7 +47,7 @@ public static class TimeEntries
 
     /// <summary>The synced table's name as the schema writes it; refused when it is not a synced record table.</summary>
     private static string TableOf(string table) =>
-        SyncSchema.Find(table)?.Name ?? throw new ArgumentException($"'{table}' is not a record table.", nameof(table));
+        SyncSchema.Find(table) is { IsRecord: true } synced ? synced.Name : throw new ArgumentException($"'{table}' is not a record table.", nameof(table));
 
     private static TimeEntry Read(SqliteDataReader r) =>
         new(r.Int(0) ?? 0, r.Str(1) ?? string.Empty, r.Str(2) ?? string.Empty, r.Str(3), r.Date(4) ?? DateTime.MinValue, r.Int(5) ?? 0, r.Str(6));

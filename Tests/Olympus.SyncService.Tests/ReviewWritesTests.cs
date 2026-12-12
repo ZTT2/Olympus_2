@@ -177,6 +177,13 @@ public sealed class ReviewWritesTests : IDisposable
         Assert.NotEqual(hash, ReviewContent.Hash(Payload((r, _, _) => r["Status"] = "Draft")));
         Assert.NotEqual(hash, ReviewContent.Hash(Payload((r, _, _) => r["TestDate"] = "2026-11-03 00:00:00")));
         Assert.NotEqual(hash, ReviewContent.Hash(Payload((r, _, _) => r["UnitID"] = Link("u2"))));
+        // Room conditions (added later): no value keeps the old hash, a value or a change of it clears an approval.
+        Assert.Equal(hash, ReviewContent.Hash(Payload((r, _, _) => r["RoomConditions"] = null)));
+        Assert.Equal(hash, ReviewContent.Hash(Payload((r, _, _) => r["RoomConditions"] = "")));
+        var withRoom = ReviewContent.Hash(Payload((r, _, _) => r["RoomConditions"] = "{\"T\":21}"));
+        Assert.NotEqual(hash, withRoom);
+        Assert.NotEqual(withRoom, ReviewContent.Hash(Payload((r, _, _) => r["RoomConditions"] = "{\"T\":24}")));
+        foreach (var column in ReviewContent.OptionalSessionColumns) Assert.NotNull(SyncSchema.Find("TestSessions")!.Column(column));
         foreach (var column in ReviewContent.SessionColumns) Assert.NotNull(SyncSchema.Find("TestSessions")!.Column(column));
         Assert.Equal("TestReviews", SyncSchema.Find(ReviewWrites.Table)!.Column(ReviewWrites.RequestColumn)!.Target);
     }

@@ -16,6 +16,12 @@ public static class ReviewContent
     /// <summary>The session columns the hash covers.</summary>
     public static IReadOnlyList<string> SessionColumns { get; } = ["UnitID", "TestDate", "Status", "OverallResult", "Notes"];
 
+    /// <summary>
+    /// Session columns added after the hash form was fixed: each counts only when it has a value, so the hash of a session without
+    /// one is the same as before and earlier approvals stay valid (TST.06 room conditions).
+    /// </summary>
+    public static IReadOnlyList<string> OptionalSessionColumns { get; } = ["RoomConditions"];
+
     /// <summary>The child tables the hash covers, whole.</summary>
     public static IReadOnlyList<string> ChildTables { get; } = ["TestResults", "TestSessionInstruments"];
 
@@ -32,6 +38,9 @@ public static class ReviewContent
         var children = SyncPayload.Children(sessionPayload);
         var content = new JsonObject();
         foreach (var column in SessionColumns) content[column] = row[column]?.DeepClone();
+        foreach (var column in OptionalSessionColumns)
+            if (row[column] is { } value && !(value.GetValueKind() == System.Text.Json.JsonValueKind.String && string.IsNullOrEmpty(value.GetValue<string>())))
+                content[column] = value.DeepClone();
         foreach (var table in ChildTables)
         {
             IEnumerable<string> rows = children?[table] is JsonArray array ? array.Select(SyncPayload.Canonical).Order(StringComparer.Ordinal) : [];
