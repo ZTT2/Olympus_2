@@ -198,6 +198,24 @@
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary Button LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary Button TextBlock">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
+    <!-- A toggle among the secondary buttons (Daily QC's Large keypad): an outline like them; when on, the turned-over face of the
+         Primary. Without these the checked toggle took a light face under the header's light text (unreadable). -->
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+    </Style>
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+    </Style>
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource PageHueDeepColor}" />
+    </Style>
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked LucideIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Secondary ToggleButton:checked TextBlock">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueDeepColor}" />
+    </Style>
 
     <!-- ===== Bold: panel header bars in the page's tint ===== -->
     <Style Selector=":is(TopLevel).ccBold Border.PanelBar">

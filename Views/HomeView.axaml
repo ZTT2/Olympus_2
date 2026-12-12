@@ -645,7 +645,8 @@
                                         <!-- Search operators (SHL.08) -->
                                         <TextBlock x:Name="SearchOperatorsHelp" Classes="Caption" TextWrapping="Wrap" Text="{x:Static m:SearchQuery.Help}" />
                                     </StackPanel>
-                                    <ListBox Grid.Row="1" Name="SearchList" ItemsSource="{Binding SearchResults}"
+                                    <!-- No horizontal scrolling: a long row (an Ask Olympus question) trims with an ellipsis instead of running out of the popup -->
+                                    <ListBox Grid.Row="1" Name="SearchList" ItemsSource="{Binding SearchResults}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                              SelectedItem="{Binding SelectedHit}" Tapped="OnSearchListTapped">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="m:SearchHit">

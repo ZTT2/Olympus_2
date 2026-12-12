@@ -27,6 +27,11 @@
          the ABCDE rail, the workspace with the Resus bay sheet over it, and the score strip. The bars collapse to a line.
          The view opens the patient monitor window when the page opens. -->
     <UserControl.Styles>
+        <!-- A narrow page (Compact on HeaderActions, set in code below CompactBelowWidth): the header's secondary buttons show their icons only, so the
+             title, the lead and the Primary keep their room; each button keeps its accessible name and tooltip -->
+        <Style Selector="StackPanel#HeaderActions.Compact > Button StackPanel.ButtonContent > TextBlock">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <!-- Console mode (SMD-06): while a run is live the page is drawn in the dark theme, on the dark window surface -->
         <Style Selector="Grid.ConsoleDark">
             <Setter Property="Background" Value="{DynamicResource WindowBackgroundColor}" />
@@ -39,7 +44,7 @@
                              PrimaryText="{Binding RunPrimaryText}" PrimaryIcon="{Binding RunPrimaryIcon}" PrimaryTip="{Binding RunPrimaryTip}"
                              PrimaryCommand="{Binding RunPrimaryCommand}">
             <controls:PageHeader.Secondary>
-                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                <StackPanel x:Name="HeaderActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                     <!-- SMD.01: the alarm going off and Silence -->
                     <controls:StatusPill VerticalAlignment="Center" Text="{Binding AlarmNowText}" Tone="{Binding AlarmNowTone}" IsVisible="{Binding HasAlarm}" />
                     <Button AutomationProperties.Name="Silence alarms" Classes="Secondary" Classes.Active="{Binding IsSilenced}" Command="{Binding SilenceAlarmsCommand}"
