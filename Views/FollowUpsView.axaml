@@ -98,6 +98,14 @@
             </controls:PageHeader.Scope>
             <controls:PageHeader.Secondary>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <!-- FUP.10: step through the open follow-ups shown, one at a time, for a call with the site -->
+                    <Button x:Name="ReviewButton" Classes="Secondary" Command="{Binding StartReviewCommand}" IsVisible="{Binding IsNotReviewing}"
+                            ToolTip.Tip="Go through the open follow-ups shown one at a time, for a call with the site: Mark Told, Assign, Resolve (T, A, R; arrows move)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Presentation" />
+                            <TextBlock Text="Review Meeting" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="InsightsButton" Classes="Secondary" Command="{Binding ToggleInsightsCommand}"
                             ToolTip.Tip="Show or hide the one-line insights; the charts are on the Dashboard">
                         <StackPanel Classes="ButtonContent">
@@ -365,6 +373,104 @@
                 <views:FollowUpSheetView />
             </controls:SideSheet>
         </Grid>
+
+        <!-- ===== Review meeting (FUP.10): the open follow-ups shown, one at a time, over the list ===== -->
+        <Border x:Name="ReviewPanel" Grid.Row="3" Classes="Panel" IsVisible="{Binding IsReviewing}" AutomationProperties.Name="Review meeting">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="{DynamicResource SpaceLg}">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="{Binding ReviewPosition}" />
+                        <controls:StatusPill VerticalAlignment="Center" Tone="Ok" Text="Resolved in this meeting" IsVisible="{Binding ReviewWasResolved}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="Secondary" IsEnabled="{Binding CanReviewPrevious}" Command="{Binding ReviewPreviousCommand}"
+                            ToolTip.Tip="The previous follow-up (Left arrow)">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="ChevronLeft" />
+                            <TextBlock Text="Previous" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="Secondary" IsEnabled="{Binding CanReviewNext}" Command="{Binding ReviewNextCommand}"
+                            ToolTip.Tip="The next follow-up (Right arrow)">
+                        <StackPanel Classes="ButtonContent">
+                            <TextBlock Text="Next" />
+                            <LucideIcon Kind="ChevronRight" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Classes="Outline" Command="{Binding EndReviewCommand}" Content="End Review"
+                            ToolTip.Tip="Back to the list (Esc)" />
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="{DynamicResource SpaceLg}" DataContext="{Binding ReviewRow}" x:DataType="vm:IssueRow">
+                        <StackPanel Classes="StackXs">
+                            <TextBlock Classes="PageTitle" TextWrapping="Wrap" Text="{Binding SiteText, FallbackValue={x:Null}}" />
+                            <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding UnitText, FallbackValue={x:Null}}" />
+                        </StackPanel>
+                        <TextBlock Classes="PanelTitle" TextWrapping="Wrap" Text="{Binding Issue.TestName, FallbackValue={x:Null}}" />
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                            <controls:StatusPill Tone="{Binding SeverityTone, FallbackValue={x:Null}}" Text="{Binding Issue.Severity, FallbackValue={x:Null}}" />
+                            <controls:StatusPill Tone="{Binding StatusTone, FallbackValue={x:Null}}" Text="{Binding Status, FallbackValue={x:Null}}" />
+                            <controls:StatusPill Tone="Warn" IsVisible="{Binding IsSiteNotTold, FallbackValue=False}" Text="Not told" />
+                            <controls:StatusPill Tone="Bad" IsVisible="{Binding IsEscalated, FallbackValue=False}" Text="{Binding EscalationText, FallbackValue={x:Null}}" />
+                        </WrapPanel>
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceXs}">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="FieldLabel" Text="Open" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Classes="Body" Text="{Binding AgeText, FallbackValue={x:Null}}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="FieldLabel" Text="Site told" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" Text="{Binding Notified, FallbackValue={x:Null}}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="FieldLabel" Text="Responsible" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="Body" Text="{Binding ResponsibleText, FallbackValue={x:Null}}" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Classes="FieldLabel" Text="Service call" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding ServiceCallText, FallbackValue={x:Null}}" />
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- The actions on the follow-up shown (keys T, A, R outside a text box) -->
+                <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding CanEdit}">
+                    <TextBlock Classes="ErrorText" TextWrapping="Wrap"
+                               IsVisible="{Binding HasValidationMessage}" Text="{Binding ValidationMessage}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceSm}" IsEnabled="{Binding ReviewIsOpen}">
+                        <TextBox x:Name="ReviewResponsibleBox" Grid.Column="0" shadUi:ControlAssist.Label="Responsible"
+                                 PlaceholderText="e.g. service engineer, site contact" Text="{Binding Responsible}" />
+                        <TextBox x:Name="ReviewResolutionBox" Grid.Column="1" shadUi:ControlAssist.Label="What was done (for Resolve)"
+                                 PlaceholderText="e.g. Collimator recalibrated; retest passed" Text="{Binding Resolution}" />
+                    </Grid>
+                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}" IsEnabled="{Binding ReviewIsOpen}">
+                        <Button Classes="Secondary" Command="{Binding ReviewMarkToldCommand}" ToolTip.Tip="The site was told today (T)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Phone" />
+                                <TextBlock Text="Mark Told" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Secondary" Command="{Binding ReviewAssignCommand}" ToolTip.Tip="Make the name typed responsible (A)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="UserCheck" />
+                                <TextBlock Text="Assign" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="Primary" Command="{Binding ReviewResolveCommand}" ToolTip.Tip="Close the follow-up with what was done, then show the next (R)">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="CircleCheck" />
+                                <TextBlock Text="Resolve" />
+                            </StackPanel>
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding KnownResponsibles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Button Classes="Ghost" Content="{Binding}" ToolTip.Tip="Make this person responsible"
+                                            Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).ReviewAssignCommand}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </WrapPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
 
         <shadUi:DialogHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Dialog}" />
         <shadUi:ToastHost Grid.Row="0" Grid.RowSpan="4" Manager="{Binding Toast}" />
