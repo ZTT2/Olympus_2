@@ -41,6 +41,25 @@ public sealed record SearchHit(string Kind, string Title, string Subtitle, int I
     /// <summary>A conversation's Messages row key (null for anything else).</summary>
     public string? ConversationKey { get; init; }
 
+    /// <summary>
+    /// The result's state as a status pill (SHL.09): a unit's register word ("Overdue", "Current"), a test's outcome ("Pass", "Fail",
+    /// "Draft"); null for anything else.
+    /// </summary>
+    public string? Status { get; init; }
+
+    /// <summary>The pill's tone (<see cref="Testing.UnitStatusWord.Tone"/>: Ok, Warn, Bad, Info or Neutral).</summary>
+    public string? StatusTone { get; init; }
+
+    /// <summary>A unit's next due date ("Due 2027-01-04"), under its pill; null for anything else.</summary>
+    public string? DueText { get; init; }
+
+    public bool HasStatus => Status is not null;
+    public bool IsOkTone => StatusTone == Testing.UnitStatusWord.Tone.Ok;
+    public bool IsWarnTone => StatusTone == Testing.UnitStatusWord.Tone.Warn;
+    public bool IsBadTone => StatusTone == Testing.UnitStatusWord.Tone.Bad;
+    public bool IsInfoTone => StatusTone == Testing.UnitStatusWord.Tone.Info;
+    public bool IsNeutralTone => Status is not null && !IsOkTone && !IsWarnTone && !IsBadTone && !IsInfoTone;
+
     public string Icon => Kind switch
     {
         Site => "Hospital", Unit => "Monitor", ActionKind => "Play", Document => "FileText", Message => "MessagesSquare", _ => "ClipboardList"
@@ -83,14 +102,23 @@ public static class GlobalSearch
 
         var units = EquipmentManager.GetUnits().Where(u => InSite(u.SiteID)).ToList();
         var unitsById = new Dictionary<int, Units>();
+        // Each unit's register status and next due date (SHL.09), from the same schedule as the register.
+        var due = TestSchedule.GetSchedule(units, sites, DateTime.Today).Where(d => d.Unit.id is not null)
+            .GroupBy(d => d.Unit.id!.Value).ToDictionary(g => g.Key, g => g.First());
         foreach (var unit in units)
         {
             if (unit.id is { } id) unitsById[id] = unit;
             var siteName = unit.SiteID is { } s && siteNames.TryGetValue(s, out var n) ? n : null;
+            var next = unit.id is { } uid ? due.GetValueOrDefault(uid) : null;
+            var status = next is null ? ((string, string)?)null : UnitStatusWord.Of(unit, next);
             index.Entries.Add((new SearchHit(SearchHit.Unit, $"{Units.MakeModelLabel(unit)} · {unit.Modality}",
                     string.Join(" · ", new[] { siteName, Prefixed("S/N ", unit.SerialNumber), Prefixed("Room ", unit.Room) }
                         .Where(x => !string.IsNullOrWhiteSpace(x))),
-                    unit.id ?? 0, unit.SiteID, unit.id),
+                    unit.id ?? 0, unit.SiteID, unit.id)
+                {
+                    Status = status?.Item1, StatusTone = status?.Item2,
+                    DueText = next?.NextDue is { } d && unit is { IsRetired: false, IsInService: true } ? "Due " + d.ToIsoDay() : null
+                },
                 new[] { unit.SerialNumber, unit.Make, unit.Model, unit.Room, unit.LocalID, unit.Modality, unit.Department, siteName }
                     .Select(Norm).ToArray()));
         }
@@ -110,9 +138,10 @@ public static class GlobalSearch
                 if (!unitsById.TryGetValue(s.UnitId, out var unit)) continue;
                 if (!canSeeDrafts && s.Status != TestSession.Complete) continue;
                 var date = s.Date?.ToIsoDay() ?? "";
+                var outcome = TestOutcome(s.Status, s.Result);
                 index.Entries.Add((new SearchHit(SearchHit.Test, $"{s.Type} · {date}",
                         $"{Units.MakeModelLabel(unit)} · S/N {unit.SerialNumber} · {s.Status}{(s.Result is null ? "" : " · " + s.Result)}",
-                        s.Id, unit.SiteID, unit.id),
+                        s.Id, unit.SiteID, unit.id) { Status = outcome.Word, StatusTone = outcome.Tone },
                     new[] { s.Type, date, s.Physicist, s.Status, s.Protocol, s.Result, unit.SerialNumber, unit.Make, unit.Model }
                         .Select(Norm).ToArray()));
             }
@@ -152,16 +181,65 @@ public static class GlobalSearch
         }
     }
 
-    /// <summary>Hits for the query from a prepared index.</summary>
+    /// <summary>
+    /// Hits for the query from a prepared index. Search operators (SHL.08, <see cref="SearchQuery"/>) limit the kinds of result and the
+    /// site: "u: in:north ct" lists the CT units at sites whose name or shortcode holds "north". An operator alone lists every result
+    /// it allows.
+    /// </summary>
     public static List<SearchHit> Find(SearchIndex index, string? query, int limit = DefaultLimit)
     {
-        var words = Words(query);
-        if (words.Length == 0) return new List<SearchHit>();
+        var q = SearchQuery.Parse(query);
+        if (q.IsEmpty) return new List<SearchHit>();
+        var sites = SitesMatching(index, q.SiteWords);
         return index.Entries
-            .Where(e => words.All(w => e.Fields.Any(f => f.Contains(w, StringComparison.Ordinal))))
+            .Where(e => q.Allows(e.Hit.Kind) && (sites is null || e.Hit.SiteId is { } site && sites.Contains(site)))
+            .Where(e => q.Words.All(w => e.Fields.Any(f => f.Contains(w, StringComparison.Ordinal))))
             .Select(e => e.Hit)
             .Take(Math.Max(1, limit))
             .ToList();
+    }
+
+    /// <summary>The sites whose name, shortcode or facility holds every word of an in: operator; null when there is none.</summary>
+    internal static HashSet<int>? SitesMatching(SearchIndex index, IReadOnlyList<string> siteWords)
+    {
+        if (siteWords.Count == 0) return null;
+        return index.Entries
+            .Where(e => e.Hit.Kind == SearchHit.Site && siteWords.All(w => e.Fields.Any(f => f.Contains(w, StringComparison.Ordinal))))
+            .Select(e => e.Hit.Id)
+            .ToHashSet();
+    }
+
+    /// <summary>
+    /// The Documents group for a query with its operators read (SHL.08): none when the kinds asked for leave documents out; with in:
+    /// only the documents of those sites. <paramref name="find"/> searches the document index (<c>DocumentIndex.Hits</c>).
+    /// </summary>
+    public static List<SearchHit> ScopedDocuments(SearchIndex? index, string? query, Func<string, List<SearchHit>> find)
+    {
+        ArgumentNullException.ThrowIfNull(find);
+        var q = SearchQuery.Parse(query);
+        if (!q.HasOperators) return find(query ?? string.Empty);
+        if (!q.Allows(SearchHit.Document) || q.Words.Count == 0) return new List<SearchHit>();
+        var hits = find(q.Text);
+        if (q.SiteWords.Count == 0) return hits;
+        var sites = index is null ? new HashSet<int>() : SitesMatching(index, q.SiteWords)!;
+        var kept = hits.Where(h => h.SiteId is { } site && sites.Contains(site)).Select(h => h with { GroupHeader = null }).ToList();
+        if (kept.Count > 0) kept[0] = kept[0] with { GroupHeader = SearchHit.DocumentsCaption };
+        return kept;
+    }
+
+    /// <summary>The Actions group for a query: none once an operator limits the search (SHL.08), else <see cref="SearchActions.Find"/>.</summary>
+    public static List<SearchHit> ScopedActions(SearchIndex? index, string? query, User? user) =>
+        SearchQuery.Parse(query).HasOperators ? new List<SearchHit>() : SearchActions.Find(index, query, user).ToList();
+
+    /// <summary>The words of a test's outcome pill (SHL.09): Draft (Info), a failed result (Bad), a passed one (Ok), else the status.</summary>
+    internal static (string Word, string Tone) TestOutcome(string? status, string? result)
+    {
+        if (status != TestSession.Complete) return (status ?? TestSession.Draft, UnitStatusWord.Tone.Info);
+        if (string.IsNullOrWhiteSpace(result)) return (TestSession.Complete, UnitStatusWord.Tone.Neutral);
+        var tone = result.Contains("fail", StringComparison.OrdinalIgnoreCase) ? UnitStatusWord.Tone.Bad
+            : result.Contains("pass", StringComparison.OrdinalIgnoreCase) ? UnitStatusWord.Tone.Ok
+            : UnitStatusWord.Tone.Neutral;
+        return (result.Trim(), tone);
     }
 
     /// <summary>Reads the index and searches it (for one-off searches and tests).</summary>

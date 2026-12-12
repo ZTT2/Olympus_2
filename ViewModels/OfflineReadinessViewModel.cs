@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
+using Olympus_2.Models;
+using Olympus_2.Services.OfflinePack;
+
+namespace Olympus_2.ViewModels;
+
+/// <summary>
+/// The offline readiness indicator beside the sync pill (SHL.16): whether the sites of the account's next working day have their
+/// offline pack ready on this computer, with Prepare for Offline (each site's pack in turn, shared block #24). Shown only while that
+/// day has sites; reads on the pool.
+/// </summary>
+public sealed partial class OfflineReadinessViewModel : ObservableObject
+{
+    private readonly Func<User?> _user;
+    private readonly Func<DateTime> _today;
+
+    public OfflineReadinessViewModel(Func<User?> user, Func<DateTime>? today = null)
+    {
+        _user = user;
+        _today = today ?? (() => DateTime.Today);
+    }
+
+    /// <summary>The next working day's sites with their pack state.</summary>
+    public ObservableCollection<OfflineReadinessSite> Sites { get; } = [];
+
+    [ObservableProperty] private DateTime _day;
+    [ObservableProperty] private bool _isPreparing;
+    [ObservableProperty] private string? _progress;
+
+    public bool IsVisible => Sites.Count > 0;
+    public bool IsReady => Sites.Count > 0 && Sites.All(s => s.IsPrepared && s.IsReady);
+
+    /// <summary>The header pill's word: "Offline ready" or "Offline: 2 to prepare".</summary>
+    public string PillText => IsReady ? "Offline ready" : $"Offline: {Sites.Count(s => !(s.IsPrepared && s.IsReady))} to prepare";
+
+    /// <summary>"Your sites on 2026-12-12".</summary>
+    public string Heading => $"Your sites on {Day:dddd} {Day.ToIsoDay()}";
+
+    /// <summary>Reads the sites again (sign-in, opening the indicator, after a pack).</summary>
+    public async Task RefreshAsync()
+    {
+        var me = _user();
+        var day = OfflineReadiness.NextWorkingDay(_today());
+        List<OfflineReadinessSite> sites;
+        try
+        {
+            sites = await Task.Run(() => OfflineReadiness.Sites(me, day));
+        }
+        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        {
+            Services.LogService.Warn("Could not read the offline readiness of the next day's sites", e);
+            sites = [];
+        }
+        Apply(day, sites);
+    }
+
+    /// <summary>Shows these sites (tests call it directly).</summary>
+    public void Apply(DateTime day, IReadOnlyList<OfflineReadinessSite> sites)
+    {
+        Day = day;
+        Sites.Clear();
+        foreach (var site in sites) Sites.Add(site);
+        OnPropertyChanged(nameof(IsVisible));
+        OnPropertyChanged(nameof(IsReady));
+        OnPropertyChanged(nameof(PillText));
+        OnPropertyChanged(nameof(Heading));
+    }
+
+    [RelayCommand]
+    private async Task Refresh() => await RefreshAsync();
+
+    /// <summary>Prepares each site's offline pack in turn (the sync run first, as the Site Workspace's Prepare Offline Pack does).</summary>
+    [RelayCommand]
+    private async Task Prepare()
+    {
+        if (IsPreparing || Sites.Count == 0) return;
+        IsPreparing = true;
+        try
+        {
+            foreach (var site in Sites.ToList())
+            {
+                Progress = $"Preparing {site.SiteName}…";
+                var scope = await Task.Run(() => OfflineReadiness.ScopeFor(site.SiteId, site.SiteName, Day));
+                await OfflinePacks.PrepareAsync(scope, new Progress<string>(step => Progress = $"{site.SiteName}: {step}…"));
+            }
+            Progress = null;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Services.LogService.Warn("Prepare for Offline failed", e);
+            Progress = "Could not prepare every site. Try again.";
+        }
+        finally
+        {
+            IsPreparing = false;
+        }
+        await RefreshAsync();
+        Services.UserNotices.Info("Prepare for Offline", IsReady
+            ? "Every site of the day is ready offline."
+            : "Some sites are not fully ready. Open the indicator to see what is missing.");
+    }
+}

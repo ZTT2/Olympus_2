@@ -71,6 +71,23 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
 
     [ObservableProperty] private bool _hasItems;
 
+    /// <summary>The counts beside the sidebar's Messages, Follow-ups and Boards (SHL.07); none while they are turned off.</summary>
+    [ObservableProperty] private SidebarCounts _sidebar = SidebarCounts.None;
+
+    private bool _showsSidebarCounts = true;
+
+    /// <summary>Settings › Start page › Show counts in the sidebar, for the signed-in account (the shell sets it).</summary>
+    public bool ShowsSidebarCounts
+    {
+        get => _showsSidebarCounts;
+        set
+        {
+            if (_showsSidebarCounts == value) return;
+            _showsSidebarCounts = value;
+            Sidebar = value && _sources is not null ? SidebarCounts.From(_all, _sources.TasksAwaitingApproval) : SidebarCounts.None;
+        }
+    }
+
     public bool HasUnread => UnreadCount > 0;
 
     /// <summary>The badge on the bell: the unread count, "99+" above 99.</summary>
@@ -211,6 +228,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         var state = _store.Load(_userId!.Value);
         _all = NotificationBuilder.Build(_sources! with { SyncConflicts = _syncConflicts() }, now);
         _items = NotificationKinds.Keep(_all, state.HiddenFromBell);
+        Sidebar = _showsSidebarCounts ? SidebarCounts.From(_all, _sources!.TasksAwaitingApproval) : SidebarCounts.None;
         ApplyRows(state);
     }
 
@@ -244,6 +262,7 @@ public sealed partial class NotificationCentreViewModel : ObservableObject
         _all = Array.Empty<NotificationItem>();
         IsAvailable = false;
         Groups.ReplaceAll(Array.Empty<NotificationGroup>());
+        Sidebar = SidebarCounts.None;
         UnreadCount = 0;
         HasItems = false;
     }

@@ -223,6 +223,8 @@ public partial class MainViewModel : PageViewModel
     {
         // Deletes waiting for their Undo time run now, as the account that made them.
         Services.PendingDeletes.Current.FlushAll();
+        // The header timer saves its time as the account that ran it (SHL.13).
+        (CurrentPage as HomeViewModel)?.BeforeSignOut();
         // A Preview Image run never asks; it belongs to the account that signs out.
         SimulationJobs.CancelAll();
         // A sync run belongs to the account that signs out: it stops before the next account signs in (D167).
@@ -307,6 +309,7 @@ public partial class MainViewModel : PageViewModel
     private void CloseOlympus()
     {
         (CurrentPage as HomeViewModel)?.RememberListView();
+        (CurrentPage as HomeViewModel)?.BeforeSignOut();   // the header timer saves its time (SHL.13)
         CloseApplication();
     }
 

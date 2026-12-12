@@ -74,7 +74,7 @@ public partial class HomeViewModel
         var found = await Loader.Heavy(() =>
         {
             var hits = index is null ? new List<SearchHit>() : GlobalSearch.Find(index, text, 12);
-            return (Hits: hits, Actions: SearchActions.Find(index, text, user));
+            return (Hits: hits, Actions: GlobalSearch.ScopedActions(index, text, user));
         });
         if (run != _searchRun) return;
         SearchResults.Clear();
@@ -83,7 +83,7 @@ public partial class HomeViewModel
         IsSearchOpen = true;
         OnPropertyChanged(nameof(HasNoSearchResults));
 
-        var documents = await Loader.Heavy(() => DocumentIndex.Hits(text, user));
+        var documents = await Loader.Heavy(() => GlobalSearch.ScopedDocuments(index, text, t => DocumentIndex.Hits(t, user)));
         if (run != _searchRun) return;
         // The Documents group sits between the records and the Actions group, as before.
         var at = found.Hits.Count;

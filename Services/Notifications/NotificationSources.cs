@@ -49,6 +49,9 @@ public sealed record NotificationSources(
         return digests;
     }
 
+    /// <summary>Finished tasks waiting for an administrator's approval (the sidebar's Boards count, SHL.07); 0 for other accounts.</summary>
+    public int TasksAwaitingApproval { get; init; }
+
     /// <summary>Daily QC records out of limit are listed for this many days, today included.</summary>
     public const int QcDays = 7;
 
@@ -98,7 +101,8 @@ public sealed record NotificationSources(
                 ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
                 : Array.Empty<Models.Records.RecordComment>(),
             QcStreaks = QcMissedStreaks.Read(today),
-            QcDigests = LastWeekDigests(now)
+            QcDigests = LastWeekDigests(now),
+            TasksAwaitingApproval = UserManager.GetUser(userId) is { IsAdministrator: true } ? CalendarTaskRepository.CountAwaitingApproval() : 0
         };
     }
 

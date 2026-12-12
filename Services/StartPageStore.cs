@@ -14,6 +14,23 @@ public sealed class StartPageState
     /// <summary>Dashboard (the default), Boards or Site Workspace.</summary>
     public string StartOn { get; set; } = Dashboard;
 
+    /// <summary>Counts beside Messages, Follow-ups and Boards in the sidebar (SHL.07); on unless turned off.</summary>
+    public bool SidebarCounts { get; set; } = true;
+
+    /// <summary>At sign-in, offer to open the pages of the last session again (SHL.15); on unless turned off.</summary>
+    public bool OfferResume { get; set; } = true;
+
+    /// <summary>The page on screen when the account last used Olympus on this computer (SHL.15): an ApplicationPageNames name, or null.</summary>
+    public string? LastPage { get; set; }
+
+    /// <summary>What the page showed then, for the offer's text ("CT 2 · Revolution EVO").</summary>
+    public string? LastTitle { get; set; }
+
+    /// <summary>The Site Workspace's site and unit then (local IDs on this computer), or null.</summary>
+    public int? LastSiteId { get; set; }
+
+    public int? LastUnitId { get; set; }
+
     /// <summary>A stored value as one of the three choices; anything else is the Dashboard.</summary>
     public static string Normalize(string? value) => value is Boards or SiteWorkspace ? value : Dashboard;
 }

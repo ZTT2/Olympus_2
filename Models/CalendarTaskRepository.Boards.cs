@@ -176,6 +176,10 @@ public static partial class CalendarTaskRepository
         (int)Db.Query("SELECT COUNT(*) FROM CalendarTasks t WHERE t.IsScheduled = 0 AND t.IsCompleted = 0 AND ($viewerId IS NULL OR t.AssignedUserID = $viewerId)",
             r => r.GetInt64(0), ("$viewerId", ViewerFilter(viewer))).FirstOrDefault();
 
+    /// <summary>Finished tasks an administrator has not approved yet (the sidebar's Boards count, SHL.07).</summary>
+    public static int CountAwaitingApproval() =>
+        (int)Db.Query("SELECT COUNT(*) FROM CalendarTasks t WHERE t.IsCompleted = 1 AND t.IsApproved = 0", r => r.GetInt64(0)).FirstOrDefault();
+
     /// <summary>The tasks linked to a unit that are not archived, in card order.</summary>
     public static List<CalendarTask> GetTasksForUnit(int unitId, DateTime now) =>
         QueryTasks($"WHERE t.UnitID = $unit AND NOT {ArchivedSql} ORDER BY t.IsCompleted, t.StartAt, t.ID", ("$unit", unitId), ("$now", Iso(now)));
