@@ -214,6 +214,8 @@ public partial class App : Application
                 // Simulation jobs stop first (Exit already asked about a running one), so no job writes during the exit backup.
                 Services.Simulation.SimulationJobs.CancelAllAndWait();
                 Services.SyncAttachmentHasher.Stop();
+                // No scanner can send images while Olympus closes; the port is freed.
+                Services.Dicom.DicomListener.Shared.Stop();
                 // The last changes go to the sync service before the exit backup (at most 30 s; idle until sync is set up, D167).
                 // Deletes waiting for their Undo time run first, so their tombstones go with the last push.
                 Services.PendingDeletes.Current.FlushAll();
@@ -274,5 +276,7 @@ public partial class App : Application
         // Runs only while a server address is saved and the signed-in account holds a token here (3b).
         Services.Sync.AppSyncSetup.Install();
         Dispatcher.UIThread.Post(Services.Sync.AppSync.Start, DispatcherPriority.Background);
+        // The DICOM listener (DCM.19) binds its port only when Settings › DICOM Listener turns it on; off by default.
+        Dispatcher.UIThread.Post(() => Task.Run(Services.Dicom.DicomListener.StartAtStartup), DispatcherPriority.Background);
     }
 }

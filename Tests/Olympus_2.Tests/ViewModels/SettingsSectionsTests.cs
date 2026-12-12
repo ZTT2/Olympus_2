@@ -29,7 +29,7 @@ public class SettingsSectionsTests
                     SettingsViewModel.NotificationsSection],
                 vm.AccountSections.Select(s => s.Key));
             Assert.Equal([SettingsViewModel.AppearanceSection, SettingsViewModel.DisplaySection, SettingsViewModel.SimulationSection,
-                    SettingsViewModel.AboutSection],
+                    SettingsViewModel.DicomListenerSection, SettingsViewModel.AboutSection],
                 vm.ComputerSections.Select(s => s.Key));
             Assert.True(vm.IsAppearanceShown);
             Assert.Equal(SettingsSection.ThisComputer, vm.CurrentChip);
@@ -47,6 +47,27 @@ public class SettingsSectionsTests
             Assert.Equal(SettingsViewModel.OnThisComputer, vm.CurrentChip);
             vm.ShowSection(SettingsViewModel.ProfileSection);
             Assert.Equal(SettingsSection.YourAccount, vm.CurrentChip);
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_dicom_listener_section_shows_off_and_refuses_an_empty_ae_title()
+    {
+        var (db, _, _) = TestUsers.Setup();
+        using (db)
+        {
+            var vm = new SettingsViewModel();
+            vm.ShowSection(SettingsViewModel.DicomListenerSection);
+            Assert.True(vm.IsDicomListenerShown);
+            Assert.False(vm.DicomListenerEnabled);
+            Assert.Equal("Off", vm.DicomListenerStatus);
+            Assert.Equal("OLYMPUS", vm.DicomListenerAeTitle);
+            Assert.Equal(11112m, vm.DicomListenerPort);
+
+            vm.DicomListenerAeTitle = "  ";
+            Assert.True(vm.HasDicomListenerProblem);
+            Assert.Equal(Olympus_2.Services.Dicom.DicomListenerState.Off, Olympus_2.Services.Dicom.DicomListener.Shared.State);
+            vm.Dispose();
         }
     }
 
