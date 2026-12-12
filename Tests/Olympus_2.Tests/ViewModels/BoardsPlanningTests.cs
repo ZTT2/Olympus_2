@@ -30,7 +30,7 @@ public class BoardsPlanningTests
         GlobalConfig.currentUser = AddAccount("bpl-admin", AccessLevels.Administrator);
         var page = new BoardsViewModel();
 
-        Assert.Equal(new[] { "Board", "My tasks", "Unit pipeline", "Archive" }, page.ViewTabs.Select(t => t.Title));
+        Assert.Equal(new[] { "Board", "My tasks", "Unit pipeline", "Archive", "Timeline", "Visit Deliverables" }, page.ViewTabs.Select(t => t.Title));
         Assert.Equal(new[] { "Practice" }, page.BoardChoices.Select(b => b.Title));
         Assert.Equal(BoardTabKind.Board, page.SelectedView?.Kind);
         Assert.Equal("Practice", page.SelectedBoardChoice?.Title);

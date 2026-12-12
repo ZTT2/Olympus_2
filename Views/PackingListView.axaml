@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="480"
+             x:Class="Olympus_2.Views.PackingListView"
+             x:DataType="vm:PackingListViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Packing List (TEQ.07): a planned visit, its kits' instruments with their state on the visit day, then the extras; tick at loading -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Caption" IsVisible="{Binding !HasVisits}" TextWrapping="Wrap"
+                           Text="You have no open visit in the next 14 days. Plan one on Boards (a Visit task with a site) to pack for it." />
+                <ComboBox shadUi:ControlAssist.Label="Visit" IsVisible="{Binding HasVisits}" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding Visits}" SelectedItem="{Binding SelectedVisit}"
+                          AutomationProperties.Name="Visit to pack for" />
+                <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding HasVisits}" Text="{Binding UnitsText}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasVisits}">
+                    <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Progress}" />
+                    <Button Grid.Column="1" Classes="Ghost" IsEnabled="{Binding HasRows}" Command="{Binding ClearTicksCommand}"
+                            Content="Clear Ticks" ToolTip.Tip="Set every line back to not loaded" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PackingLoadRow">
+                            <StackPanel Classes="StackXs">
+                                <Border Classes="GroupHeading" IsVisible="{Binding IsFirstOfGroup}">
+                                    <TextBlock Classes="GroupLabel" Text="{Binding Group}" />
+                                </Border>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <CheckBox Grid.Column="0" IsChecked="{Binding IsLoaded}" Content="{Binding Name}"
+                                              ToolTip.Tip="Tick when it is loaded" />
+                                    <controls:StatusPill Grid.Column="1" IsVisible="{Binding HasState}" Tone="{Binding Tone}" Text="{Binding StateText}" />
+                                </Grid>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CloseCommand}" CancelText="Done" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>
