@@ -12,7 +12,8 @@ namespace Olympus.SyncService.Sync;
 /// to draft), so its copy never keeps what it may no longer see. Patient fields never reach the service (U3), so none leave it.
 /// Client-hidden columns and children (the client-dashboard decision) are left out of every record a client gets but does not own.
 /// A private row (<see cref="TableDef.PrivateRows"/>: a private CBT note, D321) goes only to its owner's account; every other
-/// account, staff included, gets a delete for it that names nobody.
+/// account, staff included, gets a delete for it that names nobody. Rows of a local-only table (<see cref="PushService.IsLocalOnly"/>)
+/// are left out.
 /// </summary>
 public sealed class PullService(IRowStore store, ClientScopes scopes, AccountStore accounts)
 {
@@ -25,7 +26,8 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         var scope = scopes.For(account);
         var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope);
         var page = rows.Take(take).ToList();
-        var changes = page.Select(row => IsPrivateToAnother(row, account) ? GoneUnnamed(row)
+        // A local-only table's row (one stored before pushes of them were refused) never leaves the service.
+        var changes = page.Where(row => SyncSchema.Find(row.Table) is not { } table || !PushService.IsLocalOnly(table)).Select(row => IsPrivateToAnother(row, account) ? GoneUnnamed(row)
             : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
             : WithoutClientHidden(PushService.Pulled(row))).ToList();

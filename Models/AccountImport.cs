@@ -66,6 +66,12 @@ public sealed record AccountImportRow
     public string NotesText => string.Join(" ", Notes);
 }
 
+/// <summary>
+/// An account Import Accounts created, with its own temporary password (made at random, shown to the administrator once,
+/// never stored in plain text); it must be changed at first sign-in.
+/// </summary>
+public sealed record ImportedAccount(string Username, string TemporaryPassword);
+
 /// <summary>The checked rows of an accounts file.</summary>
 public sealed record AccountImportPlan(IReadOnlyList<AccountImportRow> Rows)
 {

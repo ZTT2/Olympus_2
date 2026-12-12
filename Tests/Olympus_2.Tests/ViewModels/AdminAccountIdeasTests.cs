@@ -131,6 +131,12 @@ public class AdminAccountIdeasTests
     public void The_sign_in_history_lists_attempts_per_account()
     {
         using var db = TestDatabase.Create();
+        try
+        {
+            SignInAsAdmin(db);
+            AddAccount("jlee", AccessLevels.Physicist);
+        }
+        finally { GlobalConfig.currentUser = null; }
         var now = DateTime.UtcNow;
         SignInHistory.TryRecord("jlee", SignInResult.Succeeded, now.AddHours(-2), "NORTH-PC2");
         SignInHistory.TryRecord("JLEE", SignInResult.Failed, now.AddHours(-1), "unknown");
@@ -138,11 +144,14 @@ public class AdminAccountIdeasTests
         SignInHistory.TryRecord("admin", SignInResult.Unavailable, now);   // a busy database is not an attempt
         SignInHistory.TryRecord("old", SignInResult.Succeeded, now.AddDays(-SignInHistory.KeepDays - 1));
         SignInHistory.TryRecord("new", SignInResult.Succeeded, now);   // removes the attempt past the keep time
+        SignInHistory.TryRecord("hunter2-typed-as-name", SignInResult.Failed, now);   // no such account: not kept as typed
 
         var jlee = SignInHistory.Read(now.AddDays(-30), "jlee");
         Assert.Equal(new[] { SignInHistory.WrongPassword, SignInHistory.SignedIn }, jlee.Select(a => a.Result));
-        Assert.Equal(4, SignInHistory.Read(now.AddYears(-5)).Count);
-        Assert.Equal(2, SignInHistory.FailedSince(now.AddDays(-7)));
+        Assert.Equal(5, SignInHistory.Read(now.AddYears(-5)).Count);
+        Assert.DoesNotContain(SignInHistory.Read(now.AddYears(-5)), a => a.Username.Contains("hunter2", StringComparison.Ordinal));
+        Assert.Single(SignInHistory.Read(now.AddDays(-1), SignInHistory.UnknownUsername));
+        Assert.Equal(3, SignInHistory.FailedSince(now.AddDays(-7)));
     }
 
     [AvaloniaFact]

@@ -12,7 +12,7 @@
              x:DataType="vm:ImportAccountsViewModel"
              controls:DialogKeys.SaveCommand="{Binding NextCommand}"
              controls:DialogKeys.CancelCommand="{Binding CancelCommand}">
-    <!-- Import Accounts… (ADM.12): Columns (shared block #17), then Preview with the temporary password -->
+    <!-- Import Accounts… (ADM.12): Columns (shared block #17), Preview, then each new account's temporary password, shown once -->
     <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
         <shadUi:Card.Header>
             <controls:DialogHeader Title="Import Accounts" Lead="{Binding Lead}" CloseCommand="{Binding CancelCommand}" />
@@ -29,17 +29,13 @@
                 </StackPanel>
 
                 <!-- Step 2: Preview -->
-                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPreview}">
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsPreviewStep}">
                     <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding BackCommand}">
                         <StackPanel Classes="ButtonContent">
                             <LucideIcon Kind="ArrowLeft" />
                             <TextBlock Text="Back to Columns" />
                         </StackPanel>
                     </Button>
-                    <TextBox HorizontalAlignment="Left" Width="{DynamicResource FormFieldWidth}" PasswordChar="•"
-                             shadUi:ControlAssist.Label="Temporary password *"
-                             shadUi:ControlAssist.Hint="Every new account signs in with it once, then must choose its own."
-                             Text="{Binding TemporaryPassword}" />
                     <TextBlock Classes="GroupLabel" Text="ROWS" />
                     <ItemsControl ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
@@ -63,6 +59,23 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                </StackPanel>
+
+                <!-- Step 3: Passwords, shown once: each new account's own temporary password -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsDone}">
+                    <TextBlock Classes="GroupLabel" Text="TEMPORARY PASSWORDS" />
+                    <Border Classes="Callout">
+                        <SelectableTextBlock Classes="TraceLine" Text="{Binding PasswordsText}" />
+                    </Border>
+                    <Button Name="CopyPasswordsButton" Classes="Outline" HorizontalAlignment="Left"
+                            Command="{Binding CopyPasswordsCommand}" CommandParameter="{Binding #CopyPasswordsButton}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="Copy" />
+                            <TextBlock Text="Copy" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding CopyStatus}"
+                               IsVisible="{Binding CopyStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
             </Panel>
         </ScrollViewer>

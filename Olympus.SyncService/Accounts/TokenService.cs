@@ -55,10 +55,11 @@ public sealed class TokenService
     {
         var account = _accounts.FindByUsername(username.Trim());
         var passwordOk = PasswordHasher.Verify(password, account?.PasswordHash ?? _dummyHash);
-        if (account is null || account.Disabled || !passwordOk) return new SignInResult(SignInStatus.BadCredentials);
+        var now = _time.GetUtcNow();
+        // Deleted, suspended (ADM.03) or past its last day (ADM.10): answered as a wrong password, so it counts in the back-off.
+        if (account is null || !account.CanSignIn(now) || !passwordOk) return new SignInResult(SignInStatus.BadCredentials);
         if (account.PasswordChangeRequired) return new SignInResult(SignInStatus.PasswordChangeRequired);
 
-        var now = _time.GetUtcNow();
         var deviceUid = Guid.NewGuid().ToString("D");
         var refresh = NewToken();
         var refreshExpires = now.AddDays(_options.RefreshTokenDays);
@@ -126,7 +127,7 @@ public sealed class TokenService
         var (deviceUid, accountUid, expiresText, revoked) = current.Value;
         if (revoked || SqliteDatabase.FromText(expiresText) <= now) return null;
         var account = _accounts.FindByUid(accountUid);
-        if (account is null || account.Disabled || account.PasswordChangeRequired) return null;
+        if (account is null || !account.CanSignIn(now) || account.PasswordChangeRequired) return null;
 
         var refresh = _refreshKey.Next(refreshToken);
         var refreshExpires = now.AddDays(_options.RefreshTokenDays);
@@ -184,7 +185,7 @@ public sealed class TokenService
         if (SqliteDatabase.FromText(expiresText) <= now) return null;
         if (_revocations?.Blocks(deviceUid, accountUid, lastSeen) == true) return null;
         var account = _accounts.FindByUid(accountUid);
-        if (account is null || account.Disabled || account.PasswordChangeRequired) return null;
+        if (account is null || !account.CanSignIn(now) || account.PasswordChangeRequired) return null;
 
         var refresh = NewToken();
         var refreshExpires = now.AddDays(_options.RefreshTokenDays);
@@ -236,7 +237,7 @@ public sealed class TokenService
         }
 
         var account = _accounts.FindByUid(accountUid);
-        return account is null || account.Disabled ? null : new AuthContext(account, deviceUid);
+        return account is null || !account.CanSignIn(_time.GetUtcNow()) ? null : new AuthContext(account, deviceUid);
     }
 
     /// <summary>Revokes one device: its refresh token and access tokens stop working at once. False when it does not exist.</summary>

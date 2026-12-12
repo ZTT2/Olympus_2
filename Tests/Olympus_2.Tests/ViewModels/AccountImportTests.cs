@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Olympus_2.Data;
 using Olympus_2.Models;
+using Olympus_2.Models.Audit;
 using Olympus_2.Models.Import;
 using Olympus_2.Services;
 using Olympus_2.Tests.Infrastructure;
@@ -86,7 +87,7 @@ public class AccountImportTests
             var mapping = new[] { AccountImportField.FirstName, AccountImportField.LastName, AccountImportField.Sites };
             var plan = AccountImport.Plan(table, mapping, AccessLevels.Client, UserManager.GetUsers().Select(u => u.Username!), sites);
 
-            Assert.Equal(2, UserManager.ImportAccounts(plan.Ready, "temp-1234"));
+            Assert.Equal(2, UserManager.ImportAccounts(plan.Ready).Count);
             var jane = UserManager.GetUsers().Single(u => u.Username == "jlee");
             Assert.Equal(AccessLevels.Client, jane.AccessLevel);
             Assert.True(jane.PasswordResetRequired);
@@ -97,7 +98,7 @@ public class AccountImportTests
                 new[] { AccountImportField.FirstName, AccountImportField.LastName, AccountImportField.Username }, AccessLevels.Client,
                 Array.Empty<string>(), sites);
             UserManager.AddUser(new User { Username = "newtwo", FirstName = "X", AccessLevel = AccessLevels.Client }, "pass-1234");
-            Assert.Throws<InvalidOperationException>(() => UserManager.ImportAccounts(again.Ready, "temp-1234"));
+            Assert.Throws<InvalidOperationException>(() => UserManager.ImportAccounts(again.Ready));
             Assert.DoesNotContain(UserManager.GetUsers(), u => u.Username == "newone");
         }
         finally
@@ -106,15 +107,54 @@ public class AccountImportTests
         }
     }
 
+    [Fact]
+    public void Import_gives_each_account_its_own_temporary_password()
+    {
+        using var db = TestDatabase.Create();
+        try
+        {
+            SignInAsAdmin(db);
+            var table = CsvReader.Read("First,Last,Username,Active until\nJane,Lee,jlee,2030-06-30\nSam,Ortiz,sortiz,\n");
+            var mapping = new[] { AccountImportField.FirstName, AccountImportField.LastName, AccountImportField.Username, AccountImportField.ActiveUntil };
+            var plan = AccountImport.Plan(table, mapping, AccessLevels.Physicist, UserManager.GetUsers().Select(u => u.Username!), Array.Empty<Sites>());
+
+            var created = UserManager.ImportAccounts(plan.Ready);
+            Assert.Equal(new[] { "jlee", "sortiz" }, created.Select(a => a.Username));
+            Assert.NotEqual(created[0].TemporaryPassword, created[1].TemporaryPassword);
+            Assert.All(created, a => Assert.Null(UserManager.PasswordProblem(a.TemporaryPassword)));
+            Assert.All(created, a => Assert.True(a.TemporaryPassword.Length >= 12));
+
+            // each password opens its own account only, and must be changed at first sign-in
+            Assert.NotNull(UserManager.Authenticate("jlee", created[0].TemporaryPassword, recordSignIn: false));
+            Assert.Null(UserManager.Authenticate("sortiz", created[0].TemporaryPassword, recordSignIn: false));
+            Assert.NotNull(UserManager.Authenticate("sortiz", created[1].TemporaryPassword, recordSignIn: false));
+            Assert.Equal(SignInResult.PasswordChangeRequired, UserAuthentication.CheckPassword("jlee", created[0].TemporaryPassword, out _));
+
+            // the audit row says the account was imported, and until when it may sign in
+            var jane = UserManager.GetUsers().Single(u => u.Username == "jlee");
+            var row = Assert.Single(AuditTrail.For("User", jane.UserId!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                e => e.Action == AuditTrail.Created);
+            Assert.Contains("active until 2030-06-30", row.NewValue, StringComparison.Ordinal);
+            Assert.EndsWith(", imported", row.NewValue, StringComparison.Ordinal);
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
+    }
+
     [AvaloniaFact]
-    public void The_dialog_goes_from_columns_to_preview_and_asks_for_the_temporary_password()
+    public void The_dialog_goes_from_columns_to_preview_and_shows_each_temporary_password_once()
     {
         var table = CsvReader.Read("First name,Last name,Role\nJane,Lee,Technologist\n");
         IReadOnlyList<AccountImportRow>? imported = null;
-        string? password = null;
         var vm = new ImportAccountsViewModel(new DialogManager(), "staff.csv", table,
             () => (Array.Empty<string>(), new[] { North }),
-            (rows, p) => { imported = rows; password = p; return rows.Count; });
+            rows =>
+            {
+                imported = rows;
+                return rows.Select(r => new ImportedAccount(r.User.Username!, "Abc234def567")).ToList();
+            });
 
         Assert.Equal(new[] { AccountImportField.FirstName, AccountImportField.LastName, AccountImportField.JobTitle }, vm.Mapping);
         Assert.Equal("Client", vm.DefaultLevel);
@@ -122,14 +162,12 @@ public class AccountImportTests
         Assert.True(vm.IsPreview);
         Assert.Equal("Create", vm.Rows[0].ActionText);
 
-        vm.NextCommand.Execute(null);                                  // no temporary password yet
-        Assert.StartsWith("Temporary password:", vm.ValidationMessage, StringComparison.Ordinal);
-        Assert.Null(imported);
-
-        vm.TemporaryPassword = "temp-1234";
         vm.NextCommand.Execute(null);
-        Assert.Equal("temp-1234", password);
         Assert.Equal(1, vm.Created);
         Assert.Equal("Technologist", imported![0].User.Role);
+        Assert.True(vm.IsDone);
+        Assert.False(vm.IsPreviewStep);
+        Assert.Equal("Done", vm.PrimaryText);
+        Assert.Equal("jlee, Abc234def567", vm.PasswordsText);
     }
 }

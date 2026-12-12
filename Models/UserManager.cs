@@ -180,15 +180,15 @@ public static class UserManager
     }
 
     /// <summary>
-    /// Import Accounts… (ADM.12): creates every row's account in one transaction with <paramref name="temporaryPassword"/>,
-    /// which each must change at first sign-in, and a client account's sites. Administrators only; administrator accounts are
-    /// refused. Any failure (a username taken meanwhile) writes nothing. Returns how many accounts were created.
+    /// Import Accounts… (ADM.12): creates every row's account in one transaction, each with its own random temporary password
+    /// (<see cref="NewTemporaryPassword"/>) that it must change at first sign-in, and a client account's sites. Administrators
+    /// only; administrator accounts are refused. Any failure (a username taken meanwhile) writes nothing. Returns the accounts
+    /// created with their temporary passwords, for the administrator to hand out: they are not kept anywhere else.
     /// </summary>
-    public static int ImportAccounts(IReadOnlyList<AccountImportRow> rows, string temporaryPassword)
+    public static IReadOnlyList<ImportedAccount> ImportAccounts(IReadOnlyList<AccountImportRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ClientAccess.EnsureAdministrator("Only an administrator can import accounts.");
-        ValidatePassword(temporaryPassword);
         if (rows.Any(r => r.IsSkipped)) throw new ArgumentException("Leave the skipped rows out.");
         foreach (var row in rows)
         {
@@ -197,6 +197,7 @@ public static class UserManager
                 throw new InvalidOperationException("Administrator accounts are not imported: add them one at a time.");
         }
 
+        var created = new List<ImportedAccount>(rows.Count);
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = Db.BeginWrite(connection);
         try
@@ -205,8 +206,10 @@ public static class UserManager
             {
                 row.User.PasswordResetRequired = true;
                 EnsureUniqueUsername(connection, transaction, row.User.Username!, null);
-                var id = InsertUser(transaction, row.User, temporaryPassword);
+                var password = NewTemporaryPassword();
+                var id = InsertUser(transaction, row.User, password, imported: true);
                 if (row.User.AccessLevel == AccessLevels.Client && row.SiteIds.Count > 0) ClientAccess.SetSites(transaction, id, row.SiteIds);
+                created.Add(new ImportedAccount(row.User.Username!.Trim(), password));
             }
             transaction.Commit();
         }
@@ -215,13 +218,20 @@ public static class UserManager
             foreach (var row in rows) row.User.UserId = null;   // the inserts were rolled back
             throw;
         }
-        return rows.Count;
+        return created;
     }
+
+    /// <summary>The characters of a temporary password: letters and digits that can't be mistaken for one another when read out.</summary>
+    private const string TemporaryPasswordCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+    /// <summary>A random temporary password of 12 characters (about 70 bits), from the system's cryptographic random source.</summary>
+    public static string NewTemporaryPassword() =>
+        System.Security.Cryptography.RandomNumberGenerator.GetString(TemporaryPasswordCharacters, 12);
 
     private const string LastAdministratorRefusal = "This is the only administrator account. Make another account an administrator first.";
 
     /// <summary>Inserts the account and its audit row in the caller's transaction; sets <see cref="User.UserId"/> and returns it.</summary>
-    private static int InsertUser(SqliteTransaction transaction, User user, string password)
+    private static int InsertUser(SqliteTransaction transaction, User user, string password, bool imported = false)
     {
         EnsureValidSupervisor(transaction, user);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
@@ -232,9 +242,15 @@ public static class UserManager
             [.. ProfileParameters(user), ("$password", PasswordHasher.Hash(password)), ("$reset", user.PasswordResetRequired ? 1 : 0)]);
         user.UserId = id;
         Olympus_2.Models.Audit.AuditTrail.Record(transaction, "User", id.ToString(CultureInfo.InvariantCulture),
-            Olympus_2.Models.Audit.AuditTrail.Created, null, null, $"{user.Username!.Trim()}, {user.AccessLevelName}");
+            Olympus_2.Models.Audit.AuditTrail.Created, null, null, CreatedSummary(user, imported));
         return id;
     }
+
+    /// <summary>The audit text of a new account: its username and access level, its access end date (ADM.10) and "imported" (ADM.12).</summary>
+    private static string CreatedSummary(User user, bool imported) =>
+        $"{user.Username!.Trim()}, {user.AccessLevelName}"
+        + (DayText(user.ActiveUntil) is { } until ? $", active until {until}" : "")
+        + (imported ? ", imported" : "");
 
     /// <summary>Updates the profile and access level and records the changes against <paramref name="before"/>; returns the rows updated.</summary>
     private static int UpdateProfile(SqliteTransaction transaction, User user, User? before)

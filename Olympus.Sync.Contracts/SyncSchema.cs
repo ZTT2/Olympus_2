@@ -756,7 +756,8 @@ public static class SyncSchema
                 note: "Password (hash, salt and work factor in one value) and PasswordResetFlag are local only (Q20): the sync service keeps its own account hashes and its own password-change flag. " +
                       "CanEnterDailyQc marks a client account as a site technologist (D305); only an administrator sets it. " +
                       "SupervisorID is a trainee's supervisor (D306), the physicist who reviews and signs its tests; only an administrator sets it. " +
-                      "SuspendedDate (ADM.03) and ActiveUntil (ADM.10, the last day it may sign in) keep an account from signing in on every installation that pulls them; only an administrator sets them."),
+                      "SuspendedDate (ADM.03) and ActiveUntil (ADM.10, the last day it may sign in) keep an account from signing in on every installation that pulls them and on the sync service " +
+                      "(a suspension also signs out its devices; the service allows one day past ActiveUntil for time zones); only an administrator sets them."),
             Child("ClientSites", "Users", "UserID", "UserID>Users SiteID>Sites", sortKey: "SiteID"),
             Child("UserReleasePins", "Users", "UserID", "UserID>Users ReleaseID>Releases PinnedDate PinnedBy", sortKey: "UserID"),
             Child("UserReleaseNotices", "Users", "UserID", "UserID>Users ReleaseID>Releases SeenDate", sortKey: "UserID"),

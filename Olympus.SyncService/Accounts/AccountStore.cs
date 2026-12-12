@@ -5,7 +5,7 @@ namespace Olympus.SyncService.Accounts;
 
 public sealed class AccountStore
 {
-    private const string Columns = "AccountUid, Username, PasswordHash, AccessLevel, PasswordChangeRequired, Disabled, UserUid, ScopeResetRequired";
+    private const string Columns = "AccountUid, Username, PasswordHash, AccessLevel, PasswordChangeRequired, Disabled, UserUid, ScopeResetRequired, ActiveUntil";
 
     private readonly SqliteDatabase _db;
     private readonly TimeProvider _time;
@@ -124,7 +124,8 @@ public sealed class AccountStore
         using var reader = command.ExecuteReader();
         return reader.Read()
             ? new Account(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
-                reader.GetInt32(4) != 0, reader.GetInt32(5) != 0, reader.IsDBNull(6) ? null : reader.GetString(6), reader.GetInt32(7) != 0)
+                reader.GetInt32(4) != 0, reader.GetInt32(5) != 0, reader.IsDBNull(6) ? null : reader.GetString(6), reader.GetInt32(7) != 0,
+                reader.IsDBNull(8) ? null : Account.ParseDay(reader.GetString(8)))
             : null;
     }
 }

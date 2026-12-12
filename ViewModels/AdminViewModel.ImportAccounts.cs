@@ -57,7 +57,7 @@ public partial class AdminViewModel
             .WithSuccessCallback(_ =>
             {
                 if (import.Created is { } created)
-                    NotifyUser(ImportAccountsTitle, $"{created.Plural("account")} created. Each must change the temporary password at first sign-in.");
+                    NotifyUser(ImportAccountsTitle, $"{created.Plural("account")} created. Each must change its own temporary password at first sign-in.");
                 Refresh();
             })
             .Show();

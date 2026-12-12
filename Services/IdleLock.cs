@@ -151,14 +151,16 @@ public sealed class IdleLock
 
     /// <summary>
     /// The lock screen's check: the same password check as sign-in, for the locking account only. Null when the database could
-    /// not be read (busy or locked), so the screen says to try again rather than counting a wrong password.
+    /// not be read (busy or locked), so the screen says to try again rather than counting a wrong password. An account that
+    /// may no longer sign in (suspended or past its access end date, ADM.03, ADM.10) never unlocks: false, as a wrong password.
     /// </summary>
     public static bool? IsOwnPassword(Models.User account, string password)
     {
         try
         {
             return Models.UserManager.Authenticate(account.Username, password, recordSignIn: false) is { } checkedAccount
-                   && checkedAccount.UserId == account.UserId;
+                   && checkedAccount.UserId == account.UserId
+                   && checkedAccount.CanSignIn(DateTime.Today);
         }
         catch (Microsoft.Data.Sqlite.SqliteException e)
         {

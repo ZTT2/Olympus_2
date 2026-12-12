@@ -20,8 +20,9 @@ public sealed record SignInAttempt(long Id, DateTime At, string Username, string
 /// <summary>
 /// Sign-in history (ADM.09): every sign-in and failed attempt on this computer, for the privacy officer's question "who signed
 /// in, from where, and what failed". Table <c>SignInHistory</c>, local only (never synced: a synced history would need a client
-/// write permission). Kept for <see cref="KeepDays"/> days. The username is stored as typed, so a failed attempt with an
-/// unknown name is listed too; a deleted account's history stays under its name, like the audit trail.
+/// write permission). Kept for <see cref="KeepDays"/> days. The username is stored as typed; a failed attempt with an unknown
+/// name is listed as <see cref="UnknownUsername"/> (the name typed may be a password); a deleted account's history stays under
+/// its name, like the audit trail.
 /// </summary>
 public static class SignInHistory
 {
@@ -29,6 +30,9 @@ public static class SignInHistory
     public const string WrongPassword = "Wrong password";
     public const string Refused = "Suspended or ended";
     public const string PasswordChange = "Must change password";
+
+    /// <summary>Stored in place of the name typed for a failed attempt when no account has that name.</summary>
+    public const string UnknownUsername = "(unknown username)";
 
     /// <summary>Attempts older than this many days are removed when a new one is recorded.</summary>
     public const int KeepDays = 400;
@@ -66,8 +70,13 @@ public static class SignInHistory
         {
             using var connection = Db.Open();
             using var transaction = Db.BeginWrite(connection);
+            // A failed attempt under a name no account has is often a password typed into the username box: not kept as typed.
+            var name = username.Trim();
+            if (result == SignInResult.Failed
+                && Db.ScalarLong(transaction, "SELECT COUNT(*) FROM Users WHERE Username = $user COLLATE NOCASE", ("$user", name)) == 0)
+                name = UnknownUsername;
             Db.Execute(transaction, "INSERT INTO SignInHistory (At, Username, Computer, Result) VALUES ($at, $user, $computer, $result)",
-                ("$at", nowUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)), ("$user", username.Trim()),
+                ("$at", nowUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)), ("$user", name),
                 ("$computer", computer ?? Environment.MachineName), ("$result", ResultText(result)));
             Db.Execute(transaction, "DELETE FROM SignInHistory WHERE At < $cut",
                 ("$cut", nowUtc.ToUniversalTime().AddDays(-KeepDays).ToString("O", CultureInfo.InvariantCulture)));

@@ -89,6 +89,12 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         return tops;
     }
 
+    /// <summary>
+    /// A table whose every row stays on its installation (<see cref="TableDef.LocalOnlyRows"/> "1 = 1": SignInHistory,
+    /// SimRadScanScores, simulated studies): a computer never pushes it, so a push of one is refused and a pull never gives one.
+    /// </summary>
+    public static bool IsLocalOnly(TableDef table) => table.LocalOnlyRows == "1 = 1";
+
     private static ChangeResult Invalid(PushChange change) => new(change.Uid ?? "", ChangeStatus.Rejected, Reason: ChangeReason.Invalid);
 
     /// <summary>One batch's work inside the write transaction.</summary>
@@ -102,6 +108,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
         {
             if (SyncSchema.Find(change.Table ?? "") is not { IsRecord: true } table || !SyncUid.IsValid(change.Uid) || change.Row is null)
                 return Invalid(change);
+            if (IsLocalOnly(table)) return Rejected(change.Uid!, ChangeReason.Forbidden);
             var savepoint = "c" + _savepoints++;
             w.Savepoint(savepoint);
             var (result, keep) = UpsertCore(table, change.Uid!, change);
@@ -255,6 +262,7 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             foreach (var (_, change) in markers.OrderBy(m => m.Change.Uid == topUid ? 0 : 1))
             {
                 if (SyncSchema.Find(change.Table ?? "") is not { IsRecord: true } table) return markers.Select(m => (m.Index, Invalid(m.Change))).ToList();
+                if (IsLocalOnly(table)) return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.Forbidden))).ToList();
                 var stored = w.Find(change.Uid!);
                 if (stored is not null && stored.Table != table.Name) return markers.Select(m => (m.Index, Invalid(m.Change))).ToList();
                 // A comment may go with its record (D321): the record's own delete in this batch is judged first, so the check
@@ -377,7 +385,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             {
                 var row = SyncPayload.Row(payload);
                 if (Text(row, "Username") is not { Length: > 0 } username || AccessLevel.FromPayload(row["AccessLevel"]) is not { } level) return false;
-                if (!w.SyncAccount(written.Uid, username, level, deleted: false, now)) return false;
+                // A suspended account (ADM.03) is disabled and signed out everywhere, as a deleted one is; its last day (ADM.10) is kept.
+                if (!w.SyncAccount(written.Uid, username, level, disabled: IsSuspended(row), Account.ParseDay(Text(row, "ActiveUntil")), now)) return false;
                 var sitesBefore = before is null ? null : SyncPayload.Children(Parse(before.Payload))?["ClientSites"];
                 if (before is null || before.Deleted || SyncPayload.Canonical(sitesBefore) != SyncPayload.Canonical(SyncPayload.Children(payload)?["ClientSites"]))
                     w.RequireScopeReset(written.Uid);
@@ -393,10 +402,13 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             return true;
         }
 
+        /// <summary>A Users record with a <c>SuspendedDate</c> (ADM.03): its account may not sign in.</summary>
+        private static bool IsSuspended(JsonObject row) => !string.IsNullOrWhiteSpace(Text(row, "SuspendedDate"));
+
         private void AfterRestoreOrDelete(StoredRow row)
         {
             if (row.Table == "Users" && SyncPayload.Row(Parse(row.Payload)) is var r && Text(r, "Username") is { } username && AccessLevel.FromPayload(r["AccessLevel"]) is { } level)
-                w.SyncAccount(row.Uid, username, level, row.Deleted, now);
+                w.SyncAccount(row.Uid, username, level, row.Deleted || IsSuspended(r), Account.ParseDay(Text(r, "ActiveUntil")), now);
             if (row.Table is "Sites" or "Units") w.RequireScopeReset(null);   // a client's scope changed shape: it pulls its whole scope again (§6.5)
             Propagate(row.Uid);
         }

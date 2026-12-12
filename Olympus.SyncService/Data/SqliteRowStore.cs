@@ -282,8 +282,9 @@ public sealed class SqliteRowStore : IRowStore
 
         public void Release(string name) => _transaction.Release(name);
 
-        public bool SyncAccount(string userUid, string username, string accessLevel, bool deleted, DateTimeOffset now)
+        public bool SyncAccount(string userUid, string username, string accessLevel, bool disabled, DateOnly? activeUntil, DateTimeOffset now)
         {
+            var until = Account.DayText(activeUntil);
             if (!AccessLevel.IsValid(accessLevel)) return false;
             var key = AccountStore.Key(username);
             var accountUid = Scalar("SELECT AccountUid FROM Accounts WHERE UserUid = $a", userUid) as string
@@ -298,16 +299,18 @@ public sealed class SqliteRowStore : IRowStore
             {
                 Execute("""
                         INSERT INTO Accounts (AccountUid, UsernameKey, Username, PasswordHash, AccessLevel, PasswordChangeRequired, Disabled,
-                                              CreatedAt, UserUid, ScopeResetRequired)
-                        VALUES ($a, $b, $c, $d, $e, 1, $f, $g, $h, 0)
-                        """, Guid.NewGuid().ToString("D"), key, username, PasswordHasher.Unusable, accessLevel, deleted ? 1 : 0,
-                    SqliteDatabase.ToText(now), userUid);
+                                              CreatedAt, UserUid, ScopeResetRequired, ActiveUntil)
+                        VALUES ($a, $b, $c, $d, $e, 1, $f, $g, $h, 0, $i)
+                        """, Guid.NewGuid().ToString("D"), key, username, PasswordHasher.Unusable, accessLevel, disabled ? 1 : 0,
+                    SqliteDatabase.ToText(now), userUid, until);
                 return true;
             }
 
-            Execute("UPDATE Accounts SET UserUid = $a, UsernameKey = $b, Username = $c, AccessLevel = $d, Disabled = $e WHERE AccountUid = $f",
-                userUid, key, username, accessLevel, deleted ? 1 : 0, accountUid);
-            if (deleted)
+            Execute("UPDATE Accounts SET UserUid = $a, UsernameKey = $b, Username = $c, AccessLevel = $d, Disabled = $e, ActiveUntil = $f WHERE AccountUid = $g",
+                userUid, key, username, accessLevel, disabled ? 1 : 0, until, accountUid);
+            // Deleted or suspended (ADM.03): every device is signed out. Lifting a suspension enables the account again, but its
+            // old devices stay revoked: it signs in afresh.
+            if (disabled)
             {
                 Execute("UPDATE Devices SET RevokedAt = $a WHERE AccountUid = $b AND RevokedAt IS NULL", SqliteDatabase.ToText(now), accountUid);
                 Execute("DELETE FROM AccessTokens WHERE DeviceUid IN (SELECT DeviceUid FROM Devices WHERE AccountUid = $a)", accountUid);
