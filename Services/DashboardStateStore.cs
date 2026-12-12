@@ -24,6 +24,30 @@ public sealed class DashboardUserState
 
     /// <summary>One entry per day the Dashboard was read (All sites), oldest first, at most <see cref="DashboardTrend.HistoryDays"/> days.</summary>
     public List<DashboardDay> History { get; set; } = new();
+
+    /// <summary>The up-to-date target in percent (DSH.08), marked on the headline bar; null for none.</summary>
+    public int? UpToDateTarget { get; set; }
+
+    /// <summary>The report turnaround target in days (DSH.05): the Report turnaround tile is on target at or below it.</summary>
+    public int TurnaroundTargetDays { get; set; } = Models.Dashboard.ReportTurnaround.DefaultTargetDays;
+
+    /// <summary>Keys of the tiles hidden with Customise (the new tiles of the ideas wave can be turned off).</summary>
+    public List<string> HiddenTiles { get; set; } = new();
+
+    /// <summary>What changed since (DSH.03): changes after this time are listed until Mark All Seen moves it on; null before the first.</summary>
+    public DateTime? SeenUntil { get; set; }
+
+    /// <summary>The 12-week horizon shows the team's capacity (DSH.04).</summary>
+    public bool ShowCapacity { get; set; } = true;
+
+    /// <summary>A physicist's testing hours a day for the horizon's capacity (DSH.04).</summary>
+    public double CapacityHoursPerDay { get; set; } = Models.Dashboard.HorizonCapacity.DefaultHoursPerDay;
+
+    /// <summary>The page opens in My day mode (DSH.15): today's route, tasks and visits in place of the headline.</summary>
+    public bool MyDay { get; set; }
+
+    /// <summary>A per-month chart's detail draws the same months a year earlier as a ghost line (DSH.20).</summary>
+    public bool ShowLastYear { get; set; }
 }
 
 /// <summary>

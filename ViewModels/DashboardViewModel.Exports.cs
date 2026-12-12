@@ -68,7 +68,11 @@ public partial class DashboardViewModel
             var saved = await ExportService.SaveAsync(null, "Billing Export", BillingCsv.FileName(request.FirstMonth, request.LastMonth),
                 ExportService.CsvFile,
                 () => Task.Run(() => BillingCsv.Bytes(BillingCsv.Build(BillingRecords.Read(request.FirstMonth, request.LastMonth, request.SignedOnly)))));
-            if (saved is not null) NotifyUser("Billing Export", $"Saved {saved}");
+            if (saved is null) return;
+            NotifyUser("Billing Export", $"Saved {saved}");
+            // The Unbilled visits tile counts the months a saved export covered (DSH.13); kept on this computer only.
+            BillingExportLog.Default.Record(request.FirstMonth, request.LastMonth, request.SignedOnly, DateTime.Now);
+            LoadUnbilled();
         }, failure: "Could not export the billing file.");
 
     /// <summary>Asks for the months, then where to save the CSV of the site visits' travel (who may: as Billing Export).</summary>

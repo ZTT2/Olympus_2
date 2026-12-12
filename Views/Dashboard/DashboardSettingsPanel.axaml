@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="200"
+             x:Class="Olympus_2.Views.Dashboard.DashboardSettingsPanel"
+             x:DataType="viewmodel:DashboardViewModel">
+
+    <!-- Customise's targets and tiles (ideas wave): the up-to-date target (DSH.08), the report turnaround target (DSH.05), the
+         capacity on the horizon (DSH.04) and which tiles show. Kept for the account on this computer. -->
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
+        <TextBlock Grid.Row="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Up-to-date target" />
+        <ComboBox Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Up-to-date target"
+                  ItemsSource="{Binding TargetChoices}" SelectedItem="{Binding UpToDateTargetText, Mode=TwoWay}"
+                  ToolTip.Tip="Marked on the headline bar, with how many units are short" />
+
+        <TextBlock Grid.Row="1" Classes="FieldLabel" VerticalAlignment="Center" Text="Report turnaround target" />
+        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Report turnaround target in days"
+                      ItemsSource="{Binding TurnaroundTargetChoices}" SelectedItem="{Binding TurnaroundTargetDays, Mode=TwoWay}" />
+            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="days from the test to the signed report" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Classes="FieldLabel" VerticalAlignment="Center" Text="Capacity" />
+        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <CheckBox Content="Show the team's capacity on the 12 weeks" IsChecked="{Binding ShowCapacity}" />
+            <ComboBox MinWidth="{DynamicResource ComboMinWidth}" AutomationProperties.Name="Testing hours a day per physicist" IsEnabled="{Binding ShowCapacity}"
+                      ItemsSource="{Binding CapacityHoursChoices}" SelectedItem="{Binding CapacityHoursPerDay, Mode=TwoWay}" />
+            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="testing hours a day per physicist, less Away days" />
+        </StackPanel>
+
+        <TextBlock Grid.Row="3" Classes="FieldLabel" VerticalAlignment="Top" Text="Tiles" />
+        <ItemsControl Grid.Row="3" Grid.Column="1" ItemsSource="{Binding TileChoices}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="viewmodel:TileChoice">
+                    <CheckBox Margin="{DynamicResource DashboardThumbnailMargin}" Content="{Binding Label}" IsChecked="{Binding IsShown}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</UserControl>

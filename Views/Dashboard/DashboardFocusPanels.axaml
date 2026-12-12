@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:dashboard="clr-namespace:Olympus_2.Models.Dashboard"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+             x:Class="Olympus_2.Views.Dashboard.DashboardFocusPanels"
+             x:DataType="viewmodel:DashboardViewModel">
+
+    <!-- The Dashboard's focus cards (ideas wave): Do next (DSH.06), the Next visit card (DSH.01) and the readiness of the later visits
+         (DSH.02). Each card hides when it has nothing to show. Every row opens what it names; nothing here edits. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+
+        <!-- Do next (DSH.06): one ranked list, each line with its reason and one action -->
+        <Border x:Name="DoNextPanel" Classes="Panel" IsVisible="{Binding HasNextActions}">
+            <StackPanel>
+                <Border Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Do next" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="Most urgent first, from every card on this page" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding ShownNextActions}" Margin="{DynamicResource SectionPadding}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="dashboard:NextAction">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                                <controls:StatusPill Tone="{Binding Tone}" Text="{Binding KindText}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                    <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Reason}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Classes="Secondary" VerticalAlignment="Center" Content="{Binding ActionText}"
+                                        AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding AccessibleName}"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).DoNextActionCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="Link" HorizontalAlignment="Left" Margin="{DynamicResource SectionPadding}" IsVisible="{Binding HasMoreNextActions}"
+                        Content="{Binding MoreNextActionsText}" Command="{Binding ShowAllActionsCommand}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Next visit (DSH.01): time, units, site contact, travel time of the last visit, kit, and its readiness (DSH.02) -->
+        <Border x:Name="NextVisitPanel" Classes="Panel" IsVisible="{Binding HasNextVisit}">
+            <StackPanel>
+                <Border Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Next visit" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding NextVisitTitle}" />
+                        <Button Grid.Column="2" Classes="Secondary" Content="Open Site" Command="{Binding OpenVisitSiteCommand}"
+                                ToolTip.Tip="The visit's site in the Site Workspace" />
+                        <Button Grid.Column="3" Classes="Primary" Content="Start Survey" Command="{Binding StartNextVisitCommand}"
+                                ToolTip.Tip="The Site Workspace on this site with Start Visit" />
+                    </Grid>
+                </Border>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource SectionPadding}">
+                    <StackPanel Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NextVisit.Visit.UnitsText, FallbackValue=''}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding NextVisit.Contact, FallbackValue=''}"
+                                   IsVisible="{Binding NextVisit.Contact, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding NextVisit.TravelText, FallbackValue=''}"
+                                   IsVisible="{Binding NextVisit.TravelText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                            <controls:StatusPill Tone="{Binding NextVisit.KitTone, FallbackValue=Info}" Text="Kit" VerticalAlignment="Center" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding NextVisit.KitSummary, FallbackValue=''}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding NextVisit.Readiness, FallbackValue={x:Null}}"
+                                  AutomationProperties.Name="Readiness check">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dashboard:ReadinessLine">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource ListRowMargin}">
+                                    <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Word}" VerticalAlignment="Center" />
+                                    <TextBlock Classes="Body" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Text}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Visit readiness (DSH.02): the later planned visits of the next two weeks, each with what is missing -->
+        <Border x:Name="VisitReadinessPanel" Classes="Panel" IsVisible="{Binding HasLaterVisits}">
+            <StackPanel>
+                <Border Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Visit readiness" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="Your planned visits of the next 14 days" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding LaterVisits}" Margin="{DynamicResource SectionPadding}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="dashboard:VisitReadinessCheck">
+                            <Button Classes="Ghost StretchRow Mark" AutomationProperties.Name="{Binding Visit.SiteName}"
+                                    ToolTip.Tip="Open the site in the Site Workspace"
+                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenVisitSiteCommand}"
+                                    CommandParameter="{Binding Visit}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Visit.SiteName}" />
+                                        <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding Word}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dashboard:ReadinessLine">
+                                                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Text}" IsVisible="{Binding IsProblem}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

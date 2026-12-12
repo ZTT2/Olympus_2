@@ -102,6 +102,21 @@ public static class ChartStyle
         };
     }
 
+    /// <summary>
+    /// A ghost line for comparison (the same months a year earlier, DSH.20): dashed, thin, in the muted colour, no points, drawn
+    /// behind the chart's own series.
+    /// </summary>
+    public static LineSeries<double?> Ghost(string name, IEnumerable<double?> values) => new()
+    {
+        Name = name,
+        Values = values.ToArray(),
+        Fill = null,
+        Stroke = new SolidColorPaint(SKColor.Parse(Secondary)) { StrokeThickness = 2, PathEffect = new DashEffect(new float[] { 6, 5 }) },
+        GeometrySize = 0,
+        LineSmoothness = 0,
+        ZIndex = -1
+    };
+
     /// <summary>A dashed horizontal tolerance line across <paramref name="count"/> points, in the limit colour unless <paramref name="color"/> is given.</summary>
     public static LineSeries<double?> LimitLine(string name, double value, int count, string? color = null, float thickness = 2) => new()
     {

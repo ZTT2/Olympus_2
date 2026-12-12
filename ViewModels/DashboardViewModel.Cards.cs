@@ -263,11 +263,12 @@ public partial class DashboardViewModel
         }
         var monthly = IsMonthly(chart.Title);
         var months = MonthsOf(DetailRange, DateTime.Today);
-        var shown = monthly ? InRange(chart, months) : chart;
+        var shown = monthly ? InRange(chart, months, ShowLastYear) : chart;
         DetailChart.Load([shown]);
         // A range of months lists each of its months in the table, a month with none too.
         DetailMarks = Card(shown, everyValue: monthly).Marks;
         DetailComparison = monthly ? Compare(chart, months) : string.Empty;
+        OnPropertyChanged(nameof(LastYearText));
     }
 
     /// <summary>The months a range covers (Year to date: this year's months so far).</summary>
@@ -279,9 +280,48 @@ public partial class DashboardViewModel
         _ => DashboardCharts.Months
     };
 
-    /// <summary>A per-month chart's last <paramref name="months"/> months.</summary>
-    public static DashboardChart InRange(DashboardChart chart, int months) =>
-        chart with { Values = chart.Values.TakeLast(months).ToList() };
+    /// <summary>
+    /// A per-month chart's last <paramref name="months"/> months; with <paramref name="lastYear"/> it keeps the same months a year
+    /// earlier for the ghost line (DSH.20), else drops them.
+    /// </summary>
+    public static DashboardChart InRange(DashboardChart chart, int months, bool lastYear = false) =>
+        chart with
+        {
+            Values = chart.Values.TakeLast(months).ToList(),
+            LastYear = lastYear && chart.HasLastYear ? chart.LastYear!.TakeLast(months).ToList() : null
+        };
+
+    /* ===== Same months last year (DSH.20) ===== */
+
+    /// <summary>The detail of a per-month chart draws the same months a year earlier as a ghost line (kept per account).</summary>
+    public bool ShowLastYear
+    {
+        get => _state.ShowLastYear;
+        set
+        {
+            if (_state.ShowLastYear == value) return;
+            _state.ShowLastYear = value;
+            SaveLayout();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(LastYearText));
+            ShowDetail();
+        }
+    }
+
+    /// <summary>"Last year: 212 in the same 12 months" under the comparison while the ghost line shows; empty otherwise.</summary>
+    public string LastYearText
+    {
+        get
+        {
+            if (!ShowLastYear || DetailCard is not { } card || LoadedCharts.FirstOrDefault(c => c.Title == card.Title) is not { HasLastYear: true } chart)
+                return string.Empty;
+            var months = MonthsOf(DetailRange, DateTime.Today);
+            var then = chart.LastYear!.TakeLast(months).Sum();
+            var now = chart.Values.TakeLast(months).Sum(v => v.Count);
+            var period = months == 1 ? "month" : $"{months} months";
+            return $"Same {period} last year: {then} ({(now - then) switch { 0 => "no change", > 0 and var d => $"{d} more now", var d => $"{-d} fewer now" }})";
+        }
+    }
 
     /// <summary>The range's total against the same number of months before it, when the chart holds them.</summary>
     public static string Compare(DashboardChart chart, int months)

@@ -118,11 +118,16 @@ public class DashboardOverviewTests
     [Fact]
     public void A_stale_draft_says_its_age_and_a_chart_with_no_list_has_no_link()
     {
-        var draft = new OpenDraft(7, 3, 1, "GE Revolution", "Alpha", Today.AddDays(-9), 12, 30);
+        var draft = new OpenDraft(7, 3, 1, "GE Revolution", "Alpha", Today.AddDays(-20), 12, 30);
         var row = new DraftRow(draft, Today);
         Assert.True(row.IsStale);
-        Assert.Equal("started 9 days ago", row.AgeText);
+        Assert.Equal("edited 20 days ago", row.AgeText);
+        Assert.Equal("Stale · edited 20 days ago", row.StaleText);
         Assert.Equal(30, row.Maximum);
+        // DSH.12: the age counts from the last edit, not the test date.
+        var edited = new DraftRow(draft with { LastEdited = Today.AddDays(-2).AddHours(15) }, Today);
+        Assert.False(edited.IsStale);
+        Assert.Equal("edited 2 days ago", edited.AgeText);
 
         var card = DashboardViewModel.Card(new DashboardChart(DashboardCharts.MostFailedTests, DashboardChartKind.Rows,
             [new ChartValue("Kerma", 3), new ChartValue("HVL", 1)], "None"));

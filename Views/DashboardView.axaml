@@ -6,6 +6,7 @@
              xmlns:testing="clr-namespace:Olympus_2.Models.Testing"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:dashboardViews="clr-namespace:Olympus_2.Views.Dashboard"
              xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1100"
@@ -42,8 +43,11 @@
                     CommandParameter="{Binding}">
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
                     <controls:MiniBar Orientation="Vertical" Height="{DynamicResource DashboardColumnHeight}" Parts="{Binding Parts}"
-                                      Maximum="{Binding Maximum}" />
+                                      Maximum="{Binding Maximum}" Marker="{Binding Marker}" />
                     <TextBlock Classes="Caption" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ShortName}" />
+                    <!-- A week over the team's capacity (DSH.04): "+6" in the error colour, said in words in the tooltip -->
+                    <TextBlock Classes="Caption" HorizontalAlignment="Center" Foreground="{DynamicResource ErrorForegroundColor}" Text="{Binding OverText}"
+                               IsVisible="{Binding IsOver}" />
                     <!-- A week's month, on the first week and where the month changes (the day numbers alone stay short enough not to overlap);
                          an empty line on the others keeps every bar at the same height -->
                     <TextBlock Classes="Caption" HorizontalAlignment="Center" ClipToBounds="False" Text="{Binding MonthLabel}" />
@@ -163,6 +167,8 @@
                         <controls:UpdatedNote State="{Binding Loading}"
                                               IsVisible="{Binding SnapshotNote, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
                     </Panel>
+                    <ToggleButton Classes="Secondary" Content="My Day" IsChecked="{Binding IsMyDay}"
+                                  ToolTip.Tip="Today: your route, tasks and visits in time order, and what is overdue and yours, in place of the tiles" />
                     <Button Classes="Secondary" Content="Plan Week on Boards" Command="{Binding PlanWeekCommand}" IsVisible="{Binding CanPlanWeek}"
                             ToolTip.Tip="Opens Boards with Plan Week: site visits for a week from the units due" />
                     <Button Classes="Secondary" Content="Site Map" Command="{Binding ShowSiteMapCommand}" IsVisible="{Binding CanShowSiteMap}"
@@ -191,7 +197,10 @@
                                  ActionText="Open Site Workspace" ActionCommand="{Binding OpenWorkspaceCommand}" />
 
             <!-- Headline (DSH-03) and the four tiles (DSH-04, DSH-05): skeletons until known (DSH-29), errors in place (DSH-30) -->
-            <Grid ColumnDefinitions="*,4*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsFirstRun}">
+            <!-- My day (DSH.15): in place of the headline and tiles while My Day is on -->
+            <dashboardViews:DashboardMyDayPanel IsVisible="{Binding IsMyDay}" />
+
+            <Grid ColumnDefinitions="*,4*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding ShowsHeadline}">
                 <Button Grid.Column="0" Classes="Ghost AttentionTile" Command="{Binding OpenComplianceCommand}"
                         AutomationProperties.Name="Units up to date. Opens the overdue units."
                         ToolTip.Tip="Opens the Equipment Manager list of overdue units (Enter)">
@@ -201,15 +210,17 @@
                                 <TextBlock Classes="Caption" Text="Units up to date" />
                                 <TextBlock Classes="TileValue" Text="{Binding ComplianceText}" IsVisible="{Binding HasCompliance}" />
                                 <TextBlock Classes="Caption" Text="No units scheduled yet" IsVisible="{Binding !HasCompliance}" />
-                                <controls:MiniBar Height="{DynamicResource DashboardBarHeight}" Parts="{Binding ComplianceParts}" />
+                                <controls:MiniBar Height="{DynamicResource DashboardBarHeight}" Parts="{Binding ComplianceParts}" Marker="{Binding TargetMarker}" />
                                 <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ComplianceDetail}" />
+                                <!-- The up-to-date target (DSH.08): marked on the bar, said here -->
+                                <controls:StatusPill HorizontalAlignment="Left" Tone="{Binding TargetTone}" Text="{Binding TargetText}" IsVisible="{Binding HasTarget}" />
                             </StackPanel>
                         </controls:Skeleton>
                     </Border>
                 </Button>
                 <ItemsControl x:Name="TileList" Grid.Column="1" ItemsSource="{Binding TileRow}">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><UniformGrid Columns="{Binding TileColumns}" ColumnSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="viewmodel:DashboardTile">
@@ -247,6 +258,8 @@
 
             <Grid ColumnDefinitions="2*,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding !IsFirstRun}">
                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
+                <!-- Do next, Next visit and Visit readiness (DSH.06, DSH.01, DSH.02) -->
+                <dashboardViews:DashboardFocusPanels />
                 <!-- Sites needing attention (DSH-06, DSH-07, DSH-26): one row per site, most urgent first; a row opens the site -->
                 <Border Classes="Panel">
                     <StackPanel>
@@ -334,6 +347,7 @@
                         </ItemsControl>
                     </StackPanel>
                     <Button Classes="Link" HorizontalAlignment="Left" Content="Reset to the default cards" Command="{Binding ResetLayoutCommand}" />
+                    <dashboardViews:DashboardSettingsPanel />
                 </StackPanel>
             </Border>
             <controls:Skeleton IsActive="{Binding ShowsChartsSkeleton}" Rows="4" />
@@ -534,6 +548,12 @@
                                Text="{Binding DetailCard.Takeaway, FallbackValue=''}" />
                     <TextBlock Classes="Body" Margin="{DynamicResource SectionPadding}" TextWrapping="Wrap" Text="{Binding DetailComparison}"
                                IsVisible="{Binding DetailComparison, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <!-- Same months last year (DSH.20): a dashed ghost line on the chart and the total in words -->
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}" Margin="{DynamicResource SectionPadding}" IsVisible="{Binding DetailHasRanges}">
+                        <CheckBox Content="Same months last year" IsChecked="{Binding ShowLastYear}"
+                                  ToolTip.Tip="Draw the same months a year earlier as a dashed line; kept for your account on this computer" />
+                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding LastYearText}" />
+                    </StackPanel>
                     <Panel Height="{DynamicResource DashboardDetailChartHeight}" Margin="{DynamicResource SectionPadding}" IsVisible="{Binding DetailAsChart}">
                         <!-- Built only while the detail is open (ShownDetailChart is null otherwise): no LiveCharts control on the grid (DSH-27) -->
                         <ContentControl Content="{Binding ShownDetailChart}">
@@ -693,6 +713,8 @@
                         <Border Classes="PanelBar"><TextBlock Classes="PanelTitle" Text="Due in the next 12 weeks" /></Border>
                         <TextBlock Classes="Caption" Margin="{DynamicResource SectionPadding}" TextWrapping="Wrap"
                                    Text="Units falling due each week, by modality; a week opens Boards on that week to plan it" />
+                        <TextBlock Classes="Caption" Margin="{DynamicResource SectionPadding}" TextWrapping="Wrap" Text="{Binding CapacityText}"
+                                   IsVisible="{Binding CapacityText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <ItemsControl ItemsSource="{Binding HorizonMarks}" ItemTemplate="{StaticResource MarkColumnTemplate}" Margin="{DynamicResource SectionPadding}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
@@ -708,6 +730,9 @@
                         <ItemsControl ItemsSource="{Binding WorkloadMarks}" ItemTemplate="{StaticResource MarkRowTemplate}" Margin="{DynamicResource SectionPadding}" />
                     </StackPanel>
                 </Border>
+
+                    <!-- What changed, Regulatory clock and Reports waiting to be signed (DSH.03, DSH.14, DSH.05) -->
+                    <dashboardViews:DashboardWatchPanels />
 
                     <!-- My open drafts (DSH-17): progress and age; a draft opens on its unit's Tests tab in the Site Workspace -->
                     <Border x:Name="MyOpenDraftsPanel" Classes="Panel" IsVisible="{Binding HasMyOpenDrafts}">
@@ -728,7 +753,7 @@
                                             <StackPanel Spacing="{DynamicResource SpaceXs}">
                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                                     <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Draft.UnitLabel}" />
-                                                    <controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding AgeText}" IsVisible="{Binding IsStale}" />
+                                                    <controls:StatusPill Grid.Column="1" Tone="Warn" Text="{Binding StaleText}" IsVisible="{Binding IsStale}" />
                                                     <TextBlock Grid.Column="1" Classes="Caption" Text="{Binding AgeText}" IsVisible="{Binding !IsStale}" />
                                                 </Grid>
                                                 <controls:MiniBar Height="{DynamicResource DashboardBarHeight}" Parts="{Binding Parts}" Maximum="{Binding Maximum}" />
