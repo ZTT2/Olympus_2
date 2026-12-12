@@ -20,6 +20,18 @@ public class CbtSectionLookTests
         Assert.Equal(CbtIcons.All.Count, CbtIcons.Find("  ").Count);
     }
 
+    [Theory]
+    [InlineData("TriangleAlert", "TriangleExclamationPoint")]
+    [InlineData("ShieldAlert", "ShieldExclamationPoint")]
+    [InlineData("HeartPulse", "HeartPulse")]
+    public void A_section_icon_saved_under_its_old_Lucide_name_still_shows(string stored, string shown)
+    {
+        Assert.True(CbtIcons.IsKnown(stored));
+        Assert.Equal(shown, CbtIcons.Current(stored));
+        Assert.Equal(Enum.Parse<LucideIconKind>(shown),
+            CbtItemViewModel.IconOf(new CbtNode(1, "L", null, CbtKinds.Section, "S") { Icon = stored }));
+    }
+
     [Fact]
     public void A_section_keeps_a_listed_icon_other_items_drop_it_and_an_unknown_one_is_refused()
     {

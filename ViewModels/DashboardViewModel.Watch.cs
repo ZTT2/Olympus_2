@@ -75,8 +75,8 @@ public partial class DashboardViewModel
     [ObservableProperty] private TurnaroundSummary? _turnaround;
     [ObservableProperty] private UnbilledSummary? _unbilled;
 
-    /// <summary>The tile row's columns: one per shown tile.</summary>
-    public int TileColumns => Math.Max(1, TileRow.Count);
+    /// <summary>The tile row's columns: one per shown tile, at most four (the arrow keys' grid); more tiles take a second row.</summary>
+    public int TileColumns => Math.Clamp(TileRow.Count, 1, 4);
 
     partial void OnTileRowChanged(IReadOnlyList<DashboardTile> value) => OnPropertyChanged(nameof(TileColumns));
 

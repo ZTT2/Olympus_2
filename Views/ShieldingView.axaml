@@ -59,7 +59,7 @@
                                   ToolTip.Tip="List the barriers whose saved lead equivalent needs a review, and recalculate them"
                                   Command="{Binding OpenLeadEquivalentReviewCommand}">
                             <MenuItem.Icon>
-                                <LucideIcon Kind="TriangleAlert" />
+                                <LucideIcon Kind="TriangleExclamationPoint" />
                             </MenuItem.Icon>
                         </MenuItem>
                     </controls:PageHeader.MenuItems>

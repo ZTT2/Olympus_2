@@ -51,7 +51,7 @@
                         <Button x:Name="HeldMailButton" Classes="Secondary" Command="{Binding ToggleHeldMailCommand}" IsVisible="{Binding HasHeldMail}"
                                 ToolTip.Tip="Emails to the practice that the sync service did not post: an unknown sender or no reply code">
                             <StackPanel Classes="ButtonContent">
-                                <LucideIcon Kind="MailWarning" />
+                                <LucideIcon Kind="MailExclamationPoint" />
                                 <TextBlock Text="{Binding HeldMailText}" />
                             </StackPanel>
                         </Button>

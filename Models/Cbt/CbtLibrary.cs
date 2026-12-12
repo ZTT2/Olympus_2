@@ -425,7 +425,7 @@ public static class CbtLibrary
             Body = node.Body.NullIfBlank(),
             FilePath = node.FilePath.NullIfBlank(),
             Url = node.Url.NullIfBlank(),
-            Icon = node.Kind == CbtKinds.Section ? node.Icon.NullIfBlank() : null,
+            Icon = node.Kind == CbtKinds.Section ? CbtIcons.Current(node.Icon.NullIfBlank()) : null,
             Color = node.Kind == CbtKinds.Section ? node.Color.NullIfBlank() : null,
             Format = node.Kind == CbtKinds.Text && CbtFormats.IsTypst(node.Format?.Trim()) ? CbtFormats.Typst : null,
             Chapters = CbtKinds.Plays(node.Kind) ? CbtChapters.Format(CbtChapters.Parse(node.Chapters)) : null

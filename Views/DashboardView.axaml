@@ -220,7 +220,7 @@
                 </Button>
                 <ItemsControl x:Name="TileList" Grid.Column="1" ItemsSource="{Binding TileRow}">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><UniformGrid Columns="{Binding TileColumns}" ColumnSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><UniformGrid Columns="{Binding TileColumns}" ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}" /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="viewmodel:DashboardTile">

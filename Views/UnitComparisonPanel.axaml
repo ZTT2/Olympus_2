@@ -88,7 +88,7 @@
                                             <TextBlock Classes="Body" Text="{Binding DifferenceText}" />
                                             <Border Classes="StatusBadge Warning" IsVisible="{Binding IsUnusual}">
                                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                    <LucideIcon Kind="TriangleAlert" />
+                                                    <LucideIcon Kind="TriangleExclamationPoint" />
                                                     <TextBlock Text="Unusual for this model" />
                                                 </StackPanel>
                                             </Border>

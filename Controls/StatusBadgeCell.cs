@@ -79,7 +79,7 @@ public static class StatusBadgeCell
     {
         Pass or Ok => LucideIconKind.CircleCheck,
         Fail or Bad => LucideIconKind.CircleX,
-        Warning or Warn => LucideIconKind.TriangleAlert,
+        Warning or Warn => LucideIconKind.TriangleExclamationPoint,
         Pending => LucideIconKind.Clock,
         _ => null
     };

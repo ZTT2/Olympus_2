@@ -281,7 +281,7 @@
                                     Command="{Binding $parent[UserControl].((vm:FollowUpsViewModel)DataContext).UnlinkArtifactCommand}"
                                     CommandParameter="{Binding}">
                                 <StackPanel Classes="ButtonContent">
-                                    <LucideIcon Kind="Unlink" />
+                                    <LucideIcon Kind="LinkBroken" />
                                     <TextBlock Text="Unlink" />
                                 </StackPanel>
                             </Button>

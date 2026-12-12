@@ -42,7 +42,7 @@
                     <TextBlock Classes="Hint" Text="{Binding Group}" TextTrimming="CharacterEllipsis" />
                     <!-- The warning itself, trimmed to the row; the row's tooltip (Tip) carries the full text -->
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasWarnings}">
-                        <LucideIcon Kind="TriangleAlert" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
+                        <LucideIcon Kind="TriangleExclamationPoint" Size="12" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" />
                         <TextBlock Grid.Column="1" Classes="Hint" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding WarningText}" TextTrimming="CharacterEllipsis" />
                     </Grid>
                 </StackPanel>

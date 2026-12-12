@@ -114,7 +114,7 @@
             </Grid>
             <Border Classes="Callout Warning" IsVisible="{Binding HasProtocolProblem}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
                     <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}"
                                Text="{Binding ProtocolProblem}" />
                 </Grid>
@@ -471,7 +471,7 @@
                         <!-- On a section tab, why Complete is unavailable: a page conflict, shown on the Data Entry tab -->
                         <Border Name="PageConflictHint" Classes="Callout Warning" Margin="{DynamicResource ScrollGutterMargin}" IsVisible="{Binding ShowPageConflictHint}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <LucideIcon Grid.Column="0" VerticalAlignment="Center" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                <LucideIcon Grid.Column="0" VerticalAlignment="Center" Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
                                 <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
                                            Text="{x:Static vm:TestSessionEditorViewModel.PageConflictHint}" />
                                 <Button Grid.Column="2" Classes="Outline" Content="Go to Data Entry" Command="{Binding SelectDataEntryCommand}" />
@@ -650,7 +650,7 @@
                                                     <TextBlock Grid.Column="0" Classes="Hint" Text="{Binding Number}" />
                                                     <TextBlock Grid.Column="1" Classes="FieldValue" TextWrapping="Wrap" Text="{Binding Name}" />
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                        <LucideIcon Kind="TriangleAlert" Size="{DynamicResource BadgeIconSize}" Foreground="{DynamicResource WarningForegroundColor}"
+                                                        <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource BadgeIconSize}" Foreground="{DynamicResource WarningForegroundColor}"
                                                                     IsVisible="{Binding IsSharpChange}" ToolTip.Tip="{Binding ChangeText}" />
                                                         <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ResultText}" />
                                                     </StackPanel>
@@ -772,7 +772,7 @@
                                                     </Border>
                                                     <Border Classes="StatusBadge Warning" IsVisible="{Binding IsDueSoon}">
                                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
-                                                            <LucideIcon Kind="TriangleAlert" />
+                                                            <LucideIcon Kind="TriangleExclamationPoint" />
                                                             <TextBlock Text="{Binding StatusText}" />
                                                         </StackPanel>
                                                     </Border>
@@ -849,7 +849,7 @@
                                                             Command="{Binding $parent[UserControl].((vm:TestSessionEditorViewModel)DataContext).UnlinkCommand}"
                                                             CommandParameter="{Binding}">
                                                         <StackPanel Classes="ButtonContent">
-                                                            <LucideIcon Kind="Unlink" />
+                                                            <LucideIcon Kind="LinkBroken" />
                                                             <TextBlock Text="Unlink" />
                                                         </StackPanel>
                                                     </Button>

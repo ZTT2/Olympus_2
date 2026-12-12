@@ -212,7 +212,7 @@ public class CbtTypstAndAddendaTests
     }
 
     [Theory]
-    [InlineData("Music")]
+    [InlineData("EighthNotes")]
     [InlineData("CopyPlus")]
     [InlineData("PanelRightClose")]
     [InlineData("PanelRightOpen")]
@@ -220,8 +220,8 @@ public class CbtTypstAndAddendaTests
     [InlineData("Table")]
     [InlineData("ImagePlus")]
     [InlineData("Code")]
-    [InlineData("CircleAlert")]
-    [InlineData("SquareArrowOutUpRight")]
+    [InlineData("CircleExclamationPoint")]
+    [InlineData("SquareArrowUpRightExit")]
     public void The_icons_the_new_CBT_screens_name_exist(string name) =>
         Assert.True(Enum.TryParse<Lucide.Avalonia.LucideIconKind>(name, out _), name);
 }

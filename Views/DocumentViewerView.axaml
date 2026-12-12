@@ -155,7 +155,7 @@
                     <!-- Can't show it -->
                     <StackPanel IsVisible="{Binding HasMessage}" Spacing="{DynamicResource SpaceMd}" MaxWidth="560"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <LucideIcon Kind="TriangleAlert" Size="40" HorizontalAlignment="Center"
+                        <LucideIcon Kind="TriangleExclamationPoint" Size="40" HorizontalAlignment="Center"
                                     Foreground="{DynamicResource MutedColor}" />
                         <TextBlock Classes="Secondary" HorizontalAlignment="Center" TextAlignment="Center"
                                    TextWrapping="Wrap" Text="{Binding Message}" />

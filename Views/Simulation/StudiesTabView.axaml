@@ -172,7 +172,7 @@
                             </Grid>
                             <Border x:Name="QuotaWarningCallout" Classes="Callout Warning" IsVisible="{Binding HasQuotaWarning}">
                                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
-                                    <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
+                                    <LucideIcon Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" VerticalAlignment="Center"
                                                 Foreground="{DynamicResource WarningForegroundColor}" />
                                     <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding QuotaWarning}" />
                                 </StackPanel>

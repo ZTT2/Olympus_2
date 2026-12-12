@@ -437,7 +437,7 @@
                 <!-- The sample's note: a large change since the previous test, under the row only when it applies -->
                 <Border Classes="Callout Warning" IsVisible="{Binding IsSharpChange}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                        <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                        <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
                         <TextBlock Grid.Column="1" Classes="Body" Foreground="{DynamicResource WarningForegroundColor}" TextWrapping="Wrap"
                                    Text="{Binding ChangeText}" />
                     </Grid>

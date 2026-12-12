@@ -11,7 +11,7 @@
          a dismiss button. Not stored: it lasts while the study is on screen. -->
     <Border x:Name="FailedRow" Classes="Callout Warning" IsVisible="{Binding HasFailedReconstruction}">
         <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceXs}">
-            <LucideIcon Kind="TriangleAlert" VerticalAlignment="Top" />
+            <LucideIcon Kind="TriangleExclamationPoint" VerticalAlignment="Top" />
             <TextBlock x:Name="FailedTitle" Grid.Column="1" Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding FailedReconstructionTitle}" />
             <Button x:Name="DismissFailedButton" Grid.Column="2" Classes="Ghost IconButton" Command="{Binding DismissFailedReconstructionCommand}"
                     AutomationProperties.Name="Dismiss the failed reconstruction" ToolTip.Tip="Hide this message">

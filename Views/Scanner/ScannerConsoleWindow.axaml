@@ -247,7 +247,7 @@
                             </Grid>
                             <Border Classes="Callout Warning" IsVisible="{Binding IsAboveDoseLevel}">
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
-                                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
+                                    <LucideIcon Grid.Column="0" VerticalAlignment="Top" Kind="TriangleExclamationPoint" Size="{DynamicResource IconSizeSm}" Foreground="{DynamicResource WarningForegroundColor}" />
                                     <TextBlock Grid.Column="1" Classes="Body" TextWrapping="Wrap" Foreground="{DynamicResource WarningForegroundColor}" Text="{Binding DoseLevelText}" />
                                 </Grid>
                             </Border>
