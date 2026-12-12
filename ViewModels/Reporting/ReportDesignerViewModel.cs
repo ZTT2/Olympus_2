@@ -42,6 +42,7 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         Preview.PropertyChanged += OnPreviewChanged;
         Palette.PropertyChanged += OnPaletteChanged;
         _sampleModality = SampleReportContext.ModalityOf(draft.Scope);
+        _ = RestoreUnderlayAsync();
         RefreshProblems();
     }
 
@@ -177,6 +178,8 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         Palette.Dispose();
         Properties.Dispose();
         Preview.Dispose();
+        DisposeSampleCases();
+        DisposeUnderlay();
         Draft.Stop();
         GC.SuppressFinalize(this);
     }
@@ -198,6 +201,7 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
                 Message = string.Empty;   // a refusal belongs to the edit that was refused, not to the ones after it
                 OnPropertyChanged(nameof(SaveStatus));
                 OnPropertyChanged(nameof(PageCountText));
+                MarkSampleCasesOutOfDate();
                 if (_sample is not null && SampleKey() != _sampleKey) InvalidateSample();
                 break;
             case nameof(TemplateDraftViewModel.SelectedBlockId):
@@ -279,20 +283,23 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         {
             if (_sample is not null || _sampleFailed) return _sample;
             var key = SampleKey();
-            var baseKey = SampleModality + "|" + SampleScenario;
-            _sample = SampleReportContext.TryMake(() =>
-            {
-                if (_baseSamples.TryGetValue(baseKey, out var context)) return context;
-                var suite = Draft.Suite is { } own && string.Equals(SampleReportContext.ModalityOf(Draft.Scope), SampleModality, StringComparison.Ordinal) ? own : null;
-                context = SampleReportContext.Build(SampleModality, SampleScenario, suite, SampleReportContext.PracticeLetterhead());
-                _baseSamples[baseKey] = context;
-                return context;
-            }, Draft.Layout, key);
+            _sample = SampleReportContext.TryMake(() => BaseSample(SampleModality, SampleScenario), Draft.Layout, key);
             _sampleFailed = _sample is null;
             _sampleKey = _sample is null ? null : key;
             Palette.Sample = _sample;
             return _sample;
         }
+    }
+
+    /// <summary>The sample test session of a modality and scenario before it is prepared for a layout; made once per designer.</summary>
+    private ReportContext BaseSample(string modality, SampleScenario scenario)
+    {
+        var baseKey = modality + "|" + scenario;
+        if (_baseSamples.TryGetValue(baseKey, out var context)) return context;
+        var suite = Draft.Suite is { } own && string.Equals(SampleReportContext.ModalityOf(Draft.Scope), modality, StringComparison.Ordinal) ? own : null;
+        context = SampleReportContext.Build(modality, scenario, suite, SampleReportContext.PracticeLetterhead());
+        _baseSamples[baseKey] = context;
+        return context;
     }
 
     private string SampleKey() => SampleModality + "|" + SampleScenario + "|" + SampleReportContext.DataKey(Draft.Layout);
@@ -305,7 +312,11 @@ public sealed partial class ReportDesignerViewModel : ViewModelBase, IDisposable
         if (Palette.ShowPictures) _ = Sample;
     }
 
-    partial void OnSampleModalityChanged(string value) => InvalidateSample();
+    partial void OnSampleModalityChanged(string value)
+    {
+        InvalidateSample();
+        MarkSampleCasesOutOfDate();
+    }
 
     partial void OnSampleScenarioChanged(SampleScenario value) => InvalidateSample();
 

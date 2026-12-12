@@ -174,7 +174,8 @@ public partial class BlockCanvas : Decorator
             ApplyZoom();
         }
         else if (change.Property == FactsProperty || change.Property == PageMapProperty || change.Property == MarkersStaleProperty
-                 || change.Property == SampleProperty || change.Property == ViewProperty || change.Property == RedlineProperty)
+                 || change.Property == SampleProperty || change.Property == ViewProperty || change.Property == RedlineProperty
+                 || change.Property == UnderlayProperty || change.Property == UnderlayOpacityProperty)
         {
             if (change.Property == SampleProperty) EndInlineEdit(commit: false);
             Rebuild();

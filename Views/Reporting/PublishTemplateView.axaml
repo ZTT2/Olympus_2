@@ -75,6 +75,40 @@
                         <TextBlock x:Name="WhereUsedText" Classes="Body" Text="{Binding WhereUsedText}" TextWrapping="Wrap" />
                     </StackPanel>
 
+                    <!-- RPT.15 Check on recent sessions: advice before publishing, never a block -->
+                    <StackPanel x:Name="BatchCheckSection" Classes="StackSm">
+                        <TextBlock Classes="SectionLabel" Text="Check on recent sessions" />
+                        <TextBlock Classes="Secondary" Text="{Binding CheckIntro}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Classes="StackSm">
+                            <Button x:Name="CheckSessionsButton" Classes="Secondary" Command="{Binding CheckSessionsCommand}">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="ListChecks" /><TextBlock Text="Check Sessions" /></StackPanel>
+                            </Button>
+                            <TextBlock x:Name="CheckSummaryText" Classes="Body" Text="{Binding CheckSummary}" IsVisible="{Binding HasCheckSummary}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ScrollViewer MaxHeight="{DynamicResource ListHeightMd}" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="CheckRowsList" ItemsSource="{Binding CheckRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BatchCheckRow">
+                                        <Border Classes="ZebraRow">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <StackPanel>
+                                                    <TextBlock Classes="RowTitle" Text="{Binding Label}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="Secondary" Text="{Binding FindingsText}" TextWrapping="Wrap" IsVisible="{Binding !IsOk}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Classes="StackSm" VerticalAlignment="Top">
+                                                    <TextBlock Classes="Secondary" Text="{Binding PagesText}" VerticalAlignment="Center" />
+                                                    <controls:StatusPill Tone="Ok" Text="OK" IsVisible="{Binding IsOk}" />
+                                                    <controls:StatusPill Tone="Warn" Text="Check" IsVisible="{Binding !IsOk}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+
                     <!-- What changes since the last published version -->
                     <StackPanel Classes="StackSm">
                         <TextBlock Classes="SectionLabel" Text="What changes" />

@@ -381,6 +381,7 @@ public partial class BlockCanvas
 
         var layers = new Panel { Children = { new Border { Padding = new Thickness(margin * _k), Child = content } } };
         if (Redline) layers.Children.Add(RedlineGuides(margin, sheetHeight));
+        if (UnderlayLayer() is { } underlay) layers.Children.Add(underlay);   // RPT.11: the reference page, faintly, over the paper
 
         var sheet = Themed(new Border
         {
