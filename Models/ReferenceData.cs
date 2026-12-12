@@ -307,6 +307,9 @@ public class ReferenceModel
     /// <summary>Field values by <see cref="ReferenceField.Key"/>.</summary>
     public Dictionary<string, string?> Values { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Where each value came from and who confirmed it (RES.05); stored as JSON in <c>ReferenceUnitModels.Sources</c>.</summary>
+    public ReferenceFieldSources Sources { get; set; } = new();
+
     public string DisplayName => $"{Make} {Model}".Trim();
 
     public string? this[string key]
@@ -343,7 +346,8 @@ public class ReferenceModel
     {
         Id = Id, Uid = Uid, Modality = Modality, Make = Make, Model = Model, UnitType = UnitType, Notes = Notes,
         CreatedDate = CreatedDate, ModifiedDate = ModifiedDate,
-        Values = new Dictionary<string, string?>(Values, StringComparer.OrdinalIgnoreCase)
+        Values = new Dictionary<string, string?>(Values, StringComparer.OrdinalIgnoreCase),
+        Sources = Sources.Clone()
     };
 
     public static Dictionary<string, string?> ValuesFromJson(string? json)
@@ -412,6 +416,23 @@ public class ResourceItem
     public string? Year { get; set; }
     public string? Description { get; set; }
     public DateTime? AddedDate { get; set; }
+
+    /// <summary>The sync identifier (null until the row is saved and read back): what a document reference names (block #23).</summary>
+    public string? Uid { get; set; }
+
+    /// <summary>The day the document is due for review (RES.04); null when none is set.</summary>
+    public DateTime? ReviewDate { get; set; }
+
+    /// <summary>The document that replaces this one (RES.04); null while it is current.</summary>
+    public int? SupersededById { get; set; }
+
+    /// <summary>The review day has come (today or earlier).</summary>
+    public bool IsReviewDue(DateTime today) => ReviewDate is { } day && day.Date <= today.Date;
+
+    public bool IsSuperseded => SupersededById is not null;
+
+    /// <summary>Stale: superseded, or its review is due (the Library health strip and the page header count these).</summary>
+    public bool IsStale(DateTime today) => IsSuperseded || IsReviewDue(today);
 
     /// <summary>
     /// The file on this machine, or null when there is none or it cannot be found. A linked file may be on a network share

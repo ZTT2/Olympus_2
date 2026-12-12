@@ -195,6 +195,48 @@
                         <TextBlock Classes="ScreenLead" Text="{Binding Library.OverviewLede}" />
                     </StackPanel>
 
+                    <!-- Shelf (RES.01): the account's pinned and recent documents -->
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Library.HasShelf}">
+                        <TextBlock Classes="GroupLabel" Text="SHELF" />
+                        <ItemsControl ItemsSource="{Binding Library.Shelf}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LibraryShelfEntry">
+                                    <Button Classes="Secondary" Command="{Binding Open}" ToolTip.Tip="{Binding Subtitle, StringFormat='Read it ({0})'}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Pin" IsVisible="{Binding IsPinned}" />
+                                            <LucideIcon Kind="Clock" IsVisible="{Binding !IsPinned}" />
+                                            <TextBlock Text="{Binding Title}" MaxWidth="240" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Health (RES.15): a tile per check; a click shows only the failing entries -->
+                    <ItemsControl ItemsSource="{Binding Library.HealthTiles}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LibraryHealthTile">
+                                <ToggleButton Classes="Secondary" IsChecked="{Binding IsOn, Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{Binding Tip}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <TextBlock Text="{Binding Label}" />
+                                        <controls:StatusPill Text="{Binding CountText}" Tone="{Binding Tone}" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
                     <!-- The overview's own filter box and folding: the groups and manufacturers start folded -->
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                         <Grid.IsVisible>
@@ -357,6 +399,15 @@
                             <ItemsControl ItemsSource="{Binding Chips}" Classes="ChipRow" />
                             <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" Margin="{DynamicResource StackGapSm}">
                                 <views:ResourceEntryActions DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).SelectedTab}" />
+                                <Button Classes="Secondary" x:DataType="vm:ResourceLibraryViewModel"
+                                        DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library}"
+                                        IsVisible="{Binding IsDocumentArticle}" Command="{Binding TogglePinCommand}"
+                                        ToolTip.Tip="Keep this document on the shelf above the Library overview">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Pin" />
+                                        <TextBlock Text="{Binding PinText}" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </StackPanel>
 
@@ -393,6 +444,67 @@
                             <Border Classes="Callout">
                                 <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding NotesOrPlaceholder}" />
                             </Border>
+                        </StackPanel>
+
+                        <!-- A document's bookmarks and Used by list (block #23, RES.10 and RES.18) -->
+                        <StackPanel Spacing="{DynamicResource SpaceXl}" x:DataType="vm:ResourceLibraryViewModel"
+                                    DataContext="{Binding $parent[UserControl].((vm:ResourceViewModel)DataContext).Library}"
+                                    IsVisible="{Binding IsDocumentArticle}">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="BOOKMARKS" />
+                                <Rectangle Classes="HDivider" />
+                                <TextBlock Classes="Caption" IsVisible="{Binding !HasBookmarks}" TextWrapping="Wrap"
+                                           Text="No bookmarks yet. Name a page so tests, limits and QC procedures can cite it." />
+                                <ItemsControl ItemsSource="{Binding Bookmarks}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DocumentPageRow">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <Button Classes="Crumb" HorizontalAlignment="Left" Command="{Binding Read}" ToolTip.Tip="Read the document at this page">
+                                                    <TextBlock Text="{Binding Title}" />
+                                                </Button>
+                                                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                                <Button Grid.Column="2" Classes="Ghost IconButton" Command="{Binding Remove}" ToolTip.Tip="Remove the bookmark"
+                                                        AutomationProperties.Name="Remove the bookmark">
+                                                    <LucideIcon Kind="X" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <TextBox Text="{Binding NewBookmarkLabel}" PlaceholderText="Bookmark name, e.g. Module 1"
+                                             AutomationProperties.Name="Bookmark name" />
+                                    <TextBox Grid.Column="1" Width="80" Text="{Binding NewBookmarkPage}" PlaceholderText="Page"
+                                             AutomationProperties.Name="Bookmark page" />
+                                    <Button Grid.Column="2" Classes="Secondary" Command="{Binding AddBookmarkCommand}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="Bookmark" />
+                                            <TextBlock Text="Add Bookmark" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Classes="ErrorText" Text="{Binding BookmarkError}"
+                                           IsVisible="{Binding BookmarkError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="GroupLabel" Text="{Binding UsedByHeading}" />
+                                <Rectangle Classes="HDivider" />
+                                <TextBlock Classes="Caption" IsVisible="{Binding !HasUsedBy}" TextWrapping="Wrap"
+                                           Text="Nothing cites this document yet." />
+                                <ItemsControl ItemsSource="{Binding UsedBy}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DocumentPageRow">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                <Button Classes="Crumb" HorizontalAlignment="Left" Command="{Binding Read}" ToolTip.Tip="Read the document at the cited page">
+                                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                </Button>
+                                                <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </StackPanel>
                     </StackPanel>
 

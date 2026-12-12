@@ -49,7 +49,7 @@
             <!-- Details -->
             <StackPanel Spacing="{DynamicResource SpaceSm}">
                 <TextBlock Classes="GroupLabel" Text="DETAILS" />
-                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto"
+                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto"
                       ColumnSpacing="{DynamicResource SpaceLg}" RowSpacing="{DynamicResource SpaceLg}">
                     <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Spacing="{DynamicResource SpaceXs}">
                         <TextBox PlaceholderText="e.g. ACR CT Quality Control Manual"
@@ -77,6 +77,11 @@
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
                              PlaceholderText="What it covers and when to use it"
                              shadUi:ControlAssist.Label="Description" Text="{Binding Description}" />
+                    <controls:DateField Grid.Row="3" Grid.Column="0" Label="Review date" SelectedDate="{Binding ReviewDate}"
+                                        ToolTip.Tip="The day to check the document is still the current edition" />
+                    <ComboBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" VerticalAlignment="Top"
+                              shadUi:ControlAssist.Label="Replaced by"
+                              ItemsSource="{Binding SupersededOptions}" SelectedItem="{Binding SupersededBy}" />
                 </Grid>
             </StackPanel>
         </StackPanel>
