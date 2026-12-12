@@ -573,7 +573,9 @@
 
                 <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceLg}">
                     <!-- Calendar (the Schedule): a month of tasks, Monday first, each day with its count; a day lists its tasks below.
-                         Read-only: Open on Boards plans or edits the chosen day's week, a task opens in the Boards side sheet -->
+                         Add Task (and a day's right-click menu) adds a task in the Boards task editor; a task opens in the Boards side sheet,
+                         its right-click menu has Edit, Mark Done and Delete; Open on Boards plans the chosen day's week -->
+
                     <Border x:Name="CalendarPanel" Classes="Panel">
                         <StackPanel>
                             <Border Classes="PanelBar">
@@ -616,6 +618,16 @@
                                                     AutomationProperties.Name="{Binding ToolTipText}"
                                                     Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).ChooseCalendarDayCommand}"
                                                     CommandParameter="{Binding}">
+                                                <Button.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="Add Task…" CommandParameter="{Binding}"
+                                                                  Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).AddCalendarTaskCommand}"
+                                                                  IsVisible="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).CanAddCalendarTasks}" />
+                                                        <MenuItem Header="Open on Boards" CommandParameter="{Binding}"
+                                                                  Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenCalendarCellCommand}"
+                                                                  IsVisible="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).CanOpenBoards}" />
+                                                    </ContextMenu>
+                                                </Button.ContextMenu>
                                                 <Border Classes="CalendarDayFace" Classes.Today="{Binding IsToday}" Classes.Chosen="{Binding IsSelected}"
                                                         Classes.OtherMonth="{Binding !IsCurrentMonth}">
                                                     <Grid RowDefinitions="Auto,*">
@@ -633,12 +645,15 @@
                             </StackPanel>
                             <!-- The chosen day's tasks -->
                             <Border Classes="PanelBar">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                     <StackPanel Spacing="0">
                                         <TextBlock Classes="FieldLabel" TextWrapping="Wrap" Text="{Binding SelectedDayTitle}" />
                                         <TextBlock Classes="Caption" Text="{Binding SelectedDaySummary}" />
                                     </StackPanel>
-                                    <Button Grid.Column="1" Classes="Link" VerticalAlignment="Center" Content="Open on Boards"
+                                    <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Content="Add Task"
+                                            ToolTip.Tip="Add a task on this day, assigned to you (right-click a day to add on that day)"
+                                            Command="{Binding AddCalendarTaskCommand}" IsVisible="{Binding CanAddCalendarTasks}" />
+                                    <Button Grid.Column="2" Classes="Link" VerticalAlignment="Center" Content="Open on Boards"
                                             ToolTip.Tip="Open Boards on this day's week, to plan or edit its tasks"
                                             Command="{Binding OpenCalendarDayCommand}" IsVisible="{Binding CanOpenBoards}" />
                                 </Grid>
@@ -647,9 +662,21 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="viewmodel:AgendaTask">
                                         <Button Classes="Ghost Mark StretchRow" ToolTip.Tip="{Binding AccessibleName}" AutomationProperties.Name="{Binding AccessibleName}"
-                                                IsEnabled="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).CanOpenBoards}"
                                                 Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenAgendaTaskCommand}"
                                                 CommandParameter="{Binding}">
+                                            <Button.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Open on Boards" CommandParameter="{Binding}"
+                                                              Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenAgendaTaskCommand}"
+                                                              IsVisible="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).CanOpenBoards}" />
+                                                    <MenuItem Header="Edit…" CommandParameter="{Binding}"
+                                                              Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).EditAgendaTaskCommand}" />
+                                                    <MenuItem Header="Mark Done" CommandParameter="{Binding}" IsVisible="{Binding CanMarkDone}"
+                                                              Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).MarkAgendaTaskDoneCommand}" />
+                                                    <MenuItem Header="Delete…" CommandParameter="{Binding}" IsVisible="{Binding CanDelete}"
+                                                              Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).DeleteAgendaTaskCommand}" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                                 <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
                                                 <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding When}" />

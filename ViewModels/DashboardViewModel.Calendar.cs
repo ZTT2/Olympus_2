@@ -9,16 +9,20 @@ using Olympus_2.Services;
 
 namespace Olympus_2.ViewModels;
 
-/// <summary>A task listed under the calendar for the chosen day: a click opens it in the Boards side sheet.</summary>
-public sealed record AgendaTask(int Id, string Name, string When)
+/// <summary>
+/// A task listed under the calendar for the chosen day: a click opens it in the Boards side sheet; its right-click menu has Open on
+/// Boards, Edit, Mark Done (<see cref="CanMarkDone"/>) and Delete (administrators).
+/// </summary>
+public sealed record AgendaTask(int Id, string Name, string When, bool CanMarkDone = false, bool CanDelete = false)
 {
-    public string AccessibleName => $"{Name}, {When}. Opens the task on Boards.";
+    public string AccessibleName => $"{Name}, {When}. Opens the task on Boards; right-click for more.";
 }
 
 /// <summary>
 /// The Dashboard's calendar (the Schedule): a month of calendar tasks as a Monday-first grid with each day's count, and the
-/// chosen day's tasks below it. Read-only: a day is chosen here, its week opens on Boards, a task opens in the Boards side
-/// sheet (Boards is where tasks are planned and edited). The viewer's own tasks, or the team's for an administrator.
+/// chosen day's tasks below it. A day is chosen here, its week opens on Boards, a task opens in the Boards side sheet; Add Task
+/// and the right-click menus add and change tasks through the Boards task editor (DashboardViewModel.CalendarEdit). The viewer's
+/// own tasks, or the team's for an administrator.
 /// </summary>
 public partial class DashboardViewModel
 {
@@ -126,7 +130,9 @@ public partial class DashboardViewModel
     private void ShowCalendarDay()
     {
         foreach (var cell in CalendarDays) cell.IsSelected = cell.Date == CalendarDay;
+        var me = CurrentUser.UserId;
+        var admin = IsAdmin;
         SelectedDayTasks = _calendarTasks.Where(t => IsOn(t, CalendarDay)).OrderBy(t => t.StartAt)
-            .Select(t => new AgendaTask(t.Id, t.Name, t.ScheduleText)).ToList();
+            .Select(t => new AgendaTask(t.Id, t.Name, t.ScheduleText, !t.IsCompleted && me is not null && t.AssignedUserId == me, admin)).ToList();
     }
 }
