@@ -1,4 +1,4 @@
-using Olympus_2.Data;
+﻿using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Models.Testing;
 using Olympus_2.Tests.Infrastructure;
@@ -9,8 +9,18 @@ namespace Olympus_2.Tests.Shell;
 /// <summary>The shell ideas (SHL.07 sidebar counts, SHL.08 search operators, SHL.09 search result status).</summary>
 public class ShellIdeasTests : IDisposable
 {
-    public ShellIdeasTests() =>
+    public ShellIdeasTests() => SignIn();
+
+    private static void SignIn() =>
         GlobalConfig.currentUser = new User { UserId = 9001, Username = "phys", FirstName = "Test", AccessLevel = AccessLevels.Physicist };
+
+    /// <summary>A test database with the physicist signed in (TestDatabase.Create signs out).</summary>
+    private static TestDatabase SignedIn()
+    {
+        var db = TestDatabase.Create();
+        SignIn();
+        return db;
+    }
 
     public void Dispose() => GlobalConfig.currentUser = null;
 
@@ -33,10 +43,10 @@ public class ShellIdeasTests : IDisposable
     [Fact]
     public void A_kind_operator_and_in_limit_the_results()
     {
-        using var db = TestDatabase.Create();
+        using var db = SignedIn();
         var north = db.AddSiteAndUnit("North Clinic", "SN-N1");
         db.AddSiteAndUnit("South Clinic", "SN-S1");
-        var index = Index();
+        var index = GlobalSearch.BuildIndex();
 
         // Every word "clinic" matches both sites and their units; u: keeps the units only.
         Assert.Contains(GlobalSearch.Find(index, "clinic"), h => h.Kind == SearchHit.Site);
@@ -50,17 +60,17 @@ public class ShellIdeasTests : IDisposable
         Assert.Empty(GlobalSearch.Find(index, "in:nowhere"));
 
         // An operator leaves out the Actions group.
-        Assert.Empty(GlobalSearch.ScopedActions(index, "s: north", null));
-        Assert.NotEmpty(GlobalSearch.ScopedActions(index, "north", null));
+        Assert.Empty(GlobalSearch.ScopedActions(index, "s: north", GlobalConfig.currentUser));
+        Assert.NotEmpty(GlobalSearch.ScopedActions(index, "north", GlobalConfig.currentUser));
     }
 
     [Fact]
     public void Documents_follow_the_operators()
     {
-        using var db = TestDatabase.Create();
+        using var db = SignedIn();
         var north = db.AddSiteAndUnit("North Clinic", "SN-N1");
         var south = db.AddSiteAndUnit("South Clinic", "SN-S1");
-        var index = Index();
+        var index = GlobalSearch.BuildIndex();
         List<SearchHit> Find(string text) =>
         [
             new(SearchHit.Document, "Survey", "North", 0, north.Site.SiteID) { GroupHeader = SearchHit.DocumentsCaption },
@@ -76,9 +86,9 @@ public class ShellIdeasTests : IDisposable
     [Fact]
     public void Unit_and_test_results_carry_their_status()
     {
-        using var db = TestDatabase.Create();
+        using var db = SignedIn();
         db.AddSiteAndUnit("North Clinic", "SN-N1");
-        var unit = Assert.Single(GlobalSearch.Find(Index(), "SN-N1"), h => h.Kind == SearchHit.Unit);
+        var unit = Assert.Single(GlobalSearch.Find(GlobalSearch.BuildIndex(), "SN-N1"), h => h.Kind == SearchHit.Unit);
         Assert.Equal(UnitStatusWord.NeverTested, unit.Status);
         Assert.True(unit.IsBadTone);
 
