@@ -10,9 +10,13 @@ namespace Olympus_2.Models.Testing;
 /// One Draft test session of the signed-in account, as the Dashboard's My open drafts lists it: the unit, its site, the
 /// test date and how many of its stored results have a result (<see cref="Done"/> of <see cref="Total"/>).
 /// </summary>
+/// <param name="LastEdited">When the draft was last saved (<c>TestSessions.ModifiedDate</c>); null when not recorded (DSH.12).</param>
 public sealed record OpenDraft(int SessionId, int UnitId, int? SiteId, string UnitLabel, string? SiteName, DateTime TestDate,
-    int Done, int Total)
+    int Done, int Total, DateTime? LastEdited = null)
 {
+    /// <summary>The day the draft was last touched: its last save, else its test date.</summary>
+    public DateTime LastTouched => (LastEdited is { } edited && edited.Date > TestDate.Date ? edited : TestDate).Date;
+
     /// <summary>"12 / 30 done"; empty when the draft has no stored results yet.</summary>
     public string ProgressText => Total == 0 ? string.Empty : string.Create(CultureInfo.CurrentCulture, $"{Done} / {Total} done");
 
@@ -35,7 +39,8 @@ public static class OpenDrafts
         return Db.Query($"""
                          SELECT s.ID, s.UnitID, u.SiteID, u.Make, u.Model, u.Modality, si.SiteName, s.TestDate,
                                 (SELECT COUNT(*) FROM TestResults r WHERE r.SessionID = s.ID AND r.Status <> $incomplete AND {TestManager.NotLeftOutByRules}),
-                                (SELECT COUNT(*) FROM TestResults r WHERE r.SessionID = s.ID AND {TestManager.NotLeftOutByRules})
+                                (SELECT COUNT(*) FROM TestResults r WHERE r.SessionID = s.ID AND {TestManager.NotLeftOutByRules}),
+                                s.ModifiedDate
                          FROM TestSessions s
                          JOIN Units u ON u.ID = s.UnitID
                          LEFT JOIN Sites si ON si.ID = u.SiteID
@@ -44,7 +49,7 @@ public static class OpenDrafts
                          """,
             r => new OpenDraft(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Int(2),
                 Units.MakeModelLabel(new Units { Make = r.Str(3), Model = r.Str(4), Modality = r.Str(5) }),
-                r.Str(6), r.Date(7) ?? DateTime.Today, r.Int(8) ?? 0, r.Int(9) ?? 0),
+                r.Str(6), r.Date(7) ?? DateTime.Today, r.Int(8) ?? 0, r.Int(9) ?? 0, r.Date(10)),
             ("$draft", TestSession.Draft), ("$incomplete", TestStatus.Incomplete), ("$name", name));
     }
 }

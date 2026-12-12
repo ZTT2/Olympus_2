@@ -142,6 +142,7 @@ public partial class DashboardViewModel : PageViewModel, IKeptPage
         LoadCalendar();
         LoadMyOpenDrafts();
         LoadReviewsForMe();
+        LoadAwaitingApproval();
     }
 
     /// <summary>Kept between visits (FND-06): read again, keeping the scope and the "View all" choice.</summary>

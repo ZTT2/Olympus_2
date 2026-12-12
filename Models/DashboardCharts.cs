@@ -34,8 +34,11 @@ public sealed record ChartLine(string Name, IReadOnlyList<double?> Values, int? 
 /// A line chart with several lines (one per measure, with a legend); <see cref="Values"/> then names the points.
 /// </param>
 public sealed record DashboardChart(string Title, DashboardChartKind Kind, IReadOnlyList<ChartValue> Values, string EmptyText,
-    string Note = "", bool IsMeasure = false, IReadOnlyList<ChartLine>? Lines = null)
+    string Note = "", bool IsMeasure = false, IReadOnlyList<ChartLine>? Lines = null, IReadOnlyList<int>? LastYear = null)
 {
+    /// <summary>A per-month chart also holds the same months a year earlier (DSH.20: the detail's ghost line), one per value.</summary>
+    public bool HasLastYear => LastYear is { Count: > 0 } last && last.Count == Values.Count;
+
     public bool HasData => Lines is not null ? Lines.Any(l => l.Values.Any(v => v is not null))
         : IsMeasure ? Values.Count > 0
         : Values.Any(v => v.Count > 0);
@@ -124,14 +127,17 @@ public static class DashboardCharts
         var unitModality = allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
             .ToDictionary(g => g.Key, g => Modalities.Normalize(g.First().Modality) ?? "Unspecified");
         var from = FirstMonth(today);
+        var fromLastYear = from.AddMonths(-Months);   // the per-month charts keep the same months a year earlier (DSH.20)
         var schedule = Defer(() => TestSchedule.GetSchedule(units, sites, today));
-        var sessions = Defer(() => CompletedSessions(from));
+        var sessionsTwoYears = Defer(() => CompletedSessions(fromLastYear));
+        var sessions = Defer(() => sessionsTwoYears.Value.Where(s => s.Date >= from).ToList());
         var issues = Defer(() => TestIssues.Get(includeResolved: true));
         var turnaround = Defer(() => TurnaroundRows(from, unitSite: allUnits.Where(u => u.id is not null).GroupBy(u => u.id!.Value)
             .ToDictionary(g => g.Key, g => g.First().SiteID is { } sid && siteNames.TryGetValue(sid, out var n) ? n : null)));
         var qc = Defer(() => QcRecords(QcFrom(today)));
         var instruments = Defer(() => Read("TestInstruments", _ => InstrumentManager.GetInstruments(), new List<TestInstrument>()));
-        var doseReports = Defer(() => DoseReports(from));
+        var doseReportsTwoYears = Defer(() => DoseReports(fromLastYear));
+        var doseReports = Defer(() => doseReportsTwoYears.Value.Where(r => r.Date >= from).ToList());
 
         var builders = new (string Title, Func<DashboardChart> Build)[]
         {
@@ -148,11 +154,11 @@ public static class DashboardCharts
             (SinceLastTest, () => SinceLastTested(schedule.Value.Where(i => i.State != DueState.NotScheduled).Select(i => i.LastTested), today)),
             (DueIn90ByPhysicist, () => DueByPhysicist(schedule.Value)),
 
-            (TestsPerMonth, () => CompletedPerMonth(CountByMonth(sessions.Value.Select(s => s.Date)), today)),
+            (TestsPerMonth, () => CompletedPerMonth(CountByMonth(sessionsTwoYears.Value.Select(s => s.Date)), today)),
             (SessionsByOverallResult, () => OverallResults(sessions.Value.Select(s => s.OverallResult))),
             (SessionsByPhysicist, () => Physicists(sessions.Value.Select(s => s.Physicist))),
             (SessionsByModality, () => SessionModalities(sessions.Value.Select(s => s.UnitId is { } id && unitModality.TryGetValue(id, out var m) ? m : null))),
-            (FailedResultsPerMonth, () => FailedPerMonth(FailedResultMonths(from), today)),
+            (FailedResultsPerMonth, () => FailedPerMonth(FailedResultMonths(fromLastYear), today)),
             (MostFailedTests, () => MostFailed(FailedTests(from))),
             (TurnaroundPerMonth, () => Turnaround(turnaround.Value, today)),
             (TurnaroundByPhysicist, () => TurnaroundPhysicists(turnaround.Value)),
@@ -172,7 +178,7 @@ public static class DashboardCharts
             (VerificationsByResult, () => VerificationResults(Statuses("ShieldingVerifications",
                 "SELECT Result, COUNT(*) FROM ShieldingVerifications WHERE Status IN ($c, $s) GROUP BY Result",
                 ("$c", VerificationStatuses.Complete), ("$s", VerificationStatuses.Signed)))),
-            (DoseReportsPerMonth, () => DoseReportMonths(CountByMonth(doseReports.Value.Select(r => r.Date)), today)),
+            (DoseReportsPerMonth, () => DoseReportMonths(CountByMonth(doseReportsTwoYears.Value.Select(r => r.Date)), today)),
             (DoseReportsByExamType, () => ExamTypes(doseReports.Value.Select(r => r.ExamType))),
         };
         return builders.Where(b => include?.Invoke(b.Title) ?? true).Select(b => b.Build()).ToList();
@@ -290,7 +296,7 @@ public static class DashboardCharts
     /// <summary>The twelve months up to <paramref name="today"/>'s, oldest first, each with its count (zero when none).</summary>
     public static DashboardChart CompletedPerMonth(IReadOnlyDictionary<string, int> countByMonth, DateTime today) =>
         new(TestsPerMonth, DashboardChartKind.Columns, MonthValues(FirstMonth(today), countByMonth),
-            "No tests completed in the last 12 months", "Complete test sessions, " + Last12Months);
+            "No tests completed in the last 12 months", "Complete test sessions, " + Last12Months, LastYear: LastYearCounts(today, countByMonth));
 
     /// <summary>Pass, Fail, Incomplete; any other overall result after them.</summary>
     public static DashboardChart OverallResults(IEnumerable<string?> results) =>
@@ -308,7 +314,8 @@ public static class DashboardCharts
 
     public static DashboardChart FailedPerMonth(IReadOnlyDictionary<string, int> countByMonth, DateTime today) =>
         new(FailedResultsPerMonth, DashboardChartKind.Line, MonthValues(FirstMonth(today), countByMonth),
-            "No failed test results in the last 12 months", "Failed tests in complete test sessions, " + Last12Months);
+            "No failed test results in the last 12 months", "Failed tests in complete test sessions, " + Last12Months,
+            LastYear: LastYearCounts(today, countByMonth));
 
     /// <summary>The tests that failed most often, largest first.</summary>
     public static DashboardChart MostFailed(IEnumerable<ChartValue> failuresByTest) =>
@@ -391,7 +398,7 @@ public static class DashboardCharts
 
     public static DashboardChart FollowUpsOpened(IReadOnlyDictionary<string, int> countByMonth, DateTime today) =>
         new(FollowUpsPerMonth, DashboardChartKind.Line, MonthValues(FirstMonth(today), countByMonth),
-            "No follow-ups opened in the last 12 months", "Resolved or not, " + Last12Months);
+            "No follow-ups opened in the last 12 months", "Resolved or not, " + Last12Months, LastYear: LastYearCounts(today, countByMonth));
 
     /// <summary>The names of the <see cref="FollowUpAges"/> groups, in their order on the chart.</summary>
     public static readonly IReadOnlyList<string> FollowUpAgeGroups = new[]
@@ -470,7 +477,7 @@ public static class DashboardCharts
 
     public static DashboardChart DoseReportMonths(IReadOnlyDictionary<string, int> countByMonth, DateTime today) =>
         new(DoseReportsPerMonth, DashboardChartKind.Columns, MonthValues(FirstMonth(today), countByMonth),
-            "No dose reports in the last 12 months", "Dose reports by exam date, " + Last12Months);
+            "No dose reports in the last 12 months", "Dose reports by exam date, " + Last12Months, LastYear: LastYearCounts(today, countByMonth));
 
     /// <summary>Radiography, Fluoroscopy, CT, Fetal dose; any other exam type after them.</summary>
     public static DashboardChart ExamTypes(IEnumerable<string?> examTypes) =>
@@ -505,6 +512,11 @@ public static class DashboardCharts
         Enumerable.Range(0, Months).Select(i => first.AddMonths(i)).Select(month =>
             new ChartValue(month.ToString("MMM yy", CultureInfo.CurrentCulture),
                 countByMonth.TryGetValue(MonthKey(month), out var n) ? n : 0)).ToList();
+
+    /// <summary>The counts of the twelve months a year before <see cref="MonthValues"/>'s (DSH.20), oldest first.</summary>
+    public static IReadOnlyList<int> LastYearCounts(DateTime today, IReadOnlyDictionary<string, int> countByMonth) =>
+        Enumerable.Range(0, Months).Select(i => FirstMonth(today).AddMonths(i - Months))
+            .Select(month => countByMonth.TryGetValue(MonthKey(month), out var n) ? n : 0).ToList();
 
     /// <summary>A count per name; blank names count under <paramref name="blank"/>.</summary>
     private static IEnumerable<ChartValue> Group(IEnumerable<string?> names, string blank) =>

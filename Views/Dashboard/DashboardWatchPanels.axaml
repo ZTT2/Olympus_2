@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:dashboard="clr-namespace:Olympus_2.Models.Dashboard"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="800"
+             x:Class="Olympus_2.Views.Dashboard.DashboardWatchPanels"
+             x:DataType="viewmodel:DashboardViewModel">
+
+    <!-- The Dashboard's watch cards (ideas wave): What changed since you last looked (DSH.03), the Regulatory clock (DSH.14) and the
+         reports waiting to be signed (DSH.05). Each hides when it has nothing to show; a row opens what it names. -->
+    <StackPanel Spacing="{DynamicResource SpaceLg}">
+
+        <!-- What changed (DSH.03): since Mark All Seen, else the last 7 days -->
+        <Border x:Name="SinceLastLookPanel" Classes="Panel" IsVisible="{Binding HasSinceItems}">
+            <StackPanel>
+                <Border Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="What changed" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding SinceFeed.Title, FallbackValue=''}" />
+                        <Button Grid.Column="2" Classes="Ghost" Content="Mark All Seen" Command="{Binding MarkAllSeenCommand}"
+                                ToolTip.Tip="Start the list from now; kept for your account on this computer" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding SinceFeed.Items, FallbackValue={x:Null}}" Margin="{DynamicResource SectionPadding}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="dashboard:SinceItem">
+                            <Button Classes="Ghost StretchRow Mark" AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Text}"
+                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenSinceItemCommand}"
+                                    CommandParameter="{Binding}">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <controls:StatusPill Tone="{Binding Tone}" Text="{Binding Pill}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="Body" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Text}" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="Caption" Margin="{DynamicResource SectionPadding}" Text="{Binding SinceFeed.MoreText, FallbackValue=''}"
+                           IsVisible="{Binding SinceFeed.MoreText, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Regulatory clock (DSH.14): certificates, the mammography annual survey and site rules, counting down in days -->
+        <Border x:Name="RegulatoryClockPanel" Classes="Panel" IsVisible="{Binding HasRegulatoryDeadlines}">
+            <StackPanel>
+                <Border Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Regulatory clock" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Text="Hard deadlines, soonest first" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding RegulatoryDeadlines}" Margin="{DynamicResource SectionPadding}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="dashboard:RegulatoryDeadline">
+                            <Button Classes="Ghost StretchRow Mark" AutomationProperties.Name="{Binding Text}" ToolTip.Tip="Open in Site Workspace"
+                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenDeadlineCommand}"
+                                    CommandParameter="{Binding}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding Text}" />
+                                    <controls:StatusPill Grid.Column="1" Tone="{Binding Tone}" Text="{Binding DaysText}" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Reports waiting to be signed (DSH.05): the slowest open reports against the turnaround target -->
+        <Border x:Name="WaitingReportsPanel" Classes="Panel" IsVisible="{Binding HasWaitingReports}">
+            <StackPanel>
+                <Border Classes="PanelBar">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="Reports waiting to be signed" />
+                        <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding WaitingReportsText}" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Turnaround.Waiting, FallbackValue={x:Null}}" Margin="{DynamicResource SectionPadding}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="dashboard:WaitingReport">
+                            <Button Classes="Ghost StretchRow Mark" AutomationProperties.Name="{Binding Text}"
+                                    ToolTip.Tip="Open in Site Workspace: the test on its unit's Tests tab"
+                                    Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenWaitingReportCommand}"
+                                    CommandParameter="{Binding}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                    <StackPanel Spacing="0">
+                                        <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding UnitLabel}" />
+                                        <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding SiteName}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" Text="{Binding DaysText}" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

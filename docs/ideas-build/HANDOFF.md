@@ -71,7 +71,7 @@ SHL.20, DCM.19, ADM.16, SMD.17, RPT.19, SET.03 email part.
 | 5 | Settings | SET | claude/ideas-settings | SET.01-04, 06, 07, 10, 11, 14-16, 18, 20 built; SET.09 not built; SET.05 blocked (synced sign-in table and server sign-out); SET.17 + SET.03 email wave 6 | 2.83.1, no schema change |
 | 5 | Shell, sidebar and sign-in | SHL | claude/ideas-shell | SHL.01, 05-09, 12, 13, 15, 16 built; SHL.02 blocked (live presence needs a new sync channel); SHL.01 follow-up kind needs a schema change; SHL.20 wave 6 | 2.83.0, no schema change |
 | 5 | Administration | ADM | claude/ideas-administration | ADM.01-10, 12-15 built (ADM.08: MQSA + ACR only, state values need Zack); ADM.11, 19 not done; ADM.16 wave 6; sync review fixed (service enforces suspension and ActiveUntil, per-account import passwords, local-only push refused) | 2.83.3, D322, SyncSchema 53 |
-| 5 | Dashboard | DSH | | waiting (last: shows data from the other pages) | |
+| 5 | Dashboard | DSH | claude/ideas-dashboard | DSH.01-06, 08, 12-16, 20 built, plus Zack's calendar add path and right-click menu; SWS.17 route planning not done; MQSA interval 14 months needs Zack's check | 2.84.0, no schema change |
 | 6 | Items that waited on answers | see §3 | | waiting | |
 
 ## 5. Per-area notes (blocked, skipped, follow-ups)

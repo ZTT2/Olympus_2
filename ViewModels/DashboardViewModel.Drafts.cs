@@ -29,6 +29,7 @@ public partial class DashboardViewModel
                 DraftRows = drafts.Select(d => new DraftRow(d, System.DateTime.Today)).ToList();
                 OnPropertyChanged(nameof(HasMyOpenDrafts));
                 OnPropertyChanged(nameof(MyOpenDraftsText));
+                ShowNextActions();
             });
     }
 

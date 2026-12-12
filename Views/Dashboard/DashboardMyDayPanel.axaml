@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewmodel="clr-namespace:Olympus_2.ViewModels"
+             xmlns:dashboard="clr-namespace:Olympus_2.Models.Dashboard"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="400"
+             x:Class="Olympus_2.Views.Dashboard.DashboardMyDayPanel"
+             x:DataType="viewmodel:DashboardViewModel">
+
+    <!-- My day (DSH.15): in place of the headline and tiles while Today is on. Today's tasks and visits in time order, the route
+         between today's visit sites, and the tasks and units that are overdue and yours. A line opens its task on Boards. -->
+    <Border x:Name="MyDayPanel" Classes="Panel">
+        <StackPanel>
+            <Border Classes="PanelBar">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <TextBlock Classes="PanelTitle" VerticalAlignment="Center" Text="My day" />
+                    <TextBlock Grid.Column="1" Classes="Caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Text="{Binding MyDay.Summary, FallbackValue=''}" />
+                </Grid>
+            </Border>
+            <controls:Skeleton IsActive="{Binding MyDay, Converter={x:Static ObjectConverters.IsNull}}" Rows="3" />
+            <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{DynamicResource SpaceLg}" Margin="{DynamicResource SectionPadding}"
+                  IsVisible="{Binding MyDay, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <StackPanel Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="FieldLabel" Text="Today" />
+                    <TextBlock Classes="Caption" Text="Nothing planned today" IsVisible="{Binding !HasMyDayToday}" />
+                    <ItemsControl ItemsSource="{Binding MyDay.Today, FallbackValue={x:Null}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dashboard:MyDayItem">
+                                <Button Classes="Ghost StretchRow Mark" AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="Open the task on Boards"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMyDayItemCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Classes="FieldLabel" Width="{DynamicResource DashboardMarkNameWidth}" VerticalAlignment="Center" Text="{Binding When}" />
+                                        <StackPanel Grid.Column="1" Spacing="0">
+                                            <TextBlock Classes="ItemTitle" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                            <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasMyDayRoute}">
+                        <TextBlock Classes="FieldLabel" Text="Route" />
+                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding MyDay.RouteText, FallbackValue=''}" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="{DynamicResource SpaceSm}">
+                    <TextBlock Classes="FieldLabel" Text="Overdue and yours" />
+                    <TextBlock Classes="Caption" Text="No overdue tasks" IsVisible="{Binding !HasMyDayOverdue}" />
+                    <ItemsControl ItemsSource="{Binding MyDay.Overdue, FallbackValue={x:Null}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dashboard:MyDayItem">
+                                <Button Classes="Ghost StretchRow Mark" AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="Open the task on Boards"
+                                        Command="{Binding $parent[UserControl].((viewmodel:DashboardViewModel)DataContext).OpenMyDayItemCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                        <TextBlock Classes="Body" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                        <controls:StatusPill Grid.Column="1" Tone="Bad" Text="{Binding When}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="Link" HorizontalAlignment="Left" Content="Open my overdue units" Command="{Binding OpenMyOverdueUnitsCommand}"
+                            IsVisible="{Binding HasMyOverdueUnits}"
+                            ToolTip.Tip="The Equipment Manager's overdue units where you are the Primary physicist" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>
