@@ -167,6 +167,17 @@ public partial class HomeViewModel
         return 1;
     }
 
+    /// <summary>
+    /// An Ask row was opened: its question is read and the units listed in the results (an Ask row that only tells opens nothing).
+    /// False for any other result.
+    /// </summary>
+    private bool OpenAskRow(SearchHit hit)
+    {
+        if (hit.Kind != SearchHit.Ask) return false;
+        if (hit.AskQuestion is { } question && !IsAsking) _ = AskAsync(question);
+        return true;
+    }
+
     /// <summary>Reads the question and shows its answer in the results (the search stays open).</summary>
     internal async Task AskAsync(string question)
     {
