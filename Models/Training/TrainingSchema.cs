@@ -8,7 +8,8 @@ namespace Olympus_2.Models.Training;
 /// step (additive and idempotent). All four are synced (group B, staff only: client accounts never open Sim Physics):
 /// <c>TrainingCases</c> (cases made with the case builder, SPH.15), <c>TrainingDrillResults</c> and <c>TrainingSignOffs</c> (the
 /// competency list, SPH.10) and <c>TrainingFlashcards</c> (an account's flashcard boxes, SPH.11). Each table is read and written only
-/// by its manager in this folder.
+/// by its manager in this folder. The sync service checks every pushed sign-off, drill result and flashcard row
+/// (<c>TrainingWrites</c>): a trainee pushes only its own drill results and flashcards; a sign-off is added only.
 /// </summary>
 public static class TrainingSchema
 {

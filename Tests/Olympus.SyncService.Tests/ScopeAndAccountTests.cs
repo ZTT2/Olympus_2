@@ -340,7 +340,8 @@ public sealed class ScopeAndAccountTests : IDisposable
         // clients only a row they own.
         var staffTable = tableName != "Users" && !AdministratorTables.Tables.Contains(tableName);
         // The Messages tables (D309) are checked row by row (MessageWritesTests): staff write only in their own name, so an empty row is refused.
-        var messages = StaffMessageCheck.Covers(tableName);
+        // So are the training bench's sign-offs, drill results and flashcards (D318, TrainingWritesTests), always with the push's writer.
+        var messages = StaffMessageCheck.Covers(tableName) || TrainingWrites.Covers(tableName);
         Assert.Equal(!messages, AccessRules.CanUpsert(Level(AccessLevel.Administrator), table, uid, payload, null, null));
         // A peer review row (D306) is checked row by row (ReviewWritesTests): an empty one is refused.
         Assert.Equal(staffTable && tableName != ReviewWrites.Table && !messages, AccessRules.CanUpsert(Level(AccessLevel.Physicist), table, uid, payload, null, null));

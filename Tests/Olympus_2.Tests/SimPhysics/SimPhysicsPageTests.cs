@@ -1,4 +1,7 @@
+using System.Globalization;
+using Olympus.Sync.Contracts;
 using Olympus_2.Data;
+using Olympus_2.Models.Audit;
 using Olympus_2.Models;
 using Olympus_2.Tests.Infrastructure;
 using Olympus_2.Tests.TestSupport;
@@ -56,6 +59,36 @@ public class SimPhysicsPageTests
         Flashcards.Save(1, new FlashcardProgress("card-ring", 2, now.AddDays(1)), now);
         var progress = Flashcards.ProgressOf(1);
         Assert.Equal(2, Assert.Single(progress).Value.Box);
+        // Updated in place: the row (and its sync Uid) stays, so an answer syncs as an edit, not a delete and a new row.
+        var ids = Db.Query("SELECT ID FROM TrainingFlashcards", r => r.Int(0));
+        Flashcards.Save(1, new FlashcardProgress("card-ring", 3, now.AddDays(3)), now);
+        Assert.Equal(ids, Db.Query("SELECT ID FROM TrainingFlashcards", r => r.Int(0)));
+    }
+
+    [Fact]
+    public void Sign_offs_and_case_changes_are_audited_by_name()
+    {
+        using var db = TestDatabase.Create();
+        var trainee = TestUsers.AddAccount("trainee2", AccessLevels.Trainee);
+        var physicist = TestUsers.AddAccount("phys2", AccessLevels.Physicist);
+        var competency = Competencies.Find("survey")!;
+        for (var i = 0; i < competency.DrillsNeeded; i++) Competencies.Record(trainee.UserId!.Value, DrillKinds.Survey, 100, true);
+        Competencies.SignOff(physicist, trainee.UserId!.Value, competency.Key);
+        var signOffId = Db.Query("SELECT ID FROM TrainingSignOffs", r => r.Int(0)).Single()!.Value;
+        var signed = Assert.Single(AuditTrail.For(Competencies.AuditEntity, signOffId.ToString(CultureInfo.InvariantCulture)));
+        Assert.Equal(AuditTrail.Signed, signed.Action);
+        Assert.Equal($"{competency.Name} for {trainee.DisplayName}", signed.NewValue);
+        Assert.Equal("TrainingSignOffs", SyncSchema.AuditEntityTable(Competencies.AuditEntity));
+
+        var draft = new PhysicsCase { Key = "new", Title = "Audited case", Modality = "CT", Causes = ["A", "B"], Answer = "A" };
+        var id = TrainingCaseStore.Save(draft);
+        TrainingCaseStore.Save(draft with { Id = id, Title = "Renamed case" });
+        TrainingCaseStore.Delete(id);
+        var entries = AuditTrail.For(TrainingCaseStore.AuditEntity, id.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(new[] { AuditTrail.Created, AuditTrail.Changed, AuditTrail.Deleted }.Order(StringComparer.Ordinal),
+            entries.Select(e => e.Action).Order(StringComparer.Ordinal));
+        Assert.Contains(entries, e => e.Action == AuditTrail.Deleted && e.OldValue == "Renamed case");
+        Assert.Equal("TrainingCases", SyncSchema.AuditEntityTable(TrainingCaseStore.AuditEntity));
     }
 
     [AvaloniaFact]

@@ -38,13 +38,25 @@ public class ShieldingVerificationSectionsEditorTests
         }
     }
 
+    // Another test or the image decoder may still hold a photo for a moment under parallel load: try again, then go on (each test
+    // checks only the photos it adds).
+    private static void ClearPhotoRoot()
+    {
+        for (var attempt = 0; attempt < 5 && Directory.Exists(VerificationPhotoStore.Root); attempt++)
+        {
+            try { Directory.Delete(VerificationPhotoStore.Root, recursive: true); }
+            catch (IOException) { Thread.Sleep(100 * (attempt + 1)); }
+            catch (UnauthorizedAccessException) { Thread.Sleep(100 * (attempt + 1)); }
+        }
+    }
+
     private static Fixture Create(string? method = null)
     {
         var db = TestDatabase.Create();
         db.SkipAdminPasswordChange();
         GlobalConfig.currentUser = UserManager.GetUsers().Single(u => u.Username == "Admin");
         var (site, unit) = db.AddSiteAndUnit();
-        if (Directory.Exists(VerificationPhotoStore.Root)) Directory.Delete(VerificationPhotoStore.Root, recursive: true);
+        ClearPhotoRoot();
 
         var floorplan = new FloorplanModel();
         var wall = new FloorplanWall { Id = "w1", X1 = 0, Y1 = 0, X2 = 6, Y2 = 0, Name = "North" };

@@ -16,7 +16,9 @@ namespace Olympus.SyncService.Sync;
 /// signature and never a delete (<see cref="TraineeWriteCheck"/>). Peer review rows (<c>TestReviews</c>) are only added, under
 /// <see cref="ReviewWrites"/> (<see cref="ReviewWriteCheck"/>), and deleted only with their test session; an administrator writes
 /// any, except a decision on its own request. The Messages tables (D309) are written by staff only in their own name
-/// (<see cref="StaffMessageCheck"/>) and deleted by a physicist only with the record they belong to.
+/// (<see cref="StaffMessageCheck"/>) and deleted by a physicist only with the record they belong to. The training bench's sign-offs,
+/// drill results and flashcard boxes (D318) are written under <see cref="TrainingWrites"/> (<see cref="TrainingWriteCheck"/>): a
+/// trainee writes its own drill results and flashcards; a sign-off is added only and deleted by an administrator only.
 /// </summary>
 public static class AccessRules
 {
@@ -31,6 +33,8 @@ public static class AccessRules
         // Messages (D309): staff, administrators too, write only in their own name.
         if (AccessLevel.IsStaff(account.AccessLevel) && StaffMessageCheck.Covers(table.Name))
             return StaffMessageCheck.Allows(account, table, merged, stored, storedPayload, rows);
+        // The training bench's per-account rows (D318): sign-offs, drill results and flashcard boxes, row by row for everyone.
+        if (TrainingWrites.Covers(table.Name)) return TrainingWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
         if (account.AccessLevel == AccessLevel.Administrator) return !isReview || !ReviewWrites.IsSelfDecision(SyncPayload.Row(merged), account.UserUid);
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
         // Administrator-only settings (D297): another account may only send back what the service already holds (an
@@ -70,6 +74,8 @@ public static class AccessRules
         // delete takes its conversations along), never on its own (D309): nobody deletes a sent message.
         if (StaffMessageCheck.Covers(table.Name) && stored is { Deleted: false })
             return AccessLevel.IsStaff(account.AccessLevel) && stored.ParentUid is { } parent && deletedWith?.Contains(parent) == true;
+        // A competency sign-off is deleted by an administrator only (its account's delete takes it along, D318).
+        if (string.Equals(table.Name, TrainingWrites.SignOffs, StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false }) return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         if (ClientWrites.Covers(table.Name)) return false;   // a client account never deletes what it may write (D305)
         if (TraineeWrites.Covers(table.Name)) return false;  // nor a trainee what it may write (D306)
