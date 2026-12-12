@@ -164,6 +164,14 @@
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ PathIcon, :is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox /template/ LucideIcon">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource PageHueHeaderForegroundColor}" />
     </Style>
+    <!-- The scope picker's chevron (ShadUI's Path#Icon) in the header's text colour: the template's muted grey (set in the template, so the selector
+         has a condition, like the dialog host in Styles/Controls.axaml)
+         did not show on the page's deep shade in Light -->
+    <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ ContentPresenter#PART_Scope ComboBox:not(.TemplateColours) /template/ Path#Icon">
+        <Setter Property="Stroke" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+        <Setter Property="Fill" Value="{DynamicResource PageHueHeaderForegroundColor}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
     <Style Selector=":is(TopLevel).ccRich controls|PageHeader /template/ Border.ScopeChip">
         <Setter Property="Background" Value="{DynamicResource PageHueHeaderChipColor}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PageHueHeaderEdgeColor}" />
@@ -253,12 +261,8 @@
     <Style Selector=":is(TopLevel).ccRich Border.Pill.Info TextBlock, :is(TopLevel).ccRich Border.StatusBadge.Info TextBlock, :is(TopLevel).ccRich Border.Pill.Info LucideIcon, :is(TopLevel).ccRich Border.StatusBadge.Info LucideIcon">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource CardBackgroundColor}" />
     </Style>
-    <Style Selector=":is(TopLevel).ccRich Border.Pill.Neutral, :is(TopLevel).ccRich Border.StatusBadge.Neutral">
-        <Setter Property="Background" Value="{DynamicResource ResultPendingColor}" />
-    </Style>
-    <Style Selector=":is(TopLevel).ccRich Border.Pill.Neutral TextBlock, :is(TopLevel).ccRich Border.StatusBadge.Neutral TextBlock, :is(TopLevel).ccRich Border.Pill.Neutral LucideIcon, :is(TopLevel).ccRich Border.StatusBadge.Neutral LucideIcon">
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource ResultPendingForegroundColor}" />
-    </Style>
+    <!-- Neutral is no status: it keeps the soft pill (Styles/Controls.axaml) at every level; a solid grey pill read as a
+         heavy dark patch, most of all in the translucent styles in Light (D-NEW-DS) -->
 
     <!-- Attention tiles with a tone -->
     <Style Selector=":is(TopLevel).ccRich Border.TileFace.toneBad">
