@@ -59,7 +59,7 @@ public partial class SettingsViewModel
         var (mode, colours, style, transparency, density, coding) = (Mode, Colours, Style, ReduceTransparency, Density, ColourCoding);
         Mode = ThemeService.Dark;
         Colours = ThemeService.Olympus;
-        Style = UiStyleService.ModernName;
+        Style = UiStyleService.DefaultName;
         ReduceTransparency = false;
         Density = UiDensityService.Comfortable;
         ColourCoding = ColourCodingService.Balanced;

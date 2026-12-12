@@ -85,6 +85,21 @@ public sealed class PageScreenshotTests
         _ => new PageViewModel { PageName = page },
     };
 
+    /// <summary>
+    ///     The Style the screenshots are taken in: OLYMPUS_UI_SHOTS_STYLE, else the default style (Crystal). Applied for the
+    ///     run and set back to Modern (the style tests run in) afterwards.
+    /// </summary>
+    private static void ApplyShotStyle() =>
+        UiStyleService.Apply(Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_STYLE") is { Length: > 0 } style ? style : UiStyleService.DefaultName);
+
+    /// <summary>The tab shots: dark narrow and light wide, or both themes at each OLYMPUS_UI_SHOTS_SIZES size when set.</summary>
+    private static (string Theme, string Size, double Width, double Height)[] TabShots()
+    {
+        var sizes = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_SIZES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+        if (sizes.Length == 0) return [("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0)];
+        return [.. from theme in new[] { "Dark", "Light" } from s in Sizes where sizes.Contains(s.Name) select (theme, s.Name, s.Width, s.Height)];
+    }
+
     private static void Settle()
     {
         for (var i = 0; i < 12; i++)
@@ -110,6 +125,7 @@ public sealed class PageScreenshotTests
         var failures = new List<string>();
         try
         {
+            ApplyShotStyle();
             // OLYMPUS_UI_SHOTS_CODING: colour coding levels to shoot ("Off,Quiet,Balanced,Bold"), each file named with its level;
             // OLYMPUS_UI_SHOTS_SIZES: sizes to shoot ("laptop"). Unset: the account's level and every size.
             var levels = (Environment.GetEnvironmentVariable("OLYMPUS_UI_SHOTS_CODING") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -149,6 +165,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
+            UiStyleService.Apply(UiStyleService.ModernName);
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }
@@ -195,10 +212,11 @@ public sealed class PageScreenshotTests
         var failures = new List<string>();
         try
         {
+            ApplyShotStyle();
             foreach (var (name, go) in scenarios)
             {
                 if (!string.IsNullOrEmpty(only) && !only.Split(',').Any(o => name.StartsWith(o, StringComparison.Ordinal))) continue;
-                foreach (var (theme, size, width, height) in new[] { ("Dark", "narrow", 1700.0, 1060.0), ("Light", "wide", 3440.0, 1440.0) })
+                foreach (var (theme, size, width, height) in TabShots())
                 {
                     try
                     {
@@ -239,6 +257,7 @@ public sealed class PageScreenshotTests
         }
         finally
         {
+            UiStyleService.Apply(UiStyleService.ModernName);
             ThemeService.Apply(mode, colours);
             GlobalConfig.currentUser = null;
         }

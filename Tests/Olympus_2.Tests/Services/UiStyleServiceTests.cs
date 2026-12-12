@@ -52,11 +52,11 @@ public class UiStyleServiceTests
     }
 
     [Theory]
-    [InlineData(null, "Modern")]
-    [InlineData("", "Modern")]
+    [InlineData(null, "Crystal")]
+    [InlineData("", "Crystal")]
     [InlineData(" modern ", "Modern")]
-    [InlineData("No such style", "Modern")]
-    public void Unknown_styles_fall_back_to_modern(string? input, string expected) =>
+    [InlineData("No such style", "Crystal")]
+    public void Unknown_styles_fall_back_to_the_default_style(string? input, string expected) =>
         Assert.Equal(expected, UiStyleService.Normalize(input));
 
     [Fact]

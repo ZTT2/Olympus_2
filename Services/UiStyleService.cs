@@ -20,8 +20,15 @@ public static class UiStyleService
 {
     public const string ModernName = "Modern";
 
+    /// <summary>The style Olympus starts with and Reset restores (D-NEW-DS): Crystal.</summary>
+    public const string DefaultName = "Crystal";
+
     private static readonly List<StyleRecipe> Recipes = [new Modern(), new Glass(), new DeepGlass(), new Crystal(), new Skeuomorphic(), new HighContrast(), new Flat(), new Classic(), new Soft(), new Bold()];
+    // Modern until App start-up applies the saved style (DisplaySettings.Style, Crystal by default): the materials built
+    // before that, and in tests that set no style, are the plain ones every other style is held against.
     private static StyleRecipe _current = Recipes[0];
+
+    private static StyleRecipe Default => Find(DefaultName) ?? Recipes[0];
     private static ResourceDictionary? _base;
     private static StyleInclude? _sheet;
 
@@ -35,8 +42,8 @@ public static class UiStyleService
     public static StyleRecipe? Find(string? name) =>
         Recipes.FirstOrDefault(r => string.Equals(r.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Unknown or missing styles fall back to Modern.</summary>
-    public static string Normalize(string? style) => Find(style)?.Name ?? ModernName;
+    /// <summary>Unknown or missing styles fall back to the default style (Crystal).</summary>
+    public static string Normalize(string? style) => Find(style)?.Name ?? DefaultName;
 
     /// <summary>
     ///     True when translucent surfaces are drawn solid: the "Reduce transparency" setting, or a remote-desktop
@@ -90,7 +97,7 @@ public static class UiStyleService
     /// <summary>Switches the running app to a style (does not save it). Call on the UI thread.</summary>
     public static void Apply(string? style)
     {
-        var recipe = Find(style) ?? Recipes[0];
+        var recipe = Find(style) ?? Default;
         if (Application.Current is not { } app)
         {
             _current = recipe;

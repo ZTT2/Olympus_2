@@ -47,8 +47,14 @@ public sealed class DisplaySettings
     /// <summary>Settings › Appearance › Colours: the colour family ("Olympus", "Nord", …).</summary>
     public string Colours { get; set; } = ThemeService.Olympus;
 
-    /// <summary>Settings › Appearance › Style: how surfaces, buttons and inputs are drawn ("Modern", "Glass", …).</summary>
-    public string Style { get; set; } = UiStyleService.ModernName;
+    /// <summary>Settings › Appearance › Style: how surfaces, buttons and inputs are drawn ("Crystal", the default; "Modern", …).</summary>
+    public string Style { get; set; } = UiStyleService.DefaultName;
+
+    /// <summary>
+    ///     The design system version these settings were last moved to (<see cref="Services.DesignSystem" />). 0 in a file saved
+    ///     before it: loading moves the Style to Crystal once.
+    /// </summary>
+    public int DesignSystem { get; set; }
 
     /// <summary>Settings › Appearance › Reduce transparency: the translucent styles (StyleRecipe.Translucent) draw their panels solid.</summary>
     public bool ReduceTransparency { get; set; }
@@ -285,10 +291,18 @@ public static class UiScaleService
             {
                 var loaded = JsonSerializer.Deserialize<DisplaySettings>(File.ReadAllText(path), JsonOptions);
                 if (loaded is not null)
+                {
+                    // Saved before the current design system: Crystal once, Mode and Colours kept (D-NEW-DS).
+                    if (DesignSystem.Migrate(loaded))
+                    {
+                        LogService.Info($"Display settings moved to design system {DesignSystem.Version} (style {loaded.Style})");
+                        File.WriteAllText(path, JsonSerializer.Serialize(Sanitize(loaded), JsonOptions));
+                    }
                     return Sanitize(loaded);
+                }
             }
 
-            var defaults = new DisplaySettings();
+            var defaults = new DisplaySettings { DesignSystem = DesignSystem.Version };
             Directory.CreateDirectory(GlobalConfig.appFolder);
             File.WriteAllText(path, JsonSerializer.Serialize(defaults, JsonOptions));
             return defaults;
