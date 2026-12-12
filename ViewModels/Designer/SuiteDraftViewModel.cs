@@ -313,6 +313,16 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// After a change made to <see cref="Definition"/> from outside the editor (Find And Replace, SUI.08): one Undo step, then everything
+    /// made from the definition is rebuilt as after Undo.
+    /// </summary>
+    public void AcceptOutsideEdit()
+    {
+        MarkEdited(null);
+        OnCoreRestored(this, EventArgs.Empty);
+    }
+
     /// <summary>After Undo or Redo: rebuilds everything that was made from the old definition and keeps the selected test (by id).</summary>
     private void OnCoreRestored(object? sender, EventArgs e)
     {
@@ -419,7 +429,7 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
         {
             if (SelectedTest is not { } t) return string.Empty;
             var lines = new List<string>();
-            if (!string.IsNullOrWhiteSpace(t.Reference)) lines.Add("Reference: " + t.Reference);
+            if (!string.IsNullOrWhiteSpace(t.Reference)) lines.Add("Reference: " + Olympus_2.Models.Documents.DocumentReference.Readable(t.Reference));
             if (!string.IsNullOrWhiteSpace(t.Criteria)) lines.Add("Criteria: " + t.Criteria);
             lines.Add("Inputs: " + t.Inputs.Count);
             if (!t.IsChecklist && !t.IsInformational)
@@ -629,6 +639,24 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void RemoveTest()
     {
+        if (Outline.HasManySelected)
+        {
+            // SUI.09: several tests at once, one question for all of them, one undo step.
+            _removing = Outline.SelectedTests.ToList();
+            var (manyResults, manyUnits) = Count(_removing.SelectMany(ResolvedSuite.IdSet).ToHashSet(StringComparer.Ordinal));
+            var ownedPages = _removing.SelectMany(t => PageGuard.OwnedBy(Definition, t.Id)).ToList();
+            if (manyResults > 0 || ownedPages.Count > 0)
+            {
+                RemoveConfirmText = $"Remove {_removing.Count.Plural("test")}? {manyResults.Plural("result")} across {manyUnits.Plural("unit")} will be listed under 'No longer in suite'.";
+                if (ownedPages.Count > 0) RemoveConfirmText += $" {ownedPages.Count.Plural("input page")} they own are removed with them.";
+                IsConfirmingRemove = true;
+                return;
+            }
+            Outline.RemoveTests(_removing);
+            _removing = null;
+            return;
+        }
+        _removing = null;
         if (SelectedTest is not { } test) return;
         var (results, units) = Count(ResolvedSuite.IdSet(test));
         var pages = PageGuard.OwnedBy(Definition, test.Id);
@@ -647,8 +675,17 @@ public sealed partial class SuiteDraftViewModel : ViewModelBase
     private void ConfirmRemove()
     {
         IsConfirmingRemove = false;
+        if (_removing is { Count: > 0 } many)
+        {
+            _removing = null;
+            Outline.RemoveTests(many);
+            return;
+        }
         if (SelectedTest is { } test) RemoveNow(test);
     }
+
+    /// <summary>The tests a multi-selection Remove asks about (SUI.09); null for a one-test Remove.</summary>
+    private List<SuiteTest>? _removing;
 
     /// <summary>Closes the Remove question without removing anything.</summary>
     [RelayCommand]

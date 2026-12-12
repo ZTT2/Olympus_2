@@ -51,6 +51,8 @@ public sealed partial class ScenarioEditor : ObservableObject
         _bleedType = BleedTypes.First(c => c.Value == bleed?.Type);
         _bleedSide = BleedSides.First(c => c.Value == bleed?.Side);
         _bleedGcs = bleed?.Gcs;
+        _difficulty = scenario.Difficulty ?? SimDifficulty.Standard;
+        foreach (var q in scenario.Questions ?? []) Questions.Add(new QuestionEditor(q.Question, q.Answer, RemoveQuestion, Changed));
         foreach (var phase in scenario.Phases) Phases.Add(new PhaseEditor(this, phase));
         foreach (var (phase, source) in Phases.Zip(scenario.Phases)) phase.LoadTriggers(source);
         Phases.CollectionChanged += (_, _) => PhasesChanged();
@@ -120,6 +122,38 @@ public sealed partial class ScenarioEditor : ObservableObject
     partial void OnNameChanged(string value) => Changed();
     partial void OnProblemTextChanged(string value) => OnPropertyChanged(nameof(HasProblems));
 
+    // ---- difficulty (SMD.12), patient questions (SMD.08), phase map (SMD.09) ----
+
+    public IReadOnlyList<SimDifficulty> Difficulties => SimDifficulties.All;
+
+    [ObservableProperty] private SimDifficulty _difficulty;
+
+    partial void OnDifficultyChanged(SimDifficulty value) => Changed();
+
+    /// <summary>The questions the team may ask the patient or family, with the answers the instructor releases.</summary>
+    public ObservableCollection<QuestionEditor> Questions { get; } = [];
+
+    [RelayCommand]
+    private void AddQuestion()
+    {
+        Questions.Add(new QuestionEditor(string.Empty, string.Empty, RemoveQuestion, Changed));
+        Changed();
+    }
+
+    private void RemoveQuestion(QuestionEditor q)
+    {
+        Questions.Remove(q);
+        Changed();
+    }
+
+    /// <summary>The phases as edited, as a flow chart: triggers as arrows, unreached phases marked.</summary>
+    [ObservableProperty] private PhaseMap _map = PhaseMap.Empty;
+
+    /// <summary>What the map shows wrong: phases nothing reaches, or no end phase.</summary>
+    public IReadOnlyList<string> MapWarnings => Map.Warnings();
+
+    partial void OnMapChanged(PhaseMap value) => OnPropertyChanged(nameof(MapWarnings));
+
     [RelayCommand]
     private void AddPhase() => Phases.Add(new PhaseEditor(this, new ScenarioPhase($"Phase {Phases.Count + 1}", PhaseEntry.Nothing, [], [])));
 
@@ -165,7 +199,9 @@ public sealed partial class ScenarioEditor : ObservableObject
     {
         if (!_ready) return;
         IsDirty = true;
-        ProblemText = string.Join(" ", Build().Problems());
+        var scenario = Build();
+        ProblemText = string.Join(" ", scenario.Problems());
+        Map = scenario.Phases.All(p => p.Triggers.All(t => t.GoTo >= 0 && t.GoTo < scenario.Phases.Count)) ? PhaseMap.Of(scenario) : Map;
     }
 
     public SimPatient Patient() => new SimPatient(
@@ -179,7 +215,22 @@ public sealed partial class ScenarioEditor : ObservableObject
         new((Name ?? string.Empty).Trim(), (Brief ?? string.Empty).Trim(), Patient(), Baseline.Build(), Phases.Select(p => p.Build()).ToList())
         {
             BrainBleed = BrainBleed(),
+            Difficulty = Difficulty == SimDifficulty.Standard ? null : Difficulty,
+            Questions = Questions.Count == 0 ? null : Questions.Select(q => new PatientQuestion((q.Question ?? string.Empty).Trim(), (q.Answer ?? string.Empty).Trim())).ToList(),
         };
+}
+
+/// <summary>A question the team may ask the patient or family, and its answer, in the scenario editor (SMD.08).</summary>
+public sealed partial class QuestionEditor(string question, string answer, Action<QuestionEditor> remove, Action changed) : ObservableObject
+{
+    [ObservableProperty] private string _question = question;
+    [ObservableProperty] private string _answer = answer;
+
+    partial void OnQuestionChanged(string value) => changed();
+    partial void OnAnswerChanged(string value) => changed();
+
+    [RelayCommand]
+    private void Remove() => remove(this);
 }
 
 /// <summary>A comorbidity on/off in the scenario editor: a built-in one (<see cref="Kind"/>) or a saved one (<see cref="Custom"/>).</summary>
@@ -247,6 +298,7 @@ public sealed partial class PhaseEditor : ObservableObject
     {
         _owner = owner;
         _name = phase.Name;
+        _cue = phase.Cue ?? string.Empty;
         var v = phase.OnEntry.Vitals;
         _heartRate = v?.HeartRate;
         _respiratoryRate = v?.RespiratoryRate;
@@ -271,6 +323,11 @@ public sealed partial class PhaseEditor : ObservableObject
     [ObservableProperty] private decimal? _diastolic;
     [ObservableProperty] private decimal? _temperature;
     [ObservableProperty] private Choice<CardiacRhythm?> _rhythm;
+
+    /// <summary>What the instructor says or does as the phase starts (SMD.19, on the cue sheet).</summary>
+    [ObservableProperty] private string _cue;
+
+    partial void OnCueChanged(string value) => _owner.Changed();
 
     public static IReadOnlyList<Choice<CardiacRhythm?>> Rhythms { get; } =
         [new("No change", null), .. CardiacRhythms.All.Select(r => new Choice<CardiacRhythm?>(r.Name, r.Rhythm))];
@@ -356,7 +413,10 @@ public sealed partial class PhaseEditor : ObservableObject
         var entry = new PhaseEntry(hasVitals ? vitals : null, Rhythm.Value, complications.Count == 0 ? null : complications, bleeds.Count == 0 ? null : bleeds,
             injuries.Count == 0 ? null : injuries);
         return new ScenarioPhase((Name ?? string.Empty).Trim(), entry, Triggers.Select(t => t.Build()).ToList(),
-            Expected.Select(e => new ExpectedAction(e.Action?.Value ?? string.Empty, (double)(e.BySeconds ?? 0))).ToList());
+            Expected.Select(e => new ExpectedAction(e.Action?.Value ?? string.Empty, (double)(e.BySeconds ?? 0))).ToList())
+        {
+            Cue = string.IsNullOrWhiteSpace(Cue) ? null : Cue.Trim(),
+        };
     }
 }
 

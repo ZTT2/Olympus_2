@@ -4,6 +4,7 @@
              xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:shared="clr-namespace:Olympus_2.Views"
              x:DataType="vm:SimMedViewModel"
              x:Class="Olympus_2.Views.SimMed.SimMedPlanView">
 
@@ -98,6 +99,37 @@
                         </ItemsControl>
                     </StackPanel>
                     <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ReviewMessage}" />
+                    <!-- SMD.04: replay the saved run: scrub or play the vitals and events again -->
+                    <TextBlock Classes="SectionLabel" Text="REPLAY" />
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Secondary" Content="{Binding ReplayPlayText}" Command="{Binding ToggleReplayCommand}" />
+                        <ComboBox Grid.Column="1" AutomationProperties.Name="Replay speed" ItemsSource="{Binding ReplaySpeeds}" SelectedItem="{Binding ReplaySpeed}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding StringFormat='{}{0}×'}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Slider Grid.Column="2" AutomationProperties.Name="Replay time" Minimum="0" Maximum="{Binding ReplayLength}" Value="{Binding ReplaySeconds}" />
+                        <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{Binding ReplayClockText}" />
+                    </Grid>
+                    <TextBlock Classes="Caption" Text="This run has no recorded vitals to replay." IsVisible="{Binding !HasReplay}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}" IsVisible="{Binding HasReplay}">
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceXs}" MaxWidth="420" VerticalAlignment="Top">
+                            <StackPanel><TextBlock Classes="FieldLabel" Text="HR" /><TextBlock Classes="ItemTitle" Text="{Binding ReplayFrame.HeartRate}" /></StackPanel>
+                            <StackPanel><TextBlock Classes="FieldLabel" Text="BP" /><TextBlock Classes="ItemTitle" Text="{Binding ReplayFrame.BloodPressureText}" /></StackPanel>
+                            <StackPanel><TextBlock Classes="FieldLabel" Text="SpO2" /><TextBlock Classes="ItemTitle" Text="{Binding ReplayFrame.SpO2}" /></StackPanel>
+                            <StackPanel><TextBlock Classes="FieldLabel" Text="RR" /><TextBlock Classes="ItemTitle" Text="{Binding ReplayFrame.RespiratoryRate}" /></StackPanel>
+                            <StackPanel><TextBlock Classes="FieldLabel" Text="EtCO2" /><TextBlock Classes="ItemTitle" Text="{Binding ReplayFrame.EtCo2}" /></StackPanel>
+                            <StackPanel><TextBlock Classes="FieldLabel" Text="Temp" /><TextBlock Classes="ItemTitle" Text="{Binding ReplayFrame.TemperatureText}" /></StackPanel>
+                            <StackPanel><TextBlock Classes="FieldLabel" Text="Rhythm" /><TextBlock Classes="ItemTitle" Text="{Binding ReplayFrame.Rhythm}" /></StackPanel>
+                        </WrapPanel>
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding ReplayEvents}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:EventRow">
+                                    <TextBlock Classes="Caption" TextWrapping="Wrap"><Run Text="{Binding Time}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Text}" /></TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
                 </StackPanel>
             </Border>
             <Border Grid.Row="1" Classes="Panel">
@@ -177,7 +209,13 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Classes="Secondary" HorizontalAlignment="Left" Content="Add trainee" Command="{Binding AddTraineeCommand}" />
+                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                        <Button Classes="Secondary" Content="Add trainee" Command="{Binding AddTraineeCommand}" />
+                        <!-- SMD.13: rotate the roles, by hand, on the timer or after each saved run -->
+                        <Button Classes="Secondary" Content="Rotate Roles" Command="{Binding RotateRolesCommand}" ToolTip.Tip="Move every role on to the next trainee" />
+                        <controls:StatusPill VerticalAlignment="Center" Text="{Binding RotationText}" Tone="Warn" IsVisible="{Binding IsRotationDue}" />
+                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="{Binding RotationText}" IsVisible="{Binding !IsRotationDue}" />
+                    </WrapPanel>
                     <TextBlock Classes="FieldLabel" Text="Notes" />
                     <TextBox AutomationProperties.Name="Run notes" Text="{Binding RunNotes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
                              PlaceholderText="Debrief points, what to repeat next time" />
@@ -211,6 +249,53 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+
+                        <!-- SMD.05: two runs side by side by expectation; SMD.06: one trainee across their runs -->
+                        <TextBlock Classes="PanelTitle" Text="Compare runs" IsVisible="{Binding HasSavedRuns}" Margin="0,8,0,0" />
+                        <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSavedRuns}">
+                            <ComboBox AutomationProperties.Name="First run" ItemsSource="{Binding SavedRuns}" SelectedItem="{Binding CompareRunA}" PlaceholderText="First run" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:SavedRunRow"><TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding When}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <ComboBox Grid.Column="1" AutomationProperties.Name="Second run" ItemsSource="{Binding SavedRuns}" SelectedItem="{Binding CompareRunB}" PlaceholderText="Second run" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:SavedRunRow"><TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding When}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="2" Classes="Secondary" Content="Compare" Command="{Binding CompareRunsCommand}" />
+                        </Grid>
+                        <shared:CompareTableView DataContext="{Binding RunComparison}" IsVisible="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).HasRunComparison}" />
+
+                        <TextBlock Classes="PanelTitle" Text="Trainee profile" IsVisible="{Binding HasSavedRuns}" Margin="0,8,0,0" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasSavedRuns}">
+                            <ComboBox AutomationProperties.Name="Trainee" ItemsSource="{Binding TraineeChoices}" SelectedItem="{Binding SelectedTraineeChoice}" PlaceholderText="Trainee" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="simMed:TraineeChoice"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Classes="Secondary" Content="Show Profile" Command="{Binding ShowTraineeProfileCommand}" />
+                        </Grid>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding AnalysisMessage}" />
+                        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasTraineeProfile}">
+                            <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding ProfileSummary}" />
+                            <TextBlock Classes="FieldLabel" Text="Roles" />
+                            <ItemsControl ItemsSource="{Binding ProfileRoles}">
+                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Caption" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="FieldLabel" Text="Time to key actions" />
+                            <ItemsControl ItemsSource="{Binding ProfileTimes}">
+                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="FieldLabel" Text="Missed more than once" />
+                            <ItemsControl ItemsSource="{Binding ProfileMissed}">
+                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Caption" Classes.SimWarning="True" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="FieldLabel" Text="Runs" />
+                            <ItemsControl ItemsSource="{Binding ProfileRuns}">
+                                <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate></ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

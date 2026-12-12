@@ -77,6 +77,33 @@ public sealed class ReleasesTabTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Pilot_pins_the_ticked_users_and_Promote_makes_the_default_and_ends_the_pilot()
+    {
+        var vm = Create();
+        PublishDraftWithOneItem(vm);
+        var id = vm.SelectedRelease!.Release.Id;
+        var admin = GlobalConfig.currentUser!.UserId!.Value;
+
+        vm.TogglePilotCommand.Execute(null);
+        Assert.True(vm.IsPiloting);
+        var row = vm.PilotUsers.Single(u => u.Name == GlobalConfig.currentUser!.DisplayName);
+        row.IsChecked = true;
+        vm.SavePilotCommand.Execute(null);
+        Assert.Equal(id, ReleaseManager.GetPin(admin)?.ReleaseId);
+        Assert.Contains("1 user pilots", vm.PilotSummary);
+
+        vm.PromotePilotCommand.Execute(null);
+        if (vm.HasConfirmation)
+        {
+            Assert.Equal("Promote Anyway", vm.ConfirmLabel);
+            vm.ConfirmCommand.Execute(null);
+        }
+        Assert.Equal(id, ReleaseManager.DefaultRelease()?.Id);
+        Assert.Null(ReleaseManager.GetPin(admin));
+        Assert.False(vm.IsPiloting);
+    }
+
+    [AvaloniaFact]
     public void Retire_OfThePracticeDefault_IsRefused()
     {
         var vm = Create();

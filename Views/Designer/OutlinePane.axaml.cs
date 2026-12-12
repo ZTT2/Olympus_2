@@ -377,6 +377,9 @@ public partial class OutlinePane : UserControl
             if (RowList.SelectedItem is OutlineRow { IsHeader: true }) RowList.SelectedItem = null;
             return;
         }
+        // SUI.09: Shift or Ctrl with a click selects several tests; a header row in the selection is dropped.
+        var selected = RowList.SelectedItems?.OfType<OutlineRow>().Where(r => r.Test != null).Select(r => r.Test!).ToList() ?? new List<SuiteTest>();
+        _vm.SetSelectedTests(selected.Count > 1 ? selected : Array.Empty<SuiteTest>());
         var test = (RowList.SelectedItem as OutlineRow)?.Test;
         if (test != null) _keyHeader = null;   // a test row was chosen: Enter and F2 act on its group again
         if (!ReferenceEquals(_vm.SelectedTest, test)) _vm.SelectedTest = test;

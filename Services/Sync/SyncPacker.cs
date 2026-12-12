@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Olympus.Sync.Contracts;
 using Olympus_2.Data;
+using Olympus_2.Models;
 
 namespace Olympus_2.Services.Sync;
 
@@ -39,6 +40,10 @@ internal static class SyncPacker
     public static PackedBatch? Pack(SqliteTransaction transaction, string batchId, TimeSpan clockOffset, string assetsRoot,
         int catalogueVersion = SyncSchema.Version, string? account = null)
     {
+        // A trainee's comments, private notes and saved items stay on its computer: the service takes them from staff only (D321),
+        // so they are not sent to be refused (no Blocked entry, no conflict).
+        if (AccessLevelOf(transaction, account) == AccessLevels.Trainee) KeepTraineeRowsHere(transaction, account!);
+
         // Only this run's account's changes, and those nobody is named on (from before D192, or made with nobody signed in):
         // another account's wait for that account's own run, so the service judges and records each change as its maker's.
         var pending = Db.Query(transaction,
@@ -113,9 +118,24 @@ internal static class SyncPacker
     }
 
     /// <summary>True when the run's account is a client account here (access level 2): its changes go as client writes (D305).</summary>
-    private static bool IsClientAccount(SqliteTransaction transaction, string? account) =>
-        account is not null && Db.Query(transaction, "SELECT AccessLevel FROM Users WHERE Username = $a", r => r.Int(0), ("$a", account))
-            .FirstOrDefault() == 2;
+    private static bool IsClientAccount(SqliteTransaction transaction, string? account) => AccessLevelOf(transaction, account) == AccessLevels.Client;
+
+    /// <summary>The run's account's access level here; null when no account is given or it is not here.</summary>
+    private static int? AccessLevelOf(SqliteTransaction transaction, string? account) =>
+        account is null ? null : Db.Query(transaction, "SELECT AccessLevel FROM Users WHERE Username = $a", r => r.Int(0), ("$a", account)).FirstOrDefault();
+
+    /// <summary>The tables a trainee writes on its own computer (CBT notes, questions and My Saved) that the service takes from staff only.</summary>
+    internal static readonly string[] StaffOnlyTraineeTables = ["RecordComments", "CbtSaved"];
+
+    /// <summary>Removes a trainee's own unsent changes and deletes of <see cref="StaffOnlyTraineeTables"/> from the outbox: they stay local.</summary>
+    private static void KeepTraineeRowsHere(SqliteTransaction transaction, string account)
+    {
+        foreach (var table in StaffOnlyTraineeTables)
+        {
+            Db.Execute(transaction, "DELETE FROM SyncOutbox WHERE State = 'Pending' AND TableName = $t AND Account = $a", ("$t", table), ("$a", account));
+            Db.Execute(transaction, "DELETE FROM SyncDeleteMarkers WHERE PushedSeq IS NULL AND TableName = $t AND Account = $a", ("$t", table), ("$a", account));
+        }
+    }
 
     /// <summary>
     /// The row a change sends. A client account's change to a record the service already holds sends only the columns its

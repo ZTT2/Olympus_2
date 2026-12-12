@@ -93,16 +93,28 @@ public class CbtIdeasTests
         var a = CbtLibrary.Add(new CbtNode(0, CbtLibraries.Medical, null, CbtKinds.Text, "A", Body: "a"));
         var b = CbtLibrary.Add(new CbtNode(0, CbtLibraries.Medical, null, CbtKinds.Text, "B", Body: "b"));
 
-        CbtSaved.SetSaved(1, a, true);
-        CbtSaved.SetSaved(1, b, true);
-        CbtSaved.SetSaved(1, b, true);
-        Assert.Equal([b, a], CbtSaved.SavedBy(1));
-        Assert.Empty(CbtSaved.SavedBy(2));
+        var saver = TestUsers.AddAccount("cbt-saver", AccessLevels.Physicist);
+        var me = saver.UserId!.Value;
+        Assert.Throws<UnauthorizedAccessException>(() => CbtSaved.SetSaved(me, a, true));   // only for the signed-in account
+        GlobalConfig.currentUser = saver;
+        try
+        {
+            CbtSaved.SetSaved(me, a, true);
+            CbtSaved.SetSaved(me, b, true);
+            CbtSaved.SetSaved(me, b, true);
+            Assert.Equal([b, a], CbtSaved.SavedBy(me));
+            Assert.Empty(CbtSaved.SavedBy(me + 1));
+            Assert.Throws<UnauthorizedAccessException>(() => CbtSaved.SetSaved(me + 1, a, true));
 
-        CbtSaved.SetSaved(1, a, false);
-        Assert.Equal([b], CbtSaved.SavedBy(1));
+            CbtSaved.SetSaved(me, a, false);
+            Assert.Equal([b], CbtSaved.SavedBy(me));
+        }
+        finally
+        {
+            GlobalConfig.currentUser = null;
+        }
         CbtLibrary.Delete(b);
-        Assert.Empty(CbtSaved.SavedBy(1));
+        Assert.Empty(CbtSaved.SavedBy(me));
     }
 
     [Fact]
@@ -198,6 +210,37 @@ public class CbtIdeasTests
 
         var pinned = CbtRelated.Find(all, all[1], index, [new CbtRelatedChoice(2, 5, CbtRelatedChoice.Pin), new CbtRelatedChoice(2, 4, CbtRelatedChoice.Hide)]);
         Assert.Equal([5], pinned.Select(n => n.Id));
+    }
+
+    [Fact]
+    public void A_related_choice_keeps_one_row_per_pair_and_the_audit_trail_names_the_item()
+    {
+        using var db = TestDatabase.Create();
+        var item = CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, null, CbtKinds.Text, "Beam hardening", Body: "x"));
+        var related = CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, null, CbtKinds.Text, "Ring artifacts", Body: "y"));
+
+        CbtRelated.Choose(item, related, CbtRelatedChoice.Pin);
+        var id = Db.Query("SELECT ID FROM CbtRelatedLinks", r => r.GetInt64(0)).Single();
+        CbtRelated.Choose(item, related, CbtRelatedChoice.Hide);
+        Assert.Equal((id, CbtRelatedChoice.Hide), Db.Query("SELECT ID, Kind FROM CbtRelatedLinks", r => (r.GetInt64(0), r.GetString(1))).Single());
+        Assert.Contains(Db.Query("SELECT NewValue FROM AuditLog WHERE Field = 'Related'", r => r.GetString(0)), v => v.Contains("\"Ring artifacts\"", StringComparison.Ordinal));
+
+        CbtRelated.Choose(item, related, null);
+        Assert.Empty(CbtRelated.AllChoices());
+    }
+
+    [Fact]
+    public void Text_versions_are_all_kept_and_the_history_shows_the_newest()
+    {
+        using var db = TestDatabase.Create();
+        var item = CbtLibrary.Add(new CbtNode(0, CbtLibraries.Physics, null, CbtKinds.Text, "Notes", Body: "v0"));
+        for (var i = 1; i <= CbtTextVersions.MaxVersions + 2; i++)
+            CbtLibrary.Update(CbtLibrary.Get(item)! with { Body = "v" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+
+        Assert.Equal(CbtTextVersions.MaxVersions + 2, Db.Query("SELECT COUNT(*) FROM CbtTextVersions", r => r.GetInt64(0)).Single());   // no synced delete
+        var shown = CbtTextVersions.Of(item);
+        Assert.Equal(CbtTextVersions.MaxVersions, shown.Count);
+        Assert.Equal("v" + (CbtTextVersions.MaxVersions + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), shown[0].Body);
     }
 
     [Fact]

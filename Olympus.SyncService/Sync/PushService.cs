@@ -190,7 +190,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                     w.AddHistory(incomingVersion, kind, now);
                     w.AddConflict(Conflict(current, incomingVersion, kind));
                 }
-                return (new ChangeResult(uid, resolution.Status, current.Seq, resolution.Reason, Parse(current.Payload)), true);
+                return (new ChangeResult(uid, resolution.Status, current.Seq, resolution.Reason,
+                    PullService.IsPrivateToAnother(current, auth.Account) ? null : Parse(current.Payload)), true);
             }
 
             // Accepted: a new record, a fast-forward, a conflict this change won, or a restore.
@@ -256,7 +257,11 @@ public sealed class PushService(IRowStore store, TimeProvider time)
                 if (SyncSchema.Find(change.Table ?? "") is not { IsRecord: true } table) return markers.Select(m => (m.Index, Invalid(m.Change))).ToList();
                 var stored = w.Find(change.Uid!);
                 if (stored is not null && stored.Table != table.Name) return markers.Select(m => (m.Index, Invalid(m.Change))).ToList();
-                if (!AccessRules.CanDelete(auth.Account, table, stored, deletedWith))
+                // A comment may go with its record (D321): the record's own delete in this batch is judged first, so the check
+                // sees whether the service really deleted it.
+                if (RecordCommentWriteCheck.Covers(table.Name) && stored is { Deleted: false } && RecordCommentWriteCheck.EntityOf(stored) is { } entity)
+                    judgeFirst(entity);
+                if (!AccessRules.CanDelete(auth.Account, table, stored, deletedWith, w))
                     return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.Forbidden))).ToList();
                 if (request.CatalogueVersion < SyncSchema.MinimumPushVersion(table.Name))
                     return markers.Select(m => (m.Index, Rejected(m.Change.Uid!, ChangeReason.UpgradeRequired))).ToList();
@@ -318,7 +323,10 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             // Refused: nothing is deleted. The answer carries the group as the server holds it, so the deleting installation
             // re-inserts it at once (§6.2, §8.4); the conflicts list shows "Not deleted".
             var top = w.Find(topUid);
-            var restoredGroup = top is { Deleted: false } ? Subtree(top).Select(Pulled).ToList() : [];
+            // Never another account's private row (D321), in the group or as a member's current version.
+            var restoredGroup = top is { Deleted: false }
+                ? Subtree(top).Where(r => !PullService.IsPrivateToAnother(r, auth.Account)).Select(Pulled).ToList()
+                : [];
             if (top is not null)
                 w.AddConflict(new ConflictEntry(now, top.Table, top.Uid, resolution.Reason!, top.Seq, top.ChangedBy, top.DeviceUid, top.Payload,
                     ConflictResolver.ClampChangedAt(byUid[topUid].Change.ChangedAt, now), auth.Account.Username, auth.DeviceUid));
@@ -326,7 +334,8 @@ public sealed class PushService(IRowStore store, TimeProvider time)
             {
                 var current = w.Find(member.Uid);
                 results.Add((byUid[member.Uid].Index, new ChangeResult(member.Uid, ChangeStatus.Rejected, current?.Seq, resolution.Reason,
-                    current is null ? null : Parse(current.Payload), member.Uid == topUid ? restoredGroup : null)));
+                    current is null || PullService.IsPrivateToAnother(current, auth.Account) ? null : Parse(current.Payload),
+                    member.Uid == topUid ? restoredGroup : null)));
             }
             return results;
         }

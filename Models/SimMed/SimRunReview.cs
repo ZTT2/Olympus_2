@@ -20,7 +20,11 @@ public static partial class SimRunReview
     /// The expected actions of every phase the run visited, as the console scored them: met in time, late, or missed when
     /// the phase (or the run) ended first. Empty for a run without a scenario.
     /// </summary>
-    public static IReadOnlyList<ExpectationResult> Expectations(SimRunRecord run)
+    public static IReadOnlyList<ExpectationResult> Expectations(SimRunRecord run) =>
+        [.. ScenarioExpectations(run), .. ImagingSafety.Expectations(run.Events, run.Patient)];
+
+    /// <summary>The scenario's expected actions alone (no imaging screening, SMD.11).</summary>
+    public static IReadOnlyList<ExpectationResult> ScenarioExpectations(SimRunRecord run)
     {
         if (run.Scenario is not { } scenario) return [];
         var entries = run.Events.Where(e => e.Lane == SimEventLane.Phase)

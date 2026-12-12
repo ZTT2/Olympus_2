@@ -42,9 +42,14 @@ public static class CbtSaved
         }
     }
 
-    /// <summary>Saves (or un-saves) <paramref name="nodeId"/> for <paramref name="userId"/>; saving twice keeps one row.</summary>
+    /// <summary>
+    /// Saves (or un-saves) <paramref name="nodeId"/> for <paramref name="userId"/>, which must be the signed-in account (the sync
+    /// service takes an account's own rows only, D321); saving twice keeps one row.
+    /// </summary>
     public static void SetSaved(int userId, int nodeId, bool saved)
     {
+        if (GlobalConfig.currentUser?.UserId != userId)
+            throw new UnauthorizedAccessException("My Saved can be changed only for the signed-in account.");
         using var c = Db.Open();
         using var tx = Db.BeginWrite(c);
         var has = Db.Query(tx, "SELECT 1 FROM CbtSaved WHERE UserID = $user AND NodeID = $node LIMIT 1", r => 1,

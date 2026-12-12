@@ -485,12 +485,14 @@ public sealed partial class PatientPhysiology
     }
 
     /// <summary>Starts a scenario: its patient, then its first phase.</summary>
-    public void StartScenario(Scenario scenario)
+    public void StartScenario(Scenario scenario, SimDifficulty? difficulty = null)
     {
         if (scenario.Problems().Count > 0) throw new ArgumentException("The scenario has problems: " + scenario.Problems()[0], nameof(scenario));
         Patient = scenario.Patient.Clamped();
         Scenario = new ScenarioRun(scenario, Seconds);
-        Log("Scenario: " + scenario.Name, SimEventKind.Note, SimEventLane.Phase);
+        _difficulty = difficulty ?? scenario.Difficulty ?? SimDifficulty.Standard;
+        Scenario.Deterioration = SimDifficulties.Deterioration(_difficulty);
+        Log("Scenario: " + scenario.Name + (_difficulty == SimDifficulty.Standard ? "" : $" ({_difficulty})"), SimEventKind.Note, SimEventLane.Phase);
         VitalsRequested?.Invoke(this, new VitalsRequest(Patch(scenario.Baseline), 0));
         EnterPhase(0, instant: true);
     }

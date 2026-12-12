@@ -4,6 +4,8 @@
              xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
              x:DataType="vm:SimMedViewModel"
              xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
+             xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:Class="Olympus_2.Views.SimMed.SimMedAssessView">
 
     <!-- Assess: the ABCDE findings (the instructor sets them; Assessed logs that the team examined one), team decisions,
@@ -122,6 +124,70 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+            </Grid>
+            <!-- SMD.08 questions the team asks the patient or family; SMD.03 the 12-lead; SMD.07 the SBAR handover at the end -->
+            <Grid ColumnDefinitions="*,2*,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                <Border Classes="Panel" VerticalAlignment="Top">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Ask the patient and family" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="The scenario has no questions. Add them in its editor." IsVisible="{Binding !HasPatientQuestions}" />
+                        <ItemsControl ItemsSource="{Binding PatientQuestions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:QuestionRow">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,6">
+                                        <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Question}" />
+                                        <TextBlock Grid.Row="1" Classes="Caption" TextWrapping="Wrap" Text="{Binding Answer}" />
+                                        <Button Grid.RowSpan="2" Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Content="Release"
+                                                Command="{Binding ReleaseCommand}" IsVisible="{Binding !IsReleased}" ToolTip.Tip="Give the team this answer and log it" />
+                                        <controls:StatusPill Grid.RowSpan="2" Grid.Column="1" VerticalAlignment="Center" Tone="Ok" Text="Released" IsVisible="{Binding IsReleased}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="Panel" VerticalAlignment="Top">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="PanelTitle" Text="12-lead ECG" />
+                            <Button Grid.Column="1" Classes="Secondary" Command="{Binding TakeTwelveLeadCommand}" ToolTip.Tip="Print a 12-lead of the current rhythm and ischaemia; it goes on the run's log">
+                                <StackPanel Classes="ButtonContent"><LucideIcon Kind="Activity" /><TextBlock Text="Take 12-Lead" /></StackPanel>
+                            </Button>
+                        </Grid>
+                        <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasTwelveLead}">
+                            <controls:TwelveLeadView Ecg="{Binding TwelveLead}" Height="240" AutomationProperties.Name="12-lead ECG"
+                                                     TraceBrush="{DynamicResource ForegroundColor}" GridBrush="{DynamicResource BorderColor}" TextBrush="{DynamicResource MutedForegroundColor}" />
+                            <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding TwelveLeadTime, StringFormat='Taken at {0}. The instructor reading is on the log; let the team read it first.'}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                <TextBox AutomationProperties.Name="Team reading of the 12-lead" Text="{Binding TwelveLeadReading}" PlaceholderText="The team's reading and decision" />
+                                <Button Grid.Column="1" Classes="Secondary" Content="Log" Command="{Binding LogTwelveLeadReadingCommand}" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="Panel" VerticalAlignment="Top">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Handover (SBAR)" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="At the end, the team hands over. Olympus checks it for vitals, treatments and pending results." />
+                        <TextBox AutomationProperties.Name="Situation" Text="{Binding HandoverSituation}" PlaceholderText="Situation" TextWrapping="Wrap" AcceptsReturn="True" />
+                        <TextBox AutomationProperties.Name="Background" Text="{Binding HandoverBackground}" PlaceholderText="Background" TextWrapping="Wrap" AcceptsReturn="True" />
+                        <TextBox AutomationProperties.Name="Assessment" Text="{Binding HandoverAssessment}" PlaceholderText="Assessment" TextWrapping="Wrap" AcceptsReturn="True" />
+                        <TextBox AutomationProperties.Name="Recommendation" Text="{Binding HandoverRecommendation}" PlaceholderText="Recommendation" TextWrapping="Wrap" AcceptsReturn="True" />
+                        <Button Classes="Primary" HorizontalAlignment="Right" Content="Check Handover" Command="{Binding CheckHandoverCommand}" />
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding HandoverSummary}" />
+                        <ItemsControl ItemsSource="{Binding HandoverItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="model:HandoverItem">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,1">
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding Name}" />
+                                        <controls:StatusPill Grid.Column="1" Tone="Ok" Text="{Binding Group}" IsVisible="{Binding Mentioned}" />
+                                        <controls:StatusPill Grid.Column="1" Tone="Bad" Text="Not mentioned" IsVisible="{Binding !Mentioned}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
             </Grid>
         </StackPanel>
     </ScrollViewer>

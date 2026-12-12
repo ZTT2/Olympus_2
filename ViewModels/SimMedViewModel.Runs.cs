@@ -50,6 +50,7 @@ public sealed partial class SimMedViewModel
         Accounts = [AccountChoice.None, .. SimMedStore.AccountsIfAny().Select(a => new AccountChoice(a.Id, a.Name))];
 
         AddTrainee();
+        StartRotationClock();
         RefreshSavedRuns();
     }
 
@@ -89,6 +90,7 @@ public sealed partial class SimMedViewModel
 
         RunMessage = $"Saved \"{run.Title}\" ({SimMedText.Clock(run.DurationSeconds)}). A new run has started.";
         RunNotes = string.Empty;
+        AfterRunSaved(id);   // SMD.13: rotation time with the run, then rotate the roles
         _recorder.Start(Physiology);
         RefreshSavedRuns();
         UpdateRunStatus();
@@ -140,6 +142,7 @@ public sealed partial class SimMedViewModel
         SavedRuns.ReplaceAll(runs.Select(r => new SavedRunRow(r, SimMedAccess.CanDelete(r.OwnerUserId))));
         OnPropertyChanged(nameof(HasSavedRuns));
         OnPropertyChanged(nameof(SavedRunsTitle));
+        RefreshTraineeChoices();
     }
 
     /// <summary>Called by <see cref="Tick"/>: one trend sample a second and the status line.</summary>

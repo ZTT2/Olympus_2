@@ -1,0 +1,79 @@
+using System.Text.Json.Nodes;
+using Olympus.Sync.Contracts;
+using Olympus.SyncService.Accounts;
+using Olympus.SyncService.Data;
+
+namespace Olympus.SyncService.Sync;
+
+/// <summary>
+/// The sync service's check of a write to <c>RecordComments</c> (comments, pinned comments and private notes on any record, D313,
+/// D321), staff only, administrators included. A new comment is in the pushing account's own name; its author (<c>UserID</c>)
+/// never changes. Only the author changes its words or anything else of it; another staff account may only pin or unpin it (Kind
+/// <c>Comment</c> or <c>Pinned</c>, never a private note). A deleted comment comes back only from its author or an administrator.
+/// Sending back the stored row unchanged is no change. A comment is deleted by its author, an administrator, or with its record
+/// (<see cref="MayDelete"/>).
+/// </summary>
+public static class RecordCommentWriteCheck
+{
+    public const string Table = "RecordComments";
+
+    /// <summary>The comment's author.</summary>
+    public const string UserColumn = "UserID";
+
+    /// <summary>The Uid of the record the comment is on.</summary>
+    public const string EntityColumn = "EntityUid";
+
+    public const string KindColumn = "Kind";
+
+    /// <summary>The kinds another staff account may switch a comment between (pin and unpin).</summary>
+    private static readonly string?[] PinKinds = ["Comment", "Pinned"];
+
+    public static bool Covers(string table) => string.Equals(table, Table, StringComparison.OrdinalIgnoreCase);
+
+    public static bool Allows(Account account, JsonObject merged, StoredRow? stored, JsonObject? storedPayload)
+    {
+        if (!AccessLevel.IsStaff(account.AccessLevel) || account.UserUid is not { } me) return false;
+        var row = SyncPayload.Row(merged);
+        if (stored is null || storedPayload is null) return SyncPayload.LinkUid(row, UserColumn) == me;
+
+        var before = SyncPayload.Row(storedPayload);
+        if (!stored.Deleted && SyncPayload.Canonical(merged) == SyncPayload.Canonical(storedPayload)) return true;
+        if (SyncPayload.Canonical(row[UserColumn]) != SyncPayload.Canonical(before[UserColumn])) return false;   // the author never changes
+        var author = SyncPayload.LinkUid(before, UserColumn);
+        var isAuthor = author is not null && author == me;
+        if (stored.Deleted) return isAuthor || account.AccessLevel == AccessLevel.Administrator;
+        if (isAuthor) return true;
+
+        // Another staff account pins or unpins: only Kind changes, between Comment and Pinned.
+        if (!PinKinds.Contains(Text(before, KindColumn)) || !PinKinds.Contains(Text(row, KindColumn))) return false;
+        var columns = row.Select(p => p.Key).Union(before.Select(p => p.Key)).Where(c => c != KindColumn).ToList();
+        return columns.All(c => SyncPayload.Canonical(row[c]) == SyncPayload.Canonical(before[c]))
+               && SyncPayload.Canonical(SyncPayload.Children(merged)) == SyncPayload.Canonical(SyncPayload.Children(storedPayload));
+    }
+
+    /// <summary>
+    /// True when <paramref name="account"/> may delete the stored comment: its author, an administrator, or any staff account when
+    /// the comment's record is really deleted on the service (already, or by a member of the same delete group, which is accepted
+    /// or refused whole). A refused delete of the record, or a delete marker for a record the service does not hold, does not count.
+    /// </summary>
+    public static bool MayDelete(Account account, StoredRow stored, IRowWriter? rows, IReadOnlySet<string>? deletedWith)
+    {
+        if (!AccessLevel.IsStaff(account.AccessLevel)) return false;
+        if (account.AccessLevel == AccessLevel.Administrator) return true;
+        if (account.UserUid is { } me && stored.OwnerUid == me) return true;
+        if (rows is null || EntityOf(stored) is not { } entity || entity == stored.Uid) return false;
+        return rows.Find(entity) switch
+        {
+            { Deleted: true } => true,
+            { Deleted: false } live => deletedWith?.Contains(live.Uid) == true,
+            null => false
+        };
+    }
+
+    /// <summary>The Uid of the record a stored comment is on, or null.</summary>
+    public static string? EntityOf(StoredRow stored) =>
+        Text(SyncPayload.Row(JsonNode.Parse(stored.Payload)!.AsObject()), EntityColumn) is { Length: > 0 } uid ? uid : null;
+
+    private static string? Text(JsonObject row, string column) =>
+        row[column] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+}

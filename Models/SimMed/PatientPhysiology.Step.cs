@@ -25,7 +25,8 @@ public sealed partial class PatientPhysiology
         ScenarioTick();
 
         var m = Patient.Modifiers;
-        var fx = new Effects();
+        var fx = new Effects { DrugStrength = SimDifficulties.DrugStrength(Difficulty) };
+        var worse = SimDifficulties.Deterioration(Difficulty);
         var brugadaDrive = 0.0;
         var clotting = 1.0;
 
@@ -49,7 +50,7 @@ public sealed partial class PatientPhysiology
         // Bleeding: the net loss drives the haemorrhage response.
         foreach (var b in _bleeds)
         {
-            var lost = EffectiveRate(b) * dt / 60;
+            var lost = EffectiveRate(b) * worse * dt / 60;
             b.LostMl += lost;
             BloodLossMl += lost;
         }
@@ -62,7 +63,7 @@ public sealed partial class PatientPhysiology
         double temperatureShift = 0, stShift = 0;
         foreach (var c in _complications)
         {
-            var k = c.Strength(Seconds);
+            var k = c.Strength(Seconds) * worse;
             if (k <= 0) continue;
             var e = c.Info.Effect;
             hr += e.HeartRate * k;
@@ -130,13 +131,16 @@ public sealed partial class PatientPhysiology
     private sealed class Effects
     {
         public double HeartRate, Systolic, Diastolic, Respiratory, SpO2, EtCo2;
+
+        /// <summary>The difficulty's drug strength (SMD.12): every drug's effect is multiplied by it.</summary>
+        public double DrugStrength = 1;
     }
 
     private static void Add(Effects fx, DrugOnBoard d, ResponseModifiers m, ref double brugadaDrive, ref double clotting)
     {
         var intensity = d.EffectSite;
         if (intensity <= 0) return;
-        var r = Pharmacology.Response(intensity);
+        var r = Pharmacology.Response(intensity) * fx.DrugStrength;
         var e = d.Drug.Effect;
         fx.HeartRate += e.HeartRate * r * (e.HeartRate > 0 ? m.HeartRateRise : 1);
         fx.Systolic += e.Systolic * r * (e.Systolic < 0 ? m.PressureFall : 1);
@@ -300,7 +304,7 @@ public sealed partial class PatientPhysiology
     private void ScenarioTick()
     {
         if (Scenario is not { } run) return;
-        var t = run.Phase.Triggers.Where(t => t.Kind == PhaseTriggerKind.AfterSeconds && Seconds - run.PhaseStartedAt >= t.Seconds)
+        var t = run.Phase.Triggers.Where(t => t.Kind == PhaseTriggerKind.AfterSeconds && Seconds - run.PhaseStartedAt >= run.TriggerSeconds(t))
             .OrderBy(t => t.Seconds).FirstOrDefault();
         if (t is not null) EnterPhase(t.GoTo);
     }

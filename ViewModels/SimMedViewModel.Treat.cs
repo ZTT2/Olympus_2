@@ -211,6 +211,7 @@ public sealed partial class SimMedViewModel
     private void OrderStudy()
     {
         if (IsDisposed) return;
+        BeforeImagingOrder(SelectedStudy);   // SMD.10, SMD.11: screening answers and the ALARA prompt
         Physiology.OrderImaging(SelectedStudy);
         Tick();
     }

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:DataType="simMed:ScenarioEditor"
              x:Class="Olympus_2.Views.SimMed.SimMedScenarioEditorView">
 
@@ -18,6 +19,12 @@
                 <TextBox AutomationProperties.Name="Brief" Text="{Binding Brief}" TextWrapping="Wrap" AcceptsReturn="True" PlaceholderText="Who the patient is and what the scenario tests" />
             </StackPanel>
         </Grid>
+        <!-- SMD.12: how fast the patient gets worse and how strongly drugs act; Prepare can change it for one start -->
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+            <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Difficulty" />
+            <ComboBox AutomationProperties.Name="Scenario difficulty" ItemsSource="{Binding Difficulties}" SelectedItem="{Binding Difficulty}" MinWidth="140" />
+            <TextBlock Classes="Caption" VerticalAlignment="Center" Text="Gentle for first years, Hard for seniors." />
+        </StackPanel>
 
         <TextBlock Classes="PanelTitle" Text="Patient" />
         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="An invented person only: never enter a real patient." />
@@ -77,10 +84,40 @@
             </StackPanel>
         </Grid>
 
+        <!-- SMD.08: what the team may ask the patient or family; the instructor releases each answer in Assess -->
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="PanelTitle" Text="Patient and family questions" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="Secondary" Content="Add question" Command="{Binding AddQuestionCommand}" />
+        </Grid>
+        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="History, allergies, last meal: canned answers the instructor releases with one click when the team asks." />
+        <ItemsControl ItemsSource="{Binding Questions}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="simMed:QuestionEditor">
+                    <Grid ColumnDefinitions="*,2*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,0,0,4">
+                        <TextBox AutomationProperties.Name="Question" Text="{Binding Question}" PlaceholderText="Allergies?" />
+                        <TextBox Grid.Column="1" AutomationProperties.Name="Answer" Text="{Binding Answer}" PlaceholderText="Penicillin: a rash" TextWrapping="Wrap" />
+                        <Button Grid.Column="2" Classes="Secondary" Content="Remove" Command="{Binding RemoveCommand}" AutomationProperties.Name="Remove question" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="PanelTitle" Text="Phases" VerticalAlignment="Center" />
             <Button Grid.Column="1" Classes="Secondary" Content="Add phase" Command="{Binding AddPhaseCommand}" />
         </Grid>
+        <!-- SMD.09: the phases as a map; timed triggers dashed, action triggers solid -->
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <controls:PhaseMapView Map="{Binding Map}" HorizontalAlignment="Left" AutomationProperties.Name="Phase map"
+                                   TextBrush="{DynamicResource ForegroundColor}" MutedBrush="{DynamicResource MutedForegroundColor}"
+                                   BoxBrush="{DynamicResource SurfaceInsetColor}" LineBrush="{DynamicResource BorderColor}"
+                                   AccentBrush="{DynamicResource AccentColor}" WarningBrush="{DynamicResource WarningColor}" />
+        </ScrollViewer>
+        <ItemsControl ItemsSource="{Binding MapWarnings}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String"><TextBlock Classes="Caption" Classes.SimWarning="True" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <ItemsControl ItemsSource="{Binding Phases}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="simMed:PhaseEditor">
@@ -187,6 +224,11 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+
+                            <!-- SMD.19: what the instructor says as the phase starts, printed on the cue sheet -->
+                            <TextBlock Classes="FieldLabel" Text="What to say" />
+                            <TextBox AutomationProperties.Name="What to say" Text="{Binding Cue}" TextWrapping="Wrap" AcceptsReturn="True"
+                                     PlaceholderText="For the cue sheet: what the instructor says or does as this phase starts" />
 
                             <WrapPanel ItemSpacing="{DynamicResource SpaceXs}">
                                 <Button Classes="Secondary" Content="Add bleed" Command="{Binding AddBleedCommand}" />

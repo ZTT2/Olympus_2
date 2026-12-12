@@ -26,6 +26,8 @@ public sealed partial class SimMedViewModel
     {
         OnPropertyChanged(nameof(SelectedScenarioPhases));
         OnPropertyChanged(nameof(RunPrimaryTip));
+        RunDifficulty = value.Difficulty ?? SimDifficulty.Standard;
+        ScenarioToolsChanged();
     }
 
     // Phase bar
@@ -64,7 +66,10 @@ public sealed partial class SimMedViewModel
     private void StartScenario()
     {
         if (IsDisposed) return;
-        Physiology.StartScenario(SelectedScenario);
+        if (IsTimeOut) ToggleTimeOut();   // a new scenario never starts frozen
+        Physiology.StartScenario(SelectedScenario, RunDifficulty);
+        ResetTeachingForRun();
+        ResetOrdersForRun();
         MarkScenarioRunning(true);
         RunStage = SimMedRunStage.Running;
         StartRunForScenario(SelectedSavedScenarioId);
@@ -110,6 +115,8 @@ public sealed partial class SimMedViewModel
         RefreshAssess(lists: !onScreenOnly || IsAssessOnScreen);
         if (IsDevicesMode) RefreshRigs();
         RefreshRemote();
+        TickTeaching();
+        TickOrders();
 
         if (p.Seconds - _lastTrend >= 1 || Trend.Count == 0)
         {
@@ -128,7 +135,7 @@ public sealed partial class SimMedViewModel
             OnPropertyChanged(nameof(PhaseNames));
         }
 
-        var expectations = p.Expectations();
+        var expectations = LiveExpectations();
         if (IsPlanOnScreen) RefreshLiveReview(expectations);
         if (p.Scenario is { } run)
         {
@@ -173,7 +180,7 @@ public sealed partial class SimMedViewModel
                 .Select(EventRow.Of));
         }
 
-        var review = (expectations ?? p.Expectations()).Select(ExpectationRow.Of).ToList();
+        var review = (expectations ?? LiveExpectations()).Select(ExpectationRow.Of).ToList();
         if (!review.SequenceEqual(ReviewExpectations)) ReviewExpectations.ReplaceAll(review);
     }
 

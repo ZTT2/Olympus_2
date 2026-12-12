@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:m="clr-namespace:Olympus_2.Models.Testing.Suites"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:views="clr-namespace:Olympus_2.Views"
              mc:Ignorable="d"
              x:Class="Olympus_2.Views.Designer.ReleasesPane"
              x:DataType="vm:ReleasesViewModel">
@@ -50,6 +51,10 @@
                             <Button Classes="Ghost RibbonButton" Command="{Binding SetDefaultCommand}" IsEnabled="{Binding CanSetDefault}">
                                 <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Star" /><TextBlock Text="Practice Default" /></StackPanel>
                             </Button>
+                            <Button x:Name="PilotButton" Classes="Ghost RibbonButton" Command="{Binding TogglePilotCommand}" IsEnabled="{Binding CanSetDefault}"
+                                    ToolTip.Tip="Pin chosen users to this release first, then promote it to the practice default">
+                                <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="FlaskConical" /><TextBlock Text="Pilot…" /></StackPanel>
+                            </Button>
                             <Button Classes="Ghost RibbonButton Danger" Command="{Binding RetireCommand}" IsEnabled="{Binding IsPublishedSelected}">
                                 <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Archive" /><TextBlock Text="Retire Release" /></StackPanel>
                             </Button>
@@ -60,6 +65,10 @@
                             <Button x:Name="ExportReleaseButton" Classes="Ghost RibbonButton" Command="{Binding ExportReleaseCommand}"
                                     IsEnabled="{Binding SelectedRelease, Converter={x:Static ObjectConverters.IsNotNull}}">
                                 <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Download" /><TextBlock Text="Export…" /></StackPanel>
+                            </Button>
+                            <Button x:Name="CompareReleasesButton" Classes="Ghost RibbonButton" Command="{Binding ToggleCompareCommand}"
+                                          IsEnabled="{Binding SelectedRelease, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="GitCompare" /><TextBlock Text="Compare" /></StackPanel>
                             </Button>
                         </StackPanel>
                     </controls:RibbonGroup>
@@ -114,6 +123,93 @@
 
                 <!-- The selected release -->
                 <StackPanel x:Name="ReleaseDetails" Grid.Column="1" Classes="Sections" IsVisible="{Binding HasSelection}">
+                    <!-- SUI.14: the pilot group of a published release, then Promote To Default -->
+                    <Border x:Name="PilotPanel" Classes="Panel" IsVisible="{Binding IsPiloting}">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="PanelTitle" Text="Pilot group" />
+                                    <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding PilotSummary}" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <StackPanel Classes="StackMd">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="The ticked users are tested with this release (a release pin); everyone else keeps the practice default. When the pilot goes well, promote the release: it becomes the practice default and the pilot pins are removed." />
+                                    <ItemsControl ItemsSource="{Binding PilotUsers}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:PilotUserRow">
+                                                <CheckBox IsChecked="{Binding IsChecked}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <TextBlock Classes="Body" Text="{Binding Name}" />
+                                                        <TextBlock Classes="Hint" Text="{Binding Note}" />
+                                                    </StackPanel>
+                                                </CheckBox>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                        <Button x:Name="SavePilotButton" Classes="Outline" Command="{Binding SavePilotCommand}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Save" /><TextBlock Text="Save Pilot Group" /></StackPanel>
+                                        </Button>
+                                        <Button x:Name="PromotePilotButton" Classes="Primary" Command="{Binding PromotePilotCommand}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Star" /><TextBlock Text="Promote To Default" /></StackPanel>
+                                        </Button>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- SUI.15: two releases side by side, with the test-level changes per modality -->
+                    <Border x:Name="CompareReleasesPanel" Classes="Panel" IsVisible="{Binding IsComparing}">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <TextBlock Classes="PanelTitle" Text="Compare releases" />
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <StackPanel Classes="StackMd">
+                                    <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding CompareOptions}" SelectedItem="{Binding CompareFirst}"
+                                                  AutomationProperties.Name="First release">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="m:Release"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Button Grid.Column="1" Classes="Ghost IconButton" Command="{Binding SwapCompareCommand}" ToolTip.Tip="Swap the two releases">
+                                            <LucideIcon Kind="ArrowLeftRight" />
+                                        </Button>
+                                        <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{Binding CompareOptions}" SelectedItem="{Binding CompareSecond}"
+                                                  AutomationProperties.Name="Second release">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="m:Release"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </Grid>
+                                    <TextBlock Classes="Hint" Text="{Binding CompareSummary}" TextWrapping="Wrap"
+                                               IsVisible="{Binding CompareSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <views:CompareTableView DataContext="{Binding CompareTable}" IsVisible="{Binding $parent[UserControl].((vm:ReleasesViewModel)DataContext).CompareTable, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <ItemsControl ItemsSource="{Binding CompareChanges}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="m:ReleaseModalityChanges">
+                                                <StackPanel Classes="StackXs">
+                                                    <TextBlock Classes="RowTitle" Text="{Binding Heading}" />
+                                                    <ItemsControl ItemsSource="{Binding Bullets}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <TextBlock Classes="Body" Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
                     <Border Classes="Panel">
                         <StackPanel>
                             <Border Classes="SectionHeader">

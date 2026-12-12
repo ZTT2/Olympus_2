@@ -340,6 +340,15 @@ internal sealed class SyncApplier(SyncContext context)
         return result;
     }
 
+    /// <summary>
+    /// Removes one local record the service will never hold (a duplicate of a row it has, D321), with its bookkeeping, inside the
+    /// caller's <c>SyncApplying</c> transaction: no delete marker is written.
+    /// </summary>
+    internal static void RemoveLocal(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid)
+    {
+        if (translator.LocalId(table, uid) is { } localId) RemoveRow(transaction, translator, table, uid, localId);
+    }
+
     private static void RemoveRow(SqliteTransaction transaction, SyncTranslator translator, TableDef table, string uid, object localId)
     {
         foreach (var child in SyncSchema.ChildrenOf(table.Name))

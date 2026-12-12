@@ -232,6 +232,7 @@ public static class SimMedStore
         {
             Db.Execute(tx, "DELETE FROM SimMedRunTrainees WHERE RunID = $id", ("$id", id));
             Db.Execute(tx, "DELETE FROM SimMedRunReadings WHERE RunID = $id", ("$id", id));
+            TimeEntries.DeleteFor(tx, "SimMedRuns", "ID = $id", ("$id", id));   // SMD.13 rotation times (shared block 20)
         });
 
     /// <summary>Every account by display name, for linking a trainee.</summary>

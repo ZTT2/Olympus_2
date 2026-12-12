@@ -39,6 +39,17 @@
                              PrimaryCommand="{Binding RunPrimaryCommand}">
             <controls:PageHeader.Secondary>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                    <!-- SMD.01: the alarm going off and Silence -->
+                    <controls:StatusPill VerticalAlignment="Center" Text="{Binding AlarmNowText}" Tone="{Binding AlarmNowTone}" IsVisible="{Binding HasAlarm}" />
+                    <Button AutomationProperties.Name="Silence alarms" Classes="Secondary" Classes.Active="{Binding IsSilenced}" Command="{Binding SilenceAlarmsCommand}"
+                            ToolTip.Tip="Silence the alarm tones for 2 minutes; the alarm stays on the monitor">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="BellOff" /><TextBlock Text="{Binding SilenceText}" /></StackPanel>
+                    </Button>
+                    <!-- SMD.14: Time out freezes the patient and the clock -->
+                    <Button AutomationProperties.Name="Time out" Classes="Secondary" Classes.Active="{Binding IsTimeOut}" Command="{Binding ToggleTimeOutCommand}"
+                            ToolTip.Tip="Freeze the patient and the clock to teach; frozen time does not count against the team">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Pause" /><TextBlock Text="{Binding TimeOutButtonText}" /></StackPanel>
+                    </Button>
                     <controls:StatusPill VerticalAlignment="Center" Text="{Binding MonitorPillText}" Tone="{Binding MonitorPillTone}" />
                     <Button AutomationProperties.Name="Show monitor" Classes="Secondary" Command="{Binding ShowMonitorCommand}" ToolTip.Tip="{Binding MonitorStatus}">
                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="MonitorUp" /><TextBlock Text="Show Monitor" /></StackPanel>
@@ -122,7 +133,22 @@
             </Grid>
         </controls:PageHeader>
 
-        <simMed:SimMedPhaseBar Grid.Row="1" />
+        <StackPanel Grid.Row="1">
+            <!-- SMD.14: while the time out holds, a teaching note goes on the event log -->
+            <Border Classes="Panel" IsVisible="{Binding IsTimeOut}" Margin="{DynamicResource CardGridMargin}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" Margin="{DynamicResource SectionPadding}">
+                    <controls:StatusPill VerticalAlignment="Center" Tone="Warn" Text="Time out: the patient and the clock are frozen" />
+                    <TextBox Grid.Column="1" AutomationProperties.Name="Teaching note" Text="{Binding TeachingNote}" PlaceholderText="Teaching note for the event log">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding AddTeachingNoteCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="2" Classes="Secondary" Content="Add Note" Command="{Binding AddTeachingNoteCommand}" />
+                    <Button Grid.Column="3" Classes="Primary" Content="Resume" Command="{Binding ToggleTimeOutCommand}" />
+                </Grid>
+            </Border>
+            <simMed:SimMedPhaseBar />
+        </StackPanel>
 
         <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
             <simMed:SimMedRail Grid.Column="0" IsVisible="{Binding ShowRailHere}" />

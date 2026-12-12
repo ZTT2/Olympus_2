@@ -144,7 +144,7 @@ public sealed partial class WalkthroughEntryViewModel : ObservableObject
 
     /// <summary>False when the test has no criteria to show (an Informational test), so the walkthrough hides the line.</summary>
     public bool HasCriteria => !string.IsNullOrWhiteSpace(CriteriaOrNull ?? LimitTextNow);
-    public string? Reference => _test is not null ? _test.Reference : _preview!.Reference;
+    public string? Reference => Olympus_2.Models.Documents.DocumentReference.Readable(_test is not null ? _test.Reference : _preview!.Reference).NullIfBlank();
     public bool HasReference => !string.IsNullOrWhiteSpace(Reference);
 
     /// <summary>True when the walkthrough shows a Calculation block: a numeric suite test that has a formula. False for a checklist or any test with no formula, so the whole block is hidden.</summary>

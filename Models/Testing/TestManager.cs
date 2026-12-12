@@ -683,6 +683,25 @@ public static class TestManager
     /// With <paramref name="modality"/>, only sessions of units of that modality count (<see cref="Modalities.Is"/>, so legacy spellings match),
     /// because test ids repeat across the suites of different modalities; null counts every modality.
     /// </summary>
+    /// <summary>
+    /// The stored results of the tests named by <paramref name="testIds"/> (an id and its previous ids) in completed sessions of
+    /// <paramref name="modality"/>, oldest first: unit, session, test date, status and result value (SUI.05 usage, SUI.06 limit check).
+    /// </summary>
+    public static List<TestHistoryRow> GetTestHistory(IReadOnlyCollection<string> testIds, string? modality = null)
+    {
+        if (testIds.Count == 0) return new List<TestHistoryRow>();
+        var parameters = new List<(string, object?)>();
+        var ids = IdParameters(testIds, parameters);
+        var rows = Db.Query($"""
+                             SELECT s.UnitID, s.ID, s.TestDate, r.Status, r.ResultValue, s.UnitType
+                             FROM TestResults r JOIN TestSessions s ON s.ID = r.SessionID
+                             WHERE s.Status = 'Complete' AND r.TestID COLLATE NOCASE IN ({ids}) AND {NotLeftOutByRules}
+                             ORDER BY s.TestDate, s.ID
+                             """, r => (Row: new TestHistoryRow(r.Int(0) ?? 0, r.Int(1) ?? 0, r.Date(2) ?? DateTime.MinValue, r.Str(3) ?? string.Empty, r.Real(4)), Type: r.Str(5)),
+            parameters.ToArray());
+        return rows.Where(x => string.IsNullOrWhiteSpace(modality) || Modalities.Is(x.Type, modality)).Select(x => x.Row).ToList();
+    }
+
     public static (int Results, int Units) CountStoredResults(IReadOnlyCollection<string> testIds, string? modality = null)
     {
         if (testIds.Count == 0) return (0, 0);
