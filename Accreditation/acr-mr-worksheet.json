@@ -1,0 +1,81 @@
+{
+  "key": "acr-mr-worksheet",
+  "version": 1,
+  "name": "ACR MRI accreditation worksheet",
+  "modality": "MR",
+  "analyzer": "acr-mri-large",
+  "phantom": "ACR MRI phantom (large or medium)",
+  "seriesLabel": "Series",
+  "note": "Field list written for Olympus from the ACR MRI phantom test layout; check it against the current ACR MRI phantom data form before you submit.",
+  "modules": [
+    {
+      "id": "technique", "short": "Technique",
+      "title": "Scan technique",
+      "stations": [],
+      "fields": [
+        { "id": "echo-time", "label": "Echo time (TE)", "unit": "ms", "result": "reading:header:echo-time", "decide": "record" },
+        { "id": "slice-thickness-header", "label": "Slice thickness (header)", "unit": "mm", "result": "reading:header:slice-thickness", "decide": "record" },
+        { "id": "phantom-diameter", "label": "Phantom inside diameter", "unit": "mm", "result": "reading:mr:phantom-diameter", "decide": "record" }
+      ]
+    },
+    {
+      "id": "geometric-accuracy", "short": "Geometry",
+      "title": "1. Geometric accuracy",
+      "stations": [ "slice-1", "slice-5" ],
+      "fields": [
+        { "id": "length", "label": "Length on the sagittal localizer", "unit": "mm", "result": "geometric:length", "limit": "Within ±2 mm of the true length (large phantom)" },
+        { "id": "slice-1-diameters", "label": "Diameters, slice 1 (worst)", "unit": "mm", "result": "geometric:slice-1", "limit": "Within ±2 mm of the true diameter (large phantom)" },
+        { "id": "slice-5-diameters", "label": "Diameters, slice 5 (worst)", "unit": "mm", "result": "geometric:slice-5", "limit": "Within ±2 mm of the true diameter (large phantom)" }
+      ]
+    },
+    {
+      "id": "high-contrast", "short": "Resolution",
+      "title": "2. High-contrast spatial resolution",
+      "stations": [ "slice-1" ],
+      "fields": [
+        { "id": "high-contrast", "label": "Smallest holes resolved", "unit": "mm", "result": "high-contrast", "limit": "1.0 mm or better" }
+      ]
+    },
+    {
+      "id": "slice-thickness", "short": "Thickness",
+      "title": "3. Slice thickness accuracy",
+      "stations": [ "slice-1" ],
+      "fields": [
+        { "id": "slice-thickness", "label": "Slice thickness", "unit": "mm", "result": "slice-thickness", "limit": "5.0 ± 0.7 mm" }
+      ]
+    },
+    {
+      "id": "slice-position", "short": "Position",
+      "title": "4. Slice position accuracy",
+      "stations": [ "slice-1", "slice-11" ],
+      "fields": [
+        { "id": "position-1", "label": "Bar length difference, slice 1", "unit": "mm", "result": "slice-position:1", "limit": "|difference| ≤ 5 mm" },
+        { "id": "position-11", "label": "Bar length difference, slice 11", "unit": "mm", "result": "slice-position:11", "limit": "|difference| ≤ 5 mm" }
+      ]
+    },
+    {
+      "id": "uniformity", "short": "Uniformity",
+      "title": "5. Image intensity uniformity",
+      "stations": [ "slice-7" ],
+      "fields": [
+        { "id": "piu", "label": "Percent integral uniformity", "unit": "%", "result": "piu", "limit": "≥ 87.5 % below 3 T; ≥ 82 % at 3 T" }
+      ]
+    },
+    {
+      "id": "ghosting", "short": "Ghosting",
+      "title": "6. Percent signal ghosting",
+      "stations": [ "slice-7" ],
+      "fields": [
+        { "id": "ghosting", "label": "Ghosting ratio", "unit": "", "result": "ghosting", "limit": "≤ 0.025" }
+      ]
+    },
+    {
+      "id": "low-contrast", "short": "Low contrast",
+      "title": "7. Low-contrast object detectability",
+      "stations": [ "slice-8", "slice-9", "slice-10", "slice-11" ],
+      "fields": [
+        { "id": "low-contrast", "label": "Complete spokes, slices 8–11 (total)", "unit": "spokes", "result": "low-contrast", "limit": "≥ 9 below 3 T; ≥ 37 at 3 T" }
+      ]
+    }
+  ]
+}

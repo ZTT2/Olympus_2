@@ -1,0 +1,62 @@
+{
+  "key": "acr-ct-worksheet",
+  "version": 1,
+  "name": "ACR CT accreditation worksheet",
+  "modality": "CT",
+  "analyzer": "acr-ct-464",
+  "phantom": "ACR CT phantom (464)",
+  "seriesLabel": "Protocol",
+  "note": "Field list written for Olympus from the ACR CT phantom test layout; check it against the current ACR CT phantom data form before you submit.",
+  "modules": [
+    {
+      "id": "technique", "short": "Technique",
+      "title": "Scan technique",
+      "stations": [],
+      "fields": [
+        { "id": "kvp", "label": "kVp", "unit": "kV", "result": "reading:header:kvp", "decide": "record" },
+        { "id": "mas", "label": "mAs", "unit": "mAs", "result": "reading:header:mas", "decide": "record" },
+        { "id": "slice-thickness", "label": "Slice thickness", "unit": "mm", "result": "reading:header:slice-thickness", "decide": "record" }
+      ]
+    },
+    {
+      "id": "module-1", "short": "Module 1",
+      "title": "Module 1: CT number accuracy and slice width",
+      "stations": [ "module-1" ],
+      "fields": [
+        { "id": "ct-water", "label": "CT number: water", "unit": "HU", "result": "ct-number:water", "limit": "−7 to 7 HU" },
+        { "id": "ct-air", "label": "CT number: air", "unit": "HU", "result": "ct-number:air", "limit": "−1005 to −970 HU" },
+        { "id": "ct-polyethylene", "label": "CT number: polyethylene", "unit": "HU", "result": "ct-number:polyethylene", "limit": "−107 to −84 HU" },
+        { "id": "ct-acrylic", "label": "CT number: acrylic", "unit": "HU", "result": "ct-number:acrylic", "limit": "110 to 135 HU" },
+        { "id": "ct-bone", "label": "CT number: bone", "unit": "HU", "result": "ct-number:bone", "limit": "850 to 970 HU" },
+        { "id": "slice-width", "label": "Slice width (wire count)", "unit": "mm", "result": "slice-width", "limit": "Within 1.5 mm of the nominal width" }
+      ]
+    },
+    {
+      "id": "module-2", "short": "Module 2",
+      "title": "Module 2: Low-contrast resolution",
+      "stations": [ "module-2" ],
+      "fields": [
+        { "id": "cnr", "label": "Contrast-to-noise ratio (25 mm rod)", "unit": "", "result": "cnr", "limit": "By protocol: adult head and abdomen ≥ 1.0" }
+      ]
+    },
+    {
+      "id": "module-3", "short": "Module 3",
+      "title": "Module 3: CT number uniformity, noise and distance",
+      "stations": [ "module-3" ],
+      "fields": [
+        { "id": "water-centre", "label": "Water CT number (centre)", "unit": "HU", "result": "water", "limit": "−7 to 7 HU" },
+        { "id": "uniformity", "label": "Uniformity (largest edge − centre)", "unit": "HU", "result": "uniformity", "limit": "≤ 7 HU" },
+        { "id": "noise", "label": "Noise (SD, centre)", "unit": "HU", "result": "noise", "limit": "Against the unit's baseline" },
+        { "id": "distance", "label": "Bead distance", "unit": "mm", "result": "distance", "limit": "Nominal 100 mm", "decide": "record" }
+      ]
+    },
+    {
+      "id": "module-4", "short": "Module 4",
+      "title": "Module 4: High-contrast (spatial) resolution",
+      "stations": [ "module-4" ],
+      "fields": [
+        { "id": "resolution", "label": "Limiting resolution", "unit": "lp/cm", "result": "resolution", "limit": "Adult abdomen ≥ 6 lp/cm; high-resolution chest ≥ 8 lp/cm" }
+      ]
+    }
+  ]
+}
