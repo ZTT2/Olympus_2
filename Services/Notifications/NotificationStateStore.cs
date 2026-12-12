@@ -30,6 +30,9 @@ public sealed class NotificationUserState
     /// <summary>Settings › Notifications › Taskbar (SET.03): the kinds (by name) whose new notices flash the taskbar button.</summary>
     public List<string> TaskbarKinds { get; set; } = new();
 
+    /// <summary>Settings › Notifications › Email (SET.03): the kinds (by name) whose new notices the sync service emails to the account.</summary>
+    public List<string> EmailKinds { get; set; } = new();
+
     /// <summary>Settings › Notifications › Quiet hours (SET.02): when new notices wait silently.</summary>
     public QuietHoursSetting QuietHours { get; set; } = new();
 }

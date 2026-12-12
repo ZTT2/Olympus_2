@@ -19,13 +19,14 @@ public sealed partial class NotificationKindChoice : ObservableObject
     private bool _quiet;
 
     public NotificationKindChoice(NotificationKind kind, bool inBell, bool inSummary, Action<NotificationKindChoice, NotificationChannel> changed,
-        bool asToast = false, bool onTaskbar = false)
+        bool asToast = false, bool onTaskbar = false, bool byEmail = false)
     {
         Kind = kind;
         _inBell = inBell;
         _inSummary = inSummary;
         _asToast = asToast;
         _onTaskbar = onTaskbar;
+        _byEmail = byEmail;
         _changed = changed;
     }
 
@@ -45,10 +46,14 @@ public sealed partial class NotificationKindChoice : ObservableObject
     /// <summary>Flash the taskbar button for a new notice (SET.03).</summary>
     [ObservableProperty] private bool _onTaskbar;
 
+    /// <summary>Email each new notice to the account (SET.03), sent by the sync service.</summary>
+    [ObservableProperty] private bool _byEmail;
+
     partial void OnInBellChanged(bool value) => Changed(NotificationChannel.Bell);
     partial void OnInSummaryChanged(bool value) => Changed(NotificationChannel.Summary);
     partial void OnAsToastChanged(bool value) => Changed(NotificationChannel.Toast);
     partial void OnOnTaskbarChanged(bool value) => Changed(NotificationChannel.Taskbar);
+    partial void OnByEmailChanged(bool value) => Changed(NotificationChannel.Email);
 
     private void Changed(NotificationChannel channel)
     {
@@ -61,6 +66,7 @@ public sealed partial class NotificationKindChoice : ObservableObject
         NotificationChannel.Bell => InBell,
         NotificationChannel.Summary => InSummary,
         NotificationChannel.Toast => AsToast,
+        NotificationChannel.Email => ByEmail,
         _ => OnTaskbar
     };
 
@@ -73,6 +79,7 @@ public sealed partial class NotificationKindChoice : ObservableObject
             case NotificationChannel.Bell: InBell = value; break;
             case NotificationChannel.Summary: InSummary = value; break;
             case NotificationChannel.Toast: AsToast = value; break;
+            case NotificationChannel.Email: ByEmail = value; break;
             default: OnTaskbar = value; break;
         }
         _quiet = false;
@@ -128,7 +135,8 @@ public partial class SettingsViewModel
         NotificationKindChoices.ReplaceAll(Enum.GetValues<NotificationKind>().Select(kind => new NotificationKindChoice(kind,
             NotificationRouting.Uses(state, kind, NotificationChannel.Bell), NotificationRouting.Uses(state, kind, NotificationChannel.Summary),
             KindChanged, NotificationRouting.Uses(state, kind, NotificationChannel.Toast),
-            NotificationRouting.Uses(state, kind, NotificationChannel.Taskbar))));
+            NotificationRouting.Uses(state, kind, NotificationChannel.Taskbar), NotificationRouting.Uses(state, kind, NotificationChannel.Email))));
+        _ = LoadEmailChannelAsync();
         _loadingNotifications = false;
     }
 
@@ -189,6 +197,7 @@ public partial class SettingsViewModel
             NotificationChannel.Bell => "the bell",
             NotificationChannel.Summary => "the daily summary",
             NotificationChannel.Toast => "toasts",
+            NotificationChannel.Email => "email",
             _ => "the taskbar"
         };
         RecordChange(NotificationsSection, $"{choice.Title}: {where}", OnOff(!value), OnOff(value), $"kind:{choice.Kind}:{channel}",

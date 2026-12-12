@@ -163,7 +163,7 @@ public sealed class MessageBubble
         Body = message.Body;
         At = message.SentDate;
         IsMine = isMine;
-        FromText = fromText;
+        FromText = message.CameByEmail ? fromText + " · by email" : fromText;   // a reply that came by email (MSG.20)
         WhenText = WhenOf(message.SentDate, now);
         CardText = cardText;
         Files = files;

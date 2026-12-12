@@ -95,6 +95,27 @@ public static class LauncherService
         return ShellOpen(uri.AbsoluteUri);
     }
 
+    /// <summary>
+    /// Opens a <c>mailto:</c> draft in the default mail app (the email bridge's fallback, MSG.20). Only a mailto link is opened;
+    /// a failure is logged without the link, which holds addresses.
+    /// </summary>
+    public static async Task<bool> OpenMailtoAsync(Control? anchor, Uri mailto)
+    {
+        if (mailto.Scheme != Uri.UriSchemeMailto) return false;
+        if (TopLevel.GetTopLevel(anchor)?.Launcher is { } launcher && await launcher.LaunchUriAsync(mailto))
+            return true;
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo(mailto.AbsoluteUri) { UseShellExecute = true });
+            return true;
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            LogService.Warn("Could not open an email draft in the mail app", e);
+            return false;
+        }
+    }
+
     /// <summary>Accepts "https://…", "http://…" or a bare "www.example.org/…" address.</summary>
     public static bool TryMakeWebUri(string? text, out Uri uri)
     {

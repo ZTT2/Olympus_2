@@ -66,6 +66,7 @@ public sealed partial class MessagesViewModel : PageViewModel, IKeptPage
         if (GlobalConfig.currentUser is not { } me) return;
         var store = _markStore;
         _ = Loading.Run("messages", () => MessageSources.Read(me, store), Show);
+        if (IsStaff) _ = LoadEmailAsync();   // the email bridge (MSG.20): held email, Email Draft
     }
 
     [RelayCommand]

@@ -58,6 +58,7 @@ public partial class MessagesView : UserControl
             _page.PickFilesRequested -= PickFiles;
             _page.PickDocumentFileRequested -= PickDocumentFile;
             _page.OpenFileRequested -= OpenFile;
+            _page.OpenMailDraftRequested -= OpenMailDraft;
         }
         _page = page;
         if (_page is not null)
@@ -65,6 +66,7 @@ public partial class MessagesView : UserControl
             _page.PickFilesRequested += PickFiles;
             _page.PickDocumentFileRequested += PickDocumentFile;
             _page.OpenFileRequested += OpenFile;
+            _page.OpenMailDraftRequested += OpenMailDraft;
         }
     }
 
@@ -108,4 +110,7 @@ public partial class MessagesView : UserControl
     }
 
     private async void OpenFile(string path) => await LauncherService.OpenFileAsync(this, path);
+
+    /// <summary>Email Draft (MSG.20): the mail app opens a draft to the site's contacts.</summary>
+    private async void OpenMailDraft(Uri link) => await LauncherService.OpenMailtoAsync(this, link);
 }

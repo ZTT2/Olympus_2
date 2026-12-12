@@ -25,6 +25,21 @@ The service keeps its own password hash per account (`Accounts.PasswordHash`) fo
 sends a hash to a client and never takes one from a client's synced data: `Users.Password` (and `Users.PasswordResetFlag`) is local only in the sync
 catalogue (decision Q20, 28 Nov 2026), so signing in on a new installation needs the server.
 
+## Email bridge files
+
+The mail server settings (MSG.20) are in `mail-settings.json` in the data folder; the SMTP and IMAP passwords in it are
+encrypted with keys in the data folder's `keys/` folder. Both are owner-only on Unix; on Windows keep the data folder
+private. The backups copy only `rows.db`, so neither file is in a backup: after a restore on a new server, an administrator
+types the mail passwords again (Administration › Multi-user sync › Mail server).
+
+An administrator can point the mail server at any host and port, and the test email then connects to it. That is
+accepted: only administrators can change the mail server, and each change is in the mail log.
+
+Replies are posted only when the reply mailbox's own mail server verified the sender: an `Authentication-Results` header
+with its id (the **Verifying server** setting, for example `mx.google.com`) shows a DMARC pass, or a DKIM pass for the
+sender's domain. Headers with any other id are the sender's own text and do not count. With no verifying server set, or a
+mail server that writes no id, every reply is held for staff, who post it after a check.
+
 ## Reverse proxy (recommended)
 
 **Calendar feeds (BRD.19):** the address `/calendar/feed/{secret}.ics` is itself the secret. The service keeps the secret out of

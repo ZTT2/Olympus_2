@@ -76,6 +76,8 @@ public static partial class Conversations
         // The ideas wave (MSG.03, MSG.05): the Boards task a conversation was turned into (staff only), and a practice message's notice kind.
         if (!Db.HasColumn(connection, "Conversations", "TaskID")) Db.Execute(connection, "ALTER TABLE Conversations ADD COLUMN TaskID INTEGER");
         if (!Db.HasColumn(connection, "Messages", "Notice")) Db.Execute(connection, "ALTER TABLE Messages ADD COLUMN Notice TEXT");
+        // The email bridge (MSG.20): Email on a Site message the sync service posted from a contact's emailed reply.
+        if (!Db.HasColumn(connection, "Messages", "Via")) Db.Execute(connection, "ALTER TABLE Messages ADD COLUMN Via TEXT");
         TeamChannels.CreateTables(connection);
         RequestedDocuments.CreateTables(connection);   // documents asked of a site (MSG.04)
     }
@@ -90,11 +92,11 @@ public static partial class Conversations
         r.Str(7), r.Date(8) ?? DateTime.MinValue, r.Int(9), r.Int(10));
 
     private const string MessageColumns =
-        "m.ID, m.ConversationID, m.Side, m.Body, m.SentByUserID, m.SentByName, m.SentDate, m.UnitID, m.TestSessionID, m.ReportDeliveryID, m.TestIssueID, m.Notice";
+        "m.ID, m.ConversationID, m.Side, m.Body, m.SentByUserID, m.SentByName, m.SentDate, m.UnitID, m.TestSessionID, m.ReportDeliveryID, m.TestIssueID, m.Notice, m.Via";
 
     private static ConversationMessage ReadMessage(SqliteDataReader r) => new(
         r.Int(0) ?? 0, r.Int(1) ?? 0, r.Str(2) ?? ClientWrites.SiteSide, r.Str(3) ?? string.Empty, r.Int(4), r.Str(5), r.Date(6) ?? DateTime.MinValue,
-        r.Int(7), r.Int(8), r.Int(9), r.Int(10), r.Str(11));
+        r.Int(7), r.Int(8), r.Int(9), r.Int(10), r.Str(11), r.Str(12));
 
     /// <summary>
     /// The conversations of the given sites (every site when null) with their messages, read receipts and the files' names and
