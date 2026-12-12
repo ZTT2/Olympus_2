@@ -53,4 +53,17 @@ public sealed record DocumentReference(string ResourceUid, int? Page = null)
     public string Citation(ResourceItem? document) => "Reference: " + Describe(document);
 
     public const string MissingDocument = "Missing document";
+
+    /// <summary>
+    /// A reference field as people read it (SUI.03): a <c>doc:</c> token becomes "ACR CT Manual · p. 31"; free text ("AAPM TG-233") and a
+    /// blank are returned as they are (trimmed). Never throws: when the documents cannot be read the token's page is still shown.
+    /// </summary>
+    public static string Readable(string? text, IEnumerable<ResourceItem>? documents = null)
+    {
+        if (Parse(text) is not { } reference) return text?.Trim() ?? string.Empty;
+        ResourceItem? document = null;
+        try { document = reference.Find(documents); }
+        catch (Microsoft.Data.Sqlite.SqliteException) { /* shown as a missing document */ }
+        return reference.Describe(document);
+    }
 }

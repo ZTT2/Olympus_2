@@ -17,6 +17,9 @@
                 <ComboBox HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Period"
                           IsEnabled="{Binding CanChoose}"
                           ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}" />
+                <!-- SWS.18: every signed report of the period, or only each unit's latest -->
+                <CheckBox IsVisible="{Binding IsPack}" IsEnabled="{Binding CanChoose}" IsChecked="{Binding EveryReport}"
+                          Content="Every signed test report of the period (off: each unit's latest only)" />
                 <TextBlock Classes="Hint" Text="{Binding ProgressText}" TextWrapping="Wrap"
                            IsVisible="{Binding ProgressText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>

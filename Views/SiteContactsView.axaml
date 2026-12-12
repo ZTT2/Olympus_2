@@ -64,8 +64,8 @@
                         <TextBlock Classes="ErrorText" Text="{Binding NameError}"
                                    IsVisible="{Binding NameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
-                    <TextBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Role"
-                             PlaceholderText="e.g. Imaging manager, RSO" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Role}" />
+                    <AutoCompleteBox Grid.Row="0" Grid.Column="1" shadUi:ControlAssist.Label="Role" ItemsSource="{Binding RoleSuggestions}" FilterMode="ContainsOrdinal" MinimumPrefixLength="0"
+                             PlaceholderText="e.g. Imaging manager, RSO" IsEnabled="{Binding CanEdit}" Text="{Binding Role}" />
                     <StackPanel Grid.Row="1" Grid.Column="0" Spacing="{DynamicResource SpaceXs}">
                         <TextBox shadUi:ControlAssist.Label="Phone" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Phone}"
                                  Classes.Error="{Binding PhoneError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -78,8 +78,16 @@
                         <TextBlock Classes="ErrorText" Text="{Binding EmailError}"
                                    IsVisible="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
-                    <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" IsEnabled="{Binding CanEdit}"
-                              Content="Primary contact for this site" IsChecked="{Binding IsPrimary}" />
+                    <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Spacing="{DynamicResource SpaceXs}">
+                        <CheckBox IsEnabled="{Binding CanEdit}" Content="Primary contact for this site" IsChecked="{Binding IsPrimary}" />
+                        <!-- Who gets which notice (SWS.14) -->
+                        <TextBlock Classes="Caption" Text="Receives" />
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceLg}">
+                            <CheckBox IsEnabled="{Binding CanEdit}" Content="Reports" IsChecked="{Binding ReceivesReports}" />
+                            <CheckBox IsEnabled="{Binding CanEdit}" Content="Follow-ups" IsChecked="{Binding ReceivesFollowUps}" />
+                            <CheckBox IsEnabled="{Binding CanEdit}" Content="Billing" IsChecked="{Binding ReceivesBilling}" />
+                        </WrapPanel>
+                    </StackPanel>
                     <TextBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" shadUi:ControlAssist.Label="Notes"
                              PlaceholderText="Best times to call, who covers when they're away …" AcceptsReturn="True"
                              TextWrapping="Wrap" MinHeight="{DynamicResource NotesMinHeight}" IsReadOnly="{Binding IsReadOnly}" Text="{Binding Notes}" />

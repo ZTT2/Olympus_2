@@ -64,7 +64,17 @@ public sealed record ScenarioPhase(
     string Name,
     PhaseEntry OnEntry,
     IReadOnlyList<PhaseTrigger> Triggers,
-    IReadOnlyList<ExpectedAction> Expected);
+    IReadOnlyList<ExpectedAction> Expected)
+{
+    /// <summary>What the instructor says or does as the phase starts (SMD.19 cue sheet); null for none.</summary>
+    public string? Cue { get; init; }
+}
+
+/// <summary>
+/// A question the team may ask the patient or the family, with the answer the instructor releases (SMD.08): history,
+/// allergies, last meal. The release is logged.
+/// </summary>
+public sealed record PatientQuestion(string Question, string Answer);
 
 /// <summary>
 /// A scenario's brain bleed (Prepare › scenario editor, D193): its type and side, sent to Sim Rad in place of its own choice
@@ -94,6 +104,12 @@ public sealed record Scenario(
     /// </summary>
     public ScenarioBrainBleed? BrainBleed { get; init; }
 
+    /// <summary>The scenario's difficulty (SMD.12); null (older scenarios, and the default) is Standard.</summary>
+    public SimDifficulty? Difficulty { get; init; }
+
+    /// <summary>The questions the team may ask the patient or family, with their answers (SMD.08); null for none.</summary>
+    public IReadOnlyList<PatientQuestion>? Questions { get; init; }
+
     /// <summary>What is wrong with the scenario; empty when it can be run.</summary>
     public IReadOnlyList<string> Problems()
     {
@@ -118,6 +134,8 @@ public sealed record Scenario(
                 if (injury.RateMlPerMin is < 0) p.Add($"Phase {i + 1} has an injury with a negative bleed rate.");
             }
         }
+        if ((Questions ?? []).Any(q => string.IsNullOrWhiteSpace(q.Question) || string.IsNullOrWhiteSpace(q.Answer)))
+            p.Add("Each patient question needs a question and an answer.");
         return p;
     }
 }
@@ -169,7 +187,7 @@ public static class BuiltInScenarios
             new("Lytics withheld", new PhaseEntry(new VitalsPatch(Systolic: 170)), [], []),
         ]);
 
-    public static readonly IReadOnlyList<Scenario> All = [MotorcycleCrash, StrokeOnAnticoagulant];
+    public static readonly IReadOnlyList<Scenario> All = [MotorcycleCrash, StrokeOnAnticoagulant, .. ImagingSuite.Scenarios];
 }
 
 /// <summary>How an expected action stands.</summary>
@@ -184,11 +202,17 @@ public static class SimActions
 {
     public const string AssessedPrefix = "assessed:";
 
+    /// <summary>The action key of a 12-lead ECG (SMD.03).</summary>
+    public const string TwelveLeadKey = "ecg12";
+
     public static string Name(string key)
     {
         if (SimDrugs.Find(key) is { } d) return d.Name;
         if (Interventions.FindByKey(key) is { } i) return i.Name;
         if (ImagingStudies.Find(key) is { } s) return s.Name;
+        if (LabTests.Find(key) is { } lab) return lab.Name;
+        if (key == TwelveLeadKey) return "12-lead ECG";
+        if (ImagingSuite.Find(key) is { } suite) return suite.Name;
         foreach (var c in Enum.GetValues<BleedControl>()) if (BleedSites.Key(c) == key) return BleedSites.Name(c);
         if (key.StartsWith(AssessedPrefix, StringComparison.Ordinal) && AbcdeFindings.Find(key[AssessedPrefix.Length..]) is { } f)
             return "Assessed " + f.Label.ToLowerInvariant();
@@ -202,6 +226,9 @@ public static class SimActions
             .Concat(Interventions.All.Select(i => (i.Key, i.Name)))
             .Concat(Enum.GetValues<BleedControl>().Where(c => c != BleedControl.None).Select(c => (BleedSites.Key(c), BleedSites.Name(c))))
             .Concat(ImagingStudies.All.Select(s => (s.Key, s.Name)))
+            .Concat(LabTests.All.Select(t => (t.Key, t.Name)))
+            .Append((TwelveLeadKey, "12-lead ECG"))
+            .Concat(ImagingSuite.Actions.Select(a => (a.Key, a.Name)))
             .Concat(AbcdeFindings.All.Select(f => (AssessedPrefix + f.Key, "Assessed " + f.Label.ToLowerInvariant())))
             .DistinctBy(a => a.Item1)
             .ToList();

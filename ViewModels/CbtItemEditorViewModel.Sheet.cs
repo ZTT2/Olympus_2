@@ -14,7 +14,8 @@ public partial class CbtItemEditorViewModel
 {
     /// <summary>The fields whose change is an edit (not the preview's state, the source toggle or the icon search).</summary>
     private static readonly HashSet<string> EditedFields =
-        [nameof(Title), nameof(Body), nameof(Url), nameof(Icon), nameof(Color), nameof(IsTypst), nameof(NewFile), nameof(StoredPath)];
+        [nameof(Title), nameof(Body), nameof(Url), nameof(Icon), nameof(Color), nameof(IsTypst), nameof(NewFile), nameof(StoredPath),
+            nameof(TagsText), nameof(ChaptersText), nameof(NewCaption), nameof(CaptionRemoved)];
 
     private bool _tracking;
 
@@ -33,6 +34,7 @@ public partial class CbtItemEditorViewModel
         if (_tracking) return;
         _tracking = true;
         Attachments.CollectionChanged += (_, _) => IsDirty = true;
+        LinkedTests.CollectionChanged += (_, _) => IsDirty = true;
     }
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)

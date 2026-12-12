@@ -117,7 +117,44 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
             previous is null ? "Nothing" : $"Version {previous.VersionNumber}",
             previous is null ? new SuiteDefinition() : SuiteDefinition.FromJson(previous.Definition),
             "Draft", definition);
+        // SUI.11: the change note starts as a line written from the diff; the administrator edits it.
+        var older = previousDefinition ?? new SuiteDefinition();
+        SuggestedChangeNote = SuiteChangeNote.Draft(SuiteDiff.Compare(older, definition), older, definition);
+        _changeNote = SuggestedChangeNote;
+        _draftDefinition = definition;
+        _previousDefinition = previousDefinition;
+        _suiteModality = modality;
     }
+
+    private readonly SuiteDefinition _draftDefinition;
+    private readonly SuiteDefinition? _previousDefinition;
+    private readonly string? _suiteModality;
+
+    /// <summary>The impact preview's outcome (SUI.01), or null before Check Impact.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasImpact), nameof(ImpactSummary))]
+    private SuiteImpactResult? _impact;
+
+    /// <summary>True when the impact preview has run.</summary>
+    public bool HasImpact => Impact is not null;
+
+    /// <summary>"Checked 120 results in 10 tests: 3 would change (2 to Fail)."</summary>
+    public string ImpactSummary => Impact?.Summary ?? string.Empty;
+
+    /// <summary>
+    /// Check Impact (SUI.01): re-runs the draft on the readings of the most recent completed tests of the modality and lists the results whose
+    /// status would change from what the published version gives.
+    /// </summary>
+    [RelayCommand]
+    private System.Threading.Tasks.Task CheckImpact() =>
+        Loading.Run("the recent tests", () => SuiteImpact.Compare(_draftDefinition, _previousDefinition, SuiteImpact.RecentSessions(_suiteModality)),
+            result => Impact = result);
+
+    /// <summary>The change note written from the diff (SUI.11); the note box starts with it.</summary>
+    public string SuggestedChangeNote { get; }
+
+    /// <summary>Write From Changes: puts <see cref="SuggestedChangeNote"/> back in the note box.</summary>
+    [RelayCommand]
+    private void UseSuggestedNote() => ChangeNote = SuggestedChangeNote;
 
     /// <summary>The errors; any one of them blocks publishing.</summary>
     public IReadOnlyList<string> Errors { get; }

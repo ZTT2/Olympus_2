@@ -18,7 +18,9 @@ namespace Olympus.SyncService.Sync;
 /// any, except a decision on its own request. The Messages tables (D309) are written by staff only in their own name
 /// (<see cref="StaffMessageCheck"/>) and deleted by a physicist only with the record they belong to. The training bench's sign-offs,
 /// drill results and flashcard boxes (D318) are written under <see cref="TrainingWrites"/> (<see cref="TrainingWriteCheck"/>): a
-/// trainee writes its own drill results and flashcards; a sign-off is added only and deleted by an administrator only.
+/// trainee writes its own drill results and flashcards; a sign-off is added only and deleted by an administrator only. Comments
+/// and private notes on any record (<see cref="RecordCommentWriteCheck"/>) and the CBT library's saved items and text versions
+/// (<see cref="CbtWriteCheck"/>) are written by staff only under their own rules (D321).
 /// </summary>
 public static class AccessRules
 {
@@ -35,6 +37,10 @@ public static class AccessRules
             return StaffMessageCheck.Allows(account, table, merged, stored, storedPayload, rows);
         // The training bench's per-account rows (D318): sign-offs, drill results and flashcard boxes, row by row for everyone.
         if (TrainingWrites.Covers(table.Name)) return TrainingWriteCheck.Allows(account, table, merged, stored, storedPayload, rows);
+        // Comments and private notes on any record (D321): staff, administrators too, in their own name; only the author edits.
+        if (RecordCommentWriteCheck.Covers(table.Name)) return RecordCommentWriteCheck.Allows(account, merged, stored, storedPayload);
+        // The CBT library's saved items and text versions (D321): own saved items only; a text version is added only.
+        if (CbtWriteCheck.Covers(table.Name)) return CbtWriteCheck.Allows(account, table, merged, stored, storedPayload);
         if (account.AccessLevel == AccessLevel.Administrator) return !isReview || !ReviewWrites.IsSelfDecision(SyncPayload.Row(merged), account.UserUid);
         if (table.Name == "Users") return IsOwnProfileEdit(account, table, uid, merged, stored, storedPayload);
         // Administrator-only settings (D297): another account may only send back what the service already holds (an
@@ -58,8 +64,16 @@ public static class AccessRules
     }
 
     /// <param name="deletedWith">The Uids the same delete group removes: a review row goes only with its test session (D306).</param>
-    public static bool CanDelete(Account account, TableDef table, StoredRow? stored, IReadOnlySet<string>? deletedWith = null)
+    /// <param name="rows">The push's writer: whether a comment's record or a CBT text is deleted on the service (D321).</param>
+    public static bool CanDelete(Account account, TableDef table, StoredRow? stored, IReadOnlySet<string>? deletedWith = null,
+        IRowWriter? rows = null)
     {
+        // A comment goes with its author, an administrator or its record; a CBT text version only with its text, administrators
+        // included; a saved CBT item with its account, an administrator or its item (D321).
+        if (RecordCommentWriteCheck.Covers(table.Name) && stored is { Deleted: false })
+            return RecordCommentWriteCheck.MayDelete(account, stored, rows, deletedWith);
+        if (CbtWriteCheck.Covers(table.Name) && stored is { Deleted: false })
+            return CbtWriteCheck.MayDelete(account, table, stored, rows, deletedWith);
         if (account.AccessLevel == AccessLevel.Administrator) return true;
         if (table.Name == "Users") return false;
         if (AdministratorTables.Covers(table, stored?.Uid ?? "")) return false;

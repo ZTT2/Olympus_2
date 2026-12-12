@@ -153,6 +153,37 @@
                         <CheckBox Content="Show lead V1 on the monitor" IsChecked="{Binding ShowV1}" />
                     </StackPanel>
                 </Border>
+                <!-- SMD.01: alarm limits per vital, tones and Silence; SMD.12: the difficulty, changed live -->
+                <Border Classes="Panel">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="PanelTitle" Text="Alarm limits" />
+                            <controls:StatusPill Grid.Column="1" Text="{Binding AlarmNowText}" Tone="{Binding AlarmNowTone}" IsVisible="{Binding HasAlarm}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding AlarmLimits}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:AlarmLimitRow">
+                                    <Grid ColumnDefinitions="70,*,*" ColumnSpacing="{DynamicResource SpaceSm}" Margin="0,2">
+                                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="{Binding Name}" />
+                                        <NumericUpDown Grid.Column="1" Value="{Binding Low}" Minimum="0" Maximum="300" FormatString="0" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} low limit'}" />
+                                        <NumericUpDown Grid.Column="2" Value="{Binding High}" Minimum="0" Maximum="300" FormatString="0" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} high limit'}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                            <CheckBox Content="Alarms on" IsChecked="{Binding AlarmsOn}" />
+                            <CheckBox Content="Sound" IsChecked="{Binding AlarmSoundOn}" ToolTip.Tip="Sound the alarm tones on this computer while the monitor is open" />
+                            <CheckBox Content="Observer view" IsChecked="{Binding ObserverView}" ToolTip.Tip="Show the event log and the team's decisions on the patient monitor, for observers and a projector" />
+                            <Button Classes="Ghost" Content="Defaults" Command="{Binding ResetAlarmLimitsCommand}" />
+                        </WrapPanel>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Difficulty" />
+                            <ComboBox Grid.Column="1" AutomationProperties.Name="Run difficulty" ItemsSource="{Binding Difficulties}" SelectedItem="{Binding RunDifficulty}"
+                                      HorizontalAlignment="Stretch" ToolTip.Tip="{Binding RunDifficultyText}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="Give medication" />

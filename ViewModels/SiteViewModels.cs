@@ -66,6 +66,14 @@ public partial class SiteContactsViewModel : ViewModelBase
     [ObservableProperty] private string? _notes;
     [ObservableProperty] private bool _isPrimary;
 
+    // Who gets which notice (SWS.14): the report letter, follow-up notices and billing letters go to the contacts ticked here.
+    [ObservableProperty] private bool _receivesReports;
+    [ObservableProperty] private bool _receivesFollowUps;
+    [ObservableProperty] private bool _receivesBilling;
+
+    /// <summary>The usual roles at a site, offered in the Role box (SWS.14); any other text is kept as typed.</summary>
+    public IReadOnlyList<string> RoleSuggestions => ContactNotices.StandardRoles;
+
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
     private string? _validationMessage;
 
@@ -90,6 +98,9 @@ public partial class SiteContactsViewModel : ViewModelBase
         Email = value?.Email;
         Notes = value?.Notes;
         IsPrimary = value?.IsPrimary ?? false;
+        ReceivesReports = value is not null && ContactNotices.Receives(value, ContactNotices.Reports);
+        ReceivesFollowUps = value is not null && ContactNotices.Receives(value, ContactNotices.FollowUps);
+        ReceivesBilling = value is not null && ContactNotices.Receives(value, ContactNotices.Billing);
     }
 
     private void Reload()
@@ -120,7 +131,8 @@ public partial class SiteContactsViewModel : ViewModelBase
         var contact = new SiteContact
         {
             Id = Selected.Id, SiteId = Site.SiteID ?? 0, Name = Name?.Trim() ?? string.Empty, Role = Role, Phone = Phone, Email = Email?.Trim(),
-            Notes = Notes, IsPrimary = IsPrimary
+            Notes = Notes, IsPrimary = IsPrimary,
+            Receives = ContactNotices.Join(ReceivesReports, ReceivesFollowUps, ReceivesBilling)
         };
         if (SiteContacts.Problem(contact) is { } problem)
         {

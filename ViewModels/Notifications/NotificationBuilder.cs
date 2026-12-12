@@ -45,6 +45,7 @@ public static class NotificationBuilder
         }));
         items.AddRange(Tasks(sources, now));
         items.AddRange(Mentions(sources));
+        items.AddRange(CbtAnswers(sources));
         items.AddRange(sources.QcFailures.Select(f =>
         {
             var unit = sources.Units.GetValueOrDefault(f.Record.UnitId);
@@ -145,6 +146,22 @@ public static class NotificationBuilder
     }
 
     /// <summary>
+    /// Answers to the account's CBT questions (CBT.11): one notice per answer, keyed by the comment, so each is read once; a comment
+    /// that also mentions the account shows once, as the mention. Open goes to the CBT page.
+    /// </summary>
+    private static IEnumerable<NotificationItem> CbtAnswers(NotificationSources sources)
+    {
+        var mentioned = (sources.Mentions ?? Array.Empty<Models.Records.RecordComment>()).Select(m => m.Id).ToHashSet();
+        foreach (var comment in sources.CbtAnswers.Where(c => !mentioned.Contains(c.Id)))
+        {
+            var body = comment.Body.Length > 120 ? comment.Body[..120] + "…" : comment.Body;
+            yield return new NotificationItem(NotificationKind.Mention, $"mention:{comment.Id}", $"{comment.AuthorName} answered your CBT question",
+                body, "Mention", false, comment.CreatedAt, new DashboardDestination(ApplicationPageNames.Cbt));
+        }
+    }
+
+
+    /// <summary>
     /// Where a mention opens: a staff note opens its Messages row (MSG.02), a team channel post the Messages page (MSG.07), a board
     /// task the Boards page; the Dashboard for an entity without a page yet.
     /// </summary>
@@ -155,6 +172,7 @@ public static class NotificationBuilder
         "ClientRequest" => DashboardDestination.Conversation(Models.Messages.ConversationList.RequestKey(entityId)),
         "TestIssue" => DashboardDestination.Conversation(Models.Messages.ConversationList.FollowUpKey(entityId)),
         Models.Messages.TeamChannels.Entity => new DashboardDestination(ApplicationPageNames.Messages),
+        Models.Cbt.CbtLibrary.Entity => new DashboardDestination(ApplicationPageNames.Cbt),
         _ => new DashboardDestination(ApplicationPageNames.Dashboard)
     };
 

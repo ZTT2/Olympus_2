@@ -229,67 +229,10 @@ public sealed class KokoroScannerVoice(string modelFolder) : IScannerVoice, IDis
         return new OfflineTts(config);
     }
 
-    private static async Task PlayAsync(float[] samples, int rate, CancellationToken ct)
-    {
-        var wav = ToWav(samples, rate);
-        if (OperatingSystem.IsWindows())
-        {
-            using var stream = new WaveFileReader(new MemoryStream(wav));
-            using var output = new WaveOut();
-            var done = new TaskCompletionSource();
-            output.PlaybackStopped += (_, _) => done.TrySetResult();
-            output.Init(stream);
-            output.Play();
-            using (ct.Register(output.Stop))
-                await done.Task.ConfigureAwait(false);
-            return;
-        }
-        var player = OperatingSystem.IsMacOS() ? "afplay" : "aplay";
-        var temp = Path.Combine(Path.GetTempPath(), $"olympus-voice-{Guid.NewGuid():N}.wav");
-        try
-        {
-            await File.WriteAllBytesAsync(temp, wav, ct).ConfigureAwait(false);
-            using var process = Process.Start(new ProcessStartInfo(player, $"\"{temp}\"") { UseShellExecute = false, CreateNoWindow = true })
-                                ?? throw new InvalidOperationException(player + " did not start.");
-            try
-            {
-                await process.WaitForExitAsync(ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                process.Kill();
-                throw;
-            }
-        }
-        finally
-        {
-            File.Delete(temp);
-        }
-    }
+    private static Task PlayAsync(float[] samples, int rate, CancellationToken ct) => WavPlayer.PlayAsync(samples, rate, ct);
 
-    /// <summary>16-bit mono PCM WAV bytes from samples in −1…1.</summary>
-    public static byte[] ToWav(float[] samples, int rate)
-    {
-        ArgumentNullException.ThrowIfNull(samples);
-        using var ms = new MemoryStream(44 + samples.Length * 2);
-        using (var w = new BinaryWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true))
-        {
-            w.Write("RIFF"u8);
-            w.Write(36 + samples.Length * 2);
-            w.Write("WAVEfmt "u8);
-            w.Write(16);
-            w.Write((short)1);
-            w.Write((short)1);
-            w.Write(rate);
-            w.Write(rate * 2);
-            w.Write((short)2);
-            w.Write((short)16);
-            w.Write("data"u8);
-            w.Write(samples.Length * 2);
-            foreach (var s in samples) w.Write((short)Math.Round(Math.Clamp(s, -1f, 1f) * short.MaxValue));
-        }
-        return ms.ToArray();
-    }
+    /// <summary>16-bit mono PCM WAV bytes from samples in −1…1 (<see cref="WavPlayer.ToWav"/>).</summary>
+    public static byte[] ToWav(float[] samples, int rate) => WavPlayer.ToWav(samples, rate);
 
     public void Dispose()
     {

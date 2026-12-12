@@ -9,6 +9,13 @@ namespace Olympus_2.Models.Testing.Suites.Formulas;
 /// <summary>One value a formula read: the reference as written (<c>{kv80.average}</c>), what it names, and its value.</summary>
 public sealed record TraceValue(string Reference, string Name, string Value);
 
+/// <summary>One step of a formula trace (SUI.07): a sub-expression as written and its value.</summary>
+public sealed record TraceStep(string Expression, string Value)
+{
+    /// <summary>"mean({r}) = 100.4".</summary>
+    public string Text => $"{Expression} = {Value}";
+}
+
 /// <summary>
 /// How a result was reached (shared block 22, TST.09): the formula as written and with the numbers put in, each value it read, the
 /// result before and after rounding, the limits as written and as worked out, the verdict in words, the margin to the nearer limit and
@@ -38,6 +45,9 @@ public sealed record FormulaExplanation
 
     /// <summary>"Margin 45 % of the limit", or empty.</summary>
     public string Margin { get; init; } = string.Empty;
+
+    /// <summary>Each sub-expression of the formula with its value, innermost first (SUI.07); empty for a checklist.</summary>
+    public IReadOnlyList<TraceStep> Steps { get; init; } = [];
 
     /// <summary>The source of the limit (the suite test's Reference: a state rule, an AAPM report), or empty.</summary>
     public string Source { get; init; } = string.Empty;
@@ -105,12 +115,37 @@ public static class FormulaTrace
             Formula = test.Formula?.Trim() ?? string.Empty,
             WithNumbers = withNumbers,
             Values = traced.DistinctBy(t => t.Reference).ToList(),
+            Steps = Steps(test.Formula, scope, culture),
             Result = resultText,
             Limits = limits,
             Verdict = Verdict(test, result, culture, unitText),
             Margin = status is TestStatus.Pass or TestStatus.Fail ? ResultMargin.Text(result.CompareValue ?? result.Evaluation.Value, result.LimitMin, result.LimitMax) : string.Empty,
             Source = source
         };
+    }
+
+    /// <summary>
+    /// The sub-expressions of <paramref name="formula"/> with their values, innermost first (SUI.07): each operation, function call and
+    /// sum or product as written, worked out on its own in <paramref name="scope"/>. A part that cannot be worked out on its own (one that
+    /// reads a sum's index) is left out; plain numbers, references and brackets are not steps. Empty for a blank or unreadable formula.
+    /// </summary>
+    public static IReadOnlyList<TraceStep> Steps(string? formula, FormulaScope scope, CultureInfo? culture = null)
+    {
+        culture ??= CultureInfo.CurrentCulture;
+        if (string.IsNullOrWhiteSpace(formula)) return [];
+        var parsed = FormulaParser.Parse(formula);
+        if (parsed.Root is null) return [];
+        var nodes = new List<Expr>();
+        FormulaWalker.Walk(parsed.Root, e => { if (e is BinaryExpr or UnaryExpr or CallExpr or BigOperatorExpr) nodes.Add(e); });
+        var steps = new List<TraceStep>();
+        foreach (var node in nodes.OrderBy(n => n.Start + n.Length).ThenBy(n => n.Length))
+        {
+            if (node.Start < 0 || node.Start + node.Length > formula.Length) continue;
+            var evaluated = FormulaEvaluator.Evaluate(node, scope);
+            if (evaluated.Error is not null || evaluated.Value is not { } value) continue;
+            steps.Add(new TraceStep(formula.Substring(node.Start, node.Length).Trim(), Show(value, culture)));
+        }
+        return steps.DistinctBy(s => s.Expression).ToList();
     }
 
     /// <summary>The formula text with each <c>{reference}</c> replaced by its value (a list in brackets); references that fail stay as written.</summary>

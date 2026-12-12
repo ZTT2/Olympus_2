@@ -410,6 +410,7 @@ public sealed partial class LibraryViewModel : ViewModelBase, IDisposable
         }
 
         var copy = made!.Test;
+        LibraryCopyCheck.MarkCopied(copy, entry);   // SUI.12: so a later change on either side shows as a change
         var pages = made.Pages;
         draft.Definition.Pages.AddRange(pages);
         copy.Section = copy.Section.TextOr("General");

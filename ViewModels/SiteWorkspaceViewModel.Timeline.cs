@@ -24,23 +24,28 @@ public sealed partial class SiteWorkspaceViewModel
         var result = new List<(TimelineKind, ActivityEvent)>();
         foreach (var unit in units)
         {
-            var id = unit.id;
-            var sessions = r.Sessions.Where(s => s.Unit.id == id).ToList();
-            var history = new UnitHistory(unit,
-                sessions.Select(s => s.Session).ToList(),
-                r.FollowUps.Where(i => i.UnitId == id).ToList(),
-                r.ServiceCalls.Where(c => c.UnitId == id).ToList(),
-                r.Deliveries,
-                r.AllSiteUnits,
-                r.Unit is null ? Array.Empty<AuditEntry>() : r.UnitChanges,
-                sessions.Where(s => s.Count is not null && s.Session.Id is not null).ToDictionary(s => s.Session.Id!.Value, s => s.Count!.Text));
             var where = WhereOf(r, unit);
-            foreach (var e in UnitTimeline.Build(history))
+            foreach (var e in TimelineOf(r, unit))
                 result.Add((e.Kind, new ActivityEvent(e.When, e.What, r.Unit is null ? where : e.Detail ?? where, BadgeOf(e.Step), IconOf(e.Step),
                     GoFor(r, unit, e))));
         }
 
         return result;
+    }
+
+    /// <summary>One unit's timeline events from the record's data (the Activity card and the lifecycle strip, SWS.09).</summary>
+    private static IReadOnlyList<TimelineEvent> TimelineOf(WorkspaceRecordData r, Units unit)
+    {
+        var id = unit.id;
+        var sessions = r.Sessions.Where(s => s.Unit.id == id).ToList();
+        return UnitTimeline.Build(new UnitHistory(unit,
+            sessions.Select(s => s.Session).ToList(),
+            r.FollowUps.Where(i => i.UnitId == id).ToList(),
+            r.ServiceCalls.Where(c => c.UnitId == id).ToList(),
+            r.Deliveries,
+            r.AllSiteUnits,
+            r.Unit is null ? Array.Empty<AuditEntry>() : r.UnitChanges,
+            sessions.Where(s => s.Count is not null && s.Session.Id is not null).ToDictionary(s => s.Session.Id!.Value, s => s.Count!.Text)));
     }
 
     /// <summary>View Timeline on a unit's Activity card: every event of the unit in a large dialog, by year, with filter chips.</summary>

@@ -380,26 +380,8 @@ public static class SimMedText
     public static PhaseRow Phase(Scenario scenario, int index)
     {
         var p = scenario.Phases[index];
-        var e = p.OnEntry;
-        var entry = new List<string>();
-        if (e.Vitals is { } v)
-            entry.Add(string.Join(", ", new[]
-            {
-                v.HeartRate is { } hr ? $"HR {hr}" : null,
-                v.Systolic is { } s ? $"BP {s}/{v.Diastolic?.ToString(CultureInfo.CurrentCulture) ?? "–"}" : null,
-                v.SpO2 is { } o ? $"SpO2 {o}" : null,
-                v.RespiratoryRate is { } rr ? $"RR {rr}" : null,
-            }.Where(x => x is not null)));
-        if (e.Rhythm is { } r) entry.Add(CardiacRhythms.Info(r).Name);
-        entry.AddRange((e.Complications ?? []).Select(c => Complications.Info(c).Name));
-        entry.AddRange((e.Bleeds ?? []).Select(b => $"{BleedSites.Name(b.Site)} {b.RateMlPerMin:0} mL/min"));
-        entry.AddRange((e.Injuries ?? []).Select(i => InternalInjuries.Name(i.Kind, i.Grade)
-            + $" ({(i.RateMlPerMin ?? InternalInjuries.DefaultRate(i.Kind, i.Grade)).ToString("0.#", CultureInfo.CurrentCulture)} mL/min)"));
-        var triggers = p.Triggers.Select(t => (t.Kind == PhaseTriggerKind.AfterSeconds
-            ? $"after {Clock(t.Seconds)}" : $"when {SimActions.Name(t.ActionKey!).ToLowerInvariant()} is done") + " → " + scenario.Phases[t.GoTo].Name);
         var expected = p.Expected.Select(x => $"{SimActions.Name(x.ActionKey)} by {Clock(x.BySeconds)}");
-        return new PhaseRow(index + 1, p.Name, entry.Count == 0 ? "No changes" : string.Join(" · ", entry),
-            string.Join("; ", triggers) is { Length: > 0 } t1 ? t1 : "Ends the scenario",
+        return new PhaseRow(index + 1, p.Name, ScenarioText.Entry(p.OnEntry), ScenarioText.Triggers(scenario, index),
             string.Join("; ", expected) is { Length: > 0 } x1 ? x1 : "Nothing expected");
     }
 }

@@ -39,13 +39,11 @@ public sealed partial class SiteWorkspaceViewModel
                 new WorkspaceFact("Next due", due.NextDue?.ToIsoDay(), due.IsOverdue),
                 new WorkspaceFact("Test interval", due.IntervalText),
                 new WorkspaceFact("Reference model", unit.ReferenceModelID is null ? null : "Linked")
-            },
-            new[]
-            {
+            }.Concat(due.DueReason is { } why ? new[] { new WorkspaceFact("Due rule", why) } : Array.Empty<WorkspaceFact>()).ToList(),
+            NoteSections(r, unit).Append(
                 history.Count > 0
                     ? new WorkspaceSection("Test history (last 2 years)", Array.Empty<string>(), history)
-                    : new WorkspaceSection("Test history (last 2 years)", new[] { "No completed test in the last 2 years." })
-            },
+                    : new WorkspaceSection("Test history (last 2 years)", new[] { "No completed test in the last 2 years." })).ToList(),
             UnitDetailActions(r, unit));
     }
 

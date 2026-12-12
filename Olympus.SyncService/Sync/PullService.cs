@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Olympus.Sync.Contracts;
 using Olympus.SyncService.Accounts;
 using Olympus.SyncService.Data;
@@ -10,6 +11,8 @@ namespace Olympus.SyncService.Sync;
 /// filters let through, and a delete for a record of its scope that is deleted or no longer passes them (a session taken back
 /// to draft), so its copy never keeps what it may no longer see. Patient fields never reach the service (U3), so none leave it.
 /// Client-hidden columns and children (the client-dashboard decision) are left out of every record a client gets but does not own.
+/// A private row (<see cref="TableDef.PrivateRows"/>: a private CBT note, D321) goes only to its owner's account; every other
+/// account, staff included, gets a delete for it that names nobody.
 /// </summary>
 public sealed class PullService(IRowStore store, ClientScopes scopes, AccountStore accounts)
 {
@@ -22,7 +25,8 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
         var scope = scopes.For(account);
         var rows = store.ReadAfter(Math.Max(after, 0), take + 1, scope);
         var page = rows.Take(take).ToList();
-        var changes = page.Select(row => !Visible(row, account, scope) ? Gone(row)
+        var changes = page.Select(row => IsPrivateToAnother(row, account) ? GoneUnnamed(row)
+            : !Visible(row, account, scope) ? Gone(row)
             : scope is null || IsOwn(row, account) ? PushService.Pulled(row)
             : WithoutClientHidden(PushService.Pulled(row))).ToList();
 
@@ -48,4 +52,18 @@ public sealed class PullService(IRowStore store, ClientScopes scopes, AccountSto
     }
 
     private static PulledChange Gone(StoredRow row) => new(row.Table, row.Uid, row.Seq, SyncOp.Delete, row.ChangedAt, row.ChangedBy);
+
+    /// <summary>A delete for another account's private row: it does not name who changed or deleted it.</summary>
+    private static PulledChange GoneUnnamed(StoredRow row) => new(row.Table, row.Uid, row.Seq, SyncOp.Delete, row.ChangedAt, null);
+
+    /// <summary>
+    /// True when <paramref name="row"/> (live or deleted) is a private row (<see cref="TableDef.PrivateFilter"/>) of an account other
+    /// than <paramref name="account"/>'s: neither a pull nor a push answer gives it, or who changed it, to that account.
+    /// </summary>
+    public static bool IsPrivateToAnother(StoredRow row, Account account)
+    {
+        if (SyncSchema.Find(row.Table)?.PrivateFilter is not { } filter) return false;
+        if (row.OwnerUid is not null && row.OwnerUid == account.UserUid) return false;
+        return filter.Matches(SyncPayload.Row(JsonNode.Parse(row.Payload)!.AsObject()));
+    }
 }

@@ -128,7 +128,7 @@ public partial class TestEntryViewModel : ObservableObject
     public string Name => Definition.Name;
     public string Number => (Index + 1).ToString(CultureInfo.CurrentCulture);
     public string? Criteria => Definition.Criteria;
-    public string? Reference => Definition.Reference;
+    public string? Reference => Olympus_2.Models.Documents.DocumentReference.Readable(Definition.Reference);
     public bool HasReference => !string.IsNullOrWhiteSpace(Definition.Reference);
 
     /// <summary>The limits in words: evaluated ones for a suite test that has them, else the definition's.</summary>

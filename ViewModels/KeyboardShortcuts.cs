@@ -138,6 +138,8 @@ public static class KeyboardShortcuts
             S(Cbt, "Video: play or pause", "Space"),
             S(Cbt, "Video: 10 seconds back · on", "Left", "Right"),
             S(Cbt, "Video: sound on or off", "M"),
+            S(Cbt, "Video: captions on or off", "C"),
+            S(Cbt, "Search results: the previous · next result in the preview", "Up", "Down"),
 
             S(Dashboard, "Move across the tiles and the chart cards", "Left", "Right", "Up", "Down"),
             S(Dashboard, "Open what a tile, row or bar counts", "Enter"),

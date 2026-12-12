@@ -36,6 +36,18 @@ public class FormulaTraceTests
     }
 
     [Fact]
+    public void Steps_list_each_sub_expression_innermost_first()
+    {
+        var test = T("a", "abs({x} - {y}) / {y} * 100", inputs: "x,y", decimals: 1, max: "5");
+
+        var steps = Explain(test, new() { ["x"] = "100.4", ["y"] = "100" }).Steps.Select(s => s.Text).ToList();
+
+        Assert.Equal("{x} - {y} = 0.4", steps[0]);
+        Assert.Contains("abs({x} - {y}) = 0.4", steps);
+        Assert.Equal("abs({x} - {y}) / {y} * 100 = 0.4", steps[^1]);
+    }
+
+    [Fact]
     public void A_fail_says_which_limit_and_an_incomplete_says_what_is_missing()
     {
         var test = T("a", "{x}", decimals: 1, max: "5");

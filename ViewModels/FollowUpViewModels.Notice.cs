@@ -59,7 +59,7 @@ public partial class FollowUpsViewModel
         LetterDraft? notice = null;
         var failure = await AttemptAsync(async () => notice = await Loader.Heavy(() =>
         {
-            var contact = input.Site is { } siteId ? SiteContacts.ForSite(siteId).OrderByDescending(c => c.IsPrimary).FirstOrDefault() : null;
+            var contact = input.Site is { } siteId ? ContactNotices.RecipientsFor(SiteContacts.ForSite(siteId), ContactNotices.FollowUps).FirstOrDefault() : null;
             return FollowUpNotices.Build(new FollowUpNoticeInput(input.SiteName, contact?.Name, contact?.Email, input.Unit, input.Test,
                 input.Severity, TestIssues.ResultFacts(input.Id), input.Opened, input.Impact, input.Note,
                 // A failed shielding barrier states its shortfall and remedy (SHD.11), else the standard finding's recommendation.

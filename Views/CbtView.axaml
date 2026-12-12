@@ -228,6 +228,104 @@
                 </StackPanel>
             </StackPanel>
         </DataTemplate>
+
+        <!-- Under a content block (ideas wave CBT): the tests it is read before (CBT.12), My Note (CBT.07), its questions (CBT.11) and
+             related items (CBT.14). Used on the page and in the search preview. -->
+        <DataTemplate x:Key="CbtItemExtras" x:DataType="vm:CbtItemViewModel">
+            <StackPanel Spacing="{DynamicResource SpaceMd}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasUsedInTests}">
+                    <LucideIcon Kind="ClipboardCheck" Foreground="{DynamicResource MutedColor}" />
+                    <TextBlock Classes="Caption" Text="{Binding UsedInTestsText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- My Note: only the signed-in account sees it; the search finds its words. -->
+                <Expander Header="{Binding NoteHeading}" IsExpanded="{Binding HasNote, Mode=OneWay}">
+                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                        <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" PlaceholderText="A note for yourself on this item"
+                                 Text="{Binding NoteDraft}" AutomationProperties.Name="My Note" />
+                        <Button Classes="Outline Small" HorizontalAlignment="Left" IsEnabled="{Binding NoteChanged}"
+                                Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).SaveNoteCommand}" CommandParameter="{Binding}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Save" />
+                                <TextBlock Text="Save Note" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Questions: anyone asks; the asker is told when someone answers. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsDiscussionOpen}">
+                    <TextBlock Classes="SectionLabel" Text="QUESTIONS" />
+                    <ItemsControl ItemsSource="{Binding Comments}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CbtCommentRow">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <LucideIcon Kind="{Binding Icon}" Foreground="{DynamicResource MutedColor}" VerticalAlignment="Top" />
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Classes="Caption" Text="{Binding Byline}" />
+                                        <TextBlock Classes="Body" Text="{Binding Body}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Delete" IsVisible="{Binding CanDelete}" VerticalAlignment="Top"
+                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).DeleteCommentCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="Trash" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                        <TextBox AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Ask a question or answer one"
+                                 Text="{Binding CommentDraft}" AutomationProperties.Name="Question" />
+                        <Button Grid.Column="1" Classes="Outline" VerticalAlignment="Top"
+                                Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).AskQuestionCommand}" CommandParameter="{Binding}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Send" />
+                                <TextBlock Text="Post" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+
+                <!-- Related items: shared words and section; staff pin or hide one. -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasRelated}">
+                    <TextBlock Classes="SectionLabel" Text="RELATED" />
+                    <ItemsControl ItemsSource="{Binding Related}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CbtRelatedRow">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button Classes="Secondary" ToolTip.Tip="{Binding Tip}"
+                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).OpenRelatedCommand}" CommandParameter="{Binding}">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="{Binding IconKind}" />
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" MaxWidth="{DynamicResource CbtTileContentWidth}" />
+                                            <LucideIcon Kind="Pin" IsVisible="{Binding IsPinned}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="Ghost IconButton" ToolTip.Tip="{Binding PinText}" IsVisible="{Binding CanChoose}"
+                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).PinRelatedCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="{Binding PinIcon}" />
+                                    </Button>
+                                    <Button Classes="Ghost IconButton" ToolTip.Tip="Hide it from the related items of this block" IsVisible="{Binding CanChoose}"
+                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).HideRelatedCommand}" CommandParameter="{Binding}">
+                                        <LucideIcon Kind="EyeOff" />
+                                    </Button>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
 
@@ -255,6 +353,14 @@
                         <LucideIcon Kind="Trash" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Header="Export Section as PDF…" Command="{Binding ExportSectionPdfCommand}" CommandParameter="{Binding #Header}" IsVisible="{Binding IsInLibrary}">
+                    <MenuItem.Icon>
+                        <LucideIcon Kind="FileDown" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="Show Related Items" ToggleType="CheckBox" IsChecked="{Binding ShowRelated}" />
+                <MenuItem Header="Preview Search Results" ToggleType="CheckBox" IsChecked="{Binding PreviewResults}" />
             </controls:PageHeader.MenuItems>
             <ItemsControl ItemsSource="{Binding Crumbs}" IsVisible="{Binding IsInLibrary}" AutomationProperties.Name="Breadcrumb">
                 <ItemsControl.ItemsPanel>
@@ -333,17 +439,14 @@
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsSearching}">
                     <TextBlock Classes="SectionLabel" Text="SEARCH RESULTS" />
                     <TextBlock Classes="Caption" Text="{Binding SearchSummary}" />
-                    <ItemsControl ItemsSource="{Binding SearchResults}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Spacing="{DynamicResource SpaceXs}" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:CbtSearchResult">
-                                <Border Classes="Panel">
-                                    <Button Classes="Ghost CbtRow"
-                                            Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).OpenSearchResultCommand}"
+                    <!-- CBT.13: a click previews the result beside the list (Up and Down step, Enter opens); with previews off it opens. -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                        <ListBox x:Name="ResultList" ItemsSource="{Binding SearchResults}" SelectedItem="{Binding SelectedResult}"
+                                 Background="Transparent" BorderThickness="0" AutomationProperties.Name="Search results">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CbtSearchResult">
+                                    <Button Classes="Ghost CbtRow" Height="NaN"
+                                            Command="{Binding $parent[ListBox].((vm:CbtViewModel)DataContext).ChooseResultCommand}"
                                             CommandParameter="{Binding}">
                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceMd}">
                                             <LucideIcon Kind="{Binding IconKind}" Size="{DynamicResource IconSizeMd}"
@@ -356,10 +459,38 @@
                                             </StackPanel>
                                         </Grid>
                                     </Button>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border Grid.Column="1" Classes="Panel" Width="{DynamicResource InspectorWidth}" VerticalAlignment="Top"
+                                IsVisible="{Binding ShowResultPreview}" AutomationProperties.Name="Preview">
+                            <StackPanel Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock Classes="PanelTitle" Text="{Binding SelectedResult.Title, FallbackValue=''}" TextWrapping="Wrap" />
+                                <TextBlock Classes="Caption" Text="{Binding SelectedResult.Where, FallbackValue=''}" TextWrapping="Wrap" />
+                                <!-- The words around the match, the match highlighted. -->
+                                <Border Background="{DynamicResource SurfaceInsetColor}" CornerRadius="{DynamicResource SmCornerRadius}" Padding="{DynamicResource InsetRowPadding}" IsVisible="{Binding SelectedResult.HasMatch, FallbackValue=False}">
+                                    <TextBlock Classes="Body" TextWrapping="Wrap">
+                                        <Run Text="{Binding SelectedResult.MatchBefore, FallbackValue=''}" /><Run
+                                            Text="{Binding SelectedResult.MatchText, FallbackValue=''}" FontWeight="SemiBold"
+                                            Background="{DynamicResource WarningBackgroundColor}" /><Run Text="{Binding SelectedResult.MatchAfter, FallbackValue=''}" />
+                                    </TextBlock>
                                 </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <Button Classes="Primary" HorizontalAlignment="Left" ToolTip.Tip="Open the page that shows it (Enter)"
+                                        Command="{Binding OpenSelectedResultCommand}" CommandParameter="{Binding $self}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="ArrowRight" />
+                                        <TextBlock Text="{Binding SelectedResult.OpenText, FallbackValue='Go to Page'}" />
+                                    </StackPanel>
+                                </Button>
+                                <ScrollViewer MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Spacing="{DynamicResource SpaceMd}">
+                                        <ContentControl Content="{Binding PreviewItem}" ContentTemplate="{StaticResource CbtContentBody}" />
+                                        <ContentControl Content="{Binding PreviewItem}" ContentTemplate="{StaticResource CbtItemExtras}" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </StackPanel>
 
                 <!-- The CBT start page: one card per library, then Recently viewed as a row of chips. -->
@@ -393,6 +524,29 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <!-- CBT.08: My Saved, the items the account saved, newest first. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowSaved}">
+                    <TextBlock Classes="SectionLabel" Text="MY SAVED" />
+                    <ItemsControl ItemsSource="{Binding SavedRows}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CbtSavedRow">
+                                <Button Classes="Secondary" ToolTip.Tip="{Binding Where}"
+                                        Command="{Binding $parent[ItemsControl].((vm:CbtViewModel)DataContext).OpenSavedCommand}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="{Binding IconKind}" />
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" MaxWidth="{DynamicResource CbtTileContentWidth}" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
                 <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding ShowRecent}">
                     <TextBlock Classes="SectionLabel" Text="RECENTLY VIEWED" />
                     <ItemsControl ItemsSource="{Binding Recent}">
@@ -481,7 +635,7 @@
 
                                 <!-- A content block: a card with its title row (kind pill, details, sync state), its body by kind, then its addenda. -->
                                 <Border Classes="Panel CbtBlock" Classes.Selected="{Binding IsSelected}" IsVisible="{Binding IsContent}">
-                                    <Grid RowDefinitions="Auto,Auto,Auto" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceMd}">
+                                    <Grid RowDefinitions="Auto,Auto,Auto,Auto" Margin="{DynamicResource PanelPadding}" RowSpacing="{DynamicResource SpaceMd}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                             <Border Classes="CbtGrip" ToolTip.Tip="Drag to move (or Alt+Shift+Up and Down)" IsVisible="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).CanEdit}">
                                                 <LucideIcon Kind="GripVertical" Size="{DynamicResource IconSizeMd}" />
@@ -506,6 +660,35 @@
                                                             <TextBlock Text="{Binding DoneText}" />
                                                         </StackPanel>
                                                     </Button>
+                                                    <!-- CBT.08 My Saved, CBT.11 questions, CBT.15 tags. -->
+                                                    <Button Classes="Ghost IconButton" ToolTip.Tip="{Binding SavedTip}" AutomationProperties.Name="Save to My Saved"
+                                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).ToggleSavedCommand}" CommandParameter="{Binding}">
+                                                        <LucideIcon Kind="{Binding SavedIcon}" />
+                                                    </Button>
+                                                    <Button Classes="Outline Small" ToolTip.Tip="Ask a question about this item, or read the answers"
+                                                            Command="{Binding $parent[UserControl].((vm:CbtViewModel)DataContext).ToggleDiscussionCommand}" CommandParameter="{Binding}">
+                                                        <StackPanel Classes="ButtonContent">
+                                                            <LucideIcon Kind="MessageCircleQuestionMark" />
+                                                            <TextBlock Text="{Binding DiscussionHeading}" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <Border Classes="Pill Neutral" ToolTip.Tip="Tag">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                                                        <LucideIcon Kind="Tag" />
+                                                                        <TextBlock Text="{Binding}" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
                                                 </WrapPanel>
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Classes="CbtActions" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Top"
@@ -526,6 +709,7 @@
                                                             </MenuItem>
                                                             <MenuItem Header="Move Up" InputGesture="Alt+Shift+Up" IsEnabled="{Binding CanMoveUp}" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).MoveItemUpCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="ArrowUp" /></MenuItem.Icon></MenuItem>
                                                             <MenuItem Header="Move Down" InputGesture="Alt+Shift+Down" IsEnabled="{Binding CanMoveDown}" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).MoveItemDownCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="ArrowDown" /></MenuItem.Icon></MenuItem>
+                                                            <MenuItem Header="Version History…" IsVisible="{Binding IsText}" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).ShowVersionHistoryCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="RotateCcwClock" /></MenuItem.Icon></MenuItem>
                                                             <Separator />
                                                             <MenuItem Header="Delete…" InputGesture="Delete" Classes="Destructive" Command="{Binding #PageRoot.((vm:CbtViewModel)DataContext).DeleteItemCommand}" CommandParameter="{Binding}"><MenuItem.Icon><LucideIcon Kind="Trash" /></MenuItem.Icon></MenuItem>
                                                         </MenuFlyout>
@@ -535,6 +719,8 @@
                                         </Grid>
 
                                         <ContentControl Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource CbtContentBody}" />
+
+                                        <ContentControl Grid.Row="3" Content="{Binding}" ContentTemplate="{StaticResource CbtItemExtras}" />
 
                                         <!-- The addenda (option 2E): a row each that opens in place to all of its content. -->
                                         <StackPanel Grid.Row="2" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding HasAddenda}">

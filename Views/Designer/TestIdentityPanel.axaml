@@ -2,11 +2,39 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:models="clr-namespace:Olympus_2.Models"
              x:DataType="vm:TestEditorViewModel"
              x:Class="Olympus_2.Views.TestIdentityPanel">
     <!-- Definition > Identity: who the test is, when it applies, and where its criteria come from. -->
     <ScrollViewer>
         <StackPanel Classes="ScreenBody Sections">
+
+            <!-- SUI.12: a test copied from the test library and how it compares with its entry now -->
+            <Border x:Name="LibraryCopyCallout" Classes="Callout" IsVisible="{Binding HasLibraryOrigin}">
+                <StackPanel Classes="StackSm">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <LucideIcon Kind="Library" />
+                        <TextBlock Classes="Body" Text="{Binding LibraryCopyText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding LibraryCopyLines}" IsVisible="{Binding IsLibraryCopyChanged}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Classes="Hint" Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel IsVisible="{Binding IsLibraryCopyChanged}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                        <Button Classes="Outline" Command="{Binding UpdateFromLibraryCommand}"
+                                ToolTip.Tip="This copy takes the library entry's test as it is now; its id, group and scenarios stay">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="RefreshCw" /><TextBlock Text="Update From Library" /></StackPanel>
+                        </Button>
+                        <Button Classes="Ghost" Command="{Binding KeepLibraryCopyCommand}"
+                                ToolTip.Tip="Keep this copy as it is and stop showing the difference until either side changes again">
+                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Check" /><TextBlock Text="Keep This Copy" /></StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
 
             <Border Classes="Panel FormCard">
                 <StackPanel x:Name="IdentityGroup">
@@ -126,7 +154,28 @@
                         <Grid ColumnDefinitions="*,2*" ColumnSpacing="{DynamicResource SpaceLg}">
                             <StackPanel Grid.Column="0">
                                 <TextBlock Classes="FieldLabel Stacked" Text="Reference" />
-                                <TextBox Text="{Binding Reference}" />
+                                <TextBox Text="{Binding Reference}" IsVisible="{Binding !IsReferenceDocument}"
+                                         PlaceholderText="Standard or protocol, such as AAPM TG-233" />
+                                <!-- SUI.03: a cited Resources document and page, shown as people read it -->
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding IsReferenceDocument}">
+                                    <LucideIcon Grid.Column="0" Kind="BookOpen" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="Body" Text="{Binding ReferenceDisplay}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <Button Grid.Column="2" Classes="Ghost" Content="Change" Command="{Binding ClearCitedDocumentCommand}"
+                                            ToolTip.Tip="Remove the cited document, then type a reference or cite another document" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}"
+                                      IsVisible="{Binding !IsReferenceDocument}">
+                                    <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding ReferenceDocuments}" SelectedItem="{Binding CiteDocument}" AutomationProperties.Name="Document to cite"
+                                              PlaceholderText="Cite a Resources document">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="models:ResourceItem">
+                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBox Grid.Column="1" Width="{DynamicResource CompactFieldWidth}" Text="{Binding CitePage}" PlaceholderText="Page" />
+                                    <Button Grid.Column="2" Classes="Outline" Content="Cite" Command="{Binding CiteReferenceDocumentCommand}" />
+                                </Grid>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Classes="FieldLabel Stacked" Text="Criteria" />

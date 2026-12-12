@@ -29,7 +29,9 @@ public partial class TestSessionEditorViewModel
     internal FormulaExplanation? Explain(TestEntryViewModel entry)
     {
         if (_suite is null || entry.SuiteTest is not { } test || !_suiteResults.TryGetValue(test.Id, out var result)) return null;
-        return FormulaTrace.Explain(test, result, entry.Values(), _suite.Constants, _suiteResults, _unitAttributes, _pageSlots, Rules);
+        var explained = FormulaTrace.Explain(test, result, entry.Values(), _suite.Constants, _suiteResults, _unitAttributes, _pageSlots, Rules);
+        // SUI.03: a cited Resources document reads as its title and page.
+        return explained with { Source = Olympus_2.Models.Documents.DocumentReference.Readable(test.Reference) };
     }
 
     /// <summary>True when a formula, limit or condition of the test reads the result of a test that a condition left out of this unit's suite.</summary>

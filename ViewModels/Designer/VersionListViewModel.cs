@@ -183,6 +183,7 @@ public abstract partial class VersionListViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanRetire));
         OnPropertyChanged(nameof(CanNewDraftFrom));
         OnPropertyChanged(nameof(CanExport));
+        OnPropertyChanged(nameof(CanPrintBook));
         OnPropertyChanged(nameof(CanCompare));
     }
 
@@ -246,10 +247,33 @@ public abstract partial class VersionListViewModel : ViewModelBase
     [RelayCommand]
     public async Task ExportAsync()
     {
-        if (!HasOwner || !CanExport || SelectedRow is not { } row || PickSavePath is null) return;
+        if (!HasOwner || !CanExport || SelectedRow is not { } row) return;
+        await BuildAndSaveAsync(() => BuildExport(row), "The export file could not be built. Try again in a moment.");
+    }
+
+    /// <summary>True when the selected version can be printed as a procedure book (Test Suites only: a published or retired version).</summary>
+    public virtual bool CanPrintBook => false;
+
+    /// <summary>True on a list that offers Print Procedure Book.</summary>
+    public virtual bool HasPrintBook => false;
+
+    /// <summary>Builds the procedure book PDF of the given version; runs on a thread-pool thread (SUI.17).</summary>
+    protected virtual VersionExport BuildBook(IVersionRow row) => throw new NotSupportedException();
+
+    /// <summary>Print Procedure Book (SUI.17): the selected version as a formatted PDF, saved where the user chooses.</summary>
+    [RelayCommand]
+    public async Task PrintBookAsync()
+    {
+        if (!HasOwner || !CanPrintBook || SelectedRow is not { } row) return;
+        await BuildAndSaveAsync(() => BuildBook(row), "The procedure book could not be made. Try again in a moment.");
+    }
+
+    /// <summary>Builds a file on the pool, asks where to save it and writes it; the outcome goes to <see cref="Message"/> or a notice.</summary>
+    private async Task BuildAndSaveAsync(Func<VersionExport> build, string buildFailed)
+    {
+        if (PickSavePath is null) return;
         VersionExport? export = null;
-        var error = await AttemptAsync(() => Task.Run(() => { export = BuildExport(row); }),
-            "The export file could not be built. Try again in a moment.");
+        var error = await AttemptAsync(() => Task.Run(() => { export = build(); }), buildFailed);
         if (error is not null || export is null)
         {
             if (error is not null) NotifyUser(ActionTitle, error, success: false);

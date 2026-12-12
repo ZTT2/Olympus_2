@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             x:Class="Olympus_2.Views.FindReplaceView"
+             x:DataType="vm:FindReplaceViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- SUI.08: find a text in every suite draft and replace it in the ticked matches. -->
+    <shadUi:Card Width="{DynamicResource DialogWidthXl}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="{DynamicResource SpaceMd}" MaxHeight="{DynamicResource DialogBodyMaxHeight}">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SpaceMd}">
+                <StackPanel Grid.Column="0" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Find" />
+                    <TextBox x:Name="FindBox" Text="{Binding FindText}" PlaceholderText="Text, unit, constant or input id" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Replace with" />
+                    <TextBox x:Name="ReplaceBox" Text="{Binding ReplaceText}" PlaceholderText="Replacement text" AutomationProperties.Name="Replace with" />
+                </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="1" Classes="StackXs">
+                <WrapPanel ItemSpacing="{DynamicResource SpaceMd}" LineSpacing="{DynamicResource SpaceSm}">
+                    <CheckBox Content="Match case" IsChecked="{Binding MatchCase}" />
+                    <CheckBox Content="Whole words only" IsChecked="{Binding WholeWord}" />
+                    <Button Classes="Ghost" Command="{Binding TickAllCommand}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="CheckCheck" /><TextBlock Text="Tick All" /></StackPanel>
+                    </Button>
+                    <Button Classes="Ghost" Command="{Binding ClearTicksCommand}">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="X" /><TextBlock Text="Clear Ticks" /></StackPanel>
+                    </Button>
+                </WrapPanel>
+                <TextBlock Classes="Hint" Text="{Binding ScopeText}" TextWrapping="Wrap" />
+                <TextBlock x:Name="MessageText" Classes="Body" Text="{Binding Message}" TextWrapping="Wrap" />
+            </StackPanel>
+            <ScrollViewer Grid.Row="2">
+                <ItemsControl x:Name="MatchList" ItemsSource="{Binding Rows}" Margin="{DynamicResource ScrollGutterMargin}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FindReplaceRow">
+                            <Border Classes="ZebraRow">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                    <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Top" AutomationProperties.Name="Replace in this field" />
+                                    <StackPanel Grid.Column="1" Classes="StackXxs">
+                                        <TextBlock Classes="RowTitle" TextWrapping="Wrap">
+                                            <Run Text="{Binding SuiteName}" />
+                                            <Run Text=" · " />
+                                            <Run Text="{Binding Where}" />
+                                        </TextBlock>
+                                        <TextBlock Classes="Hint" Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelCommand="{Binding CloseCommand}" CancelText="Close"
+                                   PrimaryText="Replace Selected" PrimaryIcon="Replace" PrimaryCommand="{Binding ReplaceSelectedCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

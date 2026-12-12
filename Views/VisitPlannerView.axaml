@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="Olympus_2.Views.VisitPlannerView"
+             x:DataType="vm:VisitPlannerViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Plan Visit Days… (SWS.16): the due units split over the visit's days, with room windows and the kit per day -->
+    <shadUi:Card Width="{DynamicResource DialogWidthLg}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="Plan Visit Days" Lead="{Binding Lead}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                    <controls:DateField Grid.Column="0" Label="First day" SelectedDate="{Binding FirstDay}" />
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Days"
+                              ItemsSource="{Binding DayCounts}" SelectedItem="{Binding DayCount, Mode=TwoWay}" />
+                    <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" shadUi:ControlAssist.Label="Hours per day"
+                              ItemsSource="{Binding HoursChoices}" SelectedItem="{Binding HoursPerDay, Mode=TwoWay}" />
+                    <Button Grid.Column="3" Classes="Secondary" VerticalAlignment="Bottom" Command="{Binding ReplanCommand}"
+                            ToolTip.Tip="Split the units over the days again">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="RefreshCw" />
+                            <TextBlock Text="Replan" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <StackPanel Classes="EmptyState" IsVisible="{Binding HasNoUnits}">
+                    <LucideIcon Kind="CalendarCheck" />
+                    <TextBlock Text="No units are due at this site" />
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Days}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VisitPlanDay">
+                            <Border Classes="Panel" Padding="{DynamicResource CardPadding}">
+                                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                    <TextBlock Classes="ItemTitle" Text="{Binding DayText}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Summary}" IsVisible="{Binding !IsOver}" />
+                                    <TextBlock Classes="Caption" Text="{Binding Summary}" IsVisible="{Binding IsOver}"
+                                               Foreground="{DynamicResource WarningForegroundColor}" ToolTip.Tip="More hours than the day has" />
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Packing}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource SpaceSm}" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VisitPlanRow">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Unit.Label}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="Caption" TextTrimming="CharacterEllipsis">
+                                        <Run Text="{Binding Unit.DueText}" />
+                                        <Run Text=" · " />
+                                        <Run Text="{Binding Details}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" MinWidth="140" AutomationProperties.Name="Day"
+                                          ItemsSource="{Binding DayChoices}" SelectedItem="{Binding Day, Mode=TwoWay}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource SpaceSm}">
+                <Button Classes="Outline" Content="Close" Command="{Binding CloseCommand}" />
+                <Button Command="{Binding CopyPlanCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Copy" />
+                        <TextBlock Text="Copy Plan" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

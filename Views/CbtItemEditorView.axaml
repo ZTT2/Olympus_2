@@ -7,6 +7,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:services="clr-namespace:Olympus_2.Services"
              xmlns:imaging="clr-namespace:Avalonia.Media.Imaging;assembly=Avalonia.Base"
+             xmlns:cbt="clr-namespace:Olympus_2.Models.Cbt"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="Olympus_2.Views.CbtItemEditorView"
              x:DataType="vm:CbtItemEditorViewModel"
@@ -348,6 +349,91 @@
                 <TextBox IsVisible="{Binding TakesDescription}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
                          PlaceholderText="One or two sentences on what this covers"
                          shadUi:ControlAssist.Label="{Binding DescriptionLabel}" Text="{Binding Body}" />
+
+                <!-- CBT.06: a video's or sound's chapters, one per line. -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding Plays}">
+                    <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" PlaceholderText="0:00 Introduction"
+                             shadUi:ControlAssist.Label="Chapters" Text="{Binding ChaptersText}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding ChaptersHint}" />
+                </StackPanel>
+
+                <!-- CBT.05: a video's or sound's caption file (.srt or .vtt). -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding Plays}">
+                    <TextBlock Classes="FieldLabel Stacked" Text="Captions" />
+                    <Border Classes="PhotoFrame" Padding="{DynamicResource InsetRowPadding}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+                            <LucideIcon Grid.Column="0" Kind="Captions" Size="{DynamicResource IconSizeMd}"
+                                        Foreground="{DynamicResource MutedColor}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="Body" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" Text="{Binding CaptionDisplay}" />
+                            <Button Grid.Column="2" Classes="Outline"
+                                    Command="{Binding BrowseCaptionCommand}" CommandParameter="{Binding $self}">
+                                <StackPanel Classes="ButtonContent">
+                                    <LucideIcon Kind="FolderOpen" />
+                                    <TextBlock Text="Choose File" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="3" Classes="Ghost IconButton" ToolTip.Tip="Remove the caption file"
+                                    IsEnabled="{Binding HasCaption}" Command="{Binding ClearCaptionCommand}">
+                                <LucideIcon Kind="X" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                               Text="An .srt or .vtt file. The player shows its captions, and the search finds their words." />
+                </StackPanel>
+
+                <!-- CBT.12: the tests this block is read before; the testing dialog shows it as Read first. -->
+                <StackPanel Spacing="{DynamicResource SpaceSm}" IsVisible="{Binding TakesTests}">
+                    <TextBlock Classes="FieldLabel Stacked" Text="Read First Before Tests" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasTestChoices}">
+                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding TestChoices}" SelectedItem="{Binding TestToAdd}"
+                                  PlaceholderText="Choose a test" AutomationProperties.Name="Test">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="cbt:CbtTestChoice">
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="1" Classes="Outline" Command="{Binding AddTestCommand}">
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="Plus" />
+                                <TextBlock Text="Add Test" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding LinkedTests}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="cbt:CbtTestChoice">
+                                <Border Classes="StatusBadge">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                        <TextBlock Classes="Caption" Text="{Binding TestName}" VerticalAlignment="Center" />
+                                        <Button Classes="Ghost IconButton" ToolTip.Tip="Take this test off"
+                                                Command="{Binding $parent[UserControl].((vm:CbtItemEditorViewModel)DataContext).RemoveTestCommand}"
+                                                CommandParameter="{Binding}">
+                                            <LucideIcon Kind="X" />
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasTestChoices}"
+                               Text="The testing dialog of these tests shows a Read First button that opens this item." />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding !HasTestChoices}"
+                               Text="No test suites yet. Make one on the Test Suites page to link tests here." />
+                </StackPanel>
+
+                <!-- CBT.15: free tags. -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <TextBox PlaceholderText="CT, dosimetry, safety" shadUi:ControlAssist.Label="Tags" Text="{Binding TagsText}" />
+                    <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding TagsHint}" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
