@@ -39,8 +39,17 @@ public sealed class ScenarioRun
     public (string PhaseName, double InSeconds)? NextTimedTrigger(double now)
     {
         var t = Phase.Triggers.Where(t => t.Kind == PhaseTriggerKind.AfterSeconds).OrderBy(t => t.Seconds).FirstOrDefault();
-        return t is null ? null : (Scenario.Phases[t.GoTo].Name, Math.Max(0, PhaseStartedAt + t.Seconds - now));
+        return t is null ? null : (Scenario.Phases[t.GoTo].Name, Math.Max(0, PhaseStartedAt + TriggerSeconds(t) - now));
     }
+
+    /// <summary>
+    /// The difficulty's deterioration factor (SMD.12): a timed trigger fires after its seconds divided by it (Hard sooner,
+    /// Gentle later). Set by <see cref="PatientPhysiology.Difficulty"/>.
+    /// </summary>
+    public double Deterioration { get; internal set; } = 1;
+
+    /// <summary>Seconds after the phase start that a timed trigger fires, at this run's difficulty.</summary>
+    public double TriggerSeconds(PhaseTrigger t) => t.Seconds / (Deterioration > 0 ? Deterioration : 1);
 
     /// <summary>
     /// The expected actions of every phase visited: met (done in time), late (done after its time, or still not done

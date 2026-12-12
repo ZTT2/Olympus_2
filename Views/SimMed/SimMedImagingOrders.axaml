@@ -16,6 +16,32 @@
             </ComboBox>
             <Button Grid.Column="1" Classes="Secondary" Content="Send to imaging" Command="{Binding OrderStudyCommand}" />
         </Grid>
+        <TextBlock Classes="Caption" Text="{Binding SelectedStudyDoseText}" />
+        <!-- SMD.11: what the team must ask before CT with contrast or MR; a skipped check scores Missed in the run summary -->
+        <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding NeedsScreening}">
+            <TextBlock Classes="FieldLabel" Text="Safety screening: tick what the team asked" />
+            <ItemsControl ItemsSource="{Binding Screening}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="simMed:ScreeningRow">
+                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsDone}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <!-- SMD.10: the patient's imaging dose so far, with the ALARA prompt on a repeat CT or a high total -->
+        <Border Classes="Callout" IsVisible="{Binding HasImagingOrders}">
+            <StackPanel Spacing="2">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="FieldLabel" Text="Imaging dose" />
+                    <TextBlock Grid.Column="1" Classes="Caption" Classes.SimWarning="{Binding IsImagingDoseHigh}" Text="{Binding DoseTotalText}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding DoseLines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String"><TextBlock Classes="Caption" Text="{Binding}" /></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="No studies ordered yet."
                    IsVisible="{Binding !HasImagingOrders}" />
         <ItemsControl ItemsSource="{Binding ImagingOrderRows}">

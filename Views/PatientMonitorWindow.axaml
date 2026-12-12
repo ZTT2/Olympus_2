@@ -4,6 +4,7 @@
                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                xmlns:vm="clr-namespace:Olympus_2.ViewModels"
                xmlns:controls="clr-namespace:Olympus_2.Controls"
+               xmlns:simMed="clr-namespace:Olympus_2.ViewModels.SimMed"
                xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
                mc:Ignorable="d" d:DesignWidth="1600" d:DesignHeight="1000"
                x:Class="Olympus_2.Views.PatientMonitorWindow"
@@ -43,15 +44,49 @@
         <Grid RowDefinitions="Auto,*">
             <!-- Header strip: patient and clock -->
             <Border Grid.Row="0" Background="{DynamicResource PatientMonitorHeaderColor}" Padding="{DynamicResource HeaderPadding}">
-                <Grid ColumnDefinitions="*,Auto">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                     <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTextColor}"
                                Text="SIM PATIENT · Adult" />
-                    <TextBlock Grid.Column="1" Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTextColor}"
+                    <!-- SMD.01: the alarm going off, red for a crisis and amber for a warning; SMD.14: the time out -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTempColor}" Text="TIME OUT" IsVisible="{Binding Monitor.IsFrozen}" />
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorArtColor}" Text="{Binding Monitor.AlarmText}"
+                                   IsVisible="{Binding Monitor.IsCrisisAlarm}" />
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTempColor}" Text="{Binding Monitor.AlarmText}"
+                                   IsVisible="{Binding Monitor.IsWarningAlarm}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTextColor}"
                                Text="{Binding Monitor.ClockText}" />
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" ColumnDefinitions="2.6*,*">
+            <Grid Grid.Row="1" ColumnDefinitions="2.6*,*,Auto">
+                <!-- SMD.15 observer view: the event log and the team's decisions, read-only, for the audience -->
+                <Border Grid.Column="2" Width="360" IsVisible="{Binding ObserverView}" BorderBrush="{DynamicResource PatientMonitorRuleColor}"
+                        BorderThickness="1,0,0,0" Padding="{DynamicResource CardPadding}">
+                    <Grid RowDefinitions="Auto,*,Auto,*">
+                        <TextBlock Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTextColor}" Text="EVENTS" />
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding EventLog}" ClipToBounds="True">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:EventRow">
+                                    <TextBlock Foreground="{DynamicResource PatientMonitorTextColor}" TextWrapping="Wrap" Margin="0,2">
+                                        <Run Text="{Binding Time}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Text}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Grid.Row="2" Classes="MonitorLabel" Foreground="{DynamicResource PatientMonitorTempColor}" Text="TEAM" Margin="0,8,0,0" />
+                        <ItemsControl Grid.Row="3" ItemsSource="{Binding TeamLog}" ClipToBounds="True">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:EventRow">
+                                    <TextBlock Foreground="{DynamicResource PatientMonitorTempColor}" TextWrapping="Wrap" Margin="0,2">
+                                        <Run Text="{Binding Time}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Text}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
                 <!-- Traces -->
                 <Grid Grid.Column="0" RowDefinitions="*,*,*,*,*,*" Margin="{DynamicResource CardPadding}">
                     <Grid Grid.Row="0" RowDefinitions="Auto,*,Auto,*">
