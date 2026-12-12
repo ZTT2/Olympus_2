@@ -77,7 +77,7 @@ public partial class App : Application
             ApplicationPageNames.Messages => x.GetRequiredService<ViewModels.Messages.MessagesViewModel>(),
             ApplicationPageNames.Dosimetry => x.GetRequiredService<DosimetryViewModel>(),
             ApplicationPageNames.FollowUps => x.GetRequiredService<FollowUpsViewModel>(),
-            ApplicationPageNames.DicomViewer => new DicomViewerViewModel(),
+            ApplicationPageNames.DicomViewer => new DicomViewerViewModel().WithSharedListener(),
             ApplicationPageNames.ReportTemplates => new ReportTemplatesViewModel(),
             ApplicationPageNames.Boards => x.GetRequiredService<Olympus_2.ViewModels.Boards.BoardsViewModel>(),
             ApplicationPageNames.Simulation => new Olympus_2.ViewModels.Simulation.SimulationViewModel(),

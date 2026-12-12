@@ -21,6 +21,11 @@
                              PrimaryCommand="{Binding HeaderImportCommand}">
             <controls:PageHeader.Secondary>
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceMd}">
+                    <!-- DICOM listener state (DCM.19): shown only while it is on; Settings › DICOM Listener turns it on -->
+                    <Border x:Name="ListenerPill" Classes="Pill" Classes.Info="{Binding IsListenerListening}" Classes.Warn="{Binding IsListenerFailed}" VerticalAlignment="Center"
+                            IsVisible="{Binding ListenerStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="The DICOM listener; images it receives open here, one series at a time">
+                        <TextBlock Text="{Binding ListenerStatus}" />
+                    </Border>
                     <Button x:Name="OpenInSiteWorkspaceButton" Classes="Secondary" IsVisible="{Binding CanOpenInSiteWorkspace}"
                             Command="{Binding OpenInSiteWorkspaceCommand}"
                             ToolTip.Tip="Open this series on its unit's Images tab in the Site Workspace">

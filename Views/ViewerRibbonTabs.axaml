@@ -200,6 +200,48 @@
                             <Button Classes="Secondary Segment" Classes.Active="{Binding IsLayout2}" Content="1 × 2" ToolTip.Tip="Two panes side by side" Command="{Binding SetLayoutCommand}" CommandParameter="2" />
                             <Button Classes="Secondary Segment" Classes.Active="{Binding IsLayout4}" Content="2 × 2" ToolTip.Tip="Four panes" Command="{Binding SetLayoutCommand}" CommandParameter="4" />
                         </StackPanel>
+                        <!-- Saved layouts (DCM.16): panes, links, compare, window and colour, per modality -->
+                        <Button Classes="Secondary" Command="{Binding RefreshSavedLayoutsCommand}"
+                                ToolTip.Tip="Save the panes, links, window and colour as a named layout for this modality, or use one you saved">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="Dropdown">
+                                    <Border Classes="DropdownSurface" Width="{DynamicResource ViewerDropdownWidth}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <ItemsControl ItemsSource="{Binding SavedLayouts}" IsVisible="{Binding HasSavedLayouts}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="img:ViewerLayout">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                            <Button Classes="Ghost PresetRow" Content="{Binding MenuText}"
+                                                                    Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).ApplyLayoutCommand}" CommandParameter="{Binding}" />
+                                                            <Button Grid.Column="1" Classes="Ghost IconButton" ToolTip.Tip="Delete this layout"
+                                                                    Command="{Binding $parent[UserControl].((vm:DicomViewerViewModel)DataContext).DeleteLayoutCommand}" CommandParameter="{Binding}">
+                                                                <LucideIcon Kind="Trash" />
+                                                            </Button>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="Caption" TextWrapping="Wrap" IsVisible="{Binding !HasSavedLayouts}"
+                                                       Text="No layouts for this modality yet. Set the panes up, then save them here." />
+                                            <Rectangle Classes="HDivider" />
+                                            <CheckBox Content="Keep the window and colour" IsChecked="{Binding LayoutKeepsWindow}" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceXs}">
+                                                <TextBox Text="{Binding NewLayoutName}" MaxLength="40" PlaceholderText="Name, for example ACR 4-up">
+                                                    <TextBox.KeyBindings>
+                                                        <KeyBinding Gesture="Enter" Command="{Binding SaveLayoutCommand}" />
+                                                    </TextBox.KeyBindings>
+                                                </TextBox>
+                                                <Button Grid.Column="1" Classes="Secondary" Content="Save" Command="{Binding SaveLayoutCommand}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                            <StackPanel Classes="ButtonContent">
+                                <LucideIcon Kind="LayoutTemplate" />
+                                <TextBlock Text="Layouts" />
+                            </StackPanel>
+                        </Button>
                         <!-- Compare the two panes of the 1 × 2 layout (block #25): difference image (DCM.03), blink and swipe (DCM.11) -->
                         <StackPanel Classes="RibbonControls" IsVisible="{Binding CanCompare}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="{DynamicResource SpaceXs}">

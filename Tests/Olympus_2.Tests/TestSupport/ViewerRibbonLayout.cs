@@ -71,7 +71,8 @@ public static class ViewerRibbonLayout
             new(HomeTab, home),
             new(LayoutTab, new[]
             {
-                new RibbonGroupInfo("Panes", new[] { nameof(DicomViewerViewModel.SetLayoutCommand), nameof(DicomViewerViewModel.Compare) }),
+                new RibbonGroupInfo("Panes", new[] { nameof(DicomViewerViewModel.SetLayoutCommand), nameof(DicomViewerViewModel.Compare),
+                    nameof(DicomViewerViewModel.ApplyLayoutCommand), nameof(DicomViewerViewModel.SaveLayoutCommand) }),
                 new RibbonGroupInfo("MPR", new[]
                 {
                     nameof(DicomViewerViewModel.OpenMprCommand), nameof(DicomViewerViewModel.CloseMprCommand),
