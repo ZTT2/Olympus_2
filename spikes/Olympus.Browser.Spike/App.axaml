@@ -1,0 +1,10 @@
+﻿<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Olympus.Browser.Spike.App"
+             RequestedThemeVariant="Dark"
+             xmlns:shad="clr-namespace:ShadUI;assembly=ShadUI">
+    <Application.Styles>
+        <FluentTheme />
+        <shad:ShadTheme />
+    </Application.Styles>
+</Application>

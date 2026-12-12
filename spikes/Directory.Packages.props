@@ -1,0 +1,6 @@
+﻿<Project>
+    <!-- The spike pins its own package versions; it is not part of the central version list (Directory.Packages.props at the root). -->
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+</Project>

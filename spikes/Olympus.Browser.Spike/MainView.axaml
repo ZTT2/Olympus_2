@@ -1,0 +1,56 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shad="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:local="using:Olympus.Browser.Spike"
+             x:Class="Olympus.Browser.Spike.MainView"
+             x:DataType="local:MainViewModel">
+    <DockPanel Margin="24">
+        <TextBlock DockPanel.Dock="Top" Text="Client Dashboard (browser spike)" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
+        <Grid ColumnDefinitions="2*,16,*">
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Units}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:UnitCard">
+                            <shad:Card Width="260" Margin="0,0,12,12">
+                                <shad:Card.Header>
+                                    <StackPanel>
+                                        <shad:CardTitle Content="{Binding Name}" />
+                                        <shad:CardDescription Content="{Binding Room}" />
+                                    </StackPanel>
+                                </shad:Card.Header>
+                                <StackPanel Spacing="6">
+                                    <shad:Badge Content="{Binding Modality}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="{Binding Status}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding NextDue}" Opacity="0.7" />
+                                </StackPanel>
+                            </shad:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <shad:Card Grid.Column="2">
+                <shad:Card.Header>
+                    <shad:CardTitle Content="Messages" />
+                </shad:Card.Header>
+                <DockPanel>
+                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,Auto" Margin="0,12,0,0">
+                        <TextBox Text="{Binding Draft}" PlaceholderText="Write a message" />
+                        <Button Grid.Column="2" Content="Send" Command="{Binding SendCommand}" Classes="Primary" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Messages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </shad:Card>
+        </Grid>
+    </DockPanel>
+</UserControl>
