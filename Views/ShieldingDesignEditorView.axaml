@@ -77,6 +77,23 @@
                         <TextBlock Text="Export PDF" />
                     </StackPanel>
                 </Button>
+                <!-- A design stored as In Review: the decision on it (turned off, with the reason, for an account that may not edit) -->
+                <Button Name="ReturnDesignButton" Classes="Outline" IsVisible="{Binding ShowReviewDecision}"
+                        ToolTip.Tip="{Binding ReturnDesignTip}" ToolTip.ShowOnDisabled="True"
+                        Command="{Binding ReturnDesignWithCommentsCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Undo2" />
+                        <TextBlock Text="Return with Comments…" />
+                    </StackPanel>
+                </Button>
+                <Button Name="ApproveDesignButton" Classes="Secondary" IsVisible="{Binding ShowReviewDecision}"
+                        ToolTip.Tip="{Binding ApproveDesignTip}" ToolTip.ShowOnDisabled="True"
+                        Command="{Binding ApproveDesignCommand}">
+                    <StackPanel Classes="ButtonContent">
+                        <LucideIcon Kind="Check" />
+                        <TextBlock Text="Approve…" />
+                    </StackPanel>
+                </Button>
                 <!-- View mode; an approved design is locked and offers New Revision instead (D127) -->
                 <Button Name="EditButton" Classes="Primary"
                         IsVisible="{Binding ShowEditButton}"

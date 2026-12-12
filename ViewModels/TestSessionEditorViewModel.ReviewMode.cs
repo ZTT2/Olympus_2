@@ -48,6 +48,7 @@ public partial class TestSessionEditorViewModel
     internal void ReviewCheckChanged()
     {
         OnPropertyChanged(nameof(ReviewChecklistDone));
+        OnPropertyChanged(nameof(ApproveReviewTip));
         ApproveReviewCommand.NotifyCanExecuteChanged();
     }
 }

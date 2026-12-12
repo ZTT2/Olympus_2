@@ -58,6 +58,41 @@ public partial class UnitTestingViewModel
     private static bool IsAwaitingMyReview(TestSession? session) =>
         session?.Review?.Latest is { IsRequested: true } r && r.RequestedToId is { } to && to == GlobalConfig.currentUser?.UserId;
 
+    /// <summary>The selected completed, unsigned test waits for a peer review: Review…, Approve… and Return with Comments… show.</summary>
+    public bool IsSelectedInReview => SelectedSession is { IsComplete: true, IsSigned: false, Review.Latest.IsRequested: true };
+
+    /// <summary>The signed-in account is the reviewer the selected test waits for: the review actions are turned on.</summary>
+    public bool CanDecideSelectedReview => CanEdit && IsSelectedInReview && IsAwaitingMyReview(SelectedSession)
+                                           && SelectedSession?.Review?.Latest?.RequestedById != GlobalConfig.currentUser?.UserId;
+
+    /// <summary>The review actions' tooltip: what they do, or the rule that keeps the signed-in account from deciding.</summary>
+    public string DecideReviewTip => SelectedSession?.Review?.Latest is not { IsRequested: true } waiting
+        ? string.Empty
+        : CanDecideSelectedReview
+            ? "Open the test read-only to tick the reviewer checklist, then Approve or Return with Comments"
+            : ReviewBlockedReason(waiting);
+
+    /// <summary>
+    /// Why the signed-in account may not decide a waiting review (the rules of <see cref="TestReviews"/>): nobody reviews their own
+    /// test, and only the physicist it was asked of decides it.
+    /// </summary>
+    internal static string ReviewBlockedReason(TestReview waiting) => GlobalConfig.currentUser switch
+    {
+        not { UserId: not null } => "Sign in to review a test.",
+        _ when !ClientAccess.CanEdit(GlobalConfig.currentUser) => "Only a physicist reviews a test.",
+        { UserId: { } me } when waiting.RequestedById == me =>
+            $"{TestReviews.SelfReviewMessage} Only {waiting.RequestedToName}, who was asked, can approve or return it.",
+        _ => $"This review was asked of {waiting.RequestedToName}. Only they can approve or return it."
+    };
+
+    /// <summary>Review… (and Approve…, Return with Comments… in the right-click menu): the test opens read-only with the decision.</summary>
+    [RelayCommand]
+    private void ReviewTest()
+    {
+        if (!CanDecideSelectedReview) return;
+        OpenTest();
+    }
+
     private bool _reviewDialogRegistered;
 
     /// <summary>Test seam: the Request Review dialog while it is open.</summary>

@@ -24,6 +24,7 @@ public partial class ShieldingViewModel
         OnPropertyChanged(nameof(CanArchiveDesign));
         ReturnDesignToDraftCommand.NotifyCanExecuteChanged();
         ArchiveDesignCommand.NotifyCanExecuteChanged();
+        RefreshDesignReview();
     }
 
     /// <summary>Asks first, then archives the selected approved design (status only; audited). It stays locked.</summary>

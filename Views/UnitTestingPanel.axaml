@@ -70,6 +70,15 @@
                             <TextBlock Text="Request Review…" />
                         </StackPanel>
                     </Button>
+                    <!-- A test waiting for a peer review (D306): the reviewer opens it to decide; anyone else sees why they can't -->
+                    <Button Classes="Outline" IsVisible="{Binding IsSelectedInReview}" IsEnabled="{Binding CanDecideSelectedReview}"
+                            ToolTip.Tip="{Binding DecideReviewTip}" ToolTip.ShowOnDisabled="True"
+                            Command="{Binding ReviewTestCommand}">
+                        <StackPanel Classes="ButtonContent">
+                            <LucideIcon Kind="UserCheck" />
+                            <TextBlock Text="Review…" />
+                        </StackPanel>
+                    </Button>
                     <!-- A client account acknowledges its site's sent report (D305) -->
                     <Button Classes="Outline" IsVisible="{Binding CanClientAcknowledge}"
                             ToolTip.Tip="Record today as the date your site received the selected test's report"
@@ -194,6 +203,18 @@
                     <MenuItem Header="Request Review…" IsVisible="{Binding CanRequestReview}" Command="{Binding RequestReviewCommand}">
                         <MenuItem.Icon>
                             <LucideIcon Kind="UserCheck" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Approve…" IsVisible="{Binding IsSelectedInReview}" IsEnabled="{Binding CanDecideSelectedReview}"
+                              ToolTip.Tip="{Binding DecideReviewTip}" ToolTip.ShowOnDisabled="True" Command="{Binding ReviewTestCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Check" Size="{DynamicResource IconSizeSm}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Return with Comments…" IsVisible="{Binding IsSelectedInReview}" IsEnabled="{Binding CanDecideSelectedReview}"
+                              ToolTip.Tip="{Binding DecideReviewTip}" ToolTip.ShowOnDisabled="True" Command="{Binding ReviewTestCommand}">
+                        <MenuItem.Icon>
+                            <LucideIcon Kind="Undo2" Size="{DynamicResource IconSizeSm}" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator />

@@ -382,8 +382,9 @@ public class ShieldingPageLayoutTests
             var items = entries.OfType<MenuItem>().ToList();
 
             // Verb-first, sentence case, an icon on every item, destructive last after a separator.
-            // Archive design… shows with an approved design, Return to Draft… only for an administrator (D127).
-            Assert.Equal(new[] { "Edit design", "View report", "Export PDF…", "Duplicate design…", "Revision history…", "Archive design…", "Return to Draft…", "Delete design…" }, items.Select(m => m.Header as string));
+            // Approve design… and Return with comments… show with an In Review design; Archive design… with an approved design,
+            // Return to Draft… only for an administrator (D127).
+            Assert.Equal(new[] { "Edit design", "View report", "Export PDF…", "Duplicate design…", "Revision history…", "Approve design…", "Return with comments…", "Archive design…", "Return to Draft…", "Delete design…" }, items.Select(m => m.Header as string));
             Assert.All(items, m => Assert.NotNull(m.Icon));
             Assert.IsType<Separator>(entries[^2]);
             Assert.Same(items[^1], entries[^1]);
