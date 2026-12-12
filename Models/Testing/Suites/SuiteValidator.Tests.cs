@@ -57,7 +57,7 @@ public static partial class SuiteValidator
                 problems.Add(new SuiteProblem("S413", ProblemSeverity.Error, "base", test.Id,
                     $"Input '{input.Id}' has the readings rule '{input.ReadingRule}'; it must be \"1\" to \"20\" or \"n\"."));
             AddWalkthroughProblems(problems, test, "base", string.Empty, imageExists);
-            AddScenarioProblems(problems, test, "base", string.Empty, resolved.Constants);
+            AddTestCaseProblems(problems, test, "base", string.Empty, resolved.Constants);
             if (!test.IsChecklist) AddUnusedInputs(problems, test, byId, constantIds);
         }
 

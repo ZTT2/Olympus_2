@@ -3,8 +3,8 @@ using Olympus_2.Models.Testing.Suites;
 
 namespace Olympus_2.Tests.Suites;
 
-/// <summary>SUI.02 saved test scenarios, SUI.16 typical minutes and the SUI.12 library link: additive suite file keys and their logic.</summary>
-public class SuiteScenarioMinutesTests
+/// <summary>SUI.02 saved test cases, SUI.16 typical minutes and the SUI.12 library link: additive suite file keys and their logic.</summary>
+public class SuiteTestCaseMinutesTests
 {
     private static string Wrap(string definition) =>
         "{\"format\":\"olympus-test-suite\",\"schemaVersion\":6,\"suite\":{\"modality\":\"CT\",\"name\":\"CT\"},\"definition\":" + definition + "}";
@@ -16,16 +16,16 @@ public class SuiteScenarioMinutesTests
     };
 
     [Fact]
-    public void Scenarios_run_like_unit_tests_and_a_failing_one_is_W515()
+    public void TestCases_run_like_unit_tests_and_a_failing_one_is_W515()
     {
         var test = Output();
-        test.Scenarios =
+        test.TestCases =
         [
-            new SuiteScenario { Name = "At limit", Values = { ["x"] = "5" }, Expect = TestStatus.Pass },
-            new SuiteScenario { Name = "Above", Values = { ["x"] = "6" }, Expect = TestStatus.Pass }
+            new SuiteTestCase { Name = "At limit", Values = { ["x"] = "5" }, Expect = TestStatus.Pass },
+            new SuiteTestCase { Name = "Above", Values = { ["x"] = "6" }, Expect = TestStatus.Pass }
         ];
 
-        var outcomes = SuiteScenarios.Run(test, []);
+        var outcomes = SuiteTestCases.Run(test, []);
         Assert.True(outcomes[0].IsOk);
         Assert.False(outcomes[1].IsOk);
         Assert.Equal("Above → expected Pass, got Fail", outcomes[1].Text);
@@ -38,9 +38,9 @@ public class SuiteScenarioMinutesTests
     [Fact]
     public void Capture_keeps_only_the_readings_of_the_tests_inputs()
     {
-        var scenario = SuiteScenarios.Capture(" Zero ", Output(), new Dictionary<string, string?> { ["x"] = "0", ["other"] = "1", ["x.target"] = "2" }, TestStatus.Pass);
-        Assert.Equal("Zero", scenario.Name);
-        Assert.Equal(["x"], scenario.Values.Keys);
+        var testCase = SuiteTestCases.Capture(" Zero ", Output(), new Dictionary<string, string?> { ["x"] = "0", ["other"] = "1", ["x.target"] = "2" }, TestStatus.Pass);
+        Assert.Equal("Zero", testCase.Name);
+        Assert.Equal(["x"], testCase.Values.Keys);
     }
 
     [Fact]
@@ -48,12 +48,12 @@ public class SuiteScenarioMinutesTests
     {
         var plain = SuiteJson.Canonical(new SuiteDefinition { Tests = { Output() } });
         Assert.DoesNotContain("minutes", plain);
-        Assert.DoesNotContain("scenarios", plain);
+        Assert.DoesNotContain("testCases", plain);
         Assert.DoesNotContain("library", plain);
 
         var test = Output();
         test.Minutes = 12.5;
-        test.Scenarios = [new SuiteScenario { Name = "Zero", Values = { ["x"] = "0", ["y"] = null }, Expect = TestStatus.Pass }];
+        test.TestCases = [new SuiteTestCase { Name = "Zero", Values = { ["x"] = "0", ["y"] = null }, Expect = TestStatus.Pass }];
         test.Library = new LibraryOrigin { EntryId = 7, Hash = "abc" };
         var canonical = SuiteJson.Canonical(new SuiteDefinition { Tests = { test } });
         var read = SuiteJson.Read(Wrap(canonical));
@@ -61,8 +61,8 @@ public class SuiteScenarioMinutesTests
         Assert.True(read.Ok, string.Join("; ", read.Errors.Select(e => e.Path + " " + e.Message)));
         var back = read.Definition!.Tests.Single();
         Assert.Equal(12.5, back.Minutes);
-        Assert.Equal("Zero", back.Scenarios!.Single().Name);
-        Assert.Null(back.Scenarios!.Single().Values["y"]);
+        Assert.Equal("Zero", back.TestCases!.Single().Name);
+        Assert.Null(back.TestCases!.Single().Values["y"]);
         Assert.Equal(7, back.Library!.EntryId);
         Assert.Equal(canonical, SuiteJson.Canonical(read.Definition));
         Assert.Equal(12.5, SuiteDefinition.FromJson(new SuiteDefinition { Tests = { test } }.ToJson()).Tests[0].Minutes);
@@ -71,7 +71,7 @@ public class SuiteScenarioMinutesTests
     [Theory]
     [InlineData("\"minutes\":0")]
     [InlineData("\"minutes\":2000")]
-    [InlineData("\"scenarios\":[{\"name\":\"a\",\"values\":{},\"expect\":\"Maybe\"}]")]
+    [InlineData("\"cases\":[{\"name\":\"a\",\"values\":{},\"expect\":\"Maybe\"}]")]
     public void Bad_values_are_refused(string extra)
     {
         var read = SuiteJson.Read(Wrap("{\"tests\":[{\"id\":\"output\",\"name\":\"Output\"," + extra + ",\"inputs\":[{\"id\":\"x\",\"label\":\"X\"}],\"formula\":\"{x}\"}]}"));
@@ -100,34 +100,34 @@ public class SuiteScenarioMinutesTests
     }
 
     [Fact]
-    public void A_library_copy_shows_drift_on_either_side_and_updates_in_place()
+    public void A_library_copy_shows_changes_on_either_side_and_updates_in_place()
     {
         var entry = new LibraryEntry { Id = 3, Name = "Dose", Test = Output() };
         var copy = Output();
         copy.Id = "dose_2";
         copy.Section = "Other";
-        TestLibraryDrift.MarkCopied(copy, entry);
+        LibraryCopyCheck.MarkCopied(copy, entry);
 
-        Assert.Equal(LibraryDriftState.Same, TestLibraryDrift.Check(copy, [entry])!.State);
-        Assert.Null(TestLibraryDrift.Check(Output(), [entry]));
-        Assert.Equal(LibraryDriftState.EntryDeleted, TestLibraryDrift.Check(copy, [])!.State);
+        Assert.Equal(LibraryCopyState.Same, LibraryCopyCheck.Check(copy, [entry])!.State);
+        Assert.Null(LibraryCopyCheck.Check(Output(), [entry]));
+        Assert.Equal(LibraryCopyState.EntryDeleted, LibraryCopyCheck.Check(copy, [])!.State);
 
         entry.Test.Limits = new SuiteLimits { Max = "4" };
-        var drift = TestLibraryDrift.Check(copy, [entry])!;
-        Assert.Equal(LibraryDriftState.LibraryChanged, drift.State);
-        Assert.Contains(drift.Changes, c => c.Path == "limits.max");
+        var status = LibraryCopyCheck.Check(copy, [entry])!;
+        Assert.Equal(LibraryCopyState.LibraryChanged, status.State);
+        Assert.Contains(status.Changes, c => c.Path == "limits.max");
 
         copy.Formula = "{x}*2";
-        Assert.Equal(LibraryDriftState.BothChanged, TestLibraryDrift.Check(copy, [entry])!.State);
+        Assert.Equal(LibraryCopyState.BothChanged, LibraryCopyCheck.Check(copy, [entry])!.State);
 
-        Assert.True(TestLibraryDrift.UpdateFromLibrary(copy, entry));
+        Assert.True(LibraryCopyCheck.UpdateFromLibrary(copy, entry));
         Assert.Equal("dose_2", copy.Id);
         Assert.Equal("Other", copy.Section);
         Assert.Equal("{x}", copy.Formula);
-        Assert.Equal(LibraryDriftState.Same, TestLibraryDrift.Check(copy, [entry])!.State);
+        Assert.Equal(LibraryCopyState.Same, LibraryCopyCheck.Check(copy, [entry])!.State);
 
         copy.Name = "Renamed";
-        Assert.Equal(LibraryDriftState.CopyEdited, TestLibraryDrift.Check(copy, [entry])!.State);
+        Assert.Equal(LibraryCopyState.CopyEdited, LibraryCopyCheck.Check(copy, [entry])!.State);
     }
 
     [Fact]

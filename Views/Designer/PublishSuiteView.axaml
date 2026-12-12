@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
+             xmlns:suites="clr-namespace:Olympus_2.Models.Testing.Suites"
              x:Class="Olympus_2.Views.PublishSuiteView"
              x:DataType="vm:PublishSuiteViewModel">
     <!-- The body of the publish side sheet (TST-08): what must be settled before Publish works (errors, warnings to acknowledge, the
@@ -109,6 +110,39 @@
                                             <TextBlock Text="Write From Changes" />
                                         </StackPanel>
                                     </Button>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- SUI.01: the draft re-run on the readings of recent completed tests -->
+                    <Border x:Name="ImpactPanel" Classes="Panel">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <TextBlock Classes="PanelTitle" Text="Impact on recent tests" />
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="Works out the draft on the readings of the most recent completed tests of this modality and lists the results that would change." />
+                                    <Button Classes="Outline" HorizontalAlignment="Left" Command="{Binding CheckImpactCommand}">
+                                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="RotateCcw" /><TextBlock Text="Check Impact" /></StackPanel>
+                                    </Button>
+                                    <TextBlock x:Name="ImpactSummaryText" Classes="Body" Text="{Binding ImpactSummary}" TextWrapping="Wrap" IsVisible="{Binding HasImpact}" />
+                                    <ItemsControl ItemsSource="{Binding Impact.Changes}" IsVisible="{Binding HasImpact}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="suites:SuiteImpactChange">
+                                                <Border Classes="ZebraRow">
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                                        <Border Classes="StatusBadge" Classes.Fail="{Binding IsNewFail}" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding After}" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

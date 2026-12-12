@@ -173,22 +173,22 @@
                 </StackPanel>
             </Border>
 
-            <!-- SUI.02: saved test scenarios, worked out again after every edit and before publish (W515) -->
-            <Border x:Name="ScenariosCard" Classes="Panel FormCard" IsVisible="{Binding IsNumeric}">
+            <!-- SUI.02: saved test cases, worked out again after every edit and before publish (W515) -->
+            <Border x:Name="TestCasesCard" Classes="Panel FormCard" IsVisible="{Binding IsNumeric}">
                 <StackPanel>
                     <Border Classes="SectionHeader">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Classes="PanelTitle" Text="Scenarios" />
-                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding ScenarioSummary}" VerticalAlignment="Center" />
+                            <TextBlock Classes="PanelTitle" Text="Test cases" />
+                            <TextBlock Grid.Column="1" Classes="Hint" Text="{Binding TestCaseSummary}" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                     <Border Classes="SectionBody">
                         <StackPanel Classes="StackMd">
                             <TextBlock Classes="Hint" TextWrapping="Wrap"
-                                       Text="Type readings in the preview, then save them with the result they must give. Every scenario is checked after each edit and before publishing." />
-                            <ItemsControl ItemsSource="{Binding ScenarioOutcomes}">
+                                       Text="Type readings in the preview, then save them with the result they must give. Every test case is checked after each edit and before publishing." />
+                            <ItemsControl ItemsSource="{Binding TestCaseOutcomes}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="suites:ScenarioOutcome">
+                                    <DataTemplate x:DataType="suites:TestCaseOutcome">
                                         <Border Classes="ZebraRow">
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                                                 <Border Grid.Column="0" Classes="StatusBadge" Classes.Pass="{Binding IsOk}" Classes.Fail="{Binding !IsOk}" VerticalAlignment="Center">
@@ -198,8 +198,8 @@
                                                     </Panel>
                                                 </Border>
                                                 <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" ToolTip.Tip="{Binding Detail}" />
-                                                <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove scenario"
-                                                        Command="{Binding $parent[UserControl].((vm:TestEditorViewModel)DataContext).RemoveScenarioCommand}" CommandParameter="{Binding}">
+                                                <Button Grid.Column="2" Classes="Ghost IconButton" ToolTip.Tip="Remove test case"
+                                                        Command="{Binding $parent[UserControl].((vm:TestEditorViewModel)DataContext).RemoveTestCaseCommand}" CommandParameter="{Binding}">
                                                     <LucideIcon Kind="Trash" />
                                                 </Button>
                                             </Grid>
@@ -208,11 +208,11 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
-                                <TextBox Grid.Column="0" Text="{Binding NewScenarioName}" PlaceholderText="Scenario name, such as Exactly at upper limit" />
-                                <ComboBox Grid.Column="1" MinWidth="{DynamicResource ComboMinWidth}" ItemsSource="{Binding ScenarioStatuses}" SelectedItem="{Binding NewScenarioExpect}"
+                                <TextBox Grid.Column="0" Text="{Binding NewTestCaseName}" PlaceholderText="Test case name, such as Exactly at upper limit" />
+                                <ComboBox Grid.Column="1" MinWidth="{DynamicResource ComboMinWidth}" ItemsSource="{Binding TestCaseStatuses}" SelectedItem="{Binding NewTestCaseExpect}"
                                           ToolTip.Tip="The result these readings must give" />
-                                <Button Grid.Column="2" Classes="Outline" Command="{Binding SaveScenarioCommand}">
-                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Save Scenario" /></StackPanel>
+                                <Button Grid.Column="2" Classes="Outline" Command="{Binding SaveTestCaseCommand}">
+                                    <StackPanel Classes="ButtonContent"><LucideIcon Kind="Plus" /><TextBlock Text="Save Test Case" /></StackPanel>
                                 </Button>
                             </Grid>
                         </StackPanel>

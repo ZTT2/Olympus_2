@@ -8,23 +8,23 @@ using System.Text.Json.Nodes;
 namespace Olympus_2.Models.Testing.Suites;
 
 // The optional test keys of the improvement ideas wave, all additive and written only when set so older content hashes hold (no
-// schema number change, as for changeFlagPercent): minutes (SUI.16), scenarios (SUI.02) and library (SUI.12).
+// schema number change, as for changeFlagPercent): minutes (SUI.16), cases (SUI.02) and library (SUI.12).
 public static partial class SuiteJson
 {
     /// <summary>The most minutes a test may take (one day).</summary>
     public const double MaxTestMinutes = 1440;
 
-    /// <summary>The most saved scenarios one test may have.</summary>
-    public const int MaxScenarios = 50;
+    /// <summary>The most saved test cases one test may have.</summary>
+    public const int MaxTestCases = 50;
 
-    private static readonly string[] ScenarioStatuses =
+    private static readonly string[] TestCaseStatuses =
         [TestStatus.Pass, TestStatus.Fail, TestStatus.Recorded, TestStatus.NotPerformed, TestStatus.Incomplete];
 
     private static void PutTestExtras(JsonObject o, SuiteTest t)
     {
         if (t.Minutes is { } minutes) o["minutes"] = minutes;
-        if (t.Scenarios is { Count: > 0 } scenarios)
-            o["scenarios"] = new JsonArray(scenarios.Select(s =>
+        if (t.TestCases is { Count: > 0 } cases)
+            o["testCases"] = new JsonArray(cases.Select(s =>
             {
                 var values = new JsonObject();
                 foreach (var (key, value) in s.Values.OrderBy(v => v.Key, StringComparer.Ordinal)) values[key] = value;
@@ -47,30 +47,30 @@ public static partial class SuiteJson
                 Error(path + ".minutes", $"Must be above 0 and at most {MaxTestMinutes.ToString(CultureInfo.InvariantCulture)}.");
             test.Minutes = minutes;
 
-            if (Arr(t, path, "scenarios", false) is { } scenarios)
+            if (Arr(t, path, "testCases", false) is { } cases)
             {
-                if (scenarios.Count > MaxScenarios) Error(path + ".scenarios", $"At most {MaxScenarios.ToString(CultureInfo.InvariantCulture)} scenarios.");
-                var list = new List<SuiteScenario>();
-                for (var i = 0; i < scenarios.Count; i++)
+                if (cases.Count > MaxTestCases) Error(path + ".testCases", $"At most {MaxTestCases.ToString(CultureInfo.InvariantCulture)} cases.");
+                var list = new List<SuiteTestCase>();
+                for (var i = 0; i < cases.Count; i++)
                 {
-                    var p = $"{path}.scenarios[{i.ToString(CultureInfo.InvariantCulture)}]";
-                    if (scenarios[i] is not JsonObject s) { Error(p, "Must be an object."); continue; }
+                    var p = $"{path}.testCases[{i.ToString(CultureInfo.InvariantCulture)}]";
+                    if (cases[i] is not JsonObject s) { Error(p, "Must be an object."); continue; }
                     Known(s, p, "name", "values", "expect");
-                    var scenario = new SuiteScenario { Name = Str(s, p, "name", true, 200) ?? string.Empty };
+                    var testCase = new SuiteTestCase { Name = Str(s, p, "name", true, 200) ?? string.Empty };
                     var expect = Str(s, p, "expect", true) ?? TestStatus.Pass;
-                    if (!ScenarioStatuses.Contains(expect, StringComparer.Ordinal))
+                    if (!TestCaseStatuses.Contains(expect, StringComparer.Ordinal))
                         Error(p + ".expect", "Must be \"Pass\", \"Fail\", \"Recorded\", \"Not performed\" or \"Incomplete\".");
-                    scenario.Expect = expect;
+                    testCase.Expect = expect;
                     if (Obj(s, p, "values", true) is { } values)
                         foreach (var (key, node) in values)
                         {
-                            if (node is null) scenario.Values[key] = null;
-                            else if (node is JsonValue v && v.GetValueKind() == JsonValueKind.String) scenario.Values[key] = v.GetValue<string>();
+                            if (node is null) testCase.Values[key] = null;
+                            else if (node is JsonValue v && v.GetValueKind() == JsonValueKind.String) testCase.Values[key] = v.GetValue<string>();
                             else Error($"{p}.values.{key}", "Must be a string or null.");
                         }
-                    list.Add(scenario);
+                    list.Add(testCase);
                 }
-                test.Scenarios = list.Count == 0 ? null : list;
+                test.TestCases = list.Count == 0 ? null : list;
             }
 
             if (Obj(t, path, "library", false) is { } library)

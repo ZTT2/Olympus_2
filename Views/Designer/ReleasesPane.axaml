@@ -51,6 +51,10 @@
                             <Button Classes="Ghost RibbonButton" Command="{Binding SetDefaultCommand}" IsEnabled="{Binding CanSetDefault}">
                                 <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Star" /><TextBlock Text="Practice Default" /></StackPanel>
                             </Button>
+                            <Button x:Name="PilotButton" Classes="Ghost RibbonButton" Command="{Binding TogglePilotCommand}" IsEnabled="{Binding CanSetDefault}"
+                                    ToolTip.Tip="Pin chosen users to this release first, then promote it to the practice default">
+                                <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="FlaskConical" /><TextBlock Text="Pilot…" /></StackPanel>
+                            </Button>
                             <Button Classes="Ghost RibbonButton Danger" Command="{Binding RetireCommand}" IsEnabled="{Binding IsPublishedSelected}">
                                 <StackPanel Classes="RibbonButtonContent"><LucideIcon Kind="Archive" /><TextBlock Text="Retire Release" /></StackPanel>
                             </Button>
@@ -119,6 +123,44 @@
 
                 <!-- The selected release -->
                 <StackPanel x:Name="ReleaseDetails" Grid.Column="1" Classes="Sections" IsVisible="{Binding HasSelection}">
+                    <!-- SUI.14: the pilot group of a published release, then Promote To Default -->
+                    <Border x:Name="PilotPanel" Classes="Panel" IsVisible="{Binding IsPiloting}">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="PanelTitle" Text="Pilot group" />
+                                    <TextBlock Grid.Column="1" Classes="Secondary" VerticalAlignment="Center" Text="{Binding PilotSummary}" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <StackPanel Classes="StackMd">
+                                    <TextBlock Classes="Hint" TextWrapping="Wrap"
+                                               Text="The ticked users are tested with this release (a release pin); everyone else keeps the practice default. When the pilot goes well, promote the release: it becomes the practice default and the pilot pins are removed." />
+                                    <ItemsControl ItemsSource="{Binding PilotUsers}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:PilotUserRow">
+                                                <CheckBox IsChecked="{Binding IsChecked}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <TextBlock Classes="Body" Text="{Binding Name}" />
+                                                        <TextBlock Classes="Hint" Text="{Binding Note}" />
+                                                    </StackPanel>
+                                                </CheckBox>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                                        <Button x:Name="SavePilotButton" Classes="Outline" Command="{Binding SavePilotCommand}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Save" /><TextBlock Text="Save Pilot Group" /></StackPanel>
+                                        </Button>
+                                        <Button x:Name="PromotePilotButton" Classes="Primary" Command="{Binding PromotePilotCommand}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Star" /><TextBlock Text="Promote To Default" /></StackPanel>
+                                        </Button>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
                     <!-- SUI.15: two releases side by side, with the test-level changes per modality -->
                     <Border x:Name="CompareReleasesPanel" Classes="Panel" IsVisible="{Binding IsComparing}">
                         <StackPanel>

@@ -10,20 +10,20 @@
         <StackPanel Classes="ScreenBody Sections">
 
             <!-- SUI.12: a test copied from the test library and how it compares with its entry now -->
-            <Border x:Name="LibraryDriftCallout" Classes="Callout" IsVisible="{Binding HasLibraryOrigin}">
+            <Border x:Name="LibraryCopyCallout" Classes="Callout" IsVisible="{Binding HasLibraryOrigin}">
                 <StackPanel Classes="StackSm">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
                         <LucideIcon Kind="Library" />
-                        <TextBlock Classes="Body" Text="{Binding LibraryDriftText}" TextWrapping="Wrap" />
+                        <TextBlock Classes="Body" Text="{Binding LibraryCopyText}" TextWrapping="Wrap" />
                     </StackPanel>
-                    <ItemsControl ItemsSource="{Binding LibraryDriftLines}" IsVisible="{Binding IsLibraryDrifted}">
+                    <ItemsControl ItemsSource="{Binding LibraryCopyLines}" IsVisible="{Binding IsLibraryCopyChanged}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
                                 <TextBlock Classes="Hint" Text="{Binding}" TextWrapping="Wrap" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <WrapPanel IsVisible="{Binding IsLibraryDrifted}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                    <WrapPanel IsVisible="{Binding IsLibraryCopyChanged}" ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
                         <Button Classes="Outline" Command="{Binding UpdateFromLibraryCommand}"
                                 ToolTip.Tip="This copy takes the library entry's test as it is now; its id, group and scenarios stay">
                             <StackPanel Classes="ButtonContent"><LucideIcon Kind="RefreshCw" /><TextBlock Text="Update From Library" /></StackPanel>

@@ -113,13 +113,13 @@ public sealed class SuiteTest
     public double? Minutes { get; set; }
 
     /// <summary>
-    /// Saved test scenarios (SUI.02): named sample readings with the result they must give, re-run on each edit and before publish.
-    /// Null means none. Optional and additive (suite file key <c>scenarios</c>, written only when set).
+    /// Saved test cases (SUI.02): named sample readings with the result they must give, re-run on each edit and before publish.
+    /// Null means none. Optional and additive (suite file key <c>cases</c>, written only when set).
     /// </summary>
-    public List<SuiteScenario>? Scenarios { get; set; }
+    public List<SuiteTestCase>? TestCases { get; set; }
 
     /// <summary>
-    /// The test library entry this test was copied from and that entry's test as it was then (SUI.12), so a copy that has since drifted
+    /// The test library entry this test was copied from and that entry's test as it was then (SUI.12), so a copy that has since changed
     /// from the library can be found. Null for a test not from the library. Optional and additive (suite file key <c>library</c>).
     /// </summary>
     public LibraryOrigin? Library { get; set; }
@@ -140,10 +140,10 @@ public sealed class SuiteTest
 }
 
 /// <summary>
-/// One saved test scenario (SUI.02): sample readings by flat reading key (<c>id</c> or <c>id#n</c>, see <see cref="ReadingKeys"/>) and the
+/// One saved test case (SUI.02): sample readings by flat reading key (<c>id</c> or <c>id#n</c>, see <see cref="ReadingKeys"/>) and the
 /// result status they must give (<see cref="TestStatus"/>: Pass, Fail, Recorded, Not performed or Incomplete).
 /// </summary>
-public sealed class SuiteScenario
+public sealed class SuiteTestCase
 {
     public string Name { get; set; } = string.Empty;
     public Dictionary<string, string?> Values { get; set; } = new(StringComparer.Ordinal);
@@ -156,7 +156,7 @@ public sealed class LibraryOrigin
     /// <summary>The <c>TestLibrary.ID</c> of the entry.</summary>
     public int EntryId { get; set; }
 
-    /// <summary>The library test's canonical hash (<see cref="TestLibraryDrift.HashOf"/>) when it was copied in or last updated from the library.</summary>
+    /// <summary>The library test's canonical hash (<see cref="LibraryCopyCheck.HashOf"/>) when it was copied in or last updated from the library.</summary>
     public string Hash { get; set; } = string.Empty;
 
     /// <summary>The copy's own hash at that moment (page ids may have been renamed on the way in); null means the same as <see cref="Hash"/>.</summary>
