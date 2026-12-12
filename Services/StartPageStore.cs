@@ -20,6 +20,9 @@ public sealed class StartPageState
     /// <summary>At sign-in, offer to open the pages of the last session again (SHL.15); on unless turned off.</summary>
     public bool OfferResume { get; set; } = true;
 
+    /// <summary>The offline readiness indicator beside the sync pill (SHL.16); on unless turned off.</summary>
+    public bool OfflineReadiness { get; set; } = true;
+
     /// <summary>The page on screen when the account last used Olympus on this computer (SHL.15): an ApplicationPageNames name, or null.</summary>
     public string? LastPage { get; set; }
 

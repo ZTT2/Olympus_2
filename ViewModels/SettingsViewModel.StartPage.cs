@@ -70,6 +70,9 @@ public partial class SettingsViewModel
     /// <summary>At sign-in, offer to open the pages of the last session again.</summary>
     [ObservableProperty] private bool _offerResume = true;
 
+    /// <summary>The offline readiness indicator beside the sync pill (SHL.16).</summary>
+    [ObservableProperty] private bool _showOfflineReadiness = true;
+
     private void LoadShellOptions()
     {
         if (GlobalConfig.currentUser is not { UserId: { } id }) return;
@@ -79,6 +82,7 @@ public partial class SettingsViewModel
         {
             ShowSidebarCounts = state.SidebarCounts;
             OfferResume = state.OfferResume;
+            ShowOfflineReadiness = state.OfflineReadiness;
         }
         finally
         {
@@ -89,6 +93,8 @@ public partial class SettingsViewModel
     partial void OnShowSidebarCountsChanged(bool value) => SaveShellOption(s => s.SidebarCounts = value);
 
     partial void OnOfferResumeChanged(bool value) => SaveShellOption(s => s.OfferResume = value);
+
+    partial void OnShowOfflineReadinessChanged(bool value) => SaveShellOption(s => s.OfflineReadiness = value);
 
     private void SaveShellOption(System.Action<StartPageState> change)
     {

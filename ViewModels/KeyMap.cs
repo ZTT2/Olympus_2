@@ -63,9 +63,9 @@ public static class KeyMap
         K(KeyboardShortcuts.Everywhere, KeyScope.App, "Back to the page or record you had open before", "Alt+Left");
     public static readonly KeyboardShortcut GoForward = K(KeyboardShortcuts.Everywhere, KeyScope.App, "Forward again after Back", "Alt+Right");
 
-    /// <summary>Quick capture (SHL.01): a task, note, follow-up or message for the site or unit on screen.</summary>
+    /// <summary>Quick capture (SHL.01): a task, pinned note or message for the site or unit on screen.</summary>
     public static readonly KeyboardShortcut QuickCapture =
-        K(KeyboardShortcuts.Everywhere, KeyScope.App, "Quick capture: a task, note, follow-up or message for the site or unit on screen", "Ctrl+Shift+Space");
+        K(KeyboardShortcuts.Everywhere, KeyScope.App, "Quick capture: a task, pinned note or message for the site or unit on screen", "Ctrl+Shift+Space");
 
     /// <summary>Open Site Workspace (the Dashboard's primary, DSH-01): the shell binds it on every page.</summary>
     public static readonly KeyboardShortcut OpenSiteWorkspace =

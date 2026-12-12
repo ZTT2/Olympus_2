@@ -8,6 +8,7 @@
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:simulation="clr-namespace:Olympus_2.Views.Simulation"
+             xmlns:offline="clr-namespace:Olympus_2.Services.OfflinePack"
              mc:Ignorable="d" d:DesignWidth="2560" d:DesignHeight="1440"
              x:Class="Olympus_2.Views.HomeView"
              x:DataType="viewmodel:HomeViewModel">
@@ -474,7 +475,7 @@
                     <!-- Pop out (Ctrl+Shift+O): the page in a page window of its own, for a second monitor; not for the pages that
                          can't be copied safely (HomeViewModel.NeverPoppedOut) -->
                     <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
-                    <!-- Header tools: header timer (SHL.13), quick capture (SHL.01), undo history (SHL.12) -->
+                    <!-- Header tools: header timer (SHL.13), quick capture (SHL.01), Undo list (SHL.12) -->
                     <views:ShellToolsView x:Name="ShellTools" />
                     <Panel VerticalAlignment="Center" IsVisible="{Binding CanPopOut}">
                         <Button x:Name="PopOutButton" Classes="Ghost IconButton" Command="{Binding PopOutCommand}"
@@ -504,7 +505,48 @@
                     </Panel>
                     <!-- Sync status (OLY-19 A11.3; SHL-05 moved it here from the sidebar foot): only while the signed-in account syncs
                          here; a pill with its icon and word. Opens the details, Sync Now and the account's conflicts with their actions. -->
-                    <Button Name="SyncStatusButton" Grid.Column="7" Classes="Ghost" VerticalAlignment="Center"
+                    <StackPanel Grid.Column="7" Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}" VerticalAlignment="Center">
+                    <!-- Offline readiness (SHL.16): whether the sites of the next working day have their offline pack; its flyout
+                         lists them with Prepare Offline Packs. Only while that day has sites (Settings › Start page turns it off). -->
+                    <Button x:Name="OfflineReadinessButton" Classes="Ghost" VerticalAlignment="Center"
+                            IsVisible="{Binding OfflineReadiness.IsVisible}"
+                            AutomationProperties.Name="{Binding OfflineReadiness.PillText}"
+                            ToolTip.Tip="{Binding OfflineReadiness.Heading}">
+                        <Border Classes="Pill" Classes.Ok="{Binding OfflineReadiness.IsReady}" Classes.Warn="{Binding !OfflineReadiness.IsReady}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="HardDriveDownload" />
+                                <TextBlock x:Name="OfflineReadinessLabel" Text="{Binding OfflineReadiness.PillText}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="Dropdown">
+                                <Border Classes="DropdownSurface" Width="{DynamicResource SearchBoxWidth}">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource PanelPadding}">
+                                        <TextBlock Classes="PanelTitle" Text="{Binding OfflineReadiness.Heading}" />
+                                        <ItemsControl x:Name="OfflineReadinessSites" ItemsSource="{Binding OfflineReadiness.Sites}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="offline:OfflineReadinessSite">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                                        <LucideIcon Kind="CircleCheck" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding IsReady}" />
+                                                        <LucideIcon Kind="TriangleAlert" Size="{DynamicResource IconSizeSm}" IsVisible="{Binding !IsReady}" />
+                                                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding OfflineReadiness.Progress}"
+                                                   IsVisible="{Binding OfflineReadiness.Progress, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}" HorizontalAlignment="Right">
+                                            <Button Classes="Outline" Content="Check Again" Command="{Binding OfflineReadiness.RefreshCommand}" />
+                                            <Button x:Name="PrepareOfflinePacksButton" Classes="Primary" Content="Prepare Offline Packs"
+                                                    Command="{Binding OfflineReadiness.PrepareCommand}" IsEnabled="{Binding !OfflineReadiness.IsPreparing}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Name="SyncStatusButton" Classes="Ghost" VerticalAlignment="Center"
                             IsVisible="{Binding SyncStatus.IsVisible}"
                             Command="{Binding SyncStatus.ShowDetailsCommand}"
                             AutomationProperties.Name="{Binding SyncStatus.Label}"
@@ -532,6 +574,7 @@
                             </Flyout>
                         </Button.Flyout>
                     </Button>
+                    </StackPanel>
                     <!-- The notification centre (administrators and physicists): the bell with its unread count; its flyout lists overdue
                          and due units, calibrations, escalated follow-ups, expiring site documents, my tasks due, QC out of limit and sync
                          conflicts, each with Open, and Mark all read -->

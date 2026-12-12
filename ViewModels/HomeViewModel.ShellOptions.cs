@@ -7,7 +7,7 @@ namespace Olympus_2.ViewModels;
 /// <summary>
 /// The signed-in account's shell options (Settings › Start page, kept in <see cref="StartPageStore"/>): the sidebar's counts (SHL.07)
 /// and Resume where you left off (SHL.15). Read once per account, at its first page, and again when Settings changes one. Also the
-/// header tools that belong to one sign-in: the undo history (SHL.12) and the header timer (SHL.13).
+/// header tools that belong to one sign-in: the Undo list (SHL.12) and the header timer (SHL.13).
 /// </summary>
 public partial class HomeViewModel
 {
@@ -17,15 +17,20 @@ public partial class HomeViewModel
     private int? _shellOptionsFor;
     private ShellVisit? _savedVisit;
 
-    private UndoHistoryViewModel? _undoHistory;
+    private UndoListViewModel? _undoList;
     private HeaderTimerViewModel? _timer;
     private Avalonia.Threading.DispatcherTimer? _timerTicker;
 
-    /// <summary>The undo history in the header (SHL.12).</summary>
-    public UndoHistoryViewModel UndoHistory => _undoHistory ??= new UndoHistoryViewModel(UndoJournal.Shared);
+    /// <summary>The Undo list in the header (SHL.12).</summary>
+    public UndoListViewModel UndoList => _undoList ??= new UndoListViewModel(UndoJournal.Shared);
 
     /// <summary>The header timer (SHL.13), on the Site Workspace's site.</summary>
     public HeaderTimerViewModel Timer => _timer ??= NewTimer();
+
+    private OfflineReadinessViewModel? _offlineReadiness;
+
+    /// <summary>The offline readiness indicator beside the sync pill (SHL.16): the next working day's sites and their offline packs.</summary>
+    public OfflineReadinessViewModel OfflineReadiness => _offlineReadiness ??= new OfflineReadinessViewModel(() => GlobalConfig.currentUser);
 
     private HeaderTimerViewModel NewTimer()
     {
@@ -60,9 +65,15 @@ public partial class HomeViewModel
         _shellOptionsFor = userId;
         _savedVisit = null;
         ForgetHistory();
-        UndoHistory.Forget();   // the last account's changes can't be undone by this one
+        UndoList.Forget();   // the last account's changes can't be undone by this one
         ApplyShellOptions();
-        if (userId is { } id) OfferResume(id);
+        if (userId is not { } id)
+        {
+            OfflineReadiness.Apply(DateTime.Today, []);
+            return;
+        }
+        OfferResume(id);
+        _ = OfflineReadiness.RefreshAsync();   // the next working day's sites (SHL.16)
     }
 
     /// <summary>Applies the signed-in account's shell options now.</summary>
@@ -71,6 +82,7 @@ public partial class HomeViewModel
         if (GlobalConfig.currentUser?.UserId is not { } id) return;
         var state = ShellOptionsStore.Load(id);
         NotificationCentre.ShowsSidebarCounts = state.SidebarCounts;
+        OfflineReadiness.IsTurnedOn = state.OfflineReadiness;
     }
 
     /// <summary>The place Resume offers at this sign-in (SHL.15), or null.</summary>

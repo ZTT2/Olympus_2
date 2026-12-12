@@ -13,7 +13,7 @@ namespace Olympus_2.ViewModels;
 
 /// <summary>
 /// The offline readiness indicator beside the sync pill (SHL.16): whether the sites of the account's next working day have their
-/// offline pack ready on this computer, with Prepare for Offline (each site's pack in turn, shared block #24). Shown only while that
+/// offline pack ready on this computer, with Prepare Offline Packs (each site's pack in turn, shared block #24). Shown only while that
 /// day has sites; reads on the pool.
 /// </summary>
 public sealed partial class OfflineReadinessViewModel : ObservableObject
@@ -34,7 +34,12 @@ public sealed partial class OfflineReadinessViewModel : ObservableObject
     [ObservableProperty] private bool _isPreparing;
     [ObservableProperty] private string? _progress;
 
-    public bool IsVisible => Sites.Count > 0;
+    /// <summary>Settings › Start page › Show offline readiness, for the signed-in account (the shell sets it).</summary>
+    [ObservableProperty] private bool _isTurnedOn = true;
+
+    partial void OnIsTurnedOnChanged(bool value) => OnPropertyChanged(nameof(IsVisible));
+
+    public bool IsVisible => IsTurnedOn && Sites.Count > 0;
     public bool IsReady => Sites.Count > 0 && Sites.All(s => s.IsPrepared && s.IsReady);
 
     /// <summary>The header pill's word: "Offline ready" or "Offline: 2 to prepare".</summary>
@@ -53,7 +58,7 @@ public sealed partial class OfflineReadinessViewModel : ObservableObject
         {
             sites = await Task.Run(() => OfflineReadiness.Sites(me, day));
         }
-        catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
             Services.LogService.Warn("Could not read the offline readiness of the next day's sites", e);
             sites = [];
@@ -94,7 +99,7 @@ public sealed partial class OfflineReadinessViewModel : ObservableObject
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            Services.LogService.Warn("Prepare for Offline failed", e);
+            Services.LogService.Warn("Prepare Offline Packs failed", e);
             Progress = "Could not prepare every site. Try again.";
         }
         finally
@@ -102,7 +107,7 @@ public sealed partial class OfflineReadinessViewModel : ObservableObject
             IsPreparing = false;
         }
         await RefreshAsync();
-        Services.UserNotices.Info("Prepare for Offline", IsReady
+        Services.UserNotices.Info("Prepare Offline Packs", IsReady
             ? "Every site of the day is ready offline."
             : "Some sites are not fully ready. Open the indicator to see what is missing.");
     }

@@ -5,7 +5,7 @@ using Olympus_2.ViewModels;
 
 namespace Olympus_2.Views;
 
-/// <summary>The header tools of the shell ideas (quick capture, undo history, header timer); see the markup.</summary>
+/// <summary>The header tools of the shell ideas (quick capture, Undo list, header timer); see the markup.</summary>
 public partial class ShellToolsView : UserControl
 {
     public ShellToolsView()

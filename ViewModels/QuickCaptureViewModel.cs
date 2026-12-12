@@ -2,7 +2,9 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Olympus_2.Data;
+using Olympus.Sync.Contracts;
 using Olympus_2.Models;
+using Olympus_2.Models.Messages;
 
 namespace Olympus_2.ViewModels;
 
@@ -13,13 +15,17 @@ public enum QuickCaptureKind
     Task,
 
     /// <summary>A pinned note on the unit (<see cref="UnitNotes"/>): a unit must be on screen.</summary>
-    Note
+    Note,
+
+    /// <summary>A message to the site on screen (Messages, a new conversation; the unit's record card when a unit is on screen).</summary>
+    Message
 }
 
 /// <summary>
-/// Quick capture (SHL.01, Ctrl+Shift+Space on every page): a small box in the header that saves one line as a task or a pinned unit
-/// note against the site or unit on screen, without leaving the page. Capture first, tidy later on Boards or the unit's record.
-/// Staff only (a client account can't write tasks or notes); the same rules as Boards and pinned notes apply.
+/// Quick capture (SHL.01, Ctrl+Shift+Space on every page): a small box in the header that saves one line as a task, a pinned unit
+/// note or a message to the site on screen, without leaving the page. Capture first, tidy later on Boards, the unit's record or
+/// Messages. Staff only (a client account can't capture); the same rules as Boards, pinned notes and Messages apply. A follow-up is
+/// not captured here: follow-ups come from a failed test or QC record.
 /// </summary>
 public sealed partial class QuickCaptureViewModel : ObservableObject
 {
@@ -45,6 +51,9 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
     /// <summary>True when a unit is on screen, so a pinned note can be saved.</summary>
     public bool CanNote => _record is { UnitId: not null };
 
+    /// <summary>True when a site is on screen, so a message can be sent to it.</summary>
+    public bool CanMessage => _record is not null;
+
     public bool IsTask
     {
         get => Kind == QuickCaptureKind.Task;
@@ -57,10 +66,17 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
         set { if (value) Kind = QuickCaptureKind.Note; }
     }
 
+    public bool IsMessage
+    {
+        get => Kind == QuickCaptureKind.Message;
+        set { if (value) Kind = QuickCaptureKind.Message; }
+    }
+
     partial void OnKindChanged(QuickCaptureKind value)
     {
         OnPropertyChanged(nameof(IsTask));
         OnPropertyChanged(nameof(IsNote));
+        OnPropertyChanged(nameof(IsMessage));
     }
 
     /// <summary>True for a staff account (a client account can't capture).</summary>
@@ -73,8 +89,9 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
         if (!CanCapture) return;
         _record = _shown();
         LinkedText = Describe(_record);
-        if (Kind == QuickCaptureKind.Note && !CanNote) Kind = QuickCaptureKind.Task;
+        if ((Kind == QuickCaptureKind.Note && !CanNote) || (Kind == QuickCaptureKind.Message && !CanMessage)) Kind = QuickCaptureKind.Task;
         OnPropertyChanged(nameof(CanNote));
+        OnPropertyChanged(nameof(CanMessage));
         Error = null;
         IsOpen = true;
     }
@@ -98,14 +115,17 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
         try
         {
             SaveNow(_user()!);
-            Services.UserNotices.Info("Quick capture", Kind == QuickCaptureKind.Task
-                ? "Task added to your board, without a date."
-                : "Note pinned on the unit.");
+            Services.UserNotices.Info("Quick capture", Kind switch
+            {
+                QuickCaptureKind.Task => "Task added to your board, without a date.",
+                QuickCaptureKind.Note => "Note pinned on the unit.",
+                _ => "Message sent to the site. Open Messages to follow it."
+            });
             Text = string.Empty;
             IsOpen = false;
             Error = null;
         }
-        catch (Exception e) when (e is UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        catch (Exception e) when (e is UnauthorizedAccessException or InvalidOperationException or ArgumentException or Microsoft.Data.Sqlite.SqliteException)
         {
             Services.LogService.Error("Quick capture could not be saved", e);
             Error = e is Microsoft.Data.Sqlite.SqliteException ? "The database could not save it. Try again." : e.Message;
@@ -122,6 +142,11 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
             if (!CanNote) return "Open a unit to pin a note on it.";
             return UnitNotes.Problem(Text);
         }
+        if (Kind == QuickCaptureKind.Message)
+        {
+            if (!CanMessage) return "Open a site or unit to send a message to its site.";
+            return Text.Trim().Length > ClientWrites.MaxBodyLength ? $"A message is {ClientWrites.MaxBodyLength} characters at most." : null;
+        }
         return Text.Trim().Length > MaxTaskName ? $"A task name is {MaxTaskName} characters at most." : null;
     }
 
@@ -136,6 +161,13 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
             UnitNotes.Pin(_record!.Value.UnitId!.Value, text, user);
             return;
         }
+        if (Kind == QuickCaptureKind.Message)
+        {
+            var (siteId, unitId) = _record!.Value;
+            Conversations.StartAndSend(siteId, MessageSubject(text), ClientWrites.MessageConversation, null, null, text,
+                unitId is { } u ? new MessageCard(MessageCardKind.Unit, u) : null, null, DateTime.Now);
+            return;
+        }
         var task = new CalendarTask
         {
             Name = text,
@@ -145,6 +177,13 @@ public sealed partial class QuickCaptureViewModel : ObservableObject
             UnitId = _record?.UnitId
         };
         CalendarTaskRepository.SaveTask(task, [], [], user);
+    }
+
+    /// <summary>A captured message's subject: its first line, cut to 60 characters.</summary>
+    public static string MessageSubject(string text)
+    {
+        var line = text.Trim().Split('\n')[0].Trim();
+        return line.Length <= 60 ? line : line[..57].TrimEnd() + "…";
     }
 
     private static string Describe((int SiteId, int? UnitId)? record)
