@@ -75,7 +75,7 @@ public static class AccessRules
         // ADM.16: a physicist whose synced permission overrides take Sign Tests away neither signs a test session nor changes a
         // signed one (an amendment).
         if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && account.AccessLevel == AccessLevel.Physicist
-            && rows is not null && PermissionCheck.Denies(rows, account.UserUid, PermissionOverrides.SignTests) && PermissionCheck.Signs(merged, storedPayload))
+            && PermissionCheck.Signs(merged, storedPayload) && (rows is null || PermissionCheck.Denies(rows, account.UserUid, PermissionOverrides.SignTests)))
             return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         // A supervised trainee's testing (D306): test sessions without a signature, and its own review requests.
@@ -123,7 +123,7 @@ public static class AccessRules
         // ADM.16: a physicist whose synced permission overrides take Delete Tests away deletes no test session (a unit's delete
         // that takes its sessions along included).
         if (string.Equals(table.Name, "TestSessions", StringComparison.OrdinalIgnoreCase) && stored is { Deleted: false }
-            && account.AccessLevel == AccessLevel.Physicist && rows is not null && PermissionCheck.Denies(rows, account.UserUid, PermissionOverrides.DeleteTests))
+            && account.AccessLevel == AccessLevel.Physicist && (rows is null || PermissionCheck.Denies(rows, account.UserUid, PermissionOverrides.DeleteTests)))
             return false;
         if (AccessLevel.IsStaff(account.AccessLevel)) return true;
         if (ClientWrites.Covers(table.Name)) return false;   // a client account never deletes what it may write (D305)

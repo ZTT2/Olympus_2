@@ -105,6 +105,21 @@ public sealed class PermissionOverrideWritesTests : IDisposable
     }
 
     [Fact]
+    public async Task An_administrators_own_overrides_change_nothing()
+    {
+        await SetUpAsync();   // the administrator's record says "-SignTests -DeleteTests -ReviewTests"
+        var session = NewUid();
+        var created = await _admin.PushOneAsync(TestSession(session, _unit, "Complete", createdBy: _adminUid));
+        Accepted(created);
+        var draft = NewUid();
+        var draftResult = await _admin.PushOneAsync(TestSession(draft, _unit, createdBy: _adminUid));
+        Accepted(draftResult);
+        Accepted(await _admin.PushOneAsync(Del("TestSessions", draft, draftResult.Seq)));
+        Accepted(await _admin.PushOneAsync(TestSession(session, _unit, "Complete", "2026-11-08", baseSeq: created.Seq, at: Clock.At(++_minute),
+            createdBy: _adminUid)));
+    }
+
+    [Fact]
     public async Task Only_an_administrator_pushes_the_overrides()
     {
         await SetUpAsync();

@@ -171,7 +171,7 @@ public static class ReviewWrites
                 if (facts.Session?.CreatedBy == me) return "the account that started a test session never decides its review";
                 if (rule == SeniorReviewers && !facts.IsTrainee(asker) && !facts.IsSeniorReviewer(me))
                     return "under Senior reviewers only a senior reviewer decides a review";
-                if (!facts.IsTrainee(asker) && !facts.MayReview(me)) return "only an account that may approve peer reviews decides a review";
+                if (SyncPayload.Integer(request, "Supervised") != 1 && !facts.MayReview(me)) return "only an account that may approve peer reviews decides a review";
                 return null;
             default:
                 return "a review row is Requested, Approved or Returned";

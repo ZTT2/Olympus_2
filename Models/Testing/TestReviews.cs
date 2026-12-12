@@ -537,7 +537,7 @@ public static class TestReviews
         if (ReviewerRuleIn(transaction) == ReviewerRule.SeniorReviewers && !IsTraineeAccount(transaction, request.RequestedById) && !IsSeniorReviewer(transaction, me))
             throw new UnauthorizedAccessException(NotSeniorReviewerMessage);
         // ADM.16: Approve Peer Reviews, except a trainee's review, which stays with its supervisor.
-        if (!IsTraineeAccount(transaction, request.RequestedById)) Permissions.Ensure(Permission.ReviewTests, Permissions.ReviewRefusal);
+        if (!request.Supervised) Permissions.Ensure(Permission.ReviewTests, Permissions.ReviewRefusal);
         SessionIn(transaction, sessionId);
         // The decision is never older than its request (clocks of two installations differ): the newest row is the decision.
         var decided = now < request.RequestedDate ? request.RequestedDate : now;

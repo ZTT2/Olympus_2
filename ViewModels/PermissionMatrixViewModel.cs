@@ -124,9 +124,18 @@ public sealed partial class PermissionMatrixViewModel : ObservableObject
             ShowAccount();
             _notify("Permissions", $"Saved the permissions of {user.DisplayName}.", true);
         }
-        catch (Exception e) when (e is UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        catch (UnauthorizedAccessException e)
         {
             _notify("Permissions", e.Message, false);
+        }
+        catch (InvalidOperationException e)
+        {
+            _notify("Permissions", e.Message, false);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException e)
+        {
+            Services.LogService.Error("Could not save the permissions", e);
+            _notify("Permissions", "Could not save the permissions. Try again.", false);
         }
     }
 }
