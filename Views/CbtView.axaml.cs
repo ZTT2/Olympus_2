@@ -118,6 +118,7 @@ public partial class CbtView : UserControl
     /// <summary>Enter, F2 and Delete on the selected row, also while one of its buttons has the focus (text boxes keep their keys).</summary>
     private void OnRowKeyDown(object? sender, KeyEventArgs e)
     {
+        if (OnResultKeyDown(e)) return;
         if (Page is not { Selected: not null } page || e.Source is not Visual source) return;
         if (source.GetSelfAndVisualAncestors().Any(v => v is TextBox or ComboBox or MenuItem)) return;
         var onRow = source.GetSelfAndVisualAncestors().Any(v => v is Button b && (b.Classes.Contains("CbtRow") || b.Classes.Contains("CbtSectionCard")));
@@ -128,6 +129,26 @@ public partial class CbtView : UserControl
         else if (KeyMap.Delete.Matches(e.Key, e.KeyModifiers)) page.DeleteSelectedCommand.Execute(null);
         else return;
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// CBT.13: Up and Down step the previewed search result, from the search box or the results; Enter on the results opens it.
+    /// </summary>
+    private bool OnResultKeyDown(KeyEventArgs e)
+    {
+        if (Page is not { IsSearching: true, PreviewResults: true } page || e.Source is not Visual source || e.KeyModifiers != KeyModifiers.None) return false;
+        var ancestors = source.GetSelfAndVisualAncestors().ToList();
+        var inBox = ancestors.Any(v => v is TextBox) && ancestors.Any(v => ReferenceEquals(v, Filters));
+        var inResults = ancestors.Any(v => ReferenceEquals(v, ResultList));
+        if (!inBox && !inResults) return false;
+        if (e.Key is Key.Up or Key.Down) e.Handled = page.StepResult(e.Key == Key.Down ? 1 : -1);
+        else if (e.Key == Key.Enter && inResults && page.SelectedResult is not null)
+        {
+            page.OpenSelectedResultCommand.Execute(source as Control);
+            e.Handled = true;
+        }
+        if (e.Handled && inResults) ResultList.ScrollIntoView(page.SelectedResult!);
+        return e.Handled;
     }
 
     private CbtViewModel? Page => DataContext as CbtViewModel;

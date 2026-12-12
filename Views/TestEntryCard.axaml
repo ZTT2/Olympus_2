@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
              xmlns:views="clr-namespace:Olympus_2.Views"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:cbt="clr-namespace:Olympus_2.Models.Cbt"
              x:Class="Olympus_2.Views.TestEntryCard"
              x:DataType="vm:TestEntryViewModel">
 
@@ -51,6 +52,26 @@
                                         Command="{Binding OpenImagesCommand}" />
                             </StackPanel>
                             <TextBlock Classes="Hint" TextWrapping="Wrap" IsVisible="{Binding HasCriteriaLine}" Text="{Binding CriteriaLine}" />
+                            <!-- CBT.12: the CBT items to read before this test. -->
+                            <ItemsControl ItemsSource="{Binding ReadFirst}" IsVisible="{Binding HasReadFirst}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="cbt:CbtNode">
+                                        <Button Classes="Outline Small" ToolTip.Tip="Read this CBT item before the test"
+                                                Command="{Binding $parent[ItemsControl].((vm:TestEntryViewModel)DataContext).OpenReadFirstCommand}" CommandParameter="{Binding}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="GraduationCap" />
+                                                <TextBlock Text="{Binding Title, StringFormat='Read First: {0}'}" TextTrimming="CharacterEllipsis"
+                                                           MaxWidth="{DynamicResource CbtTileContentWidth}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Grid>
 

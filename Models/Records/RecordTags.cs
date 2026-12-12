@@ -52,6 +52,20 @@ public static class RecordTags
         Db.Query("SELECT Tag FROM RecordTags WHERE Entity = $e AND EntityID = $id ORDER BY ID", r => r.GetString(0),
             ("$e", entity), ("$id", Key(id)));
 
+    /// <summary>The tags of every record of <paramref name="entity"/>, by record ID, each in the order added (one read per page load).</summary>
+    public static Dictionary<int, List<string>> AllOf(string entity)
+    {
+        var tags = new Dictionary<int, List<string>>();
+        foreach (var (key, tag) in Db.Query("SELECT EntityID, Tag FROM RecordTags WHERE Entity = $e ORDER BY ID",
+                     r => (r.GetString(0), r.GetString(1)), ("$e", entity)))
+        {
+            if (!int.TryParse(key, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) continue;
+            if (!tags.TryGetValue(id, out var list)) tags[id] = list = new List<string>();
+            if (!list.Contains(tag, StringComparer.CurrentCultureIgnoreCase)) list.Add(tag);
+        }
+        return tags;
+    }
+
     /// <summary>The tags of one record, read inside the caller's transaction.</summary>
     public static List<string> Get(SqliteTransaction transaction, string entity, int id) =>
         Db.Query(transaction, "SELECT Tag FROM RecordTags WHERE Entity = $e AND EntityID = $id ORDER BY ID", r => r.GetString(0),

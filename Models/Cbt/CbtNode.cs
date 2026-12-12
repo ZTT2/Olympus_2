@@ -49,6 +49,9 @@ public static class CbtKinds
 
     /// <summary>True for the kinds that keep a file in the CBT folder (or link one elsewhere).</summary>
     public static bool HasFile(string kind) => kind is Video or Audio or Picture or File or Attachment;
+
+    /// <summary>A block that plays (a video or a sound recording): it can have chapters and a caption file.</summary>
+    public static bool Plays(string? kind) => kind is Video or Audio;
 }
 
 /// <summary>The markup of a CBT text item (glossary: CBT text format): Markdown (the default) or Typst.</summary>
@@ -85,6 +88,7 @@ public static class CbtColors
 /// <param name="Icon">A section's icon (a <see cref="CbtIcons"/> name; null: the folder). A section's <c>FilePath</c> is its picture.</param>
 /// <param name="Color">A section's colour (a <see cref="CbtColors"/> name; null: none).</param>
 /// <param name="Format">A text item's markup (<see cref="CbtFormats"/>; null: Markdown).</param>
+/// <param name="Chapters">A video's or sound's chapters, one "time title" line each (<see cref="CbtChapters"/>; CBT.06).</param>
 public sealed record CbtNode(
     int Id,
     string Library,
@@ -100,7 +104,8 @@ public sealed record CbtNode(
     DateTime? ModifiedDate = null,
     string? Icon = null,
     string? Color = null,
-    string? Format = null)
+    string? Format = null,
+    string? Chapters = null)
 {
     public bool IsSection => Kind == CbtKinds.Section;
 

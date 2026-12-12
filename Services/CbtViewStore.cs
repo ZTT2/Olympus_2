@@ -41,6 +41,16 @@ public static class CbtViewStore
 
     public static void SavePanel(bool open) => Write("Panel", open ? "open" : "closed");
 
+    /// <summary>Related items show under each content block (CBT.14; on by default).</summary>
+    public static bool LoadRelated() => Read("Related") != "off";
+
+    public static void SaveRelated(bool on) => Write("Related", on ? "on" : "off");
+
+    /// <summary>A search result shows in the preview beside the results instead of opening its page (CBT.13; on by default).</summary>
+    public static bool LoadPreview() => Read("Preview") != "off";
+
+    public static void SavePreview(bool on) => Write("Preview", on ? "on" : "off");
+
     /// <summary>When the account last opened the CBT page on this computer (CBT-09: what is New since), UTC; null the first time.</summary>
     public static DateTime? LoadLastVisit() =>
         DateTime.TryParse(Read("LastVisit"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at) ? at.ToUniversalTime() : null;

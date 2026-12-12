@@ -90,7 +90,7 @@ public static class RecordComments
     /// </summary>
     public static RecordComment Add(string entity, int id, CommentKind kind, string body, User author)
     {
-        if (!ClientAccess.CanEdit(author)) throw new UnauthorizedAccessException("Client accounts can't add comments.");
+        if (!CanComment(author, entity, kind)) throw new UnauthorizedAccessException("Client accounts can't add comments.");
         var text = (body ?? string.Empty).Trim();
         if (text.Length == 0) throw new InvalidOperationException("Write a comment first.");
         if (text.Length > MaxLength) text = text[..MaxLength];
@@ -105,6 +105,101 @@ public static class RecordComments
             ("$at", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)), ("$body", text));
         transaction.Commit();
         return new RecordComment(newId, entity, id, kind, author.UserId, author.DisplayName, now, text);
+    }
+
+    /// <summary>
+    /// The entities a trainee account may comment on and keep private notes about (its own rows only; never a pinned note): the
+    /// education records it reads (the CBT library, CBT.07 and CBT.11).
+    /// </summary>
+    public static IReadOnlySet<string> TraineeEntities { get; } = new HashSet<string>(StringComparer.Ordinal) { "CbtNode" };
+
+    /// <summary>Staff comment on any record; a trainee adds comments and private notes on <see cref="TraineeEntities"/>; clients never.</summary>
+    public static bool CanComment(User? user, string entity, CommentKind kind) =>
+        ClientAccess.CanEdit(user) || (user is { IsTrainee: true } && kind != CommentKind.Pinned && TraineeEntities.Contains(entity));
+
+    /// <summary>
+    /// Sets <paramref name="author"/>'s one private note on a record (a personal note, CBT.07): replaces the note there was, and an
+    /// empty text removes it. Returns the note, or null when removed.
+    /// </summary>
+    public static RecordComment? SetPrivateNote(string entity, int id, string? body, User author)
+    {
+        if (!CanComment(author, entity, CommentKind.Private)) throw new UnauthorizedAccessException("Client accounts can't keep notes.");
+        var text = (body ?? string.Empty).Trim();
+        if (text.Length > MaxLength) text = text[..MaxLength];
+        var now = DateTime.Now;
+        using var connection = Db.Open();
+        using var transaction = Db.BeginWrite(connection);
+        var existing = Db.Query(transaction, "SELECT ID FROM RecordComments WHERE Entity = $e AND EntityID = $id AND Kind = 'Private' AND UserID = $user ORDER BY ID",
+            r => r.GetInt64(0), ("$e", entity), ("$id", id.ToString(CultureInfo.InvariantCulture)), ("$user", author.UserId));
+        RecordComment? result = null;
+        if (text.Length == 0)
+            Db.Execute(transaction, "DELETE FROM RecordComments WHERE Entity = $e AND EntityID = $id AND Kind = 'Private' AND UserID = $user",
+                ("$e", entity), ("$id", id.ToString(CultureInfo.InvariantCulture)), ("$user", author.UserId));
+        else if (existing.Count > 0)
+        {
+            // One note per author and record: the first row keeps the text, any other (two computers before a sync) goes.
+            Db.Execute(transaction, "UPDATE RecordComments SET Body = $body, CreatedAt = $at WHERE ID = $id",
+                ("$body", text), ("$at", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)), ("$id", existing[0]));
+            foreach (var extra in existing.Skip(1)) Db.Execute(transaction, "DELETE FROM RecordComments WHERE ID = $id", ("$id", extra));
+            result = new RecordComment(existing[0], entity, id, CommentKind.Private, author.UserId, author.DisplayName, now, text);
+        }
+        else
+        {
+            var newId = Db.Insert(transaction, $"""
+                                                INSERT INTO RecordComments (Entity, EntityID, EntityUid, Kind, UserID, CreatedAt, Body)
+                                                VALUES ($e, $id, {RecordUid.Sql(transaction, entity)}, 'Private', $user, $at, $body)
+                                                """,
+                ("$e", entity), ("$id", id.ToString(CultureInfo.InvariantCulture)), ("$user", author.UserId),
+                ("$at", now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)), ("$body", text));
+            result = new RecordComment(newId, entity, id, CommentKind.Private, author.UserId, author.DisplayName, now, text);
+        }
+        transaction.Commit();
+        return result;
+    }
+
+    /// <summary>The private notes <paramref name="userId"/> keeps on records of <paramref name="entity"/>, by record ID (one read per page load).</summary>
+    public static Dictionary<int, string> PrivateNotesOf(string entity, int userId)
+    {
+        var notes = new Dictionary<int, string>();
+        foreach (var (key, body) in Db.Query("SELECT EntityID, Body FROM RecordComments WHERE Entity = $e AND Kind = 'Private' AND UserID = $user ORDER BY ID",
+                     r => (r.GetString(0), r.Str(1) ?? string.Empty), ("$e", entity), ("$user", userId)))
+            if (int.TryParse(key, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) notes.TryAdd(id, body);
+        return notes;
+    }
+
+    /// <summary>Every shared comment (not private notes) on records of <paramref name="entity"/>, oldest first (one read per page load).</summary>
+    public static List<RecordComment> ThreadsOf(string entity) =>
+        Db.Query($"""
+                  {Select}
+                  WHERE c.Entity = $e AND c.Kind <> 'Private'
+                  ORDER BY c.CreatedAt, c.ID
+                  """, Read, ("$e", entity));
+
+    /// <summary>How many comments (not private notes) each record of <paramref name="entity"/> has, by record ID.</summary>
+    public static Dictionary<int, int> CountsOf(string entity)
+    {
+        var counts = new Dictionary<int, int>();
+        foreach (var (key, count) in Db.Query("SELECT EntityID, COUNT(*) FROM RecordComments WHERE Entity = $e AND Kind <> 'Private' GROUP BY EntityID",
+                     r => (r.GetString(0), r.GetInt32(1)), ("$e", entity)))
+            if (int.TryParse(key, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) counts[id] = count;
+        return counts;
+    }
+
+    /// <summary>
+    /// The comments since <paramref name="since"/> that answer <paramref name="user"/>: written by someone else, not private, on a
+    /// record of <paramref name="entity"/> where the user wrote a comment before them (an answer to a question; CBT.11).
+    /// </summary>
+    public static List<RecordComment> AnswersTo(User user, string entity, DateTime since)
+    {
+        using (var connection = Db.Open())
+            if (!Db.TableExists(connection, Table)) return new List<RecordComment>();
+        return Db.Query($"""
+                         {Select}
+                         WHERE c.Entity = $e AND c.Kind <> 'Private' AND (c.UserID IS NULL OR c.UserID <> $me) AND c.CreatedAt >= $since
+                           AND EXISTS (SELECT 1 FROM RecordComments q WHERE q.Entity = c.Entity AND q.EntityID = c.EntityID AND q.UserID = $me
+                                       AND q.Kind <> 'Private' AND (q.CreatedAt < c.CreatedAt OR (q.CreatedAt = c.CreatedAt AND q.ID < c.ID)))
+                         ORDER BY c.CreatedAt DESC LIMIT 50
+                         """, Read, ("$e", entity), ("$me", user.UserId), ("$since", since.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)));
     }
 
     /// <summary>Deletes a comment; only its author or an administrator may.</summary>

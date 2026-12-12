@@ -28,6 +28,9 @@ public sealed record NotificationSources(
     MessageSources? Mail = null,
     IReadOnlyList<Models.Records.RecordComment>? Mentions = null)
 {
+    /// <summary>Answers to the account's questions on CBT items (CBT.11): comments by others after its own, on the same item.</summary>
+    public IReadOnlyList<Models.Records.RecordComment> CbtAnswers { get; init; } = Array.Empty<Models.Records.RecordComment>();
+
     /// <summary>Daily QC checks missed three working days running or more (QC.03).</summary>
     public IReadOnlyList<QcMissedStreak> QcStreaks { get; init; } = Array.Empty<QcMissedStreak>();
 
@@ -91,6 +94,9 @@ public sealed record NotificationSources(
             Mail: UserManager.GetUser(userId) is { } me ? MessageSources.Read(me) : null,
             Mentions: UserManager.GetUser(userId) is { } mentioned ? Models.Records.RecordComments.MentionsOf(mentioned, now.AddDays(-MentionDays)) : null)
         {
+            CbtAnswers = UserManager.GetUser(userId) is { } asker
+                ? Models.Records.RecordComments.AnswersTo(asker, Models.Cbt.CbtLibrary.Entity, now.AddDays(-MentionDays))
+                : Array.Empty<Models.Records.RecordComment>(),
             QcStreaks = QcMissedStreaks.Read(today),
             QcDigests = LastWeekDigests(now)
         };

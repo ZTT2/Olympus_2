@@ -5,6 +5,7 @@
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:Olympus_2.Controls"
              xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             xmlns:cbt="clr-namespace:Olympus_2.Models.Cbt"
              mc:Ignorable="d" d:DesignWidth="1240" d:DesignHeight="900"
              x:Class="Olympus_2.Views.VideoPlayerView"
              x:DataType="vm:VideoPlayerViewModel"
@@ -16,6 +17,7 @@
         <KeyBinding Gesture="M" Command="{Binding ToggleMuteCommand}" />
         <KeyBinding Gesture="Left" Command="{Binding SkipCommand}" CommandParameter="-10" />
         <KeyBinding Gesture="Right" Command="{Binding SkipCommand}" CommandParameter="10" />
+        <KeyBinding Gesture="C" Command="{Binding ToggleCaptionsCommand}" />
     </UserControl.KeyBindings>
 
     <!-- The video player (D286): the widest dialog, held inside the window by the code-behind; the picture on black, the controls under it. -->
@@ -26,12 +28,38 @@
                                    CloseCommand="{Binding CloseCommand}" ShowRequiredLegend="False" />
         </shadUi:Card.Header>
 
-        <Grid RowDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}">
+        <Grid RowDefinitions="*,Auto" ColumnDefinitions="*,Auto" RowSpacing="{DynamicResource SpaceMd}" ColumnSpacing="{DynamicResource SpaceMd}">
+            <!-- CBT.06: the chapters beside the picture; the one playing is selected; choosing one plays from its start. -->
+            <Border Grid.Column="1" Classes="Panel" Width="{DynamicResource CbtTileWidth}" IsVisible="{Binding HasChapters}"
+                    AutomationProperties.Name="Chapters">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="SectionLabel" Text="CHAPTERS" Margin="{DynamicResource InsetRowPadding}" />
+                    <ListBox BorderThickness="0" ItemsSource="{Binding Chapters}" SelectedItem="{Binding CurrentChapter, Mode=OneWay}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="cbt:CbtChapter">
+                                <Button Classes="Ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Height="NaN"
+                                        ToolTip.Tip="Play from this chapter"
+                                        Command="{Binding $parent[UserControl].((vm:VideoPlayerViewModel)DataContext).JumpToChapterCommand}" CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Caption" Text="{Binding TimeText}" FontFeatures="tnum" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="Body" Text="{Binding Title}" TextWrapping="Wrap" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
             <!-- Video is shown on the image viewport colour (black) in both themes, as every player does. -->
             <Border x:Name="VideoArea" Background="{DynamicResource ImageViewportBackgroundColor}" CornerRadius="{DynamicResource MdCornerRadius}" ClipToBounds="True"
                     PointerPressed="OnVideoPressed">
                 <Panel>
                     <Image x:Name="Picture" Source="{Binding Frame}" Stretch="Uniform" />
+                    <!-- CBT.05: the caption at the playing time, on a panel at the foot of the picture so it keeps the theme's text colours. -->
+                    <Border Classes="Panel" Padding="{DynamicResource BadgePadding}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                            Margin="{DynamicResource OverlayMargin}" MaxWidth="{DynamicResource DialogWidthMd}" IsVisible="{Binding ShowsCaption}">
+                        <TextBlock Classes="Body" TextWrapping="Wrap" TextAlignment="Center" Text="{Binding CurrentCaption}" />
+                    </Border>
                     <!-- A sound recording has no picture: a music sign in its place. -->
                     <LucideIcon Kind="Music" Size="{DynamicResource IconSizeLg}" Foreground="{DynamicResource MutedColor}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowAudioArt}" />
@@ -63,7 +91,7 @@
             </Border>
 
             <!-- Controls: play/pause, the seek bar with the time, mute and volume, and the computer's own player. -->
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
                 <Button Grid.Column="0" Classes="Primary IconButton" ToolTip.Tip="{Binding PlayPauseTip}"
                         Command="{Binding PlayPauseCommand}" AutomationProperties.Name="Play or pause">
                     <LucideIcon Kind="{Binding PlayPauseIcon}" />
@@ -78,7 +106,14 @@
                 </Button>
                 <Slider Grid.Column="4" Width="120" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" VerticalAlignment="Center"
                         Value="{Binding Volume}" AutomationProperties.Name="Volume" />
-                <Button Grid.Column="5" Classes="Ghost IconButton" ToolTip.Tip="Open in the computer's own player"
+                <!-- CBT.05: the speed and the captions. -->
+                <ComboBox Grid.Column="5" ItemsSource="{Binding SpeedChoices}" SelectedItem="{Binding Speed}" VerticalAlignment="Center"
+                          ToolTip.Tip="Playback speed" AutomationProperties.Name="Playback speed" />
+                <ToggleButton Grid.Column="6" Classes="Ghost IconButton" IsChecked="{Binding CaptionsOn}" IsVisible="{Binding HasCaptions}"
+                              ToolTip.Tip="{Binding CaptionsTip}" AutomationProperties.Name="Captions">
+                    <LucideIcon Kind="Captions" />
+                </ToggleButton>
+                <Button Grid.Column="7" Classes="Ghost IconButton" ToolTip.Tip="Open in the computer's own player"
                         Command="{Binding OpenInSystemPlayerCommand}" CommandParameter="{Binding $self}">
                     <LucideIcon Kind="ExternalLink" />
                 </Button>
