@@ -265,8 +265,8 @@ public partial class TestEntryViewModel
 
     // ------------------------------------------------------------------ TST.15 review mode
 
-    /// <summary>A test the reviewer should look at: failed, marginal, flagged, a sharp change, or with notes.</summary>
-    public bool NeedsReviewerLook => IsFail || IsMarginal || IsFlagged || IsSharpChange || !string.IsNullOrWhiteSpace(Notes) || HasEarlierAttempts;
+    /// <summary>A test the reviewer should look at: failed, marginal, flagged, a sharp change, with notes or with review comments.</summary>
+    public bool NeedsReviewerLook => IsFail || IsMarginal || IsFlagged || IsSharpChange || !string.IsNullOrWhiteSpace(Notes) || HasEarlierAttempts || HasComments;
 
     /// <summary>False when the reviewer shows only the tests to look at and this is not one.</summary>
     public bool IsShownInReview => !_owner.ReviewFocusOnly || NeedsReviewerLook;

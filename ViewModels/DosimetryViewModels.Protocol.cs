@@ -62,6 +62,7 @@ public partial class DoseReportEditorViewModel
         ProtocolChoices = list;
         SelectedProtocol = list.FirstOrDefault(p => p.Id == keep);
         UpdateProtocolCheck();
+        LoadTubeOutput();   // DOS.12: the ticked unit's last measured tube output
     }
 
     /// <summary>The chosen protocol's reference against the CTDIvol typed (and the phantom, when typed).</summary>
