@@ -189,6 +189,41 @@
                     </TabItem.Header>
                     <views:ClientSiteContactsTab />
                 </TabItem>
+                <!-- Documents shared with the site by the practice (RES.14), read-only -->
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                            <TextBlock Text="Documents" />
+                            <Border Classes="TabCount" IsVisible="{Binding SharedDocumentCount, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <TextBlock Text="{Binding SharedDocumentCount}" />
+                            </Border>
+                        </StackPanel>
+                    </TabItem.Header>
+                    <StackPanel Spacing="{DynamicResource SpaceSm}" Margin="{DynamicResource StackGap}">
+                        <TextBlock Classes="EmptyState" IsVisible="{Binding HasNoSharedDocuments}" TextWrapping="Wrap"
+                                   Text="No documents are shared with this site yet." />
+                        <ItemsControl ItemsSource="{Binding SharedDocuments}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ResourceItem">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource StackGapSm}">
+                                        <StackPanel Spacing="{DynamicResource SpaceXs}">
+                                            <TextBlock Classes="ItemTitle" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="Caption" Text="{Binding SourceLine}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="Secondary" VerticalAlignment="Center"
+                                                Command="{Binding $parent[UserControl].((vm:ClientReportViewerViewModel)DataContext).ReadSharedDocumentCommand}"
+                                                CommandParameter="{Binding}" IsEnabled="{Binding HasFile}">
+                                            <StackPanel Classes="ButtonContent">
+                                                <LucideIcon Kind="BookOpen" />
+                                                <TextBlock Text="Read" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </TabItem>
             </TabControl>
 
             <!-- Request a visit / a retest (CRV-08): beside the page, which stays in view -->

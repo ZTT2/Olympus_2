@@ -87,7 +87,7 @@ public sealed partial class ResourceLibraryViewModel
     private LibraryFilterOption? _selectedProductLine = AllProductLines;
 
     /// <summary>A manufacturer or a product line is chosen on the shown tab: its tree branch, its overview and its search hits show only those models.</summary>
-    public bool HasModelFilter => SelectedManufacturer is { IsAll: false } || SelectedProductLine is { IsAll: false } || HasSiteFilter || NeedsSpecs;
+    public bool HasModelFilter => SelectedManufacturer is { IsAll: false } || SelectedProductLine is { IsAll: false } || HasSiteFilter || NeedsSpecs || HealthFilter is not null;
 
     /// <summary>The drop-downs show: the tab lists reference models and the scope takes them.</summary>
     public bool ShowModelFilters => Tab is { IsGeneral: false } tab && InScope(ResourceEntryKind.ReferenceModel) && tab.Models.Count > 0;
@@ -115,6 +115,7 @@ public sealed partial class ResourceLibraryViewModel
         SelectedProductLine = AllProductLines;
         SelectedSite = AllSites;
         NeedsSpecs = false;
+        HealthFilter = null;
         _buildingFilters = false;
         RebuildFilterOptions();
         RefreshAfterFilter();
@@ -129,7 +130,7 @@ public sealed partial class ResourceLibraryViewModel
     private bool IsFiltered(ModalityResourcesViewModel tab)
     {
         var (manufacturer, line) = FilterOf(tab);
-        return !manufacturer.IsAll || !line.IsAll || HasSiteFilter || NeedsSpecs;
+        return !manufacturer.IsAll || !line.IsAll || HasSiteFilter || NeedsSpecs || HealthFilter is not null;
     }
 
     /// <summary>True when the tab has a Manufacturer or Product Line choice of its own.</summary>
@@ -176,7 +177,7 @@ public sealed partial class ResourceLibraryViewModel
 
     /// <summary>True when the model passes the Site filter and its tab's own Manufacturer and Product Line choice.</summary>
     internal bool PassesModelFilter(ModalityResourcesViewModel tab, ReferenceModel model) =>
-        PassesSiteFilter(model) && PassesMakeFilter(tab, model) && PassesNeedsSpecs(model);
+        PassesSiteFilter(model) && PassesMakeFilter(tab, model) && PassesNeedsSpecs(model) && PassesHealth(model);
 
     /// <summary>True when the model passes its tab's own Manufacturer and Product Line choice.</summary>
     private bool PassesMakeFilter(ModalityResourcesViewModel tab, ReferenceModel model)

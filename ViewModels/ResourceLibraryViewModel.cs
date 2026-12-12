@@ -327,6 +327,10 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
     /// <summary>The selected entry changed (in either view): mark it in the tree and show it.</summary>
     internal void OnSelectionChanged()
     {
+        OnPropertyChanged(nameof(IsArticlePinned));
+        OnPropertyChanged(nameof(PinText));
+        OnPropertyChanged(nameof(IsDocumentArticle));
+        RebuildUsedBy();
         var current = Tab?.Article?.Item;
         // The tree starts folded; an open entry's tab node opens to show it.
         if (Tab is { } withEntry && current is not null && Categories.FirstOrDefault(c => c.Tab == withEntry) is { IsExpanded: false } closed)
@@ -478,11 +482,14 @@ public sealed partial class ResourceLibraryViewModel : ObservableObject
                 }).ToList()));
         if (InScope(ResourceEntryKind.Resource) && tab.Resources.Count > 0)
             groups.Add(Group("Documents", tab.Resources.Count, tab.Resources
-                .Where(PassesOverviewFilter)
+                .Where(r => PassesOverviewFilter(r) && PassesHealth(r))
                 .OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)
                 .Select(r => Entry(r, string.Join(" · ", new[] { r.SubType, r.Year, r.FileType }.Where(s => !string.IsNullOrWhiteSpace(s) && s != "—")), 0, 0))
                 .ToList()));
         Overview = groups.OfType<LibraryOverviewGroup>().ToList();
+        RebuildShelfAndHealth();
+        OnPropertyChanged(nameof(IsArticlePinned));
+        OnPropertyChanged(nameof(PinText));
         OnPropertyChanged(nameof(OverviewNoMatch));
         OnPropertyChanged(nameof(CanFoldOverview));
         OnPropertyChanged(nameof(NeedsSpecsCount));

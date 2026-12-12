@@ -44,6 +44,9 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
 
     public string Title { get; }
     public string FilePath { get; }
+
+    /// <summary>The PDF page to open at (a document page reference, a bookmark, a find hit); set before <see cref="LoadAsync"/>.</summary>
+    public int? StartPage { get; init; }
     public string FileName => Path.GetFileName(FilePath);
     public DocumentKind Kind { get; }
     public string KindText => DocumentTypes.Describe(Kind);
@@ -182,7 +185,15 @@ public partial class DocumentViewerViewModel : ViewModelBase, IDisposable
                     if (_disposed) { _pdf.Dispose(); _pdf = null; return; }
                     PageCount = _pdf.PageCount;
                     if (PageCount == 0) Message = "The PDF has no pages.";
-                    else await RenderPdfPage();
+                    else
+                    {
+                        if (StartPage is { } start && start > 1 && start <= PageCount)
+                        {
+                            PageNumber = start;   // a document page reference opens at its page (block #23)
+                            PageEntry = start.ToString(System.Globalization.CultureInfo.CurrentCulture);
+                        }
+                        await RenderPdfPage();
+                    }
                     break;
                 case DocumentKind.Word:
                     var document = await Task.Run(() => DocxReader.Read(FilePath));

@@ -23,6 +23,7 @@ public class ReferenceDataStoredBytesTests
         Notes=text:'first'
         CreatedDate=text:'9999-99-99T99:99:99.9999999Z'
         ModifiedDate=text:'9999-99-99T99:99:99.9999999Z'
+        Sources=text:'{"maxKvp":{"Kind":"Typed","Value":"999","On":"9999-99-99"}}'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- ReferenceUnitModels
         ID=integer:2
@@ -34,6 +35,7 @@ public class ReferenceDataStoredBytesTests
         Notes=null:NULL
         CreatedDate=text:'9999-99-99T99:99:99.9999999Z'
         ModifiedDate=text:'9999-99-99T99:99:99.9999999Z'
+        Sources=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- ReferenceUnitModels
         ID=integer:1
@@ -45,6 +47,7 @@ public class ReferenceDataStoredBytesTests
         Notes=null:NULL
         CreatedDate=text:'9999-99-99T99:99:99.9999999Z'
         ModifiedDate=text:'9999-99-99T99:99:99.9999999Z'
+        Sources=text:'{"dapMeter":{"Kind":"Typed","Value":"Yes","On":"9999-99-99"}}'
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Units
         ID=integer:1
@@ -211,7 +214,7 @@ public class ReferenceDataStoredBytesTests
         var id = ReferenceDataManager.AddReferenceModel(model);
         var other = ReferenceDataManager.AddReferenceModel(new ReferenceModel { Modality = ModalityGroup.CT, Make = "GE", Model = "Revolution", UnitType = Modalities.CT });
         DeleteChecks.Run(db, $"UPDATE Units SET ReferenceModelID = {id} WHERE ID = {unit.id}");
-        var stored = StoredRows.Dump("ReferenceUnitModels", "1 = 1", clock: ["CreatedDate", "ModifiedDate"]);
+        var stored = StoredRows.Dump("ReferenceUnitModels", "1 = 1", clock: ["CreatedDate", "ModifiedDate", "Sources"]);
 
         var loaded = ReferenceDataManager.GetReferenceModel(id)!;
         loaded.Make = " Siemens Healthineers";
@@ -223,7 +226,7 @@ public class ReferenceDataStoredBytesTests
         ReferenceDataManager.UpdateReferenceModel(loaded);
         Assert.Equal(1, ReferenceDataManager.CountLinkedUnits(id));
         ReferenceDataManager.DeleteReferenceModel(other);
-        stored += StoredRows.Dump("ReferenceUnitModels", "1 = 1", clock: ["CreatedDate", "ModifiedDate"])
+        stored += StoredRows.Dump("ReferenceUnitModels", "1 = 1", clock: ["CreatedDate", "ModifiedDate", "Sources"])
                   + StoredRows.Dump("Units", $"ID = {unit.id}", clock: ["CreatedDate", "ModifiedDate"]);
 
         // WP-70 (A05-03, owner-approved): the rename's audit row for the linked unit follows the model's own rows.
@@ -244,6 +247,8 @@ public class ReferenceDataStoredBytesTests
         Year=text:'2019'
         Description=null:NULL
         AddedDate=text:'9999-99-99T99:99:99.9999999Z'
+        ReviewDate=null:NULL
+        SupersededByID=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Resources
         ID=integer:1
@@ -256,6 +261,8 @@ public class ReferenceDataStoredBytesTests
         Year=text:'2019'
         Description=text:'Performance evaluation'
         AddedDate=text:'9999-99-99T99:99:99.9999999Z'
+        ReviewDate=null:NULL
+        SupersededByID=null:NULL
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:1

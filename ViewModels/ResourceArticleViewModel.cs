@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.Input;
+using Olympus_2.Data;
 using Olympus_2.Models;
 using Olympus_2.Services;
 
@@ -270,6 +271,10 @@ public sealed class ResourceArticleViewModel
         var chips = new List<EntryChip> { new(item.SubType, "Info") };
         if (!string.IsNullOrWhiteSpace(item.Year)) chips.Add(new EntryChip(item.Year.Trim(), "Neutral"));
         if (item.FileType != "—") chips.Add(new EntryChip(item.FileType, "Neutral"));
+        // RES.04: a replaced document, or one due for review.
+        if (item.IsSuperseded) chips.Add(new EntryChip("Replaced", "Warn"));
+        else if (item.IsReviewDue(DateTime.Today)) chips.Add(new EntryChip($"Review due {item.ReviewDate!.Value.ToIsoDay()}", "Warn"));
+        else if (item.ReviewDate is { } review) chips.Add(new EntryChip($"Review {review.ToIsoDay()}", "Neutral"));
         return new ResourceArticleViewModel(ResourceEntryKind.Resource, item, item.Modality)
         {
             KindLabel = item.SubType,

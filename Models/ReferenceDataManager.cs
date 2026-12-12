@@ -13,7 +13,7 @@ namespace Olympus_2.Models;
 /// SQLite storage for the Resources page: reference unit models (baseline data per make and model)
 /// and resource documents (publications, manuals, …) with the path to their local file.
 /// </summary>
-public static class ReferenceDataManager
+public static partial class ReferenceDataManager
 {
     public static void CreateTables()
     {
@@ -47,8 +47,15 @@ public static class ReferenceDataManager
                                 CREATE INDEX IF NOT EXISTS IX_Resources_Modality ON Resources(Modality);
                                 """;
 
-        using var connection = Olympus_2.Data.Db.Open();
-        foreach (var sql in new[] { modelsSql, resourcesSql, indexSql }) Olympus_2.Data.Db.Execute(connection, sql);
+        using (var connection = Olympus_2.Data.Db.Open())
+        {
+            foreach (var sql in new[] { modelsSql, resourcesSql, indexSql }) Olympus_2.Data.Db.Execute(connection, sql);
+            // RES.05 field sources; RES.04 review date and the document that replaces this one.
+            Olympus_2.Data.Db.EnsureColumns(connection, "ReferenceUnitModels", ("Sources", "TEXT"));
+            Olympus_2.Data.Db.EnsureColumns(connection, "Resources", ("ReviewDate", "TEXT"), ("SupersededByID", "INTEGER"));
+        }
+
+        Documents.DocumentLibraryTables.CreateTables();
     }
 
     // ------------------------------------------------------------- reference unit models
@@ -61,7 +68,7 @@ public static class ReferenceDataManager
         var uid = Olympus_2.Data.Db.HasColumn(connection, "ReferenceUnitModels", "Uid") ? "Uid" : "NULL";
         // Without a modality the SQL has no $modality, and SQLite ignores the unused binding.
         return Olympus_2.Data.Db.Query(connection,
-            $"SELECT ID, Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate, {uid} FROM ReferenceUnitModels" +
+            $"SELECT ID, Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate, {uid}, {ColumnOrNull(connection, "ReferenceUnitModels", "Sources")} FROM ReferenceUnitModels" +
             (modality is null ? "" : " WHERE Modality = $modality") +
             " ORDER BY Make COLLATE NOCASE, Model COLLATE NOCASE",
             reader => new ReferenceModel
@@ -75,9 +82,14 @@ public static class ReferenceDataManager
                 Notes = reader.Str(6),
                 CreatedDate = reader.Date(7),
                 ModifiedDate = reader.Date(8),
-                Uid = reader.Str(9)
+                Uid = reader.Str(9),
+                Sources = ReferenceFieldSources.FromJson(reader.Str(10))
             }, ("$modality", modality));
     }
+
+    /// <summary>The column, or NULL in a database it has not reached yet (the Uid before the sync schema, a test's older schema).</summary>
+    private static string ColumnOrNull(SqliteConnection connection, string table, string column) =>
+        Olympus_2.Data.Db.HasColumn(connection, table, column) ? column : "NULL";
 
     public static ReferenceModel? GetReferenceModel(int? id) =>
         id is null ? null : GetReferenceModels().FirstOrDefault(m => m.Id == id);
@@ -95,9 +107,10 @@ public static class ReferenceDataManager
         var now = DateTime.UtcNow;
         using var transaction = Db.BeginWrite(connection);
         EnsureUniqueModel(transaction, model);
+        model.Sources.StampTyped(new Dictionary<string, string?>(), model.Values, GlobalConfig.currentUser?.DisplayName, DateTime.Today);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
-                                                            INSERT INTO ReferenceUnitModels (Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate)
-                                                            VALUES ($modality, $make, $model, $type, $data, $notes, $created, $modified)
+                                                            INSERT INTO ReferenceUnitModels (Modality, Make, Model, UnitType, Data, Notes, CreatedDate, ModifiedDate, Sources)
+                                                            VALUES ($modality, $make, $model, $type, $data, $notes, $created, $modified, $sources)
                                                             """,
             [.. ModelParameters(model), ("$created", now.ToString("O", CultureInfo.InvariantCulture)), ("$modified", now.ToString("O", CultureInfo.InvariantCulture))]);
         model.Id = id;
@@ -118,9 +131,10 @@ public static class ReferenceDataManager
         using var transaction = Db.BeginWrite(connection);
         EnsureUniqueModel(transaction, model);
         var now = DateTime.UtcNow;
+        model.Sources.StampTyped(before?.Values ?? new Dictionary<string, string?>(), model.Values, GlobalConfig.currentUser?.DisplayName, DateTime.Today);
         Olympus_2.Data.Db.Execute(transaction, """
                                                UPDATE ReferenceUnitModels SET Modality = $modality, Make = $make, Model = $model,
-                                                   UnitType = $type, Data = $data, Notes = $notes, ModifiedDate = $modified
+                                                   UnitType = $type, Data = $data, Notes = $notes, ModifiedDate = $modified, Sources = $sources
                                                WHERE ID = $id
                                                """,
             [.. ModelParameters(model), ("$modified", now.ToString("O", CultureInfo.InvariantCulture)), ("$id", model.Id)]);
@@ -186,6 +200,7 @@ public static class ReferenceDataManager
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = Db.BeginWrite(connection);
         Olympus_2.Data.Db.Execute(transaction, "DELETE FROM ReferenceUnitModels WHERE ID = $id", ("$id", id));
+        Documents.DocumentLibraryTables.DeleteForModel(transaction, id.Value);   // its software versions (RES.13)
         if (existing is not null)
             AuditTrail.Record(transaction, ModelEntity, id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
                 "Model", $"{existing.DisplayName}, {existing.Modality}", null);
@@ -215,7 +230,8 @@ public static class ReferenceDataManager
     private static (string Name, object? Value)[] ModelParameters(ReferenceModel model) =>
     [
         ("$modality", model.Modality), ("$make", model.Make!.Trim()), ("$model", model.Model!.Trim()),
-        ("$type", model.UnitType.NullIfBlank()), ("$data", model.ToJson()), ("$notes", model.Notes.NullIfBlank())
+        ("$type", model.UnitType.NullIfBlank()), ("$data", model.ToJson()), ("$notes", model.Notes.NullIfBlank()),
+        ("$sources", model.Sources.ToJson())
     ];
 
     // ------------------------------------------------------------- resources
@@ -223,8 +239,11 @@ public static class ReferenceDataManager
     /// <summary>All resources, or those of one modality group, ordered by sub-type and title.</summary>
     public static List<ResourceItem> GetResources(string? modality = null)
     {
-        return Olympus_2.Data.Db.Query(
-            "SELECT ID, Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate FROM Resources" +
+        using var connection = Olympus_2.Data.Db.Open();
+        return Olympus_2.Data.Db.Query(connection,
+            "SELECT ID, Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate, " +
+            $"{ColumnOrNull(connection, "Resources", "Uid")}, {ColumnOrNull(connection, "Resources", "ReviewDate")}, " +
+            $"{ColumnOrNull(connection, "Resources", "SupersededByID")} FROM Resources" +
             (modality is null ? "" : " WHERE Modality = $modality") +
             " ORDER BY SubType COLLATE NOCASE, Title COLLATE NOCASE",
             reader => new ResourceItem
@@ -238,9 +257,15 @@ public static class ReferenceDataManager
                 Publisher = reader.Str(6),
                 Year = reader.Str(7),
                 Description = reader.Str(8),
-                AddedDate = reader.Date(9)
+                AddedDate = reader.Date(9),
+                Uid = reader.Str(10),
+                ReviewDate = IsoDate.ParseIsoDay(reader.Str(11)),
+                SupersededById = reader.Int(12)
             }, ("$modality", modality));
     }
+
+    /// <summary>One resource by ID, or null.</summary>
+    public static ResourceItem? GetResource(int? id) => id is null ? null : GetResources().FirstOrDefault(r => r.Id == id);
 
     public static int AddResource(ResourceItem item)
     {
@@ -250,8 +275,10 @@ public static class ReferenceDataManager
         using var connection = Olympus_2.Data.Db.Open();
         using var transaction = Db.BeginWrite(connection);
         var id = (int)Olympus_2.Data.Db.Insert(transaction, """
-                                                            INSERT INTO Resources (Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate)
-                                                            VALUES ($modality, $subtype, $title, $path, $url, $publisher, $year, $description, $added)
+                                                            INSERT INTO Resources (Modality, SubType, Title, FilePath, Url, Publisher, Year, Description, AddedDate,
+                                                                ReviewDate, SupersededByID)
+                                                            VALUES ($modality, $subtype, $title, $path, $url, $publisher, $year, $description, $added,
+                                                                $review, $superseded)
                                                             """,
             [.. ResourceParameters(item), ("$added", now.ToString("O", CultureInfo.InvariantCulture))]);
         item.Id = id;
@@ -272,7 +299,8 @@ public static class ReferenceDataManager
         using var transaction = Db.BeginWrite(connection);
         Olympus_2.Data.Db.Execute(transaction, """
                                                UPDATE Resources SET Modality = $modality, SubType = $subtype, Title = $title, FilePath = $path,
-                                                   Url = $url, Publisher = $publisher, Year = $year, Description = $description
+                                                   Url = $url, Publisher = $publisher, Year = $year, Description = $description,
+                                                   ReviewDate = $review, SupersededByID = $superseded
                                                WHERE ID = $id
                                                """, [.. ResourceParameters(item), ("$id", item.Id)]);
         if (before is not null)
@@ -286,6 +314,8 @@ public static class ReferenceDataManager
                 ("Publisher", before.Publisher, item.Publisher),
                 ("Year", before.Year, item.Year),
                 ("Description", before.Description, item.Description),
+                ("ReviewDate", before.ReviewDate?.ToIsoDay(), item.ReviewDate?.ToIsoDay()),
+                ("SupersededByID", before.SupersededById?.ToString(CultureInfo.InvariantCulture), item.SupersededById?.ToString(CultureInfo.InvariantCulture)),
             });
         transaction.Commit();
     }
@@ -303,6 +333,8 @@ public static class ReferenceDataManager
         using (var transaction = Db.BeginWrite(connection))
         {
             Olympus_2.Data.Db.Execute(transaction, "DELETE FROM Resources WHERE ID = $id", ("$id", item.Id));
+            // What hangs off the document goes with it: tags, notes, bookmarks, citations, pins, shares, collection places (RES.01-18).
+            Documents.DocumentLibraryTables.DeleteForResource(transaction, item.Id.Value);
             AuditTrail.Record(transaction, ResourceEntity, item.Id.Value.ToString(CultureInfo.InvariantCulture), AuditTrail.Deleted,
                 "Title", item.Title, null);
             transaction.Commit();
@@ -381,7 +413,8 @@ public static class ReferenceDataManager
     private static (string Name, object? Value)[] ResourceParameters(ResourceItem item) =>
     [
         ("$modality", item.Modality), ("$subtype", item.SubType.Trim()), ("$title", item.Title!.Trim()), ("$path", item.FilePath.NullIfBlank()),
-        ("$url", item.Url.NullIfBlank()), ("$publisher", item.Publisher.NullIfBlank()), ("$year", item.Year.NullIfBlank()), ("$description", item.Description.NullIfBlank())
+        ("$url", item.Url.NullIfBlank()), ("$publisher", item.Publisher.NullIfBlank()), ("$year", item.Year.NullIfBlank()), ("$description", item.Description.NullIfBlank()),
+        ("$review", item.ReviewDate?.ToIsoDay()), ("$superseded", item.SupersededById == item.Id ? null : item.SupersededById)
     ];
 
     // ------------------------------------------------------------- helpers

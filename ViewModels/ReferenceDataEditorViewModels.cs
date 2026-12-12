@@ -203,6 +203,7 @@ public partial class ReferenceModelEditorViewModel : ViewModelBase
         foreach (var f in ReferenceFieldSections.All(Sections, MoreSections))
             model[f.Field.Key] = f.EffectiveValue;
         Protocols?.ApplyTo(model);
+        ApplyAcceptedSources(model);   // Fill from Document (RES.06): an accepted value keeps its page
         return model;
     }
 
@@ -243,7 +244,24 @@ public partial class ResourceEditorViewModel : ViewModelBase
         _description = existing?.Description;
         _url = existing?.Url;
         _storedPath = existing?.FilePath;
+        _reviewDate = existing?.ReviewDate;
+        // RES.04: the documents that may replace this one (every other saved document), newest title order.
+        SupersededOptions = new[] { new SupersededOption(null, "Current (not replaced)") }
+            .Concat(ReferenceDataManager.GetResources()
+                .Where(r => r.Id is not null && r.Id != existing?.Id)
+                .OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)
+                .Select(r => new SupersededOption(r.Id, $"{r.Title} ({r.Modality})")))
+            .ToList();
+        _supersededBy = SupersededOptions.FirstOrDefault(o => o.Id == existing?.SupersededById) ?? SupersededOptions[0];
     }
+
+    /// <summary>The day the document is due for review (RES.04); empty for none.</summary>
+    [ObservableProperty] private DateTime? _reviewDate;
+
+    public IReadOnlyList<SupersededOption> SupersededOptions { get; }
+
+    /// <summary>The newer document that replaces this one (RES.04).</summary>
+    [ObservableProperty] private SupersededOption _supersededBy;
 
     public string Modality { get; }
     public bool IsNew => _existing is null;
@@ -358,6 +376,8 @@ public partial class ResourceEditorViewModel : ViewModelBase
         item.Year = Year.NullIfBlank();
         item.Description = Description.NullIfBlank();
         item.Url = Url.NullIfBlank();
+        item.ReviewDate = ReviewDate?.Date;
+        item.SupersededById = SupersededBy?.Id;
 
         ValidationMessage = Attempt(() =>
         {
@@ -377,4 +397,10 @@ public partial class ResourceEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Cancel() => CloseEditor(false);
 
+}
+
+/// <summary>A choice of the document editor's Replaced by list (RES.04): a document, or none.</summary>
+public sealed record SupersededOption(int? Id, string Label)
+{
+    public override string ToString() => Label;
 }

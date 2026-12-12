@@ -361,7 +361,8 @@ public sealed class ScopeAndAccountTests : IDisposable
     {
         // CalendarTasks and TestIssues: the Client Dashboard's planned visits and told follow-ups (ADD-014), their hidden columns stripped.
         // Conversations, Messages, MessageReads and MessageAttachments: the Messages page of the account's sites (D309). SiteFloorMaps and UnitMapMarkers: the Floor Maps tab (D310); never the room notes.
-        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcClosedDays", "QcHolds", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "Sites",
+        // ResourceShares: the Documents tab, the documents shared with the account's sites (RES.14).
+        Assert.Equal(new[] { "CalendarTasks", "ClientRequests", "ClinicalProtocols", "Conversations", "DoseReports", "ImageAnnotations", "ImageSeries", "MessageAttachments", "MessageReads", "Messages", "QcChecks", "QcClosedDays", "QcHolds", "QcRecordReviews", "QcRecords", "ReportDeliveries", "ResourceShares", "ShieldingDesigns", "SiteContacts", "SiteFloorMaps", "Sites",
             "TestIssues", "TestSessions", "UnitMapMarkers", "UnitReports", "Units" }, ClientScopes.SiteTables.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "AppSettings", "PracticeBrand", "ReferenceComponents", "ReferenceUnitModels", "ReleaseItemTemplates", "Releases",
                 "ReportTemplateVersions", "ReportTemplates", "Resources", "SimMedComorbidities", "SimMedDrugs", "SimMedScenarios", "TestIntervals", "TestSuiteVersions", "TestSuites" }

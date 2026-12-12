@@ -56,6 +56,8 @@ public partial class ResourceViewModel : PageViewModel
         Dialog.Register<DocumentViewerView, DocumentViewerViewModel>();
         Dialog.Register<StandardFindingsView, StandardFindingsViewModel>();
         Dialog.Register<FleetExportView, FleetExportViewModel>();
+        Dialog.Register<CompareModelsView, CompareModelsViewModel>();
+        Dialog.Register<ShareDocumentView, ShareDocumentViewModel>();
         Toast = new ToastManager();
 
         foreach (var group in ModalityGroup.ResourceTabs)

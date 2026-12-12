@@ -75,6 +75,7 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     partial void OnSiteTabIndexChanged(int value)
     {
         if (value == DoseReportsSiteTab) LoadDoseReports();
+        if (value == DocumentsSiteTab) LoadSharedDocuments();
     }
 
     public const string UnitsMode = "Units";
@@ -123,6 +124,7 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     {
         // Only sites this account may see are ever selectable, so the reports follow the same rule.
         var siteId = site?.SiteID;
+        ResetSharedDocuments(siteId);   // RES.14: another site's shared documents never stay on screen
         if (_doseReportsSiteId != siteId)
         {
             _doseReportsSiteId = siteId;
@@ -140,6 +142,7 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
 
         if (IsSiteOpen) ClientReportViewerStore.SaveLastSite(id);
         if (SiteTabIndex == DoseReportsSiteTab) LoadDoseReports();
+        if (SiteTabIndex == DocumentsSiteTab) LoadSharedDocuments();
         LoadSiteData(id);
     }
 
@@ -174,6 +177,7 @@ public sealed partial class ClientReportViewerViewModel : EquipmentManagerViewMo
     private void Reload()
     {
         DoseReportsRead = false;
+        SharedDocumentsRead = false;
         LoadSource();
     }
 
