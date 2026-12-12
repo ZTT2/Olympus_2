@@ -138,7 +138,7 @@ public sealed partial class UnitTasksViewModel : ViewModelBase
         var user = CurrentUser;
         var draft = new CalendarTask
         {
-            StartAt = DateTime.Today.AddHours(9), EndAt = DateTime.Today.AddHours(10), IsScheduled = false,
+            StartAt = AccountPreferences.Work().StartOn(DateTime.Today), EndAt = AccountPreferences.Work().StartOn(DateTime.Today).AddHours(1), IsScheduled = false,
             AssignedUserId = user.UserId ?? 0, AssignedUserName = user.DisplayName, UnitId = unitId,
         };
         OpenEditor(null, draft, "Task added");

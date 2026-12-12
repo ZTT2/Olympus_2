@@ -412,6 +412,27 @@
                                 </ItemsControl>
                             </StackPanel>
 
+                            <!-- ===== Work defaults (your account, synced): SET.09 ===== -->
+                            <StackPanel x:Name="WorkDefaultsSectionPanel" IsVisible="{Binding IsWorkDefaultsShown}" Spacing="{DynamicResource SpaceMd}">
+                                <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                           Text="What your new work starts with, on every computer you sign in on. Leave a field empty for the usual default." />
+                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceMd}">
+                                    <TextBox Grid.Row="0" Grid.Column="0" x:Name="UsualStartTimeBox" shadUi:ControlAssist.Label="Usual start time"
+                                             PlaceholderText="09:00" Text="{Binding UsualStartTime}"
+                                             shadUi:ControlAssist.Hint="New tasks and visits start at this time." />
+                                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="MileageRateBox" shadUi:ControlAssist.Label="Mileage rate (per mile)"
+                                             PlaceholderText="0.67" Text="{Binding MileageRate}"
+                                             shadUi:ControlAssist.Hint="The Mileage Export adds an Amount column: miles times this rate." />
+                                    <ComboBox Grid.Row="1" Grid.Column="0" x:Name="FavouriteKitBox" shadUi:ControlAssist.Label="Favourite equipment kit"
+                                              HorizontalAlignment="Stretch" ItemsSource="{Binding KitChoices}" SelectedItem="{Binding FavouriteKit}"
+                                              shadUi:ControlAssist.Hint="Use Kit in the testing dialog picks it first when it fits the unit." />
+                                </Grid>
+                                <TextBlock Classes="ErrorText" TextWrapping="Wrap" Text="{Binding WorkDefaultsProblem}"
+                                           IsVisible="{Binding WorkDefaultsProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <Button Classes="Primary" HorizontalAlignment="Left" Content="Save Work Defaults" Command="{Binding SaveWorkDefaultsCommand}"
+                                        IsEnabled="{Binding HasWorkDefaultsChanges}" />
+                            </StackPanel>
+
                             <!-- ===== Change history (your account, this computer): SET.20 ===== -->
                             <StackPanel x:Name="HistorySectionPanel" IsVisible="{Binding IsHistoryShown}" Spacing="{DynamicResource SpaceMd}">
                                 <Grid ColumnDefinitions="*,Auto">
@@ -454,6 +475,12 @@
                                   ColumnSpacing="{DynamicResource SpaceLg}">
                                 <StackPanel Grid.Column="0" Spacing="{DynamicResource SpaceLg}">
                                     <TextBlock Classes="Caption" Text="Applied and saved as you choose; each change can be undone from its notice." TextWrapping="Wrap" />
+                                    <!-- Follow my account (SET.17): appearance and text size roam with a staff account through sync -->
+                                    <StackPanel x:Name="FollowMyAccountPanel" Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding CanFollowAccount}">
+                                        <ToggleSwitch IsChecked="{Binding FollowMyAccount}" Content="Follow my account"
+                                                      AutomationProperties.Name="Follow my account" />
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding FollowMyAccountHint}" />
+                                    </StackPanel>
                                     <StackPanel Spacing="{DynamicResource SpaceSm}">
                                         <TextBlock Classes="FieldLabel" Text="Mode" />
                                         <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">

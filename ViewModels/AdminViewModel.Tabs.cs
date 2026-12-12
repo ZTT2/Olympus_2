@@ -29,6 +29,9 @@ public sealed record AdminPracticeData(Dictionary<string, int> Intervals, Dictio
 
     /// <summary>The sites the site levels can be set for, by name.</summary>
     public IReadOnlyList<Sites> LevelSites { get; init; } = Array.Empty<Sites>();
+
+    /// <summary>Publishing a suite needs a second administrator (SUI.13).</summary>
+    public bool SuiteApproval { get; init; }
 }
 
 /// <summary>What Administration › Maintenance reads when it opens (ADM-09).</summary>
@@ -143,6 +146,7 @@ public partial class AdminViewModel
         return new AdminPracticeData(TestSchedule.GetIntervals(), onStandard, DoseNotificationLevels.GetAll(), TestReviews.ReadRule())
         {
             Reviewers = TestReviews.ReadReviewerRule(),
+            SuiteApproval = Olympus_2.Models.Testing.Suites.SuiteApprovals.IsRequired(),
             SiteLevels = DoseNotificationLevels.GetSiteLevels(),
             LevelSites = EquipmentManager.GetSites().Where(s => s.SiteID is not null).OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).ToList()
         };
@@ -156,7 +160,7 @@ public partial class AdminViewModel
         NotificationLevels.ReplaceAll(DoseNotificationLevels.Quantities
             .Select(q => new NotificationLevelsRow(q, data.Levels.TryGetValue(q.ExamType, out var l) ? l : Array.Empty<double>(), SaveNotificationLevels)));
         ApplySiteLevels(data);
-        ApplyPeerReview(data.PeerReview, data.Reviewers);
+        ApplyPeerReview(data.PeerReview, data.Reviewers, data.SuiteApproval);
         PracticeBrand.Load();
     }
 

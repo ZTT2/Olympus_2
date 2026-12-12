@@ -95,7 +95,8 @@ public partial class DashboardViewModel
         {
             var saved = await ExportService.SaveAsync(null, "Mileage Export", MileageCsv.FileName(request.FirstMonth, request.LastMonth),
                 ExportService.CsvFile,
-                () => Task.Run(() => BillingCsv.Bytes(MileageCsv.Build(MileageCsv.Read(request.FirstMonth, request.LastMonth)))));
+                () => Task.Run(() => BillingCsv.Bytes(MileageCsv.Build(MileageCsv.Read(request.FirstMonth, request.LastMonth),
+                Models.AccountPreferences.Work().MileageRate))));   // the exporting account's mileage rate (SET.09)
             if (saved is not null) NotifyUser("Mileage Export", $"Saved {saved}");
         }, failure: "Could not export the mileage file.");
 }
