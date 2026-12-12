@@ -7,6 +7,7 @@
              xmlns:qa="clr-namespace:Olympus.PhantomQa;assembly=Olympus.PhantomQa"
              xmlns:criteria="clr-namespace:Olympus.Simulation.Criteria;assembly=Olympus.Simulation"
              xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              mc:Ignorable="d" d:DesignWidth="480"
              x:DataType="pa:PhantomAnalysisViewModel"
              x:Class="Olympus_2.Views.PhantomAnalysisPanel">
@@ -154,6 +155,8 @@
                 <Rectangle Classes="HDivider" />
                 <TextBlock x:Name="PhantomCriteriaText" Classes="Body" TextWrapping="Wrap" Text="{Binding CriteriaText}" />
                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding BaselineStatusText}" />
+                <CheckBox x:Name="ShowHistoryBox" Content="Show history" IsChecked="{Binding ShowHistory}"
+                          ToolTip.Tip="A small chart on each result of the same reading from this unit's earlier analyses of the same scan setting" />
 
                 <ListBox x:Name="PhantomResultList" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine, Mode=TwoWay}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -180,6 +183,12 @@
                                     <TextBlock Grid.Row="1" Classes="Hint" Text="Baseline" IsVisible="{Binding HasBaseline}" />
                                     <TextBlock Grid.Row="1" Grid.Column="1" Classes="Body" TextWrapping="Wrap" Text="{Binding BaselineText}"
                                                IsVisible="{Binding HasBaseline}" />
+                                </Grid>
+                                <!-- Result history (DCM.07): the same reading from the unit's earlier analyses, the value shown last -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceSm}" IsVisible="{Binding HasHistory}">
+                                    <controls:Sparkline Width="{DynamicResource ViewerStripWidth}" Height="{DynamicResource DashboardSparklineHeight}"
+                                                        Points="{Binding History}" Tone="{Binding HistoryTone}" MinSpan="0" />
+                                    <TextBlock Grid.Column="1" Classes="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding HistoryText}" />
                                 </Grid>
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding LimitText}" IsVisible="{Binding HasLimit}" />
                                 <TextBlock Classes="Hint" TextWrapping="Wrap" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />

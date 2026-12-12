@@ -43,6 +43,20 @@
                        IsVisible="{Binding !HasNoSeries}" Text="Enter open · Del remove" />
         </Grid>
 
+        <!-- Analyse all (DCM.09): phantom series are analysed after each import unless switched off -->
+        <WrapPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Orientation="Horizontal" ItemSpacing="{DynamicResource SpaceSm}"
+                   LineSpacing="{DynamicResource SpaceXs}" IsVisible="{Binding !IsImporting}">
+            <CheckBox x:Name="AnalyseAfterImportBox" Content="Analyse phantoms after import" IsChecked="{Binding AnalyseAfterImport}"
+                      ToolTip.Tip="After each import, analyse every series that looks like a QA phantom and show the result on its row" />
+            <Button x:Name="AnalyseAllButton" Classes="Outline" Command="{Binding AnalyseAllCommand}" IsVisible="{Binding !HasNoSeries}"
+                    ToolTip.Tip="Analyse every series in the list that looks like a QA phantom">
+                <StackPanel Classes="ButtonContent">
+                    <LucideIcon Kind="ScanSearch" />
+                    <TextBlock Text="Analyse All" />
+                </StackPanel>
+            </Button>
+        </WrapPanel>
+
         <!-- Import progress (DCM-02): its own bar with Cancel, in the tab it fills -->
         <Grid Grid.Row="1" Margin="{DynamicResource PanelPadding}" IsVisible="{Binding IsImporting}" ColumnDefinitions="*,Auto"
               RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}" RowSpacing="{DynamicResource SpaceXs}">
@@ -55,7 +69,7 @@
                  DoubleTapped="OnSeriesDoubleTapped" KeyDown="OnSeriesListKeyDown" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:ImportedSeriesItem">
-                    <Grid ColumnDefinitions="3,*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                    <Grid ColumnDefinitions="3,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
                         <!-- Accent left edge: the series in the active pane -->
                         <Rectangle Classes="PickerCurrentEdge">
                             <Rectangle.IsVisible>
@@ -66,8 +80,18 @@
                             </Rectangle.IsVisible>
                         </Rectangle>
                         <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{DynamicResource ImportedSeriesRowTemplate}" />
+                        <!-- Analyse all (DCM.09): the result chip of the series' phantom analysis -->
+                        <Border Grid.Column="2" Classes="StatusBadge" VerticalAlignment="Center" IsVisible="{Binding HasAnalysisChip}"
+                                Classes.Neutral="{Binding AnalysisChip.IsNeutral, FallbackValue=False}" Classes.Pass="{Binding AnalysisChip.IsPass, FallbackValue=False}"
+                                Classes.Warning="{Binding AnalysisChip.IsWarning, FallbackValue=False}" Classes.Fail="{Binding AnalysisChip.IsFail, FallbackValue=False}"
+                                Classes.Info="{Binding AnalysisChip.IsInfo, FallbackValue=False}" ToolTip.Tip="Phantom analysis with the usual choices; open the series for the full results">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                <LucideIcon Kind="{Binding AnalysisChip.Icon, FallbackValue=Minus}" />
+                                <TextBlock Text="{Binding AnalysisChip.Label, FallbackValue=''}" />
+                            </StackPanel>
+                        </Border>
                         <!-- Row actions (S3): Open in pane, Save series, and the ⋯ menu -->
-                        <StackPanel Grid.Column="2" Classes="SeriesRowActions" Orientation="Horizontal" VerticalAlignment="Center"
+                        <StackPanel Grid.Column="3" Classes="SeriesRowActions" Orientation="Horizontal" VerticalAlignment="Center"
                                     Spacing="{DynamicResource SpaceXs}">
                             <Button Classes="Ghost IconButton" ToolTip.Tip="Open in a pane">
                                 <LucideIcon Kind="Columns2" />

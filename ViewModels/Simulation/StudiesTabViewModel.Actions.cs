@@ -17,7 +17,7 @@ public enum StudyScreenAction
 }
 
 /// <summary>
-/// The preview pane's ⋯ (plan §3.3; Phase 6A review finding 9): Reconstruct…, Export DICOM…, Open in DICOM Viewer, Duplicate and Delete.
+/// The preview pane's ⋯ (plan §3.3; Phase 6A review finding 9): Reconstruct…, Export DICOM…, Open in DICOM Viewer, Compare with… (SRD.18), Duplicate and Delete.
 /// Reconstruct… and Export DICOM… are the study screen's own commands (<see cref="SimulationCommands"/>): the page opens the study and
 /// runs them there, so each has one implementation; the others act on the selected row here.
 /// </summary>
@@ -39,6 +39,7 @@ public sealed partial class StudiesTabViewModel
             new StudyMenuEntry("Reconstruct…", ReconstructSelectedCommand),
             new StudyMenuEntry("Export DICOM…", ExportSelectedCommand),
             new StudyMenuEntry("Open in DICOM Viewer", OpenSelectedInViewerCommand),
+            new StudyMenuEntry("Compare with…", CompareWithCommand),
             new StudyMenuEntry("Duplicate", DuplicateSelectedCommand),
             new StudyMenuEntry("Delete", DeleteCommand, IsDestructive: true),
         ];
@@ -50,6 +51,8 @@ public sealed partial class StudiesTabViewModel
         ExportSelectedCommand.NotifyCanExecuteChanged();
         OpenSelectedInViewerCommand.NotifyCanExecuteChanged();
         DuplicateSelectedCommand.NotifyCanExecuteChanged();
+        CompareWithCommand.NotifyCanExecuteChanged();
+        CompareCommand.NotifyCanExecuteChanged();
     }
 
     private bool CanReconstructSelected() => _openAndRun is not null && SelectedStudy is { Study.State: SimulatedStudyState.Complete, RawDataOnComputer: true };

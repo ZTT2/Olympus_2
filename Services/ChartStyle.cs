@@ -24,11 +24,11 @@ public static class ChartStyle
     /// <summary>
     /// A theme colour as "#AARRGGBB" text, read from the running app's resources for the current theme variant
     /// (so Nord, Aurora and Synthwave get their own colours). <paramref name="fallback"/> is used when there is
-    /// no app (unit tests without a window) or the key holds no solid colour.
+    /// no app (unit tests without a window), off the UI thread (report pictures) or the key holds no solid colour.
     /// </summary>
     public static string Token(string key, string fallback)
     {
-        if (Avalonia.Application.Current is { } app &&
+        if (Avalonia.Application.Current is { } app && Avalonia.Threading.Dispatcher.UIThread.CheckAccess() &&
             app.TryGetResource(key, app.ActualThemeVariant, out var value))
         {
             if (value is Avalonia.Media.ISolidColorBrush brush) return Hex(brush.Color);
