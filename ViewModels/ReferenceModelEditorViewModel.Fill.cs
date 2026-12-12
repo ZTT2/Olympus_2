@@ -150,6 +150,7 @@ public partial class ReferenceModelEditorViewModel
             f => _values.GetValueOrDefault(f.Key), target => ReferenceFieldSections.SafeLinks(_linkSource, target, UnitType));
         _acceptedSources[proposal.Key] = new FieldSource(FieldSourceKind.Document, proposal.Value, document.Uid, proposal.Page,
             document.Title, GlobalConfig.currentUser?.DisplayName, ReferenceFieldSources.Day(DateTime.Today));
+        AttachSources();   // the field's pill shows the page now (RES.05)
         Proposals.Remove(row);
     }
 

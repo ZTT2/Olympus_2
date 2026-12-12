@@ -112,7 +112,7 @@ public class ResourceUnificationTests
         Assert.Single(cedarGroup.Units, u => u.Pill?.Label == "Retired");
         Assert.Equal(3, article.LinkedUnitCount);
 
-        Assert.Equal(new[] { "Specifications", "Performance averages", "Protocols", "Linked units" }, article.ModelTabs);
+        Assert.Equal(new[] { "Specifications", "Performance averages", "Protocols", "Linked units", "Software versions" }, article.ModelTabs);
         Assert.Contains("Linked units", article.Outline);
         Assert.Equal(ModalityResourcesViewModel.LinkedUnitsTab, ResourceArticleViewModel.TabIndexOf("Linked units"));
         Assert.Equal(1, ct.EntryCount);

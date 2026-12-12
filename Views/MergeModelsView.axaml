@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shadUi="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
+             xmlns:vm="clr-namespace:Olympus_2.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="500"
+             x:Class="Olympus_2.Views.MergeModelsView"
+             x:DataType="vm:MergeModelsViewModel"
+             controls:DialogKeys.CancelCommand="{Binding CloseCommand}">
+    <!-- Find Duplicates (RES.08): duplicate reference models by group; pick the entry to keep, Merge, confirm -->
+    <shadUi:Card Width="{DynamicResource DialogWidthMd}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <shadUi:Card.Header>
+            <controls:DialogHeader Title="{Binding DialogTitle}" Lead="{Binding Subtitle}" CloseCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Header>
+
+        <ScrollViewer Classes="DialogBody" MaxHeight="{DynamicResource DialogBodyMaxHeight}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="{DynamicResource SpaceLg}">
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Message}"
+                           IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="Caption" Text="{Binding EmptyText}" IsVisible="{Binding !HasGroups}" />
+                <ItemsControl ItemsSource="{Binding Groups}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="{DynamicResource SpaceLg}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DuplicateGroup">
+                            <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                <TextBlock Classes="ItemTitle" TextWrapping="Wrap" Text="{Binding Title}" />
+                                <Rectangle Classes="HDivider" />
+                                <ItemsControl ItemsSource="{Binding Entries}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DuplicateEntry">
+                                            <RadioButton GroupName="{Binding GroupName}" IsChecked="{Binding Keep}" Margin="{DynamicResource StackGapSm}">
+                                                <StackPanel>
+                                                    <TextBlock Classes="FieldValue" Text="{Binding Name}" />
+                                                    <TextBlock Classes="Caption" Text="{Binding Detail}" />
+                                                </StackPanel>
+                                            </RadioButton>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Classes="Secondary" HorizontalAlignment="Left" Command="{Binding MergeCommand}" IsVisible="{Binding !IsConfirming}"
+                                        ToolTip.Tip="Merge the others into the entry to keep">
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Merge" />
+                                        <TextBlock Text="Merge" />
+                                    </StackPanel>
+                                </Button>
+                                <Border Classes="Callout" IsVisible="{Binding IsConfirming}">
+                                    <StackPanel Spacing="{DynamicResource SpaceSm}">
+                                        <TextBlock Classes="Body" TextWrapping="Wrap" Text="{Binding ConfirmText}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                                            <Button Classes="Destructive" Content="Merge" Command="{Binding ConfirmMergeCommand}" />
+                                            <Button Classes="Ghost" Content="Cancel" Command="{Binding CancelMergeCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <shadUi:Card.Footer>
+            <controls:DialogFooter CancelText="Close" CancelCommand="{Binding CloseCommand}" />
+        </shadUi:Card.Footer>
+    </shadUi:Card>
+</UserControl>

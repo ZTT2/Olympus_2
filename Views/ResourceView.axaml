@@ -40,11 +40,15 @@
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:DetailRow">
-                            <Grid Classes="DetailRow" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SpaceLg}">
+                            <Grid Classes="DetailRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource SpaceLg}">
                                 <TextBlock Grid.Column="0" Classes="FieldLabel" Width="{DynamicResource DetailLabelWidth}"
                                            TextWrapping="Wrap" Text="{Binding Label}" />
                                 <TextBlock Grid.Column="1" Classes="FieldValue" Classes.Empty="{Binding IsEmpty}"
                                            TextWrapping="Wrap" Text="{Binding Value}" />
+                                <!-- RES.05: where a reference model's value came from; hover names who confirmed it -->
+                                <controls:StatusPill Grid.Column="2" VerticalAlignment="Center" IsVisible="{Binding HasSource}"
+                                                     Tone="{Binding Source.Tone, FallbackValue=Neutral}" Text="{Binding Source.Label, FallbackValue=''}"
+                                                     ToolTip.Tip="{Binding Source.Tip, FallbackValue=''}" />
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -167,6 +171,33 @@
                                                      Content="Documents" IsChecked="{Binding IsResourcesChecked}" />
                                     </StackPanel>
                                 </Border>
+                                <!-- RES.07 Set Field on the selected models (Ctrl or Shift selects several), RES.08 Find Duplicates -->
+                                <Button Grid.Column="3" Classes="Secondary" Command="{Binding SetFieldCommand}" IsEnabled="{Binding CanBulkEdit}"
+                                        ToolTip.Tip="{Binding SetFieldTip}">
+                                    <Button.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="CanChange" />
+                                            <Binding Path="IsModelsView" />
+                                        </MultiBinding>
+                                    </Button.IsVisible>
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="PenLine" />
+                                        <TextBlock Text="Set Field…" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="4" Classes="Secondary" Command="{Binding FindDuplicatesCommand}"
+                                        ToolTip.Tip="Find reference models that differ only by spelling or make alias, and merge them">
+                                    <Button.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="CanChange" />
+                                            <Binding Path="IsModelsView" />
+                                        </MultiBinding>
+                                    </Button.IsVisible>
+                                    <StackPanel Classes="ButtonContent">
+                                        <LucideIcon Kind="Merge" />
+                                        <TextBlock Text="Find Duplicates…" />
+                                    </StackPanel>
+                                </Button>
                             </Grid>
                             </StackPanel>
 
