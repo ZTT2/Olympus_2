@@ -59,11 +59,16 @@ public sealed partial class AdminAuditTrailViewModel : ObservableObject, IDispos
                 async () => System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(await BuildCsvAsync())).ToArray());
             if (saved is not null) _notify("Audit trail", $"Saved {saved}", true);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
-        {
-            LogService.Error("Could not export the audit trail", e);
-            _notify("Audit trail", UserMessages.For(e, "Could not export the audit trail."), false);
-        }
+        catch (IOException e) { ExportFailed(e); }
+        catch (UnauthorizedAccessException e) { ExportFailed(e); }
+        catch (Microsoft.Data.Sqlite.SqliteException e) { ExportFailed(e); }
+        catch (InvalidOperationException e) { ExportFailed(e); }
+    }
+
+    private void ExportFailed(Exception e)
+    {
+        LogService.Error("Could not export the audit trail", e);
+        _notify("Audit trail", UserMessages.For(e, "Could not export the audit trail."), false);
     }
 
     public FilterBarState Filters { get; } = new();
