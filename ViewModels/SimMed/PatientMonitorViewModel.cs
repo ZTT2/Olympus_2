@@ -82,6 +82,22 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
     /// <summary>Shows lead V1 under lead II on the patient monitor window (Sim Med console, Rhythm).</summary>
     [ObservableProperty] private bool _showV1;
 
+    /// <summary>
+    /// Time out (SMD.14): the patient and the run clock stand still; <see cref="Advance"/> does nothing until it is cleared,
+    /// so frozen time never counts against an expected action.
+    /// </summary>
+    [ObservableProperty] private bool _isFrozen;
+
+    /// <summary>The alarm the monitor shows now (SMD.01): its text, empty when none.</summary>
+    [ObservableProperty] private string _alarmText = string.Empty;
+
+    /// <summary>The tier of <see cref="AlarmText"/> (SMD.01).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsCrisisAlarm), nameof(IsWarningAlarm))]
+    private AlarmTier _alarmTier;
+
+    public bool IsCrisisAlarm => AlarmTier == AlarmTier.Crisis;
+    public bool IsWarningAlarm => AlarmTier == AlarmTier.Warning;
+
     /// <summary>True while the vitals are still moving towards <see cref="Target"/>.</summary>
     [ObservableProperty] private bool _isInTransition;
 
@@ -159,7 +175,7 @@ public sealed partial class PatientMonitorViewModel : ObservableObject
     /// </summary>
     public int Advance(double seconds)
     {
-        if (!double.IsFinite(seconds) || seconds <= 0) return 0;
+        if (IsFrozen || !double.IsFinite(seconds) || seconds <= 0) return 0;
         _carry += Math.Min(seconds, MaxStepSeconds);
         var samples = (int)Math.Floor(_carry * SampleRate + 1e-9);
         _carry -= samples * Dt;

@@ -30,6 +30,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
     public SimMedViewModel(Func<DateTime>? now, ISimImagingProvider? imaging = null)
     {
         PageName = ApplicationPageNames.SimMed;
+        _wallClock = now ?? (() => DateTime.Now);
         Monitor = new PatientMonitorViewModel(PatientPresets.NormalAdult.Vitals, now,
             new PatientPhysiology(infusionDevice: Rigs.Infusion, valves: Rigs.Valves, imaging: imaging ?? SimRadScannerDoor.App));
         _selectedTransition = VitalsTransition.HalfMinute;
@@ -38,6 +39,7 @@ public sealed partial class SimMedViewModel : PageViewModel, IDisposable, ISimOr
         IsDirty = false;
         LoadLibraries();
         BuildTreat();
+        RefreshScreening();
         BuildAssess();
         BuildPlan();
         BuildRuns();

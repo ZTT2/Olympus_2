@@ -75,7 +75,36 @@
                         <StackPanel Classes="ButtonContent"><LucideIcon Kind="Play" /><TextBlock Text="Start Scenario" /></StackPanel>
                     </Button>
                 </Grid>
-                <ItemsControl ItemsSource="{Binding SelectedScenarioPhases}">
+                <!-- SMD.12 difficulty for this start; SMD.19 the printed cue sheet; SMD.09 the phases as a map or a list -->
+                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceSm}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Difficulty" />
+                        <ComboBox AutomationProperties.Name="Difficulty" ItemsSource="{Binding Difficulties}" SelectedItem="{Binding RunDifficulty}"
+                                  MinWidth="140" ToolTip.Tip="{Binding RunDifficultyText}" />
+                    </StackPanel>
+                    <Button Classes="Secondary" Command="{Binding ExportCueSheetCommand}" CommandParameter="{Binding $self}"
+                            ToolTip.Tip="Save one page per scenario for the instructor: phases, triggers, expected actions, drug doses and what to say">
+                        <StackPanel Classes="ButtonContent"><LucideIcon Kind="Printer" /><TextBlock Text="Cue Sheet" /></StackPanel>
+                    </Button>
+                    <CheckBox Content="Phase map" IsChecked="{Binding ShowPhaseMap}" VerticalAlignment="Center"
+                              ToolTip.Tip="Show the phases as a map: time and action triggers as arrows, so branches and dead ends show" />
+                </WrapPanel>
+                <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding RunDifficultyText}" />
+                <StackPanel Spacing="{DynamicResource SpaceXs}" IsVisible="{Binding ShowPhaseMap}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <controls:PhaseMapView Map="{Binding SelectedPhaseMap}" HorizontalAlignment="Left" AutomationProperties.Name="Phase map"
+                                               TextBrush="{DynamicResource ForegroundColor}" MutedBrush="{DynamicResource MutedForegroundColor}"
+                                               BoxBrush="{DynamicResource SurfaceInsetColor}" LineBrush="{DynamicResource BorderColor}"
+                                               AccentBrush="{DynamicResource AccentColor}" WarningBrush="{DynamicResource WarningColor}" />
+                    </ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding SelectedPhaseMapWarnings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String"><TextBlock Classes="Caption" Classes.SimWarning="True" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Caption" Text="Dashed arrows move on by time; solid arrows when the team acts." />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding SelectedScenarioPhases}" IsVisible="{Binding !ShowPhaseMap}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="simMed:PhaseRow">
                             <Border Classes="SimPhaseCard">
@@ -90,6 +119,39 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+
+                <!-- SMD.13: the session roster: trainees and roles (saved with each run), rotated by hand, by the timer or after each run -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="PanelTitle" Text="Session roster" />
+                    <controls:StatusPill Grid.Column="1" Text="{Binding RotationText}" Tone="Warn" IsVisible="{Binding IsRotationDue}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding RunTrainees}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="simMed:TraineeRow">
+                            <Grid ColumnDefinitions="*,*,140,Auto" ColumnSpacing="{DynamicResource SpaceXs}" Margin="0,0,0,6">
+                                <ComboBox AutomationProperties.Name="Account" ItemsSource="{Binding Accounts}" SelectedItem="{Binding Account}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="simMed:AccountChoice"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Grid.Column="1" AutomationProperties.Name="Trainee name" Text="{Binding Name}" PlaceholderText="Name" IsVisible="{Binding IsTypedName}" />
+                                <ComboBox Grid.Column="2" AutomationProperties.Name="Role" ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" PlaceholderText="Role" HorizontalAlignment="Stretch" />
+                                <Button Grid.Column="3" Classes="Secondary" Content="Remove" Command="{Binding RemoveCommand}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel ItemSpacing="{DynamicResource SpaceSm}" LineSpacing="{DynamicResource SpaceXs}">
+                    <Button Classes="Secondary" Content="Add trainee" Command="{Binding AddTraineeCommand}" />
+                    <Button Classes="Secondary" Content="Rotate Roles" Command="{Binding RotateRolesCommand}" ToolTip.Tip="Move every role on to the next trainee" />
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
+                        <TextBlock Classes="FieldLabel" VerticalAlignment="Center" Text="Rotate every" />
+                        <NumericUpDown AutomationProperties.Name="Rotation minutes" Value="{Binding RotationMinutes}" Minimum="1" Maximum="120" FormatString="0" Width="120" />
+                        <TextBlock Classes="Caption" VerticalAlignment="Center" Text="min" />
+                    </StackPanel>
+                    <CheckBox Content="Rotate after each saved run" IsChecked="{Binding RotateAfterSave}" />
+                </WrapPanel>
+                <TextBlock Classes="Caption" Text="{Binding RotationText}" />
             </StackPanel>
         </Border>
 

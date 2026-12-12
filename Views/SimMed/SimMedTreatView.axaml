@@ -5,6 +5,7 @@
              xmlns:model="clr-namespace:Olympus_2.Models.SimMed"
              x:DataType="vm:SimMedViewModel"
              xmlns:views="clr-namespace:Olympus_2.Views.SimMed"
+             xmlns:controls="clr-namespace:Olympus_2.Controls"
              x:Class="Olympus_2.Views.SimMed.SimMedTreatView">
 
     <!-- Treat: the drug cart and the pumps (left), interventions A to E (middle), bleeding with the blood rig's valves and
@@ -112,10 +113,49 @@
                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding ValveControllerText}" />
                     </StackPanel>
                 </Border>
+                <!-- SMD.02: labs and blood gases; results come back after their time and follow the patient then -->
+                <Border Classes="Panel">
+                    <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="PanelTitle" Text="Labs" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceSm}">
+                            <ComboBox AutomationProperties.Name="Lab test" ItemsSource="{Binding LabChoices}" SelectedItem="{Binding SelectedLab}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="model:LabTest"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Classes="Secondary" Content="Order" Command="{Binding OrderLabCommand}" />
+                        </Grid>
+                        <TextBlock Classes="Caption" Text="No labs ordered yet." IsVisible="{Binding !HasLabOrders}" />
+                        <ItemsControl ItemsSource="{Binding LabOrders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="simMed:LabOrderRow">
+                                    <StackPanel Margin="0,2" Spacing="2">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                            <controls:StatusPill Grid.Column="1" Text="{Binding StateText}" Tone="{Binding Tone}" />
+                                        </Grid>
+                                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="{Binding Result}" IsVisible="{Binding IsBack}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
                 <Border Classes="Panel">
                     <StackPanel Margin="{DynamicResource SectionPadding}" Spacing="{DynamicResource SpaceSm}">
                         <TextBlock Classes="PanelTitle" Text="Imaging" />
                         <views:SimMedImagingOrders />
+                        <!-- SMD.18: CT and MR suite safety actions, logged like any action -->
+                        <TextBlock Classes="FieldLabel" Text="Suite safety" />
+                        <ItemsControl ItemsSource="{Binding SuiteActions}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="{DynamicResource SpaceXs}" LineSpacing="{DynamicResource SpaceXs}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="model:SuiteAction">
+                                    <Button Classes="Secondary" Content="{Binding Name}"
+                                            Command="{Binding $parent[UserControl].((vm:SimMedViewModel)DataContext).DoSuiteActionCommand}" CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="CT images come from Sim Rad's baseline phantom, not yet this patient's injuries. X-ray, MRI and ultrasound have no simulated images yet." />
                     </StackPanel>
                 </Border>
