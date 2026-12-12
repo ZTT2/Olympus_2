@@ -117,7 +117,25 @@ public sealed partial class PublishSuiteViewModel : ViewModelBase
             previous is null ? "Nothing" : $"Version {previous.VersionNumber}",
             previous is null ? new SuiteDefinition() : SuiteDefinition.FromJson(previous.Definition),
             "Draft", definition);
+        // SUI.11: the change note starts as a line written from the diff; the administrator edits it.
+        var older = previousDefinition ?? new SuiteDefinition();
+        SuggestedChangeNote = SuiteChangeNote.Draft(SuiteDiff.Compare(older, definition), older, definition);
+        _changeNote = SuggestedChangeNote;
+        _draftDefinition = definition;
+        _previousDefinition = previousDefinition;
+        _suiteModality = modality;
     }
+
+    private readonly SuiteDefinition _draftDefinition;
+    private readonly SuiteDefinition? _previousDefinition;
+    private readonly string? _suiteModality;
+
+    /// <summary>The change note written from the diff (SUI.11); the note box starts with it.</summary>
+    public string SuggestedChangeNote { get; }
+
+    /// <summary>Write From Changes: puts <see cref="SuggestedChangeNote"/> back in the note box.</summary>
+    [RelayCommand]
+    private void UseSuggestedNote() => ChangeNote = SuggestedChangeNote;
 
     /// <summary>The errors; any one of them blocks publishing.</summary>
     public IReadOnlyList<string> Errors { get; }

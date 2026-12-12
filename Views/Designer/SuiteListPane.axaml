@@ -15,7 +15,7 @@
 
         <!-- New suite (the page header's primary): modality and name, then Create suite -->
         <Border Grid.Row="1" x:Name="NewSuiteForm" Classes="Callout" IsVisible="{Binding IsNewSuiteOpen}">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource SpaceMd}" RowSpacing="{DynamicResource SpaceSm}">
                 <StackPanel Grid.Column="0" Classes="StackXs">
                     <TextBlock Classes="FieldLabel" Text="Modality" />
                     <ComboBox MinWidth="{DynamicResource FieldMinWidth}" ItemsSource="{Binding NewSuiteModalities}" SelectedItem="{Binding NewSuiteModality}" />
@@ -23,6 +23,12 @@
                 <StackPanel Grid.Column="1" Classes="StackXs">
                     <TextBlock Classes="FieldLabel" Text="Name" />
                     <TextBox x:Name="NewSuiteNameBox" Text="{Binding NewSuiteName, Mode=TwoWay}" PlaceholderText="Annual survey" />
+                </StackPanel>
+                <!-- SUI.10: start from a copy of any suite's published or retired version -->
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Classes="StackXs">
+                    <TextBlock Classes="FieldLabel" Text="Copy from" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding NewSuiteStarts}" SelectedItem="{Binding NewSuiteStart}"
+                              ToolTip.Tip="Start the new suite's draft as a copy of a version of any suite, another modality included" />
                 </StackPanel>
                 <Button Grid.Column="2" Classes="Ghost" VerticalAlignment="Bottom" Content="Cancel" Command="{Binding CancelNewSuiteCommand}" />
                 <Button Grid.Column="3" x:Name="CreateSuiteButton" Classes="Primary" VerticalAlignment="Bottom" Command="{Binding CreateSuiteCommand}"

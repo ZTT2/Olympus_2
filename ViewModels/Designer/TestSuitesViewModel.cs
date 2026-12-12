@@ -609,8 +609,11 @@ public partial class TestSuitesViewModel : PageViewModel, IDisposable
     public void SaveSelectedToLibrary()
     {
         if (!CanSaveSelectedToLibrary || Draft is not { SelectedTest: { } test } draft) return;
-        Library.SaveToLibrary(test, ModalityOf(draft), draft.Definition);
-        List.Message = Library.Notice;
+        // SUI.09: every test of a multi-selection, else the one selected test.
+        var tests = draft.Outline.HasManySelected ? draft.Outline.SelectedTests.ToList() : new List<SuiteTest> { test };
+        var modality = ModalityOf(draft);
+        var saved = tests.Count(t => Library.SaveToLibrary(t, modality, draft.Definition) is not null);
+        List.Message = tests.Count == 1 ? Library.Notice : $"Saved {saved.Plural("test")} to the library." + (saved < tests.Count ? " " + Library.Notice : string.Empty);
     }
 
     /// <summary>The modality of the draft's suite, or null when it cannot be read.</summary>

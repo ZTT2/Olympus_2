@@ -263,6 +263,30 @@ public partial class SuiteListViewModel : VersionListViewModel
     /// <summary>The name typed in New Suite.</summary>
     [ObservableProperty] private string _newSuiteName = string.Empty;
 
+    /// <summary>Copy From in New Suite (SUI.10): "Empty suite", then every published or retired version of any suite.</summary>
+    public ObservableCollection<NewSuiteStart> NewSuiteStarts { get; } = new();
+
+    /// <summary>The Copy From choice; null or "Empty suite" makes an empty suite.</summary>
+    [ObservableProperty] private NewSuiteStart? _newSuiteStart;
+
+    partial void OnIsNewSuiteOpenChanged(bool value)
+    {
+        if (value) LoadNewSuiteStarts();
+    }
+
+    /// <summary>Fills <see cref="NewSuiteStarts"/> (the New Suite form opening does it).</summary>
+    public void LoadNewSuiteStarts()
+    {
+        var keep = NewSuiteStart?.VersionId;
+        List<SuiteCopySource> sources;
+        try { sources = SuiteCopy.Sources(); }
+        catch (Microsoft.Data.Sqlite.SqliteException) { sources = new List<SuiteCopySource>(); }
+        NewSuiteStarts.Clear();
+        NewSuiteStarts.Add(NewSuiteStart.Empty);
+        foreach (var s in sources) NewSuiteStarts.Add(new NewSuiteStart(s.Display, s.Version.Id));
+        NewSuiteStart = NewSuiteStarts.FirstOrDefault(c => c.VersionId == keep) ?? NewSuiteStart.Empty;
+    }
+
     /// <summary>True when there is a modality without a suite, so New Suite has something to create.</summary>
     public bool CanCreateSuite => NewSuiteModalities.Count > 0;
 
@@ -275,12 +299,15 @@ public partial class SuiteListViewModel : VersionListViewModel
         TestSuite? created = null;
         if (!Try("Test Suites", () => created = SuiteManager.CreateSuite(modality, name, null),
                 failure: "The suite could not be created. Try again in a moment.")) return;
+        var copy = NewSuiteStart?.VersionId is not null ? NewSuiteStart : null;
+        var copied = copy is not null && Try("Test Suites", () => SuiteCopy.CreateDraftFrom(created!.Id, copy.VersionId!.Value),
+            failure: "The suite was created, but the copy could not be made. Open the suite to start its draft.");
         NewSuiteName = string.Empty;
         IsNewSuiteOpen = false;
         SelectedSuite = null;
         Reload();
         SelectedSuite = Suites.FirstOrDefault(s => s.Id == created!.Id) ?? SelectedSuite;
-        Message = $"Suite \"{name}\" created.";
+        Message = copied ? $"Suite \"{name}\" created as a copy of {copy!.Display}." : $"Suite \"{name}\" created.";
     }
 
     /// <summary>True when there are no test suites at all.</summary>
@@ -576,4 +603,16 @@ public partial class SuiteListViewModel : VersionListViewModel
             Reload();
         }
     }
+}
+
+/// <summary>One Copy From choice of New Suite (SUI.10): the empty suite, or a published or retired suite version of any suite.</summary>
+/// <param name="Display">The text in the list.</param>
+/// <param name="VersionId">The suite version to copy; null for the empty suite.</param>
+public sealed record NewSuiteStart(string Display, int? VersionId)
+{
+    /// <summary>The "Empty suite" choice.</summary>
+    public static readonly NewSuiteStart Empty = new("Empty suite", null);
+
+    /// <inheritdoc />
+    public override string ToString() => Display;
 }

@@ -97,9 +97,19 @@
                                 <TextBlock Classes="PanelTitle" Text="Change note" />
                             </Border>
                             <Border Classes="SectionBody">
-                                <TextBox Text="{Binding ChangeNote}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource ListHeightSm}"
-                                         IsEnabled="{Binding !HasPublished}"
-                                         PlaceholderText="Say what changed and why. Shown in the version history." />
+                                <StackPanel Classes="StackSm">
+                                    <TextBox Text="{Binding ChangeNote}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="{DynamicResource ListHeightSm}"
+                                             IsEnabled="{Binding !HasPublished}"
+                                             PlaceholderText="Say what changed and why. Shown in the version history." />
+                                    <!-- SUI.11: the note starts written from the changes; this puts that text back -->
+                                    <Button Classes="Ghost" HorizontalAlignment="Left" Command="{Binding UseSuggestedNoteCommand}" IsEnabled="{Binding !HasPublished}"
+                                            ToolTip.Tip="Replace the note with a summary written from what changed">
+                                        <StackPanel Classes="ButtonContent">
+                                            <LucideIcon Kind="WandSparkles" />
+                                            <TextBlock Text="Write From Changes" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </Border>
