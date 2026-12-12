@@ -265,6 +265,24 @@
                     </StackPanel>
                 </Grid>
             </Border>
+
+            <!-- Second-admin approval (SUI.13): practice-wide, synced -->
+            <Border Classes="Panel FormCard">
+                <Grid RowDefinitions="Auto,Auto">
+                    <Border Grid.Row="0" Classes="PanelBar">
+                        <TextBlock Classes="PanelTitle" Text="Test Suite Approval" />
+                    </Border>
+                    <StackPanel Grid.Row="1" Margin="{DynamicResource PanelPadding}" Spacing="{DynamicResource SpaceSm}">
+                        <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                   Text="When on, a test suite draft is published only after another administrator approved it in the Publish sheet. A change to the draft after the approval needs a new one, and the approver does not publish. This setting applies to every computer of the practice." />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SpaceMd}" Margin="{DynamicResource ListRowMargin}">
+                            <TextBlock Grid.Column="0" Classes="FieldLabel" VerticalAlignment="Center" Text="Second administrator approves" />
+                            <ToggleSwitch x:Name="SuiteApprovalToggle" Grid.Column="1" AutomationProperties.Name="Second administrator approves"
+                                          IsChecked="{Binding SuitePublishApproval}" />
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

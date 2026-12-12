@@ -189,7 +189,7 @@ public class SyncSchemaTests
         {
             "DefaultReleaseID", "SuiteSeedCompleted", "PracticeDefaultsCompleted", "PracticeMakeTemplatesCompleted", "PracticeShotTableCompleted",
             "PracticeReportLayoutCompleted", "PracticeReportLeftoversCompleted", "ReportTemplateSeedCompleted", "ReferenceModelSeedVersion", "ReferenceComponentSeedVersion",
-            "StandardFindingsSeedCompleted", "PeerReviewRequired", "PeerReviewReviewers", "MessageAnswerDays",
+            "StandardFindingsSeedCompleted", "PeerReviewRequired", "PeerReviewReviewers", "MessageAnswerDays", "SuitePublishApproval",
             "CalendarMicrosoftClientId", "CalendarMicrosoftTenant", "CalendarGoogleClientId", "CalendarGoogleClientSecret", "CalendarRedirectUri"
         }, SyncSchema.Find("AppSettings")!.SyncedKeys!.ToArray());
         Assert.DoesNotContain("SuiteSeedLastError", SyncSchema.Find("AppSettings")!.SyncedKeys!);

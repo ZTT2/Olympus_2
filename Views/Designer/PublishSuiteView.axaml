@@ -115,6 +115,29 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- SUI.13: a second administrator approves when the practice asks for it -->
+                    <Border x:Name="ApprovalPanel" Classes="Panel" IsVisible="{Binding NeedsApproval}">
+                        <StackPanel>
+                            <Border Classes="SectionHeader">
+                                <TextBlock Classes="PanelTitle" Text="Second-admin approval" />
+                            </Border>
+                            <Border Classes="SectionBody">
+                                <StackPanel Classes="StackSm">
+                                    <TextBlock x:Name="ApprovalStatusText" Classes="Body" Text="{Binding ApprovalText}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="Hint" Text="{Binding ApprovalHint}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceSm}">
+                                        <Button Classes="Outline" Command="{Binding RequestApprovalCommand}" IsVisible="{Binding CanRequestApproval}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Send" /><TextBlock Text="Ask for Approval" /></StackPanel>
+                                        </Button>
+                                        <Button Classes="Primary" Command="{Binding ApproveCommand}" IsVisible="{Binding CanApprove}">
+                                            <StackPanel Classes="ButtonContent"><LucideIcon Kind="Check" /><TextBlock Text="Approve" /></StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
                     <!-- SUI.01: the draft re-run on the readings of recent completed tests -->
                     <Border x:Name="ImpactPanel" Classes="Panel">
                         <StackPanel>

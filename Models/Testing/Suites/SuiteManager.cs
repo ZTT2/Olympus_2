@@ -55,6 +55,7 @@ public static class SuiteManager
                                CREATE UNIQUE INDEX IF NOT EXISTS UX_TestSuiteVersions_Number ON TestSuiteVersions(SuiteID, VersionNumber);
                                CREATE UNIQUE INDEX IF NOT EXISTS UX_TestSuiteVersions_OneDraft ON TestSuiteVersions(SuiteID) WHERE State = 'Draft';
                                """);
+        SuiteApprovals.EnsureColumns(connection);   // Second-admin approval (SUI.13)
     }
 
     private const string SuiteColumns = "ID, Modality, Name, Description, CreatedDate, CreatedBy";
@@ -264,6 +265,7 @@ public static class SuiteManager
         using var connection = Db.Open();
         using var transaction = Db.BeginWrite(connection);
         RequireDraft(transaction, versionId, "Only a draft can be published.");
+        SuiteApprovals.CheckPublish(connection, transaction, versionId);   // SUI.13: another administrator's approval when the practice asks for one
         if (string.IsNullOrWhiteSpace(changeNote)) throw new SuiteLifecycleException("A change note is required");
 
         var draft = Db.Query(transaction, $"SELECT {VersionColumns} FROM TestSuiteVersions WHERE ID = $id", ReadVersion, ("$id", versionId)).First();
@@ -313,7 +315,7 @@ public static class SuiteManager
     /// <summary>True when the suite version with this id exists and its stored definition matches its content hash.</summary>
     public static bool IsHashValid(int versionId) => GetVersion(versionId) is { } v && VerifyHash(v);
 
-    private static string ComputeStoredHash(string stored) => SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(stored));
+    internal static string ComputeStoredHash(string stored) => SuiteJson.ComputeHash(SuiteJson.CanonicalOfStored(stored));
 
     /// <summary>
     /// Creates (or replaces) the suite's draft from an imported file (administrators only); the suite is created when
