@@ -95,8 +95,12 @@ public static class DocumentLibraryTables
     }
 
     /// <summary>Removes a deleted site's document shares, inside the site's delete transaction.</summary>
-    public static void DeleteForSite(SqliteTransaction transaction, int siteId) =>
+    public static void DeleteForSite(SqliteTransaction transaction, int siteId)
+    {
+        var documents = Db.Query(transaction, "SELECT DISTINCT ResourceID FROM ResourceShares WHERE SiteID = $id", reader => reader.GetInt32(0), ("$id", siteId));
         Db.Execute(transaction, "DELETE FROM ResourceShares WHERE SiteID = $id", ("$id", siteId));
+        foreach (var document in documents) DocumentShares.UpdateFlag(transaction, document);
+    }
 
     /// <summary>Removes a deleted reference model's software versions, inside its delete transaction.</summary>
     public static void DeleteForModel(SqliteTransaction transaction, int modelId) =>

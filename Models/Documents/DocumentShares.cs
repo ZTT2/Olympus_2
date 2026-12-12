@@ -30,16 +30,29 @@ public static class DocumentShares
         foreach (var site in current.Except(wanted))
         {
             Db.Execute(transaction, "DELETE FROM ResourceShares WHERE ResourceID = $r AND SiteID = $s", ("$r", id), ("$s", site));
-            AuditTrail.Record(transaction, DocumentLibraryTables.DocumentEntity, Key(id), AuditTrail.Changed, "SharedWithSite", Key(site), null);
+            AuditTrail.Record(transaction, DocumentLibraryTables.DocumentEntity, Key(id), AuditTrail.Changed, "SharedWithSite", SiteName(transaction, site), null);
         }
         foreach (var site in wanted.Except(current))
         {
             Db.Insert(transaction, "INSERT INTO ResourceShares (ResourceID, SiteID, SharedBy, SharedAt) VALUES ($r, $s, $by, $at)",
                 ("$r", id), ("$s", site), ("$by", GlobalConfig.currentUser?.DisplayName), ("$at", DateTime.UtcNow));
-            AuditTrail.Record(transaction, DocumentLibraryTables.DocumentEntity, Key(id), AuditTrail.Changed, "SharedWithSite", null, Key(site));
+            AuditTrail.Record(transaction, DocumentLibraryTables.DocumentEntity, Key(id), AuditTrail.Changed, "SharedWithSite", null, SiteName(transaction, site));
         }
+        UpdateFlag(transaction, id);
         transaction.Commit();
     }
+
+    /// <summary>
+    /// Keeps <c>Resources.SharedWithClients</c> true while the document has a share: the service gives client accounts only those
+    /// documents (and their files), so an unshared document never reaches a client computer.
+    /// </summary>
+    internal static void UpdateFlag(Microsoft.Data.Sqlite.SqliteTransaction transaction, int resourceId) =>
+        Db.Execute(transaction, "UPDATE Resources SET SharedWithClients = (SELECT COUNT(*) > 0 FROM ResourceShares WHERE ResourceID = $r) " +
+                                "WHERE ID = $r AND SharedWithClients IS NOT (SELECT COUNT(*) > 0 FROM ResourceShares WHERE ResourceID = $r)", ("$r", resourceId));
+
+    // The audit names the site, not its local ID, which differs on every computer.
+    private static string SiteName(Microsoft.Data.Sqlite.SqliteTransaction transaction, int siteId) =>
+        Db.Query(transaction, "SELECT SiteName FROM Sites WHERE ID = $s", reader => reader.IsDBNull(0) ? null : reader.GetString(0), ("$s", siteId)).FirstOrDefault() ?? Key(siteId);
 
     private static string Key(int id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 

@@ -52,7 +52,7 @@ public static partial class ReferenceDataManager
             foreach (var sql in new[] { modelsSql, resourcesSql, indexSql }) Olympus_2.Data.Db.Execute(connection, sql);
             // RES.05 field sources; RES.04 review date and the document that replaces this one.
             Olympus_2.Data.Db.EnsureColumns(connection, "ReferenceUnitModels", ("Sources", "TEXT"));
-            Olympus_2.Data.Db.EnsureColumns(connection, "Resources", ("ReviewDate", "TEXT"), ("SupersededByID", "INTEGER"));
+            Olympus_2.Data.Db.EnsureColumns(connection, "Resources", ("ReviewDate", "TEXT"), ("SupersededByID", "INTEGER"), ("SharedWithClients", "INTEGER NOT NULL DEFAULT 0"));
         }
 
         Documents.DocumentLibraryTables.CreateTables();
@@ -315,7 +315,7 @@ public static partial class ReferenceDataManager
                 ("Year", before.Year, item.Year),
                 ("Description", before.Description, item.Description),
                 ("ReviewDate", before.ReviewDate?.ToIsoDay(), item.ReviewDate?.ToIsoDay()),
-                ("SupersededByID", before.SupersededById?.ToString(CultureInfo.InvariantCulture), item.SupersededById?.ToString(CultureInfo.InvariantCulture)),
+                ("Replaced by", TitleOf(transaction, before.SupersededById), TitleOf(transaction, item.SupersededById)),
             });
         transaction.Commit();
     }
@@ -359,6 +359,11 @@ public static partial class ReferenceDataManager
     /// The resource's file as found without reaching a network: a network link's share is never looked for, but its stored path
     /// can still find a local library file (by its ".../Assets/..." part or bare name), so that file is still in use.
     /// </summary>
+    // The audit names a linked document by its title, not its local ID, which differs on every computer.
+    private static string? TitleOf(SqliteTransaction transaction, int? resourceId) => resourceId is not { } id ? null :
+        Olympus_2.Data.Db.Query(transaction, "SELECT Title FROM Resources WHERE ID = $id", reader => reader.IsDBNull(0) ? null : reader.GetString(0), ("$id", id))
+            .FirstOrDefault() ?? id.ToString(CultureInfo.InvariantCulture);
+
     private static string? LocalFile(ResourceItem r) => r.IsNetworkLink ? GlobalConfig.ResolveAssetPath(r.FilePath) : r.ResolvedFile;
 
     /// <summary>

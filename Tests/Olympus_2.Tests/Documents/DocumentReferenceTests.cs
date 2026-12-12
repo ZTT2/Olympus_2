@@ -88,6 +88,9 @@ public class DocumentReferenceTests
         TestUsers.SignInAsAdmin(db);
         DocumentShares.SetSites(doc, [a]);
         Assert.Single(DocumentShares.ForSite(a));
+        // Only a shared document reaches client computers (the service filters Resources by this flag).
+        Assert.Equal(1L, Olympus_2.Data.Db.Query("SELECT SharedWithClients FROM Resources WHERE ID = $id", r => r.GetInt64(0), ("$id", doc.Id!.Value)).Single());
+        Assert.Equal("Alpha", Olympus_2.Data.Db.Query("SELECT NewValue FROM AuditLog WHERE Field = 'SharedWithSite' ORDER BY ID DESC LIMIT 1", r => r.GetString(0)).Single());
 
         var client = TestUsers.AddAccount("client.docs", AccessLevels.Client);
         ClientAccess.SetSites(client.UserId, [b]);

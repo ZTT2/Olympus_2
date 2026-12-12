@@ -249,6 +249,7 @@ public class ReferenceDataStoredBytesTests
         AddedDate=text:'9999-99-99T99:99:99.9999999Z'
         ReviewDate=null:NULL
         SupersededByID=null:NULL
+        SharedWithClients=integer:0
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- Resources
         ID=integer:1
@@ -263,6 +264,7 @@ public class ReferenceDataStoredBytesTests
         AddedDate=text:'9999-99-99T99:99:99.9999999Z'
         ReviewDate=null:NULL
         SupersededByID=null:NULL
+        SharedWithClients=integer:0
         Uid=text:'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
         -- AuditLog
         ID=integer:1
